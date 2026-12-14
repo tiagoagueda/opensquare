@@ -16,6 +16,7 @@ using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
 using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation;
+using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -38,6 +39,13 @@ namespace OpenSquare.UI
     /// own; <c>&lt;road&gt;+&lt;supplement&gt;</c> for a road carrying a supplement (a water main, tram tracks, trolleybus
     /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>lines</c> (every utility
     /// line type), <c>supplements@&lt;road&gt;</c> (every supplement on that road).
+    ///
+    /// <c>&lt;a&gt;*&lt;b&gt;</c> is a crossing: two straight lines through the cell's centre, built the way a player
+    /// draws them (the second splits the first), at every angle from the step to 90°: a road and a railway make a level
+    /// crossing, a footpath and a railway a footbridge. <c>tunnel:&lt;kind&gt;</c> brings the arms down from the ground at
+    /// their ends to a node below it, in the tunnel slope mode, through a tunnel mouth on each arm: with
+    /// <c>-osjunctionarms 3</c> or more, a junction under the ground; on one side of a crossing
+    /// (<c>avenue*tunnel:footpath</c>), an underpass. Tunnel arms are as long as the grade limit needs to get that deep.
     /// </summary>
     public sealed class JunctionGrid : MonoBehaviour
     {
@@ -55,6 +63,9 @@ namespace OpenSquare.UI
         /// <summary>The close picture of the node itself, from above at a slant, for the kerbs, pavements and markings.</summary>
         const float NearDistance = 45f, NearPitch = 60f;
 
+        /// <summary>The picture of a tunnel mouth: from outside, slanting down along the arm into it.</summary>
+        const float MouthDistance = 60f, MouthPitch = 30f;
+
         /// <summary>The hour of the day of the pictures, in photo mode's light.</summary>
         const float ShotHour = 13f;
 
@@ -69,6 +80,12 @@ namespace OpenSquare.UI
             public string Kind;
             public int[] Gaps;     // degrees between arm k and arm k + 1, summing to 360
             public float3 Centre;
+
+            /// <summary>How many arms the node at the centre should have: an underpass has only its tunnel's two, under the ground.</summary>
+            public int Expected;
+
+            /// <summary>Where each tunnel arm goes under the ground, and its heading from the centre (degrees), for its picture.</summary>
+            public readonly List<(float3 at, float heading)> Mouths = new List<(float3, float)>();
             public readonly List<Arm> Commands = new List<Arm>();
 
             /// <summary>Whether anything of it lies under the ground: it gets a picture in the x-ray view too.</summary>
@@ -155,36 +172,56 @@ namespace OpenSquare.UI
             }
 
             List<string> kinds = Kinds();
-            List<int[]> shapes = Shapes(arms, step);
-            Debug.Log(LogPrefix + $"{arms} arms, {step}° steps: {shapes.Count} shapes × {kinds.Count} kinds = {shapes.Count * kinds.Count} cells");
+            List<int[]> shapes = Shapes(arms, step), crossings = Crossings(step);
+            List<int[]> ShapesOf(string kind) => kind.Contains('*') ? crossings : shapes;
+
+            // Tunnel arms run as far as the grade limit needs to get under the ground: the cells stand that much further apart.
+            float spacing = CellSpacing;
+            foreach (string kind in kinds)
+            {
+                foreach (string side in kind.Split('*'))
+                {
+                    if (!Tunnel(side, out string inner)) continue;
+                    CrossSection section = Section(inner, out _);
+                    if (section != null) spacing = math.max(spacing, 2f * TunnelReach(section, out _, out _) + 60f);
+                }
+            }
 
             MapDefinition map = MapSession.Current.Definition;
             // Each kind's shapes wrap onto rows of so many cells (-osjunctioncolumns): 432 shapes of 3 arms in one row would run 130 km.
-            int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, shapes.Count);
-            int rowsPerKind = (shapes.Count + columns - 1) / columns;
-            float width = columns * CellSpacing, length = kinds.Count * rowsPerKind * CellSpacing;
-            if (width > map.Width - CellSpacing || length > map.Length - CellSpacing)
+            int most = kinds.Max(k => ShapesOf(k).Count);
+            int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, most);
+            int rows = kinds.Sum(k => (ShapesOf(k).Count + columns - 1) / columns);
+            Debug.Log(LogPrefix + $"{arms} arms, {step}° steps: {kinds.Sum(k => ShapesOf(k).Count)} cells of {kinds.Count} kinds, {spacing:0} m apart");
+            float width = columns * spacing, length = rows * spacing;
+            if (width > map.Width - spacing || length > map.Length - spacing)
             {
                 Debug.LogError(LogPrefix + string.Format(CultureInfo.InvariantCulture,
                     "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap) or ask fewer kinds",
-                    width + CellSpacing, length + CellSpacing, map.Width, map.Length));
+                    width + spacing, length + spacing, map.Width, map.Length));
                 return null;
             }
 
-            float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + CellSpacing * 0.5f;
+            float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + spacing * 0.5f;
             var cells = new List<Cell>();
-            for (int k = 0; k < kinds.Count; k++)
+            int row = 0;
+            foreach (string kind in kinds)
             {
-                for (int i = 0; i < shapes.Count; i++)
+                List<int[]> its = ShapesOf(kind);
+                for (int i = 0; i < its.Count; i++)
                 {
-                    int r = k * rowsPerKind + i / columns, c = i % columns;
-                    float2 xz = origin + new float2(c, r) * CellSpacing;
+                    int r = row + i / columns, c = i % columns;
+                    float2 xz = origin + new float2(c, r) * spacing;
+                    bool underpass = kind.Contains('*') && kind.Split('*').Any(side => Tunnel(side, out _));
                     cells.Add(new Cell
                     {
-                        Index = cells.Count, Row = r, Column = c, Kind = kinds[k], Gaps = shapes[i],
+                        Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
                         Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
+                        Expected = underpass ? 2 : its[i].Length,
                     });
                 }
+
+                row += (its.Count + columns - 1) / columns;
             }
 
             return cells;
@@ -209,10 +246,48 @@ namespace OpenSquare.UI
                     string road = Full(part.Substring("supplements@".Length));
                     foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
                 }
-                else kinds.Add(part.StartsWith("line:", StringComparison.Ordinal) ? part : Full(part));
+                else if (part.Contains('*')) kinds.Add(string.Join("*", part.Split('*').Select(side => Side(side.Trim()))));
+                else kinds.Add(part.StartsWith("line:", StringComparison.Ordinal) ? part : Side(part));
             }
 
             return kinds;
+        }
+
+        /// <summary>A road or rail kind written short, with its <c>tunnel:</c> mark kept.</summary>
+        static string Side(string kind) => Tunnel(kind, out string inner) ? "tunnel:" + Full(inner) : Full(kind);
+
+        /// <summary>Whether a kind is marked to run under the ground, and the kind without the mark.</summary>
+        static bool Tunnel(string kind, out string inner)
+        {
+            bool tunnel = kind.StartsWith("tunnel:", StringComparison.Ordinal);
+            inner = tunnel ? kind.Substring("tunnel:".Length) : kind;
+            return tunnel;
+        }
+
+        /// <summary>
+        /// Two straight lines crossing at every angle from <paramref name="step"/> to 90°, as the four gaps between
+        /// their halves: θ, 180 − θ, θ, 180 − θ.
+        /// </summary>
+        public static List<int[]> Crossings(int step)
+        {
+            var list = new List<int[]>();
+            for (int a = step; a <= 90; a += step) list.Add(new[] { a, 180 - a, a, 180 - a });
+            return list;
+        }
+
+        /// <summary>
+        /// How long a tunnel arm of <paramref name="section"/> must be to go from the ground at its end down to
+        /// <paramref name="depth"/> below it at the centre, a few metres past where it goes into the tunnel
+        /// (<paramref name="from"/>, below the ground), at most at 80 % of its grade limit.
+        /// </summary>
+        static float TunnelReach(CrossSection section, out float depth, out float from)
+        {
+            from = UndergroundTunnels.TunnelFrom(section);
+            depth = from + 4f;
+            RailCrossSection rail = RailSections.RailOf(section);
+            float grade = rail != null ? RailRules.Current.MaxGradeOf(rail) : TunnelRules.Current.RoadMaxGrade;
+            grade = math.max(0.005f, grade * 0.8f);
+            return math.clamp(depth / grade, ArmLength, 2400f);
         }
 
         static string Full(string id)
@@ -286,7 +361,8 @@ namespace OpenSquare.UI
             return best;
         }
 
-        static string ShortKind(string id) => (id.StartsWith("core.", StringComparison.Ordinal) ? id.Substring(5) : id).Replace(':', '_').Replace('+', '_');
+        static string ShortKind(string id) => string.Join("_x_", id.Split('*').Select(side =>
+            (Tunnel(side, out string inner) ? "tunnel_" : "") + (inner.StartsWith("core.", StringComparison.Ordinal) ? inner.Substring(5) : inner).Replace(':', '_').Replace('+', '_')));
 
         /// <summary>A road or rail kind with its supplements on, or null when the kind or a supplement is not known.</summary>
         static CrossSection Section(string kind, out bool buried)
@@ -312,33 +388,39 @@ namespace OpenSquare.UI
             var context = TerraformContext.ScenarioEditor;
             foreach (Cell cell in cells)
             {
-                LineType line = cell.Kind.StartsWith("line:", StringComparison.Ordinal) ? UtilityCatalog.Line(cell.Kind.Substring(5)) : null;
-                CrossSection section = null;
-                if (line != null) cell.Buried = !line.Overhead;
-                else section = Section(cell.Kind, out cell.Buried);
-                if (section == null && line == null)
+                if (cell.Kind.Contains('*'))
                 {
-                    Debug.LogWarning(LogPrefix + "no road, rail or line kind " + cell.Kind);
-                    continue;
+                    if (!QueueCrossing(cell, context)) continue;
                 }
-
-                float heading = 0f;
-                for (int k = 0; k < cell.Arms; k++)
+                else
                 {
-                    float a = math.radians(heading);
-                    float3 end = cell.Centre + new float3(math.cos(a), 0f, math.sin(a)) * ArmLength;
-                    end.y = MapSession.GroundHeight(end.x, end.z);
-                    // Every other arm drawn towards the node: a one-way street's arms then lead in and out, not all away.
-                    Bezier3 curve = k % 2 == 0 ? Bezier3.Line(cell.Centre, end) : Bezier3.Line(end, cell.Centre);
-                    var arm = new Arm();
-                    if (line != null) arm.Line = new BuildUtilityLineCommand(line.Id, curve.A, curve.D, true);
-                    else arm.Road = new BuildRoadCommand(curve, context, section);
-                    cell.Commands.Add(arm);
+                    LineType line = cell.Kind.StartsWith("line:", StringComparison.Ordinal) ? UtilityCatalog.Line(cell.Kind.Substring(5)) : null;
+                    bool tunnel = Tunnel(cell.Kind, out string inner);
+                    CrossSection section = null;
+                    if (line != null) cell.Buried = !line.Overhead;
+                    else section = Section(inner, out cell.Buried);
+                    if (section == null && line == null)
+                    {
+                        Debug.LogWarning(LogPrefix + "no road, rail or line kind " + cell.Kind);
+                        continue;
+                    }
 
-                    // As the rules: a player needs the central government's leave for state roads (motorways,
-                    // expressways, trunk roads) and the state's grid, and the test is of the junctions, not of the permissions.
-                    CommandQueue.EnqueueFromRules(line != null ? arm.Line : arm.Road);
-                    heading += cell.Gaps[k];
+                    float heading = 0f;
+                    for (int k = 0; k < cell.Arms; k++)
+                    {
+                        if (line != null)
+                        {
+                            float a = math.radians(heading);
+                            float3 end = cell.Centre + new float3(math.cos(a), 0f, math.sin(a)) * ArmLength;
+                            end.y = MapSession.GroundHeight(end.x, end.z);
+                            var arm = new Arm { Line = k % 2 == 0 ? new BuildUtilityLineCommand(line.Id, cell.Centre, end, true) : new BuildUtilityLineCommand(line.Id, end, cell.Centre, true) };
+                            cell.Commands.Add(arm);
+                            CommandQueue.EnqueueFromRules(arm.Line);
+                        }
+                        else QueueArm(cell, section, heading, tunnel, k % 2 == 1, context);
+
+                        heading += cell.Gaps[k];
+                    }
                 }
 
                 // A few cells a frame, so the queue and the views keep up.
@@ -356,6 +438,92 @@ namespace OpenSquare.UI
             float since = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup - since < 10f) yield return null;
             GameSpeed.Paused = true;
+        }
+
+        /// <summary>
+        /// One arm from the centre out along <paramref name="heading"/>: on the ground, or (<paramref name="tunnel"/>)
+        /// from the ground at its end down to a node under the centre, in the tunnel slope mode.
+        /// <paramref name="inward"/> draws it towards the node: a one-way street's arms then lead in and out, not all away.
+        /// </summary>
+        static void QueueArm(Cell cell, CrossSection section, float heading, bool tunnel, bool inward, TerraformContext context)
+        {
+            float reach = ArmLength, depth = 0f, from = 0f;
+            if (tunnel)
+            {
+                reach = TunnelReach(section, out depth, out from);
+                cell.Buried = true;
+            }
+
+            float a = math.radians(heading);
+            float3 dir = new float3(math.cos(a), 0f, math.sin(a));
+            float3 centre = cell.Centre - new float3(0f, depth, 0f);
+            float3 end = cell.Centre + dir * reach;
+            end.y = MapSession.GroundHeight(end.x, end.z);
+            if (tunnel)
+            {
+                // The depth falls evenly from the centre to the end: the road goes under the ground where it is `from` deep.
+                float3 mouth = cell.Centre + dir * (reach * (1f - from / depth));
+                mouth.y = MapSession.GroundHeight(mouth.x, mouth.z);
+                cell.Mouths.Add((mouth, heading));
+            }
+
+            Bezier3 curve = inward ? Bezier3.Line(end, centre) : Bezier3.Line(centre, end);
+            Queue(cell, new BuildRoadCommand(curve, context, section, tunnel ? RoadVerticalMode.ConstantSlopeTunnel : RoadVerticalMode.FollowTerrain));
+        }
+
+        /// <summary>
+        /// A crossing cell: two straight lines through the centre, the second at the cell's angle to the first. A line on
+        /// the ground is one piece end to end, so the other splits it where they cross, as when a player draws it; a
+        /// tunnel line is two arms down to a node under the centre, built first, so the line on the ground passes over it.
+        /// </summary>
+        static bool QueueCrossing(Cell cell, TerraformContext context)
+        {
+            string[] sides = cell.Kind.Split('*');
+            var sections = new CrossSection[sides.Length];
+            var tunnels = new bool[sides.Length];
+            for (int i = 0; i < sides.Length; i++)
+            {
+                tunnels[i] = Tunnel(sides[i], out string inner);
+                sections[i] = Section(inner, out bool buried);
+                cell.Buried |= buried;
+                if (sections[i] == null)
+                {
+                    Debug.LogWarning(LogPrefix + "no road or rail kind " + sides[i]);
+                    return false;
+                }
+            }
+
+            foreach (bool underFirst in new[] { true, false })
+            {
+                for (int i = 0; i < sides.Length; i++)
+                {
+                    if (tunnels[i] != underFirst) continue;
+                    float heading = i == 0 ? 0f : cell.Gaps[0] * i;
+                    if (tunnels[i])
+                    {
+                        QueueArm(cell, sections[i], heading, true, false, context);
+                        QueueArm(cell, sections[i], heading + 180f, true, true, context);
+                        continue;
+                    }
+
+                    float a = math.radians(heading);
+                    float3 dir = new float3(math.cos(a), 0f, math.sin(a));
+                    float3 from = cell.Centre - dir * ArmLength, to = cell.Centre + dir * ArmLength;
+                    from.y = MapSession.GroundHeight(from.x, from.z);
+                    to.y = MapSession.GroundHeight(to.x, to.z);
+                    Queue(cell, new BuildRoadCommand(Bezier3.Line(from, to), context, sections[i]));
+                }
+            }
+
+            return true;
+        }
+
+        static void Queue(Cell cell, BuildRoadCommand road)
+        {
+            cell.Commands.Add(new Arm { Road = road });
+            // As the rules: a player needs the central government's leave for state roads (motorways,
+            // expressways, trunk roads) and the state's grid, and the test is of the junctions, not of the permissions.
+            CommandQueue.EnqueueFromRules(road);
         }
 
         // ---------- The list ----------
@@ -384,7 +552,7 @@ namespace OpenSquare.UI
                     if (d < ArmLength + 5f) near++;
                 }
 
-                if (nodeArms != cell.Arms) wrongNodes++;
+                if (nodeArms != (cell.Expected > 0 ? cell.Expected : cell.Arms)) wrongNodes++;
                 text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps),
                     F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, refused));
             }
@@ -498,6 +666,18 @@ namespace OpenSquare.UI
                             UndergroundView.SetMode(UndergroundViewMode.Off);
                         }
                     }
+                    // Each tunnel mouth from outside, looking along its arm into it; and from above, its whole approach.
+                    for (int m = 0; m < cell.Mouths.Count; m++)
+                    {
+                        (float3 at, float heading) = cell.Mouths[m];
+                        camera.Pose(new CameraView
+                        {
+                            Focus = at, Yaw = YawFrom(heading), Distance = MouthDistance,
+                            Tilt = MouthPitch - RtsCameraMath.AutoPitch(MouthDistance),
+                        });
+                        yield return Picture(Path.Combine(folder, cell.Name + $"-mouth{m + 1}.png"), 0.6f);
+                    }
+
                     if (i % 100 == 99) Debug.Log(LogPrefix + $"pictured {i + 1} of {cells.Count} cells");
                 }
             }
@@ -530,8 +710,13 @@ namespace OpenSquare.UI
                 heading += cell.Gaps[k];
             }
 
-            // The camera stands out along that heading (x = cos, z = sin) and looks back at the node; Unity's yaw 0 looks along +z.
-            float h = math.radians(best);
+            return YawFrom(best);
+        }
+
+        /// <summary>The yaw of a camera standing out along <paramref name="heading"/> (x = cos, z = sin) and looking back at the node; Unity's yaw 0 looks along +z.</summary>
+        static float YawFrom(float heading)
+        {
+            float h = math.radians(heading);
             return math.degrees(math.atan2(-math.cos(h), -math.sin(h)));
         }
 

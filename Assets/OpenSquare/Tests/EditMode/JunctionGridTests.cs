@@ -36,5 +36,16 @@ namespace OpenSquare.Tests
             Assert.That(shapes[0], Is.EqualTo(new[] { 5, 355 }));
             Assert.That(shapes[shapes.Count - 1], Is.EqualTo(new[] { 180, 180 }));
         }
+
+        [TestCase(15, 6)]
+        [TestCase(5, 18)]
+        public void Crossings_AreTwoStraightLinesFromTheStepToSquare(int step, int count)
+        {
+            List<int[]> crossings = JunctionGrid.Crossings(step);
+            Assert.That(crossings.Count, Is.EqualTo(count));
+            Assert.That(crossings[0], Is.EqualTo(new[] { step, 180 - step, step, 180 - step }));
+            Assert.That(crossings[crossings.Count - 1], Is.EqualTo(new[] { 90, 90, 90, 90 }));
+            Assert.That(crossings.All(c => c.Sum() == 360 && c[0] + c[1] == 180), Is.True);
+        }
     }
 }

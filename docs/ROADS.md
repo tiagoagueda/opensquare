@@ -2142,6 +2142,20 @@ state road is not refused for want of permission.
   main, tram tracks, trolleybus wires). Shorthands: `all` (the built-in
   roads, the default), `rail` (every rail preset), `lines` (every utility
   line type) and `supplements@<road>` (every supplement on that road).
+- `tunnel:<kind>`: the arms come down in the tunnel slope mode from the
+  ground at their ends to a node a few metres deeper than the kind's tunnel
+  starts, so each arm has a tunnel mouth; with 3 arms or more the junction
+  is underground. The arms are as long as 80 % of the kind's grade limit
+  needs (5 % for roads, the rail rules for track), and the cells stand that
+  much further apart.
+- `<a>*<b>`: a crossing. Two straight lines through the centre, the second
+  at every angle from the step to 90 degrees; each line on the ground is
+  one piece end to end, so the second splits the first, as when a player
+  draws it. A road and a railway make a level crossing, a footpath and a
+  railway a footbridge, and lines that may not cross on the level (high
+  speed, metro, third rail) are refused. With `tunnel:` on one side, that
+  side is built first under the centre and the other passes over it: an
+  underpass (`avenue*tunnel:footpath`, `local-street*tunnel:rail…`).
 - `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
   cells (36 by default). If the cells do not fit the map, the log says how
   big a map they need.
@@ -2154,8 +2168,11 @@ gaps, x, z, the ground's range of height in the cell, whether it was built,
 the segments made, the arms at the centre node, the nodes near it and why
 any arm was refused. And `shots/NNNN-<kind>-<gaps>-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
-away at 32 degrees, looking into the widest gap), `near` (45 m) and, for a
-buried line, `xray` (the underground view). The log lines begin
+away at 32 degrees, looking into the widest gap), `near` (45 m), for a
+buried line or a tunnel `xray` (the underground view), and for each tunnel
+arm `mouthN` (60 m away, looking along the arm into its mouth). For a
+crossing, the centre node should have 4 arms; for an underpass only the
+tunnel's 2. The log lines begin
 `OpenSquare: junction grid:`.
 
 ```
