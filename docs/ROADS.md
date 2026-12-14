@@ -274,7 +274,10 @@ road and survive mirroring and reversing. Trams and trolleybuses do not run yet.
 `OverheadWirePresenter` draws them: a pair of masts on the pavements about
 every 30 m with a span wire across at 7 m (the `core.europe-catenary` span pole, or plain boxes without the pack; a street with one trolleybus wire pair only, one way, hangs it from bracket poles at that kerb instead, #436), a tram contact wire over each
 tram track at 6 m, zigzagging 0.2 m either side of the track's centre from
-mast to mast so it wears the pantograph's carbon strip evenly, and twin trolleybus wires 0.6 m apart over the kerbside
+mast to mast so it wears the pantograph's carbon strip evenly (drawn two and a
+half times as wide, with a short registration arm at each support, so the
+zigzag can be seen; it alternates at every support of a whole line, across
+joints, bends and tension lengths, #1143), and twin trolleybus wires 0.6 m apart over the kerbside
 lane each way at 5.8 m. The wires sag between masts (`OverheadSpans`, the
 same rule as power lines), and where the street rises under a span so the
 wire would come nearer than 5.5 m to the carriageway, another mast pair goes
@@ -283,6 +286,20 @@ segment by segment (#837): where two segments of a street or railway with the
 same wires simply meet, the wires run straight on across the joint, with no
 mast pair of its own there; a junction, an end, or a change of wires (tracks,
 electrification, the street's lanes) ends the line with masts of its own.
+Where a line bends through a junction its wires follow the track's or lane's
+turn, not the straight line between the arms (#1135), and on any curve
+pull-offs go in wherever a straight wire would stray more than 0.5 m from
+the track or lane below it (0.7 m on a railway: the pantograph's sweep;
+`ContactWireLine`); in a junction they hang from a pole on the outside of
+the bend, beyond the carriageway. Through a junction of tram or railway
+track a wire hangs over every way the track goes, as the lanes turn
+(#1136, #1149): the main line's wire runs on over the switches and the
+branch's starts over them, each pulled off from poles at the junction's
+corners, with a frog where two wires part or meet, a crossing piece where
+two cross and a neutral section where the power system changes. A railway
+line that runs into a junction anchors its wires (tension masts) a span
+back from it, not over the switches. Trolleybus pairs through a junction
+hang from the corner poles the same way.
 A railway's masts stand about 55 m apart (#989), as on real lines, so its
 contact wire zigzags 0.3 m either side at that pace, not a street's; where
 a line's curves would carry the wire more than 0.4 m off the track between

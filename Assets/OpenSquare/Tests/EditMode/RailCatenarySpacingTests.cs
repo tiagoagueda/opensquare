@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Utilities;
 using OpenSquare.Presentation.Roads;
 using Unity.Mathematics;
 
@@ -60,6 +61,35 @@ namespace OpenSquare.Tests
         public void TightCurveFallsBackToStreetSpacing()
         {
             Assert.AreEqual(OverheadWirePresenter.MastSpacing, OverheadWirePresenter.RailSpacing(Run(QuarterArc(150f))));
+        }
+
+        /// <summary>The line's path as the presenter samples it for its wires (#1135).</summary>
+        static ContactWireLine Path(params Bezier3[] curves)
+        {
+            var pieces = new System.Numerics.Vector3[curves.Length][];
+            for (int i = 0; i < curves.Length; i++)
+            {
+                const int Steps = 256;
+                pieces[i] = new System.Numerics.Vector3[Steps + 1];
+                for (int s = 0; s <= Steps; s++)
+                {
+                    float3 p = curves[i].Position(s / (float)Steps);
+                    pieces[i][s] = new System.Numerics.Vector3(p.x, p.y, p.z);
+                }
+            }
+
+            return new ContactWireLine(pieces, false);
+        }
+
+        [Test]
+        public void TheWirePathSpacesMastsAsTheRunDoes()
+        {
+            Assert.AreEqual(OverheadWirePresenter.RailMastSpacing, OverheadWirePresenter.RailSpacing(Path(Bezier3.Line(float3.zero, new float3(0f, 0f, 550f)))));
+            Assert.AreEqual(OverheadWirePresenter.RailMastSpacing, OverheadWirePresenter.RailSpacing(Path(QuarterArc(1200f))));
+            Assert.AreEqual(OverheadWirePresenter.MastSpacing, OverheadWirePresenter.RailSpacing(Path(QuarterArc(150f))));
+            float spacing = OverheadWirePresenter.RailSpacing(Path(Bezier3.Line(new float3(0f, 0f, -200f), float3.zero), QuarterArc(600f)));
+            Assert.Less(spacing, OverheadWirePresenter.RailMastSpacing);
+            Assert.Greater(spacing, OverheadWirePresenter.MastSpacing);
         }
 
         [Test]

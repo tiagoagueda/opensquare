@@ -193,6 +193,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\EuropeBlocksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeTransitPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OverheadSpansTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ContactWireLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeStarterPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeVehiclesPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CountryVehiclesPackTests.cs" />
