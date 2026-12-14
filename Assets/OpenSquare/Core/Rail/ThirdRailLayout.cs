@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+
+namespace OpenSquare.Core.Rail
+{
+    /// <summary>How the shoe of a train touches the conductor rail (#1150).</summary>
+    public enum ThirdRailContact : byte
+    {
+        /// <summary>The shoe slides along the top of the rail; a cover board over the rail's outer side keeps people off it.</summary>
+        Top,
+
+        /// <summary>The shoe presses on the rail's side, facing the track; the cover board sits on top.</summary>
+        Side,
+
+        /// <summary>The shoe runs under a rail that is hooded all round.</summary>
+        Bottom,
+    }
+
+    /// <summary>One length of conductor rail along a segment, metres from the segment's start (#1150).</summary>
+    public readonly struct ThirdRailPiece
+    {
+        public readonly float From, To;
+
+        /// <summary>Whether the end at <see cref="From"/> / <see cref="To"/> faces a gap, and so is bent down into a ramp.</summary>
+        public readonly bool RampAtFrom, RampAtTo;
+
+        public ThirdRailPiece(float from, float to, bool rampAtFrom, bool rampAtTo)
+        {
+            From = from;
+            To = to;
+            RampAtFrom = rampAtFrom;
+            RampAtTo = rampAtTo;
+        }
+
+        public float Length => To - From;
+    }
+
+    /// <summary>
+    /// Where a conductor rail lies and where it stops (#1150): beside one
+    /// running rail on insulators, on the side away from the next track, with
+    /// gaps at the junctions that a shoe would foul, each gap bounded by end
+    /// ramps that lift the shoe on and off. Unity-free, so the layout is tested
+    /// without the game; <c>ThirdRailPresenter</c> draws it.
+    /// </summary>
+    public static class ThirdRailLayout
+    {
+        /// <summary>Half the gauge's worth of rail head and the rail's own clearance, then the gap to the conductor rail, metres.</summary>
+        public const float RailHeadHalfWidth = 0.035f, ConductorClearance = 0.4f;
+
+        /// <summary>Conductor rail section: width, height, metres.</summary>
+        public const float ConductorWidth = 0.1f, ConductorHeight = 0.1f;
+
+        /// <summary>The conductor rail's top above the running rails' top (top contact), metres.</summary>
+        public const float TopAboveRunningRail = 0.076f;
+
+        /// <summary>Insulators: spacing along the rail and their size (height, half width), metres.</summary>
+        public const float InsulatorSpacing = 3f, InsulatorHeight = 0.12f, InsulatorHalfWidth = 0.07f;
+
+        /// <summary>Cover board: how far it reaches past the rail's outer edge, how thick it is, how high above the rail's top, metres.</summary>
+        public const float CoverOverhang = 0.12f, CoverThickness = 0.035f, CoverAbove = 0.05f;
+
+        /// <summary>An end ramp: how far the rail end is bent down, and over what length, metres.</summary>
+        public const float RampDrop = 0.075f, RampLength = 1.8f;
+
+        /// <summary>Gap kept clear of conductor rail on each side of a junction node, metres (a switch and its blades are about as long).</summary>
+        public const float JunctionHalfGap = 12f;
+
+        /// <summary>
+        /// Distance between a train's first and last shoe on the shortest train
+        /// that runs third-rail track, metres: a two-car unit, so a gap longer
+        /// than this could leave it without power. Real metro units are longer,
+        /// which leaves room.
+        /// </summary>
+        public const float ShortestShoeSpread = 30f;
+
+        /// <summary>Distance of the conductor rail's centre from the track centre, metres, for a track of this gauge.</summary>
+        public static float RailOffset(int gaugeMm, ThirdRailContact contact = ThirdRailContact.Top)
+        {
+            float half = (gaugeMm > 0 ? gaugeMm : 1435) / 2000f;
+            float reach = ConductorClearance + (contact == ThirdRailContact.Side ? 0.1f : 0f);
+            return half + RailHeadHalfWidth + reach;
+        }
+
+        /// <summary>
+        /// Which side of a track the conductor rail lies: -1 left, +1 right,
+        /// looking from the segment's start. On the side away from the other
+        /// tracks (an outer track has it on the outside); a single track or one
+        /// in the middle takes <paramref name="fallback"/>, which the caller
+        /// picks the same way for every segment of a line so it does not change
+        /// sides at each node.
+        /// </summary>
+        public static int Side(float trackOffset, int fallback)
+        {
+            if (trackOffset < -0.5f) return -1;
+            if (trackOffset > 0.5f) return 1;
+            return fallback < 0 ? -1 : 1;
+        }
+
+        /// <summary>
+        /// The lengths of conductor rail along a segment: its two ends take a gap
+        /// where <paramref name="gapAtStart"/> / <paramref name="gapAtEnd"/> is
+        /// above zero (metres, from the node), and a ramp. Nothing where the
+        /// gaps leave no rail.
+        /// </summary>
+        public static List<ThirdRailPiece> Pieces(float length, float gapAtStart, float gapAtEnd)
+        {
+            var pieces = new List<ThirdRailPiece>();
+            float from = Math.Max(0f, gapAtStart), to = length - Math.Max(0f, gapAtEnd);
+            // A ramp needs room: a stub shorter than two ramps would be nothing but ramp.
+            if (to - from < 2f * RampLength) return pieces;
+            pieces.Add(new ThirdRailPiece(from, to, gapAtStart > 0f, gapAtEnd > 0f));
+            return pieces;
+        }
+
+        /// <summary>
+        /// How far the rail's top is bent down at a distance along the segment,
+        /// metres: <see cref="RampDrop"/> at a ramped end, falling to nothing
+        /// <see cref="RampLength"/> in; zero along the rest of the piece.
+        /// </summary>
+        public static float Drop(in ThirdRailPiece piece, float at)
+        {
+            float drop = 0f;
+            if (piece.RampAtFrom) drop = Math.Max(drop, RampDrop * Clamp01(1f - (at - piece.From) / RampLength));
+            if (piece.RampAtTo) drop = Math.Max(drop, RampDrop * Clamp01(1f - (piece.To - at) / RampLength));
+            return drop;
+        }
+
+        /// <summary>Where the insulators stand along a piece, metres from the segment's start: a few centimetres in from each end, then evenly.</summary>
+        public static List<float> Insulators(in ThirdRailPiece piece)
+        {
+            var at = new List<float>();
+            float length = piece.Length;
+            if (length < 0.5f) return at;
+            int spans = Math.Max(1, (int)Math.Ceiling(length / InsulatorSpacing));
+            for (int i = 0; i <= spans; i++)
+            {
+                float d = piece.From + length * i / spans;
+                // The end insulators sit back from the ramps, not under them.
+                if (i == 0) d += 0.3f;
+                if (i == spans) d -= 0.3f;
+                at.Add(d);
+            }
+
+            return at;
+        }
+
+        /// <summary>
+        /// The gap at a junction node, metres each side of it, or 0 where the
+        /// third rail runs straight on (two segments of one line) or ends (a
+        /// buffer). <paramref name="segmentsAtNode"/> counts every segment that
+        /// meets there; <paramref name="runsOn"/> is whether the other segment
+        /// of a two-way node carries the same third rail.
+        /// </summary>
+        public static float HalfGapAt(int segmentsAtNode, bool runsOn)
+        {
+            if (segmentsAtNode <= 1) return 0f;
+            if (segmentsAtNode == 2 && runsOn) return 0f;
+            return JunctionHalfGap;
+        }
+
+        /// <summary>Whether a gap of this length (both halves together) could leave the shortest train without power.</summary>
+        public static bool GapTooLong(float gapMetres) => gapMetres > ShortestShoeSpread;
+
+        /// <summary>The conductor rail's centre height above the track's rail level (<see cref="TopAboveRunningRail"/> is its top), metres.</summary>
+        public static float RailCentreHeight => TopAboveRunningRail - ConductorHeight * 0.5f;
+
+        static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
+    }
+}

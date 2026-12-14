@@ -255,6 +255,19 @@ becomes an `EvCar` and the same rules apply. `parking ev` shows the figures.
 Electric cars are drawn as battery-car models. The fleet, every battery's
 charge and the cars on charge are saved with the traffic (`traffic.agents`).
 
+**Third rail** (`OverheadWires.ThirdRail`, #1150): `ThirdRailPresenter` draws a
+conductor rail beside one running rail of each track on insulators every 3 m,
+its top 76 mm above the running rails (top contact), with a cover board over
+its outer side on small brackets. It lies on the side away from the next
+track; a single or middle track takes the right of the way the line runs east
+(then north), so a line does not swap sides at every node. It stops 12 m short
+of every junction node, on each side, where a switch's blades and frog would
+foul the shoe, and its end there is bent down 75 mm over 1.8 m, a ramp that
+lifts the shoe on and off. Both halves of a gap together stay under 30 m, the
+shoe spread of the shortest train (`ThirdRailLayout`). Not drawn yet: jumper
+cables across gaps, a fourth rail, fences, a warning in the track tool, and
+gaps sized to the switch (they wait for #1147's switch data).
+
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
 road and survive mirroring and reversing. Trams and trolleybuses do not run yet.
