@@ -104,6 +104,12 @@ namespace OpenSquare.Commands
         /// <summary>Why it was not built, in English, or null.</summary>
         public string Reason { get; private set; }
 
+        /// <summary>The plan's problem when it was refused (<see cref="RoadNetworkEditor.LastRefusal"/>), else None.</summary>
+        public RoadPlan.Problem Problem { get; private set; }
+
+        /// <summary>The numbers behind <see cref="Problem"/> in developer English (<see cref="RoadNetworkEditor.LastRefusalDetail"/>), or null.</summary>
+        public string ProblemDetail { get; private set; }
+
         /// <summary>Points on each new segment, for undo (issue #484, <see cref="UndoCapture.PointsOn"/>); empty when nothing was built.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
 
@@ -177,6 +183,8 @@ namespace OpenSquare.Commands
             if (SegmentsCreated == 0)
             {
                 Reason = Translations.Mark("The road cannot be built there.");   // issue #632
+                Problem = RoadNetworkEditor.LastRefusal;
+                ProblemDetail = RoadNetworkEditor.LastRefusalDetail;
             }
 
             if (!free)

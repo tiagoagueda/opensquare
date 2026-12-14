@@ -118,7 +118,9 @@ namespace OpenSquare.UI
             public BuildRoadCommand Road;
             public BuildUtilityLineCommand Line;
             public int Made => Road != null ? Road.SegmentsCreated : Line.Built != Entity.Null ? 1 : 0;
-            public string Reason => Road != null ? Road.Reason : Line.Reason;
+            public string Reason => Road == null ? Line.Reason
+                : Road.Reason == null || Road.Problem == OpenSquare.Simulation.Roads.RoadPlan.Problem.None ? Road.Reason
+                : Road.Reason + " (" + Road.Problem + (Road.ProblemDetail != null ? ": " + Road.ProblemDetail : "") + ")";
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
