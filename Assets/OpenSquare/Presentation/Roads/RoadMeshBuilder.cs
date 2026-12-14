@@ -67,6 +67,7 @@ namespace OpenSquare.Presentation.Roads
             m_Normals.Clear();
             m_Uvs.Clear();
             m_PatternAlong = new float2(0f, 1f);
+            ForkWarps.Clear();
             foreach (List<int> list in m_Triangles)
             {
                 list.Clear();
@@ -484,6 +485,14 @@ namespace OpenSquare.Presentation.Roads
 
             /// <summary>What the arm's carriageway is laid in (<see cref="CarriagewaySurface"/>); the plate takes the best-made of them.</summary>
             public Surface Surface;
+
+            /// <summary>
+            /// The arm's road seen from the junction (its strips left to right looking
+            /// away from it: the segment's own where it starts here, reversed where it
+            /// ends here), or null. With it, a bend or a level crossing carries the
+            /// road's strips through instead of a plate (RoadMeshBuilder.Joints.cs).
+            /// </summary>
+            public CrossSection Section;
         }
 
         /// <summary>
@@ -544,6 +553,12 @@ namespace OpenSquare.Presentation.Roads
                     arm.Outer = new float2(-RoadSpec.HalfWidth, RoadSpec.HalfWidth);
                     arms[i] = arm;
                 }
+            }
+
+            // A bend of one road, or a road over track on the level: its strips run on through the node (#1130, #1141).
+            if (TryCarryThrough(arms, level))
+            {
+                return;
             }
 
             bool allTrack = arms.Count > 0 && arms.TrueForAll(a => a.Track);
@@ -912,6 +927,14 @@ namespace OpenSquare.Presentation.Roads
 
         void AddTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
+            // A road in a fork is pushed aside near its node (#1125, RoadMeshBuilder.Forks.cs).
+            if (ForkWarps.Count > 0)
+            {
+                p0 = Warp(p0);
+                p1 = Warp(p1);
+                p2 = Warp(p2);
+            }
+
             if (!m_OnDeck)
             {
                 p0.y += MapSession.GroundHeight(p0.x, p0.z);
