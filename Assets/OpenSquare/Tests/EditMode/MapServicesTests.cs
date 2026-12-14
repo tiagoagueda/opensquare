@@ -30,6 +30,23 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        public void RealMapsUseGeofabriksExtractsUnlessTheSettingsSayOverpass()
+        {
+            // Issue #1099: the public Overpass servers ban a computer that builds many maps.
+            Assert.That(MapServices.UseOverpass, Is.False);
+            Assert.That(MapServices.ExtractIndex, Is.EqualTo(MapServices.DefaultExtractIndex));
+            Assert.That(MapServices.OsmSourceFor("cache", -9.2, 38.7, -9.1, 38.8), Is.InstanceOf<GeofabrikSource>());
+
+            MapServices.UseExtracts("https://mirror.example.org/index-v1.json", true);
+            Assert.That(MapServices.ExtractIndex, Is.EqualTo("https://mirror.example.org/index-v1.json"));
+            Assert.That(MapServices.OsmSourceFor("cache", -9.2, 38.7, -9.1, 38.8), Is.InstanceOf<OverpassClient>());
+
+            MapServices.UseExtracts("not an address", false);
+            Assert.That(MapServices.ExtractIndex, Is.EqualTo(MapServices.DefaultExtractIndex));
+            Assert.That(MapServices.UseOverpass, Is.False);
+        }
+
+        [Test]
         public void AWrongAddressFallsBackToTheDefault()
         {
             Assert.That(MapServices.CleanElevation("https://dem.example.org/tile.tif"), Is.EqualTo(MapServices.DefaultElevation), "no {0}");
