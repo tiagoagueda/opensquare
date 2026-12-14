@@ -22,8 +22,8 @@ namespace OpenSquare.Tests
             Assert.IsTrue(HomeSignals.NeedsHome(1, true, 300f), "a merge or a crossing");
             Assert.IsFalse(HomeSignals.NeedsHome(1, false, 300f), "a plain joint has no switch to protect");
             Assert.IsFalse(HomeSignals.NeedsHome(2, false, 6f), "too short a lane: the signal before it covers it");
-            Assert.AreEqual(292f, HomeSignals.PositionOn(300f), 1e-3f, "clear of the toe");
-            Assert.AreEqual(0f, HomeSignals.PositionOn(5f), 1e-3f);
+            Assert.AreEqual(297f, HomeSignals.PositionOn(300f), 1e-3f, "clear of the toe");
+            Assert.AreEqual(0f, HomeSignals.PositionOn(2f), 1e-3f);
         }
 
         [Test]

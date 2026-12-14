@@ -1968,8 +1968,8 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
 (placed again whenever track is built, extended or bulldozed).
 
 - **Home signals** (#1148, `HomeSignals`) stand before every junction, on the
-  approach lane 8 m short of its end, where the points begin (the toe), clear
-  of the points: where a lane splits at points, or where its route crosses or
+  approach lane 3 m short of its end, where the points begin (the toe; a
+  train held at it stops at the end of its lane): where a lane splits at points, or where its route crosses or
   merges with a route from another lane. A lane under 12 m long has none: the
   signal before it covers it. The home signal is green while a train has its
   route from there set and locked, red while every route from there is held
@@ -2042,16 +2042,20 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
 - **Trains obey them** (#1148, `BusService.Interlocking`, `RouteClaims`). A
   block is one track piece's lane, one per direction, so the opposite track
   of a double track is not held (a single or reversible track is one block
-  both ways). The junction is held as routes: a train sets off only when every
-  railway turn on its way is clear of the routes other moving trains hold
-  that cross or merge with it, holds its own from then until it has passed
-  them, and waits where it stands otherwise, as for a held block. Turns that
+  both ways). The junction is held as routes, set as the train comes to it:
+  a moving train asks for the route through the next junction ahead once it
+  is within its braking distance at the line's speed plus one block of it,
+  and gives it up as its tail clears. Asks are served nearest first (a train
+  too close to stop goes first); a route that crosses or merges with one
+  already given is held at danger and its train stops at the end of its lane,
+  at the red home signal, until the other has cleared. A train sets off from
+  a stop only if the first junction on its way, when within that distance of
+  the stop, is clear; farther junctions do not hold it at the stop. Turns that
   part from the same lane do not conflict: the train in front holds the lane.
-  The drawn aspect is that state, read from the same claims; nothing is saved
-  (the claims come from the trains' routes each tick). Not yet: no flank
-  protection beyond crossing and merging routes (a switch set to keep a train
-  out), and no route is set while a train is still far from the junction (it
-  is held from setting off).
+  The drawn aspect is that state; nothing is saved (everything is worked out
+  from the trains' routes each tick, in the same order everywhere, and again
+  on the first tick after a load). Not yet: no flank protection beyond
+  crossing and merging routes (a switch set to keep a train out).
 - Not yet: trains are not given a stop line short of the buffer stop; they
   stop at stations, which never reach the end of the track, and
   `RailFreight` keeps its sidings' last metres free. Depot exits get no

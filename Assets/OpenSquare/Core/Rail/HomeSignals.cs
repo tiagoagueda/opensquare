@@ -14,8 +14,8 @@ namespace OpenSquare.Core.Rail
     /// </summary>
     public static class HomeSignals
     {
-        /// <summary>How far before the toe of the switch a home signal stands, metres: a train stopped at it stands clear of the points and their fouling point.</summary>
-        public const float ClearBack = 8f;
+        /// <summary>How far before the toe of the switch a home signal stands, metres: a train held at it stops at the end of its lane, the toe, so the head stands just short of where its front stops.</summary>
+        public const float ClearBack = 3f;
 
         /// <summary>The shortest approach lane that gets its own home signal, metres: a shorter one is too short to stand a signal in (the signal before it covers it).</summary>
         public const float MinApproach = 12f;

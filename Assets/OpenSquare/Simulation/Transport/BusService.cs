@@ -772,6 +772,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             PublishFreightRoutes();
+            KeepRoutes();
         }
 
         static bool SameRound(Line a, Line b)
@@ -1564,7 +1565,7 @@ namespace OpenSquare.Simulation.Transport
                 if (!CanHave(b, run, route, endLane, endDistance)) return false;
             }
 
-            // The junctions on its way too (#1148): no route other trains hold may cross or merge with its own.
+            // The first junction on its way too, when it is near the stop (#1148); the later ones are asked for as it comes to them.
             return RouteClear(route, run);
         }
 
@@ -1771,8 +1772,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             int agent = m_Sim.AddTrip(line.Travel, fromLane, fromDistance, endLane, endDistance, tick, profile);
-            // Its routes through the junctions are locked from now, for the trains asking after it this tick (#1148).
-            if (agent >= 0 && m_ClaimsTick == m_Sim.Tick) ClaimRoute(route, 0, agent);
+            if (agent >= 0) ClaimFirstJunction(route, agent);
             return agent;
         }
 
@@ -2073,6 +2073,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             KeepCrossings();
+            KeepRoutes();
 
             if (tick % (ulong)SimConstants.TicksPerSecond == 0)
             {
