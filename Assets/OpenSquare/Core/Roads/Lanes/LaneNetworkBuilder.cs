@@ -359,6 +359,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     Centre = IntersectionGeometry.Sample(seg.Curve, !a.AtStart),
                     LeftHalfWidth = a.LeftHalf,
                     RightHalfWidth = a.RightHalf,
+                    TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                 });
             }
 
@@ -435,17 +436,19 @@ namespace OpenSquare.Core.Roads.Lanes
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
             List<LaneRule> laneRules, out LaneConnectionProblem laneProblem)
         {
-            int drivingArms = 0, tramArms = 0, tramArm = -1;
+            int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
             {
-                bool driving = false, tram = false;
+                bool driving = false, tram = false, rail = false;
                 foreach (int l in armList[a].LanesAway)
                 {
                     driving |= lanes[l].Type == LaneType.Driving;
                     tram |= lanes[l].Type == LaneType.LightRail;
+                    rail |= lanes[l].Type == LaneType.Rail;
                 }
 
                 if (driving) drivingArms++;
+                if (rail) railArms++;
                 if (tram)
                 {
                     tramArms++;
@@ -489,16 +492,16 @@ namespace OpenSquare.Core.Roads.Lanes
                                 continue;
                             }
 
-                            // A train never U-turns at a junction: it changes ends at a stop instead.
-                            if (from.Type == LaneType.Rail && sa == da)
+                            // A train never U-turns at a junction: it changes ends at a stop instead. Nor does a
+                            // tram (#1142): it comes round only where its track ends (the turning loop, #193).
+                            if (sa == da && (from.Type == LaneType.Rail ||
+                                             (from.Type == LaneType.LightRail && armList.Count > 1 && !(tramArms == 1 && tramArm == sa))))
                             {
                                 continue;
                             }
 
-                            // Track joins only track of its own kind, and railway track only through a
-                            // switch: a turn of at most SwitchDegrees (trains do not turn street corners).
-                            if ((from.Type.IsTrack() || to.Type.IsTrack()) &&
-                                (from.Type != to.Type || (from.Type == LaneType.Rail && sa != da && TurnDegrees(fromCurve, toCurve) > SwitchDegrees)))
+                            // Track joins only track of its own kind.
+                            if ((from.Type.IsTrack() || to.Type.IsTrack()) && from.Type != to.Type)
                             {
                                 continue;
                             }
@@ -524,7 +527,25 @@ namespace OpenSquare.Core.Roads.Lanes
                             }
 
                             TurnType type = sa == da ? TurnType.UTurn : TurnTypeBetween(armList, sa, da);
-                            Bezier3 curve = CurveyTurn(fromCurve, toCurve, outline);
+                            Bezier3 curve;
+                            float speed = 0f;
+                            if (from.Type.IsTrack() && sa != da)
+                            {
+                                // Railway track turns through a switch or round an eased bend, a tram
+                                // round a street corner, never round a hairpin (#1147, #1154, #1142).
+                                curve = TrackTurn(fromCurve, toCurve, out float radius, out float turned);
+                                if (!LaysTrackTurn(from, to, railArms, turned, radius))
+                                {
+                                    continue;
+                                }
+
+                                speed = TrackTurnSpeed(from, to, radius);
+                            }
+                            else
+                            {
+                                curve = CurveyTurn(fromCurve, toCurve, outline);
+                            }
+
                             all.Add((new NetTurn
                             {
                                 Junction = node,
@@ -535,6 +556,7 @@ namespace OpenSquare.Core.Roads.Lanes
                                 Curve = curve,
                                 Length = math.max(0.1f, curve.Length()),
                                 Key = TurnKey(from.Key, to.Key),
+                                SpeedLimit = speed,
                             }, sa, da));
                         }
                     }
@@ -550,6 +572,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Lane markings first, then no merging left and right turns; keep the result only if it orphans no lane.
             var filtered = all.FindAll(t => PermittedByLane(lanes[t.turn.From], t.turn.Type) || unmarked != null && unmarked.Contains(t.turn.From));
+            filtered = MatchTracksInLine(filtered, lanes, armList, node); // each track runs on into its own (#1147)
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right);
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left);
             filtered = KeepToRingLanes(filtered, lanes, armList, node);
@@ -560,6 +583,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Last, modal filters (issue #168, LaneNetworkBuilder.Filters.cs): they win over markings and the player's connections.
             chosen = ApplyFilters(chosen, lanes, armList, node, outline);
+            chosen = MarkSwitches(chosen, lanes); // #1147
             foreach (var t in chosen)
             {
                 output.Add(t.turn);
@@ -1387,15 +1411,11 @@ namespace OpenSquare.Core.Roads.Lanes
             return false;
         }
 
-        /// <summary>Sharpest a railway may change direction at a junction (a switch or a junction of lines), degrees.</summary>
-        public const float SwitchDegrees = 30f;
-
-        /// <summary>How far a vehicle turns going from one lane into the next, degrees (0 straight on).</summary>
-        static float TurnDegrees(in Bezier3 from, in Bezier3 to)
-        {
-            float2 a = math.normalizesafe(from.Direction(1f).xz), b = math.normalizesafe(to.Direction(0f).xz);
-            return math.degrees(math.acos(math.clamp(math.dot(a, b), -1f, 1f)));
-        }
+        /// <summary>
+        /// Sharpest a railway branch may leave a line straight from its switch, degrees; sharper
+        /// branches curve beyond it where the junction has room (<see cref="Rail.RailBends"/>, #1154).
+        /// </summary>
+        public const float SwitchDegrees = Rail.RailBends.SwitchDegrees;
 
         /// <summary>
         /// Where railway or tram track of its own meets a road: a level crossing.

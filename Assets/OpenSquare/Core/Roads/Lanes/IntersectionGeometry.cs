@@ -31,6 +31,9 @@ namespace OpenSquare.Core.Roads.Lanes
             public float LeftHalfWidth;
             public float RightHalfWidth;
 
+            /// <summary>A railway's least curve radius, metres, so its curves get room (<see cref="TrackJunctionRoom"/>, #1154); 0 for a road.</summary>
+            public float TrackRadius;
+
             public readonly float Angle
             {
                 get
@@ -123,6 +126,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 float trim = math.max(result.Trims[i], minimum);
                 result.Trims[i] = math.min(trim, arms[i].Length * MaxTrimShare);
             }
+
+            TrackJunctionRoom.Raise(arms, result.Trims); // railway curves (#1154)
 
             // Polygon: for each arm counter-clockwise, its right then left corner at the trimmed end, then the kerb corner.
             for (int k = 0; k < count; k++)
