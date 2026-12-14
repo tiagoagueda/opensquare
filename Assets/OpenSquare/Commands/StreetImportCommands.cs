@@ -179,19 +179,28 @@ namespace OpenSquare.Commands
             long phase = ImportPhases.Start();
             DeckJoin decks = ReadDecks(entityManager);   // the landmarks' decks, placed before (#925, StreetImportCommands.DeckEnds.cs)
             ImportPhases.Stop("batch: landmark decks read", phase);
+            phase = ImportPhases.Start();
+            float[] radii = OsmStreetNetwork.RoadRadii(Pieces);   // each street's curves read over a length of it (#1123)
+            ImportPhases.Stop("batch: curve radii read", phase);
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
-                foreach (OsmStreetPiece mapped in Pieces)
+                for (int index = 0; index < Pieces.Count; index++)
                 {
+                    OsmStreetPiece mapped = Pieces[index];
                     phase = ImportPhases.Start();   // where the import's time goes (issue #1100)
-                    CrossSection pieceSection = sections.For(mapped.Profile);
+                    OsmStreetProfile profile = FitCurveSpeed(mapped.Profile, radii[index]);
+                    CrossSection pieceSection = sections.For(profile);
                     OsmStreetPiece piece = FitToDecks(entityManager, mapped, pieceSection, decks, edgeHeights);
                     ImportPhases.Stop("piece: section and landmark decks", phase);
                     if (piece == null) continue; // a landmark's deck is this street
                     s_FirstRefusal = RoadPlan.Problem.None;
                     s_FirstDetail = null;
                     phase = ImportPhases.Start();
-                    int created = BuildPiece(entityManager, piece, pieceSection, edgeHeights);
+                    if (profile != mapped.Profile) Slowed++;
+                    int created = mapped.Profile?.Rail != null
+                        ? BuildPiece(entityManager, piece, pieceSection, edgeHeights)
+                        : RoadNetworkEditor.WithImportCurve(radii[index], ImportCurves.IsRamp(mapped.Profile?.Highway),
+                            () => BuildPiece(entityManager, piece, pieceSection, edgeHeights));
                     ImportPhases.Stop(created > 0 ? "piece: built (all of it)" : "piece: refused (all of it)", phase);
                     Segments += created;
                     if (created > 0) Built++;
@@ -214,6 +223,24 @@ namespace OpenSquare.Commands
                 ImportPhases.Stop("batch: signals and crossings", controls);
                 return 0;
             });
+        }
+
+        /// <summary>Pieces built signed slower than OSM says, for a curve tighter than their class allows at its limit (issue #1123).</summary>
+        public int Slowed { get; private set; }
+
+        /// <summary>
+        /// The profile a street piece is built with for its curves (issue #1123): its own when its
+        /// radius, read over a length of the street, allows its limit (or its class may curve tighter
+        /// and traffic slows there); else a copy signed at the fastest whole 5 km/h its curve allows
+        /// (a ramp at its own design speed, <see cref="ImportCurves"/>). A curve no car could drive keeps
+        /// its own, and the road editor refuses it. Railways keep theirs: their kind's rules hold.
+        /// </summary>
+        static OsmStreetProfile FitCurveSpeed(OsmStreetProfile profile, float radius)
+        {
+            if (profile == null || profile.Rail != null || profile.Class == RoadClass.Footway) return profile;
+            float limitKmh = profile.SpeedLimit * 3.6f;
+            float fitted = ImportCurves.FittedLimitKmh(profile.Class, limitKmh, radius, ImportCurves.IsRamp(profile.Highway));
+            return fitted > 0f && fitted < limitKmh - 0.01f ? OsmStreetNetwork.WithSpeedLimit(profile, fitted / 3.6f) : profile;
         }
 
         /// <summary>Signals and crossings applied (issue #566).</summary>
@@ -384,6 +411,10 @@ namespace OpenSquare.Commands
             Bezier3 line = Bezier3.Line(At(piece.A), At(piece.D));
             if (mode != RoadVerticalMode.FollowTerrain)
             {
+                // A street lifted over or sunk under streets of another OSM level (issue #1107) is not laid on the
+                // ground, where they would cross it on the level with no junction: it is refused, and the audit says why.
+                if (piece.Lifted) return 0;
+
                 // A bridge or tunnel the editor will not take as one (a crossing too close to pass): on the ground.
                 created = Build(em, curve, section, RoadVerticalMode.FollowTerrain, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
                 return created > 0 ? created : Build(em, line, section, RoadVerticalMode.FollowTerrain, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);

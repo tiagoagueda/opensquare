@@ -125,6 +125,15 @@ namespace OpenSquare.Core.Roads.Audit
         /// </summary>
         public static float MinRadius(in AuditCurve curve, int samples = 32)
         {
+            // Measured from the curve's start (#1123), as the game's: far from the map's centre a float's rounding alone bends a line.
+            var origin = new AuditVec(0f, 0f, 0f);
+            return MinRadiusFromStart(new AuditCurve(origin, Minus(curve.B, curve.A), Minus(curve.C, curve.A), Minus(curve.D, curve.A)), samples);
+        }
+
+        static AuditVec Minus(AuditVec a, AuditVec b) => new AuditVec(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+
+        static float MinRadiusFromStart(in AuditCurve curve, int samples)
+        {
             float least = float.PositiveInfinity;
             AuditVec a = curve.Position(0f), b = curve.Position(1f / samples);
             for (int i = 2; i <= samples; i++)

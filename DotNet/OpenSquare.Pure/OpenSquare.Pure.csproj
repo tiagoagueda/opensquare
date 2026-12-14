@@ -63,6 +63,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadWorksRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWear.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
+    <Compile Include="$(OsDir)Core\Roads\ImportCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadPresetFile.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedSteps.cs" />

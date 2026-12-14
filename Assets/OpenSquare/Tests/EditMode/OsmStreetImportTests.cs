@@ -254,5 +254,43 @@ namespace OpenSquare.Tests
             new ImportStreetsCommand(network).Apply(Em, 1);
             Assert.That(Count<RoadSegment>(), Is.EqualTo(1));
         }
+    
+
+        [Test]
+        public void AMotorwayLoopRampImportsSignedForItsCurve()
+        {
+            // A loop ramp of 40 m radius, mapped every 8 m, signed 60 km/h by default (#1123): the
+            // motorway's least radius at 60 km/h (about 175 m) refused it; now it is built, signed slower.
+            var positions = new Dictionary<long, NVector2>();
+            var nodes = new List<long>();
+            for (int i = 0; i <= 12; i++)
+            {
+                double a = System.Math.PI * 0.75 * i / 12;
+                positions[i + 1] = new NVector2((float)(40 * System.Math.Sin(a)), (float)(40 * (1 - System.Math.Cos(a))));
+                nodes.Add(i + 1);
+            }
+
+            OsmStreetNetwork network = OsmStreetNetwork.FromWays(new[]
+            {
+                (20L, Street("highway", "motorway_link", "oneway", "yes"), nodes.ToArray()),
+            }, positions, new NVector2(-1000, -1000), new NVector2(1000, 1000));
+
+            var command = new ImportStreetsCommand(network);
+            command.Apply(Em, 0);
+            Assert.That(command.Refused, Is.Zero);
+            Assert.That(command.Slowed, Is.GreaterThan(0));
+            Entity ramp = RoadNetworkEditor.FindSegment(Em, new float3((float)(40 * System.Math.Sin(0.6)), 0f, (float)(40 * (1 - System.Math.Cos(0.6)))), 2f, out _);
+            Assert.That(ramp, Is.Not.EqualTo(Entity.Null));
+            float kmh = SegmentCrossSection.Read(Em, ramp).SpeedLimit * 3.6f;
+            Assert.That(kmh, Is.LessThan(60f).And.GreaterThanOrEqualTo(RoadCurves.MinAdvisedSpeedKmh));
+        }
+
+        [Test]
+        public void AStraightRoadFarFromTheCentreHasNoCurve()
+        {
+            // Measured in absolute floats, this line 30 km out read a radius of about 50 m (#1123).
+            float3 a = new float3(30000.3f, 0f, 30000.7f), d = new float3(30010.1f, 0f, 30015.2f);
+            Assert.That(RailSections.MinRadius(Bezier3.Line(a, d)), Is.GreaterThan(10_000f));
+        }
     }
 }

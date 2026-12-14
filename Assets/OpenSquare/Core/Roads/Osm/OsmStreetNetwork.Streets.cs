@@ -468,6 +468,70 @@ namespace OpenSquare.Core.Roads.Osm
             return moved;
         }
 
+        // ---------------------------------------------------------------- curves (issue #1123)
+
+        /// <summary>
+        /// Each piece's tightest radius read over a length of its street (<see cref="ImportCurves.RoadRadius"/>):
+        /// the OSM line of the piece's whole street between two junctions (the pieces of one
+        /// <see cref="OsmStreetPiece.Edge"/> that lie next to each other in the list, in their order),
+        /// so a piece of one short OSM stretch reads the curve its street makes, not the kink at its
+        /// ends. Infinity for a straight street; railways are read too, but the import uses roads' only.
+        /// </summary>
+        public static float[] RoadRadii(IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            var radii = new float[pieces?.Count ?? 0];
+            var line = new List<Vector2>();
+            int start = 0;
+            while (start < radii.Length)
+            {
+                int end = start + 1;
+                while (end < radii.Length && pieces[end].Edge == pieces[start].Edge && pieces[end].Index == pieces[end - 1].Index + 1) end++;
+
+                // The street's line from its pieces' points, each joint once, measured from the first piece's start.
+                line.Clear();
+                for (int i = start; i < end; i++)
+                {
+                    Vector2[] points = pieces[i].Points;
+                    if (points == null || points.Length < 2)
+                    {
+                        points = new[] { pieces[i].A, pieces[i].D };
+                    }
+
+                    for (int k = line.Count == 0 ? 0 : 1; k < points.Length; k++) line.Add(points[k]);
+                }
+
+                float offset = pieces[start].StartAlong;
+                for (int i = start; i < end; i++)
+                {
+                    radii[i] = ImportCurves.RoadRadius(line, pieces[i].StartAlong - offset, pieces[i].EndAlong - offset);
+                }
+
+                start = end;
+            }
+
+            return radii;
+        }
+
+        /// <summary>
+        /// A copy of a street's profile signed at <paramref name="speedLimit"/> m/s (issue #1123: a curve
+        /// tighter than the street's class allows at its limit), each lane's own limit kept no higher.
+        /// </summary>
+        public static OsmStreetProfile WithSpeedLimit(OsmStreetProfile profile, float speedLimit)
+        {
+            OsmStreetProfile slower = Copy(profile);
+            slower.SpeedLimit = speedLimit;
+            slower.LaneControl = profile.LaneControl;
+            for (int i = 0; i < slower.Lanes.Count; i++)
+            {
+                OsmLane lane = slower.Lanes[i];
+                if (lane.SpeedLimit <= speedLimit) continue;
+                lane.SpeedLimit = speedLimit;
+                slower.Lanes[i] = lane;
+            }
+
+            return slower;
+        }
+
         // ---------------------------------------------------------------- helpers
 
         static List<Vector2> Points(Way way, Dictionary<long, Vector2> positions)
