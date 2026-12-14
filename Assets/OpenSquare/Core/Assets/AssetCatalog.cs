@@ -243,13 +243,23 @@ namespace OpenSquare.Core.Assets
             foreach (CatalogAsset a in Located)
             {
                 AssetLocation l = a.Definition.Location;
-                if (l.TryToMap(centreLatitude, centreLongitude, width, length, LocatedMargin, out double x, out double z))
+                // A structure longer than the map stands on every map its decks run onto (#1110), centre off the map or not.
+                if (l.TryToMap(centreLatitude, centreLongitude, width, length, LocatedMargin, out double x, out double z) || DeckOnMap(a, centreLatitude, centreLongitude, width, length, out x, out z))
                 {
                     result.Add((a, x, z, l.MapHeading(centreLatitude, centreLongitude)));
                 }
             }
 
             return result;
+        }
+
+        /// <summary>Whether a located structure's decks run onto the map though its centre is not on it (#1110), and where it stands.</summary>
+        static bool DeckOnMap(CatalogAsset a, double centreLatitude, double centreLongitude, double width, double length, out double x, out double z)
+        {
+            AssetLocation l = a.Definition.Location;
+            (x, z) = l.ToMap(centreLatitude, centreLongitude);
+            if (a.Definition.Decks == null || a.Definition.Decks.Count == 0 || double.IsNaN(centreLatitude) || double.IsNaN(centreLongitude)) return false;
+            return LandmarkMapFit.DeckOnMap(a.Definition, x, z, l.MapHeading(centreLatitude, centreLongitude), width, length);
         }
 
         /// <summary>Puts a catalog in force for the running game.</summary>
