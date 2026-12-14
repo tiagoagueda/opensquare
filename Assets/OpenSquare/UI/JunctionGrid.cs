@@ -263,7 +263,9 @@ namespace OpenSquare.UI
                     float a = math.radians(heading);
                     float3 end = cell.Centre + new float3(math.cos(a), 0f, math.sin(a)) * ArmLength;
                     end.y = MapSession.GroundHeight(end.x, end.z);
-                    var command = new BuildRoadCommand(Bezier3.Line(cell.Centre, end), context, section);
+                    // Every other arm drawn towards the node: a one-way street's arms then lead in and out, not all away.
+                    Bezier3 curve = k % 2 == 0 ? Bezier3.Line(cell.Centre, end) : Bezier3.Line(end, cell.Centre);
+                    var command = new BuildRoadCommand(curve, context, section);
                     cell.Commands.Add(command);
                     // As the rules: a player needs the central government's leave for state roads (motorways,
                     // expressways, trunk roads), and the test is of the junctions, not of the permissions.
