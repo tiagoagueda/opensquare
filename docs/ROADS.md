@@ -2113,7 +2113,11 @@ What it checks:
   traffic lanes no turn leaves or enters at a junction of two or more arms,
   and islands: for cars, trams and trains, every lane outside the largest
   strongly connected part, with its shape (source, sink, through or
-  isolated). A two-way railway track counts once for each way.
+  isolated). A two-way railway track counts once for each way. Trains change
+  ends on any track, so each way of a railway segment reaches the other
+  (`TrackReversals`, #1111): without that, every one-way piece of a working
+  double-track line counted as an island. Track islands, for trains and
+  trams, are warnings.
 - The import: each street or railway the import could not build, with the
   road editor's reason (`RoadNetworkEditor.LastRefusal`), as
   `import-refused-<reason>`.
