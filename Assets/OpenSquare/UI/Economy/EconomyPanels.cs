@@ -384,6 +384,9 @@ namespace OpenSquare.UI.Economy
                     : id == "fees" ? Translations.T("Utility concessions: fees for projects") : line;
                 case "transfer": return Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
                 // The state's co-funding the mayor lobbied for (issue #325) is a grant the rules do not list.
+                case "grant" when id.StartsWith(ChallengeCommandUtil.LinePrefix.Substring(6), StringComparison.Ordinal):
+                    // A state challenge met (issue #651): grant:challenge_<id>.
+                    return Translations.T("Challenge met: {0}", ChallengeViews.Words(id.Substring(ChallengeCommandUtil.LinePrefix.Length - 6)));
                 case "grant": return Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name ?? world.Budget.Grants.FirstOrDefault(g => g.Rule.Id == id)?.Rule.Name ?? id);
                 case "clawback": return Translations.T("Grant clawed back: {0}", Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name
                     ?? world.Budget.Grants.FirstOrDefault(g => g.Rule.Id == id)?.Rule.Name ?? id));
@@ -612,6 +615,7 @@ namespace OpenSquare.UI.Economy
                 }
             }
 
+            BuildChallenges();
             BuildForecast(forecast);
         }
 

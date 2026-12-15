@@ -2403,6 +2403,28 @@ buildings. A service category the loaded packages do not have is never asked
 for. Not covered: weighing each city's ruleset (what its residents expect), and
 suggestions about traffic or the budget (the advisors warn about those).
 
+**Career step and state challenges on the card** (issues #647, #651). In a
+career game (`UnlockMode.CareerUnlocks`) the card's first row is the next
+career step: a building pictogram, the pictures of what the step opens and a
+bar of residents against the step's population, its name and figures in the
+tooltip. Below it, when challenges run (the new-game page's **State
+challenges** switch, saved in `core.game` v7; off by default in scenarios),
+come up to two offers and up to three accepted challenges
+(`ChallengeViews.Row`): the goal's picture, its words, the reward, a tick and
+a cross on an offer (the tick greyed out with the reason when it cannot be
+taken), a progress bar on one under way. The tick and cross send
+`AcceptChallengeCommand` and `DeclineChallengeCommand`; the header's cross
+hides the challenges until the city is opened again. The budget panel lists
+the same rows under the grants, with the last six settled (met, missed,
+declined or lapsed); a paid challenge's grant line reads "Challenge met: ...".
+
+A step opened or a challenge met raises a banner on the celebration layer
+(`CelebrationHud.Announce`, the achievement banner's place and sound): the
+step's name and the pictures of what it opened, or the challenge's words and
+the reward paid. The card reads the saved book and the rules state every five
+seconds and changes nothing; see [RULESETS.md](RULESETS.md) for how a ruleset
+defines challenges.
+
 ## Settings and accessibility
 
 Eight tabs, all saved in `settings.json`. A choice (a toggle, a segmented
