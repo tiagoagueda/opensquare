@@ -98,7 +98,7 @@ closes. Commands are not case sensitive.
 | `goods` | Lists every good: average local price, and how much was made, used, imported and exported last month | Read only |
 | `firms [industry]` | Counts firms and workers per industry, or lists one industry's firms | Read only |
 | `people` | Population at a glance: residents, households, work, births, deaths, migration, today's trips, vacant homes | Read only |
-| `people household <id>` | One household and each of its people | Read only |
+| `people household <id>` | One household, its family name and each of its people (with their names) | Read only |
 | `people stub <homes> <jobs>` | Adds stand-in homes and jobs (developer); the homes are only offered while the city has no zoned homes | Simulation, through the command queue (`AddStubHomesAndJobsCommand`) |
 | `people shelter <beds>` | Adds stand-in shelter beds for homeless households (developer, issue #268); they last until services build real shelters | Simulation, through the command queue (`AddStubHomesAndJobsCommand`) |
 | `housing` | The social housing stock (buildings, homes, vacant) and its rules: income ceiling, rent, upkeep, the municipality's share (issue #267) | Read only |
