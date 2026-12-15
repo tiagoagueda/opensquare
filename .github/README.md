@@ -72,7 +72,7 @@ the copy on GitHub is a read-only mirror.
 The game is free. If you would like to keep the work going, you can give
 through [Buy Me a Coffee](https://buymeacoffee.com/tiagoagueda) or by
 Bitcoin: [FUNDING.md](https://source.tiagoagueda.com/tiagoagueda/opensquare/src/branch/main/FUNDING.md) has the address, its QR code and where the
-money goes.
+money goes. Nothing in the game is behind a donation. Thank you.
 
 **Press:** the [press kit](https://tiagoagueda.github.io/opensquare/presskit/)
 has the fact sheet, the descriptions, and the logo and icon.

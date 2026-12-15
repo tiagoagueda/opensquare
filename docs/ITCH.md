@@ -45,7 +45,7 @@ The game is free, and the code, the issues and the roadmap are public.
 
 - Website: https://tiagoagueda.github.io/opensquare/
 - Source code: https://github.com/tiagoagueda/opensquare
-- Support the project: Buy Me a Coffee and Bitcoin, in FUNDING.md of the source code
+- Support the project: Buy Me a Coffee and Bitcoin, in FUNDING.md of the source code. Nothing in the game is behind a donation. Thank you.
 
 OpenSquare is not affiliated with Cities: Skylines or any other city-building game.
 ```

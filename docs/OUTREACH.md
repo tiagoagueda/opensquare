@@ -204,9 +204,12 @@ later.
 
 ### Where does donated money go?
 
-To the project's maintainer, to keep the work going. Buy Me a Coffee and the
-Bitcoin network take their own fees. The game is free and stays free either
-way; there are no ads and nothing to buy in it.
+To the project's maintainer, who pays the project's costs from it: the
+servers (code, reports, website), the Weblate server for translations, store
+fees later, and time to work on the game. Buy Me a Coffee and the Bitcoin
+network take their own fees. The game is free and stays free either way;
+there are no ads, nothing to buy, and nothing behind a donation. Thank you to
+everyone who gives.
 
 ### How can I help without coding?
 
