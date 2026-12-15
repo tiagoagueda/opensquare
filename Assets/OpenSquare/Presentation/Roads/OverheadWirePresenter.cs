@@ -270,11 +270,13 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < entities.Length; i++)
             {
                 if (sections[i] == null || sections[i].Overhead == OverheadWires.None) continue;
+                // Wires only over track that is drawn (#1119): none over a piece its junctions trim away.
+                if (!ContactWireLine.Strung(segments[i].Length, segments[i].StartTrim, segments[i].EndTrim)) continue;
                 List<(float offset, float height, float stagger)> wires = WireLines(sections[i]);
                 if (wires.Count > 0) lines[i] = wires;
             }
 
-            CountCatenary(segments, sections);
+            CountCatenary(segments, sections, lines);
             FindLevelCrossings(segments, sections);
             List<WireLine> wireLines = FindLines(em, entities, segments, sections, lines);
             var junctions = new Dictionary<Entity, List<TrolleyArm>>();
@@ -328,14 +330,18 @@ namespace OpenSquare.Presentation.Roads
             foreach ((uint key, Matrix4x4 world) in m_Placed) m_Supports.Add(key, world);
         }
 
-        /// <summary>Counts the railway segments with catenary at each node (<see cref="m_CatenaryDegree"/>).</summary>
-        void CountCatenary(NativeArray<RoadSegment> segments, CrossSection[] sections)
+        /// <summary>
+        /// Counts the railway segments with catenary at each node (<see cref="m_CatenaryDegree"/>):
+        /// only those strung with wires of their own, so a line whose track ends,
+        /// or runs into a piece with no track drawn, ends at a tension mast (#1119).
+        /// </summary>
+        void CountCatenary(NativeArray<RoadSegment> segments, CrossSection[] sections, List<(float offset, float height, float stagger)>[] lines)
         {
             m_CatenaryDegree.Clear();
             for (int i = 0; i < segments.Length; i++)
             {
                 CrossSection s = sections[i];
-                if (s == null || s.Network != TrackNetwork.Rail || (s.Overhead & OverheadWires.RailCatenary) == 0) continue;
+                if (s == null || lines[i] == null || s.Network != TrackNetwork.Rail || (s.Overhead & OverheadWires.RailCatenary) == 0) continue;
                 foreach (Entity node in new[] { segments[i].Start, segments[i].End })
                 {
                     if (node == Entity.Null) continue;
