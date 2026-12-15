@@ -143,6 +143,26 @@ namespace OpenSquare.UI
             return new Fact(Translations.Mark("Doing well"), FactTone.Good);
         }
 
+        /// <summary>
+        /// What the firm's card knows behind a weak month (issue #664, for the
+        /// profit's why card), worst first, in English marked for translation:
+        /// a utility out at its premises, too few staff, inputs short, no
+        /// sales. Empty when nothing is wrong.
+        /// </summary>
+        public static List<string> ProfitCauses(int workPermille, IReadOnlyList<FirmHoldback> holdbacks, int workers, int targetWorkers, bool inputsShort, int idleMonths)
+        {
+            var causes = new List<string>(4);
+            if (workPermille < FirmOutages.Full)
+            {
+                causes.Add(holdbacks != null && holdbacks.Count > 0 ? holdbacks[0].English : Translations.Mark("It could not work fully today"));
+            }
+
+            if (idleMonths > 0) causes.Add(Translations.Mark("Weak sales: it sold nothing, or had nobody to work"));
+            if (workers < targetWorkers) causes.Add(Translations.Mark("Short of staff: it cannot fill its jobs"));
+            if (inputsShort) causes.Add(Translations.Mark("Short of the goods it works with"));
+            return causes;
+        }
+
         /// <summary>A profit or loss: a loss is bad.</summary>
         public static FactTone ProfitTone(long profitCents) => profitCents < 0 ? FactTone.Bad : profitCents > 0 ? FactTone.Good : FactTone.Normal;
 

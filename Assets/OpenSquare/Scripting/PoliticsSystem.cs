@@ -46,6 +46,9 @@ namespace OpenSquare.Scripting
             }
 
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            // Residents' names are drawn from the world seed (issue #758); a new or loaded city
+            // changes it, so it is set here every update (one assignment) rather than at each start.
+            Core.Naming.ResidentNames.Use(clock.WorldSeed);
             if (m_World == null || m_Rules.Ruleset != rules || PoliticsSession.Current != m_World)
             {
                 Begin(rules, clock);
@@ -167,7 +170,10 @@ namespace OpenSquare.Scripting
             // As LocalText: shown translated, and kept with its English headline and values (#513).
             // The campaign opening and the result (not the smaller election stories) can pause the game (issue #709).
             AlertKind alert = n.Kind == NewsKind.Election && n.Importance >= 2 ? AlertKind.Election : AlertKind.None;
-            NotificationFeed.Post(m_LastCalendarMs, area, importance, new LocalText(n.Headline, n.Args), source: "politics", alert: alert);
+            // The monthly citizen feed quotes a named resident (#680): display only, read from the electorate as it stands.
+            string quote = n.Kind == NewsKind.Citizens
+                ? Core.People.Thoughts.CitizenQuoteText(m_World?.Electorate, n.Sentiment < 0, Core.Naming.ResidentNames.Household) : null;
+            NotificationFeed.Post(m_LastCalendarMs, area, importance, new LocalText(n.Headline, n.Args), body: quote, source: "politics", alert: alert);
         }
 
         /// <summary>

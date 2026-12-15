@@ -64,6 +64,44 @@ namespace OpenSquare.Core.Zoning
     }
 
     /// <summary>
+    /// What one use's demand is made of on the day it was worked out (issue
+    /// #664, <see cref="DevelopmentDemand.Parts"/>): what is asked for, what
+    /// the taxes take off it, and what already stands empty or is being built.
+    /// Homes for housing, m² for the rest. <see cref="Sum"/> is what is wanted
+    /// less what is supplied; the shortfall is that, never under 0, less what
+    /// the day's new sites took (<see cref="TakenToday"/>).
+    /// </summary>
+    public struct DemandParts
+    {
+        /// <summary>Housing: households that would move in (before taxes). Business: the space firms looked for and did not find.</summary>
+        public long Asked;
+
+        /// <summary>Business: room to employ the job seekers open jobs do not take. 0 for housing.</summary>
+        public long JobSeekers;
+
+        /// <summary>Housing: households with no home. 0 for business.</summary>
+        public long Homeless;
+
+        /// <summary>Housing: the few empty homes kept for people moving. 0 for business.</summary>
+        public long EmptyForMoves;
+
+        /// <summary>What taxes over the neutral rate took off (negative), or under it added.</summary>
+        public long Taxes;
+
+        /// <summary>Homes or premises standing empty, taken off (negative).</summary>
+        public long Vacant;
+
+        /// <summary>Homes or premises being built, taken off (negative).</summary>
+        public long Building;
+
+        /// <summary>What sites started since the demand was worked out took off the shortfall (negative or 0).</summary>
+        public long TakenToday;
+
+        /// <summary>Wanted less supplied, as worked out (before the floor at 0 and the day's sites).</summary>
+        public long Sum => Asked + JobSeekers + Homeless + EmptyForMoves + Taxes + Vacant + Building;
+    }
+
+    /// <summary>
     /// What the city asks developers for (issue #258), from the state of the
     /// simulation on one day. Uses are numbered as <c>BuildingUse</c>:
     /// housing, shops, offices, industry, farming.
@@ -161,6 +199,9 @@ namespace OpenSquare.Core.Zoning
         // By use, what the taxes took off (or, under the neutral rate, added to) what is wanted.
         readonly long[] m_TaxLost = new long[UseCount];
 
+        // By use, the parts of what was wanted and supplied when worked out (issue #664); presentation only.
+        readonly DemandParts[] m_Parts = new DemandParts[UseCount];
+
         /// <summary>By use, 0 (nothing wanted, or all of it supplied) to 1000 (all wanted, none supplied).</summary>
         public readonly int[] Permille = new int[UseCount];
 
@@ -222,14 +263,34 @@ namespace OpenSquare.Core.Zoning
             d.m_TargetVacancy = targetVacancy;
             d.Set(Housing, d.WouldBeArrivals + (long)Math.Max(0, input.Homeless) + targetVacancy,
                 (long)Math.Max(0, input.VacantHomes) + Math.Max(0, input.HomesBuilding));
+            d.m_Parts[Housing] = new DemandParts
+            {
+                Asked = untaxedArrivals,
+                Taxes = -d.m_TaxLost[Housing],
+                Homeless = Math.Max(0, input.Homeless),
+                EmptyForMoves = targetVacancy,
+                Vacant = -(long)Math.Max(0, input.VacantHomes),
+                Building = -(long)Math.Max(0, input.HomesBuilding),
+            };
 
             long idle = Math.Max(0, input.JobSeekers - input.OpenJobs) * (long)FloorAreaPerSeekerM2;
             for (int u = Shops; u < UseCount; u++)
             {
-                long untaxed = Setup.Difficulty.Scale(At(input.PremisesWantedM2, u) + idle * SeekerShareMilli[u] / 1000, input.DemandPercent);
+                long premises = At(input.PremisesWantedM2, u), seekers = idle * SeekerShareMilli[u] / 1000;
+                long untaxed = Setup.Difficulty.Scale(premises + seekers, input.DemandPercent);
                 long wanted = untaxed * TaxFactorPermille(input.BusinessTaxPermille) / 1000;
                 d.m_TaxLost[u] = untaxed - wanted;
                 d.Set(u, wanted, At(input.PremisesVacantM2, u) + At(input.PremisesBuildingM2, u));
+                // The difficulty scales the two together: split what it gave in their shares.
+                long asked = premises + seekers == 0 ? 0 : untaxed * premises / (premises + seekers);
+                d.m_Parts[u] = new DemandParts
+                {
+                    Asked = asked,
+                    JobSeekers = untaxed - asked,
+                    Taxes = -d.m_TaxLost[u],
+                    Vacant = -At(input.PremisesVacantM2, u),
+                    Building = -At(input.PremisesBuildingM2, u),
+                };
             }
 
             return d;
@@ -299,6 +360,19 @@ namespace OpenSquare.Core.Zoning
                 Industry => DemandReason.NoIndustry,
                 _ => DemandReason.NoFarmBuildings,
             };
+        }
+
+        /// <summary>
+        /// What a use's demand is made of (issue #664): the parts as worked out
+        /// today, and what the day's new sites took since. Read only; an
+        /// unconstrained demand has no parts.
+        /// </summary>
+        public DemandParts Parts(int use)
+        {
+            if (Unconstrained || use < 0 || use >= UseCount) return default;
+            DemandParts p = m_Parts[use];
+            p.TakenToday = Shortfall[use] - Math.Max(0, Math.Min(Wanted[use], p.Sum));
+            return p;
         }
 
         /// <summary>

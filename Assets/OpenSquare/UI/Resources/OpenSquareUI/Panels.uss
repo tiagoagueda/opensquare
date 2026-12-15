@@ -891,3 +891,19 @@
 .os-guide-figure { padding: 2px 6px; border-bottom-width: 1px; border-color: var(--os-line); }
 .os-guide-value { -unity-font-style: bold; margin-left: 8px; white-space: normal; flex-shrink: 1; }
 .os-guide-related { margin: 0 4px 4px 0; }
+/* Why cards (#664): a bar a part, red to the left of the middle where it takes away, green to the right where it adds. */
+.os-why-card { width: 300px; }
+.os-why-row { align-items: center; margin-bottom: 3px; }
+.os-why-track { flex-grow: 1; height: 10px; margin-left: 4px; margin-right: 4px; border-left-width: 0; }
+.os-why-half { flex-grow: 1; flex-basis: 0; height: 10px; flex-direction: row; }
+.os-why-minus { flex-direction: row-reverse; border-right-width: 1px; border-right-color: var(--os-line); }
+.os-why-fill { height: 10px; }
+.os-why-fill-pos { background-color: var(--os-on); }
+.os-why-fill-neg { background-color: var(--os-danger); }
+.os-why-door { opacity: 0.6; }
+.os-why-note { margin-top: 6px; }
+.os-root .os-why-glyph { width: 18px; height: 18px; min-width: 18px; padding: 1px; margin-left: 2px; opacity: 0.75; }
+.os-root .os-why-glyph:hover { opacity: 1; }
+.os-why-uses { flex-wrap: wrap; margin-top: 4px; }
+.os-why-use { align-items: center; margin-right: 8px; }
+.os-thought { -unity-font-style: italic; }

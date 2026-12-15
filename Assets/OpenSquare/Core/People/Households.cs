@@ -107,15 +107,22 @@ namespace OpenSquare.Core.People
         /// quality of life, commute, health and, for religious people, a place
         /// of worship nearby all count.
         /// </summary>
-        public static int Satisfaction(NativeArray<Person> members, in Household household, int today, int qualityOfLife, bool religiousServiceNear)
+        public static int Satisfaction(NativeArray<Person> members, in Household household, int today, int qualityOfLife, bool religiousServiceNear) =>
+            SatisfactionPartsOf(members, household, qualityOfLife, religiousServiceNear).Score;
+
+        /// <summary>
+        /// <see cref="Satisfaction"/> in its parts (issue #664): the very terms
+        /// the score adds, for the why card and the residents' thoughts. The
+        /// score is their clamped sum, so the two cannot drift apart.
+        /// </summary>
+        public static SatisfactionParts SatisfactionPartsOf(NativeArray<Person> members, in Household household, int qualityOfLife, bool religiousServiceNear)
         {
             if (household.IsHomeless)
             {
                 // Sleeping rough or in a shelter (issue #268).
-                return Homelessness.Satisfaction(household.HomelessState);
+                return SatisfactionParts.OfHomeless(Homelessness.Satisfaction(household.HomelessState));
             }
 
-            int score = 50;
             int workingAge = 0, seeking = 0, religious = 0, health = 0;
             for (int i = 0; i < members.Length; i++)
             {
@@ -126,27 +133,8 @@ namespace OpenSquare.Core.People
                 health += p.Health;
             }
 
-            if (workingAge > 0)
-            {
-                score += 15 - 40 * seeking / workingAge;
-            }
-
-            if (household.MonthlyIncomeCents > 0)
-            {
-                int rentShare = (int)((long)household.MonthlyRentCents * 100 / household.MonthlyIncomeCents);
-                score += rentShare < 30 ? 10 : rentShare > 50 ? -20 : 0;
-            }
-            else if (household.MonthlyRentCents > 0)
-            {
-                score -= 25;
-            }
-
-            if (household.CashCents < 0) score -= 10;
-            score += (qualityOfLife - 50) / 2;
-            if (household.CommuteMinutes > 45) score -= (household.CommuteMinutes - 45) / 3;
-            if (members.Length > 0 && health / members.Length < 50) score -= 10;
-            if (religious > 0 && members.Length > 0) score += (religiousServiceNear ? 5 : -5) * religious / members.Length;
-            return math.clamp(score, 0, 100);
+            return SatisfactionParts.Of(members.Length, workingAge, seeking, religious, health,
+                household.MonthlyIncomeCents, household.MonthlyRentCents, household.CashCents, household.CommuteMinutes, qualityOfLife, religiousServiceNear);
         }
 
         /// <summary>Monthly chance (out of 10 000) that a household leaves the city.</summary>

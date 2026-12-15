@@ -78,6 +78,11 @@ with a sentiment towards a party; households read it and it fades over
 weeks. Once a month residents complain about their worst topic (or praise
 their best). News goes to the notification timeline (areas Politics and
 Citizens).
+The citizen notice quotes a named household (#680): for a complaint, the
+household least satisfied with that topic, for praise the most (ties to
+the lower id), in its own words ("The Costa household: “The air here is
+dirty.”"). The quote is display only: it is not part of the news item, so
+saves and replays do not change.
 
 **Proposals.** Anything that needs deciding goes through
 `PoliticsWorld.Submit` (or `PoliticsSession.Gate`). The ruleset's tier for

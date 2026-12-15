@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Explain;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -256,8 +257,11 @@ namespace OpenSquare.UI.Economy
             Root.Add(chart);
 
             // The key: a swatch and a pictogram for each category; the name is on mouse-over.
-            if (!unlimited) Root.Add(Legend(IconKind.Income, incomeKinds, k => IncomeIcon((IncomeCategory)k), k => IncomeName((IncomeCategory)k), "Income"));
-            Root.Add(Legend(IconKind.Expense, spendingKinds, k => SpendingIcon((SpendingCategory)k), k => SpendingName((SpendingCategory)k), "Spending"));
+            // A key's click opens its why card (#664): the ledger lines inside the category this month.
+            if (!unlimited) Root.Add(Legend(IconKind.Income, incomeKinds, k => IncomeIcon((IncomeCategory)k), k => IncomeName((IncomeCategory)k), "Income",
+                k => () => CategoryWhy(b, true, k)));
+            Root.Add(Legend(IconKind.Expense, spendingKinds, k => SpendingIcon((SpendingCategory)k), k => SpendingName((SpendingCategory)k), "Spending",
+                k => () => CategoryWhy(b, false, k)));
         }
 
         static VisualElement StackedBar(long[] sums, long scale, Func<int, string> name)
@@ -287,7 +291,7 @@ namespace OpenSquare.UI.Economy
             return text;
         }
 
-        static VisualElement Legend(IconKind lead, int kinds, Func<int, IconKind> icon, Func<int, string> name, string heading)
+        static VisualElement Legend(IconKind lead, int kinds, Func<int, IconKind> icon, Func<int, string> name, string heading, Func<int, Func<WhyParts>> why = null)
         {
             var row = Ui.Box("os-row", "os-tr-legend");
             var title = new Icon(lead).Classes("os-icon-sm");
@@ -299,10 +303,49 @@ namespace OpenSquare.UI.Economy
                 key.Add(Ui.Box("os-tr-swatch", "os-tr-cat-" + k));
                 key.Add(new Icon(icon(k)).Classes("os-icon-sm"));
                 key.tooltip = name(k);
+                if (why != null)
+                {
+                    Func<WhyParts> parts = why(k);
+                    key.AddToClassList("os-door");
+                    key.tooltip += "\n" + Translations.T("Click for what is inside, this month");
+                    key.RegisterCallback<ClickEvent>(_ => WhyCard.Open(parts, HudSlot.Manage));
+                }
+
                 row.Add(key);
             }
 
             return row;
+        }
+
+        /// <summary>
+        /// A category's why card (#664): this month's ledger lines inside it,
+        /// largest first, each by the rule's own name; last month's while this
+        /// one has none yet.
+        /// </summary>
+        static WhyParts CategoryWhy(MunicipalBudget b, bool income, int category)
+        {
+            BudgetMonth month = b.Current;
+            WhyParts why = CategoryWhy(b, month, income, category);
+            if (why.Parts.Count == 0 && b.History.Count > 0) why = CategoryWhy(b, b.History[b.History.Count - 1], income, category);
+            return why;
+        }
+
+        static WhyParts CategoryWhy(MunicipalBudget b, BudgetMonth month, bool income, int category)
+        {
+            string name = income ? IncomeName(category) : SpendingName(category);
+            var why = new WhyParts(Translations.T("{0}: {1}", name, MonthAndYear(month.Year, month.Month)), WhyUnit.Cents)
+            {
+                TitlePlain = true,
+                NoteEnglish = Translations.Mark("Money in or out in this category, line by line, for the month named above."),
+            };
+            foreach (KeyValuePair<string, long> line in income ? month.Income : month.Expenses)
+            {
+                int c = income ? (int)TreasuryCategories.OfIncome(line.Key) : (int)TreasuryCategories.OfSpending(line.Key);
+                if (c != category) continue;
+                why.AddPlainPart(LineIcon(line.Key).ToString(), LineText(b, line.Key, income), income ? line.Value : -line.Value, "economy.budget");
+            }
+
+            return why;
         }
 
         static string IncomeName(int c) => IncomeName((IncomeCategory)c);

@@ -307,6 +307,10 @@
     <Compile Include="$(OsDir)Core\Terrain\TerrainChanges.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundWatch.cs" />
     <Compile Include="$(OsDir)Core\Pins\MapPins.cs" />
+    <!-- Why cards and residents' thoughts (#664, #680). -->
+    <Compile Include="$(OsDir)Core\Explain\**\*.cs" />
+    <Compile Include="$(OsDir)Core\People\SatisfactionParts.cs" />
+    <Compile Include="$(OsDir)Core\People\Thoughts.cs" />
   </ItemGroup>
 
   <ItemGroup>
