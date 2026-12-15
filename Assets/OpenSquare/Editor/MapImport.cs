@@ -51,6 +51,7 @@ namespace OpenSquare.Editor
             {
                 MapImporter.Import(dem, output, "Lisbon", 38.72, -9.14, 40_000f, 30_000f, 8f,
                     p => EditorUtility.DisplayProgressBar("Importing map", "Writing terrain tiles", p));
+                MapStorage.WriteShoreDetail(output); // finer ground along its shores, as a real map built in the game gets (issue #1085)
             }
             finally
             {
@@ -95,6 +96,7 @@ namespace OpenSquare.Editor
                         Debug.Log($"OpenSquare: import {percent}%");
                     }
                 }, osm, Arg("-osimport-landuse"), tide, Arg("-osimport-boundary"));
+                MapStorage.WriteShoreDetail(output); // finer ground along its shores, as a real map built in the game gets (issue #1085)
                 if (Arg("-osimport-buildings") is string buildings)
                 {
                     var definition = Core.Terrain.MapDefinition.Create((float)size[0], (float)size[1], cell);
