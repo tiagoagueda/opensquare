@@ -204,5 +204,54 @@ namespace OpenSquare.Core.Roads
             x = x0 + (x1 - x0) * t;
             z = z0 + (z1 - z0) * t;
         }
+
+        // ---------------------------------------------------------------- railways (issue #1116)
+
+        /// <summary>The longest piece of track, metres, between two junctions that is read as a turnout's (issue #1116).</summary>
+        public const float TurnoutLength = 40f;
+
+        /// <summary>
+        /// The least radius an imported piece of track keeps to at <paramref name="speed"/> m/s, metres
+        /// (issue #1116). Open line at its speed keeps to its kind's least radius, as the track tool does.
+        /// Track slower than that radius needs (a station, yard or siding at its service speed,
+        /// <see cref="OpenSquare.Core.Rail.RailRules.TrackSpeed"/>, or a line signed slow through a town)
+        /// curves as tight as its speed allows, R = 11.8 V² / (cant + cant deficiency), but never tighter
+        /// than its kind's service radius (<see cref="OpenSquare.Core.Rail.RailRules.ServiceMinRadius"/>).
+        /// </summary>
+        public static float RailLeastRadius(OpenSquare.Core.Rail.RailRules rules, OpenSquare.Core.Rail.RailKind kind, float speed, int gaugeMm)
+        {
+            float open = rules.MinCurveRadius(kind, 0f, gaugeMm);
+            float service = rules.ServiceMinRadius(kind, gaugeMm);
+            OpenSquare.Core.Rail.RailKindRules k = rules.Kind(kind);
+            float kmh = Math.Max(0f, speed) * 3.6f;
+            float needs = 11.8f * kmh * kmh / Math.Max(1, k.MaxCantMm + k.MaxCantDeficiencyMm);
+            return Math.Min(open, Math.Max(service, needs));
+        }
+
+        /// <summary>
+        /// The mean radius of a curve (<see cref="OpenSquare.Core.Rail.RailBends.AverageRadius"/>): its length over the turn
+        /// between its ends' directions, metres; infinity for a straight one. A turnout's short piece is
+        /// judged by it (issue #1116): its few OSM points make a kink the fitted curve reads as a few metres' radius.
+        /// </summary>
+        public static float MeanRadius(Vector2 a, Vector2 b, Vector2 c, Vector2 d, int samples = 16)
+        {
+            Vector2 start = b - a, end = d - c;
+            if (start.LengthSquared() < 1e-9f) start = d - a;
+            if (end.LengthSquared() < 1e-9f) end = d - a;
+            if (start.LengthSquared() < 1e-9f || end.LengthSquared() < 1e-9f) return float.PositiveInfinity;
+            double cos = Math.Max(-1.0, Math.Min(1.0, Vector2.Dot(Vector2.Normalize(start), Vector2.Normalize(end))));
+            float turn = (float)(Math.Acos(cos) * 180.0 / Math.PI);
+            double length = 0.0;
+            Vector2 previous = a;
+            for (int i = 1; i <= samples; i++)
+            {
+                float t = i / (float)samples, u = 1f - t;
+                Vector2 p = u * u * u * a + 3f * u * u * t * b + 3f * u * t * t * c + t * t * t * d;
+                length += Vector2.Distance(previous, p);
+                previous = p;
+            }
+
+            return OpenSquare.Core.Rail.RailBends.AverageRadius((float)length, turn);
+        }
     }
 }

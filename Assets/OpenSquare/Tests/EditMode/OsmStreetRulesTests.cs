@@ -254,7 +254,9 @@ namespace OpenSquare.Tests
             Assert.That(n.MergedCarriageways, Is.EqualTo(1));
             var cross = n.Pieces.Where(p => p.WayId == 40).ToList();
             Assert.That(cross.Count, Is.EqualTo(2), "one piece each side, none along the median");
-            Assert.That(cross.All(p => p.A.Length() < 0.01f || p.D.Length() < 0.01f), Is.True, "both meet the merged street at the one junction");
+            // Where the cross street meets the middle line (issue #1115: half way between its two crossings, so it stays straight).
+            var junction = new Vector2(3, 0);
+            Assert.That(cross.All(p => Vector2.Distance(p.A, junction) < 0.01f || Vector2.Distance(p.D, junction) < 0.01f), Is.True, "both meet the merged street at the one junction");
         }
 
         [Test]

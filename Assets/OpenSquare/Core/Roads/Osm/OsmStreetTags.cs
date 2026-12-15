@@ -64,6 +64,9 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Bridge;
         public bool Tunnel;
 
+        /// <summary>A bridge OSM tags <c>bridge=viaduct</c> (issue #1104): a structure the whole way, never laid on the ground.</summary>
+        public bool Viaduct;
+
         /// <summary>
         /// A bridge that opens for boats (#39): <c>bridge=movable</c> with
         /// <c>bridge:movable=bascule|swing|lift</c> (a <c>movable</c> bridge of
@@ -104,6 +107,9 @@ namespace OpenSquare.Core.Roads.Osm
         /// mirrors it for the kind's side). <see cref="Lanes"/> is empty then.
         /// </summary>
         public RailCrossSection Rail;
+
+        /// <summary>A railway's station, yard or siding track rather than open line (OSM <c>service</c>, issue #1116): slower, and it may curve tighter.</summary>
+        public bool ServiceTrack;
 
         public float TotalWidth
         {
@@ -274,6 +280,7 @@ namespace OpenSquare.Core.Roads.Osm
                 LeftHandTraffic = leftHandTraffic,
                 Name = Tag(tags, "name"),
                 Bridge = IsSet(Tag(tags, "bridge")),
+                Viaduct = Tag(tags, "bridge") == "viaduct",
                 Tunnel = IsSet(Tag(tags, "tunnel")) && Tag(tags, "tunnel") != "building_passage",
                 Movable = MovableOf(Tag(tags, "bridge"), Tag(tags, "bridge:movable")),
             };
