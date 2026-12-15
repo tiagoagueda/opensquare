@@ -149,6 +149,15 @@ namespace OpenSquare.Tests
             Assert.That(CrossingBarriers.Spans(new[] { Lane(-3.5f, 0f, false), Lane(0f, 3.5f, false) }), Is.Empty);
         }
 
+        [Test]
+        public void ATramCrossingsSignalsLightOnlyWhileATramIsNear()
+        {
+            var crossing = new Vector2(100f, 50f);
+            Assert.That(CrossingBarriers.TramNear(new List<Vector2>(), crossing), Is.False, "no tram");
+            Assert.That(CrossingBarriers.TramNear(new List<Vector2> { crossing + new Vector2(CrossingBarriers.TramWarnMetres + 5f, 0f) }, crossing), Is.False, "a tram further off");
+            Assert.That(CrossingBarriers.TramNear(new List<Vector2> { new Vector2(0f, 0f), crossing + new Vector2(0f, CrossingBarriers.TramWarnMetres - 5f) }, crossing), Is.True, "a tram coming up");
+        }
+
         // ---------- forks ----------
 
         static RoadForks.Arm Arm(float degrees, float half, float length = 120f, bool canFork = true) =>

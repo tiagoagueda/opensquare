@@ -25,7 +25,8 @@ namespace OpenSquare.Presentation.Roads
     /// the track however the road and the railway cross), and the boom is
     /// square to that arm. A footpath across a railway crosses on the level
     /// between staggered gates; a road across tram track of its own gets a
-    /// signal and a warning sign on each approach. Booms come down over a few seconds when the trains'
+    /// signal and a warning sign on each approach, its red lamps flashing while
+    /// a tram is near. Booms come down over a few seconds when the trains'
     /// service closes the crossing (<see cref="BusService.CrossingClosed"/>) and
     /// go up again after; the red lights flash while it is closed. Each
     /// barrier is the post and arm of core.europe-railways/level-crossing
@@ -50,6 +51,17 @@ namespace OpenSquare.Presentation.Roads
         }
 
         readonly List<Barrier> m_Barriers = new();
+
+        /// <summary>A road's signal at tram track of its own: where it stands, which way it faces, and the crossing it guards (#1141).</summary>
+        struct TramSignal
+        {
+            public float3 Post;
+            public float3 Away;
+            public float3 Crossing;
+        }
+
+        readonly List<TramSignal> m_TramSignals = new();
+        readonly List<System.Numerics.Vector2> m_Trams = new();
 
         /// <summary>The footbridge model (#436), and the footbridges where footpaths cross railways and motorways (<see cref="AddFootbridge"/>).</summary>
         public const string FootbridgeModel = "core.europe-railways/footbridge";
@@ -135,6 +147,7 @@ namespace OpenSquare.Presentation.Roads
             Render(m_Posts, PostColor, true);
             Render(m_White, BoomWhite, true);
             Render(m_Red, BoomRed, true);
+            LightTramSignals(sim, flash);
             Render(m_Lights, LightRed, false);
             Render(m_StillGrey, PostColor, true);
             Render(m_StillWhite, BoomWhite, true);
@@ -176,6 +189,7 @@ namespace OpenSquare.Presentation.Roads
         void Build(EntityManager em, TrafficNetwork network)
         {
             m_Barriers.Clear();
+            m_TramSignals.Clear();
             m_Footbridges.Clear();
             m_StillGrey.Clear();
             m_StillWhite.Clear();
@@ -227,7 +241,7 @@ namespace OpenSquare.Presentation.Roads
                         post.y = MapSession.GroundHeight(post.x, post.z);
                         if (!rail)
                         {
-                            AddTramSignal(post, away);
+                            AddTramSignal(post, away, data[i].Position);
                             continue;
                         }
 
@@ -290,12 +304,43 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>A signal for the road where it crosses tram track of its own, with a warning sign under it, facing the traffic coming up (#1141).</summary>
-        void AddTramSignal(float3 post, float3 away)
+        void AddTramSignal(float3 post, float3 away, float3 crossing)
         {
+            m_TramSignals.Add(new TramSignal { Post = post, Away = away, Crossing = crossing });
             Quaternion facing = Quaternion.LookRotation((Vector3)away, Vector3.up);
             m_StillGrey.Add(Matrix4x4.TRS(post + new float3(0f, 1.4f, 0f), Quaternion.identity, new Vector3(0.12f, 2.8f, 0.12f)));
             m_StillDark.Add(Matrix4x4.TRS(post + new float3(0f, 2.55f, 0f) + away * 0.12f, facing, new Vector3(0.32f, 0.6f, 0.18f)));
             m_StillWhite.Add(Matrix4x4.TRS(post + new float3(0f, 1.8f, 0f) + away * 0.08f, facing, new Vector3(0.65f, 0.65f, 0.03f)));
+        }
+
+        /// <summary>
+        /// The two red lamps of each tram crossing's signals, flashing in turn
+        /// while a tram is near (<see cref="CrossingBarriers.TramNear"/>): the
+        /// simulation keeps no state for these crossings, so the trams' own
+        /// positions light them (#1141).
+        /// </summary>
+        void LightTramSignals(TrafficSim sim, bool flash)
+        {
+            if (m_TramSignals.Count == 0 || sim == null) return;
+            m_Trams.Clear();
+            IReadOnlyList<int> active = sim.Active;
+            for (int i = 0; i < active.Count; i++)
+            {
+                TrafficAgent agent = sim.Agents[active[i]];
+                if (agent.Finished || agent.Mode != TravelMode.Tram) continue;
+                sim.GetDrawPose(agent, out float3 position, out _);
+                m_Trams.Add(new System.Numerics.Vector2(position.x, position.z));
+            }
+
+            if (m_Trams.Count == 0) return;
+            float3 up = new float3(0f, 1f, 0f);
+            foreach (TramSignal signal in m_TramSignals)
+            {
+                if (!CrossingBarriers.TramNear(m_Trams, new System.Numerics.Vector2(signal.Crossing.x, signal.Crossing.z))) continue;
+                // Upper and lower lamp on the signal's face, towards the traffic coming up.
+                float3 lamp = signal.Post + up * (flash ? 2.7f : 2.4f) + signal.Away * 0.23f;
+                m_Lights.Add(Matrix4x4.TRS(lamp, Quaternion.LookRotation((Vector3)signal.Away, Vector3.up), new Vector3(0.2f, 0.2f, 0.04f)));
+            }
         }
 
         /// <summary>

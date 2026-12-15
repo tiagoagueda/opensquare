@@ -41,14 +41,17 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>
         /// Carries a road through the node instead of a plate, when it can: two
         /// arms of roads whose strips line up (a bend), or two such arms and one
-        /// or two of track (a level crossing). Arms are sorted, their edges filled in.
+        /// or two of track (a level crossing), or two arms of track on grass (a
+        /// bend). Arms are sorted, their edges filled in.
         /// </summary>
         bool TryCarryThrough(List<JunctionArm> arms, Func<float3, float3> level)
         {
             int a = -1, b = -1, tracks = 0, trackA = -1, trackB = -1;
+            // A bend of tram track on grass carries its grass and edging through like a road (#1128); ballast keeps its bed.
+            bool trackBend = arms.Count == 2 && arms[0].Track && arms[1].Track && TrackSurface(arms) != Surface.Ballast;
             for (int i = 0; i < arms.Count; i++)
             {
-                if (arms[i].Track)
+                if (arms[i].Track && !trackBend)
                 {
                     if (tracks == 0) trackA = i;
                     else trackB = i;
@@ -162,7 +165,7 @@ namespace OpenSquare.Presentation.Roads
             int n = inSection.Lanes.Count;
             if (n == 0 || n != outSection.Lanes.Count)
             {
-                return false;
+                return CarriedGroups(inSection, outSection);
             }
 
             for (int k = 0; k < n; k++)
@@ -187,7 +190,75 @@ namespace OpenSquare.Presentation.Roads
                 });
             }
 
-            return StripJoints.LineUp(m_KindsIn, m_KindsOut, m_RaisedIn, m_RaisedOut);
+            return StripJoints.LineUp(m_KindsIn, m_KindsOut, m_RaisedIn, m_RaisedOut) || CarriedGroups(inSection, outSection);
+        }
+
+        readonly List<CarriedStrip> m_GroupsIn = new List<CarriedStrip>(), m_GroupsOut = new List<CarriedStrip>();
+
+        /// <summary>
+        /// Where the strips do not line up one to one (a lane more or fewer, a
+        /// wider shoulder: two pieces of an imported road, #1103), the raised
+        /// strips still may: each run of low strips between them is carried as
+        /// one, in the surface of its widest strip, so a median or a pavement
+        /// tapers through the node instead of stopping. False when the raised
+        /// strips differ too.
+        /// </summary>
+        bool CarriedGroups(CrossSection inSection, CrossSection outSection)
+        {
+            Groups(inSection, reversed: true, m_GroupsIn);
+            Groups(outSection, reversed: false, m_GroupsOut);
+            if (m_GroupsIn.Count == 0 || m_GroupsIn.Count != m_GroupsOut.Count)
+            {
+                return false;
+            }
+
+            m_Carried.Clear();
+            for (int k = 0; k < m_GroupsIn.Count; k++)
+            {
+                CarriedStrip a = m_GroupsIn[k], b = m_GroupsOut[k];
+                if (a.Raised != b.Raised || (a.Raised && a.In.Type != b.In.Type))
+                {
+                    m_Carried.Clear();
+                    return false;
+                }
+
+                m_Carried.Add(new CarriedStrip { EdgeIn = a.EdgeIn, EdgeOut = b.EdgeIn, In = a.In, Out = b.In, Raised = a.Raised, SubIn = a.SubIn, SubOut = b.SubIn });
+            }
+
+            return true;
+        }
+
+        /// <summary>A section's strips left to right in the direction of travel (reversed: seen from the node, so read backwards), each run of low strips made one.</summary>
+        static void Groups(CrossSection section, bool reversed, List<CarriedStrip> groups)
+        {
+            groups.Clear();
+            int n = section.Lanes.Count;
+            float widest = 0f;
+            for (int k = 0; k < n; k++)
+            {
+                int i = reversed ? n - 1 - k : k;
+                LaneSpec lane = section.Lanes[i];
+                float2 e = section.LaneEdges(i);
+                if (reversed) e = new float2(-e.y, -e.x);
+                bool raised = IsRaised(lane.Type) && lane.Surface != Surface.Ballast;
+                bool joins = !raised && groups.Count > 0 && !groups[groups.Count - 1].Raised;
+                if (!joins)
+                {
+                    widest = 0f;
+                    groups.Add(new CarriedStrip { EdgeIn = e, In = lane, Raised = raised, SubIn = raised ? PavementSubMesh : SurfaceSubMesh(lane.Surface) });
+                }
+
+                CarriedStrip g = groups[groups.Count - 1];
+                g.EdgeIn = new float2(math.min(g.EdgeIn.x, e.x), math.max(g.EdgeIn.y, e.y));
+                if (!raised && e.y - e.x > widest)
+                {
+                    widest = e.y - e.x;
+                    g.In = lane;
+                    g.SubIn = SurfaceSubMesh(lane.Surface);
+                }
+
+                groups[groups.Count - 1] = g;
+            }
         }
 
         /// <summary>

@@ -99,6 +99,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RoadMarkingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionThroughLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NodeGeometryTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionCornersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorRangeTests.cs" />
