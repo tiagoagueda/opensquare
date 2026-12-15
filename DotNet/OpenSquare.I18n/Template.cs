@@ -61,6 +61,13 @@ namespace OpenSquare.I18n
                     e.Flags.Add("csharp-format");
                 }
 
+                // A note "max-length N" becomes the flag Weblate checks (issue #870).
+                int room = NoteLint.MaxLength(e.ExtractedComments);
+                if (room > 0)
+                {
+                    e.Flags.Add(NoteLint.LengthFlag(room));
+                }
+
                 e.Strings.Add(string.Empty);
                 if (e.IsPlural)
                 {
