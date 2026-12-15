@@ -94,7 +94,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public static CrossSection Get(string id)
         {
-            if (id != null && s_Registered.TryGetValue(id, out CrossSection section)) return WithRulesetSpeed(section.Clone());
+            if (id != null && s_Registered.TryGetValue(id, out CrossSection section)) return WithRulesetLamps(WithRulesetSpeed(section.Clone()));
             if (id == RailSections.GaugeChangerId) return RailSections.GaugeChanger();
             Rail.RailCrossSection rail = id == null ? null : Rail.RailPresets.Get(id);
             return rail == null ? null : RailSections.FromRail(rail);
@@ -107,6 +107,20 @@ namespace OpenSquare.Core.Roads.Lanes
             if (rules != null && section.Network == TrackNetwork.Road)
             {
                 section.SpeedLimit = rules.LimitFor(section.Class, section.SpeedLimit);
+            }
+
+            return section;
+        }
+
+        /// <summary>
+        /// The ruleset's street lamps for the preset's kind of road (issue #1146, <see cref="LampRules"/>):
+        /// automatic between towns, lit in town, unless a preset turned its lamps off.
+        /// </summary>
+        static CrossSection WithRulesetLamps(CrossSection section)
+        {
+            if (section.Network == TrackNetwork.Road && section.Lamps == LampChoice.Lit)
+            {
+                section.Lamps = LampRules.DefaultFor(section.Class);
             }
 
             return section;

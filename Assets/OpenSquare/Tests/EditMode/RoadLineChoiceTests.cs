@@ -79,7 +79,7 @@ namespace OpenSquare.Tests
 
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, Sections, warnings);
-            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(11));
+            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(12));
             WorldSaver.Restore(Em, chunks, Sections, warnings);
             Assert.That(warnings, Is.Empty);
             Assert.That(At(-300f).CentreLine, Is.EqualTo(CentreLineChoice.DoubleSolid));

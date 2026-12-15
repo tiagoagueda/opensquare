@@ -296,6 +296,12 @@ namespace OpenSquare.Scripting
         /// left out, everywhere but motorways. A road preset's own `bus_stops` comes first.
         /// </summary>
         public bool BusStops { get; internal set; } = true;
+
+        /// <summary>
+        /// The street lamps a new road of this kind gets, from `lamps` (`lit`, `auto` or `dark`, issue #1146);
+        /// null when the class says nothing: the game's default (automatic for rural, trunk and motorway, lit in town).
+        /// </summary>
+        public Core.Roads.LampChoice? Lamps { get; internal set; }
         public int DesignSpeedKmh { get; internal set; }
         /// <summary>Steepest grade, in basis points (700 = 7 %).</summary>
         public int MaxGradeBp { get; internal set; }
@@ -368,6 +374,9 @@ namespace OpenSquare.Scripting
 
         /// <summary><c>tram_priority</c>: trams have right of way at junctions without signals (#430). Default true.</summary>
         public bool TramPriority { get; internal set; } = true;
+
+        /// <summary><c>lamp_junction_reach</c>: how far from a junction a road with automatic street lamps is lit, metres (#1146). Default 60.</summary>
+        public int LampJunctionReachMetres { get; internal set; } = (int)Core.Roads.LampRules.DefaultJunctionReach;
         public int MinDrivingAge { get; internal set; }
         /// <summary>Blood alcohol limit in milligrams per litre of blood (0.5 g/l = 500).</summary>
         public int BloodAlcoholLimitMgPerL { get; internal set; }
