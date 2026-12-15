@@ -54,6 +54,7 @@ namespace OpenSquare.Tests
             ["Core/Modding/ModVerification.cs"] = (1, "the date a package's certificate is checked against, passed in by tests; no simulation"),
             ["Core/Politics/Proposal.cs"] = (1, "capitalises the first letter of a translated sentence for display, in the player's language"),
             ["Core/Reports/ErrorTally.cs"] = (1, "a stamp in a log file"),
+            ["Core/Saving/SaveQueue.cs"] = (2, "a timeout while waiting for the save writer's thread; writing a file, no simulation"),
             ["Core/Terrain/Import/GeofabrikSource.cs"] = (1, "the download's clock, passed in by tests; map import, no simulation"),
             ["Core/Terrain/Import/OverpassClient.cs"] = (2, "the download's clock and its back-off jitter, both passed in by tests; map import, no simulation"),
             ["Core/Terrain/Import/RealMapBuilder.cs"] = (1, "ages a cached download's marker file; map import, no simulation"),
