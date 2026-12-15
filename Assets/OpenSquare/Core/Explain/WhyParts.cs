@@ -78,6 +78,9 @@ namespace OpenSquare.Core.Explain
         /// <summary>The figure explained, in English (marked where it is written).</summary>
         public string TitleEnglish;
 
+        /// <summary>The title is already in the player's language (a budget category's name): shown as it is.</summary>
+        public bool TitlePlain;
+
         /// <summary>The unit of the parts and the total.</summary>
         public WhyUnit Unit;
 

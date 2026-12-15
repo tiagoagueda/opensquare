@@ -137,14 +137,7 @@ namespace OpenSquare.Simulation.People
 
                     // Sewage backing up, cesspits, spills and floods spoil the place (see SanitationField).
                     // So does traffic noise at the home (issue #110), and crime around it (issue #287).
-                    int quality = math.clamp(CityMarkets.Life.QualityOfLife(h.HomePosition) - hazards.QualityPenalty
-                        - OpenSquare.Simulation.Traffic.NoiseSession.QualityPenaltyAt(h.HomePosition)
-                        // Natural woodland cleared next door, while it regrows (M13 wave 2).
-                        - (h.IsHomeless ? 0 : OpenSquare.Simulation.Zoning.ForestrySession.QualityPenaltyAt(h.HomePosition))
-                        // Living inside a tanker jetty's or tank farm's safety distance (issue #428).
-                        - (h.IsHomeless ? 0 : OpenSquare.Simulation.Transport.TankerSession.QualityPenaltyAt(h.HomePosition))
-                        // A private security firm (issue #298) takes its share of the crime penalty away.
-                        - OpenSquare.Core.Economy.PrivateServices.CrimePenaltyFor((int)h.Id, CrimeSession.QualityPenaltyAt(h.HomePosition)), 0, 100);
+                    int quality = HomeQuality(h, hazards);
                     qualitySum += quality;
                     qualityCount++;
                     h.Satisfaction = (byte)HouseholdRules.Satisfaction(array, h, today, quality, CityMarkets.Life.ReligiousServiceNear(h.HomePosition));
@@ -258,6 +251,26 @@ namespace OpenSquare.Simulation.People
         }
 
         public static MonthReport LastMonth;
+
+        /// <summary>
+        /// The quality of life where a household lives, 0 to 100, as its
+        /// satisfaction counts it: the place's, less hazards, noise, cleared
+        /// woodland, a tanker terminal's safety distance and crime (what a
+        /// security firm leaves of it). Read only; the household card's why
+        /// card (#664) asks it too.
+        /// </summary>
+        public static int HomeQuality(in Household h, HomeHazards hazards) =>
+            math.clamp(CityMarkets.Life.QualityOfLife(h.HomePosition) - hazards.QualityPenalty
+                - OpenSquare.Simulation.Traffic.NoiseSession.QualityPenaltyAt(h.HomePosition)
+                // Natural woodland cleared next door, while it regrows (M13 wave 2).
+                - (h.IsHomeless ? 0 : OpenSquare.Simulation.Zoning.ForestrySession.QualityPenaltyAt(h.HomePosition))
+                // Living inside a tanker jetty's or tank farm's safety distance (issue #428).
+                - (h.IsHomeless ? 0 : OpenSquare.Simulation.Transport.TankerSession.QualityPenaltyAt(h.HomePosition))
+                // A private security firm (issue #298) takes its share of the crime penalty away.
+                - OpenSquare.Core.Economy.PrivateServices.CrimePenaltyFor((int)h.Id, CrimeSession.QualityPenaltyAt(h.HomePosition)), 0, 100);
+
+        /// <summary><see cref="HomeQuality(in Household, HomeHazards)"/> with the hazards at the home.</summary>
+        public static int HomeQuality(in Household h) => HomeQuality(h, CityMarkets.Hazards.At(h.HomePosition));
 
         static void Jobs(ref Household h, DynamicBuffer<Person> members, ref Random random, int today, int extraJobLossPer10000)
         {
