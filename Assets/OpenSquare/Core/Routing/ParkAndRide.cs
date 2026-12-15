@@ -66,6 +66,9 @@ namespace OpenSquare.Core.Routing
 
         /// <summary>Calendar day it was left.</summary>
         public long Day;
+
+        /// <summary>Bought a park-and-ride ticket (issue #720): the ride back to the site is paid already.</summary>
+        public bool Ticket;
     }
 
     /// <summary>Park-and-ride and bike-and-ride since the game started (saved).</summary>
@@ -81,8 +84,11 @@ namespace OpenSquare.Core.Routing
         /// <summary>Vehicles fetched without a ride back (no service, or left more than <see cref="ParkAndRideSites.KeepDays"/> days).</summary>
         public long Fetched;
 
-        /// <summary>Fees paid at car parks, cents.</summary>
+        /// <summary>Fees paid at car parks, cents (with a park-and-ride ticket, its parking share).</summary>
         public long FeesCents;
+
+        /// <summary>Real trips that bought a park-and-ride ticket (issue #720).</summary>
+        public long TicketTrips;
     }
 
     /// <summary>
@@ -97,8 +103,8 @@ namespace OpenSquare.Core.Routing
     /// </summary>
     public sealed class ParkAndRideSites
     {
-        /// <summary>Layout of <see cref="Write"/>.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Layout of <see cref="Write"/>: 2 adds the park-and-ride ticket (issue #720).</summary>
+        public const int SaveVersion = 2;
 
         /// <summary>A vehicle left longer than this many days is fetched (its owner moved away, or went home another way).</summary>
         public const int KeepDays = 2;
@@ -152,7 +158,8 @@ namespace OpenSquare.Core.Routing
         public bool Holds(ulong person, out ParkAndRideHolding holding) => m_Held.TryGetValue(person, out holding);
 
         /// <summary>A person leaves their vehicle at <paramref name="site"/>. False (nothing changes) when the site is full or they already left one.</summary>
-        public bool Take(ulong person, ParkAndRideSite site, int weight, long day)
+        /// <param name="ticket">They bought a park-and-ride ticket, so the ride back is paid (issue #720).</param>
+        public bool Take(ulong person, ParkAndRideSite site, int weight, long day, bool ticket = false)
         {
             if (site == null || site.Free <= 0 || m_Held.ContainsKey(person))
             {
@@ -160,10 +167,11 @@ namespace OpenSquare.Core.Routing
             }
 
             weight = Math.Max(1, weight);
-            m_Held[person] = new ParkAndRideHolding { Kind = site.Kind, SiteKey = site.Key, X = site.X, Z = site.Z, Weight = weight, Day = day };
+            m_Held[person] = new ParkAndRideHolding { Kind = site.Kind, SiteKey = site.Key, X = site.X, Z = site.Z, Weight = weight, Day = day, Ticket = ticket };
             site.Used += weight;
             if (site.Kind == ParkAndRideKind.Car) Stats.CarTrips += weight;
             else Stats.BikeTrips += weight;
+            if (ticket) Stats.TicketTrips += weight;
             return true;
         }
 
@@ -270,6 +278,7 @@ namespace OpenSquare.Core.Routing
                 w.Write(kv.Value.Z);
                 w.Write(kv.Value.Weight);
                 w.Write(kv.Value.Day);
+                w.Write(kv.Value.Ticket);
             }
 
             w.Write(Stats.CarTrips);
@@ -277,6 +286,7 @@ namespace OpenSquare.Core.Routing
             w.Write(Stats.Returns);
             w.Write(Stats.Fetched);
             w.Write(Stats.FeesCents);
+            w.Write(Stats.TicketTrips);
         }
 
         public void Read(BinaryReader r, int version)
@@ -295,6 +305,11 @@ namespace OpenSquare.Core.Routing
                     Weight = r.ReadInt32(),
                     Day = r.ReadInt64(),
                 };
+                if (version >= 2)
+                {
+                    h.Ticket = r.ReadBoolean();
+                }
+
                 m_Held[person] = h;
             }
 
@@ -306,6 +321,11 @@ namespace OpenSquare.Core.Routing
                 Fetched = r.ReadInt64(),
                 FeesCents = r.ReadInt64(),
             };
+            if (version >= 2)
+            {
+                Stats.TicketTrips = r.ReadInt64();
+            }
+
             RecountUsed();
         }
 

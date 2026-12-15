@@ -1715,6 +1715,41 @@ They live on the transport networks singleton (`FareSettings`,
 load with the ruleset's fares and no zones. `transit` in the console shows
 the fares in force.
 
+### Park-and-ride ticket (issue #720)
+
+A ruleset may sell a **park-and-ride ticket**: one price for leaving the car
+at a park-and-ride car park for the day and riding on to the destination and
+back (`transit.fares.park_and_ride`, in euros; 0, the default, sells none, so
+games on a ruleset without it play exactly as before). Code:
+`Core/Routing/ParkAndRideTicket.cs` (`ParkAndRideTicket`,
+`FareRules.ParkAndRideTicketCents`); tests: `Tests/EditMode/ParkAndRideTicketTests.cs`.
+
+- **Where.** Only at car parks the city runs (`Municipal`) that are
+  park-and-ride sites (within 300 m of a stop, see "Park-and-ride and
+  bike-and-ride" in docs/design/ROUTING.md). A private car park keeps its own
+  price; bike racks are free anyway.
+- **Who buys it.** A driver whose best park-and-ride trip leaves the car
+  there buys the ticket when it costs less than the car park's fee for the
+  stay plus the fare out and the fare back, each at the driver's own
+  concession or monthly pass (the way back is taken to cost what the way out
+  does). The price is the same for everyone. Otherwise they pay each part on
+  its own, as before.
+- **Mode choice** sees what the trip out really costs: with the ticket, the
+  route without the car park's fee and, as its fare, the ticket less the
+  fare back it saves (never below 0). A cheaper ticket draws more drivers to
+  park and ride; a ticket nobody would buy changes nothing.
+- **Money, booked once**, on the way out: of the price, the car park's own
+  fee for the stay (at most the price) is the parking share, paid to the
+  budget as parking fees (`fee:parking`) where those go today; the rest is
+  fare income of the first line ridden. The ride back is then free.
+- **Saved** in `transport.park-and-ride` version 2: whether each car left was
+  left with a ticket, and how many trips bought one. Older saves load with no
+  tickets.
+
+The player's fares in the lines panel do not set it yet: the ticket price is
+the ruleset's, and stays when the player changes the single ticket, the pass
+or the zones.
+
 ### Sampling: why one rider in 24
 
 Vehicles move on the movement clock, at real speeds and real headways. People
