@@ -55,8 +55,8 @@ def poly_prism(m, mat, pts, y0, y1, grow=0.0):
     """A convex polygon (x, z corners in order) from y0 to y1, its outline pushed out from its
     middle by `grow` metres (landmarks_portugal.py's pedestals and plinths; 0 for the rest)."""
     if grow:
-        cx = sum(p[0] for p in pts) / len(pts)
-        cz = sum(p[1] for p in pts) / len(pts)
+        cx = math.fsum(p[0] for p in pts) / len(pts)
+        cz = math.fsum(p[1] for p in pts) / len(pts)
         ring = []
         for x, z in pts:
             d = math.hypot(x - cx, z - cz)

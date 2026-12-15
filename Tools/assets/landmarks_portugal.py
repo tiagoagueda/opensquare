@@ -221,6 +221,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
+from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 from track_sleepers import sleepers, sleepers_z  # noqa: E402
 import europe_city  # noqa: E402
@@ -238,11 +239,6 @@ PACK = dict(
     category='"buildings"',
     assets=[],
 )
-
-
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
 
 
 def landmark(id, name, description, real_name, location, broadcast=None, storeys=1, jobs=0, visitors=0,
@@ -524,20 +520,8 @@ def above_road(d):
 
 # Lights each model declares for the game ([lights]): asset id -> [(kind, x, y, z)].
 LIGHTS = {}
-
-
-def to_game_axes(m, light_id):
-    """The bridge and viaduct are drawn in real-world axes, +X a right angle clockwise from
-    +Z (the side of the southbound carriageway). The game turns glTF into Unity's axes by
-    negating X (and its light points with it), so mirror the model, its normals, its
-    triangles' winding and its lights before writing them, to stand the right way round."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
+KIT = Kit(LIGHTS)
+to_game_axes = KIT.to_game_axes
 
 
 def wedge(m, mat, x0, x1, z0, z1, y0, top0, top1):
@@ -998,11 +982,6 @@ def viaduto(m):
 TABLES = {}
 
 
-def rows(points):
-    """A TOML list of number rows."""
-    return "[" + ", ".join("[" + ", ".join(num(v) for v in p) + "]" for p in points) + "]"
-
-
 def deck_table(name, line, **keys):
     """A [deck-<name>] table: the keys in order, then the running surface's line in model axes."""
     out = [f"[deck-{name}]"]
@@ -1170,20 +1149,6 @@ def hull(points):
 
     lower, upper = half(pts), half(reversed(pts))
     return lower[:-1] + upper[:-1]
-
-
-def poly_prism(m, mat, pts, y0, y1, grow=0.0):
-    """A convex polygon (x, z points) extruded from y0 to y1, its outline pushed out by `grow`."""
-    cx = sum(p[0] for p in pts) / len(pts)
-    cz = sum(p[1] for p in pts) / len(pts)
-    ring = []
-    for x, z in pts:
-        d = math.hypot(x - cx, z - cz)
-        ring.append((x + (x - cx) / d * grow, z + (z - cz) / d * grow) if d > 0 and grow else (x, z))
-    n = len(ring)
-    points = [(x, y0, z) for x, z in ring] + [(x, y1, z) for x, z in ring]
-    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    m.solid(mat, points, faces)
 
 
 def edge_box(m, mat, p, q, t0, t1, y0, y1, s0, s1, centre):
