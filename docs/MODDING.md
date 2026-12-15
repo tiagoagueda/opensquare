@@ -83,6 +83,9 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
 - **Career**: one TOML file listed under `career = ["career/career.toml"]`,
   the steps of a career game: what opens at how many residents, and the
   state's grant for each. See [RULESETS.md](RULESETS.md) ("A career table").
+- **Guide pages**: one TOML file per page of the in-game guide, listed under
+  `guide = ["guide/budget.toml"]`: a title, short sections, figures, and the
+  panel it explains. See [GUIDE.md](GUIDE.md).
 - **Translations**: every text a package shows is written in **English** in
   its content; other languages are optional gettext PO files in `languages/`
   (`languages/pt-PT.po`), and `languages/en.po` may only correct the English

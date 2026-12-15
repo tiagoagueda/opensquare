@@ -876,3 +876,18 @@
 .os-tr-key { flex-shrink: 0; }
 .os-tr-swatch { width: 10px; height: 10px; flex-shrink: 0; }
 .os-root .os-tr-key > .os-icon.os-icon-sm { width: 18px; height: 18px; flex-shrink: 0; }
+/* The game guide (#673): a page's words are a wrapping row of labels, so bold and links sit in the line. */
+.os-guide-search { margin-bottom: 6px; }
+.os-guide-head { margin-bottom: 4px; }
+.os-guide-head > .os-icon { margin-right: 8px; }
+.os-guide-lesson { margin-top: 4px; margin-bottom: 8px; padding: 6px 10px; align-self: flex-start; }
+.os-guide-lesson > .os-row > .os-icon { margin-right: 6px; }
+.os-guide-paragraph { align-items: flex-start; margin-bottom: 6px; }
+.os-guide-word { margin: 0 4px 0 0; padding: 0; white-space: nowrap; color: var(--os-text); }
+.os-guide-glued { margin-left: -4px; }
+.os-guide-bold { -unity-font-style: bold; }
+.os-guide-link { color: var(--os-accent); }
+.os-guide-link:hover { color: var(--os-accent-hover); }
+.os-guide-figure { padding: 2px 6px; border-bottom-width: 1px; border-color: var(--os-line); }
+.os-guide-value { -unity-font-style: bold; margin-left: 8px; white-space: normal; flex-shrink: 1; }
+.os-guide-related { margin: 0 4px 4px 0; }

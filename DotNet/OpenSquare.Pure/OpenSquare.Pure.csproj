@@ -20,6 +20,7 @@
     <Compile Include="$(OsDir)Core\BuildInfo.cs" />
     <Compile Include="$(OsDir)Core\Achievements\**\*.cs" />
     <Compile Include="$(OsDir)Core\Tutorials\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Guide\**\*.cs" />
     <Compile Include="$(OsDir)Core\Advisors\**\*.cs" />
     <Compile Include="$(OsDir)Core\Chronicle\**\*.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationKinds.cs" />
@@ -270,6 +271,7 @@
     <Compile Include="$(OsDir)UI\Hud\NextGoals.cs" />
     <Compile Include="$(OsDir)UI\Hud\ObjectiveCard.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudSearch.cs" />
+    <Compile Include="$(OsDir)UI\Guide\GuideSearch.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudEntryData.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudFavourites.cs" />
     <Compile Include="$(OsDir)Core\Terrain\SlopeRun.cs" />

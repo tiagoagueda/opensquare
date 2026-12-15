@@ -2403,6 +2403,23 @@ buildings. A service category the loaded packages do not have is never asked
 for. Not covered: weighing each city's ruleset (what its residents expect), and
 suggestions about traffic or the budget (the advisors warn about those).
 
+## The guide
+
+The game guide ([GUIDE.md](GUIDE.md)) is a `PanelFrame` named `guide` in the
+left `Selected` slot, so the manager panel it explains stays on the right; a
+selected card steps aside as a pinned one does. Its header has back, forward
+and contents; a search box sits above the page. A page leads with its picture
+and title, then **Play the lesson** (a primary button with a graduation cap,
+only when a lesson explains the panel), the summary, each section and "See
+also". Words are the point of a guide, so it is the one panel that reads like
+a settings page; the pictures lead, and the figures sit in a small table.
+
+Panels get their "?" from `PanelFrame.SetHelp()` (an `IconKind.Help` button
+named `<panel id>/help` before the pin; hidden while no page explains the
+panel). Map mode legends add the same button beside Hide. The tool search lists
+pages in a "Guide" group. Text is plain labels: a package's page can never add
+a tag.
+
 ## Settings and accessibility
 
 Eight tabs, all saved in `settings.json`. A choice (a toggle, a segmented

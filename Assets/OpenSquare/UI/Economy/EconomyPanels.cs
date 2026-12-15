@@ -99,7 +99,9 @@ namespace OpenSquare.UI.Economy
             m_Root = Ui.CreateDocument(gameObject, 1);
             // The finances and the economy are frames in the Manage slot (#456, #457), each with its own id: the tool's.
             m_FinanceFrame = new PanelFrame("economy.budget", HudSlot.Manage, IconKind.Finance, "Finances");
+            m_FinanceFrame.SetHelp();
             m_EconomyFrame = new PanelFrame("economy.economy", HudSlot.Manage, IconKind.Economy, "Economy");
+            m_EconomyFrame.SetHelp();
             foreach (PanelFrame frame in new[] { m_FinanceFrame, m_EconomyFrame })
             {
                 frame.Root.AddToClassList("os-econ-panel");

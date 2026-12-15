@@ -33,6 +33,7 @@ namespace OpenSquare.UI
             s_Frame?.Root.RemoveFromHierarchy();
             s_Frame?.Dispose();
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Building, "Repairs");
+            frame.SetHelp();
             s_Frame = frame;
 
             frame.Body.Add(Ui.Text("REPAIR FIRST", "os-h3"));

@@ -34,6 +34,9 @@ namespace OpenSquare.UI
         readonly Label m_Subtitle;
         readonly Label m_RoleNote;
         readonly Button m_Pin;
+        readonly VisualElement m_Header;
+        Button m_Help;
+        string m_HelpPage;
         readonly VisualElement m_Content;
 
         /// <summary>The whole frame, to host (a <see cref="HudPanel"/>) and style.</summary>
@@ -94,6 +97,7 @@ namespace OpenSquare.UI
 
             Tools = Ui.Box("os-row", "os-frame-tools");
             header.Add(Tools);
+            m_Header = header;
             if (pinnable)
             {
                 m_Pin = Ui.IconButton(IconKind.Bookmark, "Pin: keep it open while playing", TogglePin, "os-frame-button", "os-frame-pin");
@@ -136,8 +140,30 @@ namespace OpenSquare.UI
             {
                 Listen(true);
                 ShowPin();
+                ShowHelp();
             });
         }
+
+        /// <summary>
+        /// Adds the "?" that opens this panel's page of the game guide (issue #673, docs/GUIDE.md), beside the pin.
+        /// <paramref name="panelId"/> is the panel id the guide pages name (<c>panels = [...]</c>); null is this
+        /// frame's own id. The button is hidden while no loaded page explains the panel, so a panel can
+        /// ask for it before its page is written.
+        /// </summary>
+        public void SetHelp(string panelId = null)
+        {
+            m_HelpPage = panelId ?? Id;
+            if (m_Help == null)
+            {
+                m_Help = Ui.IconButton(IconKind.Help, "Guide: how this works", () => GuideHud.OpenForPanel(m_HelpPage), "os-frame-button", "os-frame-help");
+                m_Help.name = Id + "/help"; // for scripted runs (-osuiscript)
+                m_Header.Insert(m_Header.IndexOf(Tools) + 1, m_Help);
+            }
+
+            ShowHelp();
+        }
+
+        void ShowHelp() => m_Help?.SetShown(GuideHud.HasPageFor(m_HelpPage));
 
         /// <summary>The title (already translated), a pictogram, and the line under it (hidden when empty).</summary>
         public void SetTitle(IconKind icon, string title, string subtitle = null)
@@ -254,6 +280,7 @@ namespace OpenSquare.UI
             Root.SetShown(true);
             bool was = IsOpen;
             IsOpen = true;
+            ShowHelp();
             HudLayout.Open(Slot, Id, Close, shown => Root.SetShown(shown));
             if (!was) UiSounds.Play("ui.open");
         }

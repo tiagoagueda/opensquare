@@ -252,6 +252,8 @@ namespace OpenSquare.UI
         VacuumTube,
         /// <summary>Street lamps along a road (#435).</summary>
         StreetLamp,
+        /// <summary>The "?" on a panel, opening its guide page (#673).</summary>
+        Help,
     }
 
     /// <summary>
@@ -497,6 +499,7 @@ namespace OpenSquare.UI
             [IconKind.Maglev] = "wind",
             [IconKind.VacuumTube] = "wind",
             [IconKind.StreetLamp] = "lamp-floor",
+            [IconKind.Help] = "book-open", // a "help" glyph, when core.pictures draws one, takes its place (a kind looks for its own key first)
         };
 
         /// <summary>A glyph by name instead of a kind (content such as goods names its own icon).</summary>

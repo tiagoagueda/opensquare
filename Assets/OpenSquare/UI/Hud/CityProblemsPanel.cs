@@ -45,6 +45,7 @@ namespace OpenSquare.UI
         {
             s_Frame?.Dispose();
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Warning, "City problems");
+            frame.SetHelp();
             s_Frame = frame;
             frame.Root.schedule.Execute(() =>
             {

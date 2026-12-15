@@ -507,6 +507,7 @@ namespace OpenSquare.UI.Economy
         public TreasuryPanel()
         {
             m_Frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Money, "Treasury");
+            m_Frame.SetHelp("economy.budget"); // the treasury is a tab of the finances page
             m_Frame.Root.AddToClassList("os-treasury-frame");
             m_Frame.Body.Add(m_View.Root);
             m_Frame.Root.schedule.Execute(() =>
