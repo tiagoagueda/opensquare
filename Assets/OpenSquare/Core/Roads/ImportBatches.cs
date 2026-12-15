@@ -21,6 +21,33 @@ namespace OpenSquare.Core.Roads
         public const double MostChange = 2.0;
 
         /// <summary>
+        /// The share of the player's time the import aims to have while streets are being laid (issue #1100): the
+        /// rest goes to drawing the frame and running the simulation, which on a big map took about four times a
+        /// batch's 80 ms, so the player laid streets five times slower than the benchmark.
+        /// </summary>
+        public const double Share = 0.75;
+
+        /// <summary>The most a batch may take, seconds, however slow the rest of the frame is: the game still answers twice a second.</summary>
+        public const double MostBudget = 0.5;
+
+        /// <summary>
+        /// The time the next batch should take, seconds, after a frame of <paramref name="frameSeconds"/> in all,
+        /// <paramref name="applySeconds"/> of which applied the last batch (issue #1100). The rest of the frame (drawing,
+        /// the simulation) is what the import cannot speed up: the batch is sized to take <see cref="Share"/> of the
+        /// frame, so the import's pace keeps up with a slow frame instead of being cut to a fifth of the time. Never
+        /// under <paramref name="least"/> (the old fixed budget, when the frame is quick) nor over <see cref="MostBudget"/>.
+        /// A frame not measured gives <paramref name="least"/>.
+        /// </summary>
+        public static double BudgetFor(double frameSeconds, double applySeconds, double least = Budget)
+        {
+            if (double.IsNaN(frameSeconds) || double.IsInfinity(frameSeconds) || frameSeconds <= 0) return least;
+            if (double.IsNaN(applySeconds) || applySeconds < 0) applySeconds = 0;
+            double rest = Math.Max(0, frameSeconds - applySeconds);
+            double budget = rest * Share / (1 - Share);
+            return Math.Max(least, Math.Min(Math.Max(least, MostBudget), budget));
+        }
+
+        /// <summary>
         /// The next batch's size after one of <paramref name="batch"/> pieces took <paramref name="seconds"/>:
         /// scaled towards <paramref name="budget"/>, by at most <see cref="MostChange"/> either way, within
         /// <paramref name="least"/>..<paramref name="most"/>. A time not measured (0, negative, not a number)

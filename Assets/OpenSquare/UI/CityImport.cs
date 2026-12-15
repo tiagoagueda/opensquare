@@ -305,7 +305,9 @@ namespace OpenSquare.UI
                     if (KeepForAudit && Last != null) Last.Refusals.AddRange(streets.Refusals);
                     Progress.Advance(CityImportProgress.Stage.Streets, m_InFlightUnits);
                     // Sized by the time the batch itself took (#1100); the frame's when it was not measured here.
-                    m_StreetBatch = Core.Roads.ImportBatches.Next(m_StreetBatch, streets.ApplySeconds > 0 ? streets.ApplySeconds : frame);
+                    // Its budget grows with the rest of the frame (drawing, the simulation), so the import keeps its share of the time.
+                    m_StreetBatch = Core.Roads.ImportBatches.Next(m_StreetBatch, streets.ApplySeconds > 0 ? streets.ApplySeconds : frame,
+                        Core.Roads.ImportBatches.BudgetFor(frame, streets.ApplySeconds));
                     if (Last != null) Last.StreetSeconds += streets.ApplySeconds;
                     break;
                 case ImportOsmBuildingsCommand buildings:
