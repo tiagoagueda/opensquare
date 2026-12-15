@@ -12167,6 +12167,18 @@ msgstr "Incêndio de grandes proporções"
 msgid "No fire"
 msgstr "Sem incêndio"
 
+#: Assets/OpenSquare/Core/Underground/TunnelJunctions.cs
+#, fuzzy
+#| msgid "Tunnel ventilation shaft"
+msgid "Tunnel junction box"
+msgstr "Poço de ventilação do túnel"
+
+#: Assets/OpenSquare/Core/Underground/TunnelJunctions.cs
+#, fuzzy
+#| msgid "Tunnel open again"
+msgid "Tunnel junction cavern"
+msgstr "Túnel reaberto"
+
 #: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
 msgid "Longer than the rules allow for a road tunnel."
 msgstr "Mais comprido do que as regras permitem para um túnel rodoviário."
@@ -14265,9 +14277,20 @@ msgid "High-speed lines, metros and third-rail lines cannot cross a street on th
 msgstr "As linhas de alta velocidade, os metros e as linhas de terceiro carril não podem cruzar uma rua de nível: passe uma por cima ou por baixo da outra."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, fuzzy
+#| msgid "High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other."
+msgid "Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it."
+msgstr "As linhas de alta velocidade, os metros e as linhas de terceiro carril não podem cruzar uma rua de nível: passe uma por cima ou por baixo da outra."
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other."
 msgstr "A via de {0} não se pode ligar à via de {1}: nenhum comboio circula nas duas. Mantenha os dois sistemas separados, ou passe um por cima ou por baixo do outro."
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track."
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
@@ -37136,6 +37159,16 @@ msgstr[1] ""
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Cancelled. What was already downloaded is kept for next time."
 msgstr "Cancelado. O que já foi transferido fica guardado para a próxima vez."
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "OpenStreetMap servers refuse downloads from this computer: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "Could not download this place's OpenStreetMap data ({0}). Check the internet connection and try again: what was downloaded is kept."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "OpenStreetMap is too busy just now. What was downloaded is kept: try again in a few minutes to carry on."
