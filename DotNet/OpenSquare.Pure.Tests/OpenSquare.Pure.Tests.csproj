@@ -604,6 +604,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailBenchmarks.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LampDrawBenchmarks.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\InstanceChunksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LaneLagTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

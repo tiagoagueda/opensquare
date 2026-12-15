@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -40,6 +41,9 @@ namespace OpenSquare.Presentation.Roads
         uint m_BuiltTerrain = uint.MaxValue;
         LaneNetwork m_BuiltLanes;
 
+        /// <summary>Waits for the lanes to follow a road edit before the rail is laid again (issue #1124).</summary>
+        readonly LaneLag m_LaneLag = new LaneLag();
+
         void Awake()
         {
             m_Mesh = new Mesh { name = "Third rail" };
@@ -53,6 +57,7 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.ThirdRail);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated || !MapSession.HasMap)
             {
@@ -64,8 +69,11 @@ namespace OpenSquare.Presentation.Roads
             uint terrain = MapSession.Current.DeltaRevision;
             // The gaps follow the lanes' switches, which lag a road edit by a tick (#1150).
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
+            bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
+                lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount) || terrain != m_BuiltTerrain;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if ((version != m_BuiltVersion || terrain != m_BuiltTerrain || lanes?.Network != m_BuiltLanes) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
                 m_BuiltTerrain = terrain;

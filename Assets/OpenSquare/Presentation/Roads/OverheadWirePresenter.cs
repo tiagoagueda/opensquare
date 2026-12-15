@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -177,6 +178,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The lane network the junction wires were strung from (#1136, #1149): they follow its track turns, so a new one rebuilds them.</summary>
         LaneNetwork m_BuiltLanes;
 
+        /// <summary>Waits for the lanes to follow a road edit before the wires are strung again (issue #1124).</summary>
+        readonly LaneLag m_LaneLag = new LaneLag();
+
         /// <summary>Where a pole may stand at each node: beyond the carriageway (or beside the outer track) at both corners of every arm's mouth.</summary>
         readonly Dictionary<Entity, List<float3>> m_Corners = new Dictionary<Entity, List<float3>>();
 
@@ -201,6 +205,7 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Wires);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated)
             {
@@ -212,9 +217,12 @@ namespace OpenSquare.Presentation.Roads
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
             // The junction wires follow the lanes' track turns, which lag a road edit by a tick.
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
+            bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
+                lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount)
+                         || terrain != m_BuiltTerrain || AssetCatalog.Generation != m_BuiltCatalog;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if ((version != m_BuiltVersion || terrain != m_BuiltTerrain || AssetCatalog.Generation != m_BuiltCatalog || lanes?.Network != m_BuiltLanes) &&
-                !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
                 m_BuiltTerrain = terrain;
