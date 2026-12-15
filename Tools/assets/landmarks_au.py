@@ -61,8 +61,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh, _mean  # noqa: E402
-from landmark_kit import Kit, coord, lerp_table, move, poly_prism, rows  # noqa: E402
+from lowpoly import _mean  # noqa: E402
+from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 from track_sleepers import sleepers  # noqa: E402
