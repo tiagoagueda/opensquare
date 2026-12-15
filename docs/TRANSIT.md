@@ -1694,6 +1694,8 @@ set over them, in the lines panel's fares view (the ticket button):
 - the single ticket and the monthly pass (`FarePolicy`; €0 to €20 and €0 to
   €300; both 0 make transit free, a price on a free ruleset makes it flat);
   concessions, transfer time and distance fares stay the ruleset's;
+- the **park-and-ride ticket** (€0 to €50 in steps of €0.50; 0 sells none;
+  see "Park-and-ride ticket" below), on the row with the car park picture;
 - **fare zones** (`FareZones`): up to 8 rings round a centre, at least 200 m
   apart, evenly spaced in the panel; a stop is in the ring it stands in, and
   everything beyond the last ring is the outermost zone. Each ticket costs
@@ -1717,12 +1719,17 @@ the fares in force.
 
 ### Park-and-ride ticket (issue #720)
 
-A ruleset may sell a **park-and-ride ticket**: one price for leaving the car
-at a park-and-ride car park for the day and riding on to the destination and
-back (`transit.fares.park_and_ride`, in euros; 0, the default, sells none, so
-games on a ruleset without it play exactly as before). Code:
+A **park-and-ride ticket** is one price for leaving the car at a
+park-and-ride car park for the day and riding on to the destination and back.
+The ruleset's `transit.fares.park_and_ride` (in euros) is the price a new game
+starts with; 0, the default, sells none, so games on a ruleset without it play
+exactly as before. Whoever sets the fares sets it in the lines panel's fares
+view with the other prices (`FarePolicy.ParkAndRideTicketCents`, carried by
+`SetTransitFaresCommand` and through politics as any fare change); "back to
+the ruleset's prices" brings back the ruleset's ticket. Code:
 `Core/Routing/ParkAndRideTicket.cs` (`ParkAndRideTicket`,
-`FareRules.ParkAndRideTicketCents`); tests: `Tests/EditMode/ParkAndRideTicketTests.cs`.
+`FareRules.ParkAndRideTicketCents`); tests: `Tests/EditMode/ParkAndRideTicketTests.cs`
+and `ParkAndRideFaresTests.cs`.
 
 - **Where.** Only at car parks the city runs (`Municipal`) that are
   park-and-ride sites (within 300 m of a stop, see "Park-and-ride and
@@ -1744,11 +1751,9 @@ games on a ruleset without it play exactly as before). Code:
   fare income of the first line ridden. The ride back is then free.
 - **Saved** in `transport.park-and-ride` version 2: whether each car left was
   left with a ticket, and how many trips bought one. Older saves load with no
-  tickets.
-
-The player's fares in the lines panel do not set it yet: the ticket price is
-the ruleset's, and stays when the player changes the single ticket, the pass
-or the zones.
+  tickets. The price the player set is saved with the fares in
+  `transport.facilities` version 15; older games, and fare proposals saved
+  before it, keep the ruleset's.
 
 ### Sampling: why one rider in 24
 
