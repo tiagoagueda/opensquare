@@ -1993,7 +1993,20 @@ longer than 40 m, ending where three or more tracks meet or at OSM's
 length over the turn between its ends, not by the kink its few OSM
 points make (`OsmStreetPiece.Turnout`, `ImportCurves.MeanRadius`).
 A switch is also where a line's number of tracks changes (two tracks
-running on as one) and at every crossover (`FindSwitches`).
+running on as one) and at every crossover (`FindSwitches`). The railway
+download asks for OSM's switch nodes (`railway=switch`, of any
+`railway:switch` kind) and its stations and halts (`railway=station|halt`)
+with the ways (`RailStatements`, `NoteRailNode`); files cached before
+have none.
+
+**Running lines through stations** (#1116). OSM gives a line one speed
+along its length, so a main line's 160 km/h ran through every station and
+its station curves were judged against it. Where a station or halt the
+line's trains stop at (a metro station for metro lines, a light-rail or
+tram one for light rail, any other for main lines) lies within 120 m of a
+running line that OSM signs no `maxspeed` for, the line is cut 250 m either
+side of it and that stretch laid at 80 km/h, or its own speed if lower
+(`OsmStreetNetwork.SlowThroughStations`, `StationKmh`).
 
 **Yards and crossovers** (#1116). A main-line yard's tracks
 (`service=yard`) are laid as any: folded side by side into formations of
@@ -2002,11 +2015,22 @@ siding or yard track beside a main line becomes one of the main line's
 tracks, never the main line one of the yard's (#1105). A crossover
 (`service=crossover`) whose ends are both on one folded formation would lie
 along it, so it is laid inside it: the formation gets a node at the
-crossover's middle (`OsmStreetControl.Crossover`), and once the batch
-stands each track there is joined to the track beside it beyond the node,
-as the lane connector joins them (`ImportCrossovers`,
-`RoadNetworkEditor.LayImportedCrossovers`). It is drawn as a junction, not
-as a crossover's diagonal. A crossover between two lines that were not
+crossover's middle (`OsmStreetControl.Crossover`), with the crossover's
+shape: which way a train through it steps (left or right of its travel)
+and whether it lies on the line's middle or off it to one side
+(`ImportCrossovers.Describe`; the side is told against the line's normal
+that heads towards +x, none for a line within 3° of north and south).
+Once the batch stands, each track a train can arrive on is joined to the
+track beside it on that side, one diagonal and not both (`ImportCrossovers.Rules`,
+`RoadNetworkEditor.LayImportedCrossovers`). The lane network lays it as an
+S from one track to the other through two switches, a facing one where it
+leaves the first track and a trailing one where it joins the second, each
+drawn, sized and taken at its diverging speed as any switch; the junction
+is cut back for it, √(6 × spacing × switch radius) along the line, half
+each side (`RailSwitches.CrossoverLength`, `RoadNetworkEditor.CrossoverRoomAt`),
+so a commuter line's 1:12 between tracks 4.5 m apart takes about 116 m.
+Where the two tracks run opposite ways (an ordinary double-track line), no
+train may step across and run on, so nothing is laid there yet. A crossover between two lines that were not
 folded together stays a short piece of track between them.
 
 Not yet: a line whose tracks part and rejoin is

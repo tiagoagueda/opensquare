@@ -546,6 +546,11 @@ namespace OpenSquare.Presentation.Tools
                 Bridge = NextBridge(Bridge);
             }
 
+            if (KeyInput.Pressed(KeyIds.RoadSwitch, keyboard) && drawing && SwitchKind is Core.Rail.RailKind switchKind)
+            {
+                SwitchChoice = Core.Rail.RailSwitches.NextChoice(SwitchChoice, switchKind);
+            }
+
             bool stepMore = KeyInput.Pressed(KeyIds.StepMore, keyboard);
             if (drawing && (stepMore || KeyInput.Pressed(KeyIds.StepLess, keyboard)))
             {
@@ -897,6 +902,7 @@ namespace OpenSquare.Presentation.Tools
                     {
                         CommandQueue.Enqueue(new BuildRoadCommand(m_PreviewCurve, BuildSection, Vertical, Dig, Layout, Shape));
                         LaneControlDraft.SendFor(m_PreviewCurve, Section, BuildSection); // #926: its reversible lanes or turns, set in the lane editor
+                        SendSwitchChoice(m_PreviewCurve); // #1147: the switch size chosen in the tool, on the junction it branches at
                     }
 
                     // Keep drawing from where this road ended.
@@ -1266,6 +1272,11 @@ namespace OpenSquare.Presentation.Tools
             if (Vertical.Elevates())
             {
                 mode += " " + Translations.T("{0} ({1} to change).", BridgeName(Bridge), KeyInput.Display(KeyIds.RoadBridge));
+            }
+
+            if (SwitchKind != null)
+            {
+                mode += " " + Translations.T("Switches: {0} ({1} to change).", SwitchName(SwitchChoice), KeyInput.Display(KeyIds.RoadSwitch));
             }
 
             RoadPlan plan = m_Plan;

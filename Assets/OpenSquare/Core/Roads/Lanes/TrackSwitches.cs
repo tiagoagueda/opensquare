@@ -60,27 +60,32 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 NetTurn turn = network.Turns[t];
                 if (turn.SwitchSize == 0 || !turn.Diverging) continue;
-                bool facing = outs.TryGetValue(turn.From, out List<int> siblings) && siblings.Count >= 2;
-                if (!facing && !(ins.TryGetValue(turn.To, out siblings) && siblings.Count >= 2)) continue;
-                int straight = -1;
-                foreach (int s in siblings)
+
+                // A crossover's diagonal (#1116) leaves one track through a facing switch and joins the
+                // other through a trailing one: both are switches of its own.
+                foreach (bool facing in new[] { true, false })
                 {
-                    if (s != t && !network.Turns[s].Diverging)
+                    if (!(facing ? outs : ins).TryGetValue(facing ? turn.From : turn.To, out List<int> siblings) || siblings.Count < 2) continue;
+                    int straight = -1;
+                    foreach (int s in siblings)
                     {
-                        straight = s;
-                        break;
+                        if (s != t && !network.Turns[s].Diverging)
+                        {
+                            straight = s;
+                            break;
+                        }
                     }
+
+                    if (straight < 0) continue;
+
+                    // One switch, once: by where its toe lies and which way its diverging road leaves.
+                    float3 toe = facing ? turn.Curve.A : turn.Curve.D;
+                    float3 away = facing ? turn.Curve.D : turn.Curve.A;
+                    long key = ((long)math.round(toe.x * 2f) & 0xFFFFF) | (((long)math.round(toe.z * 2f) & 0xFFFFF) << 20) |
+                               (((long)math.round(away.x) & 0xFFF) << 40) | (((long)math.round(away.z) & 0xFFF) << 52);
+                    if (!seen.Add(key)) continue;
+                    found.Add(new TrackSwitch { Diverging = t, Straight = straight, Facing = facing, Size = turn.SwitchSize });
                 }
-
-                if (straight < 0) continue;
-
-                // One switch, once: by where its toe lies and which way its diverging road leaves.
-                float3 toe = facing ? turn.Curve.A : turn.Curve.D;
-                float3 away = facing ? turn.Curve.D : turn.Curve.A;
-                long key = ((long)math.round(toe.x * 2f) & 0xFFFFF) | (((long)math.round(toe.z * 2f) & 0xFFFFF) << 20) |
-                           (((long)math.round(away.x) & 0xFFF) << 40) | (((long)math.round(away.z) & 0xFFF) << 52);
-                if (!seen.Add(key)) continue;
-                found.Add(new TrackSwitch { Diverging = t, Straight = straight, Facing = facing, Size = turn.SwitchSize });
             }
 
             return found;

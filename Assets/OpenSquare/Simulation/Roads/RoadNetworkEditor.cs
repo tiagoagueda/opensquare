@@ -2249,6 +2249,7 @@ namespace OpenSquare.Simulation.Roads
                         RightHalfWidth = half,
                         TrackRadius = TrackJunctionRoom.RadiusOf(em, s), // room for railway curves (#1154)
                         SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(em, s), // and for a branch's switch (#1147)
+                        CrossoverRoom = CrossoverRoomAt(em, node, s), // and for a crossover's diagonal (#1116)
                     });
                 }
 
