@@ -384,6 +384,47 @@ one suggests what to upgrade it to (issue #729; how it is judged:
 shows its traffic hour by hour and its rush hours (issue #731, same file,
 "Traffic by hour of the day").
 
+## Where a road's traffic comes from and goes (issue #666)
+
+A road's card and a junction's card have a trace row: the eye button
+traces it. While it is on, every 2 seconds the vehicles on the road (a
+junction's approaches and turns) are added to the trace, each once, and the
+map shows:
+
+- the way ahead of them, lane by lane, as wide as the trips that go on there;
+- the way behind them, where it is known, in a second colour; a vehicle
+  routed again on its way has a dashed straight line from where its trip
+  started to where its known way begins;
+- discs where the trips start (full) and end (a white middle), one colour
+  per kind of place (homes, workplaces, schools, shops, leisure, firms and
+  yards, the map edge, elsewhere), as large as their trips, summed in
+  squares of 100 m;
+- at a junction, its turns, as wide as the vehicles that took them.
+
+The card counts the trips by kind in pictures (work, school, shopping,
+leisure, freight, buses, trams and trains, services and taxis, through
+traffic), a bar each as long as its share, the figures on mouse-over; the
+coloured dots name the kinds of place on mouse-over. A way home counts
+under where it comes from. The trace gathers while the card stays open on
+the road, so a minute of watching gives a fair sample; closing the card, or
+the eye button again, clears it. Counts use the trips each vehicle stands
+for, as the statistics do, and the card says when only a sample is driven
+(fast paces). A trace keeps at most 2 000 vehicles.
+
+It is presentation only: no command, nothing saved, and in a shared game
+each player traces on their own screen. The counting is
+`Core/Traffic/RouteTrace.cs` (pure, tested in `RouteTraceTests`), the
+drawing `Presentation/Traffic/RouteTraceView.cs`; a household trip's ends
+and purpose come from `HouseholdTraffic.TryTrip`, a delivery's from
+`TrafficFreightCarrier.TryOnBoard`, and a line's vehicle shows its way only.
+Cost: a look reads the traced lanes' queues (a few dozen vehicles, rarely
+300) and walks the routes of those not yet counted; it is redrawn once per
+look; off, it costs nothing.
+
+Not yet: the map does not dim around the trace; traffic summed beyond the
+municipality (`OutsideFlows`) has no vehicles and is not shown; no console
+command; pedestrians are not traced.
+
 ## Speed zones
 
 The speed zone tool (roads menu, the gauge; issue #734) paints a speed
