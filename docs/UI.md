@@ -1041,6 +1041,48 @@ camera's own follow button and the citizen cam reach the same vehicles,
 people and buildings through `UI/Camera/CityCameraTargets.cs` (see
 docs/CAMERA.md).
 
+### Why cards
+
+A figure that can be explained has a small **why glyph** (an "i") beside it
+(#664; [design/SEEING_WHY.md](design/SEEING_WHY.md)). A click opens a **why
+card**: one bar per part, its picture first, green to the right where it
+adds and red to the left where it takes away, longest first. Small parts
+fold into "other"; names and amounts are on mouse-over. A part with a fix
+has a door: a click opens the lens or panel that changes it (high rents lead
+to the zoning lens, long commutes to the traffic lens). A second click on
+the glyph, Esc or the close button shuts the card.
+
+| Figure | Where its glyph sits | Parts |
+| --- | --- | --- |
+| Approval of the mayor | status bar | Undecided 50 %, then the average household's mood by its eight topics, trust, how close it stands to the mayor's party, the news and projects near home |
+| Demand | status bar (the use in most demand), zoning legend (one per use) | Households who would move in or space firms did not find, room for job seekers, the homeless, empty homes for moves, taxes, less what stands empty, is being built or was started today |
+| Land value | land value legend (where the camera looks) | An ordinary plot, then every factor (`LandValueExplanation`) |
+| A budget category | treasury key (a click on its swatch) | This month's ledger lines in it, by the rule's own name |
+| A firm's profit | firm card, last month | Sales and exports, less inputs, freight, wages, rent and taxes; the worst thing holding it back as the note |
+| Satisfaction | household card, its thought and its satisfaction row | The neutral 50, then work, rent against income, debt, quality of life, commute, health and a place of worship |
+
+The card opens across from its figure, so the figure stays in view: from
+the selected card (left) it opens in the Manage slot, and from the status
+bar, a manager or a legend it opens on the left (`WhyCard.Open(parts,
+from)`, two frames `why.left` and `why.right`).
+
+The parts come from the very formulas the simulation runs, split so they
+cannot drift: `HouseholdRules.SatisfactionPartsOf` (the score is their
+clamped sum), `Electorate.ApprovalOf` (what `UpdateApproval` adds),
+`DevelopmentDemand.Parts(use)`. `WhyTests` and `WhySatisfactionTests` check
+the split against copies of the old formulas. `Core/Explain/WhyBuilders.cs`
+turns them into `WhyParts` (Unity-free); `UI/Explain/WhyCard.cs` draws them.
+Presentation only: nothing is sent or saved.
+
+**Cost.** Parts are built only while a card is open, every two seconds.
+Approval's walk over the electorate (about 1 ms for 100 000 households) is
+kept until the next game day; the rest is constant work.
+
+**Adding one.** Give the figure a `Func<WhyParts>` and put
+`WhyCard.Glyph(parts, slot)` beside it, never inside a button that is a door
+of its own. Name each part in English with `Translations.Mark`, or with
+`AddPlainPart` when the name is already in the player's language.
+
 ### The card by the cursor
 
 While a tool is in hand, a small card follows the cursor (`CursorPriceTag.cs`,

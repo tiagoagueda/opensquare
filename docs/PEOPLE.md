@@ -850,6 +850,30 @@ panels show money, satisfaction, members, jobs, schools and the day's trips
 (`UI/Inspect/HouseholdInspector.cs`; see [UI.md](UI.md), "Inspecting").
 People travelling on the map cannot be picked as people yet; the vehicle inspector can open a household with `HouseholdInspector.Open`.
 
+## Thoughts and names on the cards
+
+A household card is headed by its family name ("The Silva household") and
+each person by a full name, from the region kit's culture
+(`ResidentNames`, #758; display only, never saved).
+
+Under the title is **one sentence in the household's own voice** (#680,
+`Core/People/Thoughts.cs`): "We can't keep up with the rent.", "3 of us are
+still looking for work.", "We like it here: the school is close." It is the
+heaviest part of its satisfaction, good or bad, by the points the score
+gives it (`SatisfactionParts`); a poor or good neighbourhood is named by
+the household's own worst or best topic (dirty air, noise, crime, no school
+near). Taxes it finds too heavy and a quick commute can be said too. Ties
+go by household id, so the sentence is the same on every machine and after
+a reload. A person's card has its own sentence when one stands out (a
+pupil with no school place, months looking for work, poor health),
+otherwise the household's. The why glyph beside it opens the satisfaction
+in parts (see [UI.md](UI.md), "Why cards"). Read only; constant work per
+open card.
+
+Not yet: today's trip outcomes per household (a trip given up, a long
+search for parking). The sentences for them exist, but no household keeps
+its own outcomes yet, only the city's totals.
+
 ## Saved games
 
 The `people.households` section (`Simulation/People/HouseholdSaveSection.cs`)
