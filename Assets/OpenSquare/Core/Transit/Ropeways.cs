@@ -540,25 +540,31 @@ namespace OpenSquare.Core.Transit
                     return true;
                 }
 
-                // The furthest place on for a tower of ordinary height, as short as it can be there;
-                // only where none will do, the furthest for a taller one.
+                // A tower the rope can go on from to the next station comes first: a tower that is
+                // only the furthest on can leave the last stretch too short and too steep to reach
+                // the station from (a flat 400 m section, where the first tower stood 40 m from the end).
+                // Failing that, the furthest place on for a tower of ordinary height, as short as it can
+                // be there; only where none will do, the furthest for a taller one.
                 bool found = false;
                 Point next = default;
                 float far = Math.Min(at.S + type.MaxSpanMetres, length - apron - Step);
-                for (int pass = 0; pass < 2 && !found; pass++)
+                for (int finishing = 1; finishing >= 0 && !found; finishing--)
                 {
-                    float tallest = pass == 0 ? Math.Min(type.MaxTowerHeight, type.TowerHeight + OrdinaryTowerExtra) : type.MaxTowerHeight;
-                    for (float s = (float)Math.Floor(far / Step) * Step; s >= at.S + Step && !found; s -= Step)
+                    for (int pass = 0; pass < 2 && !found; pass++)
                     {
-                        float g = GroundAt(s);
-                        for (float h = type.TowerHeight; h <= tallest + 0.01f; h += TowerStep)
+                        float tallest = pass == 0 ? Math.Min(type.MaxTowerHeight, type.TowerHeight + OrdinaryTowerExtra) : type.MaxTowerHeight;
+                        for (float s = (float)Math.Floor(far / Step) * Step; s >= at.S + Step && !found; s -= Step)
                         {
-                            var p = new Point { S = s, Y = g + h };
-                            if (Clear(at, p))
+                            float g = GroundAt(s);
+                            for (float h = type.TowerHeight; h <= tallest + 0.01f; h += TowerStep)
                             {
-                                next = p;
-                                found = true;
-                                break;
+                                var p = new Point { S = s, Y = g + h };
+                                if (Clear(at, p) && (finishing == 0 || Clear(p, end)))
+                                {
+                                    next = p;
+                                    found = true;
+                                    break;
+                                }
                             }
                         }
                     }
@@ -566,7 +572,7 @@ namespace OpenSquare.Core.Transit
 
                 if (!found)
                 {
-                    Fail(Translations.Mark("The ground is too steep or rough for the rope here."), section);
+                    Fail(NoRopeProblem(type, length, GroundAt), section);
                     return false;
                 }
 
@@ -575,8 +581,27 @@ namespace OpenSquare.Core.Transit
                 at = next;
             }
 
-            Fail(Translations.Mark("The ground is too steep or rough for the rope here."), section);
+            Fail(NoRopeProblem(type, length, GroundAt), section);
             return false;
+        }
+
+        /// <summary>
+        /// Why no rope fits a section: the ground when it varies, otherwise (level ground
+        /// is not rough) the stations' spacing for this cable car's rope (issue #1159).
+        /// </summary>
+        static string NoRopeProblem(RopewayType type, float length, Func<float, float> groundAt)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            for (float s = 0f; s <= length; s += Step)
+            {
+                float g = groundAt(s);
+                low = Math.Min(low, g);
+                high = Math.Max(high, g);
+            }
+
+            return high - low < type.MinClearance
+                ? Translations.Mark("The rope cannot be strung between these stations: try them further apart or closer together.")
+                : Translations.Mark("The ground is too steep or rough for the rope here.");
         }
 
         static float Distance(Point p, Point q)
