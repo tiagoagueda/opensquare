@@ -370,7 +370,7 @@ namespace OpenSquare.Core.Naming
         }
 
         /// <summary>SplitMix64, the same on every machine.</summary>
-        static ulong Mix(ulong x)
+        internal static ulong Mix(ulong x)
         {
             x += 0x9E3779B97F4A7C15UL;
             x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;

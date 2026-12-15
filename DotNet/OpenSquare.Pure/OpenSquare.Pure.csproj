@@ -257,6 +257,7 @@
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />
     <Compile Include="$(OsDir)Core\Naming\**\*.cs" />
+    <Compile Remove="$(OsDir)Core\Naming\ResidentNames.cs" /> <!-- the Unity-side facade over Sex and HouseholdRole; the book is what Pure tests -->
     <Compile Include="$(OsDir)Core\Regions\**\*.cs" />
     <Compile Include="$(OsDir)Core\Roads\SpeedSignStyles.cs" />
     <Compile Include="$(OsDir)UI\Common\ChartMaths.cs" />

@@ -3,6 +3,10 @@
 # names, so a result is no one in particular.
 culture = ""
 
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
 [patterns]
 person = ["{given} {family}", "{given} {family}", "{given} {family}-{family2}"]
 firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} and Sons", "{family} {place} {trade}"]
