@@ -1913,15 +1913,27 @@ then everything else, main roads first.
 already there: nothing is paid), with ends joining existing nodes only
 within 0.5 m (OSM's shared nodes land exactly on each other; streets drawn
 side by side, such as dual carriageways, stay apart). A curve the editor
-refuses is tried as straight pieces along the OSM line; a bridge or tunnel
-the editor will not take is laid on the ground, unless it was lifted over
-or sunk under streets of another level, which would then cross it with no
-junction (#1107): that piece is refused instead. A viaduct
-(`bridge=viaduct`) or a bridge OSM puts above the ground's level
-(`layer` above 0) is never laid on the ground either, where it would
-grade away the valley under it (#1104): it is tried once more straight
-between its ends as a structure, then refused. A street refused over
-water (an untagged bridge or culvert) becomes a viaduct.
+refuses is tried as straight pieces along the OSM line, unless what it
+was refused for does not depend on the line's shape (too steep, its
+cross-section, two rail systems kept apart, a road already there: #1100).
+A tunnel the editor will not take is laid on the ground, unless it was
+lifted over or sunk under streets of another level, which would then
+cross it with no junction (#1107): that piece is refused instead. A
+bridge is never laid on the ground, where it would grade away the valley
+under it or run through what it spans (#1104, #1110): it is tried once
+more straight between its ends as a structure, then refused with the
+editor's reason. A street refused over water (an untagged bridge or
+culvert) becomes a viaduct.
+
+A link too steep to come down from a road in the air to the ground in its
+length (a slip road off a viaduct's end, #1112) is laid with its free end
+off the ground instead: as high as its grade needs from the end it joins,
+on a short structure (or in a cutting, climbing out of one), and the
+street beyond comes down from there. Only when the other end joins
+nothing yet, and only up to one level (the clearance under a deck, the
+deck and a margin) above or below the ground; a join higher than that is
+no short link but a join at the wrong height, and stays refused as too
+steep.
 
 **Crossings with no node and no level** (#1107,
 `OsmStreetNetwork.Crossings.cs`). Two ways that cross with no OSM node in

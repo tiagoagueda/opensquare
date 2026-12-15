@@ -361,7 +361,8 @@ namespace OpenSquare.Tests
             Assert.That(viaduct.Viaduct, Is.True);
             Assert.That(Piece(viaduct).StaysAStructure, Is.True);
             Assert.That(Piece(Street("highway", "primary", "bridge", "yes", "layer", "1")).StaysAStructure, Is.True);
-            Assert.That(Piece(Street("highway", "primary", "bridge", "yes")).StaysAStructure, Is.False, "a bridge OSM tags no higher may fall back");
+            Assert.That(Piece(Street("highway", "primary", "bridge", "yes")).StaysAStructure, Is.True, "a bridge OSM tags no higher stays one too (#1110)");
+            Assert.That(Piece(Street("highway", "primary", "tunnel", "yes")).StaysAStructure, Is.False, "a tunnel may still fall back to the ground");
             Assert.That(Piece(Street("highway", "primary")).StaysAStructure, Is.False);
             Assert.That(Railway("railway", "rail", "bridge", "viaduct").Viaduct, Is.True);
         }

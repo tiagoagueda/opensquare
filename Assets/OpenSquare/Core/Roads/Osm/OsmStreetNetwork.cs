@@ -40,11 +40,12 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Lifted;
 
         /// <summary>
-        /// A bridge that is never laid on the ground when the road editor refuses it as a structure (issue #1104):
-        /// OSM's <c>bridge=viaduct</c>, or a bridge with a <c>layer</c> above 0. On the ground it would grade away
-        /// the valley under it. A bridge OSM tags no higher (a culvert-sized crossing) may still fall back to the ground.
+        /// A bridge is never laid on the ground when the road editor refuses it as a structure (issues #1104, #1110):
+        /// on the ground it would grade away the valley under it, or run through what it spans. It is tried straight
+        /// between its ends as a structure, else refused with the editor's reason. Until #1110 a bridge OSM tags no
+        /// higher (no <c>layer</c>, not a viaduct) fell back to the ground.
         /// </summary>
-        public bool StaysAStructure => Profile != null && Bridge && (Profile.Viaduct || Profile.Layer > 0);
+        public bool StaysAStructure => Profile != null && Bridge;
 
         /// <summary>
         /// Where its street's ends are and how far along it this piece runs, so
