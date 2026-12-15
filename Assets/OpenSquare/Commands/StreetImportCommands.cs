@@ -213,10 +213,16 @@ namespace OpenSquare.Commands
                     {
                         Refused++;
                         if (KeepRefusals) Refusals.Add(RefusalOf(piece));
+                        NoteRefused(piece);
                     }
                 }
 
                 ImportPhases.Kind = null;
+
+                // Short streets left ending where a refused piece would have gone on (issue #1112, StreetImportCommands.Stubs.cs).
+                long stubs = ImportPhases.Start();
+                DropStubs(entityManager);
+                ImportPhases.Stop("batch: stubs of refused streets dropped", stubs);
 
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();

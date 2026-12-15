@@ -35,6 +35,54 @@ namespace OpenSquare.Tests
             };
         }
 
+        /// <summary>The pieces of one street from <paramref name="points"/>[0] to the last, each between two points in turn.</summary>
+        static List<OsmStreetPiece> Street(long way, int edge, OsmStreetProfile profile, params NVector2[] points)
+        {
+            var pieces = new List<OsmStreetPiece>();
+            float total = 0f;
+            for (int i = 1; i < points.Length; i++) total += NVector2.Distance(points[i - 1], points[i]);
+            float along = 0f;
+            for (int i = 1; i < points.Length; i++)
+            {
+                OsmStreetPiece p = Piece(way, edge, profile, points[i - 1], points[i]);
+                p.Index = i - 1;
+                p.EdgeStart = points[0];
+                p.EdgeEnd = points[points.Length - 1];
+                p.EdgeLength = total;
+                p.StartAlong = along;
+                along += NVector2.Distance(points[i - 1], points[i]);
+                p.EndAlong = along;
+                pieces.Add(p);
+            }
+
+            return pieces;
+        }
+
+        int Segments()
+        {
+            using var query = Em.CreateEntityQuery(typeof(Core.Roads.RoadSegment));
+            return query.CalculateEntityCount();
+        }
+
+        [Test]
+        public void AShortStubOfARefusedStreetIsDroppedWithIt()
+        {
+            // A street whose second piece runs off the map (#1112: a pier in its way, too steep): its first
+            // piece, 30 m, was left ending in the open. It goes with the refused piece; a long one stays.
+            OsmStreetProfile street = OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "residential" });
+            float edge = Core.SimConstants.MapHalfSize;
+            var command = new ImportStreetsCommand(Street(1, 0, street, new NVector2(edge - 80, 0), new NVector2(edge - 50, 0), new NVector2(edge + 30, 0)));
+            command.Apply(Em, 0);
+            Assert.That(command.Refused, Is.EqualTo(1));
+            Assert.That(command.StubsDropped, Is.EqualTo(1));
+            Assert.That(Segments(), Is.Zero, "nothing left leading nowhere");
+
+            var longer = new ImportStreetsCommand(Street(2, 1, street, new NVector2(edge - 200, 100), new NVector2(edge - 50, 100), new NVector2(edge + 30, 100)));
+            longer.Apply(Em, 1);
+            Assert.That(longer.StubsDropped, Is.Zero);
+            Assert.That(Segments(), Is.EqualTo(1), "a street of 150 m is worth keeping as a dead end");
+        }
+
         [Test]
         public void AStreetAlreadyBuiltIsRefusedAsADuplicate()
         {
