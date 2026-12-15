@@ -14,6 +14,11 @@
 3. Makes or updates the Forgejo release with the same notes, which link to
    the zip on GitHub. Nothing is uploaded to Forgejo.
 
+Beside the archives, the GitHub Release carries OpenSquare-<version>-SHA256SUMS.txt,
+one "<sha-256>  <file name>" line per archive (sha256sum's format). The game's
+self-upgrade (issue #869) checks a download against it and against the same
+values in the Forgejo release's notes, which come from another server.
+
 Tokens come from the environment, never from arguments: GH_RELEASE_TOKEN (a
 fine-grained token with Contents: read and write on the mirror only) and
 FORGEJO_TOKEN (the workflow's own token). Neither is ever printed.
@@ -116,8 +121,22 @@ def release_body(notes, zip_name, digest, extra=()):
     return body
 
 
+def sums_name(version):
+    """The checksum file of a release (issue #869): one line per archive."""
+    return "OpenSquare-%s-SHA256SUMS.txt" % version
+
+
+def sums_text(files):
+    """sha256sum's format: "<sha-256>  <name>" per (name, digest), in the order given, LF line ends."""
+    return "".join("%s  %s\n" % (digest, name) for name, digest in files)
+
+
 def content_type(path):
-    return "application/gzip" if path.endswith(".tar.gz") else "application/zip"
+    if path.endswith(".tar.gz"):
+        return "application/gzip"
+    if path.endswith(".txt"):
+        return "text/plain"
+    return "application/zip"
 
 
 def upload_asset(repo, release, path, token, github_repo):
@@ -166,7 +185,9 @@ def publish_github(args, body, token):
     else:
         print("GitHub: the release for %s exists (%s); updating it." % (args.tag, release["id"]))
 
-    for path in [args.zip] + list(args.asset):
+    # The checksum file last: a release whose upload stopped half-way has no
+    # file to check against, so the game refuses its archives (issue #869).
+    for path in [args.zip] + list(args.asset) + [args.sums]:
         upload_asset(repo, release, path, token, args.github_repo)
 
     fields = {"name": name, "body": body, "draft": False, "prerelease": args.prerelease,
@@ -226,8 +247,12 @@ def main(argv=None):
 
     with open(args.notes, encoding="utf-8") as f:
         notes = f.read()
-    body = release_body(notes, os.path.basename(args.zip), sha256(args.zip),
-                        [(os.path.basename(path), sha256(path)) for path in args.asset])
+    digests = [(os.path.basename(path), sha256(path)) for path in [args.zip] + list(args.asset)]
+    body = release_body(notes, digests[0][0], digests[0][1], digests[1:])
+    # Written beside the notes, so it is uploaded under its own name.
+    args.sums = os.path.join(os.path.dirname(os.path.abspath(args.notes)), sums_name(args.version))
+    with open(args.sums, "w", encoding="utf-8", newline="\n") as f:
+        f.write(sums_text(digests))
     publish_github(args, body, gh_token)
     publish_forgejo(args, body, os.environ.get("FORGEJO_TOKEN", ""))
     return 0
