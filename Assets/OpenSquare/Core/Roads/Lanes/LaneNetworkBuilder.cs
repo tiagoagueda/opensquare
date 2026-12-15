@@ -50,7 +50,9 @@ namespace OpenSquare.Core.Roads.Lanes
             public readonly List<int> LanesAway = new List<int>();
         }
 
-        public static LaneNetwork Build(NetworkInput input)
+        public static LaneNetwork Build(NetworkInput input) => BuildWith(input, null);
+
+        static LaneNetwork BuildWith(NetworkInput input, JunctionCache cache)
         {
             var lanes = new List<NetLane>();
             var segmentStart = new int[input.Segments.Count + 1];
@@ -182,6 +184,18 @@ namespace OpenSquare.Core.Roads.Lanes
                     return byAngle != 0 ? byAngle : a.Segment.CompareTo(b.Segment);
                 });
 
+                JunctionInput settings = input.Nodes[n].Junction;
+                // A junction the edit did not touch is taken as it was (issue #1081, LaneNetworkBuilder.Cache.cs).
+                JunctionKey key = cache != null ? KeyOf(input, n, armList, lanes, settings) : null;
+                CachedJunction kept = key != null ? Find(cache, key) : null;
+                if (kept != null)
+                {
+                    junctions.Add(Replay(kept, n, armList, outlines, arms, turns, turnLines, turnBoxes, conflictLists, movements, stages));
+                    Keep(cache, kept);
+                    cache.Reused++;
+                    continue;
+                }
+
                 var junction = new NetJunction
                 {
                     Node = n,
@@ -194,7 +208,6 @@ namespace OpenSquare.Core.Roads.Lanes
                     StageStart = stages.Count,
                 };
 
-                JunctionInput settings = input.Nodes[n].Junction;
                 List<float2> outline = input.Nodes[n].Outline ?? ComputeOutline(input, armList);
                 outlines.AddRange(outline);
                 junction.OutlineCount = outline.Count;
@@ -215,6 +228,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem);
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
+                int vehicleTurns = turns.Count - firstTurn;
                 MakeWalkingTurns(n, armList, lanes, turns, settings);
                 junction.TurnCount = turns.Count - firstTurn;
 
@@ -264,11 +278,23 @@ namespace OpenSquare.Core.Roads.Lanes
                     junction.SignalMode = settings != null ? settings.Settings.Mode : default;
                     junction.SignalOffsetMs = settings != null && settings.Settings.OffsetMs >= 0
                         ? settings.Settings.OffsetMs
-                        : (int)(math.hash(new int2(n, 0x5161)) % 30_000u);
+                        : OffsetOfNode(n);
                 }
 
                 junction.TransitPriority = settings != null ? settings.Settings.TransitPriority : default; // #430
                 junctions.Add(junction);
+                if (cache != null)
+                {
+                    cache.Built++;
+                    bool offsetFromNode = junction.Control == IntersectionControl.Signal && !(settings != null && settings.Settings.OffsetMs >= 0);
+                    CachedJunction made = key != null
+                        ? Capture(key, n, armList, junction, vehicleTurns, outlines, arms, turns, conflictLists, movements, stages, offsetFromNode)
+                        : null;
+                    if (made != null)
+                    {
+                        Keep(cache, made);
+                    }
+                }
             }
 
             // ---------------------------------------------------------------- flatten
