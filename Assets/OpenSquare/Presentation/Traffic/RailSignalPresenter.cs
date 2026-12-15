@@ -76,6 +76,9 @@ namespace OpenSquare.Presentation.Traffic
 
             /// <summary>A home signal before a junction's points (#1148), at the end of the lane: it shows the route set.</summary>
             public bool Home;
+
+            /// <summary>A distant signal (#1148) for the home signal at the end of this lane, -1 for none: it shows green or amber by that home signal.</summary>
+            public int DistantOf;
         }
 
         /// <summary>The routes leaving a home signal's lane: each railway turn at its end, whether it parts from the straight road, its speed (m/s) and the side it turns to (+1 the trains' right).</summary>
@@ -130,7 +133,8 @@ namespace OpenSquare.Presentation.Traffic
             m_Feather.Clear();
             foreach (Signal s in m_Signals)
             {
-                int aspect = s.Home ? HomeAspect(sim.Network, trains, s, m_Feather) : AspectOf(sim.Network, trains, s.Lane);
+                int aspect = s.DistantOf >= 0 ? DistantAspectOf(sim.Network, trains, s.DistantOf)
+                    : s.Home ? HomeAspect(sim.Network, trains, s, m_Feather) : AspectOf(sim.Network, trains, s.Lane);
                 float3 lamp = s.Position + s.Facing * (s.OnGantry ? GantryLampForward : LampForward)
                               + new float3(0f, (s.OnGantry ? GantryLampHeights : LampHeights)[aspect], 0f);
                 m_Lit[aspect].Add(Matrix4x4.TRS(lamp, Quaternion.identity, Vector3.one * 0.2f));
@@ -175,6 +179,65 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             return HomeSignals.Aspect(false, blocked, routes.Turns.Length);
+        }
+
+        /// <summary>The aspect of the distant signal for the home signal at the end of <paramref name="homeLane"/>: green or amber (<see cref="HomeSignals.DistantAspect"/>).</summary>
+        int DistantAspectOf(TrafficNetwork network, BusService trains, int homeLane)
+        {
+            if (!m_Homes.ContainsKey(homeLane)) return 0;
+            return HomeSignals.DistantAspect(HomeIsRed(network, trains, homeLane) ? 2 : HomeAspectPlain(trains, homeLane));
+        }
+
+        /// <summary>The home signal's aspect without its feather.</summary>
+        int HomeAspectPlain(BusService trains, int lane)
+        {
+            if (trains.RouteSetFrom(lane) >= 0) return 0;
+            int blocked = 0;
+            HomeRoutes routes = m_Homes[lane];
+            foreach (int turn in routes.Turns)
+            {
+                if (trains.RouteBlocked(turn)) blocked++;
+            }
+
+            return HomeSignals.Aspect(false, blocked, routes.Turns.Length);
+        }
+
+        /// <summary>
+        /// A distant signal before a home signal that needs one (#1148): a braking distance back along the single way
+        /// into its lane (<see cref="DistantSignals"/>), unless the main signal before it already warns in time.
+        /// </summary>
+        void AddDistant(uint signalKey, TrafficNetwork network, Lane home, HashSet<int> blockSignals)
+        {
+            var approach = new List<DistantSignals.Step>();
+            var lanes = new List<int>();
+            Lane at = home;
+            float total = 0f;
+            for (int guard = 0; at != null && guard < 1000 && total <= HomeSignals.MaxDistant + HomeSignals.MinDistant; guard++)
+            {
+                approach.Add(new DistantSignals.Step { Length = at.Length, HasMainSignal = at.Id != home.Id && blockSignals.Contains(at.Id) && at.Length >= Inset * 2f });
+                lanes.Add(at.Id);
+                total += at.Length;
+                int prev = -1;
+                foreach (int t in at.TurnsAtStart)
+                {
+                    int from = network.Turns[t].FromLane;
+                    if (network.Lanes[from].Kind != LaneKind.Rail) continue;
+                    if (prev >= 0 && prev != from) { prev = -1; break; } // a junction behind: the way back ends
+                    prev = from;
+                }
+
+                at = prev >= 0 && !lanes.Contains(prev) ? network.Lanes[prev] : null;
+            }
+
+            float homeAlong = HomeSignals.PositionOn(home.Length);
+            float speed = home.SpeedLimit;
+            bool movingBlock = home.RailKind != 0 && !MovingBlock.PlainRunSignals((RailKind)(home.RailKind - 1));
+            if (!HomeSignals.NeedsDistant(movingBlock, speed, DistantSignals.MetresToMainSignal(approach, homeAlong))) return;
+            DistantSignals.Place place = DistantSignals.Locate(approach, homeAlong, HomeSignals.DistantBack(speed));
+            Lane on = network.Lanes[lanes[place.Step]];
+            if (on.Length < Inset * 2f) return;
+            float s = math.min(place.Along, on.Length);
+            AddPost(signalKey, on, on.Path.PointAt(s), Flat(on.Path.DirectionAt(s)), distantOf: home.Id);
         }
 
         /// <summary>Fills <see cref="m_Homes"/> and returns the lanes that get a home signal: those whose end is the toe of points, or where routes cross or merge (<see cref="HomeSignals.NeedsHome"/>).</summary>
@@ -393,6 +456,7 @@ namespace OpenSquare.Presentation.Traffic
                 {
                     float s = HomeSignals.PositionOn(lane.Length);
                     AddPost(signalKey, lane, lane.Path.PointAt(s), Flat(lane.Path.DirectionAt(s)), home: true);
+                    AddDistant(signalKey, network, lane, blockSignals);
                 }
 
                 // A main signal a block apart on a plain run (#992), and after a junction where the blocks need one; none where nothing comes up to it (#417).
@@ -435,7 +499,7 @@ namespace OpenSquare.Presentation.Traffic
                     {
                         float3 over = t.at;
                         over.y = mid.y;
-                        m_Signals.Add(new Signal { Lane = t.lane, Position = over, Facing = -t.d, OnGantry = true });
+                        m_Signals.Add(new Signal { Lane = t.lane, Position = over, Facing = -t.d, OnGantry = true, DistantOf = -1 });
                     }
 
                     i++;
@@ -555,13 +619,13 @@ namespace OpenSquare.Presentation.Traffic
         static float StandHeight(float trackY, float3 p) => (float)TrackEnds.StandHeight(trackY, MapSession.GroundHeight(p.x, p.z));
 
         /// <summary>A main signal on its post beside the track, on its outer border (#990), facing the trains.</summary>
-        void AddPost(uint signalKey, Lane lane, float3 at, float3 d, bool home = false)
+        void AddPost(uint signalKey, Lane lane, float3 at, float3 d, bool home = false, int distantOf = -1)
         {
             float3 side = OuterSide(lane, at, d, Aside);
             float3 p = at + side * (float)TrackEnds.SignalAside(Aside, ShuntingAside, NearestOther(at, side, Aside + 1f));
             p.y = StandHeight(at.y, p);
             if (signalKey != 0) m_Models.Add(signalKey, (Vector3)p, FacingTrains(d));
-            m_Signals.Add(new Signal { Lane = lane.Id, Position = p, Facing = -d, Home = home });
+            m_Signals.Add(new Signal { Lane = lane.Id, Position = p, Facing = -d, Home = home, DistantOf = distantOf });
         }
 
         /// <summary>The railway lanes' paths and their extents seen from above, for <see cref="OuterSide"/>; filled by <see cref="Place"/>.</summary>
