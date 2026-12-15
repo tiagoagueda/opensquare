@@ -114,6 +114,9 @@ inside one tick fits the worst tick with room for the rest.
 | Street import, built | A 24 × 24 town with avenues and a dual carriageway built through the road editor (Unity) | 20 s | `OsmStreetImportTests.StreetImportOfATown` |
 | Street import, a real place | The OSM file named by `OPENSQUARE_BENCH_OSM` read and built in batches as the city import sends them; prints the reading's steps and pieces a second at 1 000, 2 000, 5 000, 10 000 ... pieces (skipped without the variable) | none yet | `CityImportBenchmarks.StreetImportOfARealPlace` |
 | Street lamps a frame | 195 000 lamps along motorways every 3.9 km each way over a 78 km map: the main thread's work and the lamps handed to the graphics card in a street view and from above, before #1124 (every lamp, every frame) and after (chunks in view) | 16.7 ms (one frame) | `LampDrawBenchmarks.LampsOfA78KmMotorwayMapDrawnEachFrame` |
+| Geofabrik cut | A map's 0.3° box cut out of a generated 3° region (1.2 million nodes, 150 000 streets, 8 000-element blocks, as a Geofabrik extract); prints the time and memory on one thread and on several, and for 2.4° of it | 400 ms | `GeofabrikCutBenchmarks.CuttingAMapOutOfARegion` |
+| Geofabrik cut kept | The 2.4° cut written to disk and read back, as a second build of a place reads it | 800 ms to read | `GeofabrikCutBenchmarks.CuttingMostOfARegion` |
+| Geofabrik cut, a real extract | The `.osm.pbf` named by `OPENSQUARE_PBF_FILE` cut to the box in `OPENSQUARE_PBF_BOX` ("west,south,east,north"), then the cut kept and read back (explicit only; no download) | none | `GeofabrikCutBenchmarks.ARealExtract` |
 
 In the game the day plan is a parallel Burst job, so the single-thread
 figure is the upper bound.

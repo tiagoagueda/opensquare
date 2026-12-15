@@ -52,6 +52,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfReaderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikSourceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GeofabrikCutBenchmarks.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GeofabrikCutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GraphicsPresetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportWorksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliFlightsTests.cs" />
