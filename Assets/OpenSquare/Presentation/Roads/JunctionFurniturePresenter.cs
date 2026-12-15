@@ -5,6 +5,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Assets;
+using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Roads;
 using Unity.Collections;
 using Unity.Entities;
@@ -58,6 +59,7 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Furniture);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
             EntityManager em = world.EntityManager;

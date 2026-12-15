@@ -106,6 +106,7 @@ namespace OpenSquare.UI
 
             bool pausedBefore = GameSpeed.Paused;
             GameSpeed.Paused = true; // the network must not change under the audit
+            yield return MeasureFrames();
             Exception failure = null;
             yield return Guard(Audit(), e => failure = e);
             if (failure != null)
@@ -354,6 +355,7 @@ namespace OpenSquare.UI
             text.AppendLine(string.Format(CultureInfo.InvariantCulture, "Time: {0:0.0} min since the audit began; the player has run {1:0.0} min",
                 m_Total.Elapsed.TotalMinutes, Time.realtimeSinceStartup / 60f));
             text.AppendLine("Memory: " + Memory() + string.Format(CultureInfo.InvariantCulture, "; managed peak seen {0:0} MB", m_PeakManaged / 1048576.0));
+            text.Append(m_Frames);
             text.AppendLine();
             text.AppendLine("Timings:");
             foreach ((string phase, double seconds) in m_Timings)

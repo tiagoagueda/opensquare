@@ -108,6 +108,7 @@ namespace OpenSquare.Presentation.Traffic
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.RailSignals);
             World world = World.DefaultGameObjectInjectionWorld;
             TrafficSim sim = TrafficSystem.Of(world);
             BusService trains = TransportSystem.Of(world)?.Buses;

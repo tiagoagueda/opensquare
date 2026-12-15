@@ -1392,7 +1392,11 @@ namespace OpenSquare.Presentation.Assets
             s_Instance = go.AddComponent<AssetModelRenderer>();
         }
 
-        void LateUpdate() => AssetModels.Flush();
+        void LateUpdate()
+        {
+            using var timing = Rendering.DrawTimings.Measure(Rendering.DrawTimings.Models);
+            AssetModels.Flush();
+        }
 
         void OnDestroy()
         {

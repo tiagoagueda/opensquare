@@ -121,6 +121,7 @@ namespace OpenSquare.Presentation.Traffic
 
         void LateUpdate()
         {
+            using var timing = Rendering.DrawTimings.Measure(Rendering.DrawTimings.Traffic);
             TrafficSystem system = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<TrafficSystem>();
             TrafficSim sim = system?.Sim;
             if (sim == null)
