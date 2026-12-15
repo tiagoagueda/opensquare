@@ -731,8 +731,11 @@ map its road, railway or path decks run onto by 30 m or more, its centre
 on the map or not, and the same rule decides which mapped ways its decks
 take the place of. Its decks are built only as far as the map goes: each
 is cut 1 m inside the map's edge, and an end cut there joins nothing, as
-the imported streets are cut at the same edge (`LandmarkMapFit`). Not
-yet: the model itself is drawn whole, its piers past the edge too.
+the imported streets are cut at the same edge (`LandmarkMapFit`). Its
+model is cut along the map's edge too: deck, piers and all, its lamps past
+the edge left out (`MapEdgeClip`, drawn by `PlacedAssetPresenter`). This
+holds for landmarks and any structure with decks; a model whose meshes the
+game cannot read is still drawn whole.
 
 **Lights and structures.** Two more optional tables:
 

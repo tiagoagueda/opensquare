@@ -5,6 +5,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Assets;
 using Unity.Entities;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace OpenSquare.Presentation.Assets
 {
@@ -12,6 +13,10 @@ namespace OpenSquare.Presentation.Assets
     /// Draws the hand-placed assets (trees, street furniture) as their package
     /// models, standing on the ground. Reads the simulation only. Ground
     /// heights are taken again every half second, so props follow terraforming.
+    /// A landmark or structure longer than the map (the Ponte 25 de Abril's
+    /// approach viaduct, #1110) is drawn only as far as the map goes: its
+    /// still parts cut along the map's edge (<see cref="MapEdgeClip"/>), its
+    /// lamps beyond the edge left out, as its decks are built only that far.
     /// </summary>
     public sealed class PlacedAssetPresenter : MonoBehaviour
     {
@@ -22,7 +27,43 @@ namespace OpenSquare.Presentation.Assets
         TerrainMap m_BuiltMap;
         float m_NextRefresh;
 
-        public int Count => m_Instances.Count;
+        /// <summary>One still part of a structure cut at the map's edge: its mesh (cut, or the model's own when wholly on the map) and where it is drawn.</summary>
+        readonly struct CutPart
+        {
+            public readonly Mesh Mesh;
+            public readonly Material Material;
+            public readonly Matrix4x4 World;
+
+            /// <summary>Whether <see cref="Mesh"/> was made here (and is destroyed here), not the model's own.</summary>
+            public readonly bool Made;
+
+            public CutPart(Mesh mesh, Material material, Matrix4x4 world, bool made)
+            {
+                Mesh = mesh;
+                Material = material;
+                World = world;
+                Made = made;
+            }
+        }
+
+        /// <summary>A structure cut at the map's edge: its still parts, and its lamps on the map.</summary>
+        sealed class Clipped
+        {
+            public uint Key;
+            public Matrix4x4 World;
+            public TerrainMap Map;
+            public int ModelsVersion;
+            public readonly List<CutPart> Parts = new List<CutPart>();
+            public readonly List<Matrix4x4> Lamps = new List<Matrix4x4>(), Beacons = new List<Matrix4x4>();
+        }
+
+        /// <summary>The structures cut at the edge, by placed asset id; kept while they stand where they did.</summary>
+        readonly Dictionary<int, Clipped> m_Clipped = new Dictionary<int, Clipped>();
+        readonly List<Clipped> m_ClippedNow = new List<Clipped>();
+        readonly HashSet<int> m_Seen = new HashSet<int>();
+        readonly List<int> m_Gone = new List<int>();
+
+        public int Count => m_Instances.Count + m_ClippedNow.Count;
 
         World m_ClockWorld;
         EntityQuery m_Clock;
@@ -53,18 +94,279 @@ namespace OpenSquare.Presentation.Assets
             {
                 AssetModels.Draw(key, m, pose);
             }
+
+            foreach (Clipped c in m_ClippedNow)
+            {
+                DrawClipped(c, pose);
+            }
         }
 
         void Rebuild(EntityManager em)
         {
             m_Instances.Clear();
+            m_ClippedNow.Clear();
+            m_Seen.Clear();
+            MapDefinition map = MapSession.Current.Definition;
             foreach (PlacedAsset a in PlacedAssets.All(em))
             {
                 // On the ground, but for a structure drawn in heights above sea level (a bridge, a viaduct).
-                float y = StructureSpec.BaseHeight(AssetCatalog.Current?.Find(a.AssetKey)?.Definition,
-                    MapSession.GroundHeight(a.Position.x, a.Position.y), MapSession.Current.Definition.SeaLevel);
-                m_Instances.Add((a.AssetKey, Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one)));
+                AssetDefinition definition = AssetCatalog.Current?.Find(a.AssetKey)?.Definition;
+                float y = StructureSpec.BaseHeight(definition, MapSession.GroundHeight(a.Position.x, a.Position.y), map.SeaLevel);
+                Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one);
+                if (CutAtEdge(definition) && TryClip(a, world, map, out Clipped clipped))
+                {
+                    m_Seen.Add(a.Id);
+                    if (clipped != null) m_ClippedNow.Add(clipped);
+                    continue;
+                }
+
+                m_Instances.Add((a.AssetKey, world));
             }
+
+            // Forget the cut meshes of structures taken away, or now wholly on the map.
+            m_Gone.Clear();
+            foreach (int id in m_Clipped.Keys)
+            {
+                if (!m_Seen.Contains(id)) m_Gone.Add(id);
+            }
+
+            foreach (int id in m_Gone)
+            {
+                Release(m_Clipped[id]);
+                m_Clipped.Remove(id);
+            }
+        }
+
+        /// <summary>Whether an asset is cut at the map's edge when it runs past it: landmarks and structures with decks, not trees or benches.</summary>
+        static bool CutAtEdge(AssetDefinition definition) =>
+            definition != null && (definition.Type == BuildingType.Landmark || (definition.Decks != null && definition.Decks.Count > 0));
+
+        /// <summary>
+        /// The cut drawing of a structure at <paramref name="world"/> that runs past the map's edge: true with it
+        /// (made now, or kept from before), true with null when it lies wholly off the map (nothing drawn); false
+        /// when it lies wholly on the map, or its model is not loaded yet or cannot be read (drawn whole).
+        /// </summary>
+        bool TryClip(in PlacedAsset a, in Matrix4x4 world, MapDefinition map, out Clipped clipped)
+        {
+            clipped = null;
+            if (!AssetModels.TryGet(a.AssetKey, out AssetModel model)) return false;
+            if (m_Clipped.TryGetValue(a.Id, out Clipped kept) && kept.Key == a.AssetKey && kept.World == world && kept.Map == MapSession.Current &&
+                kept.ModelsVersion == AssetModels.Version)
+            {
+                clipped = kept;
+                return true;
+            }
+
+            float minX = map.Min.x, minZ = map.Min.y, maxX = map.Max.x, maxZ = map.Max.y;
+            bool any = false, inside = true;
+            foreach (AssetModel.Part part in model.Parts)
+            {
+                if (part.Mesh == null) continue;
+                Bounds b = WorldBounds(part.Mesh.bounds, world * part.Local);
+                MapEdgeClip.Fit fit = MapEdgeClip.FitOf(b.min.x, b.min.z, b.max.x, b.max.z, minX, minZ, maxX, maxZ);
+                if (fit != MapEdgeClip.Fit.Inside) inside = false;
+                if (fit != MapEdgeClip.Fit.Outside) any = true;
+                // A part that cannot be read cannot be cut: the whole is drawn instead.
+                if (fit == MapEdgeClip.Fit.Across && !AssetModels.IsPosed(part) &&
+                    (!part.Mesh.isReadable || part.Mesh.GetTopology(part.SubMesh) != MeshTopology.Triangles)) return false;
+            }
+
+            if (inside) return false;
+            if (kept != null)
+            {
+                Release(kept);
+                m_Clipped.Remove(a.Id);
+            }
+
+            if (!any) return true;
+
+            clipped = new Clipped { Key = a.AssetKey, World = world, Map = MapSession.Current, ModelsVersion = AssetModels.Version };
+            foreach (AssetModel.Part part in model.Parts)
+            {
+                // Moving parts (a movable bridge's leaves) are posed each frame and drawn whole (DrawClipped).
+                if (part.Mesh == null || AssetModels.IsPosed(part)) continue;
+                Matrix4x4 partWorld = world * part.Local;
+                Bounds b = WorldBounds(part.Mesh.bounds, partWorld);
+                MapEdgeClip.Fit fit = MapEdgeClip.FitOf(b.min.x, b.min.z, b.max.x, b.max.z, minX, minZ, maxX, maxZ);
+                if (fit == MapEdgeClip.Fit.Outside) continue;
+                if (fit == MapEdgeClip.Fit.Inside)
+                {
+                    clipped.Parts.Add(new CutPart(part.Mesh, part.Material, partWorld, false));
+                    continue;
+                }
+
+                Mesh cut = Cut(part.Mesh, part.SubMesh, partWorld, minX, minZ, maxX, maxZ);
+                if (cut != null) clipped.Parts.Add(new CutPart(cut, part.Material, partWorld, true));
+            }
+
+            // Lamps and beacons on the map only.
+            var lamps = new List<Matrix4x4>();
+            var beacons = new List<Matrix4x4>();
+            AssetModels.QueueLights(model, world, default, lamps, beacons);
+            foreach (Matrix4x4 m in lamps)
+            {
+                if (OnMap(m, minX, minZ, maxX, maxZ)) clipped.Lamps.Add(m);
+            }
+
+            foreach (Matrix4x4 m in beacons)
+            {
+                if (OnMap(m, minX, minZ, maxX, maxZ)) clipped.Beacons.Add(m);
+            }
+
+            m_Clipped[a.Id] = clipped;
+            return true;
+        }
+
+        static bool OnMap(in Matrix4x4 m, float minX, float minZ, float maxX, float maxZ) =>
+            m.m03 >= minX && m.m03 <= maxX && m.m23 >= minZ && m.m23 <= maxZ;
+
+        static void DrawClipped(Clipped c, in ModelPose pose)
+        {
+            foreach (CutPart part in c.Parts)
+            {
+                Material material = AssetModels.MaterialFor(part.Material, default, FireMark.None);
+                if (!AssetModels.ParamsFor(part.Mesh, material, out RenderParams parameters)) continue;
+                parameters.worldBounds = WorldBounds(part.Mesh.bounds, part.World);
+                Graphics.RenderMesh(parameters, part.Mesh, 0, part.World);
+            }
+
+            // Its moving parts and living effects, posed as the whole model's would be, and its lamps on the map.
+            AssetModels.DrawPosed(c.Key, c.World, pose, default, FireMark.None);
+            AssetModels.AddLights(c.Lamps, c.Beacons);
+            AssetModelRenderer.EnsureExists();
+        }
+
+        /// <summary>A part's mesh cut along the map's edge, in the part's own space, one submesh; null when nothing of it is on the map.</summary>
+        static Mesh Cut(Mesh source, int subMesh, in Matrix4x4 partWorld, float minX, float minZ, float maxX, float maxZ)
+        {
+            Vector3[] positions = source.vertices;
+            Vector3[] normals = source.normals;
+            Vector4[] tangents = source.tangents;
+            Color[] colours = source.colors;
+            var uv0 = new List<Vector2>();
+            var uv1 = new List<Vector2>();
+            var uv2 = new List<Vector2>();
+            source.GetUVs(0, uv0);
+            source.GetUVs(1, uv1);
+            source.GetUVs(2, uv2);
+            int n = positions.Length;
+            bool hasNormals = normals.Length == n, hasTangents = tangents.Length == n, hasColours = colours.Length == n;
+            bool has0 = uv0.Count == n, has1 = uv1.Count == n, has2 = uv2.Count == n;
+
+            // Each row: x and z on the map, then the vertex as stored.
+            var rows = new List<float[]>(n);
+            var row = new List<float>(24);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = positions[i], w = partWorld.MultiplyPoint3x4(p);
+                row.Clear();
+                row.Add(w.x);
+                row.Add(w.z);
+                row.Add(p.x);
+                row.Add(p.y);
+                row.Add(p.z);
+                if (hasNormals) Add(row, normals[i].x, normals[i].y, normals[i].z);
+                if (hasTangents) Add(row, tangents[i].x, tangents[i].y, tangents[i].z, tangents[i].w);
+                if (has0) Add(row, uv0[i].x, uv0[i].y);
+                if (has1) Add(row, uv1[i].x, uv1[i].y);
+                if (has2) Add(row, uv2[i].x, uv2[i].y);
+                if (hasColours) Add(row, colours[i].r, colours[i].g, colours[i].b, colours[i].a);
+                rows.Add(row.ToArray());
+            }
+
+            var outRows = new List<float[]>();
+            var triangles = new List<int>();
+            MapEdgeClip.Clip(rows, source.GetTriangles(subMesh), minX, minZ, maxX, maxZ, outRows, triangles);
+            if (triangles.Count == 0) return null;
+
+            int count = outRows.Count;
+            var outPositions = new Vector3[count];
+            Vector3[] outNormals = hasNormals ? new Vector3[count] : null;
+            Vector4[] outTangents = hasTangents ? new Vector4[count] : null;
+            Color[] outColours = hasColours ? new Color[count] : null;
+            List<Vector2> out0 = has0 ? new List<Vector2>(count) : null, out1 = has1 ? new List<Vector2>(count) : null, out2 = has2 ? new List<Vector2>(count) : null;
+            for (int i = 0; i < count; i++)
+            {
+                float[] r = outRows[i];
+                int k = 2;
+                outPositions[i] = new Vector3(r[k], r[k + 1], r[k + 2]);
+                k += 3;
+                if (hasNormals)
+                {
+                    outNormals[i] = new Vector3(r[k], r[k + 1], r[k + 2]).normalized;
+                    k += 3;
+                }
+
+                if (hasTangents)
+                {
+                    Vector3 t = new Vector3(r[k], r[k + 1], r[k + 2]).normalized;
+                    outTangents[i] = new Vector4(t.x, t.y, t.z, r[k + 3] < 0f ? -1f : 1f);
+                    k += 4;
+                }
+
+                if (has0)
+                {
+                    out0.Add(new Vector2(r[k], r[k + 1]));
+                    k += 2;
+                }
+
+                if (has1)
+                {
+                    out1.Add(new Vector2(r[k], r[k + 1]));
+                    k += 2;
+                }
+
+                if (has2)
+                {
+                    out2.Add(new Vector2(r[k], r[k + 1]));
+                    k += 2;
+                }
+
+                if (hasColours) outColours[i] = new Color(r[k], r[k + 1], r[k + 2], r[k + 3]);
+            }
+
+            var mesh = new Mesh { name = source.name + " (cut at the map's edge)" };
+            if (count > 65535) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.vertices = outPositions;
+            if (outNormals != null) mesh.normals = outNormals;
+            if (outTangents != null) mesh.tangents = outTangents;
+            if (outColours != null) mesh.colors = outColours;
+            if (out0 != null) mesh.SetUVs(0, out0);
+            if (out1 != null) mesh.SetUVs(1, out1);
+            if (out2 != null) mesh.SetUVs(2, out2);
+            mesh.SetTriangles(triangles, 0, true);
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        static void Add(List<float> row, params float[] values) => row.AddRange(values);
+
+        /// <summary>Local bounds carried by a matrix, as an axis-aligned box in the world.</summary>
+        static Bounds WorldBounds(Bounds local, in Matrix4x4 m)
+        {
+            Vector3 centre = m.MultiplyPoint3x4(local.center), e = local.extents;
+            var extents = new Vector3(
+                Mathf.Abs(m.m00) * e.x + Mathf.Abs(m.m01) * e.y + Mathf.Abs(m.m02) * e.z,
+                Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z,
+                Mathf.Abs(m.m20) * e.x + Mathf.Abs(m.m21) * e.y + Mathf.Abs(m.m22) * e.z);
+            return new Bounds(centre, extents * 2f);
+        }
+
+        /// <summary>Destroys the meshes made for a cut structure; the model's own are kept.</summary>
+        static void Release(Clipped c)
+        {
+            foreach (CutPart part in c.Parts)
+            {
+                if (part.Made && part.Mesh != null) Destroy(part.Mesh);
+            }
+
+            c.Parts.Clear();
+        }
+
+        void OnDestroy()
+        {
+            foreach (Clipped c in m_Clipped.Values) Release(c);
+            m_Clipped.Clear();
         }
     }
 }
