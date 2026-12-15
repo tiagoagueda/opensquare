@@ -10755,6 +10755,10 @@ msgid "The line is too long for this lift."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Ropeways.cs
+msgid "The rope cannot be strung between these stations: try them further apart or closer together."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Ropeways.cs
 msgid "The ground is too steep or rough for the rope here."
 msgstr ""
 
@@ -13408,6 +13412,10 @@ msgid "Passes over or under {0} roads."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "A junction here leaves a gap in the third rail longer than a short train: it could lose power."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "Tight curve ({0} radius): traffic slows to {1}."
 msgstr ""
@@ -13497,6 +13505,11 @@ msgstr ""
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "No room for a switch: the shortest needs {0} of track before the next junction, and there is {1}. Branch off further along."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -24904,6 +24917,19 @@ msgid "Sign: no turn on red"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Railway switches here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Switches to suit the line's speed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+#, csharp-format
+msgid "Switch {0}: trains take the branch at up to {1}; {2} long"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
 msgid "Transit priority as the rules say"
 msgstr ""
 
@@ -32333,6 +32359,29 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 msgid "Open this road's card"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+msgid "Tram turns"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "From the {0} to the {1}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "Trams turn this way: {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "Left out: a {0} turn is too sharp for a tram, at most {1} at a junction. Trams come round on a turning loop where the track ends."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+msgid "Left out: the tracks are not joined this way (lane connections or turn bans)."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
