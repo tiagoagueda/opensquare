@@ -2383,6 +2383,16 @@ objectives**, else the sandbox's **next goals**.
   `PanelFrame`: graduate-cap picture, the step's title, a dot for each step,
   the text, then Restart, Skip and Next. Words are on mouse-over ("3 of 13",
   Skip, Restart). The frame's cross ends the tutorial.
+- A step may have its own pictogram (`icon`), and a **hint**: a bulb
+  between Restart and Skip, shown only on steps that have one. The hint
+  appears under the text when the bulb is pressed, never by itself, and
+  goes away with the next step (#642).
+- A step that names a **place** puts a pointer on the map
+  (`TutorialPointer`, a HUD panel `tutorial.pointer` under the panels, so
+  photo mode hides it): a gold ring on the ground with an arrow bobbing over
+  it (still with reduced motion), or, while the place is off screen, an
+  arrow in a disc at the screen's edge pointing its way. A click on either
+  flies the camera there ("Show me" on mouse-over).
 - The step's lit controls (`.os-highlight`, from `HudRegistry.Highlight`)
   are found by their ids, so they follow the dock and the rail. Every 0.25
   s the card looks whether a lit element lies under it and, if so, moves to

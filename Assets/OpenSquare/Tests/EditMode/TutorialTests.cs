@@ -260,6 +260,350 @@ namespace OpenSquare.Tests
             }
         }
 
+        // ---------- Places, hints, lessons and the new step triggers (#642, #643) ----------
+
+        const string Lesson =
+            "name = \"Budget\"\nlesson = true\npanel = \"economy.budget\"\nneeds = \"population >= 300\"\n\n" +
+            "[open]\ntext = \"Open the budget.\"\nopen = \"economy.budget\"\nhint = \"The coin on the status bar.\"\nicon = \"coins\"\nhighlight = \"#status.money\"\n\n" +
+            "[line]\ntext = \"Draw a line.\"\ncommand = \"AddBusLineCommand\"\nplace = \"river\"\ncamera = true\n\n" +
+            "[again]\ntext = \"And another.\"\ncommand = \"AddBusLineCommand\"\nplace = [120, -40.5]\n\n" +
+            "[end]\ntext = \"Done.\"\n";
+
+        [Test]
+        public void LessonsAndTheNewStepKeysRead()
+        {
+            var errors = new List<string>();
+            Tutorial t = Catalog(Lesson, errors).All.Single();
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Assert.That(t.Lesson, Is.True);
+            Assert.That(t.Panel, Is.EqualTo("economy.budget"));
+            Assert.That(t.Needs.Stats, Is.EqualTo(new[] { "population" }));
+
+            TutorialStep open = t.Steps[0];
+            Assert.That(open.Open, Is.EqualTo("economy.budget"));
+            Assert.That(open.Hint, Is.EqualTo("The coin on the status bar."));
+            Assert.That(open.Icon, Is.EqualTo("coins"));
+            Assert.That(open.Manual, Is.False, "waits for the panel");
+            Assert.That(open.Place, Is.Null);
+
+            TutorialStep line = t.Steps[1];
+            Assert.That(line.Command, Is.EqualTo("AddBusLineCommand"));
+            Assert.That(line.Place.Name, Is.EqualTo(TutorialPlaces.River));
+            Assert.That(line.Camera, Is.True);
+            Assert.That(t.Steps[2].Place.IsPoint, Is.True);
+            Assert.That(t.Steps[2].Place.Point, Is.EqualTo(new TutorialPoint(120f, -40.5f)));
+            Assert.That(t.Steps[2].Camera, Is.False);
+            Assert.That(t.Steps[3].Manual, Is.True);
+            Assert.That(t.Steps[3].Hint, Is.Empty);
+
+            TutorialCatalog catalog = Catalog(Lesson);
+            Assert.That(catalog.LessonFor("economy.budget"), Is.SameAs(catalog.All[0]));
+            Assert.That(catalog.LessonFor("politics"), Is.Null);
+            Assert.That(catalog.Lessons.Count(), Is.EqualTo(1));
+            Assert.That(catalog.Tutorials, Is.Empty);
+            Assert.That(Catalog().Tutorials.Count(), Is.EqualTo(1), "a tutorial is not a lesson");
+        }
+
+        [Test]
+        public void BrokenLessonKeysAreReported()
+        {
+            void Broken(string file, string expected, Func<string, bool> isCommand = null)
+            {
+                var errors = new List<string>();
+                using ModPackage package = ModPackage.FromMemory(Manifest, new Dictionary<string, string> { ["tutorials/basics.toml"] = file });
+                Assert.That(TutorialCatalog.Build(new[] { package }, errors, isCommand).Count, Is.Zero, file);
+                Assert.That(errors, Has.Count.EqualTo(1), file);
+                Assert.That(errors[0], Does.Contain(expected), file);
+            }
+
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\nplace = \"volcano\"\n", "not a place the game knows");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\nplace = [1]\n", "\"place\"");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\nplace = [1, 900000]\n", "\"place\"");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\ncamera = true\n", "needs a \"place\"");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\ncamera = \"yes\"\n", "true or false");
+            Broken("name = \"x\"\nlesson = 1\n[a]\ntext = \"t\"\n", "true or false");
+            Broken("name = \"x\"\nneeds = \"lots of people\"\n[a]\ntext = \"t\"\n", "needs");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\ncommand = \"Add Bus\"\n", "type name");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\ncommand = \"AddBusLinCommand\"\n", "no command called AddBusLinCommand",
+                name => name == "AddBusLineCommand");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\nopen = \" \"\n", "\"open\"");
+            Broken("name = \"x\"\n[a]\ntext = \"t\"\nhint = 4\n", "\"hint\"");
+
+            // A known command reads.
+            var fine = new List<string>();
+            using ModPackage ok = ModPackage.FromMemory(Manifest, new Dictionary<string, string> { ["tutorials/basics.toml"] = "name = \"x\"\n[a]\ntext = \"t\"\ncommand = \"AddBusLineCommand\"\n" });
+            Assert.That(TutorialCatalog.Build(new[] { ok }, fine, name => name == "AddBusLineCommand").Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void OpenAndCommandStepsWaitForThePanelAndTheCommands()
+        {
+            Tutorial t = Catalog(Lesson).All[0];
+            var run = new TutorialRun(t);
+            Func<string, double?> city = Stats(("population", 400));
+
+            run.PanelOpen("politics");
+            Assert.That(run.Check(city), Is.Zero, "another panel");
+            run.PanelOpen("economy.budget");
+            Assert.That(run.Check(city), Is.EqualTo(1));
+            Assert.That(run.Current.Id, Is.EqualTo("line"));
+
+            // A command of another type does not count; the first line passes this step only.
+            run.CommandApplied("SetTaxRateCommand");
+            Assert.That(run.Check(city), Is.Zero);
+            run.CommandApplied("AddBusLineCommand");
+            Assert.That(run.Check(city), Is.EqualTo(1));
+            Assert.That(run.Current.Id, Is.EqualTo("again"), "the second line step needs a second line");
+            run.CommandApplied("AddBusLineCommand");
+            Assert.That(run.Check(city), Is.EqualTo(1));
+            Assert.That(run.Current.Id, Is.EqualTo("end"));
+
+            // A player ahead: two lines drawn before the line steps pass both at once.
+            var ahead = new TutorialRun(t, startStep: 1);
+            ahead.CommandApplied("AddBusLineCommand");
+            ahead.CommandApplied("AddBusLineCommand");
+            Assert.That(ahead.Check(city), Is.EqualTo(2));
+
+            // The open flag is the step's own: open before a later open step does not carry over.
+            var fresh = new TutorialRun(t);
+            fresh.Next();
+            fresh.PanelOpen("economy.budget");
+            Assert.That(fresh.Check(city), Is.Zero);
+        }
+
+        sealed class Refusable
+        {
+            public string Reason { get; set; }
+        }
+
+        sealed class RefusableField
+        {
+            public string Reason;
+        }
+
+        sealed class Silent
+        {
+            public int Reason { get; set; }
+        }
+
+        [Test]
+        public void OnlyTheLocalPlayersAppliedCommandsCount()
+        {
+            Assert.That(TutorialCommands.Counts(0, 0), Is.True);
+            Assert.That(TutorialCommands.Counts(1, 0), Is.False, "another player's command, in a shared game");
+            Assert.That(TutorialCommands.Counts(-2, 0), Is.False, "the rules'");
+            Assert.That(TutorialCommands.Counts(-1, 0), Is.False, "the AI's");
+            Assert.That(TutorialCommands.Counts(2, 2), Is.True, "player 2 at this machine");
+
+            Assert.That(TutorialCommands.Refused(new Refusable()), Is.False);
+            Assert.That(TutorialCommands.Refused(new Refusable { Reason = "Not enough money" }), Is.True);
+            Assert.That(TutorialCommands.Refused(new Refusable { Reason = string.Empty }), Is.False);
+            Assert.That(TutorialCommands.Refused(new RefusableField { Reason = "No" }), Is.True);
+            Assert.That(TutorialCommands.Refused(new Silent { Reason = 3 }), Is.False, "a Reason that is not text is not a refusal");
+            Assert.That(TutorialCommands.Refused(new object()), Is.False, "a type without a Reason counts as applied");
+            Assert.That(TutorialCommands.Refused(null), Is.True);
+            Assert.That(TutorialCommands.CountOf("AddBusLineCommand"), Is.EqualTo("command:AddBusLineCommand"));
+        }
+
+        sealed class Facts : ITutorialPlaceFacts
+        {
+            public readonly Dictionary<string, TutorialPoint> Known = new Dictionary<string, TutorialPoint>();
+            public List<TutorialPoint[]> Lines = new List<TutorialPoint[]>();
+
+            public TutorialPoint? Find(string name) => Known.TryGetValue(name, out TutorialPoint p) ? p : (TutorialPoint?)null;
+
+            public IReadOnlyList<TutorialPoint[]> Rivers => Lines;
+        }
+
+        [Test]
+        public void PlacesResolveFromTheCitysFacts()
+        {
+            var facts = new Facts();
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.At(5, 6), facts), Is.EqualTo(new TutorialPoint(5, 6)));
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("start"), facts), Is.EqualTo(TutorialPlaces.Centre), "no road out: the map's centre");
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("river"), facts), Is.Null, "no river on this map: no pointer");
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("power-in"), facts), Is.Null);
+            Assert.That(TutorialPlaces.Resolve(null, facts), Is.Null);
+
+            // The river's nearest point to the start, on a segment, not only at its points.
+            facts.Known["start"] = new TutorialPoint(100, 0);
+            facts.Lines.Add(new[] { new TutorialPoint(-1000, 300), new TutorialPoint(1000, 300) });
+            facts.Lines.Add(new[] { new TutorialPoint(900, -900), new TutorialPoint(900, 900) });
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("start"), facts), Is.EqualTo(new TutorialPoint(100, 0)));
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("river"), facts), Is.EqualTo(new TutorialPoint(100, 300)));
+            facts.Known["unpowered"] = new TutorialPoint(7, 8);
+            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("unpowered"), facts), Is.EqualTo(new TutorialPoint(7, 8)));
+
+            Assert.That(TutorialPlaces.NearestOnSegment(new TutorialPoint(0, 0), new TutorialPoint(10, 0), new TutorialPoint(-5, 3)), Is.EqualTo(new TutorialPoint(0, 0)));
+            Assert.That(TutorialPlaces.NearestOnLines(new List<TutorialPoint[]> { new[] { new TutorialPoint(4, 4) }, null, new TutorialPoint[0] }, new TutorialPoint(0, 0)),
+                Is.EqualTo(new TutorialPoint(4, 4)));
+
+            // Beside a road heading north (+z): its right is east (+x); the zoned side is passed over.
+            var mid = new TutorialPoint(0, 0);
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => false), Is.EqualTo(new TutorialPoint(20, 0)));
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => x > 0), Is.EqualTo(new TutorialPoint(-20, 0)));
+            Assert.That(TutorialPlaces.Beside(mid, 0, 1, (x, z) => true), Is.EqualTo(new TutorialPoint(20, 0)), "both zoned: the right");
+            Assert.That(TutorialPlaces.Beside(mid, 0, 0, null), Is.Null);
+        }
+
+        [Test]
+        public void NeedsGiveTheComparisonThatFails()
+        {
+            Tutorial lesson = Catalog(Lesson).All[0];
+            Assert.That(TutorialNeeds.Unmet(lesson, Stats(("population", 400))), Is.Null);
+            OpenSquare.Core.Achievements.Comparison? unmet = TutorialNeeds.Unmet(lesson, Stats(("population", 100)));
+            Assert.That(unmet.HasValue, Is.True);
+            Assert.That(unmet.Value.Stat, Is.EqualTo("population"));
+            Assert.That(unmet.Value.Value, Is.EqualTo(300));
+            Assert.That(TutorialNeeds.Unmet(lesson, Stats()), Is.Not.Null, "unmeasured fails");
+            Assert.That(TutorialNeeds.Unmet(Catalog().All[0], Stats()), Is.Null, "a tutorial without needs");
+        }
+
+        [Test]
+        public void ATutorialComesBackFromASaveForThePlayerWhoSavedIt()
+        {
+            TutorialCatalog catalog = Catalog(Lesson);
+            var run = new TutorialRun(catalog.All[0]);
+            run.PanelOpen("economy.budget");
+            run.Check(Stats());
+            run.CommandApplied("AddBusLineCommand");
+            run.Count(TutorialStats.RoadsBuilt, 3);
+            run.Check(Stats());
+            Assert.That(run.StepIndex, Is.EqualTo(2));
+
+            byte[] bytes = Bytes(TutorialSaveState.Of(run, player: 3));
+            TutorialSaveState read = Read(bytes);
+            Assert.That(read.FullId, Is.EqualTo("tiago.lessons/basics"));
+            Assert.That(read.Step, Is.EqualTo(2));
+            Assert.That(read.Player, Is.EqualTo(3));
+            Assert.That(read.Ended, Is.False);
+            Assert.That(Bytes(read), Is.EqualTo(bytes), "a loaded state saves to the same bytes");
+
+            TutorialRun back = read.ToRun(catalog, localPlayer: 3);
+            Assert.That(back.StepIndex, Is.EqualTo(2));
+            Assert.That(back.Running, Is.True);
+            Assert.That(back.CountOf(TutorialStats.RoadsBuilt), Is.EqualTo(3));
+            back.CommandApplied("AddBusLineCommand");
+            Assert.That(back.Check(Stats()), Is.EqualTo(1), "the line counted before the save still counts");
+
+            Assert.That(read.ToRun(catalog, localPlayer: 0), Is.Null, "a joiner starts without the saver's tutorial");
+            Assert.That(read.ToRun(Catalog(), localPlayer: 3), Is.Not.Null.And.Property("StepIndex").EqualTo(2), "same id, still four steps");
+            Assert.That(read.ToRun(TutorialCatalog.Empty, localPlayer: 3), Is.Null, "no longer installed");
+
+            // Fewer steps now than the step saved: dropped quietly.
+            const string shorter = "name = \"Budget\"\n[a]\ntext = \"t\"\n";
+            Assert.That(read.ToRun(Catalog(shorter), localPlayer: 3), Is.Null);
+
+            // Ended, then taken up again.
+            run.Abandon();
+            TutorialRun ended = Read(Bytes(TutorialSaveState.Of(run, 0))).ToRun(catalog, 0);
+            Assert.That(ended.Abandoned, Is.True);
+            ended.Resume();
+            Assert.That(ended.Running, Is.True);
+            Assert.That(ended.StepIndex, Is.EqualTo(2));
+
+            // Nothing kept: none, or a finished one.
+            Assert.That(Read(Bytes(null)), Is.Null);
+            Assert.That(TutorialSaveState.Of(null, 0), Is.Null);
+            var done = new TutorialRun(catalog.All[0], startStep: 4);
+            Assert.That(TutorialSaveState.Of(done, 0), Is.Null);
+        }
+
+        [Test]
+        public void ADamagedTutorialSectionIsRefused()
+        {
+            // A huge count of counts.
+            byte[] hostile = Write(w =>
+            {
+                w.Write(true);
+                w.Write("a/b");
+                w.Write(0);
+                w.Write(false);
+                w.Write(0);
+                w.Write(int.MaxValue);
+            });
+            Assert.Throws<InvalidDataException>(() => Read(hostile));
+
+            // A count of counts the bytes cannot hold.
+            byte[] longer = Write(w =>
+            {
+                w.Write(true);
+                w.Write("a/b");
+                w.Write(0);
+                w.Write(false);
+                w.Write(0);
+                w.Write(200);
+            });
+            Assert.Throws<InvalidDataException>(() => Read(longer));
+
+            // A name longer than the bytes left.
+            byte[] name = Write(w =>
+            {
+                w.Write(true);
+                w.Write((byte)0xFF);
+                w.Write((byte)0xFF);
+                w.Write((byte)0xFF);
+                w.Write((byte)0x7F);
+            });
+            Assert.Throws<InvalidDataException>(() => Read(name));
+
+            // A negative step or count.
+            Assert.Throws<InvalidDataException>(() => Read(Write(w =>
+            {
+                w.Write(true);
+                w.Write("a/b");
+                w.Write(-1);
+                w.Write(false);
+                w.Write(0);
+                w.Write(0);
+            })));
+            Assert.Throws<InvalidDataException>(() => Read(Write(w =>
+            {
+                w.Write(true);
+                w.Write("a/b");
+                w.Write(0);
+                w.Write(false);
+                w.Write(0);
+                w.Write(1);
+                w.Write("roads_built");
+                w.Write(-5L);
+            })));
+
+            // A newer layout.
+            Assert.Throws<InvalidDataException>(() => TutorialSaveState.Read(new BinaryReader(new MemoryStream(Bytes(null))), TutorialSaveState.Layout + 1));
+
+            // A huge step reads, and is dropped when brought back.
+            TutorialSaveState far = Read(Write(w =>
+            {
+                w.Write(true);
+                w.Write("tiago.lessons/basics");
+                w.Write(int.MaxValue);
+                w.Write(false);
+                w.Write(0);
+                w.Write(0);
+            }));
+            Assert.That(far.ToRun(Catalog(), 0), Is.Null);
+        }
+
+        static byte[] Write(Action<BinaryWriter> write)
+        {
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream))
+            {
+                write(w);
+            }
+
+            return stream.ToArray();
+        }
+
+        static byte[] Bytes(TutorialSaveState state) => Write(w => TutorialSaveState.Write(w, state));
+
+        static TutorialSaveState Read(byte[] bytes)
+        {
+            using var r = new BinaryReader(new MemoryStream(bytes));
+            return TutorialSaveState.Read(r);
+        }
+
         [Test]
         public void TheGamesFirstTutorialReads()
         {
@@ -298,6 +642,12 @@ namespace OpenSquare.Tests
             Assert.That(lit, Has.Member("zone:residential"));
             Assert.That(lit.Any(h => h.StartsWith("power.", StringComparison.Ordinal)), Is.True);
             Assert.That(lit.Any(h => h.StartsWith("water.", StringComparison.Ordinal)), Is.True);
+
+            // It points at the map: the streets start at the road out, homes beside the last street (#642).
+            Assert.That(first.Steps.Where(s => s.Place != null).Select(s => s.Place.Name), Has.Member(TutorialPlaces.Start));
+            Assert.That(first.Steps.Where(s => s.Place != null).Select(s => s.Place.Name), Has.Member(TutorialPlaces.ZoneHere));
+            Assert.That(first.Steps.Count(s => s.Hint.Length > 0), Is.GreaterThanOrEqualTo(3), "hints on the steps players stall on");
+            Assert.That(first.Lesson, Is.False);
         }
     }
 }
