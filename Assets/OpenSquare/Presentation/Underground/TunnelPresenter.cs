@@ -97,6 +97,7 @@ namespace OpenSquare.Presentation.Underground
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Tunnels);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated)
             {

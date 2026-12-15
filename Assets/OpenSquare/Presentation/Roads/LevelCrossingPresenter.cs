@@ -68,11 +68,15 @@ namespace OpenSquare.Presentation.Roads
         static readonly Color SignalDark = new(0.08f, 0.08f, 0.09f);
         readonly List<CrossingBarriers.Strip> m_Strips = new();
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[1023];
+        readonly HashSet<int> m_Junctions = new();
+        World m_QueryWorld;
+        EntityQuery m_NetworkQuery;
 
         void Awake() => m_Cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.LevelCrossings);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
             EntityManager em = world.EntityManager;
@@ -80,7 +84,14 @@ namespace OpenSquare.Presentation.Roads
             BusService trains = TransportSystem.Of(world)?.Buses;
             // Posts and footbridges stand on the ground: placed again when disasters or terraforming move it (#838).
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            using (EntityQuery q = em.CreateEntityQuery(typeof(RoadNetwork)))
+            if (m_QueryWorld != world)
+            {
+                // One query kept for the world, not one made and thrown away every frame (issue #1124).
+                m_QueryWorld = world;
+                m_NetworkQuery = em.CreateEntityQuery(typeof(RoadNetwork));
+            }
+
+            EntityQuery q = m_NetworkQuery;
             {
                 // Every road at once: that waits for a city import's last batch of streets (issue #1100).
                 if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For || terrain != m_BuiltTerrain)
@@ -111,7 +122,8 @@ namespace OpenSquare.Presentation.Roads
             }
 
             // Lower or raise each crossing's booms towards its state.
-            var junctions = new HashSet<int>();
+            HashSet<int> junctions = m_Junctions;
+            junctions.Clear();
             foreach (Barrier b in m_Barriers) junctions.Add(b.Junction);
             foreach (int j in junctions)
             {

@@ -79,8 +79,23 @@ namespace OpenSquare.Presentation.Sky
 
         /// <summary>Each lamp's column model placement, and from it each of the model's parts' matrices (rebuilt with the lamps or the model).</summary>
         readonly List<Matrix4x4> m_Columns = new List<Matrix4x4>();
-        readonly List<List<Matrix4x4>> m_ColumnParts = new List<List<Matrix4x4>>();
         AssetModel m_Column;
+
+        /// <summary>
+        /// The same instances sorted into map chunks for drawing (issue #1124), set again when the lamps are placed
+        /// again (<see cref="m_ListsDirty"/>) or the column model changes.
+        /// </summary>
+        readonly ChunkedInstances m_PoleChunks = new ChunkedInstances(), m_PoolChunks = new ChunkedInstances(), m_HeadChunks = new ChunkedInstances();
+        readonly ChunkedInstances m_FixtureChunks = new ChunkedInstances(), m_TunnelPoolChunks = new ChunkedInstances(), m_TunnelHeadChunks = new ChunkedInstances();
+        readonly List<ChunkedInstances> m_ColumnPartChunks = new List<ChunkedInstances>();
+        bool m_ListsDirty = true;
+
+        /// <summary>
+        /// Lamp columns and tunnel fixtures farther than this from the camera are not drawn, metres (issue #1124):
+        /// there an 8 m column is about four pixels high and a tenth of one wide at 1080p. Their glow and pools of
+        /// light are drawn at any distance, so a lit city still shows from afar.
+        /// </summary>
+        public const float DetailDistance = 2000f;
         uint m_ColumnKey;
         int m_ColumnCatalog = -1;
         bool m_ColumnPartsDirty = true;
@@ -122,21 +137,23 @@ namespace OpenSquare.Presentation.Sky
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Lamps);
             Rebuild();
+            if (m_ListsDirty) ChunkLists();
             bool anyLight = m_Poles.Count > 0 || m_Fixtures.Count > 0;
             bool lit = SkyPresenter.StreetLights > 0.01f && anyLight;
             UseDepth(lit);
             if (m_Fixtures.Count > 0)
             {
-                Draw(m_Box, 0, m_FixtureMaterial, m_Fixtures, ShadowCastingMode.Off);
+                Draw(m_Box, 0, m_FixtureMaterial, m_FixtureChunks, ShadowCastingMode.Off, DetailDistance);
             }
 
             if (m_Poles.Count == 0)
             {
                 if (lit)
                 {
-                    Draw(m_Box, 0, m_PoolMaterial, m_TunnelPools, ShadowCastingMode.Off);
-                    Draw(m_Quad, 0, m_HeadMaterial, m_TunnelHeads, ShadowCastingMode.Off);
+                    Draw(m_Box, 0, m_PoolMaterial, m_TunnelPoolChunks, ShadowCastingMode.Off);
+                    Draw(m_Quad, 0, m_HeadMaterial, m_TunnelHeadChunks, ShadowCastingMode.Off);
                 }
 
                 return;
@@ -152,24 +169,39 @@ namespace OpenSquare.Presentation.Sky
             if (m_Column != null)
             {
                 if (m_ColumnPartsDirty) BuildColumnParts();
-                for (int i = 0; i < m_Column.Parts.Count; i++)
+                for (int i = 0; i < m_Column.Parts.Count && i < m_ColumnPartChunks.Count; i++)
                 {
                     AssetModel.Part part = m_Column.Parts[i];
-                    if (part.Mesh != null && part.Material != null) Draw(part.Mesh, part.SubMesh, part.Material, m_ColumnParts[i], ShadowCastingMode.On);
+                    if (part.Mesh != null && part.Material != null) Draw(part.Mesh, part.SubMesh, part.Material, m_ColumnPartChunks[i], ShadowCastingMode.On, DetailDistance);
                 }
             }
             else
             {
-                Draw(m_Pole, 0, m_PoleMaterial, m_Poles, ShadowCastingMode.On);
+                Draw(m_Pole, 0, m_PoleMaterial, m_PoleChunks, ShadowCastingMode.On, DetailDistance);
             }
 
             if (lit)
             {
-                Draw(m_Box, 0, m_PoolMaterial, m_Pools, ShadowCastingMode.Off);
-                Draw(m_Quad, 0, m_HeadMaterial, m_Heads, ShadowCastingMode.Off);
-                Draw(m_Box, 0, m_PoolMaterial, m_TunnelPools, ShadowCastingMode.Off);
-                Draw(m_Quad, 0, m_HeadMaterial, m_TunnelHeads, ShadowCastingMode.Off);
+                Draw(m_Box, 0, m_PoolMaterial, m_PoolChunks, ShadowCastingMode.Off);
+                Draw(m_Quad, 0, m_HeadMaterial, m_HeadChunks, ShadowCastingMode.Off);
+                Draw(m_Box, 0, m_PoolMaterial, m_TunnelPoolChunks, ShadowCastingMode.Off);
+                Draw(m_Quad, 0, m_HeadMaterial, m_TunnelHeadChunks, ShadowCastingMode.Off);
             }
+        }
+
+        /// <summary>
+        /// The lamps' and tunnel lights' matrices sorted into map chunks (issue #1124), once each time they are
+        /// placed again: each frame only the chunks in view are drawn, instead of every lamp of the map.
+        /// </summary>
+        void ChunkLists()
+        {
+            m_ListsDirty = false;
+            m_PoleChunks.Set(m_Pole, m_Poles);
+            m_PoolChunks.Set(m_Box, m_Pools);
+            m_HeadChunks.Set(m_Quad, m_Heads);
+            m_FixtureChunks.Set(m_Box, m_Fixtures);
+            m_TunnelPoolChunks.Set(m_Box, m_TunnelPools);
+            m_TunnelHeadChunks.Set(m_Quad, m_TunnelHeads);
         }
 
         /// <summary>The pools read the camera's depth texture, which costs a little: asked for only while the lamps are lit.</summary>
@@ -188,29 +220,27 @@ namespace OpenSquare.Presentation.Sky
             return m_ColumnKey != 0 && AssetModels.TryGet(m_ColumnKey, out AssetModel model) ? model : null;
         }
 
-        /// <summary>Every lamp's matrix for each part of the column model.</summary>
+        /// <summary>Every lamp's matrix for each part of the column model, sorted into map chunks.</summary>
         void BuildColumnParts()
         {
             m_ColumnPartsDirty = false;
-            m_ColumnParts.Clear();
-            foreach (AssetModel.Part part in m_Column.Parts)
+            var scratch = new List<Matrix4x4>(m_Columns.Count);
+            for (int i = 0; i < m_Column.Parts.Count; i++)
             {
-                var list = new List<Matrix4x4>(m_Columns.Count);
-                foreach (Matrix4x4 world in m_Columns) list.Add(world * part.Local);
-                m_ColumnParts.Add(list);
+                AssetModel.Part part = m_Column.Parts[i];
+                scratch.Clear();
+                foreach (Matrix4x4 world in m_Columns) scratch.Add(world * part.Local);
+                if (m_ColumnPartChunks.Count <= i) m_ColumnPartChunks.Add(new ChunkedInstances());
+                m_ColumnPartChunks[i].Set(part.Mesh, scratch);
             }
+
+            for (int i = m_Column.Parts.Count; i < m_ColumnPartChunks.Count; i++) m_ColumnPartChunks[i].Clear();
         }
 
-        static void Draw(Mesh mesh, int subMesh, Material material, List<Matrix4x4> matrices, ShadowCastingMode shadows)
+        static void Draw(Mesh mesh, int subMesh, Material material, ChunkedInstances instances, ShadowCastingMode shadows, float maxDistance = float.PositiveInfinity)
         {
             var rp = new RenderParams(material) { shadowCastingMode = shadows, receiveShadows = shadows == ShadowCastingMode.On };
-            const int batch = 1023;
-            for (int start = 0; start < matrices.Count; start += batch)
-            {
-                int count = Mathf.Min(batch, matrices.Count - start);
-                rp.worldBounds = Rendering.InstanceBounds.Of(mesh, matrices, start, count);
-                GraphicsGuard.RenderMeshInstanced(rp, mesh, subMesh, matrices, count, start);
-            }
+            instances.Draw(rp, mesh, subMesh, maxDistance);
         }
 
         void Rebuild()
@@ -233,6 +263,7 @@ namespace OpenSquare.Presentation.Sky
                 m_Heads.Clear();
                 ClearTunnelLights();
                 m_ColumnPartsDirty = true;
+                m_ListsDirty = true;
             }
 
             TerrainMap map = MapSession.Current;
@@ -262,6 +293,7 @@ namespace OpenSquare.Presentation.Sky
             m_Heads.Clear();
             ClearTunnelLights();
             m_ColumnPartsDirty = true;
+            m_ListsDirty = true;
 
             EntityManager em = m_World.EntityManager;
             bool hasMap = MapSession.HasMap;

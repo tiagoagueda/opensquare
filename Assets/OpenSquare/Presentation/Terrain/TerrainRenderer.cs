@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Presentation.Rendering;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -241,6 +242,7 @@ namespace OpenSquare.Presentation.Terrain
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Terrain);
             Camera camera = Camera.main;
             if (m_Map == null || camera == null)
             {

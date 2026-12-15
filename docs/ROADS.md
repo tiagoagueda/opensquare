@@ -2170,8 +2170,9 @@ rail node, segment and lane. It writes three things to the folder:
 - `audit.tsv`: one finding a line, with the columns kind, severity (info,
   warning, error), entity (the road entity's index, -1 for none), x, y, z
   (map metres) and detail.
-- `summary.txt`: the map, time and memory, how long each phase took, the
-  findings by kind and severity, the network by kind and its length in km by
+- `summary.txt`: the map, time and memory, the frame time of the paused
+  map before the audit starts and each presenter's share of it (#1124),
+  how long each phase took, the findings by kind and severity, the network by kind and its length in km by
   road class and railway kind, the lane graph, and what the import built and
   refused.
 - `shots/`: pictures of the worst places, `NNN-<kind>-<x>_<z>.png`, then 16

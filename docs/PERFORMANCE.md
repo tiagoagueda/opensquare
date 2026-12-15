@@ -113,6 +113,7 @@ inside one tick fits the worst tick with room for the rest.
 | Street import, lookups | The road editor's lookups for those pieces (end nodes, nearby segments, the crossing search) through the spatial index (plain scan: about 6 s) | 400 ms | the same |
 | Street import, built | A 24 × 24 town with avenues and a dual carriageway built through the road editor (Unity) | 20 s | `OsmStreetImportTests.StreetImportOfATown` |
 | Street import, a real place | The OSM file named by `OPENSQUARE_BENCH_OSM` read and built in batches as the city import sends them; prints the reading's steps and pieces a second at 1 000, 2 000, 5 000, 10 000 ... pieces (skipped without the variable) | none yet | `CityImportBenchmarks.StreetImportOfARealPlace` |
+| Street lamps a frame | 195 000 lamps along motorways every 3.9 km each way over a 78 km map: the main thread's work and the lamps handed to the graphics card in a street view and from above, before #1124 (every lamp, every frame) and after (chunks in view) | 16.7 ms (one frame) | `LampDrawBenchmarks.LampsOfA78KmMotorwayMapDrawnEachFrame` |
 
 In the game the day plan is a parallel Burst job, so the single-thread
 figure is the upper bound.
@@ -372,6 +373,68 @@ Optional: `OPENSQUARE_BENCH_CENTRE=38.725,-9.15`, `OPENSQUARE_BENCH_MAP_METRES`
 batch, the old batch rule) for comparison. The editor compiles scripts for
 debugging unless told otherwise; `-releaseCodeOptimization` on the command
 line measures code optimised as a player's is.
+
+### Drawing a big map (issue #1124)
+
+The paused 78 km motorway map of #1098 (12 939 segments, no buildings, no
+traffic) ran at about 2 s a frame; the 78 km map with only its railways did
+not. The likeliest difference, read from the code (not yet profiled), is
+street lamps: every road has them, a lamp every 16 m
+on one side or the other, and railways have none. The lamp presenter handed
+every lamp of the map to the graphics card in every frame, columns casting
+shadows, in batches of 1 023 whose bounds spanned the map, so Unity could
+never leave a batch out, of the view or of any shadow cascade; and it worked
+out those bounds again each frame.
+
+Now (`Core/Rendering/InstanceChunks.cs`, `Presentation/Rendering/ChunkedInstances.cs`):
+
+- The lamps, their glow and pools of light and the tunnel lights are sorted
+  once, when they are placed, into 256 m chunks and 4 096 m regions, each
+  batch with its bounds worked out then.
+- Each frame a region out of every camera's view (or of the reach of its
+  shadow) is skipped whole; a region more than 2 km away is drawn whole in a
+  few batches; nearer, only its chunks in view are drawn.
+- Lamp columns and tunnel fixtures are not drawn beyond 2 km
+  (`StreetLampPresenter.DetailDistance`): there a column is about four
+  pixels high and a tenth of one wide at 1080p. The glow and pools of light
+  are drawn at any distance, so a lit city still shows from afar.
+
+`LampDrawBenchmarks` models it on 195 000 lamps: the main thread's
+bookkeeping went from 63 ms a frame to under 0.1 ms in a street view and
+0.2 ms from above (.NET, Debug, a busy machine), and the columns handed to
+the graphics card from 195 000 (three parts each, in every shadow cascade
+too) to 144 in a street view and none from above. From above at night the
+195 000 glows now take 400 batches, one or more a region, against 191
+before; the columns' 573 batches a frame are gone.
+
+Also in #1124:
+
+- **Road meshes.** Each segment and junction is a renderer with eleven
+  materials, one per surface, most of them empty (a motorway has no
+  ballast, rails, setts or gravel). Each now gets only the materials its
+  mesh uses (`RoadMeshBuilder.ToCompactMesh`), so Unity sorts and batches
+  three or four draws a road instead of eleven.
+- **Junctions after a road edit.** The lane network is rebuilt after every
+  road edit, and every junction of the map was drawn again for the track
+  and paint through it (14 144 on the motorway map). Now only those whose
+  lanes changed are (`JunctionDrawStamp`: their arms' lanes and turns by
+  content, not by their place in the network).
+- **Overhead wires and third rail** were built twice per road edit, the
+  second time when the lanes followed a tick later. They now wait for the
+  lanes (`LaneLag`, at most 8 frames) and build once.
+- **Timings.** Each presenter's frame is timed (`DrawTimings`): a profiler
+  marker `OpenSquare.Draw.<name>` for the Unity profiler, and a running
+  total. The network audit measures up to 120 frames of the paused map
+  before it starts (at most 20 s) and writes the frame time (median, 95th
+  percentile, worst) and each presenter's main-thread share to
+  `summary.txt`.
+
+Still to measure in the game: the frame time of the paused motorway map
+(the audit's summary now gives it) and of the 6-kind junction grid of
+#1122. Not changed: each road segment and junction is still its own
+GameObject (merging them by chunk would change how snow whitens a single
+road), and the props drawn through `AssetModels` were already chunked
+(#555).
 
 ### Findings of the traffic performance pass (issue #143)
 
