@@ -1134,6 +1134,7 @@ namespace OpenSquare.Scripting
                     ChildDiscountBp = (int)f.Fixed("child_discount", 10_000, d.ChildDiscountBp, 0, 10_000),
                     StudentDiscountBp = (int)f.Fixed("student_discount", 10_000, d.StudentDiscountBp, 0, 10_000),
                     SeniorDiscountBp = (int)f.Fixed("senior_discount", 10_000, d.SeniorDiscountBp, 0, 10_000),
+                    ParkAndRideTicketCents = f.Fixed("park_and_ride", 100, d.ParkAndRideTicketCents, 0, MaxCents),
                 };
             }
 
