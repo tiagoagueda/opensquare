@@ -1,0 +1,61 @@
+# Dependency updates by a bot (issue #1019; docs/CI.md, "Dependency updates").
+# Renovate reads renovate.json and opens pull requests that move the pinned
+# actions, the container image, the Dockerfile's base images and the NuGet
+# packages to newer versions, minor and patch ones in one pull request a week.
+# It never merges anything.
+#
+# Runs weekly (Monday, after midnight UTC, inside renovate.json's schedule) and
+# by hand, on the shared Linux runner in a container, never on the Unity
+# runners, and only in this repository.
+#
+# Secret: RENOVATE_TOKEN, an access token of a bot account on Forgejo, with the
+# scopes repository (read and write) and issue (read and write), and only on
+# this repository (docs/CI.md, "Set up once, by hand"). The workflow's own
+# token is not used: a pull request opened with it would not start the
+# workflows that check it.
+name: Renovate
+
+on:
+  schedule:
+    - cron: "37 1 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: log what would change, open nothing"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: Renovate
+    if: github.repository == 'tiagoagueda/opensquare'
+    runs-on: ubuntu-latest
+    container:
+      # Renovate needs Node 24 or later.
+      image: node:24-bookworm@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
+    timeout-minutes: 60
+    env:
+      # renovate: datasource=npm depName=renovate
+      RENOVATE_VERSION: "45.37.0"
+    steps:
+      - name: Run Renovate
+        env:
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+          RENOVATE_PLATFORM: forgejo
+          RENOVATE_ENDPOINT: ${{ github.server_url }}/api/v1
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_GIT_AUTHOR: Renovate Bot <renovate-bot@users.noreply.invalid>
+          DRY_RUN: ${{ inputs.dry_run }}
+          LOG_LEVEL: info
+        run: |
+          if [ -z "$RENOVATE_TOKEN" ]; then
+            echo "The secret RENOVATE_TOKEN is not set: Renovate did not run (docs/CI.md, \"Set up once, by hand\")."
+            exit 1
+          fi
+          if [ "$DRY_RUN" = true ]; then export RENOVATE_DRY_RUN=full; fi
+          npx --yes "renovate@${RENOVATE_VERSION}"

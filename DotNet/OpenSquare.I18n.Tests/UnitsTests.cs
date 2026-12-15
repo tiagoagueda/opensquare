@@ -47,7 +47,7 @@ namespace OpenSquare.I18n.Tests
 
         static bool HasUnit(string text) => text != null && s_Unit.IsMatch(s_SameInBoth.Replace(text, string.Empty));
 
-        static readonly string Root = Program.FindRoot(Directory.GetCurrentDirectory());
+        static readonly string s_Root = Program.FindRoot(Directory.GetCurrentDirectory());
 
         static bool Ignored(string[] lines, int line) =>
             new[] { line, line - 1 }.Any(n => n >= 1 && n <= lines.Length && lines[n - 1].Contains(Ignore, StringComparison.Ordinal));
@@ -73,8 +73,8 @@ namespace OpenSquare.I18n.Tests
         [Test]
         public void NoTranslatedTextWritesItsOwnUnit()
         {
-            var scanner = new StringScanner(Root);
-            foreach (string file in StringScanner.GameSources(Root)) scanner.AddFile(file);
+            var scanner = new StringScanner(s_Root);
+            foreach (string file in StringScanner.GameSources(s_Root)) scanner.AddFile(file);
             scanner.Scan();
             Assert.That(scanner.Texts.Count, Is.GreaterThan(1000), "the game's texts were found");
 
@@ -85,7 +85,7 @@ namespace OpenSquare.I18n.Tests
                 if (text.Context == "unit" || KeepsMetric("/" + text.File) || !(HasUnit(text.Id) || HasUnit(text.IdPlural))) continue;
                 if (!lines.TryGetValue(text.File, out string[] source))
                 {
-                    lines[text.File] = source = File.ReadAllLines(Path.Combine(Root, text.File));
+                    lines[text.File] = source = File.ReadAllLines(Path.Combine(s_Root, text.File));
                 }
 
                 if (!Ignored(source, text.Line)) bad.Add($"{text.File}:{text.Line}: \"{text.Id}\"");
@@ -100,9 +100,9 @@ namespace OpenSquare.I18n.Tests
         {
             var bad = new List<string>();
             int files = 0;
-            foreach (string file in StringScanner.GameSources(Root))
+            foreach (string file in StringScanner.GameSources(s_Root))
             {
-                string rel = file.Substring(Root.Length).Replace('\\', '/').TrimStart('/');
+                string rel = file.Substring(s_Root.Length).Replace('\\', '/').TrimStart('/');
                 bool screen = rel.StartsWith("Assets/OpenSquare/UI/", StringComparison.Ordinal) ||
                               rel.StartsWith("Assets/OpenSquare/Presentation/", StringComparison.Ordinal);
                 if (!screen || KeepsMetric("/" + rel)) continue;

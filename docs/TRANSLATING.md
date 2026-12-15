@@ -56,7 +56,7 @@ Choose the language in **Settings > General**, or in the console
 ## Start a language
 
 For a package or a file of your own (for the base game, start the language on
-Weblate). With the .NET 8 SDK (no Unity needed), from a clone of the
+Weblate). With the .NET 10 SDK (no Unity needed), from a clone of the
 repository:
 
 ```

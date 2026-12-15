@@ -141,27 +141,21 @@ jobs:
     # frigg, the slower Unity runner, needs far longer than pegasus.
     timeout-minutes: 240
     steps:
+      - name: Fetch the CI scripts
+        # The steps below call scripts under Tools/ci. They come from a checkout
+        # of their own in the workspace (Tools/ci only), not from the clone that
+        # stays on the runner: that clone does not exist on a first run, and its
+        # checkout replaces them (issue #1021).
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          path: ci-scripts
+          sparse-checkout: Tools/ci
+          persist-credentials: false
       - name: Stop Unity and players a cancelled run left
         # As in unity.yml (issue #522): both workflows use the same clone.
         shell: pwsh
-        run: |
-          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
-          $names = @($dir, $dir.Replace('\', '/'))
-          $left = @(Get-CimInstance Win32_Process | Where-Object {
-            $p = $_
-            $fromClone = $p.ExecutablePath -and $p.ExecutablePath.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase)
-            $namesClone = ($p.Name -like 'Unity*' -or $p.Name -like 'bee_backend*') -and $p.CommandLine -and
-              @($names | Where-Object { $p.CommandLine.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count -gt 0
-            $p.ProcessId -ne $PID -and ($fromClone -or $namesClone)
-          })
-          foreach ($p in $left) {
-            "Stopping $($p.Name) ($($p.ProcessId)), left by an earlier run: $($p.CommandLine)"
-            taskkill /PID $p.ProcessId /T /F | Out-Host
-          }
-          if ($left.Count) {
-            Wait-Process -Id $left.ProcessId -Timeout 60 -ErrorAction SilentlyContinue
-          }
-          exit 0
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-cleanup.ps1 -Clone opensquare; exit 0
       - name: Check out
         # As in unity.yml: the clone that stays, so Unity's Library is reused.
         shell: pwsh
@@ -169,31 +163,7 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
           REF: ${{ github.ref }}
           SHA: ${{ needs.plan.outputs.commit }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $ci = Join-Path $env:USERPROFILE 'forgejo-ci'
-          $dir = Join-Path $ci 'opensquare'
-          $env:GIT_LFS_SKIP_SMUDGE = '1'
-          if ($env:SHA -notmatch '^[0-9a-f]{40}$') { "Not a commit id: $env:SHA"; exit 1 }
-          $hooks = Join-Path $ci 'no-hooks'
-          New-Item -ItemType Directory -Force -Path $hooks | Out-Null
-          $safe = @('-c', "core.hooksPath=$hooks", '-c', 'core.fsmonitor=false')
-          if (-not (Test-Path (Join-Path $dir '.git'))) {
-            git @safe clone --no-checkout $env:REPO_URL $dir
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
-          git @safe -C $dir config core.hooksPath $hooks
-          $refspec = '+' + $env:REF + ':refs/remotes/ci/head'
-          git @safe -C $dir fetch --force --prune origin $refspec
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir checkout --force --detach $env:SHA
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir clean -ffdx -e /Library/ -e /Logs/
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir lfs pull
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "Checked out $env:SHA in $dir"
-          exit 0
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare; exit $LASTEXITCODE
       - name: Build
         shell: pwsh
         env:
@@ -231,24 +201,8 @@ jobs:
             exit 1
           }
           # Smoke test, as in unity.yml: the player starts and stays up for 40 s.
-          $exe = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare.exe'
-          if (-not (Test-Path $exe)) { "The build made no player at $exe."; exit 1 }
-          $smoke = Join-Path $dir 'Logs\ci-player-smoke.log'
-          Remove-Item $smoke -ErrorAction SilentlyContinue
-          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-osfreshsettings', '-logFile', ('"' + $smoke + '"') -PassThru
-          Start-Sleep -Seconds 40
-          $alive = -not $p.HasExited
-          if ($alive) { Stop-Process -Id $p.Id -Force }
-          if (-not (Test-Path $smoke)) {
-            "The player wrote no log at $smoke (it $(if ($alive) { 'was running' } else { "exited with $($p.ExitCode)" }))."
-            exit 1
-          }
-          if (-not $alive -or (Select-String -Path $smoke -Pattern 'Crash!!!' -SimpleMatch -Quiet)) {
-            'The built player crashed at start-up. Last lines of its log:'
-            Get-Content $smoke -Tail 60 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          'The built player starts.'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/player-smoke.ps1 -Clone opensquare
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           # The zip: the player folder without Unity's debug folders
           # (*_DoNotShip, such as OpenSquare_BurstDebugInformation_DoNotShip).
           $player = Join-Path $dir 'Build\StandaloneWindows64'
@@ -287,26 +241,21 @@ jobs:
     runs-on: unity
     timeout-minutes: 240
     steps:
+      - name: Fetch the CI scripts
+        # The steps below call scripts under Tools/ci. They come from a checkout
+        # of their own in the workspace (Tools/ci only), not from the clone that
+        # stays on the runner: that clone does not exist on a first run, and its
+        # checkout replaces them (issue #1021).
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          path: ci-scripts
+          sparse-checkout: Tools/ci
+          persist-credentials: false
       - name: Stop Unity and players a cancelled run left
         # As in the Windows job, for the Linux clone.
         shell: pwsh
-        run: |
-          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare-linux'
-          $names = @($dir, $dir.Replace('\', '/'))
-          $left = @(Get-CimInstance Win32_Process | Where-Object {
-            $p = $_
-            $namesClone = ($p.Name -like 'Unity*' -or $p.Name -like 'bee_backend*') -and $p.CommandLine -and
-              @($names | Where-Object { $p.CommandLine.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count -gt 0
-            $p.ProcessId -ne $PID -and $namesClone
-          })
-          foreach ($p in $left) {
-            "Stopping $($p.Name) ($($p.ProcessId)), left by an earlier run: $($p.CommandLine)"
-            taskkill /PID $p.ProcessId /T /F | Out-Host
-          }
-          if ($left.Count) {
-            Wait-Process -Id $left.ProcessId -Timeout 60 -ErrorAction SilentlyContinue
-          }
-          exit 0
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-cleanup.ps1 -Clone opensquare-linux; exit 0
       - name: Check out
         # A clone of its own, not the one the Windows player and unity.yml
         # use: building for Linux switches Unity's build target, and sharing
@@ -317,31 +266,7 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
           REF: ${{ github.ref }}
           SHA: ${{ needs.plan.outputs.commit }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $ci = Join-Path $env:USERPROFILE 'forgejo-ci'
-          $dir = Join-Path $ci 'opensquare-linux'
-          $env:GIT_LFS_SKIP_SMUDGE = '1'
-          if ($env:SHA -notmatch '^[0-9a-f]{40}$') { "Not a commit id: $env:SHA"; exit 1 }
-          $hooks = Join-Path $ci 'no-hooks'
-          New-Item -ItemType Directory -Force -Path $hooks | Out-Null
-          $safe = @('-c', "core.hooksPath=$hooks", '-c', 'core.fsmonitor=false')
-          if (-not (Test-Path (Join-Path $dir '.git'))) {
-            git @safe clone --no-checkout $env:REPO_URL $dir
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
-          git @safe -C $dir config core.hooksPath $hooks
-          $refspec = '+' + $env:REF + ':refs/remotes/ci/head'
-          git @safe -C $dir fetch --force --prune origin $refspec
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir checkout --force --detach $env:SHA
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir clean -ffdx -e /Library/ -e /Logs/
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir lfs pull
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "Checked out $env:SHA in $dir"
-          exit 0
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare-linux; exit $LASTEXITCODE
       - name: Build
         shell: pwsh
         env:

@@ -1,0 +1,40 @@
+# A daily check for NuGet packages with a known vulnerability (issue #1019;
+# docs/CI.md, "Dependency updates"): `dotnet list package --vulnerable
+# --include-transitive` on the Unity-free solution and the report relay's.
+# The run turns red on any package it names, so the maintainer hears of it
+# from Forgejo's failed-run e-mail, whether or not anyone pushed.
+#
+# Runs on the shared Linux runner in a container, never on the Unity runners,
+# and only in this repository.
+name: Vulnerable packages
+
+on:
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: vulnerable-packages
+  cancel-in-progress: false
+
+jobs:
+  vulnerable:
+    name: NuGet vulnerabilities
+    if: github.repository == 'tiagoagueda/opensquare'
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    timeout-minutes: 20
+    steps:
+      - name: Install Python
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test the reading of dotnet's output
+        run: python3 Tools/ci/test_vulnerable_packages.py
+      - name: List vulnerable packages
+        run: python3 Tools/ci/vulnerable_packages.py

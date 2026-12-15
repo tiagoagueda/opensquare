@@ -1,0 +1,59 @@
+{
+  "comment": "The precompiled libraries under Assets/, with the NuGet package they come from, its version and the file's SHA-256 (issue #1019). Tools/ci/check_third_party.py compares this list with the files and with the LibGit2Sharp version in the test project; docs/CI.md, \"Updating third-party binaries\", says how to replace one.",
+  "binaries": [
+    {
+      "path": "Assets/Plugins/LibGit2Sharp/LibGit2Sharp.dll",
+      "package": "LibGit2Sharp",
+      "version": "0.32.0",
+      "sha256": "6d70f3000a5219e10159f5c4ad5ca567c7a50e98ac72e97f1b82aa5675db5b31"
+    },
+    {
+      "path": "Assets/Plugins/LibGit2Sharp/Windows/git2-5853918.dll",
+      "package": "LibGit2Sharp.NativeBinaries (libgit2 5853918)",
+      "version": "2.0.324",
+      "sha256": "45d0a0959f775776a499aa45119499aae8c512553f0c414b1ab43b6c9df73935"
+    },
+    {
+      "path": "Assets/Plugins/LibGit2Sharp/Linux/libgit2-5853918.so",
+      "package": "LibGit2Sharp.NativeBinaries (libgit2 5853918)",
+      "version": "2.0.324",
+      "sha256": "b7d3970367f22564902ec958d0bd4276627113a86cbae2a01c62baecfeff5cea"
+    },
+    {
+      "path": "Assets/Plugins/LibGit2Sharp/macOS/libgit2-5853918.dylib",
+      "package": "LibGit2Sharp.NativeBinaries (libgit2 5853918)",
+      "version": "2.0.324",
+      "sha256": "1273feea2898506246599ee112dd76b2a13c4d4a035a52420824db0468ad870b"
+    },
+    {
+      "path": "Assets/ThirdParty/LuaCSharp/Lua.dll",
+      "package": "Lua-CSharp",
+      "version": "0.5.8",
+      "sha256": "2494e456e1b4d13d77665e5d3725b3eded4b932f05d8b4b38492a3f98eb2cb7c"
+    },
+    {
+      "path": "Assets/ThirdParty/LuaCSharp/Lua.Annotations.dll",
+      "package": "Lua-CSharp",
+      "version": "0.5.8",
+      "sha256": "b8d2a81cd1ab1f171c2620d220d71a91286e9bd335d9ad4ac795b33194476f46"
+    },
+    {
+      "path": "Assets/ThirdParty/LuaCSharp/Microsoft.Bcl.AsyncInterfaces.dll",
+      "package": "Microsoft.Bcl.AsyncInterfaces",
+      "version": "6.0.0",
+      "sha256": "5705d245072d3eb78400547b32147dbb6e2c8b02ba8bda76729798f5efdeaecb"
+    },
+    {
+      "path": "Assets/ThirdParty/LuaCSharp/Microsoft.Bcl.TimeProvider.dll",
+      "package": "Microsoft.Bcl.TimeProvider",
+      "version": "8.0.0",
+      "sha256": "d9941b9603506c46e2aaf8b44166c93646b55ebea0d365792b405c2562753442"
+    },
+    {
+      "path": "Assets/ThirdParty/LuaCSharp/System.Runtime.CompilerServices.Unsafe.dll",
+      "package": "System.Runtime.CompilerServices.Unsafe",
+      "version": "6.0.0",
+      "sha256": "01748200f2400c742aa689f1f5101bd6298efdfd92c00c18f4fa473847235ba9"
+    }
+  ]
+}

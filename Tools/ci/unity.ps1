@@ -2,6 +2,7 @@
 # or 7); on Linux and macOS use unity.sh, which takes the same commands.
 #
 #   Tools\ci\unity.ps1 test-editmode [results.xml]
+#   Tools\ci\unity.ps1 test-playmode [results.xml]
 #   Tools\ci\unity.ps1 build <linux|windows|macos> [output path]
 #   Tools\ci\unity.ps1 asset-editor <linux|windows|macos> [output path]
 #
@@ -24,6 +25,7 @@ Set-Location $root
 
 function Show-Usage {
     Write-Host 'Tools\ci\unity.ps1 test-editmode [results.xml]'
+    Write-Host 'Tools\ci\unity.ps1 test-playmode [results.xml]'
     Write-Host 'Tools\ci\unity.ps1 build <linux|windows|macos> [output path]'
     Write-Host 'Tools\ci\unity.ps1 asset-editor <linux|windows|macos> [output path]'
     exit 64
@@ -57,6 +59,14 @@ switch ($Command) {
         $results = if ($Arg1) { $Arg1 } else { Join-Path $root 'Logs\editmode-results.xml' }
         # No -quit with -runTests. Exit code 2 means tests failed, 3 means the run could not start.
         $code = Invoke-Unity 'Logs\ci-editmode.log' @('-runTests', '-testPlatform', 'EditMode', '-testResults', $results)
+        Write-Host "Results: $results"
+        exit $code
+    }
+    'test-playmode' {
+        # The tests under Assets\OpenSquare\Tests\PlayMode run in the player loop, so
+        # they load scenes (issue #1021). Same exit codes as test-editmode.
+        $results = if ($Arg1) { $Arg1 } else { Join-Path $root 'Logs\playmode-results.xml' }
+        $code = Invoke-Unity 'Logs\ci-playmode.log' @('-runTests', '-testPlatform', 'PlayMode', '-testResults', $results)
         Write-Host "Results: $results"
         exit $code
     }

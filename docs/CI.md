@@ -24,21 +24,49 @@ tab.
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
 | `DotNet/OpenSquare.Pure.Tests/TestCulture.cs` | Runs the .NET tests under the culture `OPENSQUARE_TEST_CULTURE` names (`pt-PT` in CI). |
 | `Assets/OpenSquare/Editor/PlayerBuild.cs`, `AssetEditorBuild.cs` | The build entry points the scripts and workflows call (game, asset editor). |
-| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, and the release and index tools' tests; a second job tests and publishes the report relay (.NET 10). |
+| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, the release and index tools' tests, the report relay's tests (.NET 10 serves both) and the static checks, all through `Tools/ci/check.sh`. |
 | `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
-| `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issue #1005). |
+| `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issues #1005, #1032). |
 | `.forgejo/workflows/unity.yml` | Active: one job on pegasus or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
 | `.forgejo/workflows/release.yml` | Active: on a `v*` tag, the Windows player with the tag's version, the release notes, and the GitHub and Forgejo releases (issue #846; [Releases](#releases)). |
 | `Tools/ci/release_notes.py`, `release_publish.py` | The release's version, checks and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing (tested by `test_release_publish.py` against a fake GitHub and Forgejo on the machine). Both run on every push, not only on a tag. |
 | `Tools/modding/build_index.py` | Builds a package repository's `index.json`; `test_build_index.py` feeds it hostile packages (issue #1072). |
 | `.forgejo/workflow-templates/unity-gameci.yml` | Not active: the same in GameCI's Docker images, with the license in Forgejo secrets, for a Linux box with Docker (option B below); also builds the asset editor for all three systems. |
 | `.forgejo/workflow-templates/asset-editor-native.yml` | Not active: the asset editor's Linux and macOS players, each on its own system (see [Asset editor players](#asset-editor-players)). |
+| `Tools/ci/check.sh`, `check.ps1` | One command that runs the Unity-free job's checks as CI does, then prints a summary ([Checking a change](#checking-a-change-as-ci-does)). The workflow calls the same script (issues #1033, #1035). |
+| `pyproject.toml`, `uv.lock`, `.gitleaks.toml`, `.github/actionlint.yaml`, `DotNet/.editorconfig`, `Tools/ci/requirements-lint.txt`, `install-linters.sh`, `PSScriptAnalyzerSettings.psd1` | The static checks' settings and pinned tools ([Static checks](#static-checks)). |
+| `.forgejo/workflows/health.yml`, `Tools/ci/health_check.py` | A daily check of the GitHub mirror, the release token, the website, the report relay and Weblate (issue #1020; [The health check](#the-health-check)). Tests: `test_health_check.py`. |
+| `.forgejo/workflows/renovate.yml`, `renovate.json` | Weekly dependency updates by a bot: pinned actions and images, NuGet packages ([Dependency updates](#dependency-updates), issue #1019). |
+| `.forgejo/workflows/vulnerable-packages.yml`, `Tools/ci/vulnerable_packages.py` | A daily check for NuGet packages with a known vulnerability (issue #1019). Tests: `test_vulnerable_packages.py`. |
+| `Tools/ci/third-party-binaries.json`, `check_third_party.py` | The precompiled libraries, their versions and SHA-256 ([Updating third-party binaries](#updating-third-party-binaries), issue #1019). |
+| `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`, `runner-prune.ps1`, `player-smoke.ps1` | The Unity workflows' shared steps ([The runners](#the-runners); issue #1021). |
 
 All of it also works locally.
 
+## Checking a change as CI does
+
+```
+Tools/ci/check.sh            # Linux, macOS, Git Bash
+.\Tools\ci\check.ps1         # Windows (calls check.sh with Git's bash)
+Tools/ci/check.sh --list     # the checks' names
+Tools/ci/check.sh --only ruff,format
+```
+
+It runs what the Unity-free job of `dotnet-tests.yml` runs, in order, each
+check even when an earlier one failed, and ends with a summary and a
+non-zero exit when any failed: the .NET tests (twice, the second time under
+pt-PT), the translation template, the asset generators, the mirror's README,
+the workflows' guard, the release and health-check tools' tests, the Bitcoin
+QR code, the website, and the [static checks](#static-checks). A check whose
+tool this machine lacks is skipped with a line saying what to install
+([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
+`--strict`, a missing tool fails it instead. It needs no Unity. The workflow
+calls the same script, so the two cannot drift. An optional `pre-push` hook
+runs it before every push: `git config core.hooksPath Tools/hooks`.
+
 ## Running it locally
 
-**Plain .NET tests** (needs the .NET 8 SDK and the Git LFS files: the
+**Plain .NET tests** (needs the .NET 10 SDK and the Git LFS files: the
 governance script tests load `Assets/ThirdParty/LuaCSharp/Lua.dll`, the
 asset pack tests read the packs' models):
 
@@ -161,8 +189,9 @@ Rules for keeping it working:
 **.NET tests: `ouranos`**, the server-wide Linux runner (labels
 `ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`). The job runs in a
 `node:22-bookworm` container, as Postulo's CI does, installs Git LFS, checks
-out with the LFS files, sets up .NET 8 and runs `DotNet/OpenSquare.Pure.sln`,
-then again under pt-PT. The test results (`.trx`, one per run) are an
+out with the LFS files, sets up .NET 10 and runs `Tools/ci/check.sh`
+([Checking a change](#checking-a-change-as-ci-does)): `DotNet/OpenSquare.Pure.sln`,
+then again under pt-PT, and the other checks below. The test results (`.trx`, one per run) are an
 artifact of the run. Last, it runs `Tools/assets/check_generated.py`, which
 fails when an asset generator writes a package file other than the
 committed one (a generator that is not byte-stable across machines, or a
@@ -173,11 +202,14 @@ generator change committed without its output), for every generator, and
 `docs/images/donate-bitcoin*.svg` no longer matches `Donations.BitcoinQr`
 (issue #822). It also runs `Tools/ci/check_workflows.py` (issue #1042) and
 the tests of the release tools and the package index builder (issue #1005).
-A second job, **Report relay**, sets up .NET 10, runs
-`Tools/report-relay/ReportRelay.slnx` (the relay's own tests, and its
-contract with the game's report form) and publishes the relay as its
-`Dockerfile` does; the image itself is not built, since the job's container
-has no Docker. The `Dockerfile`'s base images are pinned by digest.
+The same job runs the **report relay**'s checks (since .NET 10 serves both,
+issue #1032): `Tools/report-relay/ReportRelay.slnx` (the relay's own tests, and
+its contract with the game's report form), then a publish as its `Dockerfile`
+does it; the image itself is not built, since the job's container has no Docker.
+The `Dockerfile`'s base images are pinned by digest, and its restore is locked.
+`global.json` asks for the .NET 10 SDK (any later feature band), so a machine with
+only .NET 8 says so instead of building with the wrong one. The Unity runners
+need the .NET 10 SDK too, for the plugin template's step.
 
 **Unity: `pegasus-unity`**, registered for this repository only, with the
 label `unity`, kept for Unity tests and Windows builds. It runs
@@ -240,6 +272,15 @@ How the Unity jobs work, and why:
   command an earlier run wrote into `.git` runs. Unity's `Library` survives
   between runs; on the very first run it is copied from pegasus's own
   `unity-ci` clone when there is one.
+- **Shared steps (issue #1021):** the clean-up, the check-out and the player's
+  smoke test are scripts, `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`
+  and `player-smoke.ps1`, that `unity.yml` and `release.yml` both call, so a fix
+  reaches both. They are not read from the clone that stays on the runner (it
+  does not exist on a first run, and the check-out replaces its files): each job
+  begins with a step "Fetch the CI scripts", a sparse checkout of `Tools/ci`
+  into `ci-scripts` in the job's workspace, at the commit being built. They run
+  from there, with the same guards as before: values from the event reach them
+  through `env:` only.
 - **Leftover processes:** cancelling a run (a newer push to the same branch
   does) kills the step's shell but not `Unity.exe` or the smoke test's player,
   which keep the project locked. Each job therefore starts by stopping, with
@@ -259,10 +300,14 @@ How the Unity jobs work, and why:
   (the same commits as on GitHub) and the image's index digest with
   `docker buildx imagetools inspect node:22-bookworm`. Pinned on
   28 November 2026: checkout v4.4.0, setup-dotnet v4.3.1, upload-artifact
-  v3.2.1 (v4 needs GitHub's artifact service).
+  v3.2.1 (v4 needs GitHub's artifact service). A bot proposes newer pins
+  every week ([Dependency updates](#dependency-updates)); doing it by hand
+  is only for a pin the bot cannot read.
 - **Results:** the artifact `editmode-results` (the NUnit XML and Unity's
   log), also kept on the machine that ran the job in
-  `%USERPROFILE%\forgejo-ci\results\<run>\`.
+  `%USERPROFILE%\forgejo-ci\results\<run>\`; the 50 newest run folders stay and
+  `Tools/ci/runner-prune.ps1` removes the older ones when a run makes its own
+  (issue #1021).
   The run's log prints the totals and every failed test with its message.
 - **Players:** the artifact `OpenSquare-windows` (a zip, kept 14 days; the
   build log as `build-log-windows` when a build fails), also kept on the
@@ -304,7 +349,17 @@ How the Unity jobs work, and why:
   now this only warns:** the step "Checks in a running game", after the upload,
   prints each failure and the run stays green. To make a failed check turn the run
   red, set `CHECKS_FAIL_RUN: true` in that step's `env` in `unity.yml`. The screenshots
-  and their artifact are kept either way.
+  and their artifact are kept either way. Switch it on once #995 (a script step that
+  can wait for ever) is fixed and the checks have passed on ten `main` runs in a row,
+  the four `quit-*` checks first, which have the fewest timed steps (issue #1021). The
+  scripts' fixed `wait N` before an `expect` (103 of them) are still to be replaced by
+  waits until the thing is shown.
+- **Play-mode tests:** after the edit-mode tests, on `main` and on demand, the step
+  "Run play-mode tests" runs `Tools/ci/unity.ps1 test-playmode` (also
+  `unity.sh test-playmode`): the tests under `Assets/OpenSquare/Tests/PlayMode`,
+  which load scenes. They have never run in CI, so the step has `continue-on-error`:
+  its log and `playmode-results.xml` (in the run's results folder) say what failed,
+  and the run stays green. Remove that line once they pass on `main` (issue #1021).
 - **Checks on the player:** the build fails unless the executable was
   replaced with the shortcut-launch fix (issue #1; Unity's own executable
   hangs when started from a shortcut), which needs the **Visual Studio 2022
@@ -315,7 +370,7 @@ How the Unity jobs work, and why:
 - **The C# plugin template** (`Tools/modding/csharp-plugin-template`) is
   built against the player's `OpenSquare_Data\Managed` after the checks
   (issue #1014), so a change to the plugin API that breaks it turns the run
-  red. It needs a .NET SDK (8 or later) on the runner; on a runner without
+  red. It needs the .NET 10 SDK on the runner (`global.json` asks for it); on a runner without
   one the step prints a warning and passes, so install it on both pegasus
   and frigg.
 - **One job at a time:** each runner takes one job at a time, and a newer push
@@ -579,6 +634,161 @@ Locally, `python3 Tools/ci/test_release_notes.py` runs the notes' tests, and
 `python3 Tools/ci/release_notes.py notes --tag v0.1.0-alpha --version
 0.1.0-alpha --out notes.md` writes the notes a tag would get (reading the
 public issues; no token needed).
+
+## Static checks
+
+`Tools/ci/check.sh` ends with checks that read the code and the scripts, none
+of which runs them (issue #1035):
+
+| Check | What it reads | Settings |
+|---|---|---|
+| `ruff` | every Python file: syntax errors and undefined names (`E9`, `F63`, `F7`, `F82`) | `pyproject.toml`, `[tool.ruff]` |
+| `format` | the two tool projects, `OpenSquare.I18n` and `OpenSquare.Sign`, and the string tools' tests: `dotnet format --verify-no-changes` (whitespace, style, the `m_` and `s_` field names) | `.editorconfig`, `DotNet/.editorconfig` |
+| `actionlint` | the workflows of both folders | `.github/actionlint.yaml` (the label `unity`) |
+| `shellcheck` | every `Tools/**/*.sh` | |
+| `powershell` | every `Tools/**/*.ps1` (PSScriptAnalyzer) | `Tools/ci/PSScriptAnalyzerSettings.psd1` |
+| `secrets` | the latest 50 commits (gitleaks) | `.gitleaks.toml`; `Tools/report-relay/secrets/` is ignored by both git and the scan |
+
+The two tool projects also treat compiler warnings as errors
+(`TreatWarningsAsErrors`); the game's code follows when it is clean. The
+rest of the C# is not checked by `dotnet format` yet: it holds hundreds of
+existing differences. Widen `check_format` in `check.sh` as folders are
+tidied. Ruff's rules also widen later: unused imports and variables (`F401`,
+`F841`, `F811`) show 40 findings, 33 of them in `Tools/assets`; add `"F"` to
+`select` in `pyproject.toml` once they are fixed.
+
+**In CI** the job installs the tools with `Tools/ci/install-linters.sh`: ruff
+and shellcheck from Python wheels pinned with hashes
+(`requirements-lint.txt`), actionlint and gitleaks as programs downloaded by
+version and checked against the SHA-256 written in the script. `powershell`
+is the one check CI skips (`--skip powershell`): the Linux container has no
+PowerShell. Run it on a Windows machine with PSScriptAnalyzer
+(`Install-Module PSScriptAnalyzer -Scope CurrentUser`).
+
+**Updating the static checks.** Ruff and shellcheck: change the versions in
+`Tools/ci/lint.in` and run `uv pip compile --python-version 3.11
+--generate-hashes Tools/ci/lint.in -o Tools/ci/requirements-lint.txt`
+(Renovate does this for ruff and shellcheck). actionlint and gitleaks: take
+the new version's `linux_amd64` or `linux_x64` line from the release's
+checksums file, and change the version and the SHA-256 at the top of
+`install-linters.sh`.
+
+**Python tools.** `pyproject.toml` names Python 3.11 or later (what CI runs)
+and, as optional groups, the libraries each tool needs: `audio` (numpy),
+`brand` (Pillow, fontTools, uharfbuzz, resvg-py), `icons` (Pillow), `tides`
+(numpy, netCDF4) and `wiki` (Pillow, numpy); `uv.lock` pins them. For
+example `uv run --python 3.11 --extra audio Tools/audio/synth.py`. Blender's
+own modules (`bpy`, `bmesh`, `mathutils`), ffmpeg and rsvg-convert are not
+Python packages and come with their programs. `synth.py` promises the same
+bytes each time: a new numpy or ffmpeg can change them, so update `uv.lock`
+on purpose and run `Tools/assets/check_generated.py`.
+
+## Dependency updates
+
+Everything CI runs is pinned (issue #523), and a bot now proposes newer pins
+(issue #1019). **Renovate** reads `renovate.json` and runs from
+`.forgejo/workflows/renovate.yml`, weekly (Monday morning, UTC) and by hand
+("Dry run" lists what it would do without opening anything). It opens pull
+requests for:
+
+- the actions and container images in `.forgejo/workflows/` and
+  `.github/workflows/`, keeping the commit or digest with the tag beside it;
+- the base images in `Tools/report-relay/Dockerfile`;
+- NuGet packages (`DotNet/**/*.csproj`, `Tools/report-relay/**/*.csproj`) and
+  their lock files;
+- the static checks' Python tools (`Tools/ci/requirements-lint.txt`) and
+  `pyproject.toml`; `uv.lock` is refreshed monthly;
+- Renovate's own version in `renovate.yml`.
+
+Minor and patch updates, and refreshed digests, come as one pull request a
+week; each major update is its own. Renovate never merges. **LibGit2Sharp** is
+left out: its DLL under `Assets/Plugins` is replaced by hand, and the test
+project must name the same version ([Updating third-party
+binaries](#updating-third-party-binaries)).
+
+**Not covered, by decision:** the Unity packages in `Packages/manifest.json`
+and the editor in `ProjectSettings/ProjectVersion.txt` (both runners must have
+that exact editor installed) stay manual. Look at them when a new editor
+version is installed on both runners, and at least once a quarter. The
+precompiled libraries under `Assets/` stay manual too.
+
+**Vulnerable packages.** `.forgejo/workflows/vulnerable-packages.yml` runs every day
+`dotnet list package --vulnerable --include-transitive` on the Unity-free solution and
+the relay's (`Tools/ci/vulnerable_packages.py`). The run turns red when a package has a
+known vulnerability, or when the list could not be read; Forgejo's failed-run e-mail is
+the notice.
+
+**NuGet lock files.** Every .NET project writes a `packages.lock.json`
+(`RestorePackagesWithLockFile`), committed, and CI restores in locked mode
+(`-p:RestoreLockedMode=true`), so a package version can change only in a pull
+request that shows it. After changing a package reference, run
+`dotnet restore --force-evaluate` on the solution and commit the changed lock
+files.
+
+**Set up once, by hand:** make a bot account on Forgejo, give it write access to
+this repository, and make an access token for it with the scopes repository
+(read and write) and issue (read and write). Add it as the secret
+`RENOVATE_TOKEN` (**Settings > Actions > Secrets**). Without it the workflow
+fails and says so.
+
+## Updating third-party binaries
+
+Some libraries are precompiled DLLs and native libraries kept in the
+repository (Git LFS), which no bot can update. `Tools/ci/third-party-binaries.json`
+lists each with its NuGet package, version and SHA-256, and
+`Tools/ci/check_third_party.py` (part of `check.sh`) fails when a file differs
+from the list, or when the test project's `LibGit2Sharp` version differs from the
+DLL's. The versions are also in `Assets/ThirdParty/CREDITS.md`.
+
+To replace one:
+
+1. Download the new version's package from nuget.org (`.nupkg` is a zip) and
+   take the DLL from `lib/<framework>/`. LibGit2Sharp and Lua-CSharp are for
+   .NET Standard or .NET Framework builds Unity can load; use the folder the old
+   file came from. For LibGit2Sharp, the native libraries come from
+   `LibGit2Sharp.NativeBinaries`, under `runtimes/<system>/native/`.
+2. Replace the file, keeping its name (and its `.meta`).
+3. Take its SHA-256 (`sha256sum file`, or `Get-FileHash file`) and change the
+   entry in `third-party-binaries.json` and the version in
+   `Assets/ThirdParty/CREDITS.md`.
+4. For LibGit2Sharp, change `PackageReference` in
+   `DotNet/OpenSquare.Pure.Tests/OpenSquare.Pure.Tests.csproj` to the same version,
+   and read its licence and the libgit2 commit again.
+5. Run `python3 Tools/ci/check_third_party.py` and the edit-mode tests, and
+   start a player: a type Unity's Mono cannot load only shows there.
+
+`Microsoft.Bcl.AsyncInterfaces`, `Microsoft.Bcl.TimeProvider` and
+`System.Runtime.CompilerServices.Unsafe` come with Lua-CSharp's dependencies, so
+update them when Lua-CSharp is.
+
+## The health check
+
+Several things the public alpha leans on fail silently between pushes.
+`.forgejo/workflows/health.yml` checks them every day (05:17 UTC) and on
+demand, one step each, each run even when another failed
+(`Tools/ci/health_check.py`, standard library only, tested by
+`test_health_check.py` against a fake server on the machine; issue #1020):
+
+| Step | Passes when |
+|---|---|
+| The mirror | `main` on GitHub is `main` on Forgejo, or Forgejo's newest commit is under 12 hours old; and the push mirror's last error, if the token may read it, is empty |
+| The release token | `GH_RELEASE_TOKEN` can read the mirror, and its expiry (GitHub's `github-authentication-token-expiration` header) is more than 30 days away |
+| The website | the published page answers, links to `releases/latest`, and the latest release (if any) has a file to download |
+| The relay | `GET /healthz` answers `ok` and `/api/challenge` gives a challenge |
+| Weblate | its source language has as many texts as `opensquare.pot` (so it has pulled the repository) |
+
+**How a red run reaches the maintainer:** Forgejo's e-mail for a failed run,
+and one issue, "The scheduled health check is red", that the last step opens
+or comments on (it uses `FORGEJO_RELEASE_TOKEN` if that secret exists, else the
+workflow's own token, which needs permission to write issues). Close the issue
+when the cause is fixed; the next red run opens a new one.
+
+The addresses are in the workflow's `env`; change them there if the website, the
+relay or Weblate move. The release token is the same secret the release workflow
+uses ([Releases](#releases)); a new token goes into that secret before the old one
+lapses. To try a check on its own, set the environment variables the script's
+docstring names and run `python3 Tools/ci/health_check.py relay` (and so on); no
+check prints a token.
 
 ## Asset editor players
 

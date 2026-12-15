@@ -2563,7 +2563,7 @@ translated when posted (`NotificationFeed.Post(..., Translations.T("..."))`).
 Developer-only text (logs, exceptions, the Ctrl+F3 debug overlay, console
 command names) stays in English.
 
-**Checks.** `dotnet test DotNet/OpenSquare.Pure.sln` (plain .NET 8,
+**Checks.** `dotnet test DotNet/OpenSquare.Pure.sln` (plain .NET 10,
 no Unity) tests the localisation code and fails on:
 
 - a literal with words reaching the screen untranslated: UI Toolkit `text`,

@@ -1452,8 +1452,8 @@ python3 Tools/assets/europe_starter.py --list   # also prints each size and tria
 ```
 
 `Tools/assets/lowpoly.py` holds the building blocks (boxes, roofs, cylinders,
-beams, rows of windows) and a dependency-free `.glb` writer; Python 3.8 or
-later is all it needs. Sizes in each `asset.toml` are measured from the
+beams, rows of windows) and a dependency-free `.glb` writer; Python 3.11 or
+later (what CI runs, `pyproject.toml`) is all it needs. Sizes in each `asset.toml` are measured from the
 generated model, and the output is the same byte for byte on every run and
 on every machine: the writer rounds every stored position (4 decimals) and
 normal (6), and never writes -0.0, so the last-bit differences of `math.cos`
