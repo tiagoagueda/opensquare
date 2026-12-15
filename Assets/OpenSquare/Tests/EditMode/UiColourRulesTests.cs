@@ -45,6 +45,10 @@ namespace OpenSquare.Tests
             {
                 @"if (s_Material == null) s_Material = Rendering.CityMaterials.Lit(new Color(0.80f, 0.89f, 0.96f), 0.9f);",
             }),
+            ["Assets/PlacedAssetPresenter.cs"] = ("a model's own vertex colours, copied when it is cut at the map edge", new[]
+            {
+                @"if (hasColours) outColours[i] = new Color(r[k], r[k + 1], r[k + 2], r[k + 3]);",
+            }),
             ["Assets/ServiceBuildingPresenter.cs"] = ("a stand-in building's stone", new[]
             {
                 @"m_StandInMaterial = CityMaterials.Lit(new Color(0.78f, 0.76f, 0.72f));",
@@ -116,6 +120,12 @@ namespace OpenSquare.Tests
                 @"m_WireMaterial = CityMaterials.Lit(new Color(0.16f, 0.16f, 0.17f));",
                 @"m_MastMaterial = CityMaterials.Lit(new Color(0.42f, 0.45f, 0.46f));",
             }),
+            ["Roads/RailSwitchPresenter.cs"] = ("a switch's blades and check rails, its cast frog and point machine", new[]
+            {
+                @"m_Materials[Steel] = CityMaterials.Lit(new Color(0.62f, 0.60f, 0.58f));",
+                @"m_Materials[Frog] = CityMaterials.Lit(new Color(0.33f, 0.31f, 0.30f));",
+                @"m_Materials[Machine] = CityMaterials.Lit(new Color(0.52f, 0.53f, 0.50f));",
+            }),
             ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
             {
                 @"CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),",
@@ -164,11 +174,13 @@ namespace OpenSquare.Tests
                 @"Color lush = new Color(0.92f, 1.1f, 0.86f);",
                 @"Color dull = new Color(0.95f, 0.92f, 0.85f);",
             }),
-            ["Roads/ThirdRailPresenter.cs"] = ("the third rail's steel, its insulators and cover board", new[]
+            ["Roads/ThirdRailPresenter.cs"] = ("the third rail's steel, its insulators and cover board, jumper cables and fences", new[]
             {
                 @"m_Materials[Rail] = CityMaterials.Lit(new Color(0.46f, 0.40f, 0.36f));",
                 @"m_Materials[Insulator] = CityMaterials.Lit(new Color(0.78f, 0.77f, 0.72f));",
                 @"m_Materials[Cover] = CityMaterials.Lit(new Color(0.20f, 0.16f, 0.12f));",
+                @"m_Materials[Jumper] = CityMaterials.Lit(new Color(0.08f, 0.08f, 0.09f));",
+                @"m_Materials[Fence] = CityMaterials.Lit(new Color(0.42f, 0.44f, 0.46f));",
             }),
             ["Sky/StreetLampPresenter.cs"] = ("street lamp poles, heads and pools of light", new[]
             {
@@ -206,11 +218,12 @@ namespace OpenSquare.Tests
                 @"if (zone == null) return new Color32(0, 0, 0, 0);",
                 @"return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);",
             }),
-            ["Traffic/TrafficPresenter.cs"] = ("traffic signal lamps: green, amber and red as in the street", new[]
+            ["Traffic/TrafficPresenter.cs"] = ("traffic signal lamps: green, amber and red as in the street; the steel of mast arms", new[]
             {
                 @"Draw(m_Green, CityMaterials.Unlit(new Color(0.1f, 0.9f, 0.2f)));",
                 @"Draw(m_Amber, CityMaterials.Unlit(new Color(1f, 0.7f, 0.1f)));",
                 @"Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
+                @"Draw(m_Steel, CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f)));",
             }),
             ["Transport/AirTourView.cs"] = ("balloons, airships and their landing sites", new[]
             {
