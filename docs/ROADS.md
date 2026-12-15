@@ -2452,6 +2452,49 @@ and left-hand).
 - **Signs at junctions** (turning on red, speed limits, modal filters) are not
   drawn where the road is in a tunnel, and stand on a viaduct's deck.
 
+## Automatic street lamps
+
+Every road has a lamp setting (#1146): **Lit** (lamps the whole way),
+**Dark** (none) or **Auto** (a lamp marked "A"). Auto lights a road where it
+passes built or zoned land, within 60 m of a junction (three roads or more
+meeting, so an interchange's slip roads too) and on a tunnelled piece; across
+open country it stays dark, and at night only the cars' lamps show on it.
+
+- **New roads** take their kind's default: Auto for motorways, trunk roads and
+  expressways, rural roads, country lanes, gravel roads and tracks; Lit for
+  streets, avenues and paths. A ruleset may say otherwise per kind, and how
+  far from a junction the lamps reach ([RULESETS.md](RULESETS.md)). The road
+  tool's lamp row shows the setting beside the preset before you draw; pick
+  another to build with it.
+- **Built roads.** The lamp button on a piece's card (Features page) steps
+  through Auto, Lit and Dark, on the piece, its run or a dragged stretch as the
+  scope row says; it costs nothing and is undone like any edit of a piece.
+- **The town grows.** As houses go up or land is zoned beside an Auto road, its
+  lamps come on there, with nothing to do. Farmland, woodland and reserves do
+  not count as town, nor do a farm's barns.
+- **No flicker.** Lit stretches shorter than 40 m inside a road go dark, and dark
+  gaps shorter than 60 m between lamps are lit.
+- **Older cities** load with every road as it was: lit, or dark where the
+  player turned the lamps off. The sparkles in the road tool's lamp row give
+  every road its kind's lamps now (Auto between towns), in one click.
+- **What it changes.** The dark stretches count as dark at night, for crime
+  and for walking, and an Auto road pays for the power and upkeep of the lamps
+  it has, not of a whole row.
+- **Import.** A street from OpenStreetMap takes its `lit` tag: `yes`, `24/7`,
+  `sunset-sunrise` and opening hours are Lit, `no` and `disused` Dark,
+  `automatic` and `limited` Auto; a way with no `lit` tag gets its kind's
+  default.
+
+Underneath: `LampCoverage` (`Core/Roads/LampCoverage.cs`, plain C#, tested
+without Unity in `LampCoverageTests`) turns a road, its two ends and the built
+and zoned 32 m cells around it into lit stretches. `StreetLighting`
+(`Simulation/Roads`) works them out for every Auto road when the roads, the
+buildings, the zoning or the rules change, never every tick, and both the
+simulation (`StreetLightMap`) and the lamps drawn (`StreetLampPresenter`) read
+them, so the picture and the dark at night agree. The junction test grid's
+`cells.tsv` gives each cell's metres of road and of lit road (`road_m`,
+`lit_m`), so a run shows open-country cells dark and junction cells lit.
+
 ## The junction test grid
 
 A test of every junction shape, one kind at a time (#1122), and of the

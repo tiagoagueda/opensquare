@@ -874,6 +874,16 @@ with at least that many driving lanes one way: the leftmost where traffic
 keeps right (Portugal's `autoestrada` and France's `autoroute`: 3). Routes and
 lane changes for lorries then leave that lane alone (issue #166, see
 design/TRAFFIC.md, "Lorries").
+`lamps` (`"lit"`, `"auto"` or `"dark"`) gives new roads of that kind their
+street lamps (issue #1146): lit the whole way, automatic (lit through towns,
+near junctions and in tunnels, dark across open country) or none. Left out,
+the game's default: automatic for `rural`, `trunk` and `motorway`, lit for
+streets, avenues and paths. A country that lights its whole motorways says
+`lamps = "lit"` on its motorway class. The traffic table's
+`lamp_junction_reach` (metres, 0 to 500, default 60) is how far from a
+junction an automatic road is lit. Roads already built keep their lamps when
+the ruleset changes; the road tool's lamp row has a one-click action that
+gives every road its kind's lamps ([ROADS.md](ROADS.md), "Automatic street lamps").
 
 ### Bridges
 
