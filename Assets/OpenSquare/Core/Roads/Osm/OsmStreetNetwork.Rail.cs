@@ -194,8 +194,9 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         void MergeParallelTracks(List<Way> ways, Dictionary<long, Vector2> positions, Dictionary<long, OsmStreetControl> controls = null)
         {
+            Dictionary<Way, (Vector2 a, Vector2 b)> ends = CrossoverEnds(ways, positions); // before folding moves them onto the line
             FoldTracks(ways, positions);
-            LayCrossovers(ways, positions, controls);
+            LayCrossovers(ways, positions, controls, ends);
             FindSwitches(ways);
         }
 
@@ -405,7 +406,8 @@ namespace OpenSquare.Core.Roads.Osm
         /// lines that were not folded together (they part, or run at other levels) stays a short piece
         /// of track between them, a turnout's piece at each end.
         /// </summary>
-        void LayCrossovers(List<Way> ways, Dictionary<long, Vector2> positions, Dictionary<long, OsmStreetControl> controls)
+        void LayCrossovers(List<Way> ways, Dictionary<long, Vector2> positions, Dictionary<long, OsmStreetControl> controls,
+            Dictionary<Way, (Vector2 a, Vector2 b)> ends = null)
         {
             List<Way> crossovers = null;
             foreach (Way way in ways)
@@ -442,8 +444,10 @@ namespace OpenSquare.Core.Roads.Osm
                 if (node == 0) continue;
                 if (controls != null)
                 {
+                    // Its shape rides on the node: which way a train steps across, and on which side of the line (two switches and a diagonal, not a scissors).
                     controls.TryGetValue(node, out OsmStreetControl had);
-                    controls[node] = had | OsmStreetControl.Crossover;
+                    (Vector2 a, Vector2 b) where = ends != null && ends.TryGetValue(crossover, out var e) ? e : (pa, pb);
+                    controls[node] = had | ImportCrossovers.Describe(positions[node], LineDirection(line, node, positions), where.a, where.b);
                 }
 
                 m_Switches.Add(node);
@@ -453,6 +457,28 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (laid.Count > 0) ways.RemoveAll(w => laid.Contains(w));
+        }
+
+        /// <summary>Where each crossover's ends lie on their tracks, before folding moves them onto the line (issue #1116).</summary>
+        static Dictionary<Way, (Vector2 a, Vector2 b)> CrossoverEnds(List<Way> ways, Dictionary<long, Vector2> positions)
+        {
+            var ends = new Dictionary<Way, (Vector2 a, Vector2 b)>();
+            foreach (Way way in ways)
+            {
+                if (way.Profile?.Rail == null || !way.Profile.Crossover || way.Nodes.Count < 2) continue;
+                if (positions.TryGetValue(way.Nodes[0], out Vector2 a) && positions.TryGetValue(way.Nodes[way.Nodes.Count - 1], out Vector2 b)) ends[way] = (a, b);
+            }
+
+            return ends;
+        }
+
+        /// <summary>The way a line runs at one of its nodes: from the node before it to the one after (or the node itself at an end).</summary>
+        static Vector2 LineDirection(Way line, long node, Dictionary<long, Vector2> positions)
+        {
+            int k = line.Nodes.IndexOf(node);
+            if (k < 0) return Vector2.Zero;
+            long before = line.Nodes[Math.Max(0, k - 1)], after = line.Nodes[Math.Min(line.Nodes.Count - 1, k + 1)];
+            return positions.TryGetValue(before, out Vector2 p) && positions.TryGetValue(after, out Vector2 q) ? q - p : Vector2.Zero;
         }
 
         static void LineAt(Dictionary<long, List<Way>> linesAt, long node, Way way)

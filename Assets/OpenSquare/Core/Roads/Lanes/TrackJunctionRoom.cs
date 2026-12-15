@@ -211,6 +211,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
             for (int i = 0; i < arms.Count; i++)
             {
+                // A crossover's diagonal (#1116) runs from one track to the other along the arms, through two switches.
+                if (arms[i].CrossoverRoom > 0f) raise[i] = math.max(raise[i], math.min(arms[i].CrossoverRoom, arms[i].Length * IntersectionGeometry.MaxTrimShare));
                 trims[i] = math.max(trims[i], raise[i]);
             }
         }

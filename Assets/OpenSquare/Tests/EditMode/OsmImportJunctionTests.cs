@@ -429,6 +429,9 @@ namespace OpenSquare.Tests
             Vector2 at = (marked[0].StartControl & OsmStreetControl.Crossover) != 0 ? marked[0].A : marked[0].D;
             Assert.That(Vector2.Distance(at, Vector2.Zero), Is.LessThan(2.5f), "at the crossover's middle");
             Assert.That(marked.All(p => p.Profile.Rail.TrackCount == 2), Is.True);
+            OsmStreetControl flags = (marked[0].StartControl | marked[0].EndControl) & ~OsmStreetControl.Signals;
+            Assert.That(flags & ImportCrossovers.StepsLeft, Is.EqualTo(OsmStreetControl.None), "heading north, a train steps from the west track to the east one: to its right");
+            Assert.That(flags & ImportCrossovers.OffMiddle, Is.EqualTo(OsmStreetControl.None), "between the two tracks: on the line's middle");
             Assert.That(n.Pieces.Any(p => p.WayId == 4 && p.Profile.ServiceTrack), Is.True, "the siding");
             Assert.That(n.Pieces.Any(p => p.WayId == 5 && p.Profile.ServiceTrack), Is.True, "the yard track");
         }
@@ -466,30 +469,88 @@ namespace OpenSquare.Tests
             Assert.That(n.Pieces.Where(p => p.WayId == 1).Any(p => p.Turnout), Is.False, "300 m: no turnout");
         }
 
-        [Test]
-        public void ACrossoverJoinsEachTrackToTheOneBesideIt()
-        {
-            static LaneLink Link(int fromSeg, int fromLane, int toSeg, int toLane, float from, float to, VehicleMask allowed = VehicleMask.Train) =>
-                new LaneLink
-                {
-                    FromSegment = fromSeg, FromLane = fromLane, ToSegment = toSeg, ToLane = toLane, FromArm = fromSeg, ToArm = toSeg,
-                    FromLateral = from, ToLateral = to, Allowed = allowed, Auto = from == to,
-                };
-
-            // Two tracks through a node of two arms, both ways; the game runs each on into its own.
-            var possible = new List<LaneLink>
+        static TrackLink Link(int fromSeg, int fromLane, int toSeg, int toLane, float from, float to, float travelX) =>
+            new TrackLink
             {
-                Link(0, 0, 1, 0, -2.25f, -2.25f), Link(0, 0, 1, 1, -2.25f, 2.25f), Link(0, 1, 1, 1, 2.25f, 2.25f), Link(0, 1, 1, 0, 2.25f, -2.25f),
-                Link(1, 0, 0, 0, -2.25f, -2.25f), Link(1, 0, 0, 1, -2.25f, 2.25f), Link(1, 1, 0, 1, 2.25f, 2.25f), Link(1, 1, 0, 0, 2.25f, -2.25f),
-                Link(0, 2, 1, 2, 6f, 7f, VehicleMask.Car),
+                FromSegment = fromSeg, FromLane = fromLane, ToSegment = toSeg, ToLane = toLane, FromLateral = from, ToLateral = to,
+                Travel = new Vector2(travelX, 0f),
             };
-            List<LaneLink> game = possible.Where(l => l.Auto).ToList();
-            List<LaneRule> rules = ImportCrossovers.Rules(possible, game);
-            Assert.That(rules.Count, Is.EqualTo(4), "each track to the other, both ways");
+
+        [Test]
+        public void ACrossoverIsOneDiagonalThroughTwoSwitchesNotAScissors()
+        {
+            // Two tracks along x through a node, both run both ways; segment 0 to the west, 1 to the east. Heading east
+            // (right of travel is -y) lane 0 lies 2.25 m left, lane 1 2.25 m right; heading west the other way round.
+            var possible = new List<TrackLink>
+            {
+                Link(0, 0, 1, 0, -2.25f, -2.25f, 1f), Link(0, 0, 1, 1, -2.25f, 2.25f, 1f), Link(0, 1, 1, 1, 2.25f, 2.25f, 1f), Link(0, 1, 1, 0, 2.25f, -2.25f, 1f),
+                Link(1, 1, 0, 1, -2.25f, -2.25f, -1f), Link(1, 1, 0, 0, -2.25f, 2.25f, -1f), Link(1, 0, 0, 0, 2.25f, 2.25f, -1f), Link(1, 0, 0, 1, 2.25f, -2.25f, -1f),
+            };
+            List<TrackLink> game = possible.Where(l => l.FromLateral == l.ToLateral).ToList();
+
+            // OSM's crossover from lane 0 west of the node (y = +2.25) to lane 1 east of it (y = -2.25): heading east, a step right.
+            OsmStreetControl flags = ImportCrossovers.Describe(Vector2.Zero, new Vector2(1f, 0f), new Vector2(-20f, 2.25f), new Vector2(20f, -2.25f));
+            Assert.That(flags, Is.EqualTo(OsmStreetControl.Crossover), "a step right, on the middle");
+            Assert.That(ImportCrossovers.Describe(Vector2.Zero, new Vector2(-1f, 0f), new Vector2(-20f, 2.25f), new Vector2(20f, -2.25f)), Is.EqualTo(flags),
+                "the same read the other way along the line");
+
+            List<LaneRule> rules = ImportCrossovers.Rules(possible, game, flags);
+            Assert.That(rules.Count, Is.EqualTo(2), "one diagonal, taken both ways: not both diagonals");
             Assert.That(rules, Has.Member(LaneRule.Connect(0, 0, 1, 1)));
-            Assert.That(rules, Has.Member(LaneRule.Connect(1, 1, 0, 0)));
-            Assert.That(rules.All(r => r.Kind == LaneRuleKind.Connect && r.FromLane != 2), Is.True, "no road lane");
-            Assert.That(ImportCrossovers.Rules(possible, possible), Is.Empty, "nothing the junction already has");
+            Assert.That(rules, Has.Member(LaneRule.Connect(1, 1, 0, 0)), "the same diagonal the other way");
+            Assert.That(ImportCrossovers.Rules(possible, possible, flags), Is.Empty, "nothing the junction already has");
+            Assert.That(ImportCrossovers.Rules(possible, game, OsmStreetControl.None), Is.Empty, "no crossover, no rule");
+
+            // Two tracks running opposite ways: no train may step across and run on, so nothing is laid.
+            Assert.That(ImportCrossovers.Rules(game, game, flags), Is.Empty);
+        }
+
+        [Test]
+        public void AFourTrackLinesCrossoverJoinsTheTwoTracksItLiesBetween()
+        {
+            // Four tracks along x: lanes 2 and 3 run east (right of travel, -y, at 2.25 and 6.75 m), lanes 0 and 1 west
+            // (right of travel, +y, at 6.75 and 2.25 m). A crossover between the two eastbound tracks lies off the middle;
+            // its mirror image between the westbound ones is another crossover and is not laid (#1116, #1147).
+            var possible = new List<TrackLink>
+            {
+                Link(0, 2, 1, 2, 2.25f, 2.25f, 1f), Link(0, 2, 1, 3, 2.25f, 6.75f, 1f), Link(0, 3, 1, 3, 6.75f, 6.75f, 1f), Link(0, 3, 1, 2, 6.75f, 2.25f, 1f),
+                Link(1, 1, 0, 1, 2.25f, 2.25f, -1f), Link(1, 1, 0, 0, 2.25f, 6.75f, -1f), Link(1, 0, 0, 0, 6.75f, 6.75f, -1f), Link(1, 0, 0, 1, 6.75f, 2.25f, -1f),
+            };
+            List<TrackLink> game = possible.Where(l => l.FromLateral == l.ToLateral).ToList();
+            OsmStreetControl flags = ImportCrossovers.Describe(Vector2.Zero, new Vector2(1f, 0f), new Vector2(-30f, -2.25f), new Vector2(30f, -6.75f));
+            Assert.That(flags & ImportCrossovers.OffMiddle, Is.Not.EqualTo(OsmStreetControl.None));
+            Assert.That(flags & (ImportCrossovers.PositiveSide | ImportCrossovers.NegativeSide), Is.Not.EqualTo(OsmStreetControl.None), "on a side told the same from both ends");
+            Assert.That(ImportCrossovers.Describe(Vector2.Zero, new Vector2(-1f, 0f), new Vector2(-30f, -2.25f), new Vector2(30f, -6.75f)), Is.EqualTo(flags));
+
+            List<LaneRule> rules = ImportCrossovers.Rules(possible, game, flags);
+            Assert.That(rules, Is.EqualTo(new List<LaneRule> { LaneRule.Connect(0, 2, 1, 3) }), "eastbound, from the inner track to the outer one");
+        }
+
+        [Test]
+        public void AnImportedCrossoverOffTheMiddleKeepsItsSide()
+        {
+            // Three tracks running east 4.5 m apart, folded into one line about the middle one (the longest); a
+            // crossover from the middle track west of the node to the north one (+y) east of it. A four-track line
+            // folds as two formations (the outer tracks are too far from each other's line): the crossover between
+            // them stays track. (A line running due north or south has no side told: two readings could differ.)
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, -4.5f), [2] = new Vector2(300, -4.5f),
+                [3] = new Vector2(-320, 0f), [4] = new Vector2(-30, 0f), [5] = new Vector2(320, 0f),
+                [6] = new Vector2(-300, 4.5f), [7] = new Vector2(30, 4.5f), [8] = new Vector2(300, 4.5f),
+            };
+            OsmStreetProfile line = Railway("railway", "rail", "usage", "main");
+            OsmStreetNetwork n = Network(positions,
+                (1L, line, new long[] { 1, 2 }), (2L, line, new long[] { 3, 4, 5 }), (3L, line, new long[] { 6, 7, 8 }),
+                (4L, Railway("railway", "rail", "service", "crossover"), new long[] { 4, 7 }));
+            Assert.That(n.Crossovers, Is.EqualTo(1));
+            OsmStreetPiece[] marked = n.Pieces.Where(p => (p.StartControl & OsmStreetControl.Crossover) != 0 || (p.EndControl & OsmStreetControl.Crossover) != 0).ToArray();
+            Assert.That(marked.Length, Is.EqualTo(2));
+            Assert.That(marked.Select(p => p.Profile.Rail.TrackCount), Is.All.EqualTo(3));
+            OsmStreetControl flags = marked[0].StartControl | marked[0].EndControl;
+            Assert.That(flags & ImportCrossovers.OffMiddle, Is.Not.EqualTo(OsmStreetControl.None), "between the middle and north tracks, not across the middle");
+            Assert.That(flags & ImportCrossovers.NegativeSide, Is.Not.EqualTo(OsmStreetControl.None), "north of the line: left of the way heading +x");
+            Assert.That(flags & ImportCrossovers.StepsLeft, Is.Not.EqualTo(OsmStreetControl.None), "heading east, a train steps from the middle track to the one on its left");
         }
     }
 }

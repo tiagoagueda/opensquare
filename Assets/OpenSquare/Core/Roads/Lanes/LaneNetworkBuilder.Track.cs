@@ -210,7 +210,8 @@ namespace OpenSquare.Core.Roads.Lanes
         /// Marks the switches among a node's track turns (#1147): where a track
         /// lane has two or more turns out (a facing switch) or in (a trailing
         /// one), each of them passes the switch (<see cref="NetTurn.SwitchSize"/>),
-        /// the straightest runs on along the straight road and every other takes
+        /// the straightest (by <see cref="Bend"/>, so a crossover's S counts as
+        /// diverging at both its switches) runs on along the straight road and every other takes
         /// the diverging road (<see cref="NetTurn.Diverging"/>), slowed to the
         /// switch's diverging speed. The switch is the line's size for its speed
         /// (<see cref="RailSwitches.ForLine"/>) or the one the player chose for the
@@ -223,7 +224,8 @@ namespace OpenSquare.Core.Roads.Lanes
             var into = new Dictionary<int, int>();
             var straightestOut = new Dictionary<int, float>();
             var straightestIn = new Dictionary<int, float>();
-            var turned = new float[chosen.Count];
+            var leaving = new float[chosen.Count];
+            var joining = new float[chosen.Count];
             for (int i = 0; i < chosen.Count; i++)
             {
                 NetTurn t = chosen[i].turn;
@@ -232,12 +234,12 @@ namespace OpenSquare.Core.Roads.Lanes
                     continue;
                 }
 
-                float3 a = t.Curve.Direction(0f), b = t.Curve.Direction(1f);
-                turned[i] = math.degrees(math.acos(math.clamp(math.dot(a.xz, b.xz), -1f, 1f)));
+                leaving[i] = Bend(t.Curve, 0f);
+                joining[i] = Bend(t.Curve, 1f);
                 outOf[t.From] = outOf.TryGetValue(t.From, out int o) ? o + 1 : 1;
                 into[t.To] = into.TryGetValue(t.To, out int n) ? n + 1 : 1;
-                straightestOut[t.From] = straightestOut.TryGetValue(t.From, out float so) ? math.min(so, turned[i]) : turned[i];
-                straightestIn[t.To] = straightestIn.TryGetValue(t.To, out float si) ? math.min(si, turned[i]) : turned[i];
+                straightestOut[t.From] = straightestOut.TryGetValue(t.From, out float so) ? math.min(so, leaving[i]) : leaving[i];
+                straightestIn[t.To] = straightestIn.TryGetValue(t.To, out float si) ? math.min(si, joining[i]) : joining[i];
             }
 
             if (outOf.Count == 0)
@@ -271,8 +273,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 t.SwitchSize = size;
-                t.Diverging = (facing && turned[i] > straightestOut[t.From] + RailBends.AngleTolerance) ||
-                              (trailing && turned[i] > straightestIn[t.To] + RailBends.AngleTolerance);
+                t.Diverging = (facing && leaving[i] > straightestOut[t.From] + RailBends.AngleTolerance) ||
+                              (trailing && joining[i] > straightestIn[t.To] + RailBends.AngleTolerance);
                 if (t.Diverging)
                 {
                     float diverging = RailSwitches.DivergingSpeed(size, kind);
@@ -285,6 +287,52 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// How far sideways a lane rule from one railway track to another steps through a node,
+        /// metres (#1116): 0 when the second track runs straight on from the first, the spacing
+        /// of the tracks for a crossover's diagonal. Each lane is told by its cross-section and
+        /// index, and by which end of its segment is at the node (<paramref name="fromEndsHere"/>:
+        /// the first segment's End; <paramref name="toStartsHere"/>: the second's Start).
+        /// </summary>
+        public static float TrackStep(CrossSection from, int fromLane, bool fromEndsHere, CrossSection to, int toLane, bool toStartsHere)
+        {
+            if (from == null || to == null || fromLane < 0 || toLane < 0 || fromLane >= from.Lanes.Count || toLane >= to.Lanes.Count)
+            {
+                return 0f;
+            }
+
+            if (from.Lanes[fromLane].Type != LaneType.Rail || to.Lanes[toLane].Type != LaneType.Rail)
+            {
+                return 0f;
+            }
+
+            // Right of the way through the node: a segment read from its End to its Start has its sides swapped.
+            float a = from.LaneOffset(fromLane) * (fromEndsHere ? 1f : -1f);
+            float b = to.LaneOffset(toLane) * (toStartsHere ? 1f : -1f);
+            return math.abs(b - a);
+        }
+
+        /// <summary>
+        /// How far a track turn's heading strays from its heading at one end
+        /// (<paramref name="end"/> 0, its start: a facing switch's toe; 1, its end:
+        /// a trailing one's), degrees, the most along it. A branch strays by its
+        /// whole turn; a crossover's diagonal (#1116), an S from one track to the
+        /// one beside it, by its angle, though it ends heading as it began; a
+        /// straight run not at all.
+        /// </summary>
+        static float Bend(in Bezier3 curve, float end)
+        {
+            float2 from = math.normalizesafe(curve.Direction(end).xz);
+            float most = 0f;
+            for (int k = 0; k <= 8; k++)
+            {
+                float2 d = math.normalizesafe(curve.Direction(k / 8f).xz);
+                most = math.max(most, math.degrees(math.acos(math.clamp(math.dot(from, d), -1f, 1f))));
+            }
+
+            return most;
         }
     }
 }
