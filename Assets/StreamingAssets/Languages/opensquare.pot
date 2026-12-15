@@ -1635,6 +1635,15 @@ msgid "Already in a multiplayer game."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
+#, csharp-format
+msgid "Player {0} was dropped"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
+msgid "This machine could not send to them fast enough: they were too far behind."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
 msgid "This action cannot be sent to the other players."
 msgstr ""
 
@@ -5166,6 +5175,10 @@ msgstr ""
 msgid "Tunnel layout"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Keys/KeyMap.cs
+msgid "Size of the switches where a railway branches off"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Raise the ground"
 msgstr ""
@@ -6934,6 +6947,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/People/Wellbeing.cs
 msgid "Neighbours' satisfaction"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "That place is off the map."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "A pin needs a few words."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "That colour is not one of the pins'."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "The map has as many pins as it can hold."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "You have as many pins as one player may have."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "That pin is gone."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "That pin is not yours."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Agreements.cs
@@ -8983,6 +9024,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/TunnelServices.cs
 msgid "Tunnel carries only the road's own lines"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: none"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: broken, both ways may overtake"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: continuous, no overtaking"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: double continuous"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: overtaking only the way the road was drawn"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: overtaking only against the way the road was drawn"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: as the region's rules give it"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
@@ -12806,6 +12875,10 @@ msgstr ""
 msgid "The permit is granted."
 msgstr ""
 
+#: Assets/OpenSquare/Presentation/Tools/MapPinTool.cs
+msgid "Click the map to put a pin there. Write its words in the panel first. Esc stops."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/MeasureTool.cs
 msgid "Click to add points: on the first one to close the outline, Enter to finish. Right click takes one back; Esc clears, then leaves."
 msgstr ""
@@ -13091,6 +13164,10 @@ msgstr ""
 msgid "The state's to build: click to draw it, then ask the state for it. Nothing is built until the state grants it."
 msgstr ""
 
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.Switches.cs
+msgid "to suit the line's speed"
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "New road ends {0} below the ground."
@@ -13323,6 +13400,11 @@ msgstr ""
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "({0} and {1} to change; below the ground in tunnel mode)."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "Switches: {0} ({1} to change)."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -17273,6 +17355,18 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/CityImport.cs
 msgid "Importing the existing city"
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImportOffer.cs
+msgid "Finish importing the existing city from where it stopped. Streets and buildings already there are kept."
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImportOffer.cs
+msgid "Leave the city as it is."
+msgstr ""
+
+#: Assets/OpenSquare/UI/CityImportOffer.cs
+msgid "The existing city's import could not be finished: the map's files are not there."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Common/Chart.cs
@@ -25445,6 +25539,14 @@ msgstr ""
 msgid "Everyone this kind of lane carries"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/LaneEditorLines.cs
+msgid "The centre line, between the two directions of traffic"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLines.cs
+msgid "A fourth rail between the running rails: the return rail"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LensBox.cs
 msgid "Choose a lens"
 msgstr ""
@@ -26389,6 +26491,30 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/MapModeLegend.cs
 msgid "Neighbour"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+msgid "Map pins: leave a note on the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+msgid "Map pins"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+msgid "The words on the pin"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+msgid "Everyone sees this pin (off: only you)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+msgid "Go to this pin"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+msgid "Take this pin down"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Minimap.cs
@@ -35345,6 +35471,10 @@ msgid "in progress"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "password needed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 #, csharp-format
 msgid "version {0}, not {1}"
 msgstr ""
@@ -35391,6 +35521,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "The game did not say what it runs (it may be an older version, or not reachable); joining checks the content."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "This game has a password."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
@@ -37653,6 +37787,11 @@ msgstr ""
 msgid "Autosave failed"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Saves/SaveGameController.cs Assets/OpenSquare/UI/Saves/SaveGames.cs
+#, csharp-format
+msgid "Could not save: {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Saves/SaveGameController.cs
 msgid "Could not save"
 msgstr ""
@@ -37663,11 +37802,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Saves/SaveGames.cs
 msgid "There is no city to save."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Saves/SaveGames.cs
-#, csharp-format
-msgid "Could not save: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Saves/SaveGames.cs
