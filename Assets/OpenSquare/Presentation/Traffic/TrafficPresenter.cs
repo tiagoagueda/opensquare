@@ -966,7 +966,14 @@ namespace OpenSquare.Presentation.Traffic
         const float RedLamp = 3.25f, AmberLamp = 2.95f, GreenLamp = 2.65f, LampForward = 0.42f, LampSize = 0.2f;
 
         /// <summary>How far beyond the outermost lane's centre the post stands, on the kerb side.</summary>
-        const float PostFromLane = 2.6f;
+        const float PostFromLane = SignalPosts.PostFromLane;
+
+        /// <summary>Height of a mast arm over the road, and the thickness of its tube and head, metres (#1132).</summary>
+        const float ArmHeight = 5.6f, ArmThickness = 0.18f;
+
+        readonly List<Matrix4x4> m_Steel = new();
+        readonly List<float> m_ApproachSides = new();
+        readonly List<float> m_OpposingSides = new();
 
         readonly Dictionary<long, (float3 end, float2 heading, float side, bool go)> m_Approaches = new();
         readonly List<ApproachLane> m_ApproachLanes = new();
@@ -986,6 +993,7 @@ namespace OpenSquare.Presentation.Traffic
             m_Green.Clear();
             m_Amber.Clear();
             m_Red.Clear();
+            m_Steel.Clear();
             if (m_SignalFor != AssetCatalog.Generation)
             {
                 m_Signal = AssetCatalog.Current.FindLoose("traffic-signal");
@@ -1050,27 +1058,84 @@ namespace OpenSquare.Presentation.Traffic
                     m_Approaches[approachKey] = (lane.Path.End, heading, side, go);
                 }
 
-                foreach ((float3 end, float2 heading, float _, bool go) in m_Approaches.Values)
+                foreach (var entry in m_Approaches)
                 {
+                    (float3 end, float2 heading, float kerbSide, bool go) = entry.Value;
                     float2 kerb = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
-                    float2 xz = end.xz + kerb * PostFromLane;
-                    var post = new Vector3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y);
                     float2 facing = -heading;   // towards the drivers
                     Quaternion turn = Quaternion.Euler(0f, AssetModels.YawOf(facing), 0f);
                     List<Matrix4x4> lit = phase == SignalPhase.Amber && go ? m_Amber : phase == SignalPhase.Green && go ? m_Green : m_Red;
                     float lampHeight = lit == m_Green ? GreenLamp : lit == m_Amber ? AmberLamp : RedLamp;
 
-                    if (m_Signal != null && AssetModels.Draw(m_Signal.Key, post, AssetModels.YawOf(facing)))
+                    // Where the lanes of this approach and of the opposing carriageway lie across the road (#1132).
+                    m_ApproachSides.Clear();
+                    m_OpposingSides.Clear();
+                    for (int a = 0; a < approachOf.Length; a++)
                     {
-                        lit.Add(Matrix4x4.TRS(post + turn * new Vector3(0f, lampHeight, LampForward), turn, Vector3.one * LampSize));
+                        if (approachOf[a] == entry.Key) m_ApproachSides.Add(math.dot(new float2(m_ApproachLanes[a].X, m_ApproachLanes[a].Z), kerb));
                     }
-                    else
+
+                    foreach (Lane other in network.Lanes)
                     {
-                        lit.Add(Matrix4x4.TRS(post + Vector3.up * (RedLamp + 0.2f), turn, Vector3.one * 0.6f));
+                        if (other.From != node.Id || other.IsWalkway)
+                        {
+                            continue;
+                        }
+
+                        float2 oh = math.normalizesafe(other.Path.StartHeading, new float2(0f, 1f));
+                        float2 d = other.Path.Start.xz - end.xz;
+                        if (math.dot(oh, heading) < -math.cos(math.radians(SignalApproaches.HeadingDegrees)) &&
+                            math.abs(math.dot(d, heading)) <= SignalApproaches.AcrossMetres && math.abs(math.dot(d, kerb)) <= SignalApproaches.AcrossMetres)
+                        {
+                            m_OpposingSides.Add(math.dot(other.Path.Start.xz, kerb));
+                        }
+                    }
+
+                    SignalPostPlan plan = SignalPosts.Plan(m_ApproachSides, m_OpposingSides);
+
+                    void Post(float across)
+                    {
+                        float2 xz = end.xz + kerb * (across - kerbSide);
+                        var post = new Vector3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y);
+                        if (m_Signal != null && AssetModels.Draw(m_Signal.Key, post, AssetModels.YawOf(facing)))
+                        {
+                            lit.Add(Matrix4x4.TRS(post + turn * new Vector3(0f, lampHeight, LampForward), turn, Vector3.one * LampSize));
+                        }
+                        else
+                        {
+                            lit.Add(Matrix4x4.TRS(post + Vector3.up * (RedLamp + 0.2f), turn, Vector3.one * 0.6f));
+                        }
+                    }
+
+                    Post(plan.KerbAcross);
+                    if (plan.HasMedian)
+                    {
+                        Post(plan.MedianAcross);
+                    }
+
+                    if (plan.HasArm)
+                    {
+                        // A mast on the kerb post, an arm across the lanes, and a head with the lit lamp over each lane.
+                        float2 mast = end.xz + kerb * (plan.ArmFrom - kerbSide);
+                        float2 tip = end.xz + kerb * (plan.ArmTo - kerbSide);
+                        float ground = MapSession.GroundHeight(mast.x, mast.y);
+                        float length = math.max(math.distance(mast, tip), 0.1f);
+                        float2 middle = (mast + tip) * 0.5f;
+                        Quaternion along = Quaternion.Euler(0f, AssetModels.YawOf(kerb), 0f);
+                        m_Steel.Add(Matrix4x4.TRS(new Vector3(mast.x, ground + ArmHeight * 0.5f, mast.y), Quaternion.identity, new Vector3(ArmThickness, ArmHeight, ArmThickness)));
+                        m_Steel.Add(Matrix4x4.TRS(new Vector3(middle.x, ground + ArmHeight, middle.y), along, new Vector3(ArmThickness, ArmThickness, length)));
+                        foreach (float laneAcross in m_ApproachSides)
+                        {
+                            float2 at = end.xz + kerb * (laneAcross - kerbSide);
+                            var head = new Vector3(at.x, ground + ArmHeight - 0.5f, at.y);
+                            m_Steel.Add(Matrix4x4.TRS(head, turn, new Vector3(0.35f, 0.9f, 0.3f)));
+                            lit.Add(Matrix4x4.TRS(head + turn * new Vector3(0f, 0.15f, LampForward * 0.5f), turn, Vector3.one * LampSize));
+                        }
                     }
                 }
             }
 
+            Draw(m_Steel, CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f)));
             Draw(m_Green, CityMaterials.Unlit(new Color(0.1f, 0.9f, 0.2f)));
             Draw(m_Amber, CityMaterials.Unlit(new Color(1f, 0.7f, 0.1f)));
             Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));

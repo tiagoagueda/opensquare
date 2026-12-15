@@ -2492,3 +2492,7 @@ White paint is the road material's marking submesh; yellow is submesh 10
   roads it grants the mayor's requests at the plan's estimate; what the
   state really spends building them, or in god mode, is only totalled
   (`GameSession.StateRoadSpent`), not taken from its budget.
+
+## Traffic light posts (#1132)
+
+At a signalled junction each approach (the lanes that arrive side by side, one way) has one post on the pavement side of its outermost lane, never one per lane. Where the opposing carriageway leaves at least 1.2 m of free ground beside it, a second post stands on the median. An approach of three lanes or more is also hung from a mast arm: a tube from the pavement post across the lanes, with a head and a lit lamp over each lane. The rules are in `SignalPosts.Plan` (Unity-free, tested in `FurnitureSitingTests`); `TrafficPresenter.DrawSignals` only draws them.

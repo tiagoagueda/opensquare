@@ -64,4 +64,70 @@ namespace OpenSquare.Core.Roads
             return System.Math.Abs(along) <= AlongMetres && System.Math.Abs(across) <= AcrossMetres;
         }
     }
+
+    /// <summary>
+    /// Where the posts of one signalled approach stand (issue #1132). Across offsets are metres along the kerb
+    /// direction (the side traffic keeps to), measured from any origin the caller likes, the same one for every
+    /// input. The kerb post stands <see cref="PostFromLane"/> past the outermost lane; a second post stands on the median
+    /// when the opposing carriageway leaves room for one; a wide approach (three lanes or more) gets a mast arm
+    /// from the kerb post over its lanes.
+    /// </summary>
+    public readonly struct SignalPostPlan
+    {
+        public readonly float KerbAcross;
+        public readonly bool HasMedian;
+        public readonly float MedianAcross;
+        public readonly bool HasArm;
+        public readonly float ArmFrom, ArmTo;
+
+        public SignalPostPlan(float kerbAcross, bool hasMedian, float medianAcross, bool hasArm, float armFrom, float armTo)
+        {
+            KerbAcross = kerbAcross;
+            HasMedian = hasMedian;
+            MedianAcross = medianAcross;
+            HasArm = hasArm;
+            ArmFrom = armFrom;
+            ArmTo = armTo;
+        }
+    }
+
+    public static class SignalPosts
+    {
+        /// <summary>How far beyond the outermost lane's centre the kerb post stands, metres.</summary>
+        public const float PostFromLane = 2.6f;
+
+        /// <summary>The width of a lane, metres: the median must leave this much between lane centres, plus the post's room.</summary>
+        public const float LaneWidth = 3.5f;
+
+        /// <summary>Free ground a median post needs between the two carriageways' lane edges, metres.</summary>
+        public const float MedianRoom = 1.2f;
+
+        /// <summary>An approach with at least this many lanes is hung from a mast arm.</summary>
+        public const int ArmLanes = 3;
+
+        /// <param name="lanes">Across offsets of the approach's lanes at the stop line.</param>
+        /// <param name="opposing">Across offsets of the lanes leaving the junction on the same road, other way (may be empty).</param>
+        public static SignalPostPlan Plan(IReadOnlyList<float> lanes, IReadOnlyList<float> opposing)
+        {
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                if (lanes[i] < lo) lo = lanes[i];
+                if (lanes[i] > hi) hi = lanes[i];
+            }
+
+            float kerb = hi + PostFromLane;
+            float near = float.MinValue;
+            for (int i = 0; i < opposing.Count; i++)
+            {
+                // Only a carriageway beside this one, on its far (left) side.
+                if (opposing[i] < lo - 0.5f * LaneWidth && opposing[i] > near) near = opposing[i];
+            }
+
+            bool median = near > float.MinValue && lo - near >= LaneWidth + MedianRoom;
+            float medianAt = median ? (lo + near) * 0.5f : 0f;
+            bool arm = lanes.Count >= ArmLanes;
+            return new SignalPostPlan(kerb, median, medianAt, arm, kerb, lo);
+        }
+    }
 }
