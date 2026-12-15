@@ -6,8 +6,9 @@ namespace OpenSquare.Scripting
 {
     /// <summary>
     /// Gives rulesets the population statistics (see docs/RULESETS.md):
-    /// population, households, electors, workers, unemployed and
-    /// unemployment_rate, read from the daily recount of the people model.
+    /// population, households, electors, workers, unemployed,
+    /// unemployment_rate and commute_minutes, read from the daily recount of
+    /// the people model.
     /// </summary>
     public static class PeopleRuleStats
     {
@@ -20,6 +21,8 @@ namespace OpenSquare.Scripting
             RuleStats.Register("unemployed", () => Read().JobSeekers);
             // Basis points: permille times ten.
             RuleStats.Register("unemployment_rate", () => Read().UnemploymentPermille * 10L);
+            // Issue #651: the daily recount's mean over the households that commute (saved with the people).
+            RuleStats.Register("commute_minutes", () => Read().AverageCommuteMinutes);
         }
 
         static PopulationStats Read()

@@ -63,6 +63,15 @@ namespace OpenSquare.Scripting
                 ["water_supplied"] = (StatUnit.ShareBp, "share of drinking water demand met"),
                 ["sewage_collected"] = (StatUnit.ShareBp, "share of wastewater the sewers carry away"),
                 ["sewage_treated"] = (StatUnit.ShareBp, "share of collected sewage that is treated, not spilled"),
+                // Issue #651: what challenges and scenarios measure. The served shares are from the services' monthly assignment.
+                ["served_primary_school"] = (StatUnit.ShareBp, "share of primary pupils whose home a primary school serves, with a place free"),
+                ["served_secondary_school"] = (StatUnit.ShareBp, "share of secondary pupils whose home a secondary school serves, with a place free"),
+                ["served_health"] = (StatUnit.ShareBp, "share of residents whose home a health centre or clinic serves"),
+                ["served_fire"] = (StatUnit.ShareBp, "share of residents whose home a fire station serves"),
+                ["served_police"] = (StatUnit.ShareBp, "share of residents whose home a police building serves"),
+                ["commute_minutes"] = (StatUnit.Count, "average one-way commute of the households that commute, in minutes"),
+                ["damaged_buildings"] = (StatUnit.Count, "buildings damaged by a disaster or a flood and not yet repaired"),
+                ["abandoned_buildings"] = (StatUnit.Count, "finished buildings left empty to rot"),
             };
 
         static readonly Dictionary<string, (StatUnit unit, Func<long> read)> s_Providers =

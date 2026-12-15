@@ -659,6 +659,7 @@
     <Compile Include="TestCulture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SwitchPartsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundWatchTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -22,7 +22,8 @@ namespace OpenSquare.Simulation.Services
     /// services department's service level times each category's
     /// (<see cref="ServiceLevels"/>), as far as the economy's labour market
     /// filled their posts (<see cref="PostStaff"/>, issue #299), and shares their capacity out
-    /// between the homes (<see cref="ServiceCoverageMap.Assign"/>).</item>
+    /// between the homes (<see cref="ServiceCoverageMap.Assign"/>), and works out
+    /// the served shares the statistics read (<see cref="Core.Goals.ServedShareState"/>).</item>
     /// </list>
     /// </summary>
     [UpdateInGroup(typeof(PeopleSystemGroup))]
@@ -199,7 +200,8 @@ namespace OpenSquare.Simulation.Services
                 }
             }
 
-            ServiceCoverageMap map = ServiceCoverageMap.Assign(ServiceRegistry.Current, Sites(em), ServiceBuildings.Points(em), ServiceBuildings.Reach);
+            List<ServiceSite> sites = Sites(em);
+            ServiceCoverageMap map = ServiceCoverageMap.Assign(ServiceRegistry.Current, sites, ServiceBuildings.Points(em), ServiceBuildings.Reach);
             using (EntityQuery q = em.CreateEntityQuery(typeof(ServiceBuilding)))
             using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
             {
@@ -212,6 +214,8 @@ namespace OpenSquare.Simulation.Services
             }
 
             ServiceBuildings.SetCoverage(em, map);
+            // The served shares the rules and challenges read (#651): one pass over the same homes per category.
+            Core.Goals.ServedShareState.Of(em).Remember(map, sites);
             return map;
         }
 

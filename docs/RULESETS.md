@@ -1356,6 +1356,19 @@ offices like the player's, and `unlock` is not available
 | `water_supplied` | fraction | Share of drinking water demand met |
 | `sewage_collected` | fraction | Share of wastewater the sewers carry away |
 | `sewage_treated` | fraction | Share of collected sewage treated rather than spilled |
+| `served_primary_school` | fraction | Share of primary pupils whose home a primary school serves, with a place free |
+| `served_secondary_school` | fraction | Share of secondary pupils whose home a secondary school serves, with a place free |
+| `served_health` | fraction | Share of residents whose home a health centre or clinic serves |
+| `served_fire` | fraction | Share of residents whose home a fire station serves |
+| `served_police` | fraction | Share of residents whose home a police building serves |
+| `commute_minutes` | minutes | Average one-way commute of the households that commute |
+| `damaged_buildings` | buildings | Buildings damaged by a disaster or a flood and not yet repaired |
+| `abandoned_buildings` | buildings | Finished buildings left empty to rot |
+
+The `served_` shares come from the services' monthly assignment: "served"
+means within reach of a building of that service with a place free, not a
+number of minutes. They are 0 while there is nobody to serve. They are
+saved, so a loaded game reads what the saved game read.
 
 A statistic no system provides yet reads 0, and `game.has_stat` says
 false. Naming a statistic that does not exist is an error, so typos show
