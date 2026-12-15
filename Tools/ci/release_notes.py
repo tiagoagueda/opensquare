@@ -83,6 +83,15 @@ def download_url(tag, version, github_repo=GITHUB_REPO):
     return "https://github.com/%s/releases/download/%s/%s" % (github_repo, tag, zip_name(version))
 
 
+def linux_name(version):
+    """The Linux player's archive (issue #847)."""
+    return "OpenSquare-%s-linux-x64.tar.gz" % version
+
+
+def linux_download_url(tag, version, github_repo=GITHUB_REPO):
+    return "https://github.com/%s/releases/download/%s/%s" % (github_repo, tag, linux_name(version))
+
+
 def release_plan(event, ref, input_version="", dry_run="", prerelease=""):
     """What this run builds and whether it publishes. Raises ValueError on a bad tag or version."""
     input_version = (input_version or "").strip()
@@ -312,7 +321,7 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
     """The release notes, in Markdown, the same on GitHub and Forgejo."""
     parsed = parse_version(version)
     repo_url = "%s/%s" % (server.rstrip("/"), repo)
-    lines = ["OpenSquare %s for Windows (64-bit)." % version, ""]
+    lines = ["OpenSquare %s for Windows and Linux (64-bit)." % version, ""]
     if parsed and (parsed[0] == 0 or parsed[3]):
         lines += [
             "> **Early version.** OpenSquare is unfinished: expect bugs and missing pieces, and saves "
@@ -325,6 +334,10 @@ def format_notes(version, tag, groups, previous=None, previous_date=None, suppor
         "[%s](%s): unzip it into a folder and run `OpenSquare.exe`. The program is not signed, so "
         "Windows may warn before it starts; choose **More info**, then **Run anyway**."
         % (zip_name(version), download_url(tag, version, github_repo)),
+        "",
+        "Linux: [%s](%s): unpack it with `tar -xzf`, then run `./OpenSquare.x86_64` from the folder. "
+        "It was started on one distribution only (Debian); tell us what you find on yours."
+        % (linux_name(version), linux_download_url(tag, version, github_repo)),
         "",
     ]
 
