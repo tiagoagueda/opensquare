@@ -1,0 +1,10 @@
+# Names of people, firms and districts by culture (issue #774; docs/MODDING.md "Names per culture").
+id = "core.names"
+name = "Names by culture"
+description = "Given and family names, firm names and district names for the neutral culture, Portugal, the United States and Japan. Invented combinations of common names."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+api = "1"
+kind = ["lua"]
+category = "rules"
