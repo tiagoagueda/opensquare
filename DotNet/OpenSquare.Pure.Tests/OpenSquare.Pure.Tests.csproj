@@ -606,6 +606,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\SaveLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CitySavesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityNamesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CultureNamesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedPickingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\Benchmark.cs" />

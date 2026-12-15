@@ -1277,6 +1277,8 @@ These stay as they are:
 
 ### Region packs
 
+Region kits (#771) are separate from these asset packs: a `regions/<id>.toml` in any package bundles a region's units, signs, markings, currency, building tradition, culture of names and the packages it needs. `core.kit-us` is the first. See MODDING.md, "Region kits and names per culture".
+
 There are nine regions:
 
 | Region pack | Covers |

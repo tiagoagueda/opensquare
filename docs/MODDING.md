@@ -1244,6 +1244,94 @@ the game"). To try a package, put its `.osmod` (or its folder) in
 `<persistent data>/Mods`, switch it on in the main menu's Content page and
 start a new game.
 
+## Region kits and names per culture
+
+A region kit bundles what makes a place feel like itself (issue #771). A package adds one with a
+`regions/<id>.toml`; a later package's kit with the same id replaces an earlier one. A kit is data
+only: no country is named in the code. The game ships one starter kit outside Europe,
+`core.kit-us` (the United States), and the culture names in `core.names`.
+
+```toml
+id = "us"                        # lower case letters, digits and '-'
+name = "United States"
+countries = ["US"]               # ISO 3166 codes: what picks the kit for a map's place or a ruleset's country
+units = "imperial"               # "metric" or "imperial"
+culture = "us"                   # the names culture below; left out, the country's own code, else the neutral one
+buildings = "NorthAmerica"       # a building tradition: Generic, Iberian, LowCountries, British, Nordic, CentralEurope, Mediterranean, NorthAmerica
+ruleset = "core.rules/default"   # optional: the ruleset the region plays by, as "package/ruleset"
+packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the kit's models and vehicles come from
+
+[signs]                          # speed limit signs (SpeedSignStyle)
+id = "us"                        # left out: the kit's id
+model_prefix = "core.europe-signs/speed-limit-mph-"   # the model of a limit is this plus its number
+limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
+# zone_prefix = "...", zone_limits = [...]   plates for entering a speed zone
+# lane_signs = true                           a sign for each lane signed otherwise than its road
+
+[markings]                       # road markings (RoadMarkingStyle); every key is optional
+centre_colour = "yellow"         # "white" or "yellow"; lane_colour the same
+dash_length = 3.0                # metres; dash_gap, fast_dash_length, fast_dash_gap, fast_from (m/s)
+parking_edge = "none"            # "none", "solid" or "dashed"; also shoulder_edge, buffer_edge, bike_edge, mouth_edge
+give_way_teeth = true            # also outer_edge_lines, compound_turn_lane_lines, solid_where_change_banned,
+                                 # unmarked_crossing_edges, lane_arrows, zebra_bar, zebra_gap, zebra_length,
+                                 # stop_line_width, give_way_dash, give_way_gap, centre_line_from_width, double_line_spacing
+
+[currency]                       # money shown (Currency); display only, as the ruleset's currency table is
+code = "USD"
+symbol = "$"
+format = "{symbol}{amount}"
+price_scale = 1.1                # how many of it one unit of the simulation's money is shown as
+```
+
+- **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
+  control character or a bad id leaves the kit out, and the reason is logged with the file and key.
+  A kit that asks for a package that is not loaded is kept, and the missing package is logged.
+- **What a kit registers.** Its signs and markings are added ahead of the game's own for the same
+  units (`SpeedSignStyles.Register`, `RoadMarkingStyles.Register`) when content loads, and taken away
+  when it reloads. The region's markings share the signs' id. The shipped US kit says in data what
+  the built-in US style says in code, so loading it changes nothing.
+- **Choosing a kit** for a map's place, a ruleset's country or the player's choice is the region
+  rules' job (#962, not built yet): `RegionKitCatalog.Current.ForCountry("US")` finds the kit, and
+  `CultureFor(country)` gives the culture to name things in.
+- **Not in a kit yet:** the active-region choice, vehicles and buildings by region (`regions = [...]`
+  on assets, #962), and rail gauges. A kit lists the packages it needs but does not switch assets.
+
+### Names per culture
+
+People, firms and districts are named in the region's style (issue #774). A package adds a culture
+with `names/<culture>.toml`; a later file for a culture replaces it. The patterns are those of street
+names (`docs/MAPS.md`, "Street names"): each `{part}` is replaced by one entry of the part's list, and
+one entry of each kind of name is picked from the world seed and a key (a household's, a firm's, a
+district's id), so every machine gives the same name.
+
+```toml
+culture = "ja"                   # "" is the neutral culture every other one falls back on
+
+[patterns]
+person = ["{family} {given_m}", "{family} {given_f}"]   # family name first; two lists keep masculine and feminine apart
+firm = ["{family} {trade} Co.", "{place} {trade} K.K."]
+district = ["{place}-cho", "Shin-{place}"]
+
+[parts]
+family = ["Sato", "Suzuki"]
+given_m = ["Haruto", "Ren"]
+given_f = ["Yui", "Hina"]
+trade = ["Shoten", "Insatsu"]
+place = ["Sakuragi", "Matsubara"]
+```
+
+- **Kinds:** `person`, `firm` and `district`. A kind a culture leaves out takes the neutral culture's.
+- **Culture lookup:** the culture itself, else the language before a `-` ("pt" for "pt-br"), else the neutral one.
+- **Plausible and respectful:** write invented pairings of common names. Never name a real living
+  person, a real firm or a name that is a slur. A culture with grammatical agreement (gender, case)
+  keeps the agreeing words in separate lists, as the Portuguese file does for given names.
+- **Display only:** names never reach the simulation or a save by themselves.
+  `CultureNameCatalog.Current.Generate(culture, kind, seed, key, inUse)` gives a name; nothing in the
+  game's screens asks for one yet, so a kit's culture is ready for the first place that names a person,
+  firm or district. Names are cleaned as street names are and cut to 40 characters.
+- **Shipped cultures** (`core.names`): neutral, Portugal (`pt`), the United States (`us`) and Japan
+  (`ja`, in Latin letters, family name first).
+
 ## Lua
 
 Lua 5.2 through [Lua-CSharp](https://github.com/nuskey8/Lua-CSharp), wrapped

@@ -1,0 +1,50 @@
+# The neutral culture: given names and family names from many places, for any
+# region that has no culture of its own (issue #774). Invented pairings of common
+# names, so a result is no one in particular.
+culture = ""
+
+[patterns]
+person = ["{given} {family}", "{given} {family}", "{given} {family}-{family2}"]
+firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} and Sons", "{family} {place} {trade}"]
+district = ["{place} {kind}", "{adjective} {kind}", "{adjective} {place}", "{tree} {kind}", "Old {place}", "{place} Heights"]
+
+[parts]
+given = [
+  "Ada", "Amara", "Arjun", "Aisha", "Chen", "Diego", "Elena", "Emeka",
+  "Freya", "Hana", "Ines", "Ivan", "Jonah", "Kai", "Kofi", "Leila",
+  "Lina", "Malik", "Mateo", "Mei", "Nia", "Noor", "Omar", "Ravi",
+  "Rosa", "Selin", "Sofia", "Tariq", "Tomas", "Vera", "Yuki", "Zara",
+]
+family = [
+  "Abara", "Almeida", "Bianchi", "Chowdhury", "Costa", "Demir", "Eriksen", "Fofana",
+  "Garcia", "Haddad", "Ivanova", "Jansen", "Kowalski", "Lindqvist", "Mensah", "Nakamura",
+  "Okafor", "Petrov", "Quinn", "Rahman", "Santos", "Tanaka", "Uzun", "Varga",
+  "Wang", "Xavier", "Yilmaz", "Zielinski", "Brown", "Martin", "Silva", "Kim",
+]
+family2 = [
+  "Aguilar", "Bakker", "Castillo", "Dubois", "Evans", "Farah", "Greco", "Hughes",
+  "Ibrahim", "Jovanovic", "Khan", "Lopez", "Moreau", "Nguyen", "Ortega", "Patel",
+  "Rossi", "Singh", "Torres", "Ueda", "Vasquez", "Weber", "Young", "Zhang",
+]
+trade = [
+  "Bakery", "Hardware", "Printing", "Timber", "Plumbing", "Electrical", "Garage", "Laundry",
+  "Foods", "Textiles", "Pharmacy", "Builders", "Joinery", "Haulage", "Cafe", "Books",
+  "Fisheries", "Tailors", "Stationery", "Engineering", "Dairy", "Opticians", "Travel", "Supplies",
+]
+place = [
+  "Harbour", "Market", "Mill", "Church", "School", "Station", "Bridge", "Castle",
+  "Orchard", "Meadow", "Spring", "Quarry", "Garden", "Tower", "Well", "Ferry",
+  "Riverside", "Hillcrest", "Lakeside", "Westgate", "Eastfield", "Northbank", "Southwell", "Kingsway",
+]
+adjective = [
+  "Upper", "Lower", "New", "Green", "Red", "White", "Long", "High",
+  "Little", "Great", "Quiet", "Sunny", "Windy", "Golden", "Broad", "Fair",
+]
+tree = [
+  "Oak", "Elm", "Ash", "Birch", "Cedar", "Maple", "Willow", "Pine",
+  "Chestnut", "Linden", "Olive", "Cypress", "Acacia", "Magnolia", "Palm", "Plane",
+]
+kind = [
+  "Quarter", "Park", "Hill", "Fields", "Green", "Row", "Gardens", "Yard",
+  "End", "Cross", "Common", "Terrace", "Court", "Side", "Bank", "Vale",
+]
