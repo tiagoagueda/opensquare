@@ -199,6 +199,13 @@ namespace OpenSquare.UI
                 play.name = "guide.lesson"; // for scripted runs (-osuiscript)
                 play.Add(Ui.Box("os-row").With(new Icon(IconKind.Graduate).Classes("os-icon-md"), Ui.Text("Play the lesson")));
                 Ui.LocaliseTooltip(play, "A short lesson in your city, with this panel's controls lit up.");
+                string refusal = GuideLessons.Refusal(lesson);
+                if (refusal != null)
+                {
+                    play.SetEnabled(false);
+                    play.tooltip = refusal; // already translated (TutorialSession.Refusal)
+                }
+
                 m_View.Add(play);
             }
 
