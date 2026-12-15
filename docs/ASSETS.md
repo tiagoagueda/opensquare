@@ -518,6 +518,9 @@ clear of the solids and, where it passes over the deck, over its top plus
 viaduct) gives its points as `[x, z, underside_m]`, in the deck's order
 (issue #591; the Ponte 25 de Abril's north viaduct), and `deck_x` is then
 unused.
+A pier of separate columns gives each column its own solid, so a street
+can pass between them under the cross beam (the north viaduct's twin
+columns, issue #1112).
 
 ### Decks a structure carries
 
