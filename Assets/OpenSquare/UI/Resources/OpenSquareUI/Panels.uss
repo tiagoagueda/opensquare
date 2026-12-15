@@ -649,6 +649,30 @@
 .os-tutorial-dot.os-now { background-color: var(--os-accent); }
 .os-tutorial-text { white-space: normal; margin-top: 6px; margin-bottom: 6px; }
 .os-tutorial-buttons { margin-top: 8px; align-items: center; }
+/* #642: the step's hint, shown when the bulb is pressed; the pointer on the map (TutorialPointer): a ring on
+   the ground with an arrow over it, or an arrow at the screen's edge while the place is off screen. */
+.os-tutorial-hint { white-space: normal; margin-bottom: 6px; }
+.os-tutorial-ring {
+    width: 64px;
+    height: 32px;
+    border-radius: 32px;
+    border-width: 3px;
+    border-color: var(--os-accent);
+}
+.os-tutorial-arrow, .os-tutorial-edge {
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    -unity-background-image-tint-color: var(--os-accent);
+    color: var(--os-accent);
+}
+.os-tutorial-edge {
+    border-radius: 16px;
+    border-width: 2px;
+    border-color: var(--os-accent);
+    background-color: var(--os-panel);
+}
 /* M12 E: scenario objectives in the same card (NextGoalsHud): met ones dim, missed ones in the warning colour. */
 .os-objective-met .os-goals-text { color: var(--os-dim); }
 .os-objective-failed .os-goals-text { color: var(--os-danger); }

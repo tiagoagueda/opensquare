@@ -10,9 +10,13 @@ using UnityEngine.UIElements;
 namespace OpenSquare.UI
 {
     /// <summary>
-    /// The tutorials of the installed packages, with where the player stands
-    /// in each (<see cref="TutorialProfile"/>). Start opens the new-game page
-    /// with that tutorial chosen. See docs/TUTORIALS.md.
+    /// The tutorials and lessons of the installed packages, with where the
+    /// player stands in each (<see cref="TutorialProfile"/>). From the main
+    /// menu, Start opens the new-game page with that tutorial chosen; from
+    /// the pause menu (issue #642), Start here plays it in the running city,
+    /// a lesson the city is not ready for is greyed with the reason on
+    /// mouse-over, and Resume takes up the city's ended tutorial. See
+    /// docs/TUTORIALS.md.
     /// </summary>
     public static class TutorialsPage
     {
@@ -24,7 +28,7 @@ namespace OpenSquare.UI
             {
                 IEnumerable<ModPackage> newest = installed.GroupBy(p => p.Id).Select(g => g.OrderByDescending(p => p.Version).First())
                     .OrderBy(p => p.Manifest.IsCore ? 0 : 1).ThenBy(p => p.Id, StringComparer.Ordinal);
-                return TutorialCatalog.Build(newest, errors);
+                return TutorialCatalog.Build(newest, errors, TutorialSession.IsCommand);
             }
             finally
             {
@@ -32,27 +36,62 @@ namespace OpenSquare.UI
             }
         }
 
-        /// <param name="start">Called with the tutorial whose Start was pressed.</param>
-        public static VisualElement Build(Action<Tutorial> start)
+        /// <param name="start">Called with the tutorial whose Start was pressed; with null after Resume (in a city).</param>
+        /// <param name="inCity">
+        /// True for the pause menu's page: the list read once a city
+        /// (<see cref="TutorialSession.Installed"/>), Start here, the lessons'
+        /// needs, and Resume for the city's ended tutorial.
+        /// </param>
+        public static VisualElement Build(Action<Tutorial> start, bool inCity = false)
         {
             var page = Ui.Box("os-col", "os-grow");
             page.Add(Ui.Text("Tutorials", "os-h2"));
-            page.Add(Ui.Text("Step-by-step guides played in a new city. Start one, pick a map, and follow the panel at the bottom left; the controls it talks about light up.", "os-note"));
+            page.Add(inCity
+                ? Ui.Text("Played in this city, step by step: follow the card at the bottom left; the controls it talks about light up.", "os-note")
+                : Ui.Text("Step-by-step guides played in a new city. Start one, pick a map, and follow the panel at the bottom left; the controls it talks about light up.", "os-note"));
 
             var errors = new List<string>();
-            TutorialCatalog catalog = Installed(errors);
+            TutorialCatalog catalog;
+            if (inCity)
+            {
+                catalog = TutorialSession.Installed;
+                errors.AddRange(TutorialSession.InstalledErrors);
+            }
+            else
+            {
+                catalog = Installed(errors);
+            }
+
             TutorialProfile profile = TutorialProfile.Local;
 
             var list = new ScrollView(ScrollViewMode.Vertical);
             list.AddToClassList("os-mt-m");
+            if (inCity && TutorialSession.CanResume)
+            {
+                list.Add(ResumeItem(TutorialSession.Active, start));
+            }
+
             if (catalog.Count == 0)
             {
                 list.Add(Ui.Box("os-empty").With(Ui.Text("No tutorials found.")));
             }
 
-            foreach (Tutorial t in catalog.All)
+            foreach (Tutorial t in catalog.Tutorials)
             {
-                list.Add(Item(t, profile.Get(t.FullId), start));
+                list.Add(Item(t, profile.Get(t.FullId), start, inCity));
+            }
+
+            // Lessons: one system each, short (#643).
+            bool header = false;
+            foreach (Tutorial t in catalog.Lessons)
+            {
+                if (!header)
+                {
+                    header = true;
+                    list.Add(Ui.Text("Lessons", "os-h3", "os-mt-m"));
+                }
+
+                list.Add(Item(t, profile.Get(t.FullId), start, inCity));
             }
 
             foreach (string error in errors.Concat(TutorialProfile.LoadWarnings))
@@ -62,6 +101,27 @@ namespace OpenSquare.UI
 
             page.Add(list);
             return page;
+        }
+
+        /// <summary>The city's ended tutorial, with Resume: back to the step it stopped on.</summary>
+        static VisualElement ResumeItem(TutorialRun run, Action<Tutorial> start)
+        {
+            Tutorial t = run.Tutorial;
+            var item = Ui.Box("os-list-item");
+            item.Add(new Icon(GlyphPictures.Has(t.Icon) ? t.Icon : Tutorial.DefaultIcon));
+            var text = Ui.Box("os-col", "os-grow");
+            text.Add(Ui.Raw(Translations.TP(t.PackageId, t.Name), "os-list-item-title"));
+            text.Add(Ui.Raw(Translations.T("Ended at step {0} of {1}", Math.Min(run.StepIndex + 1, t.Steps.Count), t.Steps.Count), "os-tiny", "os-faint"));
+            item.Add(text);
+            Button resume = Ui.Button("Resume", () =>
+            {
+                TutorialSession.Resume();
+                start?.Invoke(null);
+            }, "os-primary");
+            resume.name = "tutorials.resume"; // for scripted runs (-osuiscript)
+            item.Add(resume);
+            item.SetSelected(true);
+            return item;
         }
 
         /// <summary>Where the player stands, in words.</summary>
@@ -80,7 +140,7 @@ namespace OpenSquare.UI
             }
         }
 
-        static VisualElement Item(Tutorial t, TutorialProgress progress, Action<Tutorial> start)
+        static VisualElement Item(Tutorial t, TutorialProgress progress, Action<Tutorial> start, bool inCity)
         {
             var item = Ui.Box("os-list-item");
             item.Add(new Icon(GlyphPictures.Has(t.Icon) ? t.Icon : Tutorial.DefaultIcon));
@@ -99,9 +159,22 @@ namespace OpenSquare.UI
 
             text.Add(Ui.Raw(Status(progress, t.Steps.Count), "os-tiny", "os-faint"));
             item.Add(text);
-            item.Add(progress.State == TutorialState.NotStarted
-                ? Ui.Button("Start", () => start(t), "os-primary")
-                : Ui.Button("Start again", () => start(t), "os-primary"));
+            Button button = inCity
+                ? Ui.Button("Start here", () => start(t), "os-primary")
+                : progress.State == TutorialState.NotStarted
+                    ? Ui.Button("Start", () => start(t), "os-primary")
+                    : Ui.Button("Start again", () => start(t), "os-primary");
+            button.name = "tutorials.start." + t.Id; // for scripted runs (-osuiscript)
+            string refusal = inCity ? TutorialSession.Refusal(t) : null;
+            if (refusal != null)
+            {
+                // Greyed, the reason on mouse-over: on the row, as a disabled button shows no tooltip.
+                button.SetEnabled(false);
+                item.tooltip = refusal;
+                text.Add(Ui.Raw(refusal, "os-tiny", "os-dim"));
+            }
+
+            item.Add(button);
             item.SetSelected(progress.State == TutorialState.Finished);
             return item;
         }
