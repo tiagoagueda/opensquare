@@ -21,7 +21,9 @@ namespace OpenSquare.Presentation.Roads
     /// board over its outer side, on the side away from the next track. It
     /// stops short of every junction (the shoe would foul the switch blades and
     /// the frog), the rail bent down into a ramp at each end of the gap so the
-    /// shoe lifts on and off smoothly. Where the layout lies is
+    /// shoe lifts on and off smoothly. Track with a return rail (four-rail
+    /// systems) has a fourth rail midway between its running rails, gapped the
+    /// same way. Where the layout lies is
     /// <see cref="ThirdRailLayout"/>; this only draws it. Display only; rebuilt
     /// when the roads or the ground change.
     /// </summary>
@@ -174,6 +176,46 @@ namespace OpenSquare.Presentation.Roads
                 int side = ThirdRailLayout.Side(centre, fallback);
                 foreach (ThirdRailPiece piece in pieces) AddPiece(curve, length, piece, centre + side * railOffset, side);
                 foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd)) AddJumper(curve, length, span, centre + side * railOffset);
+                if (!section.HasReturnRail) continue;
+                // A four-rail system (#1150): the return rail midway between the running rails, gapped and ramped as the conductor rail is.
+                foreach (ThirdRailPiece piece in ThirdRailLayout.ReturnRailPieces(length, gapStart, gapEnd)) AddReturnRail(curve, length, piece, centre + ThirdRailLayout.ReturnRailOffset);
+            }
+        }
+
+        /// <summary>
+        /// The fourth rail along one piece (#1150): a bare rail on insulators midway between the running rails, a little
+        /// lower than the conductor rail and with no cover board, bent down into a ramp at each gap like the conductor rail.
+        /// </summary>
+        void AddReturnRail(in Bezier3 curve, float length, in ThirdRailPiece piece, float across)
+        {
+            float top = RunningRailTop + ThirdRailLayout.ReturnRailTopAboveRunningRail;
+            float at = piece.From;
+            while (at < piece.To - 1e-3f)
+            {
+                bool ramp = ThirdRailLayout.Drop(piece, at) > 0f || ThirdRailLayout.Drop(piece, math.min(at + Step, piece.To)) > 0f;
+                float next = math.min(at + (ramp ? RampStep : Step), piece.To);
+                float mid = (at + next) * 0.5f;
+                float3 p0 = Point(curve, at / length, across), p1 = Point(curve, next / length, across), pm = Point(curve, mid / length, across);
+                float3 d = p1 - p0;
+                float run = math.length(d.xz);
+                if (run > 1e-3f)
+                {
+                    float baseY = pm.y + top - ThirdRailLayout.ConductorHeight - ThirdRailLayout.Drop(piece, mid);
+                    m_Builder.AddBoxAt(Rail, pm, baseY, math.atan2(d.x, d.z), new float3(ThirdRailLayout.ConductorWidth, ThirdRailLayout.ConductorHeight, run + 0.02f));
+                }
+
+                at = next;
+            }
+
+            foreach (float d in ThirdRailLayout.Insulators(piece))
+            {
+                float t = d / length;
+                float3 p = Point(curve, t, across);
+                float yaw = math.atan2(curve.Direction(t).x, curve.Direction(t).z);
+                float railBottom = p.y + top - ThirdRailLayout.ConductorHeight;
+                float height = math.max(0.02f, math.min(ThirdRailLayout.InsulatorHeight, railBottom - p.y));
+                m_Builder.AddBoxAt(Insulator, p, railBottom - height, yaw,
+                    new float3(ThirdRailLayout.InsulatorHalfWidth * 2f, height, ThirdRailLayout.InsulatorHalfWidth * 2f));
             }
         }
 

@@ -80,6 +80,47 @@ namespace OpenSquare.Core.Roads.Markings
             _ => ApproachSign.None,
         };
 
+        /// <summary>
+        /// How far back from where a road meets a level crossing its stop line lies, metres (#1141): behind the
+        /// barrier or the tram crossing's signal, which stand a metre and a half back, so traffic waits short of them.
+        /// </summary>
+        public const float LevelCrossingStopBack = 3.2f;
+
+        /// <summary>
+        /// The line across a road's approach lane at a level crossing (#1141): a stop line where the region's style
+        /// has one, else the line <paramref name="otherwise"/> the junction gives it (a minor road's give-way line).
+        /// </summary>
+        public static ApproachLine LevelCrossingLine(RoadMarkingStyle style, ApproachLine otherwise) =>
+            style != null && style.LevelCrossingStopLine ? ApproachLine.Stop : otherwise;
+
+        /// <summary>
+        /// How far back from the junction's edge the line across an approach lane lies, metres: clear of a
+        /// pedestrian crossing at the mouth (3.6 m), behind a level crossing's barrier or signal
+        /// (<see cref="LevelCrossingStopBack"/>), else just short of the edge (0.6 m).
+        /// </summary>
+        public static float LineBack(bool pedestrianCrossing, bool levelCrossing)
+        {
+            float back = pedestrianCrossing ? 3.6f : 0.6f;
+            return levelCrossing ? System.Math.Max(back, LevelCrossingStopBack) : back;
+        }
+
+        /// <summary>
+        /// Whether a junction is a level crossing as far as paint goes: one of its roads is track of its own (railway
+        /// or tram track with nothing else moving or walking along it) and another is a road.
+        /// <paramref name="armIsTrack"/> says, arm by arm, whether it is track only.
+        /// </summary>
+        public static bool IsLevelCrossing(IReadOnlyList<bool> armIsTrack)
+        {
+            bool track = false, road = false;
+            foreach (bool t in armIsTrack)
+            {
+                if (t) track = true;
+                else road = true;
+            }
+
+            return track && road;
+        }
+
         /// <summary>Whether a lane is one a line or arrow is painted on: a traffic lane on paving.</summary>
         public static bool IsPaintedLane(LaneType type, Surface surface) =>
             (type == LaneType.Driving || type == LaneType.Bus) && RoadLineRules.IsPaintable(surface);

@@ -18,14 +18,15 @@ namespace OpenSquare.Simulation.Roads
     /// #430) its transit priority setting, and per arm its turn-on-red sign (#563); per segment (version 8, #435)
     /// whether its street lamps are off (older saves load every road lit); per segment (version 9, #585) the left kerb's own
     /// parking layout when the two kerbs differ (older saves have one layout per road); per node (version 10, #1147) the size of
-    /// railway switch the player chose (older saves: the game's). Kept apart from core.roads so each can change on its own;
+    /// railway switch the player chose (older saves: the game's); per segment (version 11, #1139, #1150) the centre line the player chose
+    /// and whether its third-rail track has a return rail (older saves: the rules' line, no return rail). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 10;
+        public override int Version => 11;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -120,7 +121,8 @@ namespace OpenSquare.Simulation.Roads
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                     if (info.Overhead != OverheadWires.None || info.TrackGaugeMm != 0 || !info.Kerb.Equals(default(KerbParking)) ||
-                        info.NoiseWalls != NoiseWallSides.None || info.Unlit || info.KerbPerSide)
+                        info.NoiseWalls != NoiseWallSides.None || info.Unlit || info.KerbPerSide ||
+                        info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail)
                     {
                         wired.Add(segment);
                     }
@@ -144,6 +146,10 @@ namespace OpenSquare.Simulation.Roads
                 {
                     WriteKerb(w, info.LeftKerb);
                 }
+
+                // Version 11 (#1139, #1150): the centre line the player chose, and a return rail.
+                w.Out.Write((byte)info.CentreLine);
+                w.Out.Write(info.ReturnRail);
             }
         }
 
@@ -275,6 +281,15 @@ namespace OpenSquare.Simulation.Roads
                 bool perSide = r.Version >= 9 && r.In.ReadBoolean();
                 KerbParking leftKerb = perSide ? ReadKerb(r) : default;
 
+                // Version 11 (#1139, #1150): the player's centre line and a return rail; older saves have the rules' line and none.
+                var centreLine = Core.Roads.Markings.CentreLineChoice.Auto;
+                bool returnRail = false;
+                if (r.Version >= 11)
+                {
+                    centreLine = Core.Roads.Markings.CentreLineChoices.Known(r.In.ReadByte());
+                    returnRail = r.In.ReadBoolean();
+                }
+
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
@@ -286,6 +301,8 @@ namespace OpenSquare.Simulation.Roads
                     info.NoiseWalls = walls;
                     info.NoiseWallHeight = wallHeight;
                     info.Unlit = unlit;
+                    info.CentreLine = centreLine;
+                    info.ReturnRail = returnRail && (wires & OverheadWires.ThirdRail) != 0;
                     em.SetComponentData(segment, info);
                 }
             }

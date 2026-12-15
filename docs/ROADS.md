@@ -271,9 +271,15 @@ track tool warns when a junction on third-rail track would leave a longer gap
 (a long high-speed switch). Open third-rail track is fenced each side, just
 inside the section's edge, short of junction nodes; none in a tunnel or on a
 viaduct, whose walls and parapets do that. Level crossings are refused on
-third-rail track. Not drawn yet: a fourth (centre) rail, for there is no flag
-for a system that uses one, and gaps for footpath crossings (rail sections have
-no walkway lanes).
+third-rail track. A **fourth rail**, the return rail of four-rail systems such
+as the London Underground's, lies on insulators midway between the running
+rails of each track, its top 38 mm above theirs, with no cover board; it is
+gapped and ramped at junctions as the conductor rail is. It is a choice on the
+track (`CrossSection.ReturnRail`, `RailCrossSection.ReturnRail`), off by
+default: a ruleset turns it on for a kind's third-rail presets (`return_rail`
+in the kind's `rail` table, docs/RULESETS.md), and the lane editor has a switch
+for it on third-rail track. Not drawn yet: gaps for footpath crossings (rail
+sections have no walkway lanes).
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -2516,6 +2522,15 @@ them on the road.
   a fast one (from the style's `FastFrom`) and on a motorway, and none on a
   local street narrower than the style's `CentreLineFromWidth`. The colour is
   the style's centre colour (white; yellow in the United States).
+- **The player's centre line** (#1139): the lane editor has a row of
+  pictures for a road whose two directions meet (none for a one-way road, or
+  one with a median or turn lane between them): as the rules give it, broken,
+  continuous, double continuous, overtaking one way only (a broken stroke on
+  that traffic's side beside a continuous one), or none. It is in the region's
+  centre colour and dashes, and is kept per stretch (`CrossSection.CentreLine`,
+  saved with the road's settings); on a built road's Lanes page it rebuilds
+  this stretch or the whole street, as the page's choice says. Lines carried
+  across a junction still follow the rules.
 - **Between lanes going the same way:** dashes, longer on fast roads; solid
   where a lane change is banned (`change:lanes`).
 - **Shared turn lane:** on each side, a solid line next to the road lane and a
@@ -2528,7 +2543,9 @@ them on the road.
   stops and the stop approaches of a priority junction; a give-way line (dashed,
   or sharks' teeth where the style has them) across each yielding approach, and
   across a roundabout's entries. Set back from the junction's edge, further
-  where a crossing lies there. An arrow on each lane marked with turns
+  where a crossing lies there. A road coming up to a level crossing (railway or
+  tram track of its own) has a stop line 3.2 m back, behind the barrier or the
+  tram signal, where the style's `LevelCrossingStopLine` says (#1141). An arrow on each lane marked with turns
   (`NetLane.Turns`), 10 m back, on lanes of 14 m or more.
 - **Across a junction:** where two roads meet as one straight road and nothing stops either (a plain joint of two roads, or the two main roads of a priority junction), the centre and lane lines run on over the junction's surface (`JunctionThroughLines`), a line only where both roads have it in the same place and kind. The edge line of a road with no kerb runs on too, broken across the mouth of a side road (none in the United States' style: the style's `MouthEdge`). Lines against parking, shoulders and bike lanes stop at the junction. Not at signals, all-way stops and roundabouts, which have their own paint.
 - **Signs:** a give-way or stop sign stands beside each approach the rules tell to give way or stop (`PrioritySignPresenter`, models of `core.europe-signs`), on the side the traffic keeps to, 3 m back from the junction.
@@ -2542,8 +2559,7 @@ White paint is the road material's marking submesh; yellow is submesh 10
 
 ## Not yet
 
-- Road markings: the lane editor cannot yet set a road's centre line (solid,
-  dashed, overtaking on one side); lines against parking, shoulders and bike lanes
+- Road markings: lines against parking, shoulders and bike lanes
   and the lines of a road that bends at a junction are not carried across it; the
   give-way and stop signs are the European models in every region. People waiting
   and walking on crossings are drawn as any pedestrians are (`TrafficPresenter`).

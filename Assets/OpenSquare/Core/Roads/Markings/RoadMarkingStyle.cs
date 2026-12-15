@@ -88,6 +88,12 @@ namespace OpenSquare.Core.Roads.Markings
         /// <summary>Dash and gap of a give-way line, metres.</summary>
         public float GiveWayDash = 0.6f, GiveWayGap = 0.4f;
 
+        /// <summary>
+        /// Whether a road's approach to a level crossing (railway or tram track of its own) has a stop line
+        /// before the barrier or signal (#1141); false leaves the give-way line of a minor road.
+        /// </summary>
+        public bool LevelCrossingStopLine = true;
+
         /// <summary>Whether the lane arrows are drawn.</summary>
         public bool LaneArrows = true;
 

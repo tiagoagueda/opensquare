@@ -2030,6 +2030,7 @@ namespace OpenSquare.Scripting
                     Electrifications = ReadElectrifications(c, d.Electrifications),
                     PoweredGuideway = c.Bool("powered_guideway", d.PoweredGuideway),
                     LevelCrossings = c.Bool("level_crossings", d.LevelCrossings),
+                    ReturnRail = c.Bool("return_rail", d.ReturnRail),   // a fourth rail on its third-rail track (#1150)
                     MaxTracks = (int)c.Integer("max_tracks", d.MaxTracks, 1, 4),
                     AlsoRunsOn = ReadKinds(c, "also_runs_on", d.AlsoRunsOn),
                     JoinsWith = ReadKinds(c, "joins_with", d.JoinsWith),   // interchanges the rail editor allows (#433)

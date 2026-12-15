@@ -699,6 +699,7 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   rack = { also_runs_on = { "light_rail", "commuter" } },   -- rack trains on adhesion track too
   light_rail = { also_runs_on = { "commuter" } },           -- tram-trains (Karlsruhe): their track joins the main line too
   metro = { joins_with = { "commuter" } },                   -- a link track the rail editor allows though no train runs on both (#433)
+  -- metro = { return_rail = true },                         -- its third-rail track has a fourth rail, the return rail, between the running rails (London; #1150)
   vacuum_tube = { airlocks = true, available_from = 2045 },  -- calls only at stations with airlocks; offered from 2045
   -- Rack systems (#427), one rack preset each: retune or add (speed km/h, cost_premium a share of the track's price).
   rack_systems = { locher = { max_grade = 0.48, speed = 12, cost_premium = 0.8 }, abt = { max_grade = 0.25 } },
