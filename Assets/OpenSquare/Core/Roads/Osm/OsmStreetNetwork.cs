@@ -544,11 +544,13 @@ namespace OpenSquare.Core.Roads.Osm
             // Split ways at junctions, then clip to the map (a cut at the edge is a dead end).
             long nextSynthetic = -1;
             var edges = new List<Edge>();
+            var built = new HashSet<long>();   // a way cut into parts (#1115) counts once
+            var skipped = new HashSet<long>();
             foreach (Way way in ways)
             {
                 if (way.Nodes.Count < 2)
                 {
-                    SkippedWays++;
+                    skipped.Add(way.Id);
                     continue;
                 }
 
@@ -566,9 +568,13 @@ namespace OpenSquare.Core.Roads.Osm
                     }
                 }
 
-                if (edges.Count > before) Ways++;
-                else SkippedWays++;
+                if (edges.Count > before) built.Add(way.Id);
+                else skipped.Add(way.Id);
             }
+
+            Ways += built.Count;
+            skipped.ExceptWith(built);
+            SkippedWays += skipped.Count;
 
             Lap("split and clip");
 
