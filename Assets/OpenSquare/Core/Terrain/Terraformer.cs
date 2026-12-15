@@ -716,7 +716,7 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         struct DetailTarget
         {
-            public int Grid, Sx, Sz;
+            public int Grid, Sx, Sz, Spacing;
             public float Footprint;
             public float Target, Before, CoarseBefore;
         }
@@ -822,7 +822,7 @@ namespace OpenSquare.Core.Terrain
                 float coarse = map.CoarseHeightAt(p);
                 float before = map.HeightOver(p, coarse); // map.HeightAt(p), the coarse ground read once
                 float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near);
-                targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse });
+                targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse });
             }
 
             return TerrainDetail.CoarseFirst(targets, t => t.Grid);
@@ -884,6 +884,17 @@ namespace OpenSquare.Core.Terrain
         static float4 ApplyDetail(TerrainMap map, List<DetailTarget> targets)
         {
             var area = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+
+            // Each block that gets a sample first goes to the spacing the plan chose for its cell, while it
+            // still reads as it did, so a sample on a coarse grid never leaves its block coarser than the
+            // grading asked and the samples nobody writes stay the ground they were.
+            foreach (DetailTarget t in targets)
+            {
+                float2 p = map.DetailSamplePosition(t.Grid, t.Sx, t.Sz);
+                if (!(math.abs(t.Target - t.Before) >= 0.001f) && map.CoarseHeightAt(p) == t.CoarseBefore) continue;
+                if (t.Spacing > 0) map.Detail.RefineAt(p.x, p.y, t.Spacing);
+            }
+
             foreach (DetailTarget t in targets)
             {
                 float2 p = map.DetailSamplePosition(t.Grid, t.Sx, t.Sz);
@@ -956,7 +967,7 @@ namespace OpenSquare.Core.Terrain
                     float before = map.HeightAt(p);
                     fine.Add(new DetailTarget
                     {
-                        Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Footprint = point.Footprint, Before = before, CoarseBefore = map.CoarseHeightAt(p),
+                        Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Before = before, CoarseBefore = map.CoarseHeightAt(p),
                         Target = PadHeight(lot, shape, groundLevel, p, before, walls),
                     });
                 }, Plinth);
@@ -1059,7 +1070,7 @@ namespace OpenSquare.Core.Terrain
                 return default; // issue #1076: too much work for one command
             }
 
-            var changes = new List<(int grid, int sx, int sz, float height)>();
+            var changes = new List<(int grid, int sx, int sz, float height, int spacing)>();
             double volume = 0.0, fill = 0.0;
             detail.Plan(area.x, area.y, area.z, area.w, spacing, point =>
             {
@@ -1067,7 +1078,7 @@ namespace OpenSquare.Core.Terrain
                 float ground = map.HeightAt(p);
                 float change = math.clamp(shape(p, ground) - ground, -MaxDetailChange, MaxDetailChange);
                 if (!(math.abs(change) >= 0.001f)) return; // also skips NaN
-                changes.Add((point.Grid, point.Sx, point.Sz, ground + change));
+                changes.Add((point.Grid, point.Sx, point.Sz, ground + change, point.Spacing));
                 volume += math.abs(change) * point.Footprint;
                 if (change > 0f) fill += change * point.Footprint;
             });
@@ -1079,7 +1090,15 @@ namespace OpenSquare.Core.Terrain
                 return result;
             }
 
-            foreach ((int grid, int sx, int sz, float height) in changes)
+            // Blocks first go to the spacing the plan chose for their cell, while they still read as before,
+            // so a sample on a coarse grid never leaves its block coarser than asked.
+            foreach ((int grid, int sx, int sz, float _, int cellSpacing) in changes)
+            {
+                float2 p = map.DetailSamplePosition(grid, sx, sz);
+                detail.RefineAt(p.x, p.y, cellSpacing);
+            }
+
+            foreach ((int grid, int sx, int sz, float height, int _) in changes)
             {
                 map.SetDetailHeight(grid, sx, sz, height);
             }
