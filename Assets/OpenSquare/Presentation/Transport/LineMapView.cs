@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Presentation.Rendering;
@@ -19,13 +20,31 @@ namespace OpenSquare.Presentation.Transport
     /// square at each station, pier or pad; and the fare zones' rings in
     /// force (#567), whose numbers the HUD writes in each zone (<see cref="ZoneLabels"/>). The HUD puts a pictogram over
     /// each stop and picks a line by clicking near it (<see cref="Pick"/>).
+    /// Lines sharing a street are drawn side by side (#674). With
+    /// <see cref="Ridership"/> on, each bus, tram and rail line is drawn leg by
+    /// leg as wide as its riders a day, from its own colour through amber
+    /// (vehicles over comfort load) to red (riders left behind).
     /// Reads the simulation only; paths are planned again when the lines or
-    /// the roads change.
+    /// the roads change, the figures when the lens opens and as they change.
     /// </summary>
     public sealed class LineMapView : MonoBehaviour
     {
         /// <summary>Whether the overlay is on.</summary>
         public static bool Shown { get; set; }
+
+        /// <summary>Whether the lines are drawn by their riders a day, leg by leg (#674): the lens's Ridership row.</summary>
+        public static bool Ridership { get; set; }
+
+        /// <summary>One leg of a line as drawn (#674): the stops it runs between (1 the line's first, 0 unknown), its path on the ground, and its figures.</summary>
+        public sealed class DrawnLeg
+        {
+            public int FromStop;
+            public int ToStop;
+            public readonly List<(float x, float z)> Ground = new List<(float x, float z)>();
+
+            /// <summary>Its figures for the day shown; default (no riders) before any are counted.</summary>
+            public LegRidership Figures;
+        }
 
         /// <summary>A line as drawn.</summary>
         public sealed class DrawnLine
@@ -42,9 +61,27 @@ namespace OpenSquare.Presentation.Transport
             public readonly List<float3> Path = new List<float3>();
             public readonly List<(float x, float z)> Ground = new List<(float x, float z)>();
             public readonly List<float3> Stops = new List<float3>();
+
+            /// <summary>A running bus, tram or rail line's legs, in round order (#674); empty for others and lines not running.</summary>
+            public readonly List<DrawnLeg> Legs = new List<DrawnLeg>();
+
+            /// <summary>Where in <see cref="Path"/> each leg starts.</summary>
+            public readonly List<int> LegStarts = new List<int>();
+
+            /// <summary>The key of the stops its legs run between (<see cref="BusService.LegLayoutOf"/>).</summary>
+            public int Layout;
+
+            /// <summary>Its figures are today's so far, not yesterday's: its stops changed since (or it is new), so it is counting since the change.</summary>
+            public bool CountingSinceChange;
+
+            /// <summary>Whether any leg has figures.</summary>
+            public bool HasFigures;
         }
 
         static readonly List<DrawnLine> s_Lines = new List<DrawnLine>();
+
+        /// <summary>The busiest leg on the map, riders a day, that the widest ribbon stands for (#674); 0 for none.</summary>
+        public static long BusiestLeg { get; private set; }
 
         /// <summary>The lines drawn now, by number (empty while the overlay is off).</summary>
         public static IReadOnlyList<DrawnLine> Lines => s_Lines;
@@ -55,6 +92,16 @@ namespace OpenSquare.Presentation.Transport
         public static IReadOnlyList<(float3 at, int zone)> ZoneLabels => s_ZoneLabels;
 
         const float RibbonHeight = 1.5f, HalfWidth = 2.2f, StopRadius = 4.5f, ZoneHalfWidth = 3f;
+
+        /// <summary>Half widths of the ridership map's legs (#674): a leg nobody rode, and the busiest on the map.</summary>
+        const float ThinnestHalfWidth = 1f, WidestHalfWidth = 9f;
+
+        /// <summary>Real seconds between redrawing figures that are still counting (today's).</summary>
+        const float FiguresRefreshSeconds = 30f;
+
+        bool m_DrawnRidership;
+        int m_FiguresDay = int.MinValue;
+        float m_FiguresAt;
 
         Mesh m_Mesh;
         uint m_Version = uint.MaxValue;
@@ -68,6 +115,8 @@ namespace OpenSquare.Presentation.Transport
         static void ResetStatics()
         {
             Shown = false;
+            Ridership = false;
+            BusiestLeg = 0;
             s_Lines.Clear();
             s_ZoneLabels.Clear();
         }
@@ -104,6 +153,33 @@ namespace OpenSquare.Presentation.Transport
             return LineMapShapes.Nearest(candidates, ground.x, ground.z, reach, out kind, out number);
         }
 
+        /// <summary>
+        /// The leg of a bus, tram or rail line drawn nearest a point on the ground, within reach
+        /// (the ridership map's mouse-over, #674); false for none. Ties go to the lower line number.
+        /// </summary>
+        public static bool PickLeg(float3 ground, out DrawnLine line, out DrawnLeg leg, float reach = 12f)
+        {
+            line = null;
+            leg = null;
+            float best = reach;
+            foreach (DrawnLine l in s_Lines)
+            {
+                if (l.Kind != NamedLineKind.Transit) continue;
+                foreach (DrawnLeg g in l.Legs)
+                {
+                    float d = LinePicking.DistanceToPath(ground.x, ground.z, g.Ground);
+                    if (d < best || (d == best && line != null && l.Number < line.Number))
+                    {
+                        best = d;
+                        line = l;
+                        leg = g;
+                    }
+                }
+            }
+
+            return leg != null;
+        }
+
         void LateUpdate()
         {
             World world = World.DefaultGameObjectInjectionWorld;
@@ -131,6 +207,12 @@ namespace OpenSquare.Presentation.Transport
                 m_Zones = zones?.Clone();
                 Rebuild(em, service);
             }
+            else if (FiguresDue(service))
+            {
+                // The lens opened or closed, a new day, or today's figures moved on: the same paths, new widths and colours.
+                ReadFigures(service);
+                BuildMesh();
+            }
 
             if (m_Materials == null)
             {
@@ -139,7 +221,7 @@ namespace OpenSquare.Presentation.Transport
 
             for (int i = 0; i < m_Materials.Length; i++)
             {
-                if (i < m_Mesh.subMeshCount && m_Mesh.GetSubMesh(i).indexCount > 0)
+                if (m_Materials[i] != null && i < m_Mesh.subMeshCount && m_Mesh.GetSubMesh(i).indexCount > 0)
                 {
                     var rp = new RenderParams(m_Materials[i]) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off };
                     Graphics.RenderMesh(rp, m_Mesh, i, Matrix4x4.identity);
@@ -181,6 +263,77 @@ namespace OpenSquare.Presentation.Transport
             return false;
         }
 
+        /// <summary>Whether the ridership figures should be read and drawn again.</summary>
+        bool FiguresDue(BusService service)
+        {
+            if (Ridership != m_DrawnRidership)
+            {
+                return true;
+            }
+
+            if (!Ridership || service == null)
+            {
+                return false;
+            }
+
+            if (service.Book.Day != m_FiguresDay)
+            {
+                return true;
+            }
+
+            if (Time.unscaledTime - m_FiguresAt < FiguresRefreshSeconds)
+            {
+                return false;
+            }
+
+            foreach (DrawnLine line in s_Lines)
+            {
+                if (line.CountingSinceChange) return true;
+            }
+
+            m_FiguresAt = Time.unscaledTime;
+            return false;
+        }
+
+        /// <summary>
+        /// Each running line's legs' figures (#674): yesterday's, when they were counted over the
+        /// stops it has now; else today's so far (counting since the change).
+        /// </summary>
+        void ReadFigures(BusService service)
+        {
+            m_DrawnRidership = Ridership;
+            m_FiguresDay = service?.Book.Day ?? int.MinValue;
+            m_FiguresAt = Time.unscaledTime;
+            long busiest = 0;
+            foreach (DrawnLine line in s_Lines)
+            {
+                line.HasFigures = false;
+                line.CountingSinceChange = false;
+                if (line.Legs.Count == 0 || service == null)
+                {
+                    continue;
+                }
+
+                TransitStatsBook book = service.Book;
+                LegRidership[] legs = book.Yesterday.TryGetValue(line.Number, out LineDayStats y) ? Core.Transit.Ridership.Legs(y, line.Layout, book.TripsPerRider) : null;
+                if (legs == null)
+                {
+                    legs = book.Today.TryGetValue(line.Number, out LineDayStats t) ? Core.Transit.Ridership.Legs(t, line.Layout, book.TripsPerRider) : null;
+                    line.CountingSinceChange = true;
+                }
+
+                for (int k = 0; k < line.Legs.Count; k++)
+                {
+                    line.Legs[k].Figures = legs != null && k < legs.Length ? legs[k] : default;
+                    busiest = System.Math.Max(busiest, line.Legs[k].Figures.Riders);
+                }
+
+                line.HasFigures = legs != null;
+            }
+
+            BusiestLeg = busiest;
+        }
+
         void Rebuild(EntityManager em, BusService service)
         {
             s_Lines.Clear();
@@ -203,7 +356,8 @@ namespace OpenSquare.Presentation.Transport
                 BusService.Line running = service?.LineByNumber(line.Number);
                 if (running != null && running.Round.Count > 0)
                 {
-                    drawn.Path.AddRange(service.RoutePath(running));
+                    drawn.Path.AddRange(service.RoutePath(running, drawn.LegStarts));
+                    AddLegs(drawn, running);
                 }
                 else
                 {
@@ -217,13 +371,64 @@ namespace OpenSquare.Presentation.Transport
             }
 
             AddOtherKinds(em);
+            ReadFigures(service);
+            BuildMesh();
+        }
 
-            // Bucket 0: the white rim of each stop; then each line's colour; last, the fare zones' rings (#567).
-            int zoneBucket = 1 + s_Lines.Count;
+        /// <summary>A running line's legs (#674): the stops each runs between, by where they stand, and its stretch of the path.</summary>
+        static void AddLegs(DrawnLine drawn, BusService.Line running)
+        {
+            drawn.Layout = BusService.LegLayoutOf(running);
+            int n = running.Round.Count;
+            if (drawn.LegStarts.Count != n)
+            {
+                drawn.LegStarts.Clear();
+                return;
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                var leg = new DrawnLeg { FromStop = StopNumber(drawn, running.Round[i].Position), ToStop = StopNumber(drawn, running.Round[(i + 1) % n].Position) };
+                int end = i + 1 < n ? drawn.LegStarts[i + 1] : drawn.Path.Count;
+                for (int k = drawn.LegStarts[i]; k < end; k++) leg.Ground.Add((drawn.Path[k].x, drawn.Path[k].z));
+                drawn.Legs.Add(leg);
+            }
+        }
+
+        /// <summary>The number of the line's stop standing at a place (1 its first), 0 for none within a few metres.</summary>
+        static int StopNumber(DrawnLine drawn, float2 at)
+        {
+            for (int i = 0; i < drawn.Stops.Count; i++)
+            {
+                if (math.distancesq(drawn.Stops[i].xz, at) < 9f) return i + 1;
+            }
+
+            return 0;
+        }
+
+        void BuildMesh()
+        {
+            // Bucket 0: the white rim of each stop; then each line's colour; then each line's colour
+            // half way to amber, then amber, amber half way to red, and red, shared (the ridership map, #674);
+            // last, the fare zones' rings (#567).
+            int count = s_Lines.Count;
+            int amberBucket = 1 + 2 * count;
+            int zoneBucket = amberBucket + 3;
             var builder = new UtilityMeshBuilder(zoneBucket + 1);
             m_Materials = new Material[zoneBucket + 1];
             m_Materials[0] = CityMaterials.Unlit(Color.white);
             m_Materials[zoneBucket] = CityMaterials.Unlit(new Color(0.35f, 0.35f, 0.4f));
+            int amber = ToHex(ColourPalettes.Tone(UiTone.Warn)), red = ToHex(ColourPalettes.Tone(UiTone.Bad));
+            bool ridership = Ridership;
+            if (ridership)
+            {
+                for (int step = 2; step < Core.Transit.Ridership.Steps; step++)
+                {
+                    m_Materials[amberBucket + step - 2] = CityMaterials.Unlit(ViewColours.Of(Rgb.Hex(Core.Transit.Ridership.Colour(0, step, amber, red))));
+                }
+            }
+
+            List<(float dx, float dz)[]> across = SideBySide(ridership);
             s_ZoneLabels.Clear();
             if (m_Zones != null)
             {
@@ -249,6 +454,10 @@ namespace OpenSquare.Presentation.Transport
                 DrawnLine line = s_Lines[i];
                 (float r, float g, float b) = LineColours.Rgb(line.Colour);
                 m_Materials[1 + i] = CityMaterials.Unlit(new Color(r, g, b));
+                if (ridership)
+                {
+                    m_Materials[1 + count + i] = CityMaterials.Unlit(ViewColours.Of(Rgb.Hex(Core.Transit.Ridership.Colour(line.Colour, 1, amber, red))));
+                }
 
                 // A little higher for each line, so lines sharing a street do not flicker.
                 float lift = RibbonHeight + 0.03f * i;
@@ -272,18 +481,24 @@ namespace OpenSquare.Presentation.Transport
                     continue;
                 }
 
+                (float dx, float dz)[] shift = across[i];
+                int leg = -1;
                 for (int k = 0; k + 1 < line.Path.Count; k++)
                 {
-                    float3 a = line.Path[k], b2 = line.Path[k + 1];
+                    while (leg + 1 < line.LegStarts.Count && line.LegStarts[leg + 1] <= k) leg++;
+                    (float half, int step) = Looks(line, leg, ridership);
+                    int bucket = step == 0 ? 1 + i : step == 1 ? 1 + count + i : amberBucket + step - 2;
+                    var side = k < shift.Length ? new float3(shift[k].dx, 0f, shift[k].dz) : float3.zero;
+                    float3 a = line.Path[k] + side, b2 = line.Path[k + 1] + side;
                     float groundA = MapSession.GroundHeight(a.x, a.z), groundB = MapSession.GroundHeight(b2.x, b2.z);
                     if (a.y > groundA + 2f && b2.y > groundB + 2f)
                     {
                         // On a bridge or viaduct: along the deck, not the ground under it.
-                        builder.AddSpan(1 + i, a + new float3(0f, lift, 0f), b2 + new float3(0f, lift, 0f), HalfWidth, false);
+                        builder.AddSpan(bucket, a + new float3(0f, lift, 0f), b2 + new float3(0f, lift, 0f), half, false);
                     }
                     else
                     {
-                        builder.AddRibbon(1 + i, a, b2, HalfWidth, lift);
+                        builder.AddRibbon(bucket, a, b2, half, lift);
                     }
                 }
 
@@ -296,6 +511,56 @@ namespace OpenSquare.Presentation.Transport
 
             builder.ToMesh(m_Mesh);
         }
+
+        /// <summary>
+        /// How a leg is drawn (#674): half its width and its colour step. Without the
+        /// ridership map, every line at one width in its own colour; with it, as wide as
+        /// its riders a day and coloured by how crowded it ran (a line with no figures yet thin).
+        /// </summary>
+        static (float half, int step) Looks(DrawnLine line, int leg, bool ridership)
+        {
+            if (!ridership)
+            {
+                return (HalfWidth, 0);
+            }
+
+            if (!line.HasFigures || leg < 0 || leg >= line.Legs.Count)
+            {
+                return (ThinnestHalfWidth, 0);
+            }
+
+            LegRidership f = line.Legs[leg].Figures;
+            return (Core.Transit.Ridership.HalfWidth(f.Riders, BusiestLeg, ThinnestHalfWidth, WidestHalfWidth), Core.Transit.Ridership.Step(f.Crowding));
+        }
+
+        /// <summary>Each bus, tram and rail line's path pieces shifted across the street, so lines sharing it lie side by side (#674).</summary>
+        static List<(float dx, float dz)[]> SideBySide(bool ridership)
+        {
+            var input = new List<(IReadOnlyList<(float x, float z)> path, IReadOnlyList<float> halfWidths)>(s_Lines.Count);
+            foreach (DrawnLine line in s_Lines)
+            {
+                if (line.Kind != NamedLineKind.Transit)
+                {
+                    input.Add((System.Array.Empty<(float x, float z)>(), null));
+                    continue;
+                }
+
+                var halves = new float[System.Math.Max(0, line.Path.Count - 1)];
+                int leg = -1;
+                for (int k = 0; k < halves.Length; k++)
+                {
+                    while (leg + 1 < line.LegStarts.Count && line.LegStarts[leg + 1] <= k) leg++;
+                    halves[k] = Looks(line, leg, ridership).half;
+                }
+
+                input.Add((line.Ground, halves));
+            }
+
+            return SharedStreets.Offsets(input);
+        }
+
+        static int ToHex(Rgb c) =>
+            ((int)System.Math.Round(math.saturate(c.R) * 255f) << 16) | ((int)System.Math.Round(math.saturate(c.G) * 255f) << 8) | (int)System.Math.Round(math.saturate(c.B) * 255f);
 
         /// <summary>Adds the monorails, ferries, cable cars, funiculars and helicopter shuttles to the lines drawn (issue #829), by kind, then number.</summary>
         void AddOtherKinds(EntityManager em)

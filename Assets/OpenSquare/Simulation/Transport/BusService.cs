@@ -933,9 +933,13 @@ namespace OpenSquare.Simulation.Transport
         /// that does not route (or before traffic exists) is a straight line
         /// between its stops. Not for the simulation: it plans each leg afresh.
         /// </summary>
-        public List<float3> RoutePath(Line line)
+        public List<float3> RoutePath(Line line) => RoutePath(line, null);
+
+        /// <summary>As <see cref="RoutePath(Line)"/>, also noting where in the path each leg starts (the ridership map, #674).</summary>
+        public List<float3> RoutePath(Line line, List<int> legStarts)
         {
             var points = new List<float3>();
+            legStarts?.Clear();
             int n = line?.Round.Count ?? 0;
             if (n == 0)
             {
@@ -944,6 +948,7 @@ namespace OpenSquare.Simulation.Transport
 
             for (int i = 0; i < n; i++)
             {
+                legStarts?.Add(points.Count);
                 Point from = line.Round[i];
                 Point to = line.Round[(i + 1) % n];
                 if (n == 1)
@@ -2463,6 +2468,17 @@ namespace OpenSquare.Simulation.Transport
 
             float metres = includeLeg ? line.LegMetres[index] : 0f;
             Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, metres);
+            // The leg it sets off on, for the ridership map (#674); a late call adds to the call already counted.
+            Book.RecordLeg(line.Number, LegLayoutOf(line), line.Round.Count, index, call, line.TypeOf(run).ComfortCapacity, late: !includeLeg);
+        }
+
+        /// <summary>The key of a line's round of stops (<see cref="LegLayouts"/>), which its figures per leg are counted over (#674).</summary>
+        public static int LegLayoutOf(Line line)
+        {
+            int hash = LegLayouts.Seed;
+            int n = line?.Round.Count ?? 0;
+            for (int i = 0; i < n; i++) hash = LegLayouts.Add(hash, line.Round[i].Key);
+            return LegLayouts.Finish(hash, n);
         }
 
         /// <summary>The leg just run: learn how long it takes, and pay for it.</summary>
