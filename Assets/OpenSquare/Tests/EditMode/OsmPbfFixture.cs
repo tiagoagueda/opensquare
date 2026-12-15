@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using OpenSquare.Core.Terrain.Import;
 
 namespace OpenSquare.Tests.EditMode
 {
@@ -21,6 +22,9 @@ namespace OpenSquare.Tests.EditMode
         public string[] Required = { "OsmSchema-V0.6", "DenseNodes" };
         public bool Sorted = true;
         public bool Compress = true;
+
+        /// <summary>The most elements of one kind in a block (real extracts hold 8 000).</summary>
+        public int BlockSize = int.MaxValue;
 
         public OsmPbfFixture Node(long id, double lat, double lon, params string[] tags)
         {
@@ -76,10 +80,73 @@ namespace OpenSquare.Tests.EditMode
                 relations.Sort((a, b) => a.id.CompareTo(b.id));
             }
 
-            if (nodes.Count > 0) WriteBlob(file, "OSMData", NodeBlock(nodes), Compress);
-            if (ways.Count > 0) WriteBlob(file, "OSMData", WayBlock(ways), Compress);
-            if (relations.Count > 0) WriteBlob(file, "OSMData", RelationBlock(relations), Compress);
+            foreach (var part in Parts(nodes)) WriteBlob(file, "OSMData", NodeBlock(part), Compress);
+            foreach (var part in Parts(ways)) WriteBlob(file, "OSMData", WayBlock(part), Compress);
+            foreach (var part in Parts(relations)) WriteBlob(file, "OSMData", RelationBlock(part), Compress);
             return file.ToArray();
+        }
+
+        /// <summary>
+        /// A digest of everything a cut holds, in id order, so two cuts can be
+        /// compared: equal digests, equal cuts. Tags whose key
+        /// <paramref name="skip"/> names are left out.
+        /// </summary>
+        public static string Digest(OsmExtract data, Func<string, bool> skip = null)
+        {
+            var sb = new StringBuilder();
+            void Tags(KeyValuePair<string, string>[] tags)
+            {
+                if (tags == null) return;
+                foreach (KeyValuePair<string, string> t in tags)
+                {
+                    if (skip == null || !skip(t.Key)) sb.Append('|').Append(t.Key).Append('=').Append(t.Value);
+                }
+            }
+
+            sb.Append(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:R},{1:R},{2:R},{3:R}\n", data.West, data.South, data.East, data.North));
+            for (int i = 0; i < data.NodeCount; i++)
+            {
+                data.NodeAt(i, out long id, out int lat, out int lon);
+                sb.Append('n').Append(id).Append(' ').Append(lat).Append(' ').Append(lon);
+                if (data.NodeTags.TryGetValue(id, out var tags)) Tags(tags);
+                sb.Append('\n');
+            }
+
+            var tagged = new List<long>(data.NodeTags.Keys);
+            tagged.Sort();
+            foreach (long id in tagged) sb.Append('t').Append(id).Append('\n');
+            var ways = new List<long>(data.Ways.Keys);
+            ways.Sort();
+            foreach (long id in ways)
+            {
+                OsmExtractWay w = data.Ways[id];
+                sb.Append('w').Append(id).Append(':').Append(string.Join(",", w.Refs));
+                sb.Append(' ').Append(w.MinLat).Append(' ').Append(w.MinLon).Append(' ').Append(w.MaxLat).Append(' ').Append(w.MaxLon);
+                Tags(w.Tags);
+                sb.Append('\n');
+            }
+
+            var relations = new List<long>(data.Relations.Keys);
+            relations.Sort();
+            foreach (long id in relations)
+            {
+                OsmExtractRelation r = data.Relations[id];
+                sb.Append('r').Append(id).Append(':');
+                foreach (OsmMember m in r.Members) sb.Append((int)m.Type).Append(m.Ref).Append('/').Append(m.Role).Append(',');
+                Tags(r.Tags);
+                sb.Append('\n');
+            }
+
+            sb.Append("countries ").Append(string.Join(",", data.Countries));
+            using var md5 = System.Security.Cryptography.MD5.Create();
+            byte[] hash = md5.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()));
+            return BitConverter.ToString(hash).Replace("-", string.Empty) + " (" + data.NodeCount + " nodes, " + data.Ways.Count + " ways, " + data.Relations.Count + " relations)";
+        }
+
+        IEnumerable<List<T>> Parts<T>(List<T> all)
+        {
+            int size = Math.Max(1, BlockSize);
+            for (int i = 0; i < all.Count; i += size) yield return all.GetRange(i, Math.Min(size, all.Count - i));
         }
 
         sealed class Strings

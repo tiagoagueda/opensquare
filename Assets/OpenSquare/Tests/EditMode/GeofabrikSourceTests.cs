@@ -426,6 +426,71 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(web.Calls, Is.Empty);
         }
 
+        string CutsFolder => Path.Combine(m_Folder, GeofabrikSource.FolderName, GeofabrikSource.CutsFolderName);
+
+        [Test]
+        public void ASecondBuildOfThePlaceReadsTheCutKept()
+        {
+            ScriptedWeb web = Web(out _);
+            string first = Path.Combine(m_Folder, "first.osm");
+            Source(web).Fetch(StreetQuery(), first, CancellationToken.None);
+            Assert.That(Directory.GetFiles(CutsFolder, "cut-*.bin"), Has.Length.EqualTo(1), "the place's cut is kept");
+
+            GeofabrikSource again = Source(web);
+            var said = new List<string>();
+            again.Status += said.Add;
+            string second = Path.Combine(m_Folder, "second.osm");
+            again.Fetch(StreetQuery(), second, CancellationToken.None);
+            Assert.That(said, Has.Member("Reading the OpenStreetMap data kept for this place"));
+            Assert.That(said, Has.No.Member("Reading OpenStreetMap data"), "the region's file is not cut again");
+            Assert.That(File.ReadAllText(second), Is.EqualTo(File.ReadAllText(first)));
+        }
+
+        [Test]
+        public void ARegionsFileDownloadedAgainIsCutAgain()
+        {
+            ScriptedWeb web = Web(out _);
+            Source(web).Fetch(StreetQuery(), Path.Combine(m_Folder, "a.osm"), CancellationToken.None);
+            File.SetLastWriteTimeUtc(ExtractPath, File.GetLastWriteTimeUtc(ExtractPath).AddMinutes(-5));
+
+            GeofabrikSource again = Source(web);
+            var said = new List<string>();
+            again.Status += said.Add;
+            again.Fetch(StreetQuery(), Path.Combine(m_Folder, "b.osm"), CancellationToken.None);
+            Assert.That(said, Has.Member("Reading OpenStreetMap data"));
+            Assert.That(Directory.GetFiles(CutsFolder, "cut-*.bin"), Has.Length.EqualTo(1), "one cut per place, replaced");
+        }
+
+        [Test]
+        public void ADamagedCutIsCutAgain()
+        {
+            ScriptedWeb web = Web(out _);
+            string first = Path.Combine(m_Folder, "a.osm");
+            Source(web).Fetch(StreetQuery(), first, CancellationToken.None);
+            string cut = Directory.GetFiles(CutsFolder, "cut-*.bin").Single();
+            byte[] bytes = File.ReadAllBytes(cut);
+            bytes[bytes.Length / 2] ^= 0x55;
+            File.WriteAllBytes(cut, bytes);
+
+            string second = Path.Combine(m_Folder, "b.osm");
+            Source(web).Fetch(StreetQuery(), second, CancellationToken.None);
+            Assert.That(File.ReadAllText(second), Is.EqualTo(File.ReadAllText(first)));
+        }
+
+        [Test]
+        public void ACutNotUsedForAMonthIsDropped()
+        {
+            ScriptedWeb web = Web(out _);
+            var now = new DateTime(2026, 12, 15, 12, 0, 0, DateTimeKind.Utc);
+            Directory.CreateDirectory(CutsFolder);
+            string old = Path.Combine(CutsFolder, "cut-0123456789abcdef.bin");
+            File.WriteAllText(old, "an old place");
+            File.SetLastWriteTimeUtc(old, now.AddDays(-40));
+            Source(web, now).Fetch(StreetQuery(), Path.Combine(m_Folder, "a.osm"), CancellationToken.None);
+            Assert.That(File.Exists(old), Is.False);
+            Assert.That(Directory.GetFiles(CutsFolder, "cut-*.bin"), Has.Length.EqualTo(1));
+        }
+
         [Test]
         public void ADownloadCutShortCarriesOnWhereItStopped()
         {
