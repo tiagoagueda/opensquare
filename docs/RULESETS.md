@@ -1191,6 +1191,71 @@ used (its card says "Own map"):
 Code: `Scenario.MapPath`/`CityPath`, `ScenarioContent` (finding and
 unpacking them), `ScenarioPackage.TryParseReference`.
 
+### A scenario's card
+
+Three more keys shape how a scenario is offered on the new-game screen
+(issue #652). All are optional:
+
+```lua
+  picture = "pictures/river-town.png",  -- a PNG in the scenario's own package
+  region = "Azores",                    -- a word or two: where or what kind of place
+  challenges = false,                   -- whether the state's challenges (#651) come
+```
+
+- `picture` is the card's tile: a `.png` in the scenario's own package
+  (another package's, or another kind of file, stops the scenario
+  loading). A missing file is not an error: the tile then shows the
+  layout of the scenario's generated map, or an icon. Keep it small (a
+  640 by 360 screenshot is plenty; over 4 MB is not read).
+- `region` (at most 40 characters) is shown under the name in the tile's
+  tooltip. The game is played everywhere: name a region, or a kind of
+  place ("Railway towns"), never "Europe" for all of it.
+- `challenges` is read and kept (`Scenario.Challenges`) for the state's
+  challenges; nothing else uses it yet.
+
+The card's length is not written in the file: it is worked out from the
+start, the latest `by` of its objectives and its `pace`, at 4× speed
+(`ScenarioLength`), rounded to whole hours (halves below one), so it cannot
+go stale when the objectives change. A scenario with no deadline shows no
+length. The scenario editor's draft does not keep these three keys yet:
+add them to the exported file by hand.
+
+### The shipped scenarios' towns
+
+`core.scenarios` ships five short scenarios (#652), each on its own map
+with a starting town: Congested town, After the flood, Rail town, The
+island and Mill town. The towns are not drawn by hand: a scripted builder
+lays them, so that they can be made again after a change to the game.
+The plans (map layout and seed, ruleset, grid, residents, the twist) are
+data in `Core/Setup/ScenarioTowns.cs`; the builder is
+`UI/ScenarioTownBuilder.cs`, run from the player or the editor's player
+with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
+
+1. generates the map (8 km square) into `<out>/maps/<id>/`;
+2. starts a scenario-editor game on it under the scenario's ruleset (so
+   building is free and the town can be filled in at once), lays the road
+   to the outside, the street grid, the services, the zones and plots, and
+   fills the plots with buildings;
+3. plays the twist (the river flood the week before; the works pulled
+   down the month before), then runs to the scenario's start, 1 January
+   2026, at the fastest speed;
+4. writes the card's picture to `<out>/pictures/<id>.png` and the city to
+   `<out>/cities/<id>.ossave`, the map's folder left out of the save (the
+   scenario opens the map from its own package).
+
+The town grows to about the planned residents; the log says how many it
+has and warns when it is more than 15 % off, or when the save is over
+5 MB. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
+`Assets/StreamingAssets/Packages/core.scenarios/` and let the editor make
+their `.meta` files.
+
+The island's town has no bridge to the mainland: its scenario locks
+`tool.bridge` until the town has 8 000 people. While `tool.bridge` is
+locked no road, street or track may be drawn over water: the road tool
+says so before the click and the command refuses (`BridgeLock`,
+`BuildRoadCommand.BridgeRefusal`). Tunnels under water are refused too
+while it is locked, for the check is on the line, not its height.
+
 ### Exporting from the scenario editor
 
 In the scenario editor the pause menu has **Export scenario** (or the
@@ -1281,6 +1346,9 @@ Feature ids name what a scenario can lock: `service.<service id>`
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.
 
+`tool.bridge` (#652) is roads, streets and tracks over water: locked, no
+line may cross water (see "The shipped scenarios' towns" above).
+
 A career game locks policies by group: `policy.<category>` is the feature of
 every policy whose category is that word (`policy.traffic`, `policy.parking`,
 `policy.taxes`, `policy.transport`, `policy.general`). A scenario can still lock
@@ -1347,6 +1415,7 @@ line. `game.query("career")` lists the steps for plugins.
 | `zone` | `at` (a place), `radius` (1 to 1000 m), `zone` (a zone id of the ruleset, or `"none"`) | Paints a zone, or removes zoning, where the land-use plan allows it |
 | `place_service_building` | `service` (a service type id or an asset's full id), `at` (a place), optional `yaw` (degrees, -360 to 360) | Places a service building as the service tool does; a contested one goes to politics first (from the rules it is already approved) |
 | `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a protected historic building goes to a vote |
+| `trigger_disaster` | `kind` (a disaster's id, such as `"flood.river"`), optional `at` (a place), `severity` (0 to 1; the disaster's own draw when left out), `radius` (metres, up to 100 000) | Sets off a disaster now, even with disasters switched off. Rulesets and scenarios only, never plugins; an unknown kind is refused when it applies |
 
 A command with bad arguments stops the script with a message saying what
 is wrong. From rulesets and scenarios these changes are the rules' own: no vote,

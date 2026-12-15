@@ -195,6 +195,43 @@ namespace OpenSquare.Scripting
             });
             Register("unlock", args =>
                 new UnlockFeatureCommand(args.String("feature"), args.Has("message") ? args.String("message") : null), ScriptCommandUse.RulesOnly);
+            // A scenario's own disaster (#652): a flood that comes if no levee stands, say. Rulesets and scenarios only,
+            // like unlock: a plugin may not set disasters off.
+            Register("trigger_disaster", args =>
+            {
+                string kind = args.String("kind");
+                if (!Core.Disasters.HazardKinds.IsValid(kind))
+                {
+                    throw new ArgumentException($"trigger_disaster: '{kind}' is not a disaster's id (such as \"{Core.Disasters.HazardKinds.RiverFlood}\")");
+                }
+
+                Unity.Mathematics.float2? at = args.Has("at") ? args.Point("at").xz : (Unity.Mathematics.float2?)null;
+                double severity = double.NaN;
+                if (args.Has("severity"))
+                {
+                    severity = args.Number("severity");
+                    if (severity < 0 || severity > 1)
+                    {
+                        throw new ArgumentException("trigger_disaster: 'severity' must be from 0 to 1");
+                    }
+
+                    severity = ScriptValues.ToFixed(severity, 10_000) / 10_000.0;
+                }
+
+                float radius = 0f;
+                if (args.Has("radius"))
+                {
+                    double r = args.Number("radius");
+                    if (r < 0 || r > MaxDisasterRadius)
+                    {
+                        throw new ArgumentException($"trigger_disaster: 'radius' must be from 0 to {MaxDisasterRadius} m");
+                    }
+
+                    radius = (float)(ScriptValues.ToFixed(r, 100) / 100.0);
+                }
+
+                return new TriggerDisasterCommand(kind, severity, at, radius) { Scripted = true };
+            }, ScriptCommandUse.RulesOnly);
             Register("post_notification", args =>
             {
                 Importance importance = args.Has("importance") ? ParseWord<Importance>(args.String("importance"), "post_notification", "importance") : Importance.Info;
@@ -334,6 +371,9 @@ namespace OpenSquare.Scripting
             s_Uses.Remove(name);
             return true;
         }
+
+        /// <summary>The widest reach <c>trigger_disaster</c> may give, metres: the largest map's side.</summary>
+        public const double MaxDisasterRadius = 100_000;
 
         /// <summary>The longest road one <c>build_road</c> builds, metres.</summary>
         public const float MaxRoadLength = 2000f;

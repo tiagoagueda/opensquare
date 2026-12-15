@@ -253,6 +253,9 @@
     <Compile Include="$(OsDir)Core\Reports\**\*.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioEnd.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioDraft.cs" />
+    <Compile Include="$(OsDir)Core\Rules\ScenarioLength.cs" />
+    <Compile Include="$(OsDir)Core\Rules\BridgeLock.cs" />
+    <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
