@@ -2445,6 +2445,8 @@ them on the road.
   across a roundabout's entries. Set back from the junction's edge, further
   where a crossing lies there. An arrow on each lane marked with turns
   (`NetLane.Turns`), 10 m back, on lanes of 14 m or more.
+- **Across a junction:** where two roads meet as one straight road and nothing stops either (a plain joint of two roads, or the two main roads of a priority junction), the centre and lane lines run on over the junction's surface (`JunctionThroughLines`), a line only where both roads have it in the same place and kind. The edge line of a road with no kerb runs on too, broken across the mouth of a side road (none in the United States' style: the style's `MouthEdge`). Lines against parking, shoulders and bike lanes stop at the junction. Not at signals, all-way stops and roundabouts, which have their own paint.
+- **Signs:** a give-way or stop sign stands beside each approach the rules tell to give way or stop (`PrioritySignPresenter`, models of `core.europe-signs`), on the side the traffic keeps to, 3 m back from the junction.
 - **Crossings:** each marked crossing (`TurnType.Crosswalk`) is drawn from its
   turn's own curve: zebra bars across the carriageway, centred between the
   kerbs. An unmarked one has no paint, or two dashed lines where the style says.
@@ -2456,9 +2458,10 @@ White paint is the road material's marking submesh; yellow is submesh 10
 ## Not yet
 
 - Road markings: the lane editor cannot yet set a road's centre line (solid,
-  dashed, overtaking on one side); the main road's centre and edge lines do not
-  yet run across a side road's mouth; give-way and stop signs are not drawn;
-  people waiting and walking on crossings are not drawn.
+  dashed, overtaking on one side); lines against parking, shoulders and bike lanes
+  and the lines of a road that bends at a junction are not carried across it; the
+  give-way and stop signs are the European models in every region. People waiting
+  and walking on crossings are drawn as any pedestrians are (`TrafficPresenter`).
 - Roadworks drawn as such: a road being built or rebuilt looks finished
   apart from its lanes, and has no site, barriers or machines yet. The
   utility lines under a road being built work at once, and buildings along
