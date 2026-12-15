@@ -111,6 +111,7 @@
     <Compile Include="$(OsDir)Core\Setup\CityImportProgress.cs" />
     <Compile Include="$(OsDir)Core\Sky\*.cs" />
     <Compile Include="$(OsDir)Core\Cameras\CinematicPath.cs" />
+    <Compile Include="$(OsDir)Core\Cameras\CinematicScript.cs" />
     <Compile Include="$(OsDir)Core\Transport\**\*.cs" />
     <Compile Include="$(OsDir)Core\Dock\**\*.cs" />
     <Compile Include="$(OsDir)Core\Keys\**\*.cs" />

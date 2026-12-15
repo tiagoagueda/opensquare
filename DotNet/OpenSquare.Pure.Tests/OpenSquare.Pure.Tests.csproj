@@ -217,6 +217,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SeasonalLooksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlumesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CinematicPathTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CinematicScriptTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModdingTests.cs" />
     <!-- Packed packages: read lazily, one shared set, safe names (#1011, #1063). -->
