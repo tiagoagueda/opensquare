@@ -11014,6 +11014,10 @@ msgstr ""
 msgid "That price per extra zone is out of range."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/FareZones.cs
+msgid "That park-and-ride ticket price is out of range."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/Ferries.cs Assets/OpenSquare/Presentation/Transport/FerryTool.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
 msgid "Unknown ferry type."
 msgstr ""
@@ -26634,6 +26638,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
 msgid "A monthly pass: commuters buy it when it is cheaper than singles"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
+msgid "A park-and-ride ticket: parking all day at the city's car parks by a stop, and the rides there and back; drivers buy it when it is cheaper than paying each (0: no ticket)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
