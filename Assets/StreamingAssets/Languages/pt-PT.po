@@ -1859,6 +1859,16 @@ msgid "Already in a multiplayer game."
 msgstr "Já está num jogo multijogador."
 
 #: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
+#, fuzzy, csharp-format
+#| msgid "Player {0}"
+msgid "Player {0} was dropped"
+msgstr "Jogador {0}"
+
+#: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
+msgid "This machine could not send to them fast enough: they were too far behind."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/Multiplayer/MultiplayerRuntime.cs
 msgid "This action cannot be sent to the other players."
 msgstr "Esta ação não pode ser enviada aos outros jogadores."
 
@@ -5576,6 +5586,10 @@ msgstr "Como se escava um túnel"
 msgid "Tunnel layout"
 msgstr "Traçado do túnel"
 
+#: Assets/OpenSquare/Core/Keys/KeyMap.cs
+msgid "Size of the switches where a railway branches off"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs Assets/OpenSquare/UI/Hud/Hud.Tools.cs
 msgid "Raise the ground"
 msgstr "Subir o terreno"
@@ -7499,6 +7513,46 @@ msgstr "Sinal de telemóvel"
 #: Assets/OpenSquare/Core/People/Wellbeing.cs
 msgid "Neighbours' satisfaction"
 msgstr "Satisfação dos vizinhos"
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+#, fuzzy
+#| msgid "That is off the map."
+msgid "That place is off the map."
+msgstr "Isso fica fora do mapa."
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+#, fuzzy
+#| msgid "A line needs at least two stops."
+msgid "A pin needs a few words."
+msgstr "Uma linha precisa de pelo menos duas paragens."
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+#, fuzzy
+#| msgid "That road is no longer on the street."
+msgid "That colour is not one of the pins'."
+msgstr "Essa estrada já não faz parte da rua."
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+#, fuzzy
+#| msgid "The map has as many districts as it can hold."
+msgid "The map has as many pins as it can hold."
+msgstr "O mapa já tem tantos bairros quantos consegue conter."
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+msgid "You have as many pins as one player may have."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+#, fuzzy
+#| msgid "The permit is granted."
+msgid "That pin is gone."
+msgstr "A licença foi concedida."
+
+#: Assets/OpenSquare/Core/Pins/MapPins.cs
+#, fuzzy
+#| msgid "That player is not here."
+msgid "That pin is not yours."
+msgstr "Esse jogador não está aqui."
 
 #: Assets/OpenSquare/Core/Politics/Agreements.cs
 msgid "waste disposal"
@@ -9605,6 +9659,40 @@ msgstr "O túnel leva tudo: 60 kV e média tensão, fibra, água, gás, aquecime
 #: Assets/OpenSquare/Core/Roads/Lanes/TunnelServices.cs
 msgid "Tunnel carries only the road's own lines"
 msgstr "O túnel leva apenas as linhas da própria estrada"
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+#, fuzzy
+#| msgid "Contour lines"
+msgid "Centre line: none"
+msgstr "Curvas de nível"
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: broken, both ways may overtake"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: continuous, no overtaking"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: double continuous"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+#, fuzzy
+#| msgid "Green for traffic the way the road is drawn"
+msgid "Centre line: overtaking only the way the road was drawn"
+msgstr "Verde para o trânsito no sentido em que a estrada foi desenhada"
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+#, fuzzy
+#| msgid "Runs against the way the road was drawn"
+msgid "Centre line: overtaking only against the way the road was drawn"
+msgstr "Segue contra o sentido em que a estrada foi desenhada"
+
+#: Assets/OpenSquare/Core/Roads/Markings/CentreLineChoice.cs
+msgid "Centre line: as the region's rules give it"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
 msgid "Street from OpenStreetMap"
@@ -13589,6 +13677,12 @@ msgstr "O subsolo do mapa: clique num jazigo para ver as licenças e exploraçõ
 msgid "The permit is granted."
 msgstr "A licença foi concedida."
 
+#: Assets/OpenSquare/Presentation/Tools/MapPinTool.cs
+#, fuzzy
+#| msgid "Click a road to take its lanes into the lane editor. Esc to stop."
+msgid "Click the map to put a pin there. Write its words in the panel first. Esc stops."
+msgstr "Clique numa estrada para levar as suas vias para o editor de vias. Esc para parar."
+
 #: Assets/OpenSquare/Presentation/Tools/MeasureTool.cs
 msgid "Click to add points: on the first one to close the outline, Enter to finish. Right click takes one back; Esc clears, then leaves."
 msgstr "Clique para juntar pontos: no primeiro para fechar o contorno, Enter para terminar. O clique direito retira um; Esc limpa e depois sai."
@@ -13881,6 +13975,12 @@ msgstr "{0} ruas debaixo do pincel mudam."
 msgid "The state's to build: click to draw it, then ask the state for it. Nothing is built until the state grants it."
 msgstr "Cabe ao Estado construir: clique para o desenhar e depois peça-o ao Estado. Nada é construído até o Estado o conceder."
 
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.Switches.cs
+#, fuzzy
+#| msgid "Join with the next period"
+msgid "to suit the line's speed"
+msgstr "Juntar ao período seguinte"
+
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "New road ends {0} below the ground."
@@ -14115,6 +14215,12 @@ msgstr "{0} ({1} para mudar)."
 #, csharp-format
 msgid "({0} and {1} to change; below the ground in tunnel mode)."
 msgstr "({0} e {1} para mudar; abaixo do solo no modo túnel)."
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, fuzzy, csharp-format
+#| msgid "{0} ({1} to change)."
+msgid "Switches: {0} ({1} to change)."
+msgstr "{0} ({1} para mudar)."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
@@ -18217,6 +18323,22 @@ msgstr "Em pausa: a importação continua quando o tempo correr."
 #: Assets/OpenSquare/UI/CityImport.cs
 msgid "Importing the existing city"
 msgstr "A importar a cidade existente"
+
+#: Assets/OpenSquare/UI/CityImportOffer.cs
+#, fuzzy
+#| msgid "Import the existing city: streets, buildings and people"
+msgid "Finish importing the existing city from where it stopped. Streets and buildings already there are kept."
+msgstr "Importar a cidade existente: ruas, edifícios e pessoas"
+
+#: Assets/OpenSquare/UI/CityImportOffer.cs
+#, fuzzy
+#| msgid "Mark the city as it is now"
+msgid "Leave the city as it is."
+msgstr "Marcar a cidade como está agora"
+
+#: Assets/OpenSquare/UI/CityImportOffer.cs
+msgid "The existing city's import could not be finished: the map's files are not there."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Common/Chart.cs
 msgid "Events (point at a mark)"
@@ -26660,6 +26782,14 @@ msgstr "Quem pode usar esta via"
 msgid "Everyone this kind of lane carries"
 msgstr "Todos os que este tipo de via leva"
 
+#: Assets/OpenSquare/UI/Hud/LaneEditorLines.cs
+msgid "The centre line, between the two directions of traffic"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LaneEditorLines.cs
+msgid "A fourth rail between the running rails: the return rail"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LensBox.cs
 msgid "Choose a lens"
 msgstr "Escolher uma lente"
@@ -27626,6 +27756,40 @@ msgstr "O seu município"
 #: Assets/OpenSquare/UI/Hud/MapModeLegend.cs
 msgid "Neighbour"
 msgstr "Vizinho"
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+msgid "Map pins: leave a note on the map"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+#, fuzzy
+#| msgid "Map tiles"
+msgid "Map pins"
+msgstr "Mosaicos do mapa"
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+#, fuzzy
+#| msgid "That is off the map."
+msgid "The words on the pin"
+msgstr "Isso fica fora do mapa."
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+#, fuzzy
+#| msgid "Everyone this kind of lane carries"
+msgid "Everyone sees this pin (off: only you)"
+msgstr "Todos os que este tipo de via leva"
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+#, fuzzy
+#| msgid "Not this one"
+msgid "Go to this pin"
+msgstr "Esta não"
+
+#: Assets/OpenSquare/UI/Hud/MapPinsHud.cs
+#, fuzzy
+#| msgid "Take this monorail down"
+msgid "Take this pin down"
+msgstr "Desmontar este monocarril"
 
 #: Assets/OpenSquare/UI/Hud/Minimap.cs
 msgid "Map of the city: click or drag to move the camera"
@@ -36736,6 +36900,10 @@ msgid "in progress"
 msgstr "em curso"
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "password needed"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 #, csharp-format
 msgid "version {0}, not {1}"
 msgstr "versão {0}, não {1}"
@@ -36784,6 +36952,12 @@ msgstr "A perguntar ao jogo o que usa…"
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "The game did not say what it runs (it may be an older version, or not reachable); joining checks the content."
 msgstr "O jogo não disse o que usa (pode ser uma versão mais antiga, ou não estar acessível); ao entrar, o conteúdo é verificado."
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+#, fuzzy
+#| msgid "This game has no cheats."
+msgid "This game has a password."
+msgstr "Este jogo não tem batotas."
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "with a server"
@@ -39068,6 +39242,12 @@ msgid "Autosave failed"
 msgstr "A gravação automática falhou"
 
 #: Assets/OpenSquare/UI/Saves/SaveGameController.cs
+#: Assets/OpenSquare/UI/Saves/SaveGames.cs
+#, csharp-format
+msgid "Could not save: {0}"
+msgstr "Não foi possível guardar: {0}"
+
+#: Assets/OpenSquare/UI/Saves/SaveGameController.cs
 msgid "Could not save"
 msgstr "Não foi possível guardar"
 
@@ -39078,11 +39258,6 @@ msgstr "Ainda não há gravação rápida. F5 faz uma."
 #: Assets/OpenSquare/UI/Saves/SaveGames.cs
 msgid "There is no city to save."
 msgstr "Não há cidade para guardar."
-
-#: Assets/OpenSquare/UI/Saves/SaveGames.cs
-#, csharp-format
-msgid "Could not save: {0}"
-msgstr "Não foi possível guardar: {0}"
 
 #: Assets/OpenSquare/UI/Saves/SaveGames.cs
 msgid "needs a newer version of the game"
