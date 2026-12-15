@@ -97,6 +97,22 @@ timber, site factor. A save without it lays the woods out afresh,
 uneven-aged. On a growth day the layout catches up before the trees grow,
 so a loaded game grows as the saved one would.
 
+## Seeing the woods (issue #681)
+
+- **The woods view** of the Food and timber map mode ([FARMING.md](FARMING.md)
+  has the other two) colours each 64 m stand: managed woods young (canopy
+  not yet closed), growing, or **ready to fell** (old enough, with timber
+  standing); reserves, which are never felled; and stands with no timber
+  standing, felled or burnt and growing back. The note says what is under
+  the camera (the trees, their age and the timber standing) and, for the
+  town, the hectares, the timber and how much of it is ready.
+- **A stand's card:** with the map mode on its woods view, a click on woods
+  shows the trees, their age against the age they are felled at (a bar),
+  the timber standing, and the yards (firms that work forest) whose reach
+  covers it (`ForestStands.Reach`), or why none does.
+- Stands that were burnt and stands that were felled look alike (no timber
+  standing, young): the game does not tell them apart.
+
 ## Not yet
 
 - Placed tree props do not age or grow; only the stands do. Stands are
@@ -108,6 +124,5 @@ so a loaded game grows as the saved one would.
   coppice, wildfire, pests or storms.
 - Forestry yards are only on agricultural premises (natural zones grow no
   buildings).
-- No inspect panel, overlay or console command for stands yet
-  (`ForestStands.Totals` gives hectares, timber and the mature part).
+- No console command for stands yet. The map mode and the card are below.
 - Fisheries now fish the map's water: [FISHING.md](FISHING.md) (#218).
