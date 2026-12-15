@@ -117,6 +117,7 @@ namespace OpenSquare.UI
             RoadPieceFacts.District(view, at);
 
             if (arms.Count > 1) FillApproaches(em, node, at, view);
+            if (arms.Count > 2) FillTramTurns(em, node, view);
 
             view.Section(IconKind.Road, Translations.T("Roads"));
             var links = Ui.Box("os-row", "os-inspect-row");
@@ -132,6 +133,37 @@ namespace OpenSquare.UI
             view.Add(links);
             if (arms.Count > 1) RoadPieceFacts.Lines(em, view, TurnsAt(em, node));
             NetworkPieceCard.FillPages(NetworkPiece.Junction, em, target, view);
+        }
+
+        // ---------- Tram turns (#1142) ----------
+
+        /// <summary>
+        /// Where trams meet: each way from one tram arm into another, joined or left
+        /// out, by the sides they lie on; why one is left out on mouse-over (too sharp
+        /// a turn for a tram, or the tracks not joined that way).
+        /// </summary>
+        static void FillTramTurns(EntityManager em, Entity node, InspectView view)
+        {
+            LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            int index = lanes?.Nodes == null ? -1 : System.Array.IndexOf(lanes.Nodes, node);
+            List<TramJunctionTurn> turns = TramJunctionTurns.At(lanes?.Network, index);
+            if (turns.Count == 0) return;
+
+            view.Section(IconKind.Tram, Translations.T("Tram turns"));
+            foreach (TramJunctionTurn turn in turns)
+            {
+                string from = RoadInspector.Towards(turn.FromDirection.x, turn.FromDirection.y);
+                string to = RoadInspector.Towards(turn.ToDirection.x, turn.ToDirection.y);
+                string way = Translations.T("From the {0} to the {1}", from, to);
+                string why = turn.Gap switch
+                {
+                    TramTurnGap.None => Translations.T("Trams turn this way: {0}.", DisplayUnits.Angle(turn.Degrees)),
+                    TramTurnGap.TooSharp => Translations.T("Left out: a {0} turn is too sharp for a tram, at most {1} at a junction. Trams come round on a turning loop where the track ends.",
+                        DisplayUnits.Angle(turn.Degrees), DisplayUnits.Angle(Core.Rail.RailBends.TramMaxTurnDegrees)),
+                    _ => Translations.T("Left out: the tracks are not joined this way (lane connections or turn bans)."),
+                };
+                view.Row(IconKind.Tram, way, why, turn.Joined ? FactTone.Normal : FactTone.Warning);
+            }
         }
 
         // ---------- Each road's wait (#411) ----------

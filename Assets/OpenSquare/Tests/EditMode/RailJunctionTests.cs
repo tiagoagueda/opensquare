@@ -191,6 +191,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheJunctionCardListsTheTramTurnsAndWhySomeAreLeftOut()
+        {
+            // #1142: the 5°/55°/300° tram cell: the hairpin between 5° and 55° is left out as too sharp, the rest are joined.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(200f, (5f, RoadPresets.TramTrack), (55f, RoadPresets.TramTrack), (300f, RoadPresets.TramTrack)));
+            List<TramJunctionTurn> turns = TramJunctionTurns.At(n, 0);
+            Assert.That(turns.Count, Is.EqualTo(6), "each arm into each other arm");
+            foreach (TramJunctionTurn t in turns)
+            {
+                bool hairpin = (t.FromSegment == 0 && t.ToSegment == 1) || (t.FromSegment == 1 && t.ToSegment == 0);
+                Assert.That(t.Gap, Is.EqualTo(hairpin ? TramTurnGap.TooSharp : TramTurnGap.None), $"{t.FromSegment} to {t.ToSegment}, {t.Degrees}°");
+            }
+
+            // No tram here: nothing to list.
+            Assert.That(TramJunctionTurns.At(LaneNetworkBuilder.Build(Node(200f, (180f, Commuter), (0f, Commuter), (15f, Commuter))), 0), Is.Empty);
+        }
+
+        [Test]
         public void TramsTurnStreetCornersButNotHairpins()
         {
             // #1142: tram track on grass, arms at 5°, 55° and 300° (grid cell 0010): no turn between the 5° and 55° arms.
