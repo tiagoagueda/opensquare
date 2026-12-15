@@ -136,7 +136,8 @@ namespace OpenSquare.Core.Updates
                 if (part.Length > 255) throw new UpgradeRefused("the entry " + Shown(name) + " has a part too long");
                 foreach (char ch in part)
                 {
-                    if (ch < 0x20 || ch == 0x7f || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|')
+                    // '~' too: Windows' short names ("OPENSQ~1") could stand for another file or folder.
+                    if (ch < 0x20 || ch == 0x7f || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|' || ch == '~')
                     {
                         throw new UpgradeRefused("the entry " + Shown(name) + " has a character no file name may have");
                     }

@@ -276,6 +276,7 @@ namespace OpenSquare.Tests.EditMode
             new[] { "trailing." },
             new[] { "trailing " },
             new[] { "a\u0001b" },
+            new[] { "OPENSQ~1/pending.txt" },
             new[] { "OpenSquare-upgrade/pending.txt" },
             new[] { "Same.txt", "same.TXT" },
             new[] { "OpenSquare.exe", "OpenSquare.exe" },
