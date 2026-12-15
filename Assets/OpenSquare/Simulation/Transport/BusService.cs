@@ -1516,6 +1516,17 @@ namespace OpenSquare.Simulation.Transport
                 if (!network.IsTurnTraversable(t)) ahead.Add(BlockOf(network.Lanes[t]));
             }
 
+            // Nor the track under its own length behind the front (#204, #1147): its tail leaves a block a
+            // train's length after its front does, and an eased switch is shorter than a train, so a train
+            // facing it would otherwise set off into the single track while this one still stands in it.
+            float behind = agent.Profile.Length - m_Sim.CurrentDistance(agent);
+            for (int i = agent.Step - 1; i >= 0 && behind > 0f; i--)
+            {
+                int t = agent.Route.Steps[i].Traversable;
+                if (!network.IsTurnTraversable(t)) ahead.Add(BlockOf(network.Lanes[t]));
+                behind -= network.LengthOf(t);
+            }
+
             for (int i = run.Blocks.Count - 1; i >= 0; i--)
             {
                 long b = run.Blocks[i];

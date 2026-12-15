@@ -2042,7 +2042,10 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
 - **Trains obey them** (#1148, `BusService.Interlocking`, `RouteClaims`). A
   block is one track piece's lane, one per direction, so the opposite track
   of a double track is not held (a single or reversible track is one block
-  both ways). The junction is held as routes, set as the train comes to it:
+  both ways). A moving train keeps the blocks under its own length until its
+  tail has left them, not only its front, so a train facing it at a passing
+  loop waits until it is wholly off the single track and through the switch.
+  The junction is held as routes, set as the train comes to it:
   a moving train asks for the route through the next junction ahead once it
   is within its braking distance at the line's speed plus one block of it,
   and gives it up as its tail clears. Asks are served nearest first (a train

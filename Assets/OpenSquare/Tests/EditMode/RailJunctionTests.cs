@@ -40,11 +40,14 @@ namespace OpenSquare.Tests
             return input;
         }
 
-        /// <summary>Track turns at node 0 from the arm towards <paramref name="from"/> into the arm towards <paramref name="to"/> (degrees).</summary>
+        /// <summary>
+        /// Track turns at node 0 from the arm towards <paramref name="from"/> into the arm towards <paramref name="to"/> (degrees):
+        /// the lanes' lines within 8° of the arms' (cos 8° = 0.99), so a branch 15° off the line is not taken for the line.
+        /// </summary>
         static List<NetTurn> Turns(LaneNetwork n, float from, float to, LaneType type = LaneType.Rail) => n.Turns.Where(t =>
             t.Junction == 0 && n.Lanes[t.From].Type == type && n.Lanes[t.To].Type == type &&
-            math.dot(math.normalize(n.Lanes[t.From].Curve.A.xz - n.Lanes[t.From].Curve.D.xz), At(from).xz) > 0.95f &&
-            math.dot(math.normalize(n.Lanes[t.To].Curve.D.xz - n.Lanes[t.To].Curve.A.xz), At(to).xz) > 0.95f).ToList();
+            math.dot(math.normalize(n.Lanes[t.From].Curve.A.xz - n.Lanes[t.From].Curve.D.xz), At(from).xz) > 0.99f &&
+            math.dot(math.normalize(n.Lanes[t.To].Curve.D.xz - n.Lanes[t.To].Curve.A.xz), At(to).xz) > 0.99f).ToList();
 
         [Test]
         public void TrainsRunStraightThroughAJunctionAtLineSpeedAndSlowOnlyForTheBranch()
