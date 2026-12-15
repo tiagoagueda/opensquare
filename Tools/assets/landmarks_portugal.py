@@ -221,6 +221,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
+from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 from track_sleepers import sleepers, sleepers_z  # noqa: E402
 import europe_city  # noqa: E402
@@ -238,11 +239,6 @@ PACK = dict(
     category='"buildings"',
     assets=[],
 )
-
-
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
 
 
 def landmark(id, name, description, real_name, location, broadcast=None, storeys=1, jobs=0, visitors=0,
@@ -524,20 +520,8 @@ def above_road(d):
 
 # Lights each model declares for the game ([lights]): asset id -> [(kind, x, y, z)].
 LIGHTS = {}
-
-
-def to_game_axes(m, light_id):
-    """The bridge and viaduct are drawn in real-world axes, +X a right angle clockwise from
-    +Z (the side of the southbound carriageway). The game turns glTF into Unity's axes by
-    negating X (and its light points with it), so mirror the model, its normals, its
-    triangles' winding and its lights before writing them, to stand the right way round."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
+KIT = Kit(LIGHTS)
+to_game_axes = KIT.to_game_axes
 
 
 def wedge(m, mat, x0, x1, z0, z1, y0, top0, top1):
@@ -998,11 +982,6 @@ def viaduto(m):
 TABLES = {}
 
 
-def rows(points):
-    """A TOML list of number rows."""
-    return "[" + ", ".join("[" + ", ".join(num(v) for v in p) + "]" for p in points) + "]"
-
-
 def deck_table(name, line, **keys):
     """A [deck-<name>] table: the keys in order, then the running surface's line in model axes."""
     out = [f"[deck-{name}]"]
@@ -1115,7 +1094,12 @@ def viaduct_tables():
     rail = [on_axis(rail_end * k / n, -RAIL_UNDER_ROAD) for k in range(n + 1)]
     text = deck_table("motorway", road, **MOTORWAY) + "\n" + deck_table("railway", rail, **LINHA_DO_SUL)
 
-    # Solids: each pier (its twin columns and cross beam) as the box round it, and the abutment.
+    # Solids: each pier's two columns, one box each, and the abutment (#1112). A box round the
+    # whole pier, 23 m across, took in the 15 m between its columns, where streets pass under
+    # the viaduct: the cross beam that joins the columns is up under the railway truss, part of
+    # the deck. Each column's box is the one round its foot (3 m each way along the axis, 2 m
+    # across, where viaduto_norte draws it), in the model's axes. The piers' places along the
+    # axis are still the estimate (VIADUCT["span"]), not surveyed ones.
     def box(s, half_along, half_across, top):
         x, z, dx, dz = at(s)
         hx = abs(dz) * half_across + abs(dx) * half_along
@@ -1123,8 +1107,22 @@ def viaduct_tables():
         mx, _, mz = model(x, 0.0, z)
         return (mx, mz, hx, hz, top)
 
+    def column(s, t, half_along, half_across, top):
+        corners = []
+        for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1)):
+            x, z, dx, dz = at(s + ds * half_along)
+            across = t + dt * half_across
+            mx, _, mz = model(x - across * dz, 0.0, z + across * dx)
+            corners.append((mx, mz))
+        xs, zs = [c[0] for c in corners], [c[1] for c in corners]
+        return ((min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, (max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2, top)
+
     spans = max(2, round(length / v["span"]))
-    solids = [box(length * k / spans, 3.0, v["column_t"] + 2.0, yr(length * k / spans) - 1.0) for k in range(1, spans)]
+    solids = []
+    for k in range(1, spans):
+        sp = length * k / spans
+        for side in (-1, 1):
+            solids.append(column(sp, side * v["column_t"], 3.0, 2.0, yr(sp) - 1.0))
     solids.append(box(length, 3.0, 13.0, yr(length) - 0.6))
     # The deck's underside (the railway truss's bottom chord) along the curve, every 30 m or so, to
     # 30 m short of where the road lands: there the deck is at the ground, and a road built on from
@@ -1170,20 +1168,6 @@ def hull(points):
 
     lower, upper = half(pts), half(reversed(pts))
     return lower[:-1] + upper[:-1]
-
-
-def poly_prism(m, mat, pts, y0, y1, grow=0.0):
-    """A convex polygon (x, z points) extruded from y0 to y1, its outline pushed out by `grow`."""
-    cx = sum(p[0] for p in pts) / len(pts)
-    cz = sum(p[1] for p in pts) / len(pts)
-    ring = []
-    for x, z in pts:
-        d = math.hypot(x - cx, z - cz)
-        ring.append((x + (x - cx) / d * grow, z + (z - cz) / d * grow) if d > 0 and grow else (x, z))
-    n = len(ring)
-    points = [(x, y0, z) for x, z in ring] + [(x, y1, z) for x, z in ring]
-    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    m.solid(mat, points, faces)
 
 
 def edge_box(m, mat, p, q, t0, t1, y0, y1, s0, s1, centre):

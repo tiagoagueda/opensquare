@@ -277,6 +277,16 @@ namespace OpenSquare.Tests
             // The viaduct: its piers, and a deck that curves with it, falling to the hillside.
             ClearanceSpec v = a[Viaduto].Clearance;
             Assert.That(v.Solids.Count, Is.GreaterThanOrEqualTo(10));
+            // Each pier is its two columns, one solid each (#1112): none as wide as the pier, so a
+            // street can pass between them; the last solid is the abutment.
+            var columns = v.Solids.Take(v.Solids.Count - 1).ToList();
+            Assert.That(columns.Count % 2, Is.EqualTo(0), "two columns per pier");
+            Assert.That(columns.All(s => s.HalfX < 4.5 && s.HalfZ < 4.5), Is.True, "a column's box, not the whole pier's");
+            for (int i = 0; i < columns.Count; i += 2)
+            {
+                double apart = Math.Sqrt(Math.Pow(columns[i].X - columns[i + 1].X, 2) + Math.Pow(columns[i].Z - columns[i + 1].Z, 2));
+                Assert.That(apart, Is.EqualTo(19.0).Within(0.5), "the twin columns 9.5 m either side of the axis");
+            }
             Assert.That(v.DeckXs.Count, Is.EqualTo(v.Deck.Count), "points given with their x");
             Assert.That(v.Deck[0].Underside, Is.EqualTo(c.Deck[0].Underside).Within(0.05), "it meets the bridge's at Pilar 7");
             Assert.That(v.Deck[v.Deck.Count - 1].Underside, Is.LessThan(v.Deck[0].Underside - 20));
