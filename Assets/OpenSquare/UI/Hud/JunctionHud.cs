@@ -760,7 +760,7 @@ namespace OpenSquare.UI
                 Core.Rail.SwitchSize size = Core.Rail.RailSwitches.Sizes[i];
                 if (size.Tram || size.Radius + 0.5f < least) continue;
                 byte chosen = (byte)(i + 1);
-                var button = new Button(() => Send(at, Changed(settings, s => s.SwitchSize = chosen))) { text = size.Name };
+                var button = Ui.Plain(new Button(() => Send(at, Changed(settings, s => s.SwitchSize = chosen))) { text = size.Name });
                 button.AddToClassList("os-icon-button");
                 button.tooltip = Translations.T("Switch {0}: trains take the branch at up to {1}; {2} long", size.Name,
                     Core.Setup.DisplayUnits.Speed(size.DivergingKmh), Core.Setup.DisplayUnits.Length(size.Length));
