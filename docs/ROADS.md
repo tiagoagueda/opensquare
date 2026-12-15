@@ -1907,7 +1907,12 @@ for any road (see Junction shapes).
 A bridge that crosses another street without meeting it is **lifted**: its
 ends and points stand one level (the most clearance any road needs, the
 deck and half a metre, about 6.5 m by default) above the ground for each
-`layer`, and the streets leading to it climb to it. A tunnel under a street
+level it needs: one above the highest street it crosses, not its OSM
+`layer` (an order, not a height: a viaduct of layer 4 over streets on the
+ground is one level up). The streets leading to it climb to it, unless one
+is too short to (under 120 m a level) and the bridge has more room before
+what it crosses: then the bridge lands there, on the ground, and that
+stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A tunnel under a street
 is sunk deep enough to be in a tunnel any road may cross. Lifted and sunk
 streets are built first, so streets crossing them later pass under or over;
 then the other bridges and tunnels (one even grade between their ends,
