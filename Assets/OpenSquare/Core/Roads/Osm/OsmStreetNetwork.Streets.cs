@@ -515,7 +515,6 @@ namespace OpenSquare.Core.Roads.Osm
             OsmStreetProfile pA = a.Profile, pB = b.Profile;
             var merged = Copy(pA);
             merged.Lanes.Clear();
-            float median = Math.Max(0.8f, Math.Min(20f, gap - (pA.TotalWidth + pB.TotalWidth) * 0.5f));
             // b's lanes seen along a: in the opposite order, running backward.
             var reversed = new List<OsmLane>();
             for (int k = pB.Lanes.Count - 1; k >= 0; k--)
@@ -525,19 +524,16 @@ namespace OpenSquare.Core.Roads.Osm
                 reversed.Add(l);
             }
 
+            // Each carriageway's lanes, left to right along a, without the pavement it had on the side of the other (#1108,
+            // #1115): a one-way street is given pavements on both sides, and merged they ran along the central reserve,
+            // pavement, reserve, pavement, a street 5 m wider than the same avenue where it is one way, and grey slabs between.
+            List<OsmLane> left = WithoutInnerPavement(bOnLeft ? reversed : new List<OsmLane>(pA.Lanes), atEnd: true);
+            List<OsmLane> right = WithoutInnerPavement(bOnLeft ? new List<OsmLane>(pA.Lanes) : reversed, atEnd: false);
+            float median = Math.Max(0.8f, Math.Min(20f, gap - (Width(left) + Width(right)) * 0.5f));
             var middle = new OsmLane(LaneType.Median, LaneDirection.Both, median, median >= 2f ? Surface.Grass : Surface.Concrete);
-            if (bOnLeft)
-            {
-                merged.Lanes.AddRange(reversed);
-                merged.Lanes.Add(middle);
-                merged.Lanes.AddRange(pA.Lanes);
-            }
-            else
-            {
-                merged.Lanes.AddRange(pA.Lanes);
-                merged.Lanes.Add(middle);
-                merged.Lanes.AddRange(reversed);
-            }
+            merged.Lanes.AddRange(left);
+            merged.Lanes.Add(middle);
+            merged.Lanes.AddRange(right);
 
             merged.SpeedLimit = Math.Max(pA.SpeedLimit, pB.SpeedLimit);
             merged.Tram = pA.Tram || pB.Tram;
@@ -937,6 +933,34 @@ namespace OpenSquare.Core.Roads.Osm
                 min = Vector2.Min(min, p);
                 max = Vector2.Max(max, p);
             }
+        }
+
+        /// <summary>
+        /// A carriageway's lanes without the pavements on its side towards the other carriageway of a merged pair
+        /// (<paramref name="atEnd"/>: the last lanes, else the first; #1108, #1115).
+        /// A carriageway with nothing but pavements keeps them.
+        /// </summary>
+        static List<OsmLane> WithoutInnerPavement(List<OsmLane> lanes, bool atEnd)
+        {
+            int count = 0;
+            for (int k = 0; k < lanes.Count; k++)
+            {
+                OsmLane lane = lanes[atEnd ? lanes.Count - 1 - k : k];
+                if (lane.Type != LaneType.Sidewalk) break;
+                count++;
+            }
+
+            if (count == 0 || count == lanes.Count) return lanes;
+            var kept = new List<OsmLane>(lanes);
+            kept.RemoveRange(atEnd ? lanes.Count - count : 0, count);
+            return kept;
+        }
+
+        static float Width(List<OsmLane> lanes)
+        {
+            float width = 0f;
+            foreach (OsmLane lane in lanes) width += lane.Width;
+            return width;
         }
 
         static OsmStreetProfile Copy(OsmStreetProfile p)

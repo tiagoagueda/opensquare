@@ -2086,7 +2086,10 @@ most 30 m apart over 80 % of each one's nodes, become one two-way street
 along their middle line: the lower way id is kept, the other's lanes are
 turned round onto its side, and a median takes the room between them (at
 least 0.8 m, grass from 2 m); each lane keeps its turn markings and
-lane-change bans. A street that met the dropped carriageway meets the
+lane-change bans. Each carriageway loses its pavement on the median's side
+(#1108, #1115): a one-way street is given pavements on both sides, and the
+merged street had two pavements along its median and stood about 4 m wider
+than the same avenue where it is a single two-way way. A street that met the dropped carriageway meets the
 merged street at the same place along it (`JoinOnMerged`): a street that
 crosses both carriageways joins at its junction on the kept one (it does not
 run along the median between them); otherwise the kept way's node there is
