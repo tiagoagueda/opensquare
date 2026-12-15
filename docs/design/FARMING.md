@@ -159,6 +159,27 @@ with the share of their need the scheme's reservoir or river intake gave
   bare field chooses again when it starts or stops being irrigated.
 - **Drawn:** irrigated growing crops are a deeper green.
 
+## Seeing the fields (issue #681)
+
+- **The Food and timber map mode** (Land and planning) has three views;
+  the last row of its legend steps through them. The **fields** view
+  colours each field by its stage: bare, sown, growing, ripe. Irrigated
+  fields are a darker shade of the same, and a field whose last cash
+  harvest came to under 45 % of prime farmland's (drought, frost, a wet
+  year) is red. The legend's note says what is under the camera and, for
+  the town, how many fields there are, how many are ripe and irrigated and
+  how many had a poor harvest. Its last line says what to do about it.
+- **A field's card:** with the map mode on and nothing in hand, a click on
+  a field opens it: crop, stage, the last harvest and what an ordinary year
+  gives (`FarmFields.Expected`), the crop's health as a bar, its water
+  (irrigated, or the warm dry days in a row) and a link to the farm. A farm
+  building's card lists its fields, each a link to the field's card.
+- **Underneath:** `HarvestLens` (Unity-free) classes each field and paints
+  the map mode's layer on 16 m cells; `FarmFields.TryGetAt` finds the field
+  under a point (a scan of the fields, for a click only). The layer is
+  painted when the view changes or a field changes stage or crop, and only
+  while the map mode is on. Nothing is saved.
+
 ## Not yet
 
 - Rice, orchards, olive groves and vineyards are not crops; groundwater is
@@ -168,8 +189,9 @@ with the share of their need the scheme's reservoir or river intake gave
 - Fields lie only behind the farmstead on its own plot; farmland in the
   land-use plan without a farm building is not cropped; fields do not
   spread onto neighbouring land.
-- No inspect panel, overlay, console command or notification for fields
-  and harvests yet (`FarmingSystem.LastHarvests` holds yesterday's).
+- No console command or notification for fields and harvests yet
+  (`FarmingSystem.LastHarvests` holds yesterday's). The lens and the cards
+  are below.
 - Snow is not drawn on fields; crops have no 3D plants.
 - Forestry and vegetation growth: [FORESTRY.md](FORESTRY.md) (#311). A
   forestry firm on a farm leaves its fields fallow.

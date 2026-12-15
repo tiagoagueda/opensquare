@@ -33,12 +33,14 @@ namespace OpenSquare.UI.Economy
             Budget,
             Incentives,
             Concessions,   // M13 decision 6: ConcessionsView
+            Services,      // #684: the services' levels and staffing (EconomyPanels.Services.cs)
         }
 
         static readonly (FinanceTab, string)[] s_FinanceTabs =
         {
             (FinanceTab.Treasury, Translations.Mark("Treasury")),
             (FinanceTab.Budget, Translations.Mark("Budget")),
+            (FinanceTab.Services, Translations.Mark("Services")),
             (FinanceTab.Incentives, Translations.Mark("Incentives")),
             (FinanceTab.Concessions, Translations.Mark("Concessions")),
         };
@@ -279,6 +281,7 @@ namespace OpenSquare.UI.Economy
             if (m_Page == Page.Budget)
             {
                 if (m_FinanceTab == FinanceTab.Incentives) BuildIncentives(world);
+                else if (m_FinanceTab == FinanceTab.Services) BuildServices(world);
                 else BuildBudget(world);
             }
             else if (m_EconomyTab == EconomyTab.Goods)

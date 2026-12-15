@@ -605,6 +605,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\AreaBulldozeRotationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetworkHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceFiguresTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ServiceLevelReportTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HarvestLensTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapPackageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SaveSnapshotTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BoundedSaveReadTests.cs" />
