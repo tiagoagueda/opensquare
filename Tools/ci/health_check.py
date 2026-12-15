@@ -54,7 +54,10 @@ def get(url, token=None, scheme="Bearer", headers=None):
         with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
             return response.status, response.headers, response.read()
     except urllib.error.HTTPError as e:
-        return e.code, e.headers, e.read()
+        try:
+            return e.code, e.headers, e.read()
+        finally:
+            e.close()
     except (urllib.error.URLError, OSError) as e:
         raise Failure("%s does not answer (%s)" % (url_host(url), e))
 
