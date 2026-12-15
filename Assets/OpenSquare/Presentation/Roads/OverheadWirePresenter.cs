@@ -187,6 +187,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Nodes where a railway with overhead wires crosses a street or path on the level (#1141): no railway mast stands there, in the road or on its pavement, so the wires span the crossing.</summary>
         readonly HashSet<Entity> m_LevelCrossings = new HashSet<Entity>();
 
+        /// <summary>The streets and paths over each level crossing (<see cref="m_LevelCrossings"/>), their whole width: the railway's masts stand clear of them.</summary>
+        readonly Dictionary<Entity, List<ContactWireLine.Road>> m_CrossingRoads = new Dictionary<Entity, List<ContactWireLine.Road>>();
+
         /// <summary>Corner poles put up so far, by node and corner, with the eye their pull-off wires start from.</summary>
         readonly Dictionary<(Entity node, int corner), float3> m_CornerPoles = new Dictionary<(Entity, int), float3>();
 
@@ -364,6 +367,24 @@ namespace OpenSquare.Presentation.Roads
             }
 
             foreach (Entity node in ContactWireLine.LevelCrossingNodes(pieces)) m_LevelCrossings.Add(node);
+
+            // The roads over each crossing, pavements and all, for the masts to keep clear of (#1141).
+            m_CrossingRoads.Clear();
+            if (m_LevelCrossings.Count == 0) return;
+            for (int i = 0; i < segments.Length; i++)
+            {
+                CrossSection s = sections[i];
+                if (s == null || s.Network == TrackNetwork.Rail) continue;
+                bool start = m_LevelCrossings.Contains(segments[i].Start), end = m_LevelCrossings.Contains(segments[i].End);
+                if (!start && !end) continue;
+                var road = new ContactWireLine.Road(Sample(segments[i].Curve, false), s.HalfWidth);
+                foreach ((bool at, Entity node) in new[] { (start, segments[i].Start), (end, segments[i].End) })
+                {
+                    if (!at) continue;
+                    if (!m_CrossingRoads.TryGetValue(node, out List<ContactWireLine.Road> roads)) m_CrossingRoads[node] = roads = new List<ContactWireLine.Road>();
+                    roads.Add(road);
+                }
+            }
         }
 
         int CatenaryDegree(Entity node) => node != Entity.Null && m_CatenaryDegree.TryGetValue(node, out int n) ? n : 0;
@@ -764,6 +785,21 @@ namespace OpenSquare.Presentation.Roads
             foreach ((float _, float h, float _) in wires) lowest = math.min(lowest, h);
             bool rail = sections[first].Network == TrackNetwork.Rail;
             List<float> stations = path.PullOffs(path.Stations(rail ? RailSpacing(path) : MastSpacing, lowest, MaxAddedMasts), Contact(wires), Sweep(sections[first]));
+            // At a level crossing the masts nearest the road stand just clear of it and its pavements, the wires spanning it (#1141).
+            List<float> feet = rail && !line.Closed ? MastFeet(sections[first], line.Reversed[0]) : null;
+            bool clearAtFirst = true, clearAtLast = true;
+            if (feet != null && m_CrossingRoads.TryGetValue(line.First, out List<ContactWireLine.Road> firstRoads))
+            {
+                stations = path.ClearOfRoads(stations, true, feet, firstRoads);
+                clearAtFirst = path.ClearAt(0f, feet, firstRoads);
+            }
+
+            if (feet != null && m_CrossingRoads.TryGetValue(line.Last, out List<ContactWireLine.Road> lastRoads))
+            {
+                stations = path.ClearOfRoads(stations, false, MastFeet(sections[line.Segments[count - 1]], line.Reversed[count - 1]), lastRoads);
+                clearAtLast = path.ClearAt(path.Length, MastFeet(sections[line.Segments[count - 1]], line.Reversed[count - 1]), lastRoads);
+            }
+
             var mounts = new Mount[stations.Count];
             (int start, int end) anchors = rail ? Anchors(line, stations) : (-1, -1);
             for (int k = 0; k < stations.Count; k++)
@@ -780,8 +816,9 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
-                // No mast at a line's end on a level crossing: it would stand on the crossing's deck or pavement (#1141).
-                if (rail && !line.Closed && ((k == 0 && m_LevelCrossings.Contains(line.First)) || (k == stations.Count - 1 && m_LevelCrossings.Contains(line.Last)))) continue;
+                // No mast at a line's end on a level crossing where it would stand on the road or its pavement (#1141).
+                if (rail && !line.Closed && ((k == 0 && m_LevelCrossings.Contains(line.First) && !clearAtFirst) ||
+                                             (k == stations.Count - 1 && m_LevelCrossings.Contains(line.Last) && !clearAtLast))) continue;
 
                 // A segment's own cross-section lies across its own direction: the line's left where it runs the segment backward.
                 AddSupport(sections[i], centre, line.Reversed[p] ? -right : right, mounts[k], rail && TensionAt(line, stations, k, anchors), lines[i]);
@@ -791,22 +828,47 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>
+        /// Where a railway's masts stand across its line, right of the centre in
+        /// the line's direction: a cantilever's reach beyond the outer tracks on
+        /// either side (a portal's or twin mast's feet stand within that).
+        /// </summary>
+        static List<float> MastFeet(CrossSection section, bool reversed)
+        {
+            Reach(section, Mount.Ground, out float2 reach);
+            return reversed ? new List<float> { -reach.y, -reach.x } : new List<float> { reach.x, reach.y };
+        }
+
+        /// <summary>
         /// The wires along a path between its supports, each sagging a little
         /// from support to support, zigzagged larger than life; at each support a
         /// short registration arm holds a zigzagged wire off the track's centre (#1143).
         /// </summary>
-        void DrawWires(ContactWireLine path, List<float> stations, List<(float offset, float height, float stagger)> wires, Mount[] mounts)
+        /// <remarks>
+        /// <paramref name="startShift"/> and <paramref name="endShift"/> move every
+        /// wire at an open path's first and last support across (x, z), and its
+        /// contact wire up (y): a turnout's branch wire at its switch (#1149).
+        /// </remarks>
+        void DrawWires(ContactWireLine path, List<float> stations, List<(float offset, float height, float stagger)> wires, Mount[] mounts,
+            float3 startShift = default, float3 endShift = default)
         {
             int n = stations.Count;
             int spans = path.Closed ? n : n - 1;
             foreach ((float offset, float height, float stagger) in wires)
             {
                 var wire = new ContactWireLine.Wire(offset, stagger);
+                // Only the contact wire is lifted; the messenger above it moves across with it.
+                float3 Shifted(int k, float3 at)
+                {
+                    if (path.Closed || (k != 0 && k != n - 1)) return at;
+                    float3 shift = k == 0 ? startShift : endShift;
+                    return at + new float3(shift.x, stagger > 0f ? shift.y : 0f, shift.z);
+                }
+
                 for (int k = 0; k < spans; k++)
                 {
                     int next = (k + 1) % n;
-                    NVector3 from = N(WirePoint(path, stations, k, wire, height, mounts[k]));
-                    NVector3 to = N(WirePoint(path, stations, next, wire, height, mounts[next]));
+                    NVector3 from = N(Shifted(k, WirePoint(path, stations, k, wire, height, mounts[k])));
+                    NVector3 to = N(Shifted(next, WirePoint(path, stations, next, wire, height, mounts[next])));
                     float3 previous = F(from);
                     for (int p = 1; p <= WirePieces; p++)
                     {
@@ -1453,22 +1515,63 @@ namespace OpenSquare.Presentation.Roads
         /// The wires over one way through a junction: along its path in straight
         /// pieces between pull-offs (at its ends, where it meets the lines on
         /// either side, held over the track's centre), each pull-off hung from a
-        /// pole at the junction's corners, or a roof bracket in a tunnel.
+        /// pole at the junction's corners, or a roof bracket in a tunnel. A
+        /// railway over a level crossing puts up no pole there, in the road or on
+        /// its pavement: its wires span the crossing (#1141). The wires' ends move
+        /// by <paramref name="startShift"/> and <paramref name="endShift"/> (<see cref="DrawWires"/>).
+        /// Returns where the contact wire meets each support, as drawn.
         /// </summary>
-        void HangTurn(Entity node, NVector3[] samples, List<(float offset, float height, float stagger)> wires, float sweep, bool rail, Mount mount)
+        List<float3> HangTurn(Entity node, NVector3[] samples, List<(float offset, float height, float stagger)> wires, float sweep, bool rail, Mount mount,
+            float3 startShift = default, float3 endShift = default)
         {
             var path = new ContactWireLine(new[] { samples }, false);
             float lowest = float.MaxValue;
             foreach ((float _, float h, float _) in wires) lowest = math.min(lowest, h);
-            List<float> stations = path.PullOffs(path.Stations(rail ? RailMastSpacing : MastSpacing, lowest, 0), Contact(wires), sweep);
+            bool span = rail && m_LevelCrossings.Contains(node) && mount != Mount.Tunnel;
+            List<float> stations = path.Stations(rail ? RailMastSpacing : MastSpacing, lowest, 0);
+            if (!span) stations = path.PullOffs(stations, Contact(wires), sweep);
             var mounts = new Mount[stations.Count];
             for (int k = 0; k < mounts.Length; k++) mounts[k] = mount;
-            DrawWires(path, stations, wires, mounts);
-            for (int k = 1; k + 1 < stations.Count; k++)
+            DrawWires(path, stations, wires, mounts, startShift, endShift);
+            for (int k = 1; k + 1 < stations.Count && !span; k++)
             {
                 if (mount == Mount.Tunnel) AddRoofBracket(F(path.PositionAt(stations[k])), Flat(path.RightAt(stations[k])), wires);
                 else HangFromCorner(node, WirePoints(path, stations, k, wires, mount), rail);
             }
+
+            var contact = new List<float3>(stations.Count);
+            (float offset, float height, float stagger) first = wires[0];
+            var wire = new ContactWireLine.Wire(first.offset, first.stagger);
+            for (int k = 0; k < stations.Count; k++)
+            {
+                float3 at = WirePoint(path, stations, k, wire, first.height, mounts[k]);
+                if (k == 0) at += startShift;
+                else if (k == stations.Count - 1) at += endShift;
+                contact.Add(at);
+            }
+
+            return contact;
+        }
+
+        /// <summary>One way through a junction that gets wires of its own (#1136, #1149).</summary>
+        sealed class TrackTurn
+        {
+            public int Turn;
+            public NVector3[] Path;
+            public bool Rail;
+            public Mount Mount;
+            public float3 StartShift, EndShift;
+
+            /// <summary>Where its contact wire meets its supports, as drawn.</summary>
+            public List<float3> Wire;
+        }
+
+        /// <summary>A railway switch in a junction's wires: its main and branch ways, whether it is a trailing one (toe at their ends), and how it is wired.</summary>
+        struct Turnout
+        {
+            public int Main, Branch;
+            public bool Trailing;
+            public ContactWireLine.TurnoutWiring Wiring;
         }
 
         /// <summary>
@@ -1476,7 +1579,9 @@ namespace OpenSquare.Presentation.Roads
         /// a line does not simply run on through (#1136, #1149): one over each
         /// turn the track takes through it, as the lanes have them (straight on,
         /// turning, diverging), so the main line's wire runs on over the switches
-        /// and the branch's starts over them, each following its track; then the
+        /// and the branch's starts over them, each following its track. At a
+        /// railway switch the branch wire is crossed or tangential by the speed
+        /// the branch is taken at (<see cref="ContactWireLine.Wiring"/>). Then the
         /// fittings (<see cref="AddTrackFittings"/>).
         /// </summary>
         void AddTrackJunctions(EntityManager em, LaneNetworkSingleton lanes, NativeArray<Entity> entities, NativeArray<RoadSegment> segments, CrossSection[] sections)
@@ -1490,7 +1595,8 @@ namespace OpenSquare.Presentation.Roads
             int SegmentOf(in NetLane lane) =>
                 lane.Segment >= 0 && lane.Segment < lanes.Segments.Length && index.TryGetValue(lanes.Segments[lane.Segment], out int i) && sections[i] != null ? i : -1;
 
-            var drawn = new List<(int turn, NVector3[] path, bool rail)>();
+            var drawn = new List<TrackTurn>();
+            var turnouts = new List<Turnout>();
             foreach (NetJunction junction in net.Junctions)
             {
                 if (junction.Node < 0 || junction.Node >= lanes.Nodes.Length) continue;
@@ -1507,22 +1613,62 @@ namespace OpenSquare.Presentation.Roads
                     if ((from.Overhead & need) == 0 || (to.Overhead & need) == 0) continue;
                     int seg = SegmentOf(from);
                     if (seg < 0 || SegmentOf(to) < 0 || Drawn(drawn, net, turn)) continue;
-                    NVector3[] path = Sample(turn.Curve, false);
-                    drawn.Add((t, path, rail));
                     Mount mount = MountAt(segments[seg], UndergroundTunnels.TunnelFrom(em, entities[seg]), turn.Curve.Position(0.5f));
-                    HangTurn(node, path, rail ? s_RailTurnWires : s_TramTurnWires, rail ? ContactWireLine.RailSweep : ContactWireLine.TramSweep, rail, mount);
+                    drawn.Add(new TrackTurn { Turn = t, Path = Sample(turn.Curve, false), Rail = rail, Mount = mount });
                 }
 
-                AddTrackFittings(net, drawn);
+                FindTurnouts(net, drawn, turnouts);
+                foreach (TrackTurn way in drawn)
+                {
+                    way.Wire = HangTurn(node, way.Path, way.Rail ? s_RailTurnWires : s_TramTurnWires, way.Rail ? ContactWireLine.RailSweep : ContactWireLine.TramSweep,
+                        way.Rail, way.Mount, way.StartShift, way.EndShift);
+                }
+
+                AddTrackFittings(net, drawn, turnouts);
+            }
+        }
+
+        /// <summary>
+        /// The railway switches among a junction's ways (two from the same track,
+        /// or two onto the same track), each with its branch: the way flagged as
+        /// the switch's diverging road, else the later of the two. Each branch
+        /// wire's end at its switch moves as its wiring has it (<see cref="ContactWireLine.BranchAtToe"/>).
+        /// </summary>
+        static void FindTurnouts(LaneNetwork net, List<TrackTurn> drawn, List<Turnout> turnouts)
+        {
+            turnouts.Clear();
+            var moved = new HashSet<(int, bool)>();
+            float across = RailStagger * ContactWireLine.DrawnStagger;
+            for (int j = 0; j < drawn.Count; j++)
+            {
+                if (!drawn[j].Rail) continue;
+                NetTurn b = net.Turns[drawn[j].Turn];
+                for (int i = 0; i < j; i++)
+                {
+                    if (!drawn[i].Rail) continue;
+                    NetTurn a = net.Turns[drawn[i].Turn];
+                    bool facing = a.From == b.From && a.To != b.To, trailing = a.To == b.To && a.From != b.From;
+                    if (!facing && !trailing) continue;
+                    // The branch: the diverging road where the switch says which, else the later way.
+                    bool aBranch = a.Diverging && !b.Diverging;
+                    int branch = aBranch ? i : j, main = aBranch ? j : i;
+                    NetTurn branchTurn = net.Turns[drawn[branch].Turn];
+                    var turnout = new Turnout { Main = main, Branch = branch, Trailing = trailing, Wiring = ContactWireLine.Wiring(branchTurn.SpeedLimit) };
+                    turnouts.Add(turnout);
+                    if (!moved.Add((branch, trailing))) continue;
+                    NVector3 shift = ContactWireLine.BranchAtToe(drawn[main].Path, drawn[branch].Path, trailing, turnout.Wiring, across);
+                    if (trailing) drawn[branch].EndShift = F(shift);
+                    else drawn[branch].StartShift = F(shift);
+                }
             }
         }
 
         /// <summary>Whether a turn's wire is already up: the same track's turn the other way (a two-way single track), or the same ends twice.</summary>
-        static bool Drawn(List<(int turn, NVector3[] path, bool rail)> drawn, LaneNetwork net, in NetTurn turn)
+        static bool Drawn(List<TrackTurn> drawn, LaneNetwork net, in NetTurn turn)
         {
-            foreach ((int t, NVector3[] _, bool _) in drawn)
+            foreach (TrackTurn way in drawn)
             {
-                Bezier3 other = net.Turns[t].Curve;
+                Bezier3 other = net.Turns[way.Turn].Curve;
                 bool reverse = math.distancesq(other.A, turn.Curve.D) < 0.04f && math.distancesq(other.D, turn.Curve.A) < 0.04f;
                 bool same = math.distancesq(other.A, turn.Curve.A) < 0.04f && math.distancesq(other.D, turn.Curve.D) < 0.04f;
                 if (reverse || same) return true;
@@ -1532,35 +1678,61 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>
-        /// The fittings in a junction's tram or railway wires (#1136, #1149): a
-        /// frog where two tracks' wires part from one track (a turnout) or come
-        /// together onto one (a merge), hung where they are <see cref="FrogApart"/>
-        /// apart; a crossing piece where two cross; a neutral section over a turn
-        /// from one power system to another.
+        /// The fittings in a junction's tram or railway wires (#1136, #1149): at
+        /// a tram's turnout or merge a frog where the two tracks' wires are
+        /// <see cref="FrogApart"/> apart; at a railway switch wired crossed a
+        /// clamp where the branch wire crosses the main one (a tangential branch
+        /// wire never touches it), and a section insulator on the branch wire
+        /// where its track lies <see cref="ContactWireLine.InsulatorApart"/> from
+        /// the main one (the branch is fed apart: another line, or the other track
+        /// of a crossover); a crossing piece where two ways cross; a neutral
+        /// section over a turn from one power system to another, in place of the insulator.
         /// </summary>
-        void AddTrackFittings(LaneNetwork net, List<(int turn, NVector3[] path, bool rail)> drawn)
+        void AddTrackFittings(LaneNetwork net, List<TrackTurn> drawn, List<Turnout> turnouts)
         {
+            var frogs = new HashSet<(int, bool)>();
+            var insulated = new HashSet<(int, bool)>();
+            foreach (Turnout s in turnouts)
+            {
+                TrackTurn main = drawn[s.Main], branch = drawn[s.Branch];
+                NetTurn b = net.Turns[branch.Turn];
+                float3 along = b.Curve.D - b.Curve.A;
+                if (frogs.Add((s.Branch, s.Trailing)) && s.Wiring == ContactWireLine.TurnoutWiring.Crossed)
+                {
+                    if (ContactWireLine.Crossing(N(branch.Wire), N(main.Wire), out NVector3 clamp))
+                        AddFitting(F(clamp) - new float3(0f, RailContactHeight, 0f), along, new float3(0.5f, 0.12f, 1.4f), RailContactHeight);
+                    else if (ContactWireLine.Parting(branch.Path, main.Path, FrogApart, s.Trailing, out NVector3 at))
+                        AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), RailContactHeight);
+                }
+
+                if (PowerChanges(net, b) || !insulated.Add((s.Branch, s.Trailing))) continue;
+                if (ContactWireLine.Parting(branch.Path, main.Path, ContactWireLine.InsulatorApart, s.Trailing, out NVector3 insulator))
+                {
+                    AddFitting(F(insulator), along, new float3(0.3f, 0.12f, 1.8f), RailContactHeight);
+                }
+            }
+
             for (int j = 0; j < drawn.Count; j++)
             {
-                (int tj, NVector3[] pj, bool rail) = drawn[j];
+                (int tj, NVector3[] pj, bool rail) = (drawn[j].Turn, drawn[j].Path, drawn[j].Rail);
                 NetTurn b = net.Turns[tj];
                 float height = rail ? RailContactHeight : TramWireHeight;
                 bool turnout = false, merge = false;
                 for (int i = 0; i < j; i++)
                 {
-                    (int ti, NVector3[] pi, bool railI) = drawn[i];
+                    (int ti, NVector3[] pi, bool railI) = (drawn[i].Turn, drawn[i].Path, drawn[i].Rail);
                     if (railI != rail) continue;
                     NetTurn a = net.Turns[ti];
                     float3 along = b.Curve.D - b.Curve.A;
                     if (a.From == b.From && a.To != b.To)
                     {
-                        // One frog for each way out but the first.
-                        if (!turnout && ContactWireLine.Parting(pj, pi, FrogApart, false, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
+                        // A tram's turnout: one frog for each way out but the first (a railway's switches are above).
+                        if (!rail && !turnout && ContactWireLine.Parting(pj, pi, FrogApart, false, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
                         turnout = true;
                     }
                     else if (a.To == b.To && a.From != b.From)
                     {
-                        if (!merge && ContactWireLine.Parting(pj, pi, FrogApart, true, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
+                        if (!rail && !merge && ContactWireLine.Parting(pj, pi, FrogApart, true, out NVector3 at)) AddFitting(F(at), along, new float3(0.5f, 0.12f, 1.4f), height);
                         merge = true;
                     }
                     else if (a.From != b.From && a.To != b.To && ContactWireLine.Crossing(pi, pj, out NVector3 cross) && !NearEnds(cross, pi) && !NearEnds(cross, pj))
@@ -1570,11 +1742,20 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 // Two power systems meet: a neutral section, a length of insulated wire, in the middle of the turn.
-                if (rail && !net.Lanes[b.From].Power.Equals(net.Lanes[b.To].Power))
+                if (rail && PowerChanges(net, b))
                 {
                     AddFitting(F(pj[pj.Length / 2]), b.Curve.D - b.Curve.A, new float3(0.25f, 0.15f, 3f), height);
                 }
             }
+        }
+
+        static bool PowerChanges(LaneNetwork net, in NetTurn turn) => !net.Lanes[turn.From].Power.Equals(net.Lanes[turn.To].Power);
+
+        static NVector3[] N(List<float3> points)
+        {
+            var result = new NVector3[points.Count];
+            for (int i = 0; i < result.Length; i++) result[i] = N(points[i]);
+            return result;
         }
 
         static bool NearEnds(NVector3 p, NVector3[] path) =>
