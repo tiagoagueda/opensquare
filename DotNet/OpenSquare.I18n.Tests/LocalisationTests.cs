@@ -10,13 +10,13 @@ namespace OpenSquare.I18n.Tests
 {
     public class PluralRuleTests
     {
-                [TestCase(0, 1)]
+        [TestCase(0, 1)]
         [TestCase(1, 0)]
         [TestCase(2, 1)]
         [TestCase(-1, 0)]
         public void EnglishIsOneAndOther(long n, int form) => Assert.AreEqual(form, PluralRule.OneOther.FormFor(n));
 
-                [TestCase(1, 0)]
+        [TestCase(1, 0)]
         [TestCase(2, 1)]
         [TestCase(4, 1)]
         [TestCase(5, 2)]
@@ -49,7 +49,7 @@ namespace OpenSquare.I18n.Tests
             Assert.AreEqual(1, PluralRule.Parse("nplurals=2; plural=1 + 2 * 3 == 7;").FormFor(0));
         }
 
-                [TestCase("")]
+        [TestCase("")]
         [TestCase("plural=n != 1;")]
         [TestCase("nplurals=2; plural=(n != 1;")]
         [TestCase("nplurals=2; plural=x;")]
@@ -66,7 +66,7 @@ namespace OpenSquare.I18n.Tests
 
     public class LanguageCodeTests
     {
-                [TestCase("pt_pt", "pt-PT")]
+        [TestCase("pt_pt", "pt-PT")]
         [TestCase("PT-br", "pt-BR")]
         [TestCase("en-GB", "en-GB")]
         [TestCase("sr-latn-rs", "sr-Latn-RS")]

@@ -1,0 +1,6 @@
+# actionlint's settings (issue #1035; run by Tools/ci/check.sh over both
+# workflow folders). The Unity runners carry the label `unity`, which
+# actionlint does not know.
+self-hosted-runner:
+  labels:
+    - unity

@@ -1,0 +1,35 @@
+# Naming rules for the plain .NET projects (issue #1035; CONTRIBUTING.md,
+# "Code style"). Here, not in the root .editorconfig: the game's own code under
+# Assets/ is not held to them yet, and `dotnet format --verify-no-changes`
+# in Tools/ci/check.sh reads only the two tool projects.
+
+[*.cs]
+dotnet_naming_symbols.static_fields.applicable_kinds = field
+dotnet_naming_symbols.static_fields.applicable_accessibilities = private, internal, protected, protected_internal, private_protected
+dotnet_naming_symbols.static_fields.required_modifiers = static
+
+dotnet_naming_symbols.instance_fields.applicable_kinds = field
+dotnet_naming_symbols.instance_fields.applicable_accessibilities = private, internal, protected, protected_internal, private_protected
+
+dotnet_naming_style.s_prefix.required_prefix = s_
+dotnet_naming_style.s_prefix.capitalization = pascal_case
+
+dotnet_naming_style.m_prefix.required_prefix = m_
+dotnet_naming_style.m_prefix.capitalization = pascal_case
+
+# Constants are PascalCase, not matched by either rule below.
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+dotnet_naming_rule.constants_are_pascal.symbols = constants
+dotnet_naming_rule.constants_are_pascal.style = pascal
+dotnet_naming_rule.constants_are_pascal.severity = warning
+
+dotnet_naming_rule.static_fields_have_s_prefix.symbols = static_fields
+dotnet_naming_rule.static_fields_have_s_prefix.style = s_prefix
+dotnet_naming_rule.static_fields_have_s_prefix.severity = warning
+
+dotnet_naming_rule.instance_fields_have_m_prefix.symbols = instance_fields
+dotnet_naming_rule.instance_fields_have_m_prefix.style = m_prefix
+dotnet_naming_rule.instance_fields_have_m_prefix.severity = warning

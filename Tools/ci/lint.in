@@ -1,0 +1,6 @@
+# The static checks' Python tools, pinned with hashes (issue #1035). Renovate updates the
+# versions (renovate.json); regenerate the hashes with
+#   uv pip compile --python-version 3.11 --generate-hashes lint.in -o requirements-lint.txt
+# actionlint and gitleaks are programs: install-linters.sh downloads them by version and SHA-256.
+ruff==0.17.7
+shellcheck-py==0.11.0.1
