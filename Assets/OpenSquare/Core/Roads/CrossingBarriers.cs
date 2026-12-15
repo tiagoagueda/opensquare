@@ -8,7 +8,9 @@ namespace OpenSquare.Core.Roads
     /// median, a separated cycle track), spanning only the lanes that come up to
     /// the crossing, as half barriers do. A divided road gets a barrier on each
     /// side of its median, one on each arm; a two-way street one over its
-    /// approaching half on each arm. Plain maths, tested without Unity.
+    /// approaching half on each arm. Where a road crosses tram track of its
+    /// own, its signals light while a tram is near (<see cref="TramNear"/>).
+    /// Plain maths, tested without Unity.
     /// </summary>
     public static class CrossingBarriers
     {
@@ -56,6 +58,24 @@ namespace OpenSquare.Core.Roads
             }
 
             return spans;
+        }
+
+        /// <summary>
+        /// A road's signals at tram track of its own light up while a tram is
+        /// this close to the crossing, metres: about six seconds at a tram's
+        /// speed in town, in time for traffic to stop (#1141).
+        /// </summary>
+        public const float TramWarnMetres = 45f;
+
+        /// <summary>Whether any tram (positions on the ground plane, x and z) is within <see cref="TramWarnMetres"/> of the crossing.</summary>
+        public static bool TramNear(IReadOnlyList<System.Numerics.Vector2> trams, System.Numerics.Vector2 crossing)
+        {
+            for (int i = 0; i < trams.Count; i++)
+            {
+                if (System.Numerics.Vector2.DistanceSquared(trams[i], crossing) <= TramWarnMetres * TramWarnMetres) return true;
+            }
+
+            return false;
         }
     }
 }
