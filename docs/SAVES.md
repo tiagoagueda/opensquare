@@ -435,6 +435,16 @@ this way.
   waits and is taken when the import ends (#1023); a manual save then says what
   the import has not yet built.
 - **F5** saves to the city's `Quicksave`, **F8** opens it.
+- **Saving without a hitch** (#798). A save captures the city on the main
+  thread, between ticks, as before; packing and writing the file (and keeping
+  the earlier version) run on a writer thread of their own
+  (`Core/Saving/SaveQueue.cs`, one write at a time in the order queued,
+  `SaveQueueTests`). The autosave and F5 do not wait for it: the game plays on
+  and the notice comes when the file is written, or says why it was not (the
+  city is then unsaved again). A save named in the pause menu or the `save`
+  command still waits for its file, since the player may leave right after.
+  Opening, listing, deleting or renaming saves, and quitting the game, first
+  wait for any file still being written (`SaveGames.FinishWriting`).
 - The pause menu (Esc) has **Save** (a name, the map and date by default;
   pressing again replaces an existing save) and **Load** (the same list as the
   start menu's Load page, with Delete).
