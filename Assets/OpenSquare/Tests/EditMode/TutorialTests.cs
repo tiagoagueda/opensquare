@@ -430,7 +430,11 @@ namespace OpenSquare.Tests
             facts.Lines.Add(new[] { new TutorialPoint(-1000, 300), new TutorialPoint(1000, 300) });
             facts.Lines.Add(new[] { new TutorialPoint(900, -900), new TutorialPoint(900, 900) });
             Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("start"), facts), Is.EqualTo(new TutorialPoint(100, 0)));
-            Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("river"), facts), Is.EqualTo(new TutorialPoint(100, 300)));
+            // Float arithmetic: the projection lands within a hair of (100, 300), not on it, under Mono.
+            TutorialPoint? river = TutorialPlaces.Resolve(TutorialPlace.Named("river"), facts);
+            Assert.That(river.HasValue, Is.True);
+            Assert.That(river.Value.X, Is.EqualTo(100f).Within(0.01f));
+            Assert.That(river.Value.Z, Is.EqualTo(300f).Within(0.01f));
             facts.Known["unpowered"] = new TutorialPoint(7, 8);
             Assert.That(TutorialPlaces.Resolve(TutorialPlace.Named("unpowered"), facts), Is.EqualTo(new TutorialPoint(7, 8)));
 

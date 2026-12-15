@@ -358,7 +358,9 @@ namespace OpenSquare.Tests.EditMode
         [Test]
         public void LongNamesAndUstarPrefixesAreRead()
         {
-            string longName = Top + "/OpenSquare_Data/" + new string('n', 150) + ".bin";
+            // Over the 100 bytes a ustar name holds, yet short enough that the whole path stays
+            // under Windows' 260 characters in a temp folder.
+            string longName = Top + "/OpenSquare_Data/" + new string('n', 100) + ".bin";
             byte[] tar = TarWith(s =>
             {
                 TarEntry(s, "././@LongLink", 'L', B(longName + "\0"));
@@ -368,7 +370,7 @@ namespace OpenSquare.Tests.EditMode
                 TarEntry(s, "ignored-name", '0', B("pax"));
             });
             string to = Unpack(tar);
-            Assert.That(File.ReadAllText(Path.Combine(to, "OpenSquare_Data", new string('n', 150) + ".bin")), Is.EqualTo("long"));
+            Assert.That(File.ReadAllText(Path.Combine(to, "OpenSquare_Data", new string('n', 100) + ".bin")), Is.EqualTo("long"));
             Assert.That(File.ReadAllText(Path.Combine(to, "OpenSquare_Data", "b.bin")), Is.EqualTo("prefixed"));
             Assert.That(File.ReadAllText(Path.Combine(to, "OpenSquare_Data", "pax.bin")), Is.EqualTo("pax"));
         }
