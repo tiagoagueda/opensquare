@@ -575,6 +575,11 @@ namespace OpenSquare.Simulation.Traffic
             m_JamSearchesLeft = JamSearchesPerTick;
             m_OutsideFlows.Advance(tick); // the summed flows beyond the municipality forget what is an hour old
             SpawnPending();
+            if (m_RouteQueue.Count > 0)
+            {
+                SearchWaitingRoutes(); // routes put off after a road edit (#1012): TrafficSim.RouteQueue.cs
+            }
+
             EndPart(TrafficStepPart.Spawning);
             RunEvents();
             EndPart(TrafficStepPart.Events);
@@ -773,6 +778,11 @@ namespace OpenSquare.Simulation.Traffic
                 return true;
             }
 
+            // Agents waiting for a route since an edit before (#1012): those still waiting keep their place in the queue.
+            HashSet<int> oldQueue = old.m_RouteQueue.Count > 0 ? new HashSet<int>(old.m_RouteQueue) : null;
+            var stillWaiting = new HashSet<int>();
+            var newlyWaiting = new List<int>();
+
             // Kept agents only, in id order; forgotten ones stay forgotten (TrafficSim.Agents.cs).
             foreach (TrafficAgent previous in old.m_Agents.KeptAgents())
             {
@@ -820,10 +830,26 @@ namespace OpenSquare.Simulation.Traffic
                 if (Map(laneId, along, out int startLane, out float startDist) && Map(previous.EndLane, previous.EndDistance, out int endLane, out float endDist))
                 {
                     // The rest of its route, if every lane and turn of it is still there and open to it (#1012); a new search only if not.
-                    route = old.KeepRoutesOnEdit ? sim.KeptRoute(old, previous, fromStep, startLane, startDist, endLane, endDist, byKey, sharedKeys) : null;
+                    // One still waiting for its search after an edit before has only the start of its way: it waits on.
+                    bool waiting = old.m_RouteQueue.Count > 0 && oldQueue.Contains(previous.Id);
+                    route = old.KeepRoutesOnEdit && !waiting
+                        ? sim.KeptRoute(old, previous, fromStep, startLane, startDist, endLane, endDist, byKey, sharedKeys)
+                        : null;
+                    // Past the searches an edit makes at once, one on its way carries on along what is left of its
+                    // route and waits its turn for a search in the ticks after (#1012, TrafficSim.RouteQueue.cs).
+                    Route start = route == null && old.KeepRoutesOnEdit && previous.Spawned && WaitsForSearch(previous.Mode) &&
+                                  sim.m_EditSearched.Count >= EditSearchesAtOnce
+                        ? sim.KeptRoute(old, previous, fromStep, startLane, startDist, endLane, endDist, byKey, sharedKeys, prefix: true)
+                        : null;
                     if (route != null)
                     {
                         sim.EditRoutesKept++;
+                    }
+                    else if (start != null)
+                    {
+                        route = start;
+                        if (waiting) stillWaiting.Add(previous.Id);
+                        else newlyWaiting.Add(previous.Id);
                     }
                     else
                     {
@@ -854,6 +880,16 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            // The queue: those that waited before, in their order, then the new ones, in id order.
+            foreach (int id in old.m_RouteQueue)
+            {
+                if (stillWaiting.Contains(id))
+                {
+                    sim.m_RouteQueue.Add(id);
+                }
+            }
+
+            sim.m_RouteQueue.AddRange(newlyWaiting);
             sim.m_Agents.SetCount(old.m_Agents.Count);
             sim.QueueFinishedKept();
             sim.m_Active.RemoveAll(id => !sim.m_Agents[id].Spawned); // put back on a lane beyond the municipality: handed over
@@ -940,9 +976,12 @@ namespace OpenSquare.Simulation.Traffic
         /// overtook onto a lane beside its way stays as it was). It keeps the way it had, even where the
         /// edit opened a quicker one: the reroutes round jams find those. Reads only the two networks
         /// and the agent, so every machine keeps the same routes.
+        /// <para>With <paramref name="prefix"/> (#1012, a search put off to a later tick): as much of it as is
+        /// still there, up to the end of the last lane before the first step gone, as long as that is at
+        /// least the next junction and the lane beyond; null otherwise.</para>
         /// </summary>
         Route KeptRoute(TrafficSim old, TrafficAgent agent, int from, int startLane, float startDist, int endLane, float endDist,
-            Dictionary<long, int> byKey, HashSet<long> sharedKeys)
+            Dictionary<long, int> byKey, HashSet<long> sharedKeys, bool prefix = false)
         {
             TrafficNetwork before = old.m_Network;
             List<RouteStep> steps = agent.Route?.Steps;
@@ -968,6 +1007,7 @@ namespace OpenSquare.Simulation.Traffic
                     int turnId = SameTurn(before, was, byKey, sharedKeys);
                     if (turnId < 0 || lastLane < 0 || intoLane >= 0 || !m_Network.Allows(m_Network.Turns[turnId], mode, vehicle))
                     {
+                        if (prefix) break;
                         return null;
                     }
 
@@ -976,6 +1016,7 @@ namespace OpenSquare.Simulation.Traffic
                     int leaves = step.Forward ? turn.FromLane : turn.ToLane;
                     if (wet && m_Network.IsFloodedFor(trav, mode))
                     {
+                        if (prefix) break;
                         return null;
                     }
 
@@ -986,6 +1027,7 @@ namespace OpenSquare.Simulation.Traffic
                         int oldLeaves = step.Forward ? was.FromLane : was.ToLane;
                         if (before.ChangeToward(oldLastLane, oldLeaves, mode, vehicle) >= 0)
                         {
+                            if (prefix) break;
                             return null;
                         }
                     }
@@ -998,6 +1040,7 @@ namespace OpenSquare.Simulation.Traffic
                 int laneId = SameLane(before, step.Traversable, byKey, sharedKeys);
                 if (laneId < 0 || laneId != (s == from ? startLane : intoLane))
                 {
+                    if (prefix && s != from) break;
                     return null;
                 }
 
@@ -1008,6 +1051,7 @@ namespace OpenSquare.Simulation.Traffic
                     : TrafficNetwork.Allows(lane, mode, vehicle) && !(wet && m_Network.IsFloodedFor(laneId, mode));
                 if (!open || laneOk != null && !laneOk(lane))
                 {
+                    if (prefix && s != from) break;
                     return null;
                 }
 
@@ -1015,6 +1059,24 @@ namespace OpenSquare.Simulation.Traffic
                 lastLane = laneId;
                 oldLastLane = step.Traversable;
                 intoLane = -1;
+            }
+
+            if (prefix)
+            {
+                if (intoLane >= 0)
+                {
+                    kept.Steps.RemoveAt(kept.Steps.Count - 1); // a turn with its lane gone: up to the junction
+                }
+
+                if (kept.Steps.Count < 3)
+                {
+                    return null;
+                }
+
+                kept.StartOffset = kept.Steps[0].Forward ? startDist : m_Network.Lanes[startLane].Length - startDist;
+                kept.EndOffset = m_Network.Lanes[lastLane].Length;
+                kept.Seconds = m_Pathfinder.SecondsAhead(mode, agent.Profile.MaxSpeed, kept, 0, kept.StartOffset, vehicle);
+                return kept;
             }
 
             if (intoLane >= 0)
@@ -1445,6 +1507,12 @@ namespace OpenSquare.Simulation.Traffic
         {
             agent.Queued = true;
             agent.LastProgressTick = Tick;
+            // At the end of what is left of its way after a road edit: its route from here (#1012), or it is gone.
+            if (agent.OnLastStep && TakeWaitingRoute(agent) && agent.Finished)
+            {
+                return;
+            }
+
             if (agent.OnLastStep)
             {
                 // Vehicles park at their destination even if others are queued ahead of it.
@@ -1670,6 +1738,11 @@ namespace OpenSquare.Simulation.Traffic
                 {
                     if (agent.Distance >= agent.Route.EndOffset - 0.01f)
                     {
+                        if (TakeWaitingRoute(agent))
+                        {
+                            continue; // the end of what was left of its way after a road edit: on by its new route, or gone (#1012)
+                        }
+
                         ArriveOrStand(agent);
                     }
 
