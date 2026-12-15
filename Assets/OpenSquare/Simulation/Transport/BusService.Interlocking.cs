@@ -99,7 +99,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (RouteRequest r in m_RouteRequests)
             {
                 // A train on the junction already has it, whatever came after.
-                if (!r.Forced && !m_RouteClaims.CanClaim(r.Turn, r.Agent, RailConflicts)) continue;
+                if (!r.Forced && !m_RouteClaims.CanClaim(r.Turn, r.Agent, RailFouls)) continue;
                 m_RouteClaims.Add(r.Turn, r.Agent, network.Turns[r.Turn].FromLane);
             }
 
@@ -108,7 +108,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (RouteRequest r in m_RouteRequests)
             {
                 if (!m_RouteClaims.ClaimedByOther(r.Turn, -1)) continue;
-                foreach (int other in RailConflicts(r.Turn))
+                foreach (int other in RailFouls(r.Turn))
                 {
                     if (!m_RouteClaims.ClaimedByOther(other, -1)) m_HeldNext.Add(other);
                 }
@@ -179,6 +179,18 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
+        /// <summary>The railway turns a route may not be set with (flank protection): those that cross or merge with it, and the other roads of its switch, whose points are locked while another train holds them.</summary>
+        IEnumerable<int> RailFouls(int turn)
+        {
+            foreach (int other in RailConflicts(turn)) yield return other;
+            TrafficNetwork network = m_Sim.Network;
+            int from = network.Turns[turn].FromLane;
+            foreach (int other in network.Lanes[from].TurnsAtEnd)
+            {
+                if (other != turn && network.Lanes[network.Turns[other].ToLane].Kind == LaneKind.Rail) yield return other;
+            }
+        }
+
         /// <summary>The first railway turn on a route, when it lies within asking distance of where the route starts (a train setting off from a stop); -1 when the first junction is farther, or there is none.</summary>
         int FirstJunctionWithin(Route route)
         {
@@ -199,7 +211,7 @@ namespace OpenSquare.Simulation.Transport
         {
             if (route == null || m_Sim == null) return true;
             int turn = FirstJunctionWithin(route);
-            return turn < 0 || m_RouteClaims.CanClaim(turn, run.Agent, RailConflicts);
+            return turn < 0 || m_RouteClaims.CanClaim(turn, run.Agent, RailFouls);
         }
 
         /// <summary>A train just set off takes the first junction's route at once if it is near, for the trains asking after it this tick.</summary>
@@ -221,7 +233,7 @@ namespace OpenSquare.Simulation.Transport
         {
             if (m_Sim == null || turn < 0 || turn >= m_Sim.Network.Turns.Count) return false;
             TrafficNetwork network = m_Sim.Network;
-            if (!m_RouteClaims.CanClaim(turn, -1, RailConflicts)) return true;
+            if (!m_RouteClaims.CanClaim(turn, -1, RailFouls)) return true;
             return BlockHeld(BlockOf(network.Lanes[network.Turns[turn].ToLane]));
         }
     }

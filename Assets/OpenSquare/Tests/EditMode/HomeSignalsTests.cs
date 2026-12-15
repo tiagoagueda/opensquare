@@ -59,6 +59,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void PointsStayLockedUnderTheTrainThatSetThem()
+        {
+            // Turn 1 and 2 are the two roads of one switch (lane 10).
+            System.Func<int, IEnumerable<int>> siblings = t => t == 1 ? new[] { 2 } : t == 2 ? new[] { 1 } : new int[0];
+            var claims = new RouteClaims();
+            claims.Add(1, 7, 10);
+            Assert.IsFalse(claims.CanClaim(2, 8, ConflictsOf, siblings), "another train cannot have the points thrown under the first");
+            Assert.IsTrue(claims.CanClaim(1, 8, ConflictsOf, siblings), "the same road of the switch is the same route");
+            Assert.IsTrue(claims.CanClaim(2, 7, ConflictsOf, siblings), "the holder itself is never blocked");
+            claims.Clear();
+            Assert.IsTrue(claims.CanClaim(2, 8, ConflictsOf, siblings), "free once the tail has cleared");
+        }
+
+        [Test]
+        public void DistantSignalStandsAtBrakingDistance()
+        {
+            float v = 160f / 3.6f;
+            Assert.AreEqual(v * v / 1.8f, HomeSignals.DistantBack(v), 1e-2f, "braking distance at 0.9 m/s2");
+            Assert.AreEqual(HomeSignals.MinDistant, HomeSignals.DistantBack(5f), "a slow line: the minimum");
+            Assert.AreEqual(HomeSignals.MaxDistant, HomeSignals.DistantBack(120f), "a very fast one: the maximum");
+            Assert.IsTrue(HomeSignals.NeedsDistant(false, v, 300f), "the main signal before it stands too near to warn");
+            Assert.IsFalse(HomeSignals.NeedsDistant(false, v, 2500f), "a main signal a block back warns in time");
+            Assert.IsFalse(HomeSignals.NeedsDistant(true, v, 10f), "moving blocks have none");
+            Assert.AreEqual(0, HomeSignals.DistantAspect(0));
+            Assert.AreEqual(1, HomeSignals.DistantAspect(2), "a red home: the distant warns, it never shows red");
+        }
+
+        [Test]
         public void ClaimsAreLetGoOfTogether()
         {
             var claims = new RouteClaims();
