@@ -609,6 +609,7 @@ namespace OpenSquare.Core.Roads.Lanes
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left);
             filtered = KeepToRingLanes(filtered, lanes, armList, node);
             var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : all;
+            chosen = LinkLanesThrough(chosen, all, lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
 
             // Then the player's lane connections (issue #160, LaneNetworkBuilder.LaneRules.cs).
             chosen = ApplyLaneRules(all, chosen, laneRules, lanes, armList, out laneProblem);
@@ -804,6 +805,99 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
             }
 
+            return result;
+        }
+
+        /// <summary>
+        /// Where only two roads meet (a joint between two pieces of one road, as an import makes
+        /// them), every driving or bus lane in gets a way on and every one out a way in (#1106):
+        /// where the lane count changes or a bus lane becomes a driving lane, a lane the filters
+        /// left with none is joined to the nearest lane across the road, by its place in order
+        /// (a dropped lane merges into the lane beside it; an added one is fed from the nearest).
+        /// Only from the turns that could be laid (<paramref name="all"/>).
+        /// </summary>
+        static List<(NetTurn turn, int srcArm, int dstArm)> LinkLanesThrough(List<(NetTurn turn, int srcArm, int dstArm)> chosen,
+            List<(NetTurn turn, int srcArm, int dstArm)> all, List<NetLane> lanes, List<ArmInfo> armList, int node)
+        {
+            if (armList.Count != 2)
+            {
+                return chosen;
+            }
+
+            static bool Road(LaneType t) => t == LaneType.Driving || t == LaneType.Bus;
+            var hasOut = new HashSet<int>();
+            var hasIn = new HashSet<int>();
+            foreach (var t in chosen)
+            {
+                hasOut.Add(t.turn.From);
+                hasIn.Add(t.turn.To);
+            }
+
+            // Each arm's road lanes in and out, in order across the road (as RemoveMergingTurns matches them).
+            var into = new List<int>[2];
+            var outOf = new List<int>[2];
+            for (int a = 0; a < 2; a++)
+            {
+                ArmInfo arm = armList[a];
+                into[a] = new List<int>();
+                outOf[a] = new List<int>();
+                foreach (int l in arm.LanesAway)
+                {
+                    if (!Road(lanes[l].Type)) continue;
+                    if (IsIncoming(lanes[l], node)) into[a].Add(l);
+                    if (IsOutgoing(lanes[l], node)) outOf[a].Add(l);
+                }
+
+                into[a].Sort((x, y) => Lateral(lanes[x], arm, true).CompareTo(Lateral(lanes[y], arm, true)));
+                outOf[a].Sort((x, y) => Lateral(lanes[x], arm, false).CompareTo(Lateral(lanes[y], arm, false)));
+            }
+
+            static float Place(List<int> order, int lane) => order.Count <= 1 ? 0.5f : order.IndexOf(lane) / (float)(order.Count - 1);
+
+            var added = new List<(NetTurn turn, int srcArm, int dstArm)>();
+            var taken = new HashSet<(int, int)>();
+            foreach (var t in chosen) taken.Add((t.turn.From, t.turn.To));
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool outward = pass == 0; // first lanes with no way on, then lanes with no way in
+                for (int a = 0; a < 2; a++)
+                {
+                    List<int> ends = outward ? into[a] : outOf[a];
+                    foreach (int lane in ends)
+                    {
+                        if ((outward ? hasOut : hasIn).Contains(lane)) continue;
+                        int best = -1;
+                        float bestGap = float.MaxValue;
+                        for (int i = 0; i < all.Count; i++)
+                        {
+                            var c = all[i];
+                            if ((outward ? c.turn.From : c.turn.To) != lane || c.srcArm == c.dstArm) continue;
+                            if (!Road(lanes[c.turn.From].Type) || !Road(lanes[c.turn.To].Type)) continue;
+                            float here = outward ? Place(into[c.srcArm], lane) : Place(outOf[c.dstArm], lane);
+                            float there = outward ? Place(outOf[c.dstArm], c.turn.To) : Place(into[c.srcArm], c.turn.From);
+                            float gap = math.abs(here - there);
+                            if (gap < bestGap - 1e-4f)
+                            {
+                                bestGap = gap;
+                                best = i;
+                            }
+                        }
+
+                        if (best < 0 || !taken.Add((all[best].turn.From, all[best].turn.To))) continue;
+                        added.Add(all[best]);
+                        hasOut.Add(all[best].turn.From);
+                        hasIn.Add(all[best].turn.To);
+                    }
+                }
+            }
+
+            if (added.Count == 0)
+            {
+                return chosen;
+            }
+
+            var result = new List<(NetTurn turn, int srcArm, int dstArm)>(chosen);
+            result.AddRange(added);
             return result;
         }
 
