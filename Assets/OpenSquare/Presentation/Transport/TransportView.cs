@@ -47,6 +47,11 @@ namespace OpenSquare.Presentation.Transport
         Mesh m_Cube;
         uint m_Version = uint.MaxValue;
 
+        /// <summary>Rail stations' platform sections and the canopies over them, laid along their track (#1121), and the road network and map they were laid on.</summary>
+        readonly List<Matrix4x4> m_Platforms = new(), m_Canopies = new();
+        uint m_PlatformRoads = uint.MaxValue;
+        TerrainMap m_PlatformMap;
+
         /// <summary>The car models parked cars are drawn as, for <see cref="m_CarsFor"/> and <see cref="m_CarsSide"/>.</summary>
         CatalogAsset[] m_CarModels = System.Array.Empty<CatalogAsset>();
         int m_CarsFor = -1;
@@ -67,6 +72,8 @@ namespace OpenSquare.Presentation.Transport
 
             EntityManager em = world.EntityManager;
             uint version = TransportEditor.Version(em);
+            uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
+            bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap;
             if (version != m_Version)
             {
                 m_Version = version;
@@ -74,7 +81,6 @@ namespace OpenSquare.Presentation.Transport
                 m_TramStops.Clear();
                 foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
                 {
-                    // A station's platforms stand either side of the railway it faces: how far each edge is from its middle.
                     TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                     if (type != null && type.IsUndergroundStation)
                     {
@@ -90,14 +96,7 @@ namespace OpenSquare.Presentation.Transport
                         continue;
                     }
 
-                    float edge = -1f;
-                    if (type != null && type.PlatformMetres > 0f)
-                    {
-                        Entity rail = Simulation.Roads.RoadNetworkEditor.FindSegment(em, f.Position, 60f, out _, Core.Roads.Lanes.TrackNetwork.Rail);
-                        if (rail != Entity.Null) edge = Core.Roads.Lanes.RailSections.PlatformEdge(Core.Roads.SegmentCrossSection.Read(em, rail));
-                    }
-
-                    m_Facilities.Add((f.Position, math.degrees(f.Yaw), f.Type.ToString(), edge));
+                    m_Facilities.Add((f.Position, math.degrees(f.Yaw), f.Type.ToString(), -1f));
                     // A stop beside tram track is a tram stop: drawn as one (#436).
                     if (type != null && type.Kind == TransportFacilityKind.BusStop && !type.OffStreet && TransportEditor.BesideTramTrack(em, e))
                     {
@@ -106,48 +105,89 @@ namespace OpenSquare.Presentation.Transport
                 }
             }
 
+            if (platforms)
+            {
+                // The platforms follow the track: laid again when the railways change, or the map (#1121).
+                m_PlatformRoads = roads;
+                m_PlatformMap = MapSession.Current;
+                LayPlatforms(em);
+            }
+
+            DrawPlatforms();
             for (int i = 0; i < m_Facilities.Count; i++)
             {
-                (Vector3 position, float yaw, string typeId, float edge) = m_Facilities[i];
+                (Vector3 position, float yaw, string typeId, float _) = m_Facilities[i];
                 if (m_TramStops.Contains(i) && AssetModels.Draw(TramStopModel, position, yaw)) continue;
-                TransportFacilityType type = TransportCatalog.Type(typeId);
-                if (type != null && type.PlatformMetres > 0f && !type.IsUndergroundStation)
-                {
-                    // The platform in front of the building, and (on a railway with tracks each way) its twin across the line.
-                    float near = type.Depth * 0.5f + TransportFacilityType.PlatformGap + TransportFacilityType.PlatformWidth * 0.5f;
-                    DrawPlatform(position, yaw, type, near);
-                    if (edge > 0f) DrawPlatform(position, yaw, type, near + TransportFacilityType.PlatformWidth + 2f * edge);
-                }
-
-                DrawFacility(position, yaw, type);
+                DrawFacility(position, yaw, TransportCatalog.Type(typeId));
             }
 
             DrawParked(TransportSystem.Of(world), em);
         }
 
-        public const string PlatformModel = "core.europe-transit/rail-platform", CanopyModel = "core.europe-transit/platform-canopy";
-
         /// <summary>
-        /// A rail station's platform: 20 m sections along the building's front
-        /// (between it and the track), its whole length, with a canopy over the
-        /// middle third.
+        /// Lays every surface rail station's platforms (#1121, <see cref="StationPlatforms"/>):
+        /// 20 m sections along the building's front, each beside the railway that runs past
+        /// it, at the track's height and grade, with a canopy over the middle third; and
+        /// its twin across the line where no other track stands there. A section with no
+        /// track beside it is not laid, nor its canopy.
         /// </summary>
-        static void DrawPlatform(Vector3 position, float yaw, TransportFacilityType type, float z)
+        void LayPlatforms(EntityManager em)
         {
-            const float section = 20f;
-            int sections = Mathf.Max(1, Mathf.CeilToInt(type.PlatformMetres / section));
-            Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
-            for (int i = 0; i < sections; i++)
+            m_Platforms.Clear();
+            m_Canopies.Clear();
+            foreach ((Vector3 position, float yaw, string typeId, float _) in m_Facilities)
             {
-                float x = (i + 0.5f) * section - sections * section * 0.5f;
-                Vector3 at = position + turn * new Vector3(x, 0f, z);
-                at.y = MapSession.GroundHeight(at.x, at.z);
-                AssetModels.Draw(PlatformModel, at, yaw);
-                if (i >= sections / 3 && i < sections - sections / 3)
+                TransportFacilityType type = TransportCatalog.Type(typeId);
+                if (type == null || !(type.PlatformMetres > 0f) || type.IsUndergroundStation) continue;
+                Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                float near = type.Depth * 0.5f + TransportFacilityType.PlatformGap + TransportFacilityType.PlatformWidth * 0.5f;
+                int sections = StationPlatforms.Sections(type.PlatformMetres);
+                for (int i = 0; i < sections; i++)
                 {
-                    AssetModels.Draw(CanopyModel, at, yaw);
+                    Vector3 middle = position + turn * new Vector3((float)StationPlatforms.SectionAlong(i, sections), 0f, near);
+                    bool canopy = StationPlatforms.HasCanopy(i, sections);
+                    if (!LaySection(em, middle, position, yaw, Entity.Null, canopy, out Entity track, out Vector3 trackAt)) continue;
+                    // Its twin across the line, where no other track stands (each track of an imported railway is its own).
+                    Vector3 laid = m_Platforms[m_Platforms.Count - 1].GetColumn(3);
+                    Vector3 across = trackAt + (trackAt - laid);
+                    LaySection(em, across, across, yaw, track, canopy, out _, out _);
                 }
             }
+        }
+
+        /// <summary>
+        /// Lays one platform section whose middle would be at <paramref name="middle"/>, beside the
+        /// nearest railway, on its side towards <paramref name="towards"/>. With <paramref name="only"/>
+        /// it is laid only beside that track (a twin across it). False when no track serves it.
+        /// </summary>
+        bool LaySection(EntityManager em, Vector3 middle, Vector3 towards, float yaw, Entity only, bool canopy, out Entity track, out Vector3 trackAt)
+        {
+            trackAt = default;
+            // Far enough to find the track of a platform beside the widest railway.
+            const float reach = 30f;
+            track = Simulation.Roads.RoadNetworkEditor.FindSegment(em, new float3(middle.x, 0f, middle.z), reach, out float t, Core.Roads.Lanes.TrackNetwork.Rail);
+            if (track == Entity.Null || (only != Entity.Null && track != only)) return false;
+            Core.Roads.Bezier3 curve = em.GetComponentData<Core.Roads.RoadSegment>(track).Curve;
+            float3 at = curve.Position(t), direction = curve.Derivative(t);
+            float edge = Core.Roads.Lanes.RailSections.PlatformEdge(Core.Roads.SegmentCrossSection.Read(em, track));
+            float2 flat = math.normalizesafe(direction.xz), off = new float2(middle.x, middle.z) - at.xz;
+            double along = math.dot(off, flat), across = math.abs(flat.x * off.y - flat.y * off.x);
+            if (!StationPlatforms.Serves(across, along, edge)) return false;
+            if (!StationPlatforms.Beside(at.x, at.y, at.z, direction.x, direction.y, direction.z, towards.x, towards.z, edge, yaw, out StationPlatforms.Placement p)) return false;
+            trackAt = new Vector3(at.x, at.y, at.z);
+            Matrix4x4 m = Matrix4x4.TRS(new Vector3((float)p.X, (float)p.Y, (float)p.Z), Quaternion.Euler(0f, (float)p.YawDegrees, (float)p.RollDegrees), Vector3.one);
+            m_Platforms.Add(m);
+            if (canopy) m_Canopies.Add(m);
+            return true;
+        }
+
+        public const string PlatformModel = "core.europe-transit/rail-platform", CanopyModel = "core.europe-transit/platform-canopy";
+
+        void DrawPlatforms()
+        {
+            CatalogAsset platform = AssetCatalog.Current?.Find(PlatformModel), canopy = AssetCatalog.Current?.Find(CanopyModel);
+            if (platform != null) foreach (Matrix4x4 m in m_Platforms) AssetModels.Draw(platform.Key, m);
+            if (canopy != null) foreach (Matrix4x4 m in m_Canopies) AssetModels.Draw(canopy.Key, m);
         }
 
         void DrawFacility(Vector3 position, float yaw, TransportFacilityType type)

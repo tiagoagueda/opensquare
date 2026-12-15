@@ -1241,6 +1241,15 @@ in 20 m sections); several platforms and through tracks in one station, so
 a non-stopping train passes a stopping one; lines passing through the map
 (in by one edge, out by another) and through-running between two lines.
 
+**Platforms beside the track** (#1121). A surface station's platforms are
+laid in 20 m sections along its front, each beside the railway that runs
+past it: at the track's height and grade, whatever the ground does, so the
+platform is one even slab along its track (`Core/Transport/StationPlatforms.cs`).
+A section with no track beside it (the track not built, refused on import,
+ending short, or crossing under it) is not laid, nor its canopy; the twin
+platform across the line is laid only where no other track stands there.
+They are laid again whenever the railways change.
+
 ## Underground stations
 
 An underground station (issue #203; `rail.station.underground`, "Underground
