@@ -1456,6 +1456,14 @@ error or warning, checks sizes against real ones, and packs it into an
 (a surface car park is paved ground, not a building); street furniture and
 trees declare a footing.
 
+The landmark generators (`landmarks_*.py`) share their helpers in
+`Tools/assets/landmark_kit.py` (issue #1037): `coord`, `rows`, `move`,
+`lerp_table`, `poly_prism`, `mirror_x`, and a `Kit` bound to the generator's
+own lights and shifts for `to_game_axes`, `finish`, `origin_at` and `beacon`.
+The mirror for the game's negated X lives there once: a new generator imports
+it rather than copying it. A generator that needs something different says
+so in a comment (the UK's beacon, the Mediterranean's `origin_at`).
+
 Asset names and descriptions are en-GB. `osi18n extract` adds the name and
 description of every asset in the game's own packages to the translation
 template, so they are translated like the rest of the game.
