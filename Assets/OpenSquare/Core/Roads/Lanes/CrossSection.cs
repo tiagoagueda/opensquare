@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Roads.Markings;
 using OpenSquare.Core.Transport;
 using Unity.Mathematics;
 
@@ -209,6 +210,23 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public bool Unlit;
 
+        /// <summary>
+        /// The centre line between its two directions of traffic, as the player chose it in the lane
+        /// editor (issue #1139); <see cref="CentreLineChoice.Auto"/>, the default and every road of an
+        /// older save, follows the region's rules.
+        /// </summary>
+        public CentreLineChoice CentreLine;
+
+        /// <summary>
+        /// Third-rail track only (issue #1150): a fourth rail, the return rail, lies between the running
+        /// rails of each track, as on the London Underground. Off by default; a railway kind's rules
+        /// (<see cref="Rail.RailKindRules.ReturnRail"/>) or the player in the lane editor turn it on.
+        /// </summary>
+        public bool ReturnRail;
+
+        /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
+        public bool HasReturnRail => ReturnRail && (Overhead & OverheadWires.ThirdRail) != 0;
+
         /// <summary>Whether street lamps stand along it: a road's, not a railway's or a waterway's, and not turned off.</summary>
         public bool Lit => !Unlit && Lanes.Count > 0 && Network == TrackNetwork.Road;
 
@@ -237,7 +255,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
                 Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
-                BusStops = BusStops, Unlit = Unlit,
+                BusStops = BusStops, Unlit = Unlit, CentreLine = CentreLine, ReturnRail = ReturnRail,
             };
             copy.Modules.AddRange(Modules);
             return copy;
@@ -501,6 +519,7 @@ namespace OpenSquare.Core.Roads.Lanes
             NegateModuleOffsets(copy);
             copy.NoiseWalls = SwapSides(copy.NoiseWalls);
             SwapKerbs(copy);
+            copy.CentreLine = CentreLineChoices.Reversed(copy.CentreLine);
             return copy;
         }
 
@@ -661,6 +680,16 @@ namespace OpenSquare.Core.Roads.Lanes
             if (Unlit)
             {
                 text.Append(" unlit");
+            }
+
+            if (CentreLine != CentreLineChoice.Auto)
+            {
+                text.Append(" centre ").Append(CentreLine);
+            }
+
+            if (HasReturnRail)
+            {
+                text.Append(" return rail");
             }
 
             return text.ToString();

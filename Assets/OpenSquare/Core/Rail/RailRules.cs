@@ -101,6 +101,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>Whether its track may cross a road on the level (never with third rail; never on metro, high-speed, maglev or tube lines).</summary>
         public bool LevelCrossings = true;
 
+        /// <summary>
+        /// Whether its third-rail presets come with a fourth rail between the running rails, the return rail
+        /// (#1150), as on the London Underground. Off by default; a region's ruleset turns it on (<c>return_rail</c>).
+        /// </summary>
+        public bool ReturnRail;
+
         /// <summary>Most tracks side by side its presets come with (1 to 4).</summary>
         public int MaxTracks = 4;
 
