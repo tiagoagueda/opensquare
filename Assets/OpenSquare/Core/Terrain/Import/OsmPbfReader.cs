@@ -677,8 +677,13 @@ namespace OpenSquare.Core.Terrain.Import
 
                     if (got == rawSize && inflate.Read(m_One, 0, 1) > 0) throw new OsmPbfException("a compressed block larger than it says");
                 }
-                catch (InvalidDataException e)
+                catch (OsmPbfException)
                 {
+                    throw;
+                }
+                catch (Exception e) when (e is InvalidDataException || e is IOException || e is ArgumentException)
+                {
+                    // .NET says InvalidDataException; Unity's Mono says IOException ("Corrupted data ReadInternal").
                     throw new OsmPbfException("a damaged compressed block", e);
                 }
 
