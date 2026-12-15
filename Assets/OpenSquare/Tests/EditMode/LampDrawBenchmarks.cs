@@ -245,10 +245,10 @@ namespace OpenSquare.Tests
                     int b = 0;
                     for (int part = 0; part < Parts; part++) Drawn(chunks, chunkBoxes, regionBoxes, view, DetailDistance, ref b);
                 });
-                TestContext.Out.WriteLine(FormattableString.Invariant(
-                    $"[lamps] {name}: before {n} columns x {Parts} parts in {Parts * ((n + Batch - 1) / Batch)} batches, every frame and shadow cascade; " +
-                    $"after {columns} columns ({100.0 * columns / n:0.0} %) in {columnBatches} batches a part, and at night {glow} glows in {glowBatches} batches; " +
-                    $"main thread {before.MedianMs:0.00} ms before, {after.MedianMs:0.000} ms after"));
+                TestContext.Out.WriteLine(
+                    FormattableString.Invariant($"[lamps] {name}: before {n} columns x {Parts} parts in {Parts * ((n + Batch - 1) / Batch)} batches, every frame and shadow cascade; ") +
+                    FormattableString.Invariant($"after {columns} columns ({100.0 * columns / n:0.0} %) in {columnBatches} batches a part, and at night {glow} glows in {glowBatches} batches; ") +
+                    FormattableString.Invariant($"main thread {before.MedianMs:0.00} ms before, {after.MedianMs:0.000} ms after"));
                 if (name == "street view")
                 {
                     Assert.Less(columns, n / 20, "a street view draws the columns near it, not the map's");
