@@ -262,6 +262,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SlopedSiteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailLevelsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ShoreDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ProtectedAreaRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NumberLayerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlayWaterTests.cs" />
@@ -600,6 +601,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\Benchmark.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CoreBenchmarks.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailBenchmarks.cs" />
   </ItemGroup>
 
   <ItemGroup>

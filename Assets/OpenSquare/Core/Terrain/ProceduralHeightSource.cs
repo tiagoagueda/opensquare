@@ -75,6 +75,7 @@ namespace OpenSquare.Core.Terrain
             var source = new ProceduralHeightSource(settings);
             var map = new TerrainMap(definition, source, source.WaterFor(definition));
             map.WaterLines = source.RiverLines(definition);
+            MapStorage.BuildShoreDetail(map); // finer ground along its shores (issue #1085)
             return map;
         }
 

@@ -176,7 +176,7 @@ namespace OpenSquare.Tests
         [Test]
         public void TheRoadBedIsGradedInTheDetailLayer()
         {
-            Assert.That(Terraformer.GradingSpacing(Map), Is.EqualTo(2), "2 m detail on an 8 m map");
+            Assert.That(Terraformer.GradingSpacing(Map), Is.EqualTo(TerrainDetail.TwoMetres), "2 m detail on an 8 m map");
             TerraformResult estimate = Terraformer.GradeRoadBed(Map, LevelRoad, null, 0f, KerbHalfWidth, TerraformContext.Game, apply: false);
             Assert.That(Map.DetailTileCount, Is.EqualTo(0), "an estimate changes nothing");
             Assert.That(Map.DeltaTileCount, Is.EqualTo(0));
@@ -189,7 +189,9 @@ namespace OpenSquare.Tests
             Assert.That(cut.Cost, Is.EqualTo(cut.Volume * Terraformer.GameCostPerCubicMetre).Within(1.0));
             Assert.That(Map.DeltaTileCount, Is.GreaterThan(0), "layer 1 still has the coarse outline");
             Assert.That(Map.DetailTileCount, Is.GreaterThan(0));
-            Assert.That(Map.Detail.SpacingAt(0f, 0f), Is.EqualTo(2));
+            Assert.That(Map.Detail.SpacingAt(0f, 30f), Is.EqualTo(TerrainDetail.TwoMetres), "the cutting's slope at 2 m");
+            Assert.That(Map.Detail.SpacingAt(0f, KerbHalfWidth), Is.EqualTo(TerrainDetail.HalfMetre), "issue #1083: the kerb, a step below the cut, at 0.5 m");
+            Assert.That(Map.Detail.SpacingAt(0f, -KerbHalfWidth), Is.EqualTo(TerrainDetail.HalfMetre));
 
             // Level to the kerb, then the cutting climbs 1:1.5 from half a detail sample beyond it, back to the
             // natural ground, which is pinned beyond: on the 8 m cells alone the road bed would run 4 m past the kerb.

@@ -14,9 +14,10 @@ namespace OpenSquare.Presentation.Terrain
     /// and rebuilt where layer 1 changes. Skirts hide cracks between levels.
     ///
     /// Below level 0 (the map's cells) come the detail levels (issue #128,
-    /// <see cref="TerrainDetailLevels"/>): -1, -2, -3 are 4, 2 and 1 m on an
-    /// 8 m map, 64 cells a chunk like the rest. A chunk splits into them only
-    /// where the detail layer has a tile finer than the chunk, so they cost
+    /// <see cref="TerrainDetailLevels"/>): -1, -2, -3, -4 are 4, 2, 1 and
+    /// 0.5 m on an 8 m map (issue #1083), 64 cells a chunk like the rest. A
+    /// chunk splits into them only where the detail layer has a block finer
+    /// than the chunk (issue #1084: a block, not a whole tile), so they cost
     /// nothing elsewhere. Every chunk adds the detail residuals at its
     /// vertices, so fine and coarse chunks agree on their shared vertices,
     /// and only chunks overlapping a change (detail included) are rebuilt.
@@ -81,7 +82,7 @@ namespace OpenSquare.Presentation.Terrain
         float[] m_Heights = new float[0];
         float[] m_Coarse = new float[0];
 
-        /// <summary>Levels below 0 down to 1 m, for this map's cell size.</summary>
+        /// <summary>Levels below 0 down to 0.5 m, for this map's cell size.</summary>
         int m_FineLevels;
 
         public int DrawnChunks => m_Draw.Count;

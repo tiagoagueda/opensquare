@@ -235,6 +235,7 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 MapImporter.Import(files, staging, name, latitude, longitude, width, length, cellSize, progress, osm, landUse, tideRange, boundary, geology,
                     Tides, cancel);
+                MapStorage.WriteShoreDetail(staging); // finer ground along its shores, from the water and land cover just imported (issue #1085)
                 if (includeBuildings)
                 {
                     ImportBuildings(bounds, definition, latitude, longitude, staging, cancel);

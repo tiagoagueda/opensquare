@@ -21,7 +21,7 @@ default (`MapDefinition.CellSize`; see "Grid spacing" below), stored as 16-bit v
 The ground anywhere is layer 0 + layer 1. Layer 1 is sparse (only 256x256
 tiles someone edited exist), belongs to the save game, and can always be taken
 back to zero to restore the original ground. Where something was built finer
-than the map's cells, the detail layer adds 4, 2 or 1 m on top (see "The
+than the map's cells, the detail layer adds 4, 2, 1 or 0.5 m on top (see "The
 detail layer" below).
 
 Terraforming is free in the scenario editor (`TerraformContext.ScenarioEditor`)
@@ -33,8 +33,8 @@ restore; `[` and `]` for brush size) reshapes the ground through
 `TerraformCommand`, ten applications a second while the button is held. Its
 panel shows what each step moves and costs, the running total, and how fine a
 small brush works. The brush's radius runs from 16 to 400 m; a command
-with a larger brush, a strength over 10 m, a detail spacing other than 0, 1,
-2 or 4 m or an operation the game does not name is refused on every machine
+with a larger brush, a strength over 10 m, a detail spacing other than 0, 2,
+4 or 8 half-metres (0, 1, 2 or 4 m) or an operation the game does not name is refused on every machine
 (`TerraformCommand.Validate`, issue #1050).
 
 Two more tools in the terraforming menu (issue #699, no keys):
@@ -60,7 +60,7 @@ asks `map.Detail.SpacingForBrush(radius)`: about eight samples across the
 radius (`TerrainDetail.BrushSamplesPerRadius`), so on an 8 m map a brush under
 64 m shapes the detail layer (see below) at 4 m, under 32 m at 2 m and under
 16 m at 1 m, and a larger one paints layer 1 on the map's cells as before
-(0). The answer travels in the brush (`TerraformBrush.DetailSpacing`), so a
+(0). The answer travels in the brush (`TerraformBrush.DetailSpacing`, in half-metres since issue #1083), so a
 replayed command works at the same resolution. A detail brush raises,
 lowers, flattens and smooths through `Terraformer.GradeDetail` (layer 1 is
 not touched, each sample moves at most 5 m per application, |change| x
@@ -91,28 +91,47 @@ money in a game and nothing in the scenario editor.
 
 Layer 1 sits on the map's own grid (4, 8 or 16 m), so a kerb, an embankment
 or a building pad drawn into it is blurred over a cell. The **detail layer**
-(issue #127, `TerrainDetail`, `TerrainMap.Detail`) splits cells into 4, 2 or
-1 m only where something is built:
+(issue #127, `TerrainDetail`, `TerrainMap.Detail`) splits cells into 4, 2, 1
+or 0.5 m only where something is built. Positions and spacings inside it are
+counted in **half-metres** (`TerrainDetail.HalvesPerMetre`; `FourMetres` 8,
+`TwoMetres` 4, `OneMetre` 2, `HalfMetre` 1), so 0.5 m is a whole number like
+the rest:
 
-- **Tiles.** Sparse 64 m tiles (`TerrainDetail.TileSize`), made on demand,
-  numbered from the map's minimum corner like everything else. Each tile is a
-  quadtree leaf with one spacing (`DetailTile.Spacing`: 4, 2 or 1 m, always
-  finer than the map's cells: `Allows(spacing)`; a 4 m map gets only 2 and
-  1 m), holding 17, 33 or 65 samples a side. A 1 m tile is about 17 KB; a
-  whole 5 by 5 km city at 1 m would be about 100 MB, so tools ask for the
-  coarsest spacing that does (`SpacingFor(metres)`).
+- **Tiles and blocks** (issue #1084, after how H.265 splits a picture).
+  Sparse 64 m tiles (`TerrainDetail.TileSize`), made on demand, numbered
+  from the map's minimum corner like everything else. Each tile is a
+  quadtree of blocks (`DetailTile.Blocks`, `DetailBlock`): 64 m split into
+  32, 16 and 8 m only where finer ground is needed. A block has one spacing
+  (4, 2, 1 or 0.5 m, always finer than the map's cells: `Allows(spacing)`; a
+  4 m map gets 2, 1 and 0.5 m) and at most 17 samples a side at its own size
+  (64 m at 4 m, 32 m at 2 m, 16 m at 1 m, 8 m at 0.5 m), so a kerb at 0.5 m
+  costs the 8 m blocks along it, not the whole tile. A block is about 1.2 KB
+  whatever its spacing. Tools ask for the coarsest spacing that does
+  (`SpacingFor(metres)`, 0.5 m and up; the brush `SpacingForBrush`, 1 m
+  and up).
 - **Residuals.** A tile holds heights *added* to layers 0 + 1 interpolated
   (`TerrainMap.CoarseHeightAt`), so a new tile (all zeros) is exactly the
   coarse surface and nothing jumps, and the terraform brush working on layer 1
   later still moves the ground under a pad, which keeps its shape. Tiles that
   go back to all zeros are dropped.
-- **Refining.** Writing at a finer spacing than a tile has resamples it
-  (bilinear; the finer grid holds every old sample, so nothing moves). Tiles
-  never get coarser.
-- **Shared edges.** A sample on a tile's edge or corner is written into every
-  tile that holds it (up to four), making or refining them, so neighbouring
-  tiles always describe the same line along their shared edge: the ground has
-  no steps between tiles, whatever their spacings.
+- **Refining.** Writing at a finer spacing than a block has splits it down to
+  the block size of that spacing and resamples only the block around the
+  write (bilinear; the finer grid holds every old sample, so nothing moves);
+  its siblings keep their spacing. A sample that a coarser block already
+  reads at the value written does not refine anything. When a step is
+  committed (`CommitDeltas`), flat blocks fall back to 4 m, four flat
+  sibling blocks merge, and flat tiles are dropped.
+- **Shared edges.** A sample on a block's edge or corner is written into every
+  block that holds it, making or refining them, and a finer block's edge
+  samples beside a coarser block are set to what the coarser one reads
+  there, so neighbouring blocks always describe the same line along their
+  shared edge: the ground has no steps between blocks or tiles, whatever
+  their spacings.
+- **Planning a write.** `TerrainDetail.Plan(area, spacing, visit, finer)`
+  walks an area by 8 m cells, each at the finest of the spacing asked for,
+  the block's own and what `finer` asks there, and visits each sample once;
+  the writers apply coarse grids first (`CoarseFirst`), so a later finer
+  write interpolates from the finished coarse ones.
 - **Reading.** `TerrainMap.HeightAt` is layers 0 + 1 plus
   `Detail.ResidualAt` (bilinear in its tile), so vehicles, utilities, the
   underground view, picking and terraforming costs all see the finer ground
@@ -121,15 +140,15 @@ or a building pad drawn into it is blurred over a cell. The **detail layer**
   renderer adds it (see "Drawing it" below).
 - **Drawing it** (issue #128). The renderer's chunk quadtree continues below
   level 0 with the detail levels (`TerrainDetailLevels`): level -1 is half
-  the map's cells, -2 a quarter, down to 1 m (4, 2 and 1 m on an 8 m map;
-  8, 4, 2 and 1 m on a 16 m one), 64 cells a chunk like the others. A chunk
+  the map's cells, -2 a quarter, down to 0.5 m (4, 2, 1 and 0.5 m on an 8 m
+  map; 8, 4, 2, 1 and 0.5 m on a 16 m one), 64 cells a chunk like the others. A chunk
   at level 0 or below splits by distance as usual (measured from the ground
   under it rather than from sea level, so a hill town gets its detail), but only while
   `Detail.FinestSpacingIn(chunk)` is finer than its own spacing
   (`TerrainDetailLevels.HasFinerDetail`), so the rest of the map never
   leaves its cells. A detail chunk's vertices are layers 0 + 1 bilinear
   (each level-0 sample read once) plus the residuals
-  (`TerrainDetailLevels.AddResiduals`, one tile lookup per run of vertices
+  (`TerrainDetailLevels.AddResiduals`, one block lookup per run of vertices
   in it), so it is `HeightAt` exactly. Chunks at every level add the
   residuals at their own vertices too, so a fine chunk and its coarser
   neighbour agree on every shared vertex and the skirts (deepened by the
@@ -141,21 +160,24 @@ or a building pad drawn into it is blurred over a cell. The **detail layer**
   ones first, the nearest built ancestor standing in meanwhile. A detail
   chunk costs about what a level-0 chunk does to build and draw.
 - **Writing.** Only through `Terraformer`, so it is priced and comes only from
-  player actions: `Terraformer.GradeDetail(map, area, spacing, shape, context,
-  budget, apply)` sets every detail sample of `spacing` in `area` (world
+  player actions (but for a new map's shores, below): `Terraformer.GradeDetail(map, area, spacing, shape, context,
+  budget, apply)` sets every detail sample of `spacing` (half-metres) in `area` (world
   min.xy, max.xy) to `shape(position, current height)` (return the current
-  height to leave a sample alone), at the area's finest existing spacing if
-  that is finer, and prices |change| x spacing² per sample like any
+  height to leave a sample alone), at a block's finer spacing where it has
+  one, and prices |change| x spacing² per sample like any
   terraforming (each sample moves at most 50 m). Underneath, `TerrainMap.SetDetailHeight(spacing, sx, sz,
-  height)` (internal) stores the height as a residual over the coarse ground,
-  then `CommitDeltas` drops flat tiles, bumps `DeltaRevision` and raises
+  height)` (internal, spacing and indices in half-metres) stores the height as a residual over the coarse ground,
+  then `CommitDeltas` merges flat blocks and drops flat tiles, bumps `DeltaRevision` and raises
   `Changed`, as for layer 1. Write layer 1 first when a coarse change goes
   with a fine one.
 - **Saving.** `MapStorage.WriteDetail` / `ReadDetail` (`TerrainDetail.Write` /
   `Read`: magic "OSLD", version, then each tile by Z then X with its
-  coordinate, spacing byte and residuals), at the end of the `core.map` save
-  section from its version 2; older saves load with no detail
-  (`MapStorage.ClearDetail`). The same layer always writes the same bytes.
+  coordinate and its quadtree in pre-order: a 0 byte for a split block, or
+  the block's spacing in half-metres and its residuals), at the end of the
+  `core.map` save section from its version 2; older saves load with no
+  detail (`MapStorage.ClearDetail`). Detail format 1 (one spacing byte in
+  metres per tile) still loads, as one 64 m block per tile. The same layer
+  always writes the same bytes.
 
 **Road grading and building pads** (issue #129) write both layers in one
 priced step: layer 1 gets the coarse outline as before (what the map's cells,
@@ -171,9 +193,17 @@ embankments (1:1.5, as before; viaduct pieces only cut) start at the kerb;
 ground before the step, sample by sample; samples beyond the reach but where
 layer 1's change shows through (a cell and a half around a corridor, a cell
 around a plot) are pinned to the ground they had, so a neighbouring pad or
-road keeps its shape. A corridor walks only the rows of samples near its
-path pieces, so a long diagonal road does not walk its bounding box; where
-the area already has finer detail, that spacing is used. The earth moved and
+road keeps its shape. A corridor walks only the 8 m cells near its
+path pieces, so a long diagonal road does not walk its bounding box; where a
+block is already finer, its spacing is used. Where the ground beside a kerb
+or a plinth stands 25 cm or more above or below it (`Terraformer.EdgeStep`;
+a cutting or embankment starting at the kerb, a pad on a slope), a band of
+0.5 m blocks follows the edge (issue #1083); level ground keeps its 2 m
+blocks, which is most of a city. A 1 km square district with streets every
+128 m graded 20 m each side at 2 m, and half of them with 0.5 m kerbs, holds
+about 4.3 MB of detail in blocks, where refining whole tiles to their finest
+spacing would take 10.5 MB (`TerrainDetailBenchmarks`); a 0.5 m kerb costs
+about 150 bytes a metre. The earth moved and
 its price come from the detail samples (|change| x spacing²), layer 1 being
 only their outline, and `TerraformResult.Cut` / `Fill` split it, the hooks
 for pricing cut by geology (#232, #233). Everything is deterministic and
@@ -181,6 +211,41 @@ saved with the detail (`core.map` version 2; no format change). 2 m keeps a
 fully built 5 by 5 km city at about 26 MB of detail; 1 m would be four times
 that. Tests: `RoadGradingTests` (the road bed, determinism, saving),
 `BuildingSlopeTests` (the pad).
+
+**Natural shores** (issue #1085, `ShoreDetail`) get finer ground on a new
+map, before anything is built: sea coasts, river banks and lake edges, which
+the map's cells blur into a slope a cell wide. Along every map cell whose
+corners are partly under the map's own water, the pass writes detail at 1 m
+on beaches and urban waterfronts and at 2 m on rocky or wooded banks, from
+the land cover (`MapStorage.ShoreKindAt`: sand in the geology is a beach;
+homes, shops, industry and transport in the land-use plan an urban
+waterfront; granite, schist, basalt, limestone, sandstone or chalk a rocky
+bank; anything else a wooded or natural one). The waterline stays where the
+cells put it (a real map's elevation with OpenStreetMap's coastline and
+water as the importer laid them on the cells; an invented map's generator);
+the bank around it is shaped to the kind's profile (`ShoreDetail.ProfileFor`):
+from the waterline the land rises at its slope until it stands clear of the
+water (a beach 1 in 12 to 0.4 m, an urban edge 1 in 1 to 1 m, a rocky bank
+1 in 1 to 1 m, a natural one 1 in 2.5 to 0.6 m) and the bed falls likewise
+(0.6, 1.5, 1 and 0.6 m deep); ground already higher, or a bed already deeper,
+is left alone. It is shaped in full within 6 m of the cell holding the
+waterline (`ShoreDetail.StripMetres`) and fades out over 2 m more: the
+waterline is somewhere in that cell and the real shore within about a cell
+of it, so this takes in the beach face or the bank from the first metre of
+water to the top of the slope; wider would add bytes with no data behind
+them (the elevation is about 30 m). It is deterministic (the map is worked
+in fixed 256 m windows, in order). A real map's builder writes it beside the
+map (`RealMapBuilder` calls `MapStorage.WriteShoreDetail`, file
+`shore-detail.bin`, `TerrainDetail.Write`'s format), which a new game starts
+with; an invented map makes it again when it is made or opened
+(`ProceduralHeightSource.NewMap`, `MapStorage.FromDescription`). A save keeps
+it with the rest of the detail layer, so loading a save reads the saved
+detail as before. Maps built before it have none until they are built again.
+The waterline, beaches, flooding and boats' depth read it through `HeightAt`
+unchanged. A 6 by 4 km coastal map with 15 km of shore builds it in about
+half a second and adds about 1.5 MB to a save, about 100 KB a kilometre of
+shore (`TerrainDetailBenchmarks`). Restore on the terraform brush fades it
+away like any other detail. Tests: `ShoreDetailTests`.
 
 For what comes next: the terraform brush (#130) picks
 `Detail.SpacingForBrush(radius)` and grades through `GradeDetail` below the
@@ -1176,9 +1241,10 @@ as before (`UtilityMeshBuilder.AddExtrusion`). Irrigation canals are still
 swept bands of water. Every line is map points;
 the ground is changed in layer 1 and the adaptive detail layer (#624), so it
 is saved with the map's deltas and detail tiles. `Waterworks.Detail.cs` grades
-at 1 m near a wall face or canal bank, requesting 2 m and then 4 m farther
-out. Resolution belongs to a 64 m detail tile, so a tile touching the face
-is fine throughout. Outside the grading corridor the existing surface is
+at 0.5 m within 1 m of a wall face, quay edge or canal bank (issue #1083),
+1 m within 4 m, 2 m within 12 m and 4 m farther out. Resolution belongs to a
+detail block (64 m down to 8 m, issue #1084), so only the blocks along the
+face are fine. Outside the grading corridor the existing surface is
 preserved, including previous detail edits. Quay aprons reach the crest and
 the water side reaches the dredged bed within one detail sample of the face;
 the heightfield's remaining transition is at most that sample, not a whole
@@ -1371,7 +1437,7 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   `road walls on`, `RoadShape.Walls`) grades a road's cuttings and
   embankments as a vertical step at the kerb instead of 1:1.5 slopes
   (`Terraformer.GradeRoadBed(..., walls)`, in layer 1 and the detail layer,
-  so the step is as sharp as the detail's 2 m), up to a 10 m step (higher
+  so the step is as sharp as the detail's 0.5 m along the kerb), up to a 10 m step (higher
   keeps its slope); `Waterworks.PlanRoadWalls` puts a retaining wall along
   each side wherever the step is 30 cm or more, of the cheapest type that
   stands it, with its own top and foot at each point (`WaterWall.Tops`,
@@ -1782,7 +1848,7 @@ water; raw 0 means dry) and `water/lines.bin`, and `layers/{name}/` with a `laye
 tiles per level for each category layer (the land-use plan is
 `layers/landuse`; `layer.json` holds the signed cell factor and the
 background a missing tile reads as, see "Cell sizes and sparse layers"). A real place also has `buildings.bin`, its OpenStreetMap
-buildings (see "Buildings" above), `plots.bin`, its land parcels (see "Plots" above), `dams.bin`, its dams joined to their reservoirs (see "Dams" above), optionally `census.csv` (see "Census"
+buildings (see "Buildings" above), `plots.bin`, its land parcels (see "Plots" above), `shore-detail.bin`, the finer ground along its shores (see "The detail layer" above; only where it has a shore), `dams.bin`, its dams joined to their reservoirs (see "Dams" above), optionally `census.csv` (see "Census"
 above), and `territory.json` with its
 municipalities (the territory layer is `layers/territory`; see "Municipality
 boundary and territory"). `MapStorage.WriteLayer1` / `ReadLayer1` put layer 1 in a save game, and `WriteDetail` / `ReadDetail` the detail layer.
