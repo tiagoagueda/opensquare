@@ -683,7 +683,7 @@ namespace OpenSquare.Core.Modding
             var lists = new (string Key, IReadOnlyList<string> Paths)[]
             {
                 ("rulesets", m.Rulesets), ("scenarios", m.Scenarios), ("governance", m.Governance), ("policies", m.Policies), ("achievements", m.Achievements),
-                ("tutorials", m.Tutorials), ("plugins", m.Plugins), ("roads", m.Roads),
+                ("tutorials", m.Tutorials), ("guide", m.Guide), ("plugins", m.Plugins), ("roads", m.Roads),
                 (OpenSquare.Core.Transport.TransportContent.ManifestKey, OpenSquare.Core.Transport.TransportContent.Files(m, new List<string>())),
             };
             foreach ((string key, IReadOnlyList<string> paths) in lists)
