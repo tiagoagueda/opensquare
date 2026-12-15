@@ -191,6 +191,74 @@ namespace OpenSquare.Tests
             Benchmark.Measure($"economy day, 8 000 households, {world.ActiveFirms.Count()} firms", 48.0, 1, 10, () => RunHours(world, 24));
         }
 
+        /// <summary>The repository's own packages folder, or null when the tests run where it cannot be reached.</summary>
+        static string ShippedPackages()
+        {
+            for (string d = Path.GetFullPath(TestContext.CurrentContext.TestDirectory); d != null; d = Path.GetDirectoryName(d))
+            {
+                string packages = Path.Combine(d, "Assets", "StreamingAssets", "Packages");
+                if (Directory.Exists(packages) && Directory.Exists(Path.Combine(d, "Assets", "OpenSquare"))) return packages;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The asset catalogue of the game's own packages (#1030): every
+        /// asset.toml read and parsed, as each game start did; then read with
+        /// the parsed files kept on disk, as the next launch does; then the
+        /// same packages again, which a game start with the same packages now
+        /// takes as they are.
+        /// </summary>
+        [Test]
+        public void AssetCatalogueOfTheShippedPackages()
+        {
+            string folder = ShippedPackages();
+            if (folder == null) Assert.Ignore("the repository's packages are not reachable from here");
+            var packages = new List<OpenSquare.Core.Modding.ModPackage>();
+            foreach (string p in Directory.GetDirectories(folder).OrderBy(x => x, System.StringComparer.Ordinal))
+            {
+                if (File.Exists(Path.Combine(p, OpenSquare.Core.Modding.ModManifest.FileName))) packages.Add(OpenSquare.Core.Modding.ModPackage.Open(p));
+            }
+
+            try
+            {
+                int assets = 0;
+                Benchmark.Measure($"asset catalogue, {packages.Count} shipped packages, read and parsed", 1000.0, 1, 3, () =>
+                {
+                    assets = OpenSquare.Core.Assets.AssetCatalog.Build(packages, new List<string>()).All.Count;
+                });
+                Assert.That(assets, Is.GreaterThan(500), "the shipped assets are read");
+
+                // The next launch: the files read again, their parsed tables from the cache on disk.
+                string cache = Path.Combine(Path.GetTempPath(), "os-bench-assetcache-" + System.Guid.NewGuid().ToString("N"));
+                OpenSquare.Core.Assets.ParsedAssetCache.Folder = cache;
+                try
+                {
+                    OpenSquare.Core.Assets.AssetCatalog.Build(packages, new List<string>());
+                    Benchmark.Measure("asset catalogue, read with the parsed files kept on disk", 500.0, 1, 3, () =>
+                    {
+                        Assert.That(OpenSquare.Core.Assets.AssetCatalog.Build(packages, new List<string>()).All.Count, Is.EqualTo(assets));
+                    });
+                }
+                finally
+                {
+                    OpenSquare.Core.Assets.ParsedAssetCache.Folder = null;
+                    if (Directory.Exists(cache)) Directory.Delete(cache, true);
+                }
+
+                OpenSquare.Core.Assets.AssetCatalog.BuildOrReuse(packages, new List<string>());
+                Benchmark.Measure("asset catalogue, the same packages again", 1.0, 1, 3, () =>
+                {
+                    OpenSquare.Core.Assets.AssetCatalog.BuildOrReuse(packages, new List<string>());
+                });
+            }
+            finally
+            {
+                packages.ForEach(p => p.Dispose());
+            }
+        }
+
         /// <summary>
         /// The same town's hours one by one (#814): the worst is what a player
         /// feels as a hitch, so the day's work must not all land at midnight.

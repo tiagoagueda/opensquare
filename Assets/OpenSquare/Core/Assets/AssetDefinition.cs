@@ -521,18 +521,24 @@ namespace OpenSquare.Core.Assets
         }
 
         /// <summary>Reads an asset definition. Throws <see cref="ModException"/> with the reason when it cannot.</summary>
-        public static AssetDefinition Parse(string toml)
+        public static AssetDefinition Parse(string toml) => FromTable(ParseToml(toml));
+
+        /// <summary>The file's TOML as tables, the slow part of reading it (#1030: kept by <see cref="ParsedAssetCache"/>). Throws <see cref="ModException"/>.</summary>
+        public static Dictionary<string, object> ParseToml(string toml)
         {
-            Dictionary<string, object> t;
             try
             {
-                t = TomlLite.Parse(toml);
+                return TomlLite.Parse(toml);
             }
             catch (TomlLite.ParseException e)
             {
                 throw new ModException($"{FileName}: {e.Message}");
             }
+        }
 
+        /// <summary>Reads an asset definition from its file's tables (<see cref="ParseToml"/>). Throws <see cref="ModException"/> with the reason when it cannot.</summary>
+        public static AssetDefinition FromTable(Dictionary<string, object> t)
+        {
             var a = new AssetDefinition { Id = Str(t, "id") ?? throw new ModException($"{FileName} needs an \"id\"") };
             if (!IsValidId(a.Id))
             {
@@ -792,6 +798,7 @@ namespace OpenSquare.Core.Assets
         public static List<AssetDefinition> ReadAll(ModPackage package, List<string> errors = null)
         {
             var result = new List<AssetDefinition>();
+            ParsedAssetCache.Entries cache = ParsedAssetCache.Open(package);
             foreach (string path in package.ListFiles())
             {
                 string[] parts = path.Split('/');
@@ -802,7 +809,9 @@ namespace OpenSquare.Core.Assets
 
                 try
                 {
-                    AssetDefinition a = Parse(package.ReadText(path));
+                    string text = package.ReadText(path);
+                    // The file's tables as last read, when its text is unchanged (#1030): parsing the TOML is most of the time.
+                    AssetDefinition a = FromTable(cache != null ? cache.Table(path, text) : ParseToml(text));
                     if (a.Id != parts[1])
                     {
                         throw new ModException($"{path}: id '{a.Id}' must match its folder '{parts[1]}'");
@@ -817,6 +826,7 @@ namespace OpenSquare.Core.Assets
                 }
             }
 
+            cache?.Save();
             return result.OrderBy(a => a.Id, StringComparer.Ordinal).ToList();
         }
 

@@ -116,8 +116,9 @@ namespace OpenSquare.Scripting
             PackageLanguages.Use(resolution.LoadOrder);
 
             // Buildings, props and vehicles from every package. A broken asset is left out, not the game.
+            // The same packages as the last game (the main menu's, say) keep its catalogue as it is (#1030).
             AssetErrors.Clear();
-            Core.Assets.AssetCatalog.Use(Core.Assets.AssetCatalog.Build(resolution.LoadOrder, AssetErrors));
+            Core.Assets.AssetCatalog.Use(Core.Assets.AssetCatalog.BuildOrReuse(resolution.LoadOrder, AssetErrors));
             // A fresh set of date rules for this game: the last game's go, the packages' [asset_dates] come in.
             Core.Assets.AssetDateOverrides.BeginGame(resolution.LoadOrder, AssetErrors);
             foreach (string e in AssetErrors) Debug.LogWarning("OpenSquare: " + e);
@@ -271,6 +272,10 @@ namespace OpenSquare.Scripting
         /// settings for <c>-osmods last</c>.
         /// </summary>
         public static System.Func<string[]> LaunchPackages = () => null;
+
+        /// <summary>The parsed asset files are kept between launches (#1030), beside the thumbnails' cache.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void UseAssetCache() => Core.Assets.ParsedAssetCache.Folder = System.IO.Path.Combine(Application.persistentDataPath, "Cache", "Assets");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void StartDefaultGame()

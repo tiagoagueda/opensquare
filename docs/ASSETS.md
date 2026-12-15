@@ -882,6 +882,13 @@ errors`), never the whole package. Each asset is known by its full id
 (`core.europe-starter/tree-plane`) and a key, FNV-1a of the full id, which
 buildings, placed props and saves keep.
 
+The parsed `asset.toml` files are kept in `<persistent data>/Cache/Assets`
+(#1030), one file per package version and place: each file is read at every
+launch, and its parsed form used only while its text is the same. Deleting
+the folder is always safe. A city started with the packages the main menu's
+game loaded keeps that game's catalogue (see [PERFORMANCE.md](PERFORMANCE.md),
+"Content read once").
+
 **Pictures** (issue #466). The menus, the selected card and the lists show
 each asset as a small picture. An asset's own `picture` is used as it is;
 otherwise the game renders its model once, off-screen, always the same way:

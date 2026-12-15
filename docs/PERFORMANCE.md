@@ -102,6 +102,7 @@ inside one tick fits the worst tick with room for the rest.
 | Utility solve, water | The same streets as mains on rolling ground, two works on a hill | 16 ms a solve | `CoreBenchmarks.WaterSolveOfATown` |
 | Economy day | 8 000 stand-in households, 244 firms, one road link, after a month | 48 ms a day (24 hours, 2 ms an hour) | `CoreBenchmarks.EconomyDayOfATown` |
 | Economy first hour | The same town on its first hour: 240 firms just opened, every resident looking for work, the east of town cut off from the west; prints the commute questions asked in the hour and in the first day | 16 ms (one worst tick) | `CoreBenchmarks.EconomyFirstHourOfATown` |
+| Asset catalogue | The shipped packages' assets read and parsed; then with the parsed files kept on disk; then the same packages again (#1030) | 1 000 ms; 500 ms; 1 ms | `CoreBenchmarks.AssetCatalogueOfTheShippedPackages` |
 | Economy worst hour | The town of the economy day, each hour of five days timed alone; prints each hour's median (#814) | 16 ms (one worst tick) | `CoreBenchmarks.EconomyWorstHourOfATown` |
 | People day plan | 8 000 generated households with jobs and schools, a Monday, one thread, then the departure sort | 20 ms | `SimulationBenchmarks.DayPlanOfATown` |
 | Save, economy | The economy above written into a save file (deflate included) | 150 ms | `CoreBenchmarks.EconomySavesAndLoadsThroughTheSaveFile` |
@@ -963,6 +964,35 @@ a time. The price is the ordinary hour: an hour whose firms have a post
 open gathers the seekers again (a pass over the households, about 1.5 ms for
 the benchmark town's 9 000 seekers), where the old code did it once a day.
 Not yet measured in the game.
+
+### Content read once (issue #1030)
+
+Before the main menu shows, the game loads a whole default game; starting a
+city loaded it all again. Now:
+
+- **The same packages keep their catalogue.** The installed packages are
+  opened once while their folders stay the same (#1011), so a city started
+  with the packages the menu's game loaded gets the very same package
+  objects, and `AssetCatalog.BuildOrReuse` hands it the catalogue already
+  built, with the errors found then. Any change to a package's files opens
+  new package objects, and the catalogue is built again. The rulesets, the
+  economy and the rest are still loaded per game: the Lua rulesets hold
+  state, so they are not shared.
+- **The parsed asset files are kept on disk** (`ParsedAssetCache`, in
+  `<persistent data>/Cache/Assets`, one file per package version and
+  place). Each `asset.toml` is still read, and its kept tables used only
+  while its text has the same SHA-256; a changed file is parsed again. A
+  damaged cache file is ignored and written again.
+- **A language file is parsed once per session** while its text is the
+  same (`Translations.Parses`).
+
+`CoreBenchmarks.AssetCatalogueOfTheShippedPackages` (the 73 shipped
+packages, 1 071 assets; Release, this machine, busy): built from the files
+800 to 1 100 ms; with the parsed files kept on disk 580 to 820 ms; the same
+packages again under 0.01 ms. Timed in parts, reading the files takes 370
+to 490 ms of it, parsing the TOML 75 to 150 ms and making the definitions
+60 to 130 ms; the reading is the packed packages' part (#1011). Not yet
+measured: launch to menu and menu to city in the player.
 
 ## Running the benchmarks
 
