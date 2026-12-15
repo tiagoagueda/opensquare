@@ -199,7 +199,8 @@ namespace OpenSquare.Commands
                     phase = ImportPhases.Start();
                     if (profile != mapped.Profile) Slowed++;
                     int created = mapped.Profile?.Rail != null
-                        ? BuildPiece(entityManager, piece, pieceSection, edgeHeights)
+                        ? RoadNetworkEditor.WithImportRailCurve(RailLeastRadius(mapped.Profile.Rail), mapped.Turnout,
+                            () => BuildPiece(entityManager, piece, pieceSection, edgeHeights))
                         : RoadNetworkEditor.WithImportCurve(radii[index], ImportCurves.IsRamp(mapped.Profile?.Highway),
                             () => BuildPiece(entityManager, piece, pieceSection, edgeHeights));
                     ImportPhases.Stop(created > 0 ? "piece: built (all of it)" : "piece: refused (all of it)", phase);
@@ -243,6 +244,13 @@ namespace OpenSquare.Commands
             float fitted = ImportCurves.FittedLimitKmh(profile.Class, limitKmh, radius, ImportCurves.IsRamp(profile.Highway));
             return fitted > 0f && fitted < limitKmh - 0.01f ? OsmStreetNetwork.WithSpeedLimit(profile, fitted / 3.6f) : profile;
         }
+
+        /// <summary>
+        /// The least radius an imported piece of track keeps to (issue #1116): what its speed needs,
+        /// a station, yard or siding's at its service speed (<see cref="ImportCurves.RailLeastRadius"/>).
+        /// </summary>
+        static float RailLeastRadius(Core.Rail.RailCrossSection rail) =>
+            ImportCurves.RailLeastRadius(Core.Rail.RailRules.Current, rail.Kind, rail.SpeedLimit, rail.GaugeMm);
 
         /// <summary>Signals and crossings applied (issue #566).</summary>
         public int Controls { get; private set; }
@@ -416,6 +424,15 @@ namespace OpenSquare.Commands
                 // A street lifted over or sunk under streets of another OSM level (issue #1107) is not laid on the
                 // ground, where they would cross it on the level with no junction: it is refused, and the audit says why.
                 if (piece.Lifted) return 0;
+
+                // Nor is a viaduct, or a bridge OSM lifts above the ground's level (issue #1104): on the ground it
+                // would grade the valley under it away. Straight between its ends as a structure, or refused.
+                if (piece.StaysAStructure)
+                {
+                    return piece.Points != null && piece.Points.Length > 2
+                        ? Build(em, line, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong)
+                        : 0;
+                }
 
                 // A bridge or tunnel the editor will not take as one (a crossing too close to pass): on the ground.
                 created = Build(em, curve, section, RoadVerticalMode.FollowTerrain, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
