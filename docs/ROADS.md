@@ -1061,6 +1061,27 @@ ends. Only the drawing changes: the trims kept on the segments, the lanes
 and the network audit's `acute-arms` finding are those of the junction as
 built.
 
+A junction's surface stops at its kerbs (#1126, #1127, #1131;
+`JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
+sharp angle the kerbs run on until they meet, at a nose, and the space
+between the roads beyond it is a gore of pavement (bare ground where the
+roads have none), so a sharp bend is a hairpin, not a long arrowhead of
+asphalt. The inner pavements of a bend of two unlike roads meet at that
+nose too, with no grass between them. Round the outside of a gap wider
+than half a turn, the kerb and the pavement run on behind the node: to the
+corner where their lines meet, up to three quarters of a turn, and round
+the node on an arc beyond that, at the pavement's own width. Where three or
+more roads meet, a gap narrower than 60 degrees gets a nose; wider ones keep
+a straight kerb across, for room to turn.
+
+A junction is surfaced as its roads are (#1128): where only paths with no
+carriageway meet (pedestrian streets, footpaths) it is paved like them, at
+the pavement's height; where only tram track on grass meets, it is grass,
+with the edging carried round its outside, and a bend of it carries its
+grass and edging through like a road's. A road crossing tram track of its
+own lights its signals' two red lamps, flashing in turn, while a tram is
+within 45 m of the crossing (#1141, `CrossingBarriers.TramNear`).
+
 ## Street grid
 
 The roads menu's **Street grid** (issue #686; `RoadTool.Grid.cs`) draws a
