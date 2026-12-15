@@ -841,13 +841,24 @@ namespace OpenSquare.Presentation.Roads
         /// A vertical face between two ground points, from asphalt (or ground)
         /// height up to pavement height, facing <paramref name="facing"/>.
         /// </summary>
-        void AddWall(float3 a, float3 b, float3 facing, float bottom = AsphaltY, float top = PavementY)
+        void AddWall(float3 a, float3 b, float3 facing, float bottom = AsphaltY, float top = PavementY) => AddWall(a, b, facing, bottom, top, MaxDrapeSplits);
+
+        void AddWall(float3 a, float3 b, float3 facing, float bottom, float top, int splits)
         {
             float3 normal = math.normalizesafe(new float3(facing.x, 0f, facing.z));
             if (!m_OnDeck)
             {
                 a = Flat(a);
                 b = Flat(b);
+                // Over a bump in the ground the wall follows it in pieces, as the strips beside it do (#1103).
+                float3 m = (a + b) * 0.5f;
+                if (splits > 0 && MapSession.HasMap &&
+                    Bulge(Ground(m), Ground(a), Ground(b)) > DrapeTolerance)
+                {
+                    AddWall(a, m, facing, bottom, top, splits - 1);
+                    AddWall(m, b, facing, bottom, top, splits - 1);
+                    return;
+                }
             }
 
             float3 a0 = a + Up(bottom), a1 = a + Up(top);
@@ -882,11 +893,61 @@ namespace OpenSquare.Presentation.Roads
 
             if (!m_OnDeck)
             {
+                if (normal.y > 0.5f && MapSession.HasMap)
+                {
+                    AddDraped(subMesh, p0, p1, p2, normal, MaxDrapeSplits);
+                    return;
+                }
+
                 p0.y += MapSession.GroundHeight(p0.x, p0.z);
                 p1.y += MapSession.GroundHeight(p1.x, p1.z);
                 p2.y += MapSession.GroundHeight(p2.x, p2.z);
             }
 
+            Emit(subMesh, p0, p1, p2, normal);
+        }
+
+        /// <summary>How far the ground may rise above a surface laid flat between its draped corners before it is split, metres.</summary>
+        const float DrapeTolerance = 0.03f;
+
+        /// <summary>A surface on the ground is split in four at most this many times over (64 pieces), where the ground bulges up under it.</summary>
+        const int MaxDrapeSplits = 3;
+
+        static float Ground(float3 p) => MapSession.GroundHeight(p.x, p.z);
+
+        /// <summary>How far the ground at a midpoint stands above the straight line between its two ends' ground.</summary>
+        static float Bulge(float middle, float a, float b) => middle - (a + b) * 0.5f;
+
+        /// <summary>
+        /// A surface laid on the ground, its corners lifted onto it; where the
+        /// ground bulges up between them (a crest, rough ground a road follows
+        /// ungraded), split in four and laid again, so the ground never shows
+        /// through the road (#1103, #1108).
+        /// </summary>
+        void AddDraped(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal, int splits)
+        {
+            float g0 = Ground(p0), g1 = Ground(p1), g2 = Ground(p2);
+            if (splits > 0)
+            {
+                float3 m01 = (p0 + p1) * 0.5f, m12 = (p1 + p2) * 0.5f, m20 = (p2 + p0) * 0.5f;
+                float3 c = (p0 + p1 + p2) / 3f;
+                float bulge = math.max(math.max(Bulge(Ground(m01), g0, g1), Bulge(Ground(m12), g1, g2)),
+                    math.max(Bulge(Ground(m20), g2, g0), Ground(c) - (g0 + g1 + g2) / 3f));
+                if (bulge > DrapeTolerance)
+                {
+                    AddDraped(subMesh, p0, m01, m20, normal, splits - 1);
+                    AddDraped(subMesh, m01, p1, m12, normal, splits - 1);
+                    AddDraped(subMesh, m20, m12, p2, normal, splits - 1);
+                    AddDraped(subMesh, m01, m12, m20, normal, splits - 1);
+                    return;
+                }
+            }
+
+            Emit(subMesh, p0 + Up(g0), p1 + Up(g1), p2 + Up(g2), normal);
+        }
+
+        void Emit(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
+        {
             int index = m_Vertices.Count;
             m_Vertices.Add(p0);
             m_Vertices.Add(p1);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Roads;
 using Unity.Mathematics;
 using UnityEngine;
@@ -256,6 +257,54 @@ namespace OpenSquare.Tests
             RoadMeshBuilder bend = Junction((track, 0f), (track, 90f));
             Assert.That(bend.TrianglesOf(RoadMeshBuilder.GrassSubMesh).Count, Is.GreaterThan(0));
             Assert.That(bend.TrianglesOf(RoadMeshBuilder.BallastSubMesh).Count, Is.Zero);
+        }
+
+        /// <summary>Flat ground with a ridge 3 m high and about 12 m across, running north to south through x = 8.</summary>
+        sealed class Ridge : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
+                    int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
+                    float2 p = map.Min + new float2(gi, gj) * map.CellSize;
+                    heights[(j << HeightTile.Shift) + i] = 3f * math.exp(-(p.x - 8f) * (p.x - 8f) / 36f);
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        [Test]
+        public void TheGroundNeverShowsThroughAJunctionOverARidge()
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(512f, 512f, 2f), new Ridge()), "Ridge");
+            try
+            {
+                CrossSection avenue = RoadPresets.Get(RoadPresets.Avenue);
+                RoadMeshBuilder b = Junction((avenue, 0f), (avenue, 90f), (avenue, 180f), (avenue, 270f));
+                IReadOnlyList<Vector3> vertices = b.Vertices;
+                IReadOnlyList<int> triangles = b.TrianglesOf(RoadMeshBuilder.AsphaltSubMesh);
+                Assert.That(triangles.Count, Is.GreaterThan(0));
+                for (int i = 0; i + 2 < triangles.Count; i += 3)
+                {
+                    float3 a = vertices[triangles[i]], c = vertices[triangles[i + 1]], d = vertices[triangles[i + 2]];
+                    // The middle of every piece and of its edges stands above the ground there (#1103, #1108).
+                    foreach (float3 p in new[] { (a + c + d) / 3f, (a + c) * 0.5f, (c + d) * 0.5f, (d + a) * 0.5f })
+                    {
+                        Assert.That(p.y, Is.GreaterThan(MapSession.GroundHeight(p.x, p.z)), $"ground through the junction at {p.xz}");
+                    }
+                }
+            }
+            finally
+            {
+                MapSession.Close();
+            }
         }
 
         [Test]
