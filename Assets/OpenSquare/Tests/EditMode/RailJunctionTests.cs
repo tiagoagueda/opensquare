@@ -17,6 +17,7 @@ namespace OpenSquare.Tests
     {
         static string Commuter => RailPresets.DefaultId(RailKind.Commuter, 2, Electrification.Overhead, RailRules.Current);
         static string Metro => RailPresets.DefaultId(RailKind.Metro, 2, Electrification.ThirdRail, RailRules.Current);
+        static string LightRail => RailPresets.DefaultId(RailKind.LightRail, 2, Electrification.Overhead, RailRules.Current);
         static string HeavyQuad => RailPresets.DefaultId(RailKind.Heavy, 4, Electrification.Overhead, RailRules.Current);
 
         static float3 At(float degrees) => new float3(math.cos(math.radians(degrees)), 0f, math.sin(math.radians(degrees)));
@@ -68,6 +69,54 @@ namespace OpenSquare.Tests
             // The traffic network keeps those speeds.
             TrafficNetwork traffic = TrafficNetworkAdapter.Build(n).Network;
             Assert.That(traffic.Turns.Where(t => traffic.Lanes[t.FromLane].Kind == LaneKind.Rail).Max(t => t.SpeedLimit), Is.EqualTo(line).Within(0.01f));
+        }
+
+        [Test]
+        public void TheBranchsSwitchesAreFoundAndDrawnAlongTheirOwnLength()
+        {
+            // #1147: a 15° branch off a double-track commuter line: a facing switch on one track, a trailing one on the other.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(400f, (180f, Commuter), (0f, Commuter), (15f, Commuter)));
+            List<TrackSwitch> switches = TrackSwitches.Find(n).Where(s => n.Turns[s.Diverging].Junction == 0).ToList();
+            Assert.That(switches.Count, Is.EqualTo(2), "one switch per track");
+            Assert.That(switches.Count(s => s.Facing), Is.EqualTo(1));
+            foreach (TrackSwitch s in switches)
+            {
+                Assert.That(n.Turns[s.Straight].Diverging, Is.False);
+                Assert.That(s.Size, Is.EqualTo(n.Turns[s.Diverging].SwitchSize));
+                List<System.Numerics.Vector3> straight = TrackSwitches.Road(n, s.Straight, s.Facing), diverging = TrackSwitches.Road(n, s.Diverging, s.Facing);
+                Assert.That(SwitchParts.Length(straight), Is.GreaterThan(RailSwitches.Of(s.Size).Value.Length), "the road runs on past the switch's end");
+                List<SwitchPart> parts = SwitchParts.Of(s.Size, n.Lanes[n.Turns[s.Diverging].From].GaugeMm, straight, diverging);
+                Assert.That(parts.Count(p => p.Kind == SwitchPartKind.Frog), Is.EqualTo(1));
+                Assert.That(parts.Count(p => p.Kind == SwitchPartKind.Blade), Is.GreaterThanOrEqualTo(2));
+            }
+        }
+
+        [Test]
+        public void ThePlayersSwitchSizeIsLaidAndABadOneIsRefused()
+        {
+            // #1147: a 15° branch off a commuter line. The game lays the line's switch, with room for its curve, so the branch
+            // is taken at its speed; the player may lay a shorter one instead.
+            byte line = RailSwitches.ForLine(RailKind.Commuter, RoadPresets.Get(Commuter).SpeedLimit);
+            LaneNetwork plain = LaneNetworkBuilder.Build(Node(1500f, (180f, Commuter), (0f, Commuter), (15f, Commuter)));
+            List<NetTurn> game = Turns(plain, 180f, 15f).Where(t => t.Diverging).ToList();
+            Assert.That(game, Is.Not.Empty);
+            Assert.That(game.All(t => t.SwitchSize == line), Is.True, "the line's own switch: its junction has room for its curve");
+            Assert.That(game.All(t => t.SpeedLimit >= RailSwitches.DivergingSpeed(line, RailKind.Commuter) - 0.5f), Is.True, "taken at the switch's speed");
+
+            byte wanted = (byte)(System.Array.FindIndex(RailSwitches.Sizes, s => s.Name == "1:9") + 1);
+            NetworkInput input = Node(1500f, (180f, Commuter), (0f, Commuter), (15f, Commuter));
+            input.Nodes[0].Junction = new JunctionInput { Settings = new JunctionSettings { OffsetMs = -1, SwitchSize = wanted } };
+            LaneNetwork n = LaneNetworkBuilder.Build(input);
+            List<NetTurn> branch = Turns(n, 180f, 15f).Where(t => t.Diverging).ToList();
+            Assert.That(branch, Is.Not.Empty);
+            Assert.That(branch.All(t => t.SwitchSize == wanted), Is.True, "the player's size");
+            Assert.That(branch.All(t => t.SpeedLimit <= RailSwitches.DivergingSpeed(wanted, RailKind.Commuter) + 0.01f), Is.True, "and its speed");
+
+            // A size from a hostile command or a broken save is dropped; a tram switch is never laid on a railway.
+            Assert.That(new JunctionSettings { SwitchSize = 200 }.Clamped().SwitchSize, Is.EqualTo(0));
+            Assert.That(new JunctionSettings { SwitchSize = 1 }.Clamped().SwitchSize, Is.EqualTo(0), "R25 is a tram switch");
+            Assert.That(new JunctionSettings { SwitchSize = wanted }.Clamped().SwitchSize, Is.EqualTo(wanted));
+            Assert.That(new JunctionSettings { OffsetMs = -1, SwitchSize = wanted }.IsAuto, Is.False, "kept in the save");
         }
 
         [Test]
@@ -140,6 +189,50 @@ namespace OpenSquare.Tests
             List<NetTurn> branch = Turns(n, 180f, 90f);
             Assert.That(branch, Is.Not.Empty);
             Assert.That(branch.All(t => RailSections.MinRadius(t.Curve) > least * 0.9f), Is.True);
+        }
+
+        [Test]
+        public void TramTrackRunsOnIntoLightRailTrackForTrams()
+        {
+            // #1111: a tram line leaving the street for light-rail track on its own formation is one line, for trams only.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, LightRail)));
+            List<NetTurn> joins = n.Turns.Where(t => t.Junction == 0 &&
+                (n.Lanes[t.From].Type == LaneType.LightRail && n.Lanes[t.To].Type == LaneType.Rail ||
+                 n.Lanes[t.From].Type == LaneType.Rail && n.Lanes[t.To].Type == LaneType.LightRail)).ToList();
+            Assert.That(joins.Count(t => n.Lanes[t.From].Type == LaneType.LightRail), Is.GreaterThanOrEqualTo(1), "from the tram track onto the light rail");
+            Assert.That(joins.Count(t => n.Lanes[t.From].Type == LaneType.Rail), Is.GreaterThanOrEqualTo(1), "and back");
+            Assert.That(joins.All(t => t.Allowed == VehicleMask.Tram), Is.True, "for trams");
+
+            // Trams may run along the light-rail track, trains still keep off the tram track.
+            TrafficNetwork traffic = TrafficNetworkAdapter.Build(n).Network;
+            var rail = traffic.Lanes.Where(l => l.Kind == LaneKind.Rail).ToList();
+            var tram = traffic.Lanes.Where(l => l.Kind == LaneKind.Tram).ToList();
+            Assert.That(rail, Is.Not.Empty);
+            Assert.That(rail.All(l => TrafficNetwork.Allows(l, Core.Traffic.TravelMode.Tram)), Is.True);
+            Assert.That(tram.Any(l => TrafficNetwork.Allows(l, Core.Traffic.TravelMode.Train)), Is.False);
+            Assert.That(traffic.Turns.Any(t => traffic.Lanes[t.FromLane].Kind == LaneKind.Tram && traffic.Lanes[t.ToLane].Kind == LaneKind.Rail &&
+                                              traffic.Allows(t, Core.Traffic.TravelMode.Tram)), Is.True, "a tram's way on");
+
+            // A commuter line never joins tram track.
+            LaneNetwork apart = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, Commuter)));
+            Assert.That(apart.Turns.Any(t => t.Junction == 0 && apart.Lanes[t.From].Type.IsTrack() && apart.Lanes[t.From].Type != apart.Lanes[t.To].Type), Is.False);
+        }
+
+        [Test]
+        public void TheJunctionCardListsTheTramTurnsAndWhySomeAreLeftOut()
+        {
+            // #1142: the 5°/55°/300° tram cell: the hairpin between 5° and 55° is left out as too sharp, the rest are joined.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(200f, (5f, RoadPresets.TramTrack), (55f, RoadPresets.TramTrack), (300f, RoadPresets.TramTrack)));
+            List<TramJunctionTurn> turns = TramJunctionTurns.At(n, 0);
+            Assert.That(turns.Count, Is.EqualTo(6), "each arm into each other arm");
+            foreach (TramJunctionTurn t in turns)
+            {
+                bool hairpin = (t.FromSegment == 0 && t.ToSegment == 1) || (t.FromSegment == 1 && t.ToSegment == 0);
+                Assert.That(t.Gap, Is.EqualTo(hairpin ? TramTurnGap.TooSharp : TramTurnGap.None), $"{t.FromSegment} to {t.ToSegment}, {t.Degrees}°");
+            }
+
+            // No tram here: nothing to list.
+            Assert.That(TramJunctionTurns.At(LaneNetworkBuilder.Build(Node(200f, (180f, Commuter), (0f, Commuter), (15f, Commuter))), 0), Is.Empty);
         }
 
         [Test]

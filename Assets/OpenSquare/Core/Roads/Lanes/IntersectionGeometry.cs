@@ -34,6 +34,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>A railway's least curve radius, metres, so its curves get room (<see cref="TrackJunctionRoom"/>, #1154); 0 for a road.</summary>
             public float TrackRadius;
 
+            /// <summary>A railway's switch radius for its speed (<see cref="TrackJunctionRoom.SwitchRadiusOf(CrossSection)"/>, #1147): a branch gets room to leave along it; 0 for none.</summary>
+            public float SwitchRadius;
+
             public readonly float Angle
             {
                 get

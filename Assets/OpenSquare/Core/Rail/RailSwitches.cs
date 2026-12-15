@@ -144,6 +144,55 @@ namespace OpenSquare.Core.Rail
             return Math.Min(s.Value.DivergingKmh / 3.6f, rules.LevelCurveSpeed(kind, s.Value.Radius));
         }
 
+        /// <summary>
+        /// A switch costs this many metres of its line's plain track for each metre
+        /// of its length: blades, frog, check rails, long timbers, point motors and
+        /// heaters. A 1:9 on a commuter line comes to about 200 000, a 1:65 on a
+        /// high-speed line to several million.
+        /// </summary>
+        public const float PriceTrackMetresPerMetre = 3f;
+
+        /// <summary>What one switch of this size costs on a line of this kind, cents (0 for none).</summary>
+        public static long PriceCents(byte size, RailKind kind, RailRules rules = null)
+        {
+            SwitchSize? s = Of(size);
+            if (s == null)
+            {
+                return 0;
+            }
+
+            rules ??= RailRules.Current;
+            return (long)Math.Round(s.Value.Length * PriceTrackMetresPerMetre * rules.Kind(kind).CostPerTrackMetreCents);
+        }
+
+        /// <summary>
+        /// The switch laid where a line of this kind branches with <paramref name="room"/>
+        /// metres of track before the next junction (#1147): the line's own size
+        /// (<paramref name="wanted"/>) if it fits, else the longest shorter one that
+        /// does and whose curve the kind may take; 0 when none fits (the track tool
+        /// refuses the branch). <paramref name="smallest"/> is the shortest such
+        /// switch, to say how much room is missing.
+        /// </summary>
+        public static byte Fitting(byte wanted, float room, RailKind kind, out byte smallest, RailRules rules = null)
+        {
+            rules ??= RailRules.Current;
+            float least = rules.Kind(kind).AbsoluteMinRadius;
+            smallest = 0;
+            byte best = 0;
+            for (int i = 0; i < Sizes.Length && i < wanted; i++)
+            {
+                if (Sizes[i].Tram || Sizes[i].Radius + 0.5f < least && i + 1 < wanted)
+                {
+                    continue;
+                }
+
+                if (smallest == 0) smallest = (byte)(i + 1);
+                if (Sizes[i].Length <= room + 0.01f) best = (byte)(i + 1);
+            }
+
+            return best;
+        }
+
         /// <summary>How far apart the roads are where the blades end, metres (blade, heel block and flangeway).</summary>
         public const float BladeHeelSpread = 0.3f;
 

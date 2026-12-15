@@ -34,5 +34,18 @@ namespace OpenSquare.Tests
             Assert.That(TrackJunctionRoom.NoRoom(new List<IntersectionGeometry.Arm> { Arm(0f, 100f), Arm(180f, 100f) }, 1, out _, out _, out _), Is.False);
             Assert.That(TrackJunctionRoom.NoRoom(new List<IntersectionGeometry.Arm> { Arm(0f, 100f), Arm(180f - 30f, 100f) }, 1, out _, out _, out _), Is.False);
         }
+
+        [Test]
+        public void ATrackDrawnOffALineBranchesAlongTheNearestArm()
+        {
+            // #1147: a line through the node and a track drawn 15° off it: a branch, its switch along the 0° arm.
+            var arms = new List<IntersectionGeometry.Arm> { Arm(180f, 300f), Arm(0f, 80f), Arm(15f, 200f) };
+            Assert.That(TrackJunctionRoom.Branches(arms, 2, out int along, out float room), Is.True);
+            Assert.That(along, Is.EqualTo(1));
+            Assert.That(room, Is.EqualTo(80f).Within(2.5f), "the shorter of the two arms the switch lies in");
+
+            // Track drawn on from a line's end is no branch.
+            Assert.That(TrackJunctionRoom.Branches(new List<IntersectionGeometry.Arm> { Arm(180f, 300f), Arm(10f, 200f) }, 1, out _, out _), Is.False);
+        }
     }
 }

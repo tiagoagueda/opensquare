@@ -114,6 +114,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         LeftHalfWidth = s.Section.HalfWidth,
                         RightHalfWidth = s.Section.HalfWidth,
                         TrackRadius = TrackJunctionRoom.RadiusOf(s.Section), // #1154
+                        SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(s.Section), // #1147
                     });
                 }
 

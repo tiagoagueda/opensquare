@@ -26,6 +26,31 @@ namespace OpenSquare.Core.Roads.Lanes
             return rail == null ? 0f : RailRules.Current.MinCurveRadius(rail.Kind, 0f, rail.GaugeMm);
         }
 
+        /// <summary>
+        /// The radius of the diverging road of the switch a railway section's line gets for its speed
+        /// (<see cref="RailSwitches.ForLine"/>, #1147), metres; 0 for a road or anything else. A
+        /// branch at a node gets room to leave along it, so the switch keeps its speed.
+        /// </summary>
+        public static float SwitchRadiusOf(CrossSection section)
+        {
+            RailCrossSection rail = RailSections.RailOf(section);
+            return rail == null ? 0f : RailSwitches.Of(RailSwitches.ForLine(rail.Kind, section.SpeedLimit))?.Radius ?? 0f;
+        }
+
+        /// <summary>As <see cref="SwitchRadiusOf(CrossSection)"/>, for a road segment entity.</summary>
+        public static float SwitchRadiusOf(EntityManager em, Entity segment)
+        {
+            if (!em.HasComponent<RoadCrossSectionInfo>(segment))
+            {
+                return 0f;
+            }
+
+            RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
+            string id = info.PresetId.ToString();
+            RailCrossSection rail = string.IsNullOrEmpty(id) ? null : RailPresets.Get(id);
+            return rail == null ? 0f : RailSwitches.Of(RailSwitches.ForLine(rail.Kind, info.SpeedLimit))?.Radius ?? 0f;
+        }
+
         /// <summary>As <see cref="RadiusOf(CrossSection)"/>, for a road segment entity (its preset id only).</summary>
         public static float RadiusOf(EntityManager em, Entity segment)
         {
@@ -89,6 +114,48 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>
+        /// Whether the railway arm at index <paramref name="drawn"/> would branch off
+        /// track there (#1147): two or more other railway arms meet it, so its
+        /// trains pass a switch. <paramref name="along"/> is the other arm it
+        /// leaves alongside (the nearest in direction), the one the switch lies
+        /// in with it; <paramref name="room"/> the length of the shorter of the
+        /// two, the most a switch may take before the next junction.
+        /// </summary>
+        public static bool Branches(IReadOnlyList<IntersectionGeometry.Arm> arms, int drawn, out int along, out float room)
+        {
+            along = -1;
+            room = 0f;
+            if (drawn < 0 || drawn >= arms.Count || arms[drawn].TrackRadius <= 0f)
+            {
+                return false;
+            }
+
+            int others = 0;
+            float nearest = -2f;
+            float2 mine = math.normalizesafe(arms[drawn].Direction);
+            for (int j = 0; j < arms.Count; j++)
+            {
+                if (j == drawn || arms[j].TrackRadius <= 0f) continue;
+                others++;
+                float d = math.dot(mine, math.normalizesafe(arms[j].Direction));
+                if (d > nearest)
+                {
+                    nearest = d;
+                    along = j;
+                }
+            }
+
+            if (others < 2)
+            {
+                along = -1;
+                return false;
+            }
+
+            room = math.min(arms[drawn].Length, arms[along].Length);
+            return true;
+        }
+
+        /// <summary>
         /// Raises <paramref name="trims"/> (one per arm, in the arms' order) so
         /// every curve between two railway arms (<see cref="IntersectionGeometry.Arm.TrackRadius"/>
         /// above 0) has its radius, measured on the line's centre plus its half
@@ -122,7 +189,15 @@ namespace OpenSquare.Core.Roads.Lanes
                     }
 
                     float half = math.max(math.max(arms[i].LeftHalfWidth, arms[i].RightHalfWidth), math.max(arms[j].LeftHalfWidth, arms[j].RightHalfWidth));
-                    float need = RailBends.TangentLength(turn, math.max(arms[i].TrackRadius, arms[j].TrackRadius) + half);
+                    float radius = math.max(arms[i].TrackRadius, arms[j].TrackRadius);
+                    if (track > 2 && RailBends.WithinSwitch(turn))
+                    {
+                        // A branch leaves along its switch's curve (#1147): room for the line's switch, so its toe stands
+                        // well before the point where the lines part and the diverging road keeps the switch's speed.
+                        radius = math.max(radius, math.max(arms[i].SwitchRadius, arms[j].SwitchRadius));
+                    }
+
+                    float need = RailBends.TangentLength(turn, radius + half);
                     float capI = arms[i].Length * IntersectionGeometry.MaxTrimShare, capJ = arms[j].Length * IntersectionGeometry.MaxTrimShare;
                     if (track > 2 && (need > capI || need > capJ) && !RailBends.WithinSwitch(turn))
                     {

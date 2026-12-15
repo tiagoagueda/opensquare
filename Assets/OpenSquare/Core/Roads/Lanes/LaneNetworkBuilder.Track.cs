@@ -44,6 +44,24 @@ namespace OpenSquare.Core.Roads.Lanes
             return curve;
         }
 
+        /// <summary>
+        /// Whether a tram track and a railway track meet as one line (#1111): tram
+        /// track runs on into light-rail track of its gauge (a tram leaving the
+        /// street for its own formation), and trams run along it. Other railways
+        /// keep apart from tram track.
+        /// </summary>
+        public static bool TramJoinsLightRail(in NetLane a, in NetLane b)
+        {
+            if ((a.Type == LaneType.LightRail) == (b.Type == LaneType.LightRail))
+            {
+                return false;
+            }
+
+            NetLane rail = a.Type == LaneType.LightRail ? b : a, tram = a.Type == LaneType.LightRail ? a : b;
+            return rail.Type == LaneType.Rail && rail.RailKind == (byte)(RailKind.LightRail + 1) && !rail.GaugeChanger &&
+                   Transit.Traction.TrackGauge(rail.GaugeMm) == Transit.Traction.TrackGauge(tram.GaugeMm);
+        }
+
         /// <summary>The least curve radius of a railway lane's line, metres; 0 when its kind is unknown (tram track in a street).</summary>
         static float LeastRadius(in NetLane lane) =>
             lane.Type == LaneType.Rail && lane.RailKind > 0 ? RailRules.Current.MinCurveRadius((RailKind)(lane.RailKind - 1), 0f, lane.GaugeMm) : 0f;
@@ -65,7 +83,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         static bool LaysTrackTurn(in NetLane from, in NetLane to, int railArms, float turnDegrees, float radius)
         {
-            if (from.Type == LaneType.LightRail)
+            if (from.Type == LaneType.LightRail || to.Type == LaneType.LightRail)
             {
                 return turnDegrees <= RailBends.TramMaxTurnDegrees + RailBends.AngleTolerance;
             }
@@ -195,10 +213,11 @@ namespace OpenSquare.Core.Roads.Lanes
         /// the straightest runs on along the straight road and every other takes
         /// the diverging road (<see cref="NetTurn.Diverging"/>), slowed to the
         /// switch's diverging speed. The switch is the line's size for its speed
-        /// (<see cref="RailSwitches.ForLine"/>), or the largest whose curve fits
-        /// the turn's when the junction has less room.
+        /// (<see cref="RailSwitches.ForLine"/>) or the one the player chose for the
+        /// junction (<paramref name="chosenSize"/>, not for trams), or the largest
+        /// whose curve fits the turn's when the junction has less room.
         /// </summary>
-        static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes)
+        static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes, byte chosenSize = 0)
         {
             var outOf = new Dictionary<int, int>();
             var into = new Dictionary<int, int>();
@@ -208,7 +227,7 @@ namespace OpenSquare.Core.Roads.Lanes
             for (int i = 0; i < chosen.Count; i++)
             {
                 NetTurn t = chosen[i].turn;
-                if (!lanes[t.From].Type.IsTrack() || lanes[t.To].Type != lanes[t.From].Type || t.Type == TurnType.UTurn)
+                if (!lanes[t.From].Type.IsTrack() || !lanes[t.To].Type.IsTrack() || t.Type == TurnType.UTurn)
                 {
                     continue;
                 }
@@ -240,10 +259,12 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 NetLane from = lanes[t.From], to = lanes[t.To];
-                bool tram = from.Type == LaneType.LightRail;
+                bool tram = from.Type == LaneType.LightRail || to.Type == LaneType.LightRail;
                 RailKind kind = TrackKind(from);
                 float radius = RailSections.MinRadius(t.Curve, 16);
-                byte size = RailSwitches.ForLine(kind, math.max(from.SpeedLimit, to.SpeedLimit), tram);
+                byte size = !tram && chosenSize > 0 && chosenSize <= RailSwitches.Sizes.Length && !RailSwitches.Sizes[chosenSize - 1].Tram
+                    ? chosenSize
+                    : RailSwitches.ForLine(kind, math.max(from.SpeedLimit, to.SpeedLimit), tram);
                 while (!tram && size >= 2 && !RailSwitches.Sizes[size - 2].Tram && !RailBends.WideEnough(radius, RailSwitches.Sizes[size - 1].Radius))
                 {
                     size--; // the largest switch whose curve fits the junction's
