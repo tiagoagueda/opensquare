@@ -304,6 +304,8 @@
     <Compile Include="$(OsDir)Core\Terrain\TerrainChanges.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundWatch.cs" />
     <Compile Include="$(OsDir)Core\Pins\MapPins.cs" />
+    <!-- The update check and self-upgrade (#869). -->
+    <Compile Include="$(OsDir)Core\Updates\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>
