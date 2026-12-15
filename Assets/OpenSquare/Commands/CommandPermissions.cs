@@ -198,6 +198,8 @@ namespace OpenSquare.Commands
             { typeof(TakeLoanCommand), Permissions.FinanceLoans },
             { typeof(RepayLoanCommand), Permissions.FinanceLoans },
             { typeof(ApplyForGrantCommand), Permissions.FinanceGrants },
+            { typeof(AcceptChallengeCommand), Permissions.FinanceGrants }, // issue #651: the state's challenges, like a grant
+            { typeof(DeclineChallengeCommand), Permissions.FinanceGrants },
             { typeof(SetIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetLandIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetTrainingProgrammeCommand), Permissions.FinanceIncentives },
@@ -407,6 +409,8 @@ namespace OpenSquare.Commands
             "ImportTransitLinesCommand",
             // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
             "PlaceMapPinCommand", "RemoveMapPinCommand",
+            // The state's challenges (issue #651): offered and settled by the rules only.
+            "OfferChallengeCommand", "ChallengeResultCommand",
         };
 
         /// <summary>
@@ -442,6 +446,8 @@ namespace OpenSquare.Commands
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
             // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.
             { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
+            // The state's challenges (issue #651): the rules offer and settle them, never a player.
+            { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
         };
 
         /// <summary>

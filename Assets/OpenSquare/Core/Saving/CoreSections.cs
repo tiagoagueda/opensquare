@@ -77,13 +77,15 @@ namespace OpenSquare.Core.Saving
     /// (<see cref="GameSetup.CityName"/>, #626; older saves go by the map's name);
     /// from version 6, the difficulty's percentages
     /// (<see cref="GameSetup.StartMoneyPercent"/>, <see cref="GameSetup.DemandPercent"/>,
-    /// <see cref="GameSetup.UpkeepPercent"/>, #645; older saves are 100).
+    /// <see cref="GameSetup.UpkeepPercent"/>, #645; older saves are 100);
+    /// from version 7, whether state challenges are on
+    /// (<see cref="GameSetup.Challenges"/>, #651; older saves have them unless they are scenarios).
     /// </summary>
     [SaveSection]
     public sealed class GameSaveSection : SaveSection
     {
         public override string Id => "core.game";
-        public override int Version => 6;
+        public override int Version => 7;
         public override int Order => 20;
 
         /// <summary>Most mods or achievements a save may list (#444).</summary>
@@ -127,6 +129,7 @@ namespace OpenSquare.Core.Saving
             o.Write(s.StartMoneyPercent);
             o.Write(s.DemandPercent);
             o.Write(s.UpkeepPercent);
+            o.Write(s.Challenges);
         }
 
         public override void Read(SaveReader r)
@@ -201,6 +204,9 @@ namespace OpenSquare.Core.Saving
                 s.DemandPercent = Difficulty.Clamp(i.ReadInt32(), Difficulty.MinDemand, Difficulty.MaxDemand);
                 s.UpkeepPercent = Difficulty.Clamp(i.ReadInt32(), Difficulty.MinUpkeep, Difficulty.MaxUpkeep);
             }
+
+            // Version 7: state challenges (#651). Older games have them, except scenarios, which keep their own story.
+            s.Challenges = r.Version >= 7 ? i.ReadBoolean() : s.Mode != GameMode.Scenario;
         }
     }
 

@@ -915,6 +915,7 @@ namespace OpenSquare.UI
             side.Add(Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
                 () => m_Setup.ClimateChange, v => m_Setup.ClimateChange = v));
             side.Add(Ui.Text("When on, the climate warms over the decades: hotter, drier summers and heavier storms.", "os-note"));
+            BuildChallengeChoice(side);
 
             side.Add(Ui.Text("RULES", "os-h3"));
             List<(string id, string name)> rulesets = s_Listings.Get("rulesets", m_PackagesStamp, FindRulesets);
@@ -1001,6 +1002,19 @@ namespace OpenSquare.UI
                 ShowCityName(); // a scenario's ruleset names in its own country's style
             };
             m_ModeChanged();
+        }
+
+        // ---------- State challenges (issue #651) ----------
+
+        /// <summary>The "State challenges" row of the advanced settings: on by default; a scenario has them only if it asks.</summary>
+        void BuildChallengeChoice(VisualElement side)
+        {
+            side.Add(Ui.Text("STATE CHALLENGES", "os-h3"));
+            VisualElement choice = Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
+                () => m_Setup.Challenges, v => m_Setup.Challenges = v);
+            choice.name = "newgame.challenges"; // for scripted runs (#619)
+            side.Add(choice);
+            side.Add(Ui.Text("The state offers goals with a reward, a few times a year, on the goal card. A scenario has them only if it asks for them.", "os-note"));
         }
 
         // ---------- The mode cards (issue #644) ----------

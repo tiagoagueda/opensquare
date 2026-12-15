@@ -317,6 +317,8 @@
     <Compile Include="$(OsDir)Core\People\Thoughts.cs" />
     <!-- The update check and self-upgrade (#869). -->
     <Compile Include="$(OsDir)Core\Updates\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Goals\ServedShares.cs" />
+    <Compile Include="$(OsDir)Core\Goals\Challenges.cs" />
   </ItemGroup>
 
   <ItemGroup>
