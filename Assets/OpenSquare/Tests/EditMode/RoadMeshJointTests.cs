@@ -308,6 +308,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TwoPiecesOfADividedRoadWithMoreLanesOnOneKeepTheirMedianThroughTheNode()
+        {
+            CrossSection motorway = RoadPresets.Get(RoadPresets.MotorwayViaduct), expressway = RoadPresets.Get(RoadPresets.Motorway);
+            Assume.That(motorway.Lanes.Count, Is.Not.EqualTo(expressway.Lanes.Count), "the lanes differ");
+            Assume.That(motorway.Has(LaneType.Median) && expressway.Has(LaneType.Median));
+            // Bent 10 degrees at the node, each cut back 3 m, as the first test's motorway.
+            RoadMeshBuilder b = Build(m => m.AddJunction(float3.zero, new List<RoadMeshBuilder.JunctionArm>
+            {
+                Arm(motorway, 180f, 3f, atStart: false),
+                Arm(expressway, 10f, 3f, atStart: true),
+            }));
+
+            // No plate fanned from the node; the median (raised, pavement) runs on, a metre out along each arm.
+            Assert.That(CountNear(b, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(motorway)), float3.zero, 0.01f), Is.Zero, "no plate");
+            Assert.That(Covers(b, RoadMeshBuilder.PavementSubMesh, At(10f, 1f)), Is.True, "the median runs on beyond the node");
+            Assert.That(Covers(b, RoadMeshBuilder.PavementSubMesh, At(180f, 1f)), Is.True, "the median comes in to the node");
+        }
+
+        [Test]
         public void ARoadInAForkIsPushedOffItsPartner()
         {
             CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet);
