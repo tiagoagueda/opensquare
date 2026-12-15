@@ -122,6 +122,15 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             build.check_links(self.out)
 
+    def test_alt_text_comes_from_alts_file_or_from_the_name(self):
+        path = os.path.join(self.tmp.name, "alts.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("# no\n01-real-place.png|A real place, from above\nbad line\n02-x.png|\n")
+        alts = build.load_alts(path)
+        self.assertEqual(alts, {"01-real-place.png": "A real place, from above"})
+        self.assertEqual(build.load_alts(os.path.join(self.tmp.name, "absent.txt")), {})
+        self.assertEqual(build.alt_from_name("09-snow.png"), "Snow")
+
 
 if __name__ == "__main__":
     unittest.main()

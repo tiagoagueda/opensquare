@@ -1,0 +1,4 @@
+# Along the demo town's streets, low (9 s).
+key -150 0 90 120 -5
+key 0 0 90 90 0 4.5
+key 150 0 80 140 -5 4.5
