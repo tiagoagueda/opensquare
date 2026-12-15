@@ -23,7 +23,9 @@
 # - package-linux (Linux): starts that player in a plain Debian for 40 s, then
 #   packs OpenSquare-<version>-linux-x64.tar.gz (issue #847).
 # - publish (Linux): Tools/ci/release_publish.py, only when publishing; it
-#   uploads both archives.
+#   uploads both archives, then OpenSquare-<version>-SHA256SUMS.txt (one
+#   sha256sum line per archive), which the game's self-upgrade checks a
+#   download against (issue #869).
 #
 # Secrets: GH_RELEASE_TOKEN, a fine-grained GitHub token with Contents: read
 # and write on the mirror only. The Forgejo release uses the workflow's own

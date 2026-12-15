@@ -24,6 +24,7 @@ import release_publish as rp  # noqa: E402
 
 TAG, VERSION = "v0.2.0", "0.2.0"
 ZIP = "OpenSquare-0.2.0-windows-x64.zip"
+SUMS = "OpenSquare-0.2.0-SHA256SUMS.txt"
 SHA = "a" * 40
 GH_TOKEN = "gh-secret-token-123"
 FJ_TOKEN = "forgejo-secret-token-456"
@@ -157,9 +158,14 @@ class PublishTests(unittest.TestCase):
         self.assertFalse(release["draft"], "published once the zip is up")
         self.assertEqual(release["make_latest"], "true")
         self.assertNotIn("target_commitish", release)
-        self.assertEqual([a["name"] for a in release["assets"]], [ZIP])
+        self.assertEqual([a["name"] for a in release["assets"]], [ZIP, SUMS], "the checksum file goes up last")
         with open(self.zip, "rb") as f:
-            self.assertEqual(self.fake.uploads, [f.read()])
+            zip_bytes = f.read()
+        self.assertEqual(self.fake.uploads[0], zip_bytes)
+        # sha256sum's format, which the game's self-upgrade reads (issue #869).
+        digest = rp.hashlib.sha256(zip_bytes).hexdigest()
+        self.assertEqual(self.fake.uploads[1], ("%s  %s\n" % (digest, ZIP)).encode("ascii"))
+        self.assertIn(digest, release["body"], "the notes carry the same value")
         self.assertIn("SHA-256 of %s" % ZIP, release["body"])
         self.assertEqual(self.fake.forgejo_release["body"], release["body"])
         # Each server got its own token, and only its own.
@@ -170,7 +176,8 @@ class PublishTests(unittest.TestCase):
         order = [(m, p.split("?")[0].rsplit("/", 1)[-1]) for m, p, _ in self.fake.calls if m != "GET"]
         self.assertEqual(order[0], ("POST", "releases"))
         self.assertEqual(order[1][0], "POST")
-        self.assertEqual(order[2][0], "PATCH")
+        self.assertEqual(order[2][0], "POST")
+        self.assertEqual(order[3][0], "PATCH")
 
     def test_the_linux_archive_goes_up_beside_the_zip(self):
         linux = os.path.join(self.dir.name, "OpenSquare-0.2.0-linux-x64.tar.gz")
@@ -179,8 +186,12 @@ class PublishTests(unittest.TestCase):
         code, _ = self.publish("--asset", linux)
         self.assertEqual(code, 0)
         release = self.fake.releases[0]
-        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "OpenSquare-0.2.0-linux-x64.tar.gz"]))
-        self.assertEqual(len(self.fake.uploads), 2)
+        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "OpenSquare-0.2.0-linux-x64.tar.gz", SUMS]))
+        self.assertEqual(len(self.fake.uploads), 3)
+        sums = self.fake.uploads[2].decode("ascii").splitlines()
+        self.assertEqual([line.split("  ")[1] for line in sums], [ZIP, "OpenSquare-0.2.0-linux-x64.tar.gz"])
+        with open(linux, "rb") as f:
+            self.assertEqual(sums[1].split("  ")[0], rp.hashlib.sha256(f.read()).hexdigest())
         self.assertIn("SHA-256 of OpenSquare-0.2.0-linux-x64.tar.gz", release["body"])
         self.assertIn("SHA-256 of %s" % ZIP, release["body"])
 
@@ -216,7 +227,7 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(len(self.fake.releases), 1, "no second release")
         release = self.fake.releases[0]
         self.assertFalse(release["draft"])
-        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "other.txt"]))
+        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "other.txt", SUMS]))
         self.assertTrue(any(m == "DELETE" and p.endswith("/assets/5") for m, p, _ in self.fake.calls))
         self.assertNotEqual(self.fake.forgejo_release["body"], "old", "the Forgejo release is updated")
         self.assertFalse(any(m == "POST" and p.startswith("/fj") for m, p, _ in self.fake.calls))
@@ -228,7 +239,8 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(text.count("trying again"), 3)
         with open(self.zip, "rb") as f:
-            self.assertEqual(self.fake.uploads, [f.read()], "the whole zip is sent again, from its start")
+            self.assertEqual(self.fake.uploads[0], f.read(), "the whole zip is sent again, from its start")
+        self.assertEqual(len(self.fake.uploads), 2, "the zip and the checksum file")
         self.assertIsNotNone(self.fake.forgejo_release)
 
     def test_a_server_error_three_times_stops(self):

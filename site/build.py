@@ -444,8 +444,9 @@ def build(out, outreach_path, release_tag):
         '<p>Before sending, check that your wallet shows this address character for character. '
         'A payment sent to another address cannot be taken back.</p></div>'
         '</div>'
-        f'<p class="dim narrow">Both go to the project\'s maintainer. Buy Me a Coffee and the Bitcoin network take '
-        f'their own fees. More in <a href="{esc(links["funding"])}">FUNDING.md</a>.</p>')
+        f'<p class="dim narrow">Both go to the project\'s maintainer, for the servers, translation hosting and time '
+        f'to work on the game. Buy Me a Coffee and the Bitcoin network take their own fees. Nothing in the game is '
+        f'behind a donation. Thank you. More in <a href="{esc(links["funding"])}">FUNDING.md</a>.</p>')
     good_first = (f'<p>New here? Try a <a href="{esc(links["good_first_issues"])}">good first issue</a>.</p>'
                   if links.get("good_first_issues") else "")
     release = (f'<p>The latest release is <strong>{esc(release_tag)}</strong>.</p>' if release_tag else "")

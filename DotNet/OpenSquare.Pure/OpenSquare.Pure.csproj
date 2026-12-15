@@ -312,6 +312,8 @@
     <Compile Include="$(OsDir)Core\Explain\**\*.cs" />
     <Compile Include="$(OsDir)Core\People\SatisfactionParts.cs" />
     <Compile Include="$(OsDir)Core\People\Thoughts.cs" />
+    <!-- The update check and self-upgrade (#869). -->
+    <Compile Include="$(OsDir)Core\Updates\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>

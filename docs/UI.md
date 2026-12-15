@@ -3311,3 +3311,23 @@ tiles cached for a week, search only on Enter (at most one a second), and the
 OpenStreetMap attribution on the map. That is within their usage policies
 for light use; both addresses are settings, to point at other servers for
 heavy use.
+
+## The main menu's corner: new versions and support
+
+Beside the version line at the foot of the main menu's sidebar
+(`UpdateNotice`, issues #869 and #863), two icons may show, each with its
+name on mouse-over:
+
+- **An up arrow** when a newer version is out. A click opens a small card
+  with the version, the first lines of its notes and icon buttons: Upgrade
+  (or the release page, with the reason when this copy cannot replace
+  itself), Later, Skip this version. During a download the card shows the
+  megabytes so far and a stop button; when ready, Restart now and Cancel.
+  What it does underneath: [UPDATES.md](UPDATES.md).
+- **A heart in a hand**, once per version, after 30 minutes with a city open
+  (counted on this machine, [PRIVACY.md](PRIVACY.md)). Its tooltip: "Enjoying
+  OpenSquare? Support it. Free, and it stays free." A click opens the Credits
+  page's Support tab; the small "x" hides it. Never during play, never a
+  pop-up or a sound.
+
+A line above them says how the last upgrade went, when there was one.
