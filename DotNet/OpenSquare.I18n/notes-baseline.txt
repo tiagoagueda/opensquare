@@ -97,6 +97,7 @@ A protected view leaves {0} above the ground here.
 A rail vehicle needs a track gauge between {0} and {1} mm, such as 1435 (standard) or 1000 (metre gauge).
 A range of {0} km is beyond the radio horizon ({1} km), even from a hilltop.
 A reserve of over {0} month of revenue helps it.
+A resident: “{0}”
 A river flood: {0} stretches over their banks now, {1} in this flood, the water at most {2} above them.
 A road rebuilt as {0}
 A rotating storm is on the radar: a tornado is expected to touch down in about {0}, moving {1}. Take shelter on the lowest floor, in an inner room away from windows.
@@ -433,6 +434,7 @@ Buying it back costs {0}: the city cannot afford it.
 Buying {0} × {1}.
 By bike
 By {0}
+By {0}; missing it costs nothing
 C
 C# allowed
 C# blocked
@@ -491,6 +493,8 @@ Cash when it closed: {0}
 Cash: {0}
 Cede {1} to {0}, with about {2} residents
 Chalk
+Challenge met: {0}
+Challenge missed
 Chamber {0} by {1}
 Change
 Change party
@@ -587,6 +591,7 @@ Coastal flood
 Coastal flood {0} ({1}): forecast surge {2}, sea up to {3} above mean sea level; warning: {4}.
 Coastal marsh
 Cold
+Collapsing
 Collector road
 Collector roads
 Coming down
@@ -631,6 +636,7 @@ Content from git: {0} updated, the rest up to date.
 Content from git: {0} updated, {1} could not be updated (the installed versions stay).
 Content health
 Content provided by more than one package ({0})
+Contents
 Continental
 Continue
 Continue anyway
@@ -709,6 +715,7 @@ Dams
 Dams: upkeep
 Dangerous goods category {0} ({1}): {2}.
 Dangerous goods category {0} asked for: {1}.
+Darker: irrigated
 Deadline
 Deadline: {0} month after approval
 Deals:
@@ -726,6 +733,7 @@ Debug overlay
 Deck {0}
 Declare the municipality bankrupt, with debts of {0}
 Declared
+Declined in {0}
 Default ({0})
 Degree
 Delegate responsibilities
@@ -787,9 +795,11 @@ Don't save
 Done: {0} streets, {1} buildings, {2} people.
 Down {0}
 Download
+Downloading
 Downloading Git LFS files: {0} of {1} MB...
 Downloading {0} ({1} packages, {2} MB)...
 Downloading {0}...
+Downloads
 Drag a rectangle over what to clear, up to {0} a side; {1} turns it. Nothing goes until you confirm.
 Drainage channel
 Drainage works
@@ -838,6 +848,7 @@ Electricity problems
 Electricity: {0} used of {1} available; {2} of {3} buildings powered, {4} tripped, {5} shed, {6} not connected.
 Electronic toll
 Elevation
+Elsewhere
 Embankment dam
 Emergency
 Emissions
@@ -877,6 +888,7 @@ Everything
 Everything the disaster damaged is repaired: {0} things, {1} of them destroyed, for {2}; the state refunded {3}.
 Everywhere
 Expected
+Expected in an ordinary year: {0}
 Expedition ship
 Expert
 Export
@@ -885,6 +897,7 @@ Exported to {0}
 Exported to {0}. It is listed with the maps of the new-game screen.
 Exported to {0}. It is listed with the scenarios of the new-game screen.
 Exported: {0} {1}, {2}
+Exports
 Exposure
 Expressway
 Expropriate a building with {0} homes and {1} jobs, for {2}
@@ -916,6 +929,7 @@ Fed at {0}
 Fee {0} will be {1} from the next tick.
 Feels like {0}
 Fees
+Felled from {0} years
 Ferries
 Ferry line {0}
 Ferry line {0} goes back to its standard timetable.
@@ -929,6 +943,7 @@ Fibre cable
 Fibre cable, {0} fibres
 Fibre exchange
 Fibre: {0} premises lit of {1} the exchanges serve; {2} of {3} buildings on fibre, {4} over capacity, {5} not connected.
+Fields
 Fill in canal {0}, {1} long.
 Fill the office of {0}
 Filling
@@ -947,6 +962,7 @@ Fires so far: {0} cars, {1} lorries, {2} major; repairs have cost {3}.
 Firm
 Firms
 Firms: {0} (founded {1}, closed {2})\nJobs filled: {3}\nLooking for work: {4}\nCommuting in: {5}\nShipments on the way: {6}\nLinks out: {7}
+Fished hard
 Flight corridor {0}
 Flight corridor {0} is named.
 Flight corridor {0} is taken away.
@@ -1040,7 +1056,9 @@ Get a version of {0} that works on this game version, instead of turning it off.
 Get {0}
 Get {0} {1}
 Get {0}: it can be installed, and nothing needs to be turned off for it.
+Getting about
 Getting around {0}
+Getting to work takes {0} minutes each way.
 Getting {0}...
 Giant monster
 Girder
@@ -1103,8 +1121,11 @@ Ground sinking
 Groundwater
 Groundwater is seeping into {0} basements or underground works: their pumps have stopped or the water table has risen above them.
 Groundwater seeping into the basement: {0}
+Growing
 Growing back
+Growth
 Guessed: {0}
+Guide
 HS
 Half its lanes closed for works: {0} days left.
 Happiest district: {0} (satisfaction {1} of 100)
@@ -1114,9 +1135,12 @@ Happy here
 Happy new year: {0}
 Hard
 Hard rock
+Harvest
+Health
 Health: {0} of 100
 Healthcare
 Healthcare: {0} of 100
+Healthy stock
 Heat
 Heat island
 Heating
@@ -1150,6 +1174,7 @@ High-speed railway
 High-voltage grid
 Highest demand
 Hills
+Hint
 Hold the left button to sign streets at {0}. [ and ] change the brush.
 Holds water up to {0}
 Home: {0}
@@ -1172,10 +1197,12 @@ Housing
 Housing costs
 How full
 How much of what is wanted nothing yet supplies. Homes: {0} households would move in this month, plus the homeless and a few empty homes for moves, less the homes empty or being built. Businesses: the floor space firms looked for and did not find, and room to employ job seekers, less the premises empty or being built.
+How near it is to the age it is felled at: {0}
 How often
 Hub {0}
 Hub {0} up, rotor {1} across
 Humidity
+I have been looking for work for {0} months.
 IC
 INTERFACE
 Id
@@ -1217,6 +1244,7 @@ Industrial zone
 Industry
 Industry: {0} ({1} wanted)
 Influenza
+Inputs bought
 Insolvent
 Insolvent for {0} months. Type 'bankruptcy accept' to hand the finances to the state.
 Insolvent: overdrawn {0} months running, over the debt limit {1} months running.
@@ -1236,6 +1264,7 @@ Interface size
 Invert tilt
 Invert turning
 Invert zoom
+Irrigated: {0} of its need watered
 Irrigation canal
 Irrigation scheme {0} is built.
 Irrigation {0} {1}: canal {2}, {3} fields on {4}; asks {5} a day, got {6}; {7} delivered in all.
@@ -1268,6 +1297,7 @@ Its floor is {0} below the water table.
 Its inflow from beyond the map is the real mean flow the map gives: {0}.
 Its key {0} is not one you trust, so its check does not count. Once you trust that key ("Trust this signer" on a package signed with it), its checks show here.
 Its land is the municipality's now; about {0} residents lived there.
+Its level pays for {0} of the staff its buildings need.
 Its locks use {0} of water a day
 Its locomotive cannot get round its coaches there, so each train waits {0} longer for a shunting engine. Lay a second track beside the platform, or run push-pull trains or multiple units.
 Its new village: {0} of {1} homes started, {2} households moved in, {3} spent.
@@ -1342,6 +1372,7 @@ Large town
 Larger area (])
 Larger brush (])
 Last day: {0} flights, {1} passengers ({2} to or from planes), fares {3}, costs {4}.
+Last harvest: {0} of the best farmland's
 Last hour: traffic {0} %, industry {1} %, power {2} %, heating {3} %.
 Last month
 Last month fares brought in {0} against {1} of running costs: {2}.
@@ -1367,11 +1398,14 @@ Laying {0} along {1} queued.
 Leave
 Left
 Left out: a {0} turn is too sharp for a tram, at most {1} at a junction. Trams come round on a turning loop where the track ends.
+Leg {0}: {1} riders a day; busiest load {2} of {3} comfortable places; {4} of {5} calls crowded; {6} left behind
+Leisure
 Length ({0})
 Length step
 Lens
 Less
 Less often
+Lessons
 Let to households earning up to {0} a month (one person), {1} more for each further member; rent {2} of income, at least {3}.
 Levee
 Level
@@ -1438,6 +1472,7 @@ Loans run for 1 to {0} year.
 Loans: {0}
 Local street
 Local streets
+Local taxes
 Local time: {0} ({1})
 Lock {0} of canal {1}
 Locked: {0}.
@@ -1491,6 +1526,7 @@ Man
 Map pins
 Map tiles
 Maps
+Marine reserve
 Mark again
 Marked on {0}, at {1}. Changes since: {2}.
 Marked roads are near capacity (orange) or over it (red): {0}. Point at one for a suggested upgrade.
@@ -1500,6 +1536,7 @@ Master
 May: {0}
 Mayor
 Meals out today: {0}, guests at events: {1}
+Mean time from the call to the first vehicle there, over {0} calls ({1} unanswered)
 Mean wait here before your change, and since it ({0} vehicles so far)
 Mean wait here since the roads last changed ({0} vehicles)
 Mean wait here: trams {0} s ({1}), buses {2} s ({3}), other traffic {4} s ({5}).
@@ -1516,6 +1553,7 @@ Menu (Esc)
 Merge with {0} and its {1} residents
 Meridian Partners
 Message
+Met in {0}
 Metal ore
 Meteor
 Meteor coming
@@ -1528,6 +1566,7 @@ Mid-sized ship
 Mini roundabout
 Minimum flow: {0} of {1}
 Mirror
+Missed in {0}
 Missing dependencies
 Missing next to the model: {0}
 Missing.
@@ -1580,6 +1619,7 @@ Music volume
 My buildings
 My content
 My scenario
+NEW VERSIONS
 NIGHT
 NOTIFICATIONS
 Name
@@ -1602,6 +1642,7 @@ Near capacity at its busiest hour ({0}): traffic moves at {1} % of free speed.
 Near it, {0} % voted for it ({1} voters).
 Nearly full
 Needed by: {0}
+Needs a town of {0} people or more.
 Needs plugin API {0}; this game has {1}.
 Needs {0} {1}, which is not installed.
 Needs {0} {1}: installed {2}, none in range
@@ -1625,6 +1666,8 @@ New game
 New package
 New road ends {0} above the ground.
 New road ends {0} below the ground.
+New services, transport and rules are open, and the state sends a grant of {0}.
+New step
 News
 News ticker
 Next
@@ -1632,6 +1675,7 @@ Next departures
 Next maintenance in {0} days.
 Next moment
 Next round at {0:00}:{1:00}.
+Next step, {0}: {1} / {2} residents
 Next tip
 Next track
 Next track.
@@ -1720,6 +1764,7 @@ Not ready
 Not saved: {0}
 Not shared out: {0}
 Not started: {0} step
+Not yet: this lesson needs {0}.
 Not your office's to change: you can look, but its decisions are for {0}.
 Nothing
 Nothing first
@@ -1800,6 +1845,7 @@ Opening the gates of wall {0}.
 Opening the public transport lines: {0} of {1}
 Opening {0}
 Opening {0} real lines; the notifications say how many could run.
+Opens at {0}: {1} residents
 Opens when the town has {0} residents.
 Operated: {0}
 Operation
@@ -1995,6 +2041,7 @@ Prime farmland
 Priority junction
 Prisons {0}% full
 Private
+Profit
 Programme {0}, residents {1}, neighbours {2}, government or opposition {3}: {4} in all. Above 30 is a vote for, below -30 against.
 Promise broken: {0}
 Promise it
@@ -2065,6 +2112,8 @@ Rain on the reservoir: {0}
 Rain over the last three months has been {0} of normal. If it stays dry, rivers, reservoirs and wells will run low.
 Rain over the last three months: {0} of normal. Soils are drying, rivers falling and reservoirs drawing down. Keep water in the reservoirs while you can, and think of restricting its use.
 Rain soaked into the ground: {0}, the water table {1} higher.
+Rain-fed
+Rain-fed: {0} warm dry day in a row
 Rain: {0} of normal over three months, {1} over the year. Severe water restrictions apply under the automatic policy; crops fail without irrigation and the fire danger is extreme.
 Rain: {0} of normal over three months, {1} over the year. Water restrictions apply under the automatic policy; wells and river intakes give less, and fires catch easily.
 Raise
@@ -2076,6 +2125,7 @@ Rated {0}. The power solver takes what the grid needs, up to what the wind at th
 Reach {0} residents
 Reached step {0} of {1}
 Ready
+Ready to fell, from {0} years
 Realistic
 Rebuild the {0} stretches of this street built like this one: {1}
 Rebuild this stretch only: {0}
@@ -2098,6 +2148,7 @@ Regulated by {0}
 Reject
 Rejected
 Relaxed
+Release server
 Released: {0}; spilled: {1}
 Religious
 Religious residents
@@ -2119,6 +2170,7 @@ Rename
 Render scale
 Renewed at the end. Click to let it lapse: the city takes the service back in {0}.
 Renewed in {0} for another {1} years.
+Rent
 Rent {0} last month; {1} rent and {2} penalties paid since it was signed.
 Rent {0} of income
 Rent: {0} ({1} of income)
@@ -2170,13 +2222,16 @@ Resume
 Retired
 Reverse
 Revoking permit {0}.
+Reward: {0}, paid in full when it is met
 Ride-hailing cap
 Ride-hailing levy
 Riders
 Riders: {0} this month, {1} last month. Fares {2} this month.
 Riders: {0} this month, {1} last month. Fares {2}, running costs {3} this month.
+Ridership
 Riding along with {0}.
 Right
+Ripe
 Rises {0}
 Rising main, {0}
 Risk
@@ -2228,11 +2283,13 @@ SCREEN
 SHOPPING LEVELS
 SPEED
 START DATE
+STATE CHALLENGES
 Safe mode
 Safer streets
 Safety
 Safety: {0}.
 Sailing every {0} min now.
+Sales
 Sales {0}, exports {1}\nInputs {2}, freight {3}, wages {4}, rent {5}, taxes {6}
 Sales {0}, wages {1}, rent {2}, taxes {3}
 Salt
@@ -2244,6 +2301,7 @@ Sandbox: build what you like. Time runs at {0}.
 Sandstone
 Satellite broadband
 Satellite television
+Satisfaction
 Satisfaction in town: {0} %.
 Satisfaction {0}, aiming for {1}
 Saturdays
@@ -2271,6 +2329,7 @@ Scenarios
 Schist
 School
 School places
+Schools
 Screenshot going to {0}
 Screenshot saved: {0}
 Sea
@@ -2281,6 +2340,7 @@ Seasons
 Seats
 Seats ({0}) and standing places ({1}) should add up to the passengers ({2}).
 Seconds waited
+See also
 Seed
 Seeing through the ground. {0} cuts it away, {1} changes the view.
 Self-driving vehicles
@@ -2301,6 +2361,7 @@ Service buildings
 Service coverage
 Service reservoir, {0}
 Services
+Services nearby
 Serving {0}
 Set by the scenario: {0}
 Set colour
@@ -2404,6 +2465,7 @@ Sounds
 Sounds: {0}. Music tracks: {1}. Packages: {2}.
 Source code
 South
+Sown
 Spacing
 Speed is {0}×. Use: speed 2
 Speed limit inside {0}.
@@ -2413,6 +2475,7 @@ Spillway for the 1 in {0} year flood: it passes {1}.
 Spillway sized for the 1 in {0} year flood: {1}; the bottom outlet passes {2}.
 Split at the {0} end
 Spring barley
+Staff at work: {0} of the posts
 Stand-in homes to add: {0}. Stand-in jobs to add: {1}. They last until zoning builds real ones.
 Standard
 Standing the buildings: {0} of {1}
@@ -2423,11 +2486,13 @@ Start again
 Start buildings
 Start date
 Start earlier
+Start here
 Start money
 Start money {0} %, demand {1} %, upkeep {2} %, construction: {3}, {4}.
 Starting.
 Starting…
 Starts at {0}
+State challenges
 State co-funding
 State works
 Station
@@ -2437,8 +2502,11 @@ Stay here
 Steeper than {0}: it carries no more for it
 Still there
 Still undecided
+Stock
+Stock against what the water holds: {0}
 Stop bays: {0} times a bus found them all taken and waited, {1:0} min in all · {2:0.0} bus-hours standing in the traffic lane (kerbside bays and queues)
 Stop following
+Stop tracing
 Stop trusting
 Stop trusting key {0}; its packages show as signed by an unknown key.
 Stopped
@@ -2583,6 +2651,7 @@ The concession for {0} has ended: the city runs it again.
 The concession for {0} was renewed.
 The connection broke: {0}
 The crest is too high: at most {0} above the river bed.
+The crop's health: {0}. Frost, drought and downpours take from it.
 The dam break's wave reaches them in about {0} minute; their people are told to get to high ground now.
 The day, midnight to midnight: the way it is drawn {0}, the other way {1}
 The depot has no room for that many {0}.
@@ -2595,6 +2664,7 @@ The effect '{0}' comes from the point '{1}', which is not in [animation-points].
 The embankment is wearing away: {0}.
 The exported map does not load: {0}
 The exported scenario does not load: {0}
+The farm
 The file could not be deleted: {0}
 The file is larger than {0} MB.
 The first cases of {0} are in the city. Public health advice, shutting the schools and a lockdown slow it; clinics and hospitals save lives.
@@ -2627,6 +2697,7 @@ The hour's mean wind at the height of its hub: nothing below {0}, full output fr
 The last flood: {0} buildings, {1} streets and {2} cars damaged, {3}
 The last wave has gone back. {0} people died, {1} were hurt and {2} got out of the water's way.
 The legal debt limit is {0}; debt would reach {1}.
+The level cut its posts from {0} to {1}.
 The lift is {0}.
 The line's {0} cannot get from {1} to {2}.
 The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do.
@@ -2660,8 +2731,10 @@ The new version adds C# code to {0}, which is not sandboxed; update it by hand w
 The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed.
 The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed.
 The new version was not installed: {0}
+The news
 The next ten days are {0} colder than usual for the time of year.
 The next ten days are {0} warmer than usual for the time of year.
+The offer stands until {0}
 The open map belongs to version {0} of this package. Export as a new version to keep both.
 The package could not be written to the content folder: {0}
 The package in {0} is not valid: {1}
@@ -2760,6 +2833,9 @@ The wind now at a turbine's hub, from the {0}.
 The written scenario does not load: {0}
 The year's typical wind at a turbine's hub, from the {0}.
 The zone requires {0} space
+The {0} household
+The {0} household.
+The {0} household: “{1}”
 The {0} tornado has lifted after {1} on the ground.
 Their visits to attractions today: {0}
 There is no '{0}'.
@@ -2800,6 +2876,7 @@ This stretch
 This wind farm: {0} turbines, {1} now of {2}.
 This year: {0}
 Three days
+Through traffic
 Thunderstorm
 Ticket {0}
 Ticket {0}, run by {1}
@@ -2847,6 +2924,9 @@ Tourism
 Towards stop {0}
 Tower block
 Town
+Town: {0} fields, {1} ripe, {2} irrigated, {3} with a poor last harvest.
+Town: {0} of fish in {1} of water, of {2} at most.
+Town: {0} of woods holding {1} of timber, {2} of it ready to fell.
 Track
 Track gauge
 Trade balance
@@ -2890,6 +2970,7 @@ Trunk road
 Trunk roads
 Trust
 Trust every package signed with key {0} ({1}). Check the key with its author first.
+Try again
 Tsunami
 Tsunami coming
 Tsunami over
@@ -2989,6 +3070,7 @@ Updating content from git: {0} ({1} of {2})...
 Updating {0}...
 Upgrade
 Upgrade: {0}
+Upgraded to version {0}.
 Upkeep
 Upkeep a month: {0}. The municipality pays {1} of costs.
 Upkeep {0} a year
@@ -3025,6 +3107,7 @@ Vehicles wait {0} s here on average
 Verified
 Verified by {0} on {1}
 Version
+Version {0} is out
 Version {0} of {1} is already in the content folder.
 Version {0}:
 Vertical lift
@@ -3057,6 +3140,7 @@ Volcanic eruption
 Volcanoes on the map: {0}.
 WHICH KINDS
 Wage at skill level {0}: {1}
+Wages
 Wages {0}, rent {1}, taxes {2}
 Wages, pensions and benefits. This month so far: {0}
 Wages: {0} a month
@@ -3137,6 +3221,9 @@ Where the camera looks: {0} % of {1} public spaces taken within {2}.
 Where the camera looks: {0} ({1} out of 100; {2} by nature).
 Where the camera looks: {0} of 100, {1}.
 Where the camera looks: {0}, {1} of an ordinary plot. Rents and what developers pay follow it.
+Where the camera looks: {0}, {1} of {2} left.
+Where the camera looks: {0}, {1}, {2} of timber.
+Where the camera looks: {0}, {1}.
 Where the camera looks: {0}.
 Where the camera looks: {0}. Cleaning up {1} around costs {2}.
 Where the camera looks: {0}. Nothing to clean up.
@@ -3146,12 +3233,14 @@ Who works here: {0} living in the city, {1} commuting in from outside
 Whole city: {0} min on average; calls answered: {1}; no vehicle came: {2}.
 Whole municipality
 Whole street
+Why?
 Wide pavements
 Wide street
 Wider
 Wider rings
 Width ({0})
 Width shows the water flowing now. {0} stretches: {1} very low, {2} in flood.
+Width: riders a day. Busiest leg: {0}.
 Wildfire
 Wildfire out
 Wildfire smoke {0} %.
@@ -3186,6 +3275,7 @@ Worked {0} day in all
 Workers
 Working
 Working: {0}. Looking for work: {1} ({2}). Pupils: {3}. Students: {4}. Retired: {5}.
+Workplaces
 Works with game versions {0}, not {1}.
 Worn {0} (past their service life, or in poor condition): what replaces them, on every line of the city's company
 Worn: condition {0} of 100
@@ -3210,6 +3300,7 @@ You have {0} {1}; the host's game has {2}. Install the same version of the game 
 You may: {0}
 You met the objectives of {0}.
 You run the C# code of {0} {1}; the host does not. Ask the host to allow it, or take back your permission on the Content page.
+Young
 Your copy of {0} {1} differs from the host's: it was changed, or comes from another commit. Install the host's copy again.
 Your copy of {0} {1} differs from the host's: one of the games was changed. Install the same version of the game as the host, or repair it.
 Your game has {0} {1}, which the host's does not. Install the same version of the game as the host.
@@ -3239,6 +3330,8 @@ a railway
 a road
 a roundabout
 a structure
+about half an hour at {0}×
+about {0} hour at {1}×
 above
 above, {0} higher
 achievement: {0}
@@ -3255,8 +3348,10 @@ and {0} more
 and {0} more delivery coming in
 and {0} more delivery going out
 and {0} more event
+and {0} more fleet
 and {0} more in the politics panel
 and {0} more problem
+and {0} more yard
 asset packages
 at {0} buildings
 at {0} of income in a month
@@ -3265,6 +3360,7 @@ at {0}% approval
 automatic
 autumn
 away
+bare
 barriers down
 bascule
 battery {0} %
@@ -3274,6 +3370,7 @@ black run
 blowing
 blue run
 boreholes
+broadleaf wood
 buses
 buses only
 by bike
@@ -3288,9 +3385,11 @@ climbing out
 closed
 closing
 coaches
+coastal waters
 cold homes
 coming
 compressing
+conifer wood
 content folder
 control-tower
 coordinator
@@ -3329,8 +3428,10 @@ extraction
 extreme
 extreme drought
 feet
+fields
 files
 finished
+fishing grounds
 fitting out
 flood control
 floods
@@ -3355,6 +3456,7 @@ grid {0}
 grounded: gusts
 grounded: rain
 grounded: thunderstorm
+growing
 hangar
 high
 homeless for {0} month
@@ -3370,6 +3472,7 @@ inches
 irrigation
 jet-bridge
 joining
+just sown
 landing
 last inspected in {0}
 left
@@ -3399,6 +3502,7 @@ no change
 no disasters
 no district
 no grid
+no limit
 no municipality
 no passengers
 no television
@@ -3418,6 +3522,7 @@ not running
 not written
 now
 off
+offshore waters
 on
 on foot
 on request
@@ -3507,6 +3612,7 @@ the city's fire engines and ambulances cover the partner for {0} a month, for {1
 the city's public transport serves the partner, which pays {0} % of its running costs, for {1} months
 the depot
 the git client shipped with the game could not start: {0}
+the mayor
 the municipality
 the national notice, {0} ahead
 the neighbouring municipality {0}
@@ -3579,10 +3685,12 @@ with {0} of road
 with {0} train line
 with {0} tram line
 with {0} transit line
+woods
 writing files
 yellow
 yes
 zones
+{0:0.##} times a year's revenue
 {0:0.#} s
 {0:0.#} s between keyframes.
 {0:0.0} hours
@@ -3627,6 +3735,7 @@ zones
 {0} Gbit/s
 {0} KB; at most {1} KB.
 {0} M
+{0} MB so far
 {0} MWh
 {0} Mbit/s
 {0} No building at {1}, {2}.
@@ -3637,6 +3746,7 @@ zones
 {0} What to do: {1}
 {0} a MWh
 {0} a day
+{0} a hectare, in a cell of {1}
 {0} a km to build, {1} a km a year to run · built by: {2}
 {0} a month
 {0} a month coming in, satisfaction {1} of 100. Click to look inside.
@@ -3666,6 +3776,7 @@ zones
 {0} boats waiting, {1} in the chamber
 {0} bridges closed.
 {0} building
+{0} building is closed
 {0} building without water
 {0} buildings cannot get rid of their sewage.
 {0} buildings come down and {1} households ({2} people) are resettled before the water rises. {3} roads, {4} railways and {5} utility facilities will be lost when the water reaches them: move them above the water or onto a bridge.
@@ -3729,6 +3840,7 @@ zones
 {0} days ago, {1}
 {0} days of water left at this use.
 {0} decision waiting
+{0} deep
 {0} deeper clears them.
 {0} delivery rounds a day; {1} of {2} items delivered this month
 {0} disaster struck the city.
@@ -3758,6 +3870,7 @@ zones
 {0} from home. Click to look at the building.
 {0} from north
 {0} from the centre
+{0} from the state, paid in full.
 {0} from the state; we pay {1} % of the whole
 {0} from {1:0}, {2:0} up {3:0} m to {4:0}, {5:0}: a cabin every {6:0} s, {7} people an hour each way, {8:0} s across (stairs: {9:0} s)
 {0} from {1} to {2} for {3}
@@ -3887,6 +4000,7 @@ zones
 {0} month
 {0} month left
 {0} month to go
+{0} month to meet it once accepted
 {0} more are over the limit of one go: drag again for them.
 {0} more notice, in the notifications
 {0} more people there are already under an order.
@@ -3914,6 +4028,7 @@ zones
 {0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}.
 {0} of track climbing {1}, {2} riders an hour.
 {0} of upkeep is behind, about {1} months of it, and its share of {2} a month does not cover {3}.
+{0} of us are still looking for work.
 {0} of what it can carry
 {0} of your changes act on things built after the mark and cannot be played again.
 {0} of {1}
@@ -3981,6 +4096,8 @@ zones
 {0} planes; {1} take-offs and {2} landings so far.
 {0} planning notes
 {0} points of 100
+{0} post open
+{0} post stands empty: nobody with the right skills lives within commuting reach, or the pay is too low.
 {0} presets
 {0} prisoners in {1} places
 {0} problem found.
@@ -3999,9 +4116,11 @@ zones
 {0} resident that month
 {0} residents are looking for work: {1} of the labour force.
 {0} residents live in {1} now.
+{0} residents: new tools are open.
 {0} resigned as {1}
 {0} resigns in protest against the mayor
 {0} riders ({1} simulated) · load {2}, peak {3} of {4} · {5} left behind · wait {6} min · busiest hour {7}:00 · {8} waiting now · fares {9}
+{0} riders a day; busiest load {1} of {2} comfortable places; {3} of {4} calls crowded; {5} left behind
 {0} right
 {0} road gives back {1}
 {0} road stretches in the flood's path below the dam are closed until the water has gone.
@@ -4029,6 +4148,7 @@ zones
 {0} snoozed alert: show
 {0} stand of natural woodland stays: clearing it needs a state permit.
 {0} stand of woodland on protected land stays.
+{0} standing here
 {0} starts a petition against {1}
 {0} stations, {1} of beam, {2} trains, one every {3} s, {4} people an hour each way.
 {0} stations, {1} of rope, {2} towers, {3} people an hour each way.
@@ -4079,6 +4199,7 @@ zones
 {0} under water.
 {0} up, {1} of footbridge, {2}.
 {0} updates are available from the repositories.
+{0} vehicle seen so far, {1} trips
 {0} vehicle taken off the road in the last hour of play
 {0} vehicles on the roads at {1} % of their free speed; {2} lanes slow or jammed.
 {0} vehicles through since the roads last changed
@@ -4113,8 +4234,10 @@ zones
 {0} within {1}: warned {2} ahead instead of not at all
 {0} within {1}: warned {2} ahead instead of {3}
 {0} without power: dark, fans and pumps stopped.
+{0} worker
 {0} works with game versions {1}, not {2}.
 {0} year
+{0} year old
 {0} {1} begins
 {0} {1} does not run: {2}
 {0} {1} from {2:0}, {3:0} up to {4:0}, {5:0}: {6:0} m climbing {7:0} m; yesterday {8} riders, fares {9}, costs {10}; today so far {11} riders.
@@ -4150,6 +4273,7 @@ zones
 {0} · here since {1}
 {0} · {1}
 {0} · {1} deep
+{0} · {1} · here since {2}
 {0} × as thick
 {0} × the intervention value: {1}
 {0} × {1}
@@ -4189,6 +4313,10 @@ zones
 {0}, {1}: vacant
 {0}, {1}: {2}
 {0}, {1}: {2} done, {3} days to go.
+{0}. Click to look at this person
+{0}. Click: {1} ({2} a year when lit the whole way)
+{0}. It costs nothing; the state may offer it again in a few years.
+{0}. Reward {1}. Accept it on the goal card or in the budget's grants.
 {0}. at {1:0.#} s: x {2:0}, z {3:0}, facing {4:0}°, {5} away
 {0}: "packages" must be a list of folder names.
 {0}: '{1}' is not a plain folder path (letters, digits, '.', '_' and '-', not hidden, at most {2} folders deep).
@@ -4238,6 +4366,7 @@ zones
 {0}: sells up to {1} at {2}, buys up to {3} at {4} (a year's contract)
 {0}: service cut
 {0}: set by the state; {1} of it reaches the municipality
+{0}: stop {1} to stop {2}
 {0}: switched on here, but this game does not run it; switch it off in the Content page.
 {0}: take away
 {0}: the buttons work, but the system does not say what plays ({1}).
@@ -4246,6 +4375,7 @@ zones
 {0}: the flood is larger than its spillway and goes over the crest.
 {0}: the flood is larger than its spillway and goes over the crest. An embankment can wash away: be ready to warn the valley below.
 {0}: the id {1} starts with "core.", which only the game's own packages may use; it will not load.
+{0}: the last step, reached
 {0}: the reservoir is back near its target.
 {0}: the reservoir is far below its target ({1} full), with water for about {2} days at this use. Save water before it runs low.
 {0}: the reservoir is far below its target ({1} full). Save water before it runs low.
@@ -4256,8 +4386,6 @@ zones
 {0}: the water is {1} over its crest and floods the land behind.
 {0}: there is no statistic called '{1}'.
 {0}: tomorrow's rain may bring a flood of {1}, {2} times the river's usual flow, more than its reservoir can hold. A large release down the river is likely: keep away from the banks below.
-{0}: turn the lamps off, saves {1} a year
-{0}: turn the lamps on, {1} a year
 {0}: under the state's recovery programme it stays at {1}.
 {0}: up to {1} a day, at {2}
 {0}: up to {1} at {2}
@@ -4281,6 +4409,8 @@ zones
 {0}: {1} long, {2} above the river bed, {3} of material.
 {0}: {1} loss
 {0}: {1} min on average, slowest {2} min; calls answered: {3}; no vehicle came: {4}.
+{0}: {1} now, at least {2}
+{0}: {1} now, at most {2}
 {0}: {1} of 100
 {0}: {1} of a day's capacity used yesterday ({2} of {3}).
 {0}: {1} of {2}
@@ -4296,6 +4426,7 @@ zones
 {0}: {1} s on average, {2} vehicles through
 {0}: {1} satisfied
 {0}: {1} to {2} allowed
+{0}: {1} trips ({2})
 {0}: {1} vehicles through
 {0}: {1} visitors, {2} in tickets
 {0}: {1} {2} {3}, up to {4} at {5} a {6}, {7} months left
@@ -4327,3 +4458,5 @@ zones
 {1} received. Spend {2} on {3} by {4}, or it is paid back.
 {1}: needs at least {0} resident.
 {1}: {0} % of households are served.
+• {0}
+◦ {0} (optional)
