@@ -49,6 +49,8 @@ namespace OpenSquare.Core.Terrain.Import
         static volatile string[] s_Overpass = (string[])DefaultOverpass.Clone();
         static volatile string s_ExtractIndex = DefaultExtractIndex;
         static volatile bool s_UseOverpass;
+        static volatile string s_OwnOverpass = string.Empty;
+        static volatile int s_OwnMaxKm2 = MapSourceChoice.DefaultMaxAreaKm2;
 
         /// <summary>The elevation address in force.</summary>
         public static string Elevation => s_Elevation;
@@ -86,20 +88,51 @@ namespace OpenSquare.Core.Terrain.Import
         }
 
         /// <summary>
-        /// The OpenStreetMap source of one map's build (issue #1099): Geofabrik's
-        /// extracts covering the box (degrees), or the Overpass servers when
-        /// <see cref="UseOverpass"/> is on. Files go under <paramref name="cacheFolder"/>.
+        /// The project's own Overpass server (issue #1158), empty by default:
+        /// no address is built into the game. Set in settings.json
+        /// (<c>OwnOverpassServer</c>); a public Overpass server is never kept (issue #1099).
         /// </summary>
-        public static IOsmSource OsmSourceFor(string cacheFolder, double west, double south, double east, double north) =>
-            UseOverpass
-                ? new OverpassClient(Overpass, SystemHttp.Shared)
-                : (IOsmSource)new GeofabrikSource(cacheFolder, west, south, east, north, ExtractIndex);
+        public static string OwnOverpass => s_OwnOverpass;
+
+        /// <summary>The largest map, square kilometres, that the own server is asked for; bigger maps use the extracts.</summary>
+        public static int OwnOverpassMaxKm2 => s_OwnMaxKm2;
+
+        /// <summary>Puts the own server and its size limit in force; an address that is not usable is dropped.</summary>
+        public static void UseOwnOverpass(string address, int maxKm2)
+        {
+            s_OwnOverpass = MapSourceChoice.CleanOwn(address);
+            s_OwnMaxKm2 = MapSourceChoice.ClampMaxArea(maxKm2);
+        }
+
+        /// <summary>
+        /// The OpenStreetMap source of one map's build (issue #1099, #1158):
+        /// the Overpass servers when <see cref="UseOverpass"/> is on; else, for
+        /// a map no bigger than <see cref="OwnOverpassMaxKm2"/> when
+        /// <see cref="OwnOverpass"/> is set, that server with the extract
+        /// behind it for when it is busy; else Geofabrik's extracts covering
+        /// the box (degrees). Files go under <paramref name="cacheFolder"/>.
+        /// </summary>
+        public static IOsmSource OsmSourceFor(string cacheFolder, double west, double south, double east, double north)
+        {
+            if (UseOverpass) return new OverpassClient(Overpass, SystemHttp.Shared);
+            string index = ExtractIndex;
+            Func<IOsmSource> extract = () => new GeofabrikSource(cacheFolder, west, south, east, north, index);
+            string own = OwnOverpass;
+            double area = MapSourceChoice.AreaKm2(west, south, east, north);
+            if (MapSourceChoice.Choose(own, area, OwnOverpassMaxKm2) == OsmSourceKind.OwnOverpass)
+            {
+                return new FallbackOsmSource(new OverpassClient(new[] { own }, SystemHttp.Shared), extract);
+            }
+
+            return extract();
+        }
 
         /// <summary>Back to the defaults.</summary>
         public static void UseDefaults()
         {
             Use(null, null);
             UseExtracts(null, false);
+            UseOwnOverpass(null, MapSourceChoice.DefaultMaxAreaKm2);
         }
 
         /// <summary>Whether <paramref name="address"/> is an absolute http or https address.</summary>

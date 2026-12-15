@@ -203,6 +203,12 @@ namespace OpenSquare.UI
         /// <summary>Real maps ask the Overpass servers instead of using Geofabrik's extracts (issue #1099); off, for a self-hosted Overpass later (#1158).</summary>
         public bool OverpassForRealMaps;
 
+        /// <summary>The project's own Overpass server, for small real maps (#1158); empty by default: no address is built in.</summary>
+        public string OwnOverpassServer = string.Empty;
+
+        /// <summary>The largest real map, square kilometres, asked of <see cref="OwnOverpassServer"/>; bigger ones use Geofabrik's extracts.</summary>
+        public int OwnOverpassMaxKm2 = Core.Terrain.Import.MapSourceChoice.DefaultMaxAreaKm2;
+
         /// <summary>The report relay that files "Report an issue" without an account (issue #834, Tools/report-relay).</summary>
         public string ReportServer = "https://report.tiagoagueda.com";
 
@@ -346,6 +352,8 @@ namespace OpenSquare.UI
             settings.ExcludedMusic ??= Array.Empty<string>();
             settings.ElevationServer = Core.Terrain.Import.MapServices.CleanElevation(settings.ElevationServer);
             settings.OverpassServers = Core.Terrain.Import.MapServices.CleanOverpass(settings.OverpassServers);
+            settings.OwnOverpassServer = Core.Terrain.Import.MapSourceChoice.CleanOwn(settings.OwnOverpassServer);
+            settings.OwnOverpassMaxKm2 = Core.Terrain.Import.MapSourceChoice.ClampMaxArea(settings.OwnOverpassMaxKm2);
             settings.Favourites = HudFavourites.Clean(settings.Favourites);
             settings.LensFavourites = UI.LensFavourites.Clean(settings.LensFavourites);
             settings.ContourInterval = Core.Terrain.ContourIntervals.ClampOverride(settings.ContourInterval);
@@ -525,6 +533,7 @@ namespace OpenSquare.UI
             ApplyCamera();
             Core.Terrain.Import.MapServices.Use(ElevationServer, OverpassServers);
             Core.Terrain.Import.MapServices.UseExtracts(ExtractIndex, OverpassForRealMaps);
+            Core.Terrain.Import.MapServices.UseOwnOverpass(OwnOverpassServer, OwnOverpassMaxKm2);
 
             GameAudio.Master = MasterVolume;
             GameAudio.SetVolume(AudioChannel.Effects, EffectsVolume);
