@@ -1,0 +1,45 @@
+# Lesson: electricity and water (issue #643). The utilities have no manager
+# panel: they are map modes with legends (UI/Hud/UtilityHud.cs), so the lesson
+# starts from their legends. Legend panel ids are "utility-key-<overlay>".
+# Facts: docs/NEEDS.md, docs/UI.md "Markers over the city" (the 12 hours),
+# UI/Hud/LensHelp.cs ("To improve" lines for "power" and "water").
+name = "Electricity and water"
+description = "Find a building without power, join it to the network, then do the same for water."
+icon = "zap"
+order = 11
+lesson = true
+panel = "power"
+
+[power-mode]
+title = "The electricity map mode"
+text = "Open the overlays button and pick Electricity. Lines show how loaded they are, and buildings show whether they have power."
+highlight = "overlays"
+open = "utility-key-Power"
+
+[dark]
+title = "Find a dark building"
+text = "A building with no power shows in the dark colour. A building is only called never connected 12 hours after it is finished, so give new ones a little time. The pointer shows one if there is one. Press Next when you have found it."
+place = "unpowered"
+camera = true
+
+[power-line]
+title = "Join it to the network"
+text = "Open Utilities on the dock, then Electricity, and pick a power line tool. Run a line from the dark building to a line that has power. Streets from the plain town presets already carry a cable under them. Lay at least one line."
+highlight = ["power.road", "power.overhead"]
+condition = "power_lines >= 1"
+
+[water-mode]
+title = "The water map mode"
+text = "Now pick Water in the overlays. Mains show their pressure, and buildings show whether they have water."
+highlight = "overlays"
+open = "utility-key-Water"
+
+[water-main]
+title = "Lay a main"
+text = "Under Utilities, Water, pick a water main and run it from a source, or from a main that has water, to a building that is dry. Lay at least one main."
+highlight = ["water.road", "water.main"]
+condition = "water_mains >= 1"
+
+[improve]
+title = "How to improve it"
+text = "Every legend ends with a line that says how to improve what it shows. For electricity: join dark buildings to a substation through powered lines, and build plants or links enough for the busiest hour. For water: run mains from a pumping station or treatment works to dry buildings, and add sources before demand passes them. Press Next to finish."

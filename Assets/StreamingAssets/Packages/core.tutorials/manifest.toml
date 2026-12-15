@@ -2,10 +2,17 @@
 # "tutorials" is one tutorial: its name at the top, then one [table] per step.
 id = "core.tutorials"
 name = "Tutorials"
-description = "Guided first steps: roads, zones, electricity and water, and a town that grows."
+description = "Guided first steps, and short lessons on bus lines, utilities, the budget, politics and disasters."
 author = "OpenSquare"
 version = "1.0.0"
 game = ">=0.1"
 kind = ["assets"]
 category = "scenarios"
-tutorials = ["tutorials/first-town.toml"]
+tutorials = [
+  "tutorials/first-town.toml",
+  "lessons/transport-lines.toml",
+  "lessons/utilities.toml",
+  "lessons/budget.toml",
+  "lessons/politics.toml",
+  "lessons/disasters.toml",
+]
