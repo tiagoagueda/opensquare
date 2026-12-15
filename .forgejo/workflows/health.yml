@@ -1,0 +1,79 @@
+# A daily health check of what the public alpha leans on (issue #1020;
+# docs/CI.md, "The health check"): the push mirror to GitHub, the release
+# token, the website, the report relay and Weblate. None of them fails
+# loudly between pushes; each is found broken today only when someone needs it.
+#
+# One step per check (Tools/ci/health_check.py), each run even when an earlier
+# one failed. A red run reaches the maintainer twice: Forgejo's failed-run
+# e-mail, and one issue ("The scheduled health check is red") that the last
+# step opens, or comments on if it is already open.
+#
+# Runs on the shared Linux runner in a container, never on the Unity runners,
+# and only in this repository (a fork has none of the secrets).
+#
+# Secrets: GH_RELEASE_TOKEN (the release token, also used to read the mirror
+# and as the checks' GitHub login); FORGEJO_RELEASE_TOKEN is optional (the
+# workflow's own token is used without it; it needs repository read and issue
+# write, and to read the push mirror's last error, repository admin).
+# Values from the event reach scripts only through env:.
+name: Health check
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    name: Mirror, token, website, relay, Weblate
+    if: github.repository == 'tiagoagueda/opensquare'
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    timeout-minutes: 15
+    env:
+      FORGEJO_URL: ${{ github.server_url }}
+      FORGEJO_REPO: ${{ github.repository }}
+      FORGEJO_TOKEN: ${{ secrets.FORGEJO_RELEASE_TOKEN || github.token }}
+      GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+      MIRROR_REPO: tiagoagueda/opensquare
+      WEBSITE_URL: https://tiagoagueda.github.io/opensquare/
+      RELAY_URL: https://report.tiagoagueda.com
+      WEBLATE_URL: https://translate.tiagoagueda.com
+    steps:
+      - name: Install Python
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            Tools/ci
+            Assets/StreamingAssets/Languages/opensquare.pot
+          sparse-checkout-cone-mode: false
+      - name: Test the checks
+        run: python3 Tools/ci/test_health_check.py
+      - name: The mirror is up to date
+        if: always()
+        run: python3 Tools/ci/health_check.py mirror
+      - name: The release token is valid and lasts
+        if: always()
+        run: python3 Tools/ci/health_check.py token
+      - name: The website answers and its download link resolves
+        if: always()
+        run: python3 Tools/ci/health_check.py website
+      - name: The report relay answers
+        if: always()
+        run: python3 Tools/ci/health_check.py relay
+      - name: Weblate is at the template
+        if: always()
+        run: python3 Tools/ci/health_check.py weblate
+      - name: Tell the maintainer
+        if: failure()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 Tools/ci/health_check.py report "$RUN_URL"
