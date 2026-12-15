@@ -113,7 +113,15 @@ namespace OpenSquare.Tests
                 string[] f = line.Split('#');
                 xml.Append("<way id=\"").Append(f[0]).Append("\">");
                 foreach (string node in f[2].Split(' ')) xml.Append("<nd ref=\"").Append(node).Append("\" />");
-                foreach (string tag in f[1].Split(';'))
+                // A value may hold ';' itself (turn:lanes=through|through;right): a part with no '=' belongs to the tag before it.
+                var tags = new List<string>();
+                foreach (string part in f[1].Split(';'))
+                {
+                    if (part.IndexOf('=') < 0 && tags.Count > 0) tags[tags.Count - 1] += ";" + part;
+                    else tags.Add(part);
+                }
+
+                foreach (string tag in tags)
                 {
                     int eq = tag.IndexOf('=');
                     xml.Append("<tag k=\"").Append(tag.Substring(0, eq)).Append("\" v=\"").Append(tag.Substring(eq + 1)).Append("\" />");

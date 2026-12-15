@@ -227,6 +227,7 @@ price_scale = 160
         public void UsingACatalogRegistersItsStylesAndTheNextCatalogTakesThemAway()
         {
             RegionKitCatalog before = RegionKitCatalog.Current;
+            RegionKitCatalog.Use(null); // the running game's kits (core.kit-us in Unity) are not this test's
             int signs = SpeedSignStyles.All.Count, markings = RoadMarkingStyles.All.Count;
             try
             {

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using OpenSquare.Core.Regions;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Setup;
 
@@ -7,6 +8,20 @@ namespace OpenSquare.Tests
     /// <summary>Which speed sign is chosen for a limit and a style (issue #829).</summary>
     public class SpeedSignStylesTests
     {
+        // The running game's region kits (core.kit-us, #771) put their own styles ahead of the built-in ones;
+        // these tests are about the built-in ones, so they run without kits and put the game's back after.
+        RegionKitCatalog m_Kits;
+
+        [SetUp]
+        public void WithoutRegionKits()
+        {
+            m_Kits = RegionKitCatalog.Current;
+            RegionKitCatalog.Use(null);
+        }
+
+        [TearDown]
+        public void PutRegionKitsBack() => RegionKitCatalog.Use(m_Kits);
+
         static float Kmh(double kmh) => RoadSpeedSteps.FromDisplay(kmh, UnitSystem.Metric);
 
         static float Mph(double mph) => RoadSpeedSteps.FromDisplay(mph, UnitSystem.Imperial);
