@@ -53,7 +53,7 @@ namespace OpenSquare.UI
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
                 "grid" => mode == RoadTool.Mode.Grid,
                 "speedzone" => mode == RoadTool.Mode.SpeedZone,
-                "underground" or "street" or "speed" or "parking" or "chargers" or "tram-gauge" => section,
+                "underground" or "street" or "lamps" or "speed" or "parking" or "chargers" or "tram-gauge" => section,
                 _ => true,
             };
         }
@@ -301,6 +301,33 @@ namespace OpenSquare.UI
                 {
                     Supplement(RoadSupplements.Street[i], "street", 400 + i);
                 }
+
+                // Street lamps of the road in hand (#1146): automatic, the whole way or none; the preset's kind starts it.
+                for (int i = 0; i < LampChoices.All.Length; i++)
+                {
+                    LampChoice lamps = LampChoices.All[i];
+                    string badge = LampChoices.Badge(lamps);
+                    HudRegistry.Register(new HudMenuOption
+                    {
+                        Id = "road.lamps." + lamps.ToString().ToLowerInvariant(), Group = "Roads", Row = "lamps", Order = 420 + i,
+                        Name = LampChoices.Name(lamps), LucideIcon = LampChoices.Icon(lamps), Value = badge == null ? null : () => badge,
+                        IsSelected = () => RoadTool.Section.Lamps == lamps,
+                        Select = () =>
+                        {
+                            if (RoadSupplements.AppliesTo(RoadTool.Section, RoadSupplement.StreetLights)) RoadTool.Section = RoadTool.Section.WithLamps(lamps);
+                            if (road.CurrentMode is RoadTool.Mode.None or RoadTool.Mode.Bulldoze or RoadTool.Mode.Junction) road.SetMode(RoadTool.Mode.StraightRoad);
+                        },
+                    });
+                }
+
+                // A city saved before automatic lamps has every road lit: one click gives each road its kind's lamps.
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "road.lamps.defaults", Group = "Roads", Row = "lamps", Order = 425,
+                    Name = Translations.Mark("Street lamps: every road as its kind's default now (automatic between towns)"), LucideIcon = "sparkles",
+                    IsSelected = () => false,
+                    Select = () => SentCommands.Send(new ApplyLampDefaultsCommand()),
+                });
 
                 // Kerbside parking: layout of the bays, bays reserved for special uses, chargers.
                 void Parking(string id, string row, int order, string name, string icon, System.Func<bool> selected, System.Func<CrossSection, CrossSection> apply, System.Func<string> value = null) =>

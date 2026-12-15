@@ -25,7 +25,9 @@ namespace OpenSquare.Presentation.Sky
     /// core.europe-starter (<see cref="ColumnModel"/>), drawn instanced from
     /// the model's meshes with no GameObject per lamp; a plain pole, arm and
     /// head of boxes stands in while the model loads or when the pack is
-    /// missing. No lamps stand over a tunnel; a tunnel is lit inside, a ceiling
+    /// missing. A road with automatic lamps (#1146) has them only along the stretches the simulation
+    /// lights (<see cref="Simulation.Roads.StreetLighting.LitSpans"/>): through towns, near junctions and
+    /// at tunnels, none across open country. No lamps stand over a tunnel; a tunnel is lit inside, a ceiling
     /// row of lights brighter and closer at its portals (road and tram tunnels) or
     /// walkway lights on its wall (railway tunnels, #1152). Reads the road graph, never writes it.
     /// </summary>
@@ -103,6 +105,7 @@ namespace OpenSquare.Presentation.Sky
         World m_World;
         EntityQuery m_NetworkQuery, m_SegmentQuery;
         uint m_BuiltVersion;
+        uint m_BuiltCoverage;
         TerrainMap m_BuiltOn;
         readonly GroundWatch m_Ground = new GroundWatch();
 
@@ -272,8 +275,10 @@ namespace OpenSquare.Presentation.Sky
                 return;
             }
 
-            // The ground, only where the lamps read it (issue #1028).
-            if (network.Version == m_BuiltVersion && map == m_BuiltOn && !m_Ground.Moved(map))
+            // The ground, only where the lamps read it (issue #1028); and the automatic roads' lit stretches,
+            // which change as the town grows along them (#1146).
+            if (network.Version == m_BuiltVersion && map == m_BuiltOn && !m_Ground.Moved(map) &&
+                Simulation.Roads.StreetLighting.CoverageVersion(m_World.EntityManager) == m_BuiltCoverage)
             {
                 return;
             }
@@ -285,6 +290,7 @@ namespace OpenSquare.Presentation.Sky
             }
 
             m_BuiltVersion = network.Version;
+            m_BuiltCoverage = Simulation.Roads.StreetLighting.CoverageVersion(m_World.EntityManager);
             m_BuiltOn = map;
             m_Poles.Clear();
             m_Columns.Clear();
@@ -319,10 +325,14 @@ namespace OpenSquare.Presentation.Sky
                 }
 
                 // Railways and tram track of their own are not lit like streets, nor a road whose lamps
-                // the player turned off (#435).
+                // the player turned off (#435); an automatic road only along its lit stretches (#1146).
                 if (section.Lit)
                 {
-                    AddLamps(segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity);
+                    IReadOnlyList<LampCoverage.LitSpan> spans = section.LampsAuto ? Simulation.Roads.StreetLighting.LitSpans(em, entity) : null;
+                    if (spans == null || spans.Count > 0)
+                    {
+                        AddLamps(segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity, spans);
+                    }
                 }
             }
         }
@@ -331,9 +341,10 @@ namespace OpenSquare.Presentation.Sky
         /// The street lamps of a road: staggered from side to side, a lamp every half spacing, on the
         /// outer strip of the road's own cross-section (<see cref="FurnitureSiting"/>); a path has one row on
         /// one side. None where the road is in a tunnel (<paramref name="tunnelFrom"/>, infinity for none),
-        /// and on a viaduct they stand on the deck.
+        /// and on a viaduct they stand on the deck. With <paramref name="spans"/> (an automatic road's lit
+        /// stretches, fractions of its whole curve), only within them.
         /// </summary>
-        void AddLamps(in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom)
+        void AddLamps(in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom, IReadOnlyList<LampCoverage.LitSpan> spans)
         {
             Bezier3 curve = segment.TrimmedCurve;
             float length = curve.Length();
@@ -355,6 +366,12 @@ namespace OpenSquare.Presentation.Sky
             {
                 float t = (i + 0.5f) * step / length;
                 float side = single ? rowSide : i % 2 == 0 ? 1f : -1f;
+                // The trimmed curve's t on the whole curve, where the lit stretches are measured.
+                if (spans != null && !LampCoverage.Covers(spans, segment.StartT + t * (segment.EndT - segment.StartT)))
+                {
+                    continue;
+                }
+
                 float3 centre = curve.Position(t);
                 if (hasMap && segment.Vertical.Tunnels() && MapSession.GroundHeight(centre.x, centre.z) - centre.y >= tunnelFrom)
                 {

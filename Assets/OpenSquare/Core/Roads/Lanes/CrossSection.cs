@@ -204,11 +204,19 @@ namespace OpenSquare.Core.Roads.Lanes
         public float NoiseWallHeight;
 
         /// <summary>
-        /// No street lamps along it (issue #435). Roads are lit unless the
-        /// player turns their lamps off, so a new road and every road of an
-        /// older save are lit. Only roads carry lamps (<see cref="Lit"/>).
+        /// Its street lamps (issues #435, #1146): the whole way, none, or automatic (lit through
+        /// towns, near junctions and in tunnels, dark across open country; <see cref="LampCoverage"/>).
+        /// A new road from a preset gets its kind's default (<see cref="LampRules"/>); every road of an
+        /// older save is <see cref="LampChoice.Lit"/>, as it was. Only roads carry lamps (<see cref="Lit"/>).
         /// </summary>
-        public bool Unlit;
+        public LampChoice Lamps;
+
+        /// <summary>No street lamps along it (issue #435): <see cref="Lamps"/> is <see cref="LampChoice.Dark"/>. Setting it makes the road dark, or lit the whole way.</summary>
+        public bool Unlit
+        {
+            get => Lamps == LampChoice.Dark;
+            set => Lamps = value ? LampChoice.Dark : LampChoice.Lit;
+        }
 
         /// <summary>
         /// The centre line between its two directions of traffic, as the player chose it in the lane
@@ -227,8 +235,14 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
         public bool HasReturnRail => ReturnRail && (Overhead & OverheadWires.ThirdRail) != 0;
 
-        /// <summary>Whether street lamps stand along it: a road's, not a railway's or a waterway's, and not turned off.</summary>
+        /// <summary>
+        /// Whether street lamps may stand along it: a road's, not a railway's or a waterway's, and not
+        /// turned off. An automatic road (<see cref="LampsAuto"/>) has them only where <see cref="LampCoverage"/> says.
+        /// </summary>
         public bool Lit => !Unlit && Lanes.Count > 0 && Network == TrackNetwork.Road;
+
+        /// <summary>Whether its lamps are automatic: lit only through towns, near junctions and in tunnels (issue #1146).</summary>
+        public bool LampsAuto => Lamps == LampChoice.Auto && Lit;
 
         /// <summary>The usual noise wall height, metres, and the range allowed.</summary>
         public const float DefaultNoiseWallHeight = 3f, MinNoiseWallHeight = 1f, MaxNoiseWallHeight = 8f;
@@ -255,7 +269,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
                 Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
-                BusStops = BusStops, Unlit = Unlit, CentreLine = CentreLine, ReturnRail = ReturnRail,
+                BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail,
             };
             copy.Modules.AddRange(Modules);
             return copy;

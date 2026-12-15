@@ -71,7 +71,14 @@ namespace OpenSquare.Simulation.Roads
             for (int i = 0; i < entities.Length; i++)
             {
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
-                long upkeep = RoadCosts.UpkeepPerYear(section, data[i].Length).Total;
+                RoadCostEstimate estimate = RoadCosts.UpkeepPerYear(section, data[i].Length);
+                long upkeep = estimate.Total;
+                // Automatic lamps (#1146) cost only along the stretches they light.
+                if (section.LampsAuto)
+                {
+                    upkeep -= (long)System.Math.Round(estimate[RoadCostItem.Lighting] * (1.0 - StreetLighting.LitShare(em, entities[i])));
+                }
+
                 if (em.HasComponent<OpenSquare.Simulation.Underground.RoadTunnel>(entities[i]))
                 {
                     // A tunnel still being built costs its works, already paid, not its upkeep.

@@ -913,8 +913,9 @@ namespace OpenSquare.UI
             List<(float3 position, int arms)> nodes = Nodes(em);
             nodes.AddRange(UtilityPoints(em));
             List<(float3 position, int ends)> unjoinedEnds = UnjoinedLaneEnds(em);
+            List<(float3 position, bool lit)> lampSamples = LampSamples(em);
             var text = new StringBuilder();
-            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\trefused");
+            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\trefused\troad_m\tlit_m");
             int refusedCells = 0, wrongNodes = 0, unjoinedCells = 0;
             foreach (Cell cell in cells)
             {
@@ -942,8 +943,19 @@ namespace OpenSquare.UI
                 }
 
                 if (unjoined > 0) unjoinedCells++;
+
+                // Street lamps (#1146): metres of road within the arms' reach, and how many of them are lit.
+                int roadSamples = 0, litSamples = 0;
+                foreach ((float3 p, bool lit) in lampSamples)
+                {
+                    if (math.distance(p.xz, cell.Centre.xz) >= ArmLength + 5f) continue;
+                    roadSamples++;
+                    if (lit) litSamples++;
+                }
+
                 text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps),
-                    F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, unjoined, refused));
+                    F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, unjoined, refused,
+                    F(roadSamples * StreetLightMap.SampleMetres), F(litSamples * StreetLightMap.SampleMetres)));
             }
 
             File.WriteAllText(Path.Combine(m_Folder, "cells.tsv"), text.ToString());
@@ -973,6 +985,32 @@ namespace OpenSquare.UI
             for (int j = 0; j < count.Length; j++)
             {
                 if (count[j] > 0) list.Add((network.Junctions[j].Position, count[j]));
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Every road sampled every <see cref="StreetLightMap.SampleMetres"/> metres, and whether its street lamps light it
+        /// there (#1146): lamps the whole way, or an automatic road's lit stretches; railways are left out.
+        /// </summary>
+        static List<(float3, bool)> LampSamples(EntityManager em)
+        {
+            var list = new List<(float3, bool)>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<RoadCrossSectionInfo>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                CrossSection section = SegmentCrossSection.Read(em, e);
+                if (section.Lanes.Count == 0 || section.Network != TrackNetwork.Road) continue;
+                RoadSegment road = em.GetComponentData<RoadSegment>(e);
+                IReadOnlyList<LampCoverage.LitSpan> spans = section.LampsAuto ? OpenSquare.Simulation.Roads.StreetLighting.LitSpans(em, e) : null;
+                int pieces = math.max(1, (int)math.ceil(road.Length / StreetLightMap.SampleMetres));
+                for (int p = 0; p < pieces; p++)
+                {
+                    float t = (p + 0.5f) / pieces;
+                    list.Add((road.Curve.Position(t), section.Lit && LampCoverage.Covers(spans, t)));
+                }
             }
 
             return list;

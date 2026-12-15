@@ -23,7 +23,8 @@ namespace OpenSquare.UI
     /// takes it away on the pieces the scope row takes (<see cref="NetworkEditScope"/>),
     /// through <see cref="SetPieceFeatureCommand"/>; the name and the price
     /// show on mouse-over, and a line the municipality may not lay is greyed
-    /// with the reason. Roads are lit unless their lamps are turned off here.
+    /// with the reason. The lamp button steps through automatic (lit through towns, near junctions and in
+    /// tunnels), the whole way and none (#1146, <see cref="SetLampChoiceCommand"/>).
     /// Undone within the undo minute. The page is kept across refreshes
     /// (<see cref="KeptPage"/>).
     /// </summary>
@@ -33,6 +34,8 @@ namespace OpenSquare.UI
         internal const string Page = "Features";
 
         static SetPieceFeatureCommand s_Sent;
+        static SetLampChoiceCommand s_SentLamps;
+        static LampChoice s_Lamps;
         static Entity s_SentFor;
 
         // The kept page, its buttons, and what a click sends: read when it comes, as the last refresh left them.
@@ -95,6 +98,7 @@ namespace OpenSquare.UI
             }
 
             s_Has.Clear();
+            s_Lamps = section.Lamps;
             foreach ((RoadSupplement f, Button button) in s_Buttons)
             {
                 bool has = RoadSupplements.Has(section, f);
@@ -103,22 +107,35 @@ namespace OpenSquare.UI
                 string name = Translations.T(RoadSupplements.Name(f));
                 button.SetSelected(has);
                 button.tooltip = refusal != null ? Translations.T("{0}: {1}", name, Translations.T(refusal))
-                    : f == RoadSupplement.StreetLights && has ? Translations.T("{0}: turn the lamps off, saves {1} a year", name, DisplayUnits.Money(LightingPerYear(em, pieces) / 100.0))
-                    : f == RoadSupplement.StreetLights ? Translations.T("{0}: turn the lamps on, {1} a year", name, DisplayUnits.Money(LightingPerYear(em, pieces) / 100.0))
+                    : f == RoadSupplement.StreetLights ? Translations.T("{0}. Click: {1} ({2} a year when lit the whole way)",
+                        Translations.T(LampChoices.Name(section.Lamps)), Translations.T(LampChoices.Name(LampChoices.Next(section.Lamps))),
+                        DisplayUnits.Money(LightingPerYear(em, pieces) / 100.0))
                     : has ? Translations.T("{0}: take away", name)
                     : Translations.T("{0}: add, costs {1}", name, DisplayUnits.Money((editor ? 0 : Price(em, pieces, f)) / 100.0));
                 button.SetEnabled(refusal == null);
             }
 
             string note = s_Sent != null && s_SentFor == segment && SentCommands.Result(s_Sent) is SetPieceFeatureCommand result && result.Reason != null && result.Changed == 0
-                ? Translations.T(result.Reason) : null;
+                ? Translations.T(result.Reason)
+                : s_SentLamps != null && s_SentFor == segment && SentCommands.Result(s_SentLamps) is SetLampChoiceCommand lamps && lamps.Reason != null && lamps.Changed == 0
+                    ? Translations.T(lamps.Reason) : null;
             s_Page.Show(em, view, note);
         }
 
         static void Send(RoadSupplement feature)
         {
-            s_Sent = new SetPieceFeatureCommand(s_Middles, feature, !s_Has.Contains(feature));
             s_SentFor = s_Segment;
+            if (feature == RoadSupplement.StreetLights)
+            {
+                // Lamps step through automatic, the whole way and none (#1146).
+                s_Sent = null;
+                s_SentLamps = new SetLampChoiceCommand(s_Middles, LampChoices.Next(s_Lamps));
+                SentCommands.Send(s_SentLamps);
+                return;
+            }
+
+            s_SentLamps = null;
+            s_Sent = new SetPieceFeatureCommand(s_Middles, feature, !s_Has.Contains(feature));
             SentCommands.Send(s_Sent);
         }
 

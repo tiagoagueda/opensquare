@@ -43,8 +43,8 @@ namespace OpenSquare.Core.Roads
         public NoiseWallSides NoiseWalls;
         public float NoiseWallHeight;
 
-        /// <summary>Its street lamps are off (issue #435); false, the default, is lit (saved by the core.junctions section).</summary>
-        public bool Unlit;
+        /// <summary>Its street lamps (issues #435, #1146): Lit, the default, Dark or Auto (saved by the core.junctions section; Auto from version 12).</summary>
+        public LampChoice Lamps;
 
         /// <summary>The centre line the player chose (issue #1139); Auto, the default, follows the region's rules (saved by the core.junctions section, version 11).</summary>
         public OpenSquare.Core.Roads.Markings.CentreLineChoice CentreLine;
@@ -91,7 +91,7 @@ namespace OpenSquare.Core.Roads
                 TrackGaugeMm = info.TrackGaugeMm,
                 NoiseWalls = info.NoiseWalls,
                 NoiseWallHeight = info.NoiseWallHeight,
-                Unlit = info.Unlit,
+                Lamps = info.Lamps,
                 CentreLine = info.CentreLine,
                 ReturnRail = info.ReturnRail,
             };
@@ -164,7 +164,7 @@ namespace OpenSquare.Core.Roads
                 TrackGaugeMm = (ushort)System.Math.Max(0, System.Math.Min(ushort.MaxValue, section.TrackGaugeMm)),
                 NoiseWalls = section.NoiseWalls,
                 NoiseWallHeight = section.NoiseWalls == NoiseWallSides.None ? 0f : section.NoiseWallHeight,
-                Unlit = section.Unlit,
+                Lamps = section.Lamps,
                 CentreLine = section.CentreLine,
                 ReturnRail = section.HasReturnRail,
             };
