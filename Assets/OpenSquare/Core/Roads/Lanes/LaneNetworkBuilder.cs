@@ -529,8 +529,10 @@ namespace OpenSquare.Core.Roads.Lanes
                                 continue;
                             }
 
-                            // Track joins only track of its own kind.
-                            if ((from.Type.IsTrack() || to.Type.IsTrack()) && from.Type != to.Type)
+                            // Track joins only track of its own kind, but tram track runs on into light-rail
+                            // track of its gauge, for trams (#1111).
+                            bool tramJoin = TramJoinsLightRail(from, to);
+                            if ((from.Type.IsTrack() || to.Type.IsTrack()) && from.Type != to.Type && !tramJoin)
                             {
                                 continue;
                             }
@@ -542,7 +544,7 @@ namespace OpenSquare.Core.Roads.Lanes
                                 continue;
                             }
 
-                            VehicleMask allowed = from.Allowed & to.Allowed;
+                            VehicleMask allowed = tramJoin ? VehicleMask.Tram : from.Allowed & to.Allowed;
                             if (allowed == VehicleMask.None)
                             {
                                 continue;

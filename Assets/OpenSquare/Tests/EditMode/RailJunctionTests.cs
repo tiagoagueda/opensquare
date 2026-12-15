@@ -17,6 +17,7 @@ namespace OpenSquare.Tests
     {
         static string Commuter => RailPresets.DefaultId(RailKind.Commuter, 2, Electrification.Overhead, RailRules.Current);
         static string Metro => RailPresets.DefaultId(RailKind.Metro, 2, Electrification.ThirdRail, RailRules.Current);
+        static string LightRail => RailPresets.DefaultId(RailKind.LightRail, 2, Electrification.Overhead, RailRules.Current);
         static string HeavyQuad => RailPresets.DefaultId(RailKind.Heavy, 4, Electrification.Overhead, RailRules.Current);
 
         static float3 At(float degrees) => new float3(math.cos(math.radians(degrees)), 0f, math.sin(math.radians(degrees)));
@@ -140,6 +141,33 @@ namespace OpenSquare.Tests
             List<NetTurn> branch = Turns(n, 180f, 90f);
             Assert.That(branch, Is.Not.Empty);
             Assert.That(branch.All(t => RailSections.MinRadius(t.Curve) > least * 0.9f), Is.True);
+        }
+
+        [Test]
+        public void TramTrackRunsOnIntoLightRailTrackForTrams()
+        {
+            // #1111: a tram line leaving the street for light-rail track on its own formation is one line, for trams only.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, LightRail)));
+            List<NetTurn> joins = n.Turns.Where(t => t.Junction == 0 &&
+                (n.Lanes[t.From].Type == LaneType.LightRail && n.Lanes[t.To].Type == LaneType.Rail ||
+                 n.Lanes[t.From].Type == LaneType.Rail && n.Lanes[t.To].Type == LaneType.LightRail)).ToList();
+            Assert.That(joins.Count(t => n.Lanes[t.From].Type == LaneType.LightRail), Is.GreaterThanOrEqualTo(1), "from the tram track onto the light rail");
+            Assert.That(joins.Count(t => n.Lanes[t.From].Type == LaneType.Rail), Is.GreaterThanOrEqualTo(1), "and back");
+            Assert.That(joins.All(t => t.Allowed == VehicleMask.Tram), Is.True, "for trams");
+
+            // Trams may run along the light-rail track, trains still keep off the tram track.
+            TrafficNetwork traffic = TrafficNetworkAdapter.Build(n).Network;
+            var rail = traffic.Lanes.Where(l => l.Kind == LaneKind.Rail).ToList();
+            var tram = traffic.Lanes.Where(l => l.Kind == LaneKind.Tram).ToList();
+            Assert.That(rail, Is.Not.Empty);
+            Assert.That(rail.All(l => TrafficNetwork.Allows(l, Core.Traffic.TravelMode.Tram)), Is.True);
+            Assert.That(tram.Any(l => TrafficNetwork.Allows(l, Core.Traffic.TravelMode.Train)), Is.False);
+            Assert.That(traffic.Turns.Any(t => traffic.Lanes[t.FromLane].Kind == LaneKind.Tram && traffic.Lanes[t.ToLane].Kind == LaneKind.Rail &&
+                                              traffic.Allows(t, Core.Traffic.TravelMode.Tram)), Is.True, "a tram's way on");
+
+            // A commuter line never joins tram track.
+            LaneNetwork apart = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, Commuter)));
+            Assert.That(apart.Turns.Any(t => t.Junction == 0 && apart.Lanes[t.From].Type.IsTrack() && apart.Lanes[t.From].Type != apart.Lanes[t.To].Type), Is.False);
         }
 
         [Test]
