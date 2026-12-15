@@ -457,8 +457,8 @@ namespace OpenSquare.Tests
             Assert.That(line.Name, Is.EqualTo("Linha"));
             Assert.That(Railway("railway", "subway", "tunnel", "yes").Level, Is.EqualTo(-1));
 
-            Assert.That(Railway("railway", "rail", "service", "crossover"), Is.Null, "the tracks of a line are one formation");
-            Assert.That(Railway("railway", "rail", "service", "yard"), Is.Null);
+            Assert.That(Railway("railway", "rail", "service", "crossover")?.Crossover, Is.True, "a crossover is laid where it joins the tracks (#1116)");
+            Assert.That(Railway("railway", "rail", "service", "yard")?.ServiceTrack, Is.True, "a main-line yard's tracks are laid (#1116)");
             OsmStreetProfile tram = Railway("railway", "tram");
             Assert.That(tram?.Rail, Is.Not.Null, "a tram on its own track is light rail (#1120)");
             Assert.That(tram.Rail.Kind, Is.EqualTo(RailKind.LightRail));

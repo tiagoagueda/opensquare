@@ -111,6 +111,9 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>A railway's station, yard or siding track rather than open line (OSM <c>service</c>, issue #1116): slower, and it may curve tighter.</summary>
         public bool ServiceTrack;
 
+        /// <summary>A railway crossover (OSM <c>service=crossover</c>, issue #1116): laid as a link between two lines, or as a crossover inside one formation.</summary>
+        public bool Crossover;
+
         public float TotalWidth
         {
             get

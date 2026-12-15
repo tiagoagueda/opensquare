@@ -4,6 +4,7 @@ using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 
 namespace OpenSquare.Tests
@@ -228,7 +229,8 @@ namespace OpenSquare.Tests
             OsmStreetProfile open = Railway("railway", "rail");
             Assert.That(open.ServiceTrack, Is.False);
             Assert.That(open.Rail.SpeedLimit, Is.GreaterThan(siding.Rail.SpeedLimit));
-            Assert.That(Railway("railway", "rail", "service", "crossover"), Is.Null, "crossovers are still left to the formation");
+            OsmStreetProfile crossover = Railway("railway", "rail", "service", "crossover");
+            Assert.That(crossover.Crossover && crossover.ServiceTrack, Is.True, "a crossover is laid, at service speed");
         }
 
         [Test]
@@ -280,6 +282,132 @@ namespace OpenSquare.Tests
             Assert.That(Piece(Street("highway", "primary", "bridge", "yes")).StaysAStructure, Is.False, "a bridge OSM tags no higher may fall back");
             Assert.That(Piece(Street("highway", "primary")).StaysAStructure, Is.False);
             Assert.That(Railway("railway", "rail", "bridge", "viaduct").Viaduct, Is.True);
+        }
+
+        // ---------------------------------------------------------------- #1105, #1116: joins, yards, crossovers, switches
+
+        [Test]
+        public void ABridgesTracksStillMeetTheTracksTheyRunOnInto()
+        {
+            // As at the north end of Ponte 25 de Abril: two tracks on a bridge (layer 3) run on into two tracks
+            // and a siding on the ground. Each set is folded, and each moves the other's end onto its own: the
+            // moves are followed through, so the bridge's line still ends where the line on the ground starts (#1105).
+            var positions = new Dictionary<long, Vector2>
+            {
+                [21] = new Vector2(2.25f, -400), [22] = new Vector2(2.25f, 0), [11] = new Vector2(-2.25f, -300), [12] = new Vector2(-2.25f, -0.3f),
+                [13] = new Vector2(-2.25f, 300), [23] = new Vector2(2.25f, 290), [24] = new Vector2(-6.75f, 5), [25] = new Vector2(-6.75f, 280),
+            };
+            OsmStreetProfile bridge = Railway("railway", "rail", "bridge", "yes", "layer", "3");
+            OsmStreetProfile ground = Railway("railway", "rail");
+            OsmStreetNetwork n = Network(positions,
+                (102L, bridge, new long[] { 21, 22 }), (101L, bridge, new long[] { 11, 12 }),
+                (103L, ground, new long[] { 12, 13 }), (104L, ground, new long[] { 22, 23 }),
+                (105L, Railway("railway", "rail", "service", "siding"), new long[] { 24, 25 }));
+            Assert.That(n.MergedTracks, Is.EqualTo(3));
+            Assert.That(Meet(n, 102, 103), Is.True, "the bridge's line meets the line on the ground");
+        }
+
+        [Test]
+        public void ASidingBesideAMainLineIsOneOfItsTracks()
+        {
+            // A siding a little longer than the main line beside it: the main line takes it as a track, not the other way round (#1105).
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-2.25f, -150), [2] = new Vector2(-2.25f, 150), [3] = new Vector2(2.25f, -160), [4] = new Vector2(2.25f, 160),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (1L, Railway("railway", "rail", "usage", "main"), new long[] { 1, 2 }), (2L, Railway("railway", "rail", "service", "siding"), new long[] { 3, 4 }));
+            Assert.That(n.MergedTracks, Is.EqualTo(1));
+            Assert.That(n.Pieces.All(p => p.WayId == 1 && !p.Profile.ServiceTrack && p.Profile.Rail.TrackCount == 2), Is.True);
+        }
+
+        [Test]
+        public void ASmallStationKeepsItsCrossoverYardAndSiding()
+        {
+            // Two through tracks, a crossover between them, a siding leaving the east track and a yard track
+            // beyond it (#1116). The crossover is laid inside the folded line: a node at its middle, marked.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-2.25f, -300), [2] = new Vector2(-2.25f, -20), [3] = new Vector2(-2.25f, 300),
+                [4] = new Vector2(2.25f, -300), [5] = new Vector2(2.25f, 20), [6] = new Vector2(2.25f, 100), [7] = new Vector2(2.25f, 300),
+                [8] = new Vector2(14f, 160), [9] = new Vector2(14f, 290),
+                [10] = new Vector2(30f, 120), [11] = new Vector2(30f, 280),
+            };
+            OsmStreetProfile line = Railway("railway", "rail", "usage", "main");
+            OsmStreetNetwork n = Network(positions,
+                (1L, line, new long[] { 1, 2, 3 }), (2L, line, new long[] { 4, 5, 6, 7 }),
+                (3L, Railway("railway", "rail", "service", "crossover"), new long[] { 2, 5 }),
+                (4L, Railway("railway", "rail", "service", "siding"), new long[] { 6, 8, 9 }),
+                (5L, Railway("railway", "rail", "service", "yard"), new long[] { 10, 11 }));
+            Assert.That(n.Crossovers, Is.EqualTo(1));
+            Assert.That(n.CrossoverLinks, Is.Zero);
+            Assert.That(n.Pieces.Any(p => p.WayId == 3), Is.False, "the crossover is not track lying along the line");
+            OsmStreetPiece[] marked = n.Pieces.Where(p => (p.StartControl & OsmStreetControl.Crossover) != 0 || (p.EndControl & OsmStreetControl.Crossover) != 0).ToArray();
+            Assert.That(marked.Length, Is.EqualTo(2), "the line's two pieces meeting at the crossover");
+            Vector2 at = (marked[0].StartControl & OsmStreetControl.Crossover) != 0 ? marked[0].A : marked[0].D;
+            Assert.That(Vector2.Distance(at, Vector2.Zero), Is.LessThan(2.5f), "at the crossover's middle");
+            Assert.That(marked.All(p => p.Profile.Rail.TrackCount == 2), Is.True);
+            Assert.That(n.Pieces.Any(p => p.WayId == 4 && p.Profile.ServiceTrack), Is.True, "the siding");
+            Assert.That(n.Pieces.Any(p => p.WayId == 5 && p.Profile.ServiceTrack), Is.True, "the yard track");
+        }
+
+        [Test]
+        public void ACrossoverBetweenTwoLinesStaysTrack()
+        {
+            // Two lines 30 m apart with a short link between them: not folded together, so the link is track.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, -300), [2] = new Vector2(0, 0), [3] = new Vector2(0, 300),
+                [4] = new Vector2(30, -300), [5] = new Vector2(30, 60), [6] = new Vector2(30, 300),
+            };
+            OsmStreetProfile line = Railway("railway", "rail");
+            OsmStreetNetwork n = Network(positions,
+                (1L, line, new long[] { 1, 2, 3 }), (2L, line, new long[] { 4, 5, 6 }),
+                (3L, Railway("railway", "rail", "service", "crossover"), new long[] { 2, 5 }));
+            Assert.That(n.Crossovers, Is.Zero);
+            Assert.That(n.CrossoverLinks, Is.EqualTo(1));
+            Assert.That(n.Pieces.Any(p => p.WayId == 3), Is.True);
+        }
+
+        [Test]
+        public void WhereTwoTracksRunOnAsOneThereIsASwitch()
+        {
+            // Double track into single: the node has two arms, but it is a switch, and the short piece after it a turnout's (#1116).
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, 0), [2] = new Vector2(0, 0), [3] = new Vector2(30, 6), [4] = new Vector2(300, 60),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (1L, Railway("railway", "rail", "tracks", "2"), new long[] { 1, 2 }), (2L, Railway("railway", "rail"), new long[] { 2, 3 }),
+                (3L, Railway("railway", "rail"), new long[] { 3, 4 }));
+            Assert.That(n.Pieces.Where(p => p.WayId == 2).All(p => p.Turnout), Is.True);
+            Assert.That(n.Pieces.Where(p => p.WayId == 1).Any(p => p.Turnout), Is.False, "300 m: no turnout");
+        }
+
+        [Test]
+        public void ACrossoverJoinsEachTrackToTheOneBesideIt()
+        {
+            static LaneLink Link(int fromSeg, int fromLane, int toSeg, int toLane, float from, float to, VehicleMask allowed = VehicleMask.Train) =>
+                new LaneLink
+                {
+                    FromSegment = fromSeg, FromLane = fromLane, ToSegment = toSeg, ToLane = toLane, FromArm = fromSeg, ToArm = toSeg,
+                    FromLateral = from, ToLateral = to, Allowed = allowed, Auto = from == to,
+                };
+
+            // Two tracks through a node of two arms, both ways; the game runs each on into its own.
+            var possible = new List<LaneLink>
+            {
+                Link(0, 0, 1, 0, -2.25f, -2.25f), Link(0, 0, 1, 1, -2.25f, 2.25f), Link(0, 1, 1, 1, 2.25f, 2.25f), Link(0, 1, 1, 0, 2.25f, -2.25f),
+                Link(1, 0, 0, 0, -2.25f, -2.25f), Link(1, 0, 0, 1, -2.25f, 2.25f), Link(1, 1, 0, 1, 2.25f, 2.25f), Link(1, 1, 0, 0, 2.25f, -2.25f),
+                Link(0, 2, 1, 2, 6f, 7f, VehicleMask.Car),
+            };
+            List<LaneLink> game = possible.Where(l => l.Auto).ToList();
+            List<LaneRule> rules = ImportCrossovers.Rules(possible, game);
+            Assert.That(rules.Count, Is.EqualTo(4), "each track to the other, both ways");
+            Assert.That(rules, Has.Member(LaneRule.Connect(0, 0, 1, 1)));
+            Assert.That(rules, Has.Member(LaneRule.Connect(1, 1, 0, 0)));
+            Assert.That(rules.All(r => r.Kind == LaneRuleKind.Connect && r.FromLane != 2), Is.True, "no road lane");
+            Assert.That(ImportCrossovers.Rules(possible, possible), Is.Empty, "nothing the junction already has");
         }
     }
 }

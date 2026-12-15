@@ -474,7 +474,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             // OSM draws each track of a railway as its own way: lay them as one line of several tracks.
-            MergeParallelTracks(ways, positions);
+            MergeParallelTracks(ways, positions, controls);   // crossovers marked in controls (#1116)
             Lap("parallel tracks");
 
             // Dual carriageways into one divided street, and the streets trams run along (issue #566).

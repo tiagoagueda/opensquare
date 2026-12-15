@@ -228,6 +228,7 @@ namespace OpenSquare.Commands
                 }
 
                 ImportPhases.Stop("batch: signals and crossings", controls);
+                RoadNetworkEditor.LayImportedCrossovers(entityManager, Pieces);   // OSM's crossovers inside a formation (#1116)
                 return 0;
             });
         }
