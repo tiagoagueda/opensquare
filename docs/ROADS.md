@@ -2032,6 +2032,25 @@ the street, or the level crossing would be pulled off the track. Pairs are
 taken by way id, on a 200 m grid of the ways' boxes, and ties go to the
 lower node id, so the result depends only on the data.
 
+Where OSM splits the two carriageways at different places, so that neither
+lies beside the other for 80 % of its nodes, each is first cut at the ends
+of its longest stretch within 30 m of the other (a part beyond shorter than
+9 m stays on), and the stretches are merged as a pair; the parts beyond run
+on from the merged street's ends as a fork (#1115). A short carriageway left
+between two merged stretches, both its ends moved onto one junction of the
+merged street, is dropped: the merged street runs there already.
+
+**Streets over each other** (#1114, #1115; `OsmStreetNetwork.Overlaps.cs`):
+two streets between the same two junctions whose lines stay within 3 m of
+each other are one street. Two one-way streets running opposite ways become
+one two-way street with both their lanes, with no footway or parking left
+between them; otherwise the one with traffic both ways is kept, then the one
+with more lanes, then the more important class, then the lower way id. A
+junction (a way's end, or a node ways share) within 2.5 m of a street that
+passes it with no shared node, on the same level and neither a bridge, a
+tunnel, a railway nor a path, is put on that street, so the two meet there
+instead of leaving the next junction as two arms over each other.
+
 Streets and caches downloaded before this keep no signal or crossing nodes
 and no tram ways: delete `Cache/osm/streets_*.osm` to fetch them again.
 
@@ -2275,7 +2294,14 @@ What it checks:
   trams, are warnings.
 - The import: each street or railway the import could not build, with the
   road editor's reason (`RoadNetworkEditor.LastRefusal`), as
-  `import-refused-<reason>`.
+  `import-refused-<reason>`. A piece whose plan was valid but which built
+  nothing (#1114) is `duplicate` (every part of it on a road already built
+  between the same junctions) or `tooshort` (both ends on one junction),
+  never `none` (`RoadNetworkEditor.WhyNothingBuilt`). Where a piece is
+  refused inside its street, the street's other pieces left ending there in
+  the open are dropped back to the first junction when no longer than 40 m
+  (#1112, `StreetImportCommands.Stubs.cs`). Each real transport line that
+  cannot run writes its reason to the log.
 - Street furniture: a road whose lamp poles would stand in a traffic,
   cycle, bus or parking lane (`furniture-in-lane`, an error), by the rule in
   "Street lamps and signals".
