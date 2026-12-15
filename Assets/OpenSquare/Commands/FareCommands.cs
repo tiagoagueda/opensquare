@@ -11,8 +11,8 @@ using Unity.Entities;
 namespace OpenSquare.Commands
 {
     /// <summary>
-    /// Sets public transport fares: the single ticket and monthly pass (or
-    /// the ruleset's, without <see cref="Custom"/>), what each zone beyond the
+    /// Sets public transport fares: the single ticket, the monthly pass and the
+    /// park-and-ride ticket (or the ruleset's, without <see cref="Custom"/>), what each zone beyond the
     /// first adds, and the fare zones as rings round a centre (none: one zone).
     /// Only whoever runs the buses by the ruleset's <c>networks.transit</c>
     /// sets them: refused, with <see cref="Reason"/>, where that is not the
@@ -37,6 +37,9 @@ namespace OpenSquare.Commands
         /// <summary>Outer radius of each fare zone ring, metres, innermost first; empty for one zone.</summary>
         public readonly float[] Rings;
 
+        /// <summary>The park-and-ride ticket, cents (issue #720); 0: none; <see cref="FarePolicy.RulesetTicket"/>: the ruleset's.</summary>
+        public readonly long ParkAndRideTicketCents;
+
         [Net.RulesOnly] public readonly bool Editor;
 
         /// <summary>Already approved by politics: apply without asking.</summary>
@@ -54,12 +57,12 @@ namespace OpenSquare.Commands
 
         public SetTransitFaresCommand(FarePolicy policy, bool editor, bool approved = false)
             : this(policy.Custom, policy.SingleCents, policy.MonthlyPassCents, policy.PerZoneCents,
-                policy.Zones?.CentreX ?? 0f, policy.Zones?.CentreZ ?? 0f, policy.Zones?.Rings.ToArray(), editor, approved)
+                policy.Zones?.CentreX ?? 0f, policy.Zones?.CentreZ ?? 0f, policy.Zones?.Rings.ToArray(), editor, approved, policy.ParkAndRideTicketCents)
         {
         }
 
         public SetTransitFaresCommand(bool custom, long singleCents, long monthlyPassCents, long perZoneCents, float centreX, float centreZ, IEnumerable<float> rings,
-            bool editor, bool approved)
+            bool editor, bool approved, long parkAndRideTicketCents = FarePolicy.RulesetTicket)
         {
             Custom = custom;
             SingleCents = singleCents;
@@ -70,12 +73,17 @@ namespace OpenSquare.Commands
             Rings = rings == null ? new float[0] : new List<float>(rings).ToArray();
             Editor = editor;
             Approved = approved;
+            ParkAndRideTicketCents = parkAndRideTicketCents;
         }
 
         /// <summary>The fares this command sets.</summary>
         public FarePolicy Policy()
         {
-            var p = new FarePolicy { Custom = Custom, SingleCents = SingleCents, MonthlyPassCents = MonthlyPassCents, PerZoneCents = PerZoneCents };
+            var p = new FarePolicy
+            {
+                Custom = Custom, SingleCents = SingleCents, MonthlyPassCents = MonthlyPassCents, PerZoneCents = PerZoneCents,
+                ParkAndRideTicketCents = ParkAndRideTicketCents,
+            };
             if (Rings.Length > 0)
             {
                 p.Zones = new FareZones { CentreX = CentreX, CentreZ = CentreZ };
@@ -113,7 +121,7 @@ namespace OpenSquare.Commands
         }
 
         public SetTransitFaresCommand AsApproved() =>
-            new SetTransitFaresCommand(Custom, SingleCents, MonthlyPassCents, PerZoneCents, CentreX, CentreZ, Rings, Editor, approved: true);
+            new SetTransitFaresCommand(Custom, SingleCents, MonthlyPassCents, PerZoneCents, CentreX, CentreZ, Rings, Editor, approved: true, parkAndRideTicketCents: ParkAndRideTicketCents);
 
         // Kept in saved games while its proposal is open (PoliticalGate.TransitFares).
         public string PayloadId => "transport.fares";
@@ -130,6 +138,8 @@ namespace OpenSquare.Commands
             foreach (float r in Rings) o.Write(r);
             o.Write(Editor);
             o.Write(Approved);
+            // Added for issue #720, after the first layout's last byte: older payloads end before it.
+            o.Write(ParkAndRideTicketCents);
         }
 
         [ProposalPayloadReader("transport.fares")]
@@ -140,7 +150,10 @@ namespace OpenSquare.Commands
             float x = i.ReadSingle(), z = i.ReadSingle();
             var rings = new float[global::OpenSquare.Core.Saving.BoundedRead.Count(i, 4, what: "the fare rings")];
             for (int k = 0; k < rings.Length; k++) rings[k] = i.ReadSingle();
-            return new SetTransitFaresCommand(custom, single, pass, perZone, x, z, rings, i.ReadBoolean(), i.ReadBoolean());
+            bool editor = i.ReadBoolean(), approved = i.ReadBoolean();
+            // The park-and-ride ticket (issue #720); a payload saved before it keeps the ruleset's.
+            long ticket = i.BaseStream.Position < i.BaseStream.Length ? i.ReadInt64() : FarePolicy.RulesetTicket;
+            return new SetTransitFaresCommand(custom, single, pass, perZone, x, z, rings, editor, approved, ticket);
         }
     }
 }

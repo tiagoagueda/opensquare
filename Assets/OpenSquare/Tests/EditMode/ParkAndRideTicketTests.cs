@@ -125,7 +125,39 @@ namespace OpenSquare.Tests
             FareRules ruleset = Fares(750);
             Assert.That(ruleset.Clone().ParkAndRideTicketCents, Is.EqualTo(750));
             var player = new FarePolicy { Custom = true, SingleCents = 120, MonthlyPassCents = 3_000 };
+            Assert.That(player.ParkAndRideTicketCents, Is.EqualTo(FarePolicy.RulesetTicket), "never set: the ruleset's");
             Assert.That(player.Apply(ruleset).ParkAndRideTicketCents, Is.EqualTo(750), "the player's fares keep the ruleset's ticket");
+        }
+
+        [Test]
+        public void ThePlayerSetsTheTicketWithTheOtherFares()
+        {
+            FareRules ruleset = Fares(750);
+            var mine = new FarePolicy { Custom = true, SingleCents = 180, MonthlyPassCents = 4_000, ParkAndRideTicketCents = 500 };
+            Assert.That(mine.Check(), Is.Null);
+            Assert.That(mine.Apply(ruleset).ParkAndRideTicketCents, Is.EqualTo(500));
+            mine.ParkAndRideTicketCents = 0;
+            Assert.That(mine.Apply(ruleset).ParkAndRideTicketCents, Is.EqualTo(0), "0: no ticket, whatever the ruleset sells");
+
+            // Without Custom the prices are the ruleset's, the ticket too.
+            var rulesets = new FarePolicy { Custom = false, ParkAndRideTicketCents = 500 };
+            Assert.That(rulesets.Apply(ruleset).ParkAndRideTicketCents, Is.EqualTo(750));
+
+            Assert.That(new FarePolicy { ParkAndRideTicketCents = -2 }.Check(), Is.Not.Null);
+            Assert.That(new FarePolicy { ParkAndRideTicketCents = FarePolicy.MaxParkAndRideTicketCents + 1 }.Check(), Is.Not.Null);
+            Assert.That(new FarePolicy { ParkAndRideTicketCents = FarePolicy.MaxParkAndRideTicketCents }.Check(), Is.Null);
+            Assert.That(new FarePolicy().Check(), Is.Null, "the ruleset's ticket is allowed");
+
+            // The panel edits from the fares in force; a changed ticket is a change.
+            FarePolicy edit = FarePolicy.From(ruleset, null);
+            Assert.That(edit.ParkAndRideTicketCents, Is.EqualTo(750));
+            FarePolicy same = FarePolicy.From(ruleset, null);
+            Assert.That(edit.SameAs(same));
+            same.ParkAndRideTicketCents = 700;
+            Assert.That(edit.SameAs(same), Is.False);
+            var untouched = new FarePolicy { Custom = true, SingleCents = 120 };
+            Assert.That(FarePolicy.From(untouched.Apply(ruleset), untouched).ParkAndRideTicketCents, Is.EqualTo(FarePolicy.RulesetTicket),
+                "a ticket the player never set stays the ruleset's");
         }
 
         [Test]
