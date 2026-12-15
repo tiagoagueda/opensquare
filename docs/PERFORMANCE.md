@@ -361,6 +361,27 @@ now adds up a railway or tram piece's steps also apart, under "rail: ..."
 railway piece's time goes to planning, grading at the railway's low grade
 limit, its structures or its retries after a refusal.
 
+**The player laid streets about five times slower than the benchmark**
+(25 to 33 pieces a second against 159, #1100). A batch was sized to take
+80 ms, one batch a frame, and the rest of a frame on a big map (drawing,
+the simulation's ticks) took about four times that: the import had a fifth
+of the time. Now a batch's budget grows with the rest of the frame
+(`ImportBatches.BudgetFor`): the import aims at three quarters of the
+time (`ImportBatches.Share`), never under 80 ms and never over half a
+second a batch (`ImportBatches.MostBudget`), so the game still answers
+twice a second. Only batch sizes change, so the streets built are the
+same. Not measured in a player yet; what fills the rest of the frame
+during an import is still to find (the terrain's redraw of graded ground
+is the first suspect).
+
+**Retries after a refusal.** A piece the editor refuses was planned again
+as straight pieces along its OSM points, whatever it was refused for.
+Now that is skipped where the line's shape cannot change the answer (too
+steep between the same ends, its cross-section, two rail systems kept
+apart, a road already there): a railway on a hillside, refused as too
+steep, was planned two or three times more for nothing. On the rail-only
+78 km Lisbon map (#1098, 13 Dec) 824 of the 1 192 refusals were too steep.
+
 To measure on the reference machine, in the editor's Test Runner or batch
 mode, with the two central Lisbon tiles (or any Overpass `out geom` file or
 folder of them):
