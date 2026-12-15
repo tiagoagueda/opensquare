@@ -159,6 +159,11 @@ namespace OpenSquare.Scripting
             Core.Achievements.AchievementCatalog.Current = Core.Achievements.AchievementCatalog.Build(resolution.LoadOrder, achievementErrors);
             foreach (string e in achievementErrors) Debug.LogWarning("OpenSquare: " + e);
 
+            // The steps of a career game: the last package that names a career file decides (docs/RULESETS.md "Features"). A broken file is left out and reported.
+            var careerErrors = new List<string>();
+            Core.Setup.CareerMilestones.Use(Core.Setup.CareerMilestones.Load(resolution.LoadOrder, careerErrors));
+            foreach (string e in careerErrors) Debug.LogWarning("OpenSquare: " + e);
+
             // Goods and industries from every package, and the economy's rules from the ruleset.
             int before = errors.Count;
             GoodsCatalog catalog = EconomyContent.LoadCatalog(resolution.LoadOrder, clock, errors);
