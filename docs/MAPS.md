@@ -554,8 +554,30 @@ data comes from [Geofabrik](https://download.geofabrik.de/)'s extracts
   within 0.1° of the map: the nodes there, the ways through them (whole),
   the relations using those (rivers and municipalities whole, every stop of
   a route), and the countries, for the boundaries' country code. On a
-  430 MB Portugal file a 4 km Lisbon map's cut took 2.5 minutes on a busy
-  machine, then a few seconds for every query.
+  430 MB Portugal file a 4 km Lisbon map's cut first took 2.5 minutes on a
+  busy machine, then a few seconds for every query.
+- **A quick cut** (#1099 follow-up). Geofabrik's files are sorted (nodes,
+  then ways, then relations), so the cut goes in passes, each reading only
+  its part of the file: the nodes in the box; the ways using them; the
+  relations; the member ways the relations need whole; and last only the
+  blocks holding the nodes outside the box those ways use. The blocks are
+  unpacked and decoded on several threads (all the computer's but one, at
+  most eight), and still handed on in the file's order, so the cut is the
+  same on any computer. A node, way or relation that is not wanted costs no
+  text at all. Tags no part of the game reads are left out of the cut
+  (`OsmExtract.Unused`: notes, fix-me's, sources other than
+  `source:maxspeed`, check dates, and names in other languages such as
+  `name:en`), and the text kept is shared. The same 4 km Lisbon map now
+  takes 5 seconds (2.3 million nodes, 393 000 ways and 8 800 relations
+  kept; about 210 MB held, 350 MB at the peak) on the same busy machine.
+  The memory held grows with the box: a 78 km map holds several times more.
+- **The cut is kept.** Each place's cut is kept in
+  `Cache/osm-extracts/cuts/` (one file per place, deflated), so building
+  the same place again reads the cut instead of the region's file. It is
+  cut again when the region's file was downloaded again, when the cut is
+  damaged (it ends in an MD5), or when the game keeps a cut in another way
+  (`OsmExtract.StoreVersion`). Cuts not used for 30 days are deleted. The
+  4 km Lisbon cut takes 21 MB on disk and 1.4 seconds to read back.
 - **The same answers.** Each query the game used to send to Overpass is
   answered from the cut, as an Overpass server would (`OsmExtractQuery`),
   into the same files in `Cache/osm/`, so the rest of the import is
