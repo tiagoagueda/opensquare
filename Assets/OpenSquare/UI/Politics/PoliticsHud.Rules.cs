@@ -49,8 +49,15 @@ namespace OpenSquare.UI
                 foreach (District district in MapSession.Current.Districts.All) districts.Add(district.Id);
             }
 
+            // A Career game opens the policies by group as the town grows (#647); a locked one is greyed, with the step that opens it.
+            Unity.Entities.World gameWorld = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            bool haveWorld = gameWorld != null && gameWorld.IsCreated;
             foreach (PolicyDefinition d in catalog.All)
             {
+                string lockedWhy = haveWorld
+                    ? Core.Rules.FeatureGate.CareerReason(gameWorld.EntityManager, Core.Setup.CareerMilestones.PolicyFeature(d.Category))
+                      ?? Core.Rules.FeatureGate.PolicyRefusal(gameWorld.EntityManager, d.Id, d.Category, Core.GameSession.IsScenarioEditor)
+                    : null;
                 var card = Ui.Box("os-politics-card");
                 var row = Ui.Box("os-row");
                 row.Add(new Icon(IconKind.Gavel).Classes("os-lead"));
@@ -77,6 +84,11 @@ namespace OpenSquare.UI
                 bool drafting = m_PolicyDraft == id;
                 Button draft = Ui.IconButton(IconKind.Plus, "Propose it, across the town or in a district, or a new value", () =>
                 {
+                    if (lockedWhy != null)
+                    {
+                        return;
+                    }
+
                     if (m_PolicyDraft == id)
                     {
                         m_PolicyDraft = null;
@@ -92,6 +104,12 @@ namespace OpenSquare.UI
                     Refresh();
                 });
                 draft.name = "policy.draft." + id;
+                if (lockedWhy != null)
+                {
+                    draft.AddToClassList("os-locked");
+                    draft.tooltip = Hud.LockedBecause(Translations.T(d.Name), Translations.T(lockedWhy));
+                }
+
                 draft.SetSelected(drafting);
                 row.Add(draft);
 

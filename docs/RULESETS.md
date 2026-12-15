@@ -1281,6 +1281,37 @@ Feature ids name what a scenario can lock: `service.<service id>`
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.
 
+A career game locks policies by group: `policy.<category>` is the feature of
+every policy whose category is that word (`policy.traffic`, `policy.parking`,
+`policy.taxes`, `policy.transport`, `policy.general`). A scenario can still lock
+one policy by its own id, `policy.speed_limit`. Only enacting is locked:
+repealing is not, and a policy already in force stays in force. A category no
+step lists is open from the start.
+
+#### A career table
+
+A career game's steps are a TOML file that a package names with the `career`
+key of its manifest (`career = ["career/career.toml"]`). The last package in
+load order that names one decides, so a region's package can replace the
+default in `core.rules`; the built-in table is used when none does or the
+file is broken (the problem is logged). One `[table]` per step, named by its
+id (lower-case letters, digits, `-` and `_`, up to 48 long):
+
+| Key | Meaning |
+| --- | --- |
+| `name` | What the step is called (English, translated) |
+| `population` | Residents the town needs |
+| `features` | What opens: feature ids as above. A feature opens at one step only |
+| `reward_bp` | The state's one-off grant, in basis points of the ruleset's starting cash (10 000 is all of it); optional |
+| `picture` | A picture id for the goal card and the banner; optional |
+
+Steps are read in rising order of residents, whatever order they are written
+in, and two steps may not need the same number. Everything the steps list is
+locked when a career game starts. The command that opens a step carries its
+id, not its place in the table, so a table that is reordered cannot open the
+wrong step. The grant is booked as `grant:career_<id>` in the Grants income
+line. `game.query("career")` lists the steps for plugins.
+
 ## What scripts can call
 
 | Function | What it does |

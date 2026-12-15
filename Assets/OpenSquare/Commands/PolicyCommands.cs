@@ -9,6 +9,7 @@ using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Politics.Policies;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Rules;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
@@ -45,6 +46,10 @@ namespace OpenSquare.Commands
         }
 
         public EnactPolicyCommand AsApproved() => new EnactPolicyCommand(PolicyId, District, Value, approved: true);
+
+        /// <summary>A policy still locked by a Career step or a scenario cannot be enacted (issue #647); one already in force stays in force, and repealing is never locked.</summary>
+        protected override string Locked(EntityManager em, PolicyDefinition policy) =>
+            FeatureGate.PolicyRefusal(em, policy.Id, policy.Category, GameSession.IsScenarioEditor);
 
         protected override string Check(PolicyDefinition policy, PolicyBook book)
         {
@@ -163,6 +168,7 @@ namespace OpenSquare.Commands
             PolicyDefinition policy = PolicySession.Find(PolicyId);
             PolicyBook book = PolicySession.Book;
             Refusal = policy == null ? Translations.Mark("There is no such policy.")
+                : Locked(em, policy) is string locked ? locked
                 : District != 0 && (!MapSession.HasMap || !MapSession.Current.Districts.Contains(District)) ? Translations.Mark("There is no such district.")
                 : !policy.Allows(District) ? (District == 0 ? Translations.Mark("This policy can only be put in force in a district.") : Translations.Mark("This policy can only be put in force across the whole town."))
                 : Check(policy, book);
@@ -194,6 +200,9 @@ namespace OpenSquare.Commands
                     source: "politics");
             }
         }
+
+        /// <summary>Why the policy is not open to this command yet (a Career game's step or a scenario's lock), or null. Only enacting is ever locked.</summary>
+        protected virtual string Locked(EntityManager em, PolicyDefinition policy) => null;
 
         /// <summary>Why the rules refuse it at once (English, marked), or null.</summary>
         protected abstract string Check(PolicyDefinition policy, PolicyBook book);

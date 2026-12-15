@@ -30,5 +30,33 @@ namespace OpenSquare.Core.Rules
 
             return Translations.Mark("Not unlocked yet in this scenario.");
         }
+
+        /// <summary>
+        /// What a locked feature of a Career game says, translated: the step that opens it and the residents it needs
+        /// ("Opens at Town: 3 000 residents"). Null outside a Career game, when no step opens the feature, or when it is open.
+        /// </summary>
+        public static string CareerReason(EntityManager em, string featureId)
+        {
+            if (string.IsNullOrEmpty(featureId) || !RulesStateAccess.TryGet(em, out _)
+                || RulesStateAccess.State(em).Mode != UnlockMode.CareerUnlocks || !RulesStateAccess.IsLockedByScenario(em, featureId))
+            {
+                return null;
+            }
+
+            CareerMilestone? step = CareerMilestones.StepFor(featureId);
+            return step.HasValue ? Translations.T("Opens at {0}: {1} residents", Translations.T(step.Value.Name), step.Value.Population) : null;
+        }
+
+        /// <summary>
+        /// Why a policy may not be enacted yet (English, marked for translation), or null. A Career game opens the
+        /// policies group by group (<c>policy.</c> and the policy's category, such as "policy.parking"); a scenario may lock
+        /// one policy by its own id (<c>policy.speed_limit</c>). Repealing is never locked, so callers ask only for enacting.
+        /// </summary>
+        public static string PolicyRefusal(EntityManager em, string policyId, string category, bool editor)
+        {
+            string group = Refusal(em, CareerMilestones.PolicyFeature(category), editor);
+            if (group != null || string.IsNullOrEmpty(policyId) || policyId.Length > 48) return group; // a longer id cannot name a feature
+            return Refusal(em, Features.PolicyPrefix + policyId, editor);
+        }
     }
 }
