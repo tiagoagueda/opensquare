@@ -10,6 +10,9 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Package versions are locked: packages.lock.json is committed, and CI restores in
+         locked mode (issue #1019; docs/CI.md, "Dependency updates"). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssetsDir>$(MSBuildThisFileDirectory)..\Assets\</AssetsDir>
     <OsDir>$(AssetsDir)OpenSquare\</OsDir>

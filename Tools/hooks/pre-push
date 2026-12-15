@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Runs the checks CI would run before a push leaves this machine (issue #1033).
+#
+# Install it once, from the repository's root:
+#   git config core.hooksPath Tools/hooks
+# Remove it with:
+#   git config --unset core.hooksPath
+#
+# It skips the two .NET test runs, which take minutes; OPENSQUARE_PREPUSH_FULL=1
+# runs everything. `git push --no-verify` skips the hook for one push.
+root="$(git rev-parse --show-toplevel)" || exit 1
+if [ "${OPENSQUARE_PREPUSH_FULL:-}" = 1 ]; then
+  exec bash "$root/Tools/ci/check.sh"
+fi
+exec bash "$root/Tools/ci/check.sh" --skip tests,tests-pt
