@@ -40,6 +40,14 @@ namespace OpenSquare.UI
         static float s_RefreshAt;
         static uint s_Version = uint.MaxValue;
         static int s_Segments = -1;
+
+        /// <summary>
+        /// While no street has a name yet, looked for again this often, seconds (issue #1124: not every
+        /// <see cref="RefreshSeconds"/>, which walked every road of a big unnamed map each time).
+        /// </summary>
+        const float EmptyRetrySeconds = 10f;
+
+        static float s_EmptyRetryAt;
         static readonly List<Anchor> s_Anchors = new List<Anchor>();
         static readonly List<Label> s_Labels = new List<Label>();
         static readonly List<(float distance, int anchor)> s_Near = new List<(float, int)>();
@@ -107,6 +115,7 @@ namespace OpenSquare.UI
 
         static void Place()
         {
+            using var timing = OpenSquare.Presentation.Rendering.DrawTimings.Measure(OpenSquare.Presentation.Rendering.DrawTimings.StreetNames);
             World world = World.DefaultGameObjectInjectionWorld;
             Camera camera = Camera.main;
             bool on = UserSettings.Current.ShowStreetNames && MapSession.HasMap && world != null && world.IsCreated && camera != null && s_Layer.panel != null;
@@ -127,10 +136,12 @@ namespace OpenSquare.UI
                 // Rebuilt when the roads change or new roads are given their street.
                 // Every street at once: that waits for a city import's last batch of streets (issue #1100).
                 bool waits = s_Anchors.Count > 0 && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
-                if ((version != s_Version || segments != s_Segments || s_Anchors.Count == 0) && !waits)
+                bool retry = s_Anchors.Count == 0 && Time.unscaledTime >= s_EmptyRetryAt;
+                if ((version != s_Version || segments != s_Segments || retry) && !waits)
                 {
                     s_Version = version;
                     s_Segments = segments;
+                    s_EmptyRetryAt = Time.unscaledTime + EmptyRetrySeconds;
                     Gather(em);
                 }
             }

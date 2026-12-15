@@ -49,6 +49,11 @@ namespace OpenSquare.UI
 
             m_Frames.AppendLine("  Main-thread time of the presenters (the graphics card's own time is not in these):");
             m_Frames.Append(DrawTimings.Report(stats.Frames));
+            // What the timed presenters leave: Unity's own culling and drawing, the interface and the views not timed (#1124).
+            double timed = DrawTimings.TotalMilliseconds() / System.Math.Max(1, stats.Frames);
+            m_Frames.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "  All timed presenters {0:0.00} ms a frame; the rest of the mean frame {1:0.00} ms (Unity's own culling and drawing, the interface, views not timed)",
+                timed, System.Math.Max(0.0, stats.MeanMs - timed)));
             Debug.Log(LogPrefix + "frame time paused: " + stats);
         }
     }
