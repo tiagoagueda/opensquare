@@ -160,7 +160,7 @@ the rest:
   ones first, the nearest built ancestor standing in meanwhile. A detail
   chunk costs about what a level-0 chunk does to build and draw.
 - **Writing.** Only through `Terraformer`, so it is priced and comes only from
-  player actions: `Terraformer.GradeDetail(map, area, spacing, shape, context,
+  player actions (but for a new map's shores, below): `Terraformer.GradeDetail(map, area, spacing, shape, context,
   budget, apply)` sets every detail sample of `spacing` (half-metres) in `area` (world
   min.xy, max.xy) to `shape(position, current height)` (return the current
   height to leave a sample alone), at a block's finer spacing where it has
@@ -211,6 +211,41 @@ saved with the detail (`core.map` version 2; no format change). 2 m keeps a
 fully built 5 by 5 km city at about 26 MB of detail; 1 m would be four times
 that. Tests: `RoadGradingTests` (the road bed, determinism, saving),
 `BuildingSlopeTests` (the pad).
+
+**Natural shores** (issue #1085, `ShoreDetail`) get finer ground on a new
+map, before anything is built: sea coasts, river banks and lake edges, which
+the map's cells blur into a slope a cell wide. Along every map cell whose
+corners are partly under the map's own water, the pass writes detail at 1 m
+on beaches and urban waterfronts and at 2 m on rocky or wooded banks, from
+the land cover (`MapStorage.ShoreKindAt`: sand in the geology is a beach;
+homes, shops, industry and transport in the land-use plan an urban
+waterfront; granite, schist, basalt, limestone, sandstone or chalk a rocky
+bank; anything else a wooded or natural one). The waterline stays where the
+cells put it (a real map's elevation with OpenStreetMap's coastline and
+water as the importer laid them on the cells; an invented map's generator);
+the bank around it is shaped to the kind's profile (`ShoreDetail.ProfileFor`):
+from the waterline the land rises at its slope until it stands clear of the
+water (a beach 1 in 12 to 0.4 m, an urban edge 1 in 1 to 1 m, a rocky bank
+1 in 1 to 1 m, a natural one 1 in 2.5 to 0.6 m) and the bed falls likewise
+(0.6, 1.5, 1 and 0.6 m deep); ground already higher, or a bed already deeper,
+is left alone. It is shaped in full within 6 m of the cell holding the
+waterline (`ShoreDetail.StripMetres`) and fades out over 2 m more: the
+waterline is somewhere in that cell and the real shore within about a cell
+of it, so this takes in the beach face or the bank from the first metre of
+water to the top of the slope; wider would add bytes with no data behind
+them (the elevation is about 30 m). It is deterministic (the map is worked
+in fixed 256 m windows, in order). A real map's builder writes it beside the
+map (`RealMapBuilder` calls `MapStorage.WriteShoreDetail`, file
+`shore-detail.bin`, `TerrainDetail.Write`'s format), which a new game starts
+with; an invented map makes it again when it is made or opened
+(`ProceduralHeightSource.NewMap`, `MapStorage.FromDescription`). A save keeps
+it with the rest of the detail layer, so loading a save reads the saved
+detail as before. Maps built before it have none until they are built again.
+The waterline, beaches, flooding and boats' depth read it through `HeightAt`
+unchanged. A 6 by 4 km coastal map with 15 km of shore builds it in about
+half a second and adds about 1.5 MB to a save, about 100 KB a kilometre of
+shore (`TerrainDetailBenchmarks`). Restore on the terraform brush fades it
+away like any other detail. Tests: `ShoreDetailTests`.
 
 For what comes next: the terraform brush (#130) picks
 `Detail.SpacingForBrush(radius)` and grades through `GradeDetail` below the
@@ -1764,7 +1799,7 @@ water; raw 0 means dry) and `water/lines.bin`, and `layers/{name}/` with a `laye
 tiles per level for each category layer (the land-use plan is
 `layers/landuse`; `layer.json` holds the signed cell factor and the
 background a missing tile reads as, see "Cell sizes and sparse layers"). A real place also has `buildings.bin`, its OpenStreetMap
-buildings (see "Buildings" above), `plots.bin`, its land parcels (see "Plots" above), `dams.bin`, its dams joined to their reservoirs (see "Dams" above), optionally `census.csv` (see "Census"
+buildings (see "Buildings" above), `plots.bin`, its land parcels (see "Plots" above), `shore-detail.bin`, the finer ground along its shores (see "The detail layer" above; only where it has a shore), `dams.bin`, its dams joined to their reservoirs (see "Dams" above), optionally `census.csv` (see "Census"
 above), and `territory.json` with its
 municipalities (the territory layer is `layers/territory`; see "Municipality
 boundary and territory"). `MapStorage.WriteLayer1` / `ReadLayer1` put layer 1 in a save game, and `WriteDetail` / `ReadDetail` the detail layer.

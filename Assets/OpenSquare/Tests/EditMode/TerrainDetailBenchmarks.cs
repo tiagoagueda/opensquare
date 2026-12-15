@@ -90,5 +90,49 @@ namespace OpenSquare.Tests
             Assert.That(samples * 2, Is.LessThan(wholeTiles), "blocks hold under half of what whole tiles would");
             Assert.That(bytes, Is.LessThan(samples * 4 + d.TileCount * 8 + blocks * 2 + 64), "a save is the samples and little more");
         }
+
+        /// <summary>
+        /// The shore pass (issue #1085) on a 6 by 4 km coastal map at 8 m: a
+        /// winding sea coast 1 in 30 and a river 24 m wide running inland,
+        /// beaches on the south half, a town on the north, rocky banks on the
+        /// river. How long it takes, and what it adds to a save.
+        /// </summary>
+        [Test]
+        public void ShoresOfACoastalMap()
+        {
+            static float Coast(float z) => 2000f + 300f * (float)Math.Sin(z / 500f) + 80f * (float)Math.Sin(z / 90f);
+            static float Height(float x, float z)
+            {
+                float ground = (x - Coast(z)) / 30f;
+                if (x > Coast(z)) ground = Math.Min(ground, Math.Abs(z - 2000f) < 12f ? -1f : 0.5f + (Math.Abs(z - 2000f) - 12f) / 10f); // the river and its valley
+                return ground;
+            }
+
+            var map = new ShoreDetailTests.Ground(0f, 0f, 6000f, 4000f, 8f, Height)
+            {
+                Cover = (x, z) => Math.Abs(z - 2000f) < 40f && x > Coast(z) + 20f ? ShoreKind.Rocky : z < 2000f ? ShoreKind.Beach : ShoreKind.Urban,
+            };
+
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            ShoreDetail.Result result = ShoreDetail.Build(map.Detail, map);
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+
+            map.Detail.Count(out int blocks, out long samples);
+            long bytes;
+            using (var stream = new MemoryStream())
+            {
+                using (var writer = new BinaryWriter(stream)) map.Detail.Write(writer);
+                bytes = stream.ToArray().LongLength;
+            }
+
+            float shore = result.ShoreCells * 8f;
+            TestContext.WriteLine(FormattableString.Invariant(
+                $"[benchmark] shores of a 6 by 4 km coastal map at 8 m: {result.ShoreCells} shore cells (about {shore / 1000f:0.0} km), {map.Detail.TileCount} tiles, {blocks} blocks, {samples} samples, saved {bytes / 1024} KB ({bytes / Math.Max(1f, shore / 1000f) / 1024:0} KB a km) in {ms:0} ms"));
+
+            Assert.That(result.ShoreCells, Is.GreaterThan(500));
+            Assert.That(map.Detail.FinestSpacingIn(0f, 0f, 6000f, 1900f), Is.EqualTo(TerrainDetail.OneMetre), "the beaches at 1 m");
+            Assert.That(map.Detail.SpacingAt(3000f, 2000f - 12f), Is.EqualTo(TerrainDetail.TwoMetres), "the river's rocky banks at 2 m");
+            Assert.That(bytes / Math.Max(1f, shore / 1000f), Is.LessThan(1024 * 1024), "under a megabyte a kilometre of shore");
+        }
     }
 }
