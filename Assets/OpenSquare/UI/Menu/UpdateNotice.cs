@@ -260,6 +260,7 @@ namespace OpenSquare.UI
                 if (phase == Phase.Downloading)
                 {
                     FillProgress(card);
+                    shownPhase = phase; // so a stopped download draws the card again
                 }
                 else if (shownFor != settings.UpdateLatestVersion || shownPhase != phase)
                 {
@@ -331,7 +332,7 @@ namespace OpenSquare.UI
 
         static void FillProgress(VisualElement card)
         {
-            if (s_Progress == null)
+            if (s_Progress == null || s_Progress.parent != card)
             {
                 card.Clear();
                 card.Add(Ui.Text("Downloading", "os-h3"));
