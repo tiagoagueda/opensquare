@@ -101,7 +101,8 @@ inside one tick fits the worst tick with room for the rest.
 | Utility solve, power | 50 × 50 corners 100 m apart, a consumer at each, 100 transformer kiosks | 8 ms a solve | `CoreBenchmarks.PowerSolveOfATown` |
 | Utility solve, water | The same streets as mains on rolling ground, two works on a hill | 16 ms a solve | `CoreBenchmarks.WaterSolveOfATown` |
 | Economy day | 8 000 stand-in households, 244 firms, one road link, after a month | 48 ms a day (24 hours, 2 ms an hour) | `CoreBenchmarks.EconomyDayOfATown` |
-| Economy first hour | The same town on its first hour: 240 firms just opened, every resident looking for work, the east of town cut off from the west; prints the commute questions asked | 16 ms (one worst tick) | `CoreBenchmarks.EconomyFirstHourOfATown` |
+| Economy first hour | The same town on its first hour: 240 firms just opened, every resident looking for work, the east of town cut off from the west; prints the commute questions asked in the hour and in the first day | 16 ms (one worst tick) | `CoreBenchmarks.EconomyFirstHourOfATown` |
+| Economy worst hour | The town of the economy day, each hour of five days timed alone; prints each hour's median (#814) | 16 ms (one worst tick) | `CoreBenchmarks.EconomyWorstHourOfATown` |
 | People day plan | 8 000 generated households with jobs and schools, a Monday, one thread, then the departure sort | 20 ms | `SimulationBenchmarks.DayPlanOfATown` |
 | Save, economy | The economy above written into a save file (deflate included) | 150 ms | `CoreBenchmarks.EconomySavesAndLoadsThroughTheSaveFile` |
 | Load, economy | Read back from that file | 150 ms | the same |
@@ -932,11 +933,36 @@ economy day of the same town: 38 and 59 ms before, 17 and 32 ms after.
 Second pass: 652 questions and 3 searches for many (a stand-in that answers
 many at once) for the same hires, the same staff hash.
 
-Still to do: a play-mode measure of the demo town's first hour. The first
-day's matching is not spread over the day's hours: that would change who a
-new game hires on its first day and need the half-done matching saved, and
-what is left is about one short search a hire; do it if the play-mode
-measure still shows a stall.
+Still to do: a play-mode measure of the demo town's first hour.
+
+### No hitch at midnight (issue #814)
+
+The day's job matching, the economy's biggest piece of daily work (each
+commute asked is a route search in the game), was done at midnight in one
+step. Now each firm hires in its own slice's hour, as it produces, and an
+hour whose firms have nothing to fill gathers no seekers (docs/ECONOMY.md,
+"Hiring through the day"). Midnight keeps the day's bookkeeping, the
+leavers and the public posts; the regions take the residents still looking
+at the day's last hour. Nothing new is saved.
+
+`CoreBenchmarks.EconomyWorstHourOfATown` times each hour of the benchmark
+town's day, and `EconomyFirstHourOfATown` a new town's first hour (Release,
+this machine, busy with other work, so noisy; old and new code the same
+afternoon):
+
+| | Before | After |
+| --- | --- | --- |
+| A new town's first hour | 69 to 87 ms, 652 commute questions | 7 to 19 ms, 28 questions (653 over the first day, for 690 hires as before, though not all of the same people) |
+| A steady town's ordinary hour | 0.7 to 1.0 ms | 1.1 to 2.6 ms |
+| A steady town's midnight | 2.4 ms | about 3 ms |
+
+The stand-in's commutes are straight lines and cost nothing, so the steady
+town's midnight barely moves here; in the game each question is a route
+search (0.5 to 12 ms, see the budgets above), and those now come a slice at
+a time. The price is the ordinary hour: an hour whose firms have a post
+open gathers the seekers again (a pass over the households, about 1.5 ms for
+the benchmark town's 9 000 seekers), where the old code did it once a day.
+Not yet measured in the game.
 
 ## Running the benchmarks
 

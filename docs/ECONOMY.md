@@ -888,10 +888,22 @@ lower person id now always wins, and where a search for many gives a drive a
 second or so different from the one-by-one search's (the latter crosses the
 route hierarchy's cells on a large network). The first hour of the benchmark
 town asks 652 questions and 3 searches for many rather than 4 399 questions
-for the same 690 hires (see [PERFORMANCE.md](PERFORMANCE.md)). The first
-day's matching still runs in one step: spreading it over the day's hours
-would change who is hired on a new game's first day and need the half-done
-matching saved, and what is left is about one short search a hire.
+for the same 690 hires (see [PERFORMANCE.md](PERFORMANCE.md)).
+
+**Hiring through the day** (issue #814). The day's matching no longer runs
+in one step at midnight: each firm hires in its own hour of the day, the
+hour its slice produces in (its id modulo `EconomyWorld.Slices`, 24), so no
+hour asks every commute of the town. At midnight the day's leavers go and
+the public posts are filled first, as before; in each hour the firms of that
+slice fill their posts from whoever is still looking then; and at the day's
+last hour the residents still looking take work in the regions. A step that
+skips hours (a slow machine, a test) hires for every slice it passed
+(`EconomyWorld.SliceDue`). Nothing new is saved: the hour each slice hires
+in follows from the calendar and the economy's saved last hour, the same on
+every machine. An hour whose firms have no post to fill gathers no seekers.
+On a new game the town is hired over its first day rather than in its first
+hour; the vacancies and seekers shown are those after the latest hour's
+hiring.
 
 **Public service staff** (issue #299). Every public service building's
 staff are jobs in the same market: the services post them

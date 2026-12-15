@@ -192,6 +192,43 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>
+        /// The same town's hours one by one (#814): the worst is what a player
+        /// feels as a hitch, so the day's work must not all land at midnight.
+        /// Prints each hour's median over the runs.
+        /// </summary>
+        [Test]
+        public void EconomyWorstHourOfATown()
+        {
+            EconomyWorld world = Town(Catalog());
+            const int Days = 5;
+            var times = new double[Days, 24];
+            var watch = new System.Diagnostics.Stopwatch();
+            RunHours(world, 24); // warm-up
+            for (int d = 0; d < Days; d++)
+            {
+                for (int h = 0; h < 24; h++)
+                {
+                    watch.Restart();
+                    world.Step(world.NowMs + Hour);
+                    times[d, h] = watch.Elapsed.TotalMilliseconds;
+                }
+            }
+
+            var medians = new double[24];
+            for (int h = 0; h < 24; h++)
+            {
+                var hour = new double[Days];
+                for (int d = 0; d < Days; d++) hour[d] = times[d, h];
+                System.Array.Sort(hour);
+                medians[h] = hour[Days / 2];
+            }
+
+            int worst = System.Array.IndexOf(medians, medians.Max());
+            TestContext.Progress.WriteLine($"[benchmark] economy hours, 8 000 households: {string.Join(" ", medians.Select(m => m.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)))} ms; worst hour {worst}");
+            Assert.That(medians.Max(), Is.LessThan(16.0 * Benchmark.Slack), "the worst hour of the economy's day");
+        }
+
+        /// <summary>
         /// Straight-line commutes that count how often they are asked, with the
         /// east of the town (x above <see cref="RiverX"/>) across a river with no
         /// bridge: no way between the two sides. Each call stands for a route search.
@@ -222,7 +259,9 @@ namespace OpenSquare.Tests
         /// The first hour of a new town (issue #441): 8 000 households, every
         /// working-age resident looking for work, 240 firms just opened, and the
         /// east of town unreachable from the west, so vacancies there cannot be
-        /// filled from most of the town. The hour hires the whole town at once.
+        /// filled from most of the town. Until #814 the hour hired the whole town
+        /// at once; now each firm hires in its own hour of the day, so the first
+        /// hour takes about a 24th of it, and the day all of it.
         /// </summary>
         [Test]
         public void EconomyFirstHourOfATown()
@@ -245,6 +284,8 @@ namespace OpenSquare.Tests
             });
 
             EconomyWorld first = worlds[0];
+            long firstHourCalls = travels[0].Calls;
+            RunHours(first, 23); // the rest of the first day
             long hired = 0;
             for (int s = 0; s < GoodDef.SkillCount; s++) hired += first.Labour[s].Employed;
             // Who works where, as one number, to compare runs of different code.
@@ -254,8 +295,8 @@ namespace OpenSquare.Tests
                 foreach (Employee e in f.Employees) check = unchecked(check * 31 + f.Id * 1_000_003L + e.PersonId);
             }
 
-            TestContext.Out.WriteLine($"[benchmark] economy first hour: {travels[0].Calls} commute queries and {travels[0].Batches} searches for many for {hired} residents hired (staff check {check})");
-            Assert.That(hired, Is.GreaterThan(500), "the first hour hires the town's firms' staff");
+            TestContext.Out.WriteLine($"[benchmark] economy first day: {firstHourCalls} commute queries in the first hour, {travels[0].Calls} in the day, and {travels[0].Batches} searches for many for {hired} residents hired (staff check {check})");
+            Assert.That(hired, Is.GreaterThan(500), "the first day hires the town's firms' staff");
         }
 
         /// <summary>The steps of Pathfinder.CongestionSteps (Unity-side), copied: the commute cache's congestion counts in them (issue #550).</summary>
