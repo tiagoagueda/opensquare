@@ -600,6 +600,43 @@ square: that server is not asked again, nothing is cached, and the build
 stops with the server's own words ("OpenStreetMap servers refuse downloads
 from this computer: Your queries are permanently banned …").
 
+### The project's own Overpass server (issue #1158)
+
+Small maps can come from an Overpass server the project runs itself, so a
+player gets a quick, current area without a regional extract and without
+using the public servers' share. It is off until the player's
+`settings.json` names one:
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `OwnOverpassServer` | the server's interpreter address, such as `https://maps.example.org/api/interpreter` | empty: no server address is built into the game |
+| `OwnOverpassMaxKm2` | the largest map, in square kilometres, asked of it (1 to 2500) | 100 |
+
+- **Chosen by size** (`MapSourceChoice`). A map no bigger than the limit
+  uses the own server; a bigger one uses Geofabrik's extracts as before. With
+  no server set, every map uses the extracts.
+- **Busy means the extract.** The own server is read through the same polite
+  client as any Overpass server ("Busy servers" below). When it is busy
+  (HTTP 429 or 504 for longer than the game waits), refuses or cannot be
+  reached, the rest of that map's data comes from the extract
+  (`FallbackOsmSource`), and the status line says so. A query the server
+  answered but could not run goes to the extract alone. The next map tries
+  the server again. A cancelled build stops, it does not fall back.
+- **Never a public server.** An address on a public Overpass host
+  (`overpass-api.de`, `kumi.systems`, `private.coffee` and the like) is
+  dropped when the settings are read, so this setting cannot bring back what
+  issue #1099 stopped. `OverpassForRealMaps` is the older, separate switch.
+- **Terms.** The data is OpenStreetMap's, under the ODbL: the attribution
+  "© OpenStreetMap contributors" is shown for it as for the extracts, and the
+  server's operator sets its own limits (a rate limit for each client, TLS,
+  and the game's `User-Agent` required, which every request carries). The
+  game sends the same queries to it as it once sent to the public servers.
+- **Setting it up** (the host, its disk and the edge's rules) is the
+  maintainer's work, not the game's: see issue #1158, steps 1 and 2.
+
+Tests (`MapSourceChoiceTests`) use scripted fakes: nothing is sent to any
+server.
+
 ### Busy servers
 
 The public Overpass servers share their time out: overpass-api.de gives
@@ -875,11 +912,36 @@ gives the totals: each way counted once, as the most done to it (left out,
 then cut, then joined).
 
 Each batch is an ordinary command in the command log, so replays apply the
-same ones. Not yet: the rest of an interrupted import is not resumed on load (the
-autosave waits until the import ends, a manual save during it says what is
-missing, and a save made then tells so when it is opened). The lane network
+same ones. The autosave waits until the import ends, and a manual save during
+it says what is missing; a save made then tells so when it is opened, and
+offers to finish the import (below). The lane network
 of a whole region, built once at the end, is still one long frame
 ([PERFORMANCE.md](PERFORMANCE.md#the-city-imports-streets-issue-1100)).
+
+#### Finishing an interrupted import (issue #1089)
+
+Opening a save made during the import, in a real place's city, shows two
+pictures at the top of the city beside the warning of what is missing: a play
+button, "Finish importing the existing city from where it stopped", and a ban
+sign, "Leave the city as it is" (`CityImportOffer`). Finishing runs the
+rest as a new game's import does, from the stage the save recorded, and sends
+only what the city does not hold (`ImportResume`, tested in .NET):
+
+- **Streets** (saved at stage 1) are all sent again. A street already built
+  is refused as "a road already there", and the others are built.
+- **Buildings** (stages 1 and 2) are sent again except those whose
+  OpenStreetMap element already stands (the plot key names it), so none is
+  stood twice.
+- **People** (stages 1 to 3) move in only if no household lives in the city:
+  settling twice would double the population.
+- **Public transport lines** (stages 1 to 4) are opened only if the city has
+  none: a real line has no identity of its own in the game to tell it from the
+  player's, so a city with some lines open is left as it is, and a stage 4 save
+  keeps saying some are missing.
+
+The panel is the same bar as a new game's, and a save made while it runs
+records the stage it has reached. Nothing in the save changes: the header's
+import stage was enough.
 
 ### Plots
 

@@ -26,7 +26,7 @@ namespace OpenSquare.Simulation.People
     public static class TerritorySettlement
     {
         /// <summary>Stream for these households, apart from the census's and newcomers'.</summary>
-        public const uint StreamId = 0x50454F15u;
+        public const uint StreamId = 0x50454F16u;
 
         /// <summary>
         /// Settles up to <paramref name="residents"/> people in the vacant homes

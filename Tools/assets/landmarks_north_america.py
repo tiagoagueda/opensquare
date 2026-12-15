@@ -69,6 +69,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh  # noqa: E402
+from landmark_kit import Kit, coord  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -86,13 +87,8 @@ PACK = dict(
 LIGHTS = {}
 EXTRA = {}
 SHIFTS = {}
-EARTH_R = 6371000.0
-PER_DEGREE = math.pi / 180 * EARTH_R
-
-
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
+KIT = Kit(LIGHTS, SHIFTS)
+beacon, finish, origin_at, to_game_axes = KIT.beacon, KIT.finish, KIT.origin_at, KIT.to_game_axes
 
 
 def landmark(id, name, description, real_name, location, broadcast=None, storeys=1, jobs=0, basement_levels=0, depth_m=8.0):
@@ -106,61 +102,8 @@ def landmark(id, name, description, real_name, location, broadcast=None, storeys
     return wrap
 
 
-def beacon(light_id, m, x, y, z):
-    """An aviation obstruction light: a red box and its flashing point."""
-    m.cbox("beacon_red", x, z, 1.0, 1.0, y, y + 1.0)
-    LIGHTS.setdefault(light_id, []).append(("beacon", round(x, 2) + 0.0, round(y + 0.5, 2), round(z, 2) + 0.0))
-
-
 def lamp_light(light_id, x, y, z):
     LIGHTS.setdefault(light_id, []).append(("warm", round(x, 2) + 0.0, round(y, 2), round(z, 2) + 0.0))
-
-
-def move(lat, lon, east, north):
-    """The point east and north metres from (lat, lon), by the map importer's projection."""
-    return lat + north / PER_DEGREE, lon + east / (PER_DEGREE * math.cos(math.radians(lat)))
-
-
-def to_game_axes(m, light_id):
-    """Models drawn in real-world axes (+X a right angle clockwise from +Z) are mirrored for the game,
-    which negates glTF's X: positions, normals, winding and the model's lights."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
-
-
-def finish(m, light_id):
-    """Real axes to the game's, then the middle of the bounds on the origin; records the shift."""
-    to_game_axes(m, light_id)
-    lo, hi = m.bounds()
-    sx, sz = round((lo[0] + hi[0]) / 2, 4), round((lo[2] + hi[2]) / 2, 4)
-    for pos, _, _ in m.parts.values():
-        pos[:] = [(round(x - sx, 4) + 0.0, y, round(z - sz, 4) + 0.0) for x, y, z in pos]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(x - sx, 2) + 0.0, y, round(z - sz, 2) + 0.0) for k, x, y, z in pts]
-    SHIFTS[light_id] = (sx, sz)
-
-
-def origin_at(build, light_id, lat, lon, heading):
-    """The location of the finished model's origin: the point (lat, lon) the model was drawn about,
-    moved by the shift finish() took off, forward along the heading and to its right (the real x,
-    the mirror of the model's)."""
-    saved = LIGHTS.pop(light_id, None)
-    build(Mesh())
-    LIGHTS.pop(light_id, None)
-    if saved is not None:
-        LIGHTS[light_id] = saved
-    sx, sz = SHIFTS[light_id]
-    h = math.radians(heading)
-    forward = (math.sin(h), math.cos(h))
-    right = (math.cos(h), -math.sin(h))
-    east = forward[0] * sz + right[0] * (-sx)
-    north = forward[1] * sz + right[1] * (-sx)
-    return move(lat, lon, east, north)
 
 
 def prism6(m, mat, a0, a1, b0, b1, y0, y1):

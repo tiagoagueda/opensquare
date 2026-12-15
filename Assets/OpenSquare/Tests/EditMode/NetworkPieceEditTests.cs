@@ -354,14 +354,15 @@ namespace OpenSquare.Tests
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, sections, warnings);
             SaveChunk junctions = chunks.Find(c => c.Id == "core.junctions");
-            Assert.That(junctions.Version, Is.EqualTo(10));
+            Assert.That(junctions.Version, Is.EqualTo(11));
 
             WorldSaver.Restore(Em, chunks, sections, warnings);
             Assert.That(warnings, Is.Empty);
             CrossSection Loaded() => SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, -1700f), RoadSpec.SnapRadius, out _));
             Assert.That(Loaded().Unlit, Is.True, "saved");
 
-            // The same save written before version 8: the road's last two bytes, its lamps and (version 9) its one kerb layout, were not there.
+            // The same save written before version 8: the road's last four bytes, its lamps, (version 9) its one kerb layout and
+            // (version 11) its centre line and return rail, were not there.
             var older = new List<SaveChunk>();
             foreach (SaveChunk c in chunks)
             {
@@ -371,7 +372,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 2];
+                var data = new byte[c.Data.Length - 4];
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 7, data));
             }

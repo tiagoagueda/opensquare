@@ -42,9 +42,9 @@ namespace OpenSquare.UI
     /// tick, so a replay applies the same ones. Saving during the import
     /// is held back (the autosave waits, a manual save says what is missing,
     /// #1023): the save records the stage (<see cref="Core.Saving.SaveHeader.ImportStage"/>)
-    /// and loading it says so, but the rest is not resumed on load.
+    /// and loading it says so and offers to finish it (CityImport.Resume.cs, #1089).
     /// </summary>
-    public sealed class CityImport : MonoBehaviour
+    public sealed partial class CityImport : MonoBehaviour
     {
         /// <summary>Street pieces per batch: first, least and most (issue #1100: sized by <see cref="Core.Roads.ImportBatches"/>).</summary>
         public const int FirstStreetBatch = Core.Roads.ImportBatches.First, MinStreetBatch = Core.Roads.ImportBatches.Least, MaxStreetBatch = Core.Roads.ImportBatches.Most;
@@ -248,7 +248,7 @@ namespace OpenSquare.UI
             m_Buildings = Read(m_ReadBuildings, out string buildingsError) ?? new List<OsmBuilding>();
             m_Pieces = streets?.Pieces ?? (IReadOnlyList<OsmStreetPiece>)Array.Empty<OsmStreetPiece>();
             if (streetsError != null) m_Problems.Add(Translations.T("Could not read the map's streets: {0}", streetsError));
-            else if (streets == null) m_Problems.Add(Translations.T("This map has no streets: it was made before they were downloaded. Build the place again to import them."));
+            else if (streets == null && m_ResumeStage <= 1) m_Problems.Add(Translations.T("This map has no streets: it was made before they were downloaded. Build the place again to import them."));
             if (Last != null && streets != null)
             {
                 Last.Pieces = m_Pieces.Count;
@@ -259,8 +259,9 @@ namespace OpenSquare.UI
             }
 
             if (buildingsError != null) m_Problems.Add(Translations.T("Could not read the map's buildings: {0}", buildingsError));
-            else if (m_Buildings.Count == 0) m_Problems.Add(Translations.T("This map has no buildings: it was made before they were downloaded. Build the place again to import them."));
+            else if (m_Buildings.Count == 0 && m_ResumeStage <= 2) m_Problems.Add(Translations.T("This map has no buildings: it was made before they were downloaded. Build the place again to import them."));
 
+            ApplyResumePlan(); // finishing an interrupted import (#1089): only what is left (CityImport.Resume.cs)
             Progress.Plan(CityImportProgress.Stage.Streets, m_Pieces.Count, CityImportProgress.StreetPieceWeight);
             Progress.Plan(CityImportProgress.Stage.Buildings, m_Buildings.Count, CityImportProgress.BuildingWeight);
             Progress.Plan(CityImportProgress.Stage.Population, 1, CityImportProgress.PopulationWeight(m_Buildings.Count));
@@ -305,7 +306,9 @@ namespace OpenSquare.UI
                     if (KeepForAudit && Last != null) Last.Refusals.AddRange(streets.Refusals);
                     Progress.Advance(CityImportProgress.Stage.Streets, m_InFlightUnits);
                     // Sized by the time the batch itself took (#1100); the frame's when it was not measured here.
-                    m_StreetBatch = Core.Roads.ImportBatches.Next(m_StreetBatch, streets.ApplySeconds > 0 ? streets.ApplySeconds : frame);
+                    // Its budget grows with the rest of the frame (drawing, the simulation), so the import keeps its share of the time.
+                    m_StreetBatch = Core.Roads.ImportBatches.Next(m_StreetBatch, streets.ApplySeconds > 0 ? streets.ApplySeconds : frame,
+                        Core.Roads.ImportBatches.BudgetFor(frame, streets.ApplySeconds));
                     if (Last != null) Last.StreetSeconds += streets.ApplySeconds;
                     break;
                 case ImportOsmBuildingsCommand buildings:
@@ -380,7 +383,7 @@ namespace OpenSquare.UI
 
         void Settle()
         {
-            if (Progress.Done(CityImportProgress.Stage.Population) > 0 || m_BuildingsPlaced == 0)
+            if (Progress.Done(CityImportProgress.Stage.Population) > 0 || SkipsPopulation())
             {
                 // Done, or no homes to move into.
                 Progress.Finish(CityImportProgress.Stage.Population);

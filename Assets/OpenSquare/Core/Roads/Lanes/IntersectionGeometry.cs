@@ -37,6 +37,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>A railway's switch radius for its speed (<see cref="TrackJunctionRoom.SwitchRadiusOf(CrossSection)"/>, #1147): a branch gets room to leave along it; 0 for none.</summary>
             public float SwitchRadius;
 
+            /// <summary>How far a crossover's diagonal through the node needs the arm cut back, metres (#1116, <see cref="TrackJunctionRoom.Raise"/>); 0 for none.</summary>
+            public float CrossoverRoom;
+
             public readonly float Angle
             {
                 get

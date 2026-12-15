@@ -377,8 +377,57 @@ namespace OpenSquare.Core.Localization
                 return null;
             }
 
-            PoFile file = PoFile.Parse(TranslationSource.StripBom(text));
+            PoFile file = Parsed(source, candidate, text);
             return source.Package == null ? file : Bounded(file, $"{source.Name}: {candidate}.po", warnings);
+        }
+
+        // ---------- Parsed once per session (#1030) ----------
+
+        static readonly object s_ParsedLock = new object();
+        static readonly Dictionary<string, (string Text, PoFile File)> s_Parsed = new Dictionary<string, (string, PoFile)>(StringComparer.Ordinal);
+        static long s_ParsedChars;
+
+        /// <summary>The most text kept parsed (characters, about twice that in bytes): every shipped language several times over.</summary>
+        public const long MaxParsedChars = 64L << 20;
+
+        /// <summary>How many language files were parsed this session: a file read again unchanged is not (tests and profiling).</summary>
+        public static long Parses { get; private set; }
+
+        /// <summary>
+        /// A source's file for one code, parsed (#1030). The file is read each
+        /// time, which is quick; parsing it is not (the game's own files are a
+        /// few MB), so the parse is kept for the session and used again while
+        /// the text read is the same, character for character: a language
+        /// loaded again at each game start, or when a package's files come in,
+        /// is parsed once. Callers only read the result. Safe across threads.
+        /// </summary>
+        static PoFile Parsed(TranslationSource source, string candidate, string text)
+        {
+            string key = source.Name + "\n" + (source.Package ?? string.Empty) + "\n" + candidate;
+            lock (s_ParsedLock)
+            {
+                if (s_Parsed.TryGetValue(key, out (string Text, PoFile File) kept) && string.Equals(kept.Text, text, StringComparison.Ordinal))
+                {
+                    return kept.File;
+                }
+            }
+
+            PoFile file = PoFile.Parse(TranslationSource.StripBom(text));
+            lock (s_ParsedLock)
+            {
+                Parses++;
+                if (s_Parsed.TryGetValue(key, out (string Text, PoFile File) old)) s_ParsedChars -= old.Text.Length;
+                if (s_ParsedChars + text.Length > MaxParsedChars)
+                {
+                    s_Parsed.Clear();
+                    s_ParsedChars = 0;
+                }
+
+                s_Parsed[key] = (text, file);
+                s_ParsedChars += text.Length;
+            }
+
+            return file;
         }
 
         /// <summary>
@@ -473,7 +522,7 @@ namespace OpenSquare.Core.Localization
             foreach (TranslationSource source in sources ?? Array.Empty<TranslationSource>())
             {
                 string text = source.Read(code);
-                if (text != null && PoFile.Parse(TranslationSource.StripBom(text)).Headers.TryGetValue("Language-Name", out string n) && n.Length > 0)
+                if (text != null && Parsed(source, code, text).Headers.TryGetValue("Language-Name", out string n) && n.Length > 0)
                 {
                     name = n;
                 }

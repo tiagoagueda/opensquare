@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using OpenSquare.Core.Regions;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Markings;
@@ -9,6 +10,20 @@ namespace OpenSquare.Tests
     /// <summary>The road marking rules (issues #1139, #1133, #1118), without Unity: which lines a road gets, and the paint at junctions.</summary>
     public class RoadMarkingTests
     {
+        // The running game's region kits (core.kit-us, #771) put their own styles ahead of the built-in ones;
+        // these tests are about the built-in ones, so they run without kits and put the game's back after.
+        RegionKitCatalog m_Kits;
+
+        [SetUp]
+        public void WithoutRegionKits()
+        {
+            m_Kits = RegionKitCatalog.Current;
+            RegionKitCatalog.Use(null);
+        }
+
+        [TearDown]
+        public void PutRegionKitsBack() => RegionKitCatalog.Use(m_Kits);
+
         static LaneFacts Lane(LaneType type, LaneDirection direction, Surface surface = Surface.Asphalt, LaneChangeBan change = LaneChangeBan.None) =>
             new LaneFacts(type, direction, surface, change);
 

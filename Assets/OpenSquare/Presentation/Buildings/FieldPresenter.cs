@@ -29,7 +29,7 @@ namespace OpenSquare.Presentation.Buildings
         Material[] m_Materials = new Material[0];
         FarmFields m_BuiltFor;
         uint m_BuiltRevision = uint.MaxValue;
-        uint m_BuiltTerrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new GroundWatch();
         int m_BuiltCount = -1;
 
         sealed class Bucket
@@ -49,14 +49,14 @@ namespace OpenSquare.Presentation.Buildings
         {
             if (!MapSession.HasMap) return;
             FarmFields fields = FarmingSession.Current;
-            uint terrain = MapSession.Current.DeltaRevision;
-            if (fields != m_BuiltFor || fields.Revision != m_BuiltRevision || fields.Count != m_BuiltCount || terrain != m_BuiltTerrain)
+            TerrainMap map = MapSession.Current;
+            // The ground only where the fields read it (issue #1028).
+            if (fields != m_BuiltFor || fields.Revision != m_BuiltRevision || fields.Count != m_BuiltCount || m_Ground.Moved(map))
             {
                 m_BuiltFor = fields;
                 m_BuiltRevision = fields.Revision;
                 m_BuiltCount = fields.Count;
-                m_BuiltTerrain = terrain;
-                Rebuild(fields);
+                using (m_Ground.Watching(map)) Rebuild(fields);
             }
 
             for (int i = 0; i < m_Materials.Length && i < m_Mesh.subMeshCount; i++)

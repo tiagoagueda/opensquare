@@ -689,7 +689,7 @@ namespace OpenSquare.Tests
             var w = new EconomyWorld(c, new FixedFiscalRules(), new EconomyServices { Households = people, Sites = new VirtualSites(), Travel = travel }, 3, Start);
             ((VirtualSites)w.Services.Sites).TryFindSite("commercial", 0, 100, null, new MapPoint(100, 0), out FirmSite site);
             Firm office = w.Found(c.Industry("office"), site);
-            RunHours(w, 1);
+            RunHours(w, 24); // a firm hires in its own hour of the day (#814)
             Assert.That(office.Employees.Select(e => e.PersonId), Is.EquivalentTo(new long[] { 200, 201 }), "the nearest two who can get there");
             Assert.That(travel.Calls, Is.EqualTo(2), "one question for the cut-off block, one for the block that can come");
             Assert.That(w.CommuteQueries, Is.EqualTo(2));
@@ -734,7 +734,7 @@ namespace OpenSquare.Tests
                 w = new EconomyWorld(c, new FixedFiscalRules(), new EconomyServices { Households = people, Sites = new VirtualSites(), Travel = asked }, 3, Start);
                 ((VirtualSites)w.Services.Sites).TryFindSite("commercial", 0, 100, null, new MapPoint(100, 0), out FirmSite site);
                 Firm office = w.Found(c.Industry("office"), site);
-                RunHours(w, 1);
+                RunHours(w, 24); // a firm hires in its own hour of the day (#814)
                 return office;
             }
 
@@ -748,6 +748,63 @@ namespace OpenSquare.Tests
             Assert.That(batched.Calls, Is.EqualTo(EconomyWorld.BatchAfterRefusals), "the first refusals one by one");
             Assert.That(single.Calls, Is.EqualTo(22), "one by one: each home once, the twenty cut off and the two hired");
             Assert.That(wa.CommuteBatches, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ASliceIsDueInTheHoursPassed()
+        {
+            const long Day = 1000 * EconomyWorld.Slices; // a midnight
+            Assert.That(EconomyWorld.SliceDue(5, Day + 4, Day + 5), Is.True, "its own hour");
+            Assert.That(EconomyWorld.SliceDue(6, Day + 4, Day + 5), Is.False, "not the next one's");
+            Assert.That(EconomyWorld.SliceDue(4, Day + 4, Day + 5), Is.False, "nor the hour already done");
+            Assert.That(EconomyWorld.SliceDue(0, Day - 1, Day), Is.True, "midnight");
+            Assert.That(EconomyWorld.SliceDue(23, Day - 2, Day + 1), Is.True, "hours skipped over midnight count");
+            Assert.That(EconomyWorld.SliceDue(1, Day - 2, Day + 1), Is.True);
+            Assert.That(EconomyWorld.SliceDue(2, Day - 2, Day + 1), Is.False);
+            Assert.That(Enumerable.Range(0, EconomyWorld.Slices).All(s => EconomyWorld.SliceDue(s, Day + 3, Day + 3 + EconomyWorld.Slices)), "a whole day: all of them");
+            Assert.That(EconomyWorld.SliceDue(3, Day + 3, Day + 3), Is.False, "no hour passed");
+            Assert.That(EconomyWorld.SliceDue(5, -30, -19), Is.True, "before the calendar's start too");
+        }
+
+        /// <summary>
+        /// Issue #814: the day's hiring is spread over its hours. Each firm hires
+        /// in its own slice's hour (its id modulo <see cref="EconomyWorld.Slices"/>),
+        /// as it produces, so no hour asks every commute of the town; a step that
+        /// skips hours catches up the slices it passed.
+        /// </summary>
+        [Test]
+        public void EachFirmHiresInItsOwnHourOfTheDay()
+        {
+            GoodsCatalog c = SmallCatalog();
+            EconomyWorld NewWorld(out Firm[] firms)
+            {
+                var people = new Seekers();
+                for (int k = 0; k < 20; k++) people.All.Add(new JobSeeker { PersonId = 100 + k, HouseholdId = k, Skill = SkillLevel.Professional, Home = new MapPoint(500 + k, 0) });
+                var w = new EconomyWorld(c, new FixedFiscalRules(), new EconomyServices { Households = people, Sites = new VirtualSites() }, 3, Start);
+                firms = new Firm[3];
+                for (int i = 0; i < firms.Length; i++)
+                {
+                    ((VirtualSites)w.Services.Sites).TryFindSite("commercial", 0, 100, null, new MapPoint(100 * i, 0), out FirmSite site);
+                    firms[i] = w.Found(c.Industry("office"), site);
+                }
+
+                return w;
+            }
+
+            EconomyWorld hourly = NewWorld(out Firm[] f);
+            Assert.That(f.Select(x => x.Id % EconomyWorld.Slices), Is.EqualTo(new[] { 0, 1, 2 }));
+            RunHours(hourly, 1); // 01:00
+            Assert.That(f.Select(x => x.Employees.Count), Is.EqualTo(new[] { 0, 2, 0 }), "only the 01:00 firm hires at 01:00");
+            Assert.That(hourly.Labour[(int)SkillLevel.Professional].Vacancies, Is.EqualTo(4), "the posts of the firms still to hire are open");
+            RunHours(hourly, 1); // 02:00
+            Assert.That(f.Select(x => x.Employees.Count), Is.EqualTo(new[] { 0, 2, 2 }));
+            RunHours(hourly, 22); // midnight
+            Assert.That(f.Select(x => x.Employees.Count), Is.EqualTo(new[] { 2, 2, 2 }), "the midnight firm at midnight");
+            Assert.That(hourly.Labour[(int)SkillLevel.Professional].Vacancies, Is.EqualTo(0));
+
+            EconomyWorld jump = NewWorld(out Firm[] g);
+            jump.Step(Start + 30 * Hour);
+            Assert.That(g.Select(x => x.Employees.Count), Is.EqualTo(new[] { 2, 2, 2 }), "a step over a whole day hires for every slice");
         }
 
         /// <summary>Hides <see cref="ICommutesTo"/>: one question at a time.</summary>
@@ -772,7 +829,7 @@ namespace OpenSquare.Tests
             Firm a = w.Found(c.Industry("office"), first);
             sites.TryFindSite("commercial", 0, 100, null, new MapPoint(200, 0), out FirmSite second);
             Firm b = w.Found(c.Industry("office"), second);
-            RunHours(w, 1);
+            RunHours(w, 24); // each firm hires in its own hour of the day (#814)
             Assert.That(a.Employees.Count + b.Employees.Count, Is.EqualTo(4), "two each");
             long[] left = a.Employees.Select(e => e.PersonId).ToArray();
             long stays = b.Employees[0].PersonId;

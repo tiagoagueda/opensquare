@@ -1,0 +1,49 @@
+# Names in the United States (issue #774): given names and family names from the
+# many backgrounds of the country's people, firms named for a family or a street
+# and a trade, and neighbourhoods. Invented pairings of common names, no one in
+# particular.
+culture = "us"
+
+[patterns]
+person = ["{given} {family}", "{given} {middle} {family}", "{given} {family}", "{given} {family}"]
+firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} & Sons {trade}", "{place} {trade} Co.", "{adjective} {place} {trade}"]
+district = ["{place} {kind}", "{adjective} {place}", "{tree} {kind}", "{place} Heights", "Old {place}", "{place} Park", "North {place}", "East {place}"]
+
+[parts]
+given = [
+  "James", "Maria", "Michael", "Jennifer", "David", "Linda", "Daniel", "Aaliyah",
+  "Marcus", "Sofia", "Kevin", "Priya", "Brandon", "Mei", "Andre", "Emily",
+  "Jose", "Hannah", "Omar", "Grace", "Tyler", "Rosa", "Anthony", "Nadia",
+  "Samuel", "Lucia", "Ethan", "Yasmin", "Carlos", "Olivia", "Terrence", "Amara",
+]
+middle = [
+  "Lee", "Ann", "James", "Marie", "Lynn", "Ray", "Jean", "Alan",
+  "Rose", "Joseph", "Grace", "Paul", "Jade", "Scott",
+]
+family = [
+  "Johnson", "Williams", "Garcia", "Rodriguez", "Nguyen", "Patel", "Kim", "Chen",
+  "Washington", "Martinez", "Anderson", "Taylor", "Lopez", "Hernandez", "Khan", "Cohen",
+  "Murphy", "O'Brien", "Kowalski", "Rossi", "Yamamoto", "Ali", "Jackson", "Nelson",
+  "Reyes", "Campbell", "Bennett", "Lewis", "Singh", "Park", "Walker", "Torres",
+]
+family2 = [
+  "Brooks", "Foster", "Gutierrez", "Hayes", "Ibrahim", "Jordan", "Klein", "Lam",
+  "Morales", "Novak", "Ortiz", "Powell", "Ramirez", "Sanders", "Tran", "Underwood",
+]
+trade = [
+  "Hardware", "Plumbing", "Printing", "Lumber", "Diner", "Auto Repair", "Dry Cleaners", "Bakery",
+  "Realty", "Pharmacy", "Roofing", "Electric", "Supply", "Tire", "Insurance", "Cafe",
+]
+place = [
+  "Main Street", "Lakeview", "Riverside", "Oakwood", "Fairmount", "Hillcrest", "Maple", "Greenfield",
+  "Eastgate", "Westbrook", "Harbor", "Prairie", "Summit", "Cedar", "Franklin", "Lincoln",
+]
+adjective = [
+  "Old", "New", "Golden", "Blue", "Liberty", "Pioneer", "Central", "Union",
+]
+tree = [
+  "Oak", "Elm", "Maple", "Cedar", "Pine", "Birch", "Willow", "Sycamore",
+]
+kind = [
+  "Heights", "Park", "Village", "Hollow", "Terrace", "Flats", "Commons", "Square",
+]

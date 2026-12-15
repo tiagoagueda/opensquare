@@ -178,6 +178,7 @@ namespace OpenSquare.UI
                 Players = players,
                 MaxPlayers = s.Settings.MaxPlayers,
                 InProgress = Core.Multiplayer.LobbySession.Controller?.Started ?? false,
+                PasswordNeeded = s.HasPassword,
                 GameVersion = Core.BuildInfo.Handshake,
                 Name = s_HostName,
                 Packages = s_Packages,

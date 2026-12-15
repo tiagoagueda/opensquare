@@ -518,6 +518,9 @@ clear of the solids and, where it passes over the deck, over its top plus
 viaduct) gives its points as `[x, z, underside_m]`, in the deck's order
 (issue #591; the Ponte 25 de Abril's north viaduct), and `deck_x` is then
 unused.
+A pier of separate columns gives each column its own solid, so a street
+can pass between them under the cross beam (the north viaduct's twin
+columns, issue #1112).
 
 ### Decks a structure carries
 
@@ -881,6 +884,13 @@ missing from its package, is left out and reported (console: `assets
 errors`), never the whole package. Each asset is known by its full id
 (`core.europe-starter/tree-plane`) and a key, FNV-1a of the full id, which
 buildings, placed props and saves keep.
+
+The parsed `asset.toml` files are kept in `<persistent data>/Cache/Assets`
+(#1030), one file per package version and place: each file is read at every
+launch, and its parsed form used only while its text is the same. Deleting
+the folder is always safe. A city started with the packages the main menu's
+game loaded keeps that game's catalogue (see [PERFORMANCE.md](PERFORMANCE.md),
+"Content read once").
 
 **Pictures** (issue #466). The menus, the selected card and the lists show
 each asset as a small picture. An asset's own `picture` is used as it is;
@@ -1277,6 +1287,8 @@ These stay as they are:
 
 ### Region packs
 
+Region kits (#771) are separate from these asset packs: a `regions/<id>.toml` in any package bundles a region's units, signs, markings, currency, building tradition, culture of names and the packages it needs. `core.kit-us` is the first. See MODDING.md, "Region kits and names per culture".
+
 There are nine regions:
 
 | Region pack | Covers |
@@ -1440,8 +1452,8 @@ python3 Tools/assets/europe_starter.py --list   # also prints each size and tria
 ```
 
 `Tools/assets/lowpoly.py` holds the building blocks (boxes, roofs, cylinders,
-beams, rows of windows) and a dependency-free `.glb` writer; Python 3.8 or
-later is all it needs. Sizes in each `asset.toml` are measured from the
+beams, rows of windows) and a dependency-free `.glb` writer; Python 3.11 or
+later (what CI runs, `pyproject.toml`) is all it needs. Sizes in each `asset.toml` are measured from the
 generated model, and the output is the same byte for byte on every run and
 on every machine: the writer rounds every stored position (4 decimals) and
 normal (6), and never writes -0.0, so the last-bit differences of `math.cos`
@@ -1455,6 +1467,14 @@ error or warning, checks sizes against real ones, and packs it into an
 `.osmod` that must read back. Every building has at least one basement level
 (a surface car park is paved ground, not a building); street furniture and
 trees declare a footing.
+
+The landmark generators (`landmarks_*.py`) share their helpers in
+`Tools/assets/landmark_kit.py` (issue #1037): `coord`, `rows`, `move`,
+`lerp_table`, `poly_prism`, `mirror_x`, and a `Kit` bound to the generator's
+own lights and shifts for `to_game_axes`, `finish`, `origin_at` and `beacon`.
+The mirror for the game's negated X lives there once: a new generator imports
+it rather than copying it. A generator that needs something different says
+so in a comment (the UK's beacon, the Mediterranean's `origin_at`).
 
 Asset names and descriptions are en-GB. `osi18n extract` adds the name and
 description of every asset in the game's own packages to the translation

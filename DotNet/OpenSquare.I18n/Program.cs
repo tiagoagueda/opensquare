@@ -241,47 +241,47 @@ namespace OpenSquare.I18n
                 switch (command)
                 {
                     case "package-template":
-                    {
-                        string folder = WritableFolder(path, output);
-                        if (folder == null) return 1;
-                        PoFile template = PackageTranslations.Template(package);
-                        string file = Path.Combine(folder, package.Id + ".pot");
-                        File.WriteAllText(file, template.Write(), s_Utf8);
-                        output.WriteLine($"{template.Messages.Count} texts written to {file}");
-                        foreach (string e in PackageTranslations.NotEnglish(package)) output.WriteLine("error: " + e);
-                        return 0;
-                    }
-
-                    case "package-update":
-                    {
-                        string code = LanguageCode.Normalise(args[2]);
-                        if (code.Length == 0)
                         {
-                            output.WriteLine($"osi18n: '{args[2]}' is not a language code");
-                            return 2;
+                            string folder = WritableFolder(path, output);
+                            if (folder == null) return 1;
+                            PoFile template = PackageTranslations.Template(package);
+                            string file = Path.Combine(folder, package.Id + ".pot");
+                            File.WriteAllText(file, template.Write(), s_Utf8);
+                            output.WriteLine($"{template.Messages.Count} texts written to {file}");
+                            foreach (string e in PackageTranslations.NotEnglish(package)) output.WriteLine("error: " + e);
+                            return 0;
                         }
 
-                        string folder = WritableFolder(path, output);
-                        if (folder == null) return 1;
-                        string file = Path.Combine(folder, code + ".po");
-                        PoFile existing = File.Exists(file) ? PoFile.Parse(TranslationSource.StripBom(File.ReadAllText(file))) : null;
-                        PoFile updated = Template.Update(PackageTranslations.Template(package), existing, code, name);
-                        updated.Headers["Project-Id-Version"] = $"{package.Id} {package.Version}";
-                        if (updated.HeaderComments.Count > 0) updated.HeaderComments[0] = $"{package.Id}: {name ?? code} translation.";
-                        File.WriteAllText(file, Template.Write(updated), s_Utf8);
-                        int done = updated.Messages.Count(m => m.IsTranslated && !m.IsFuzzy);
-                        output.WriteLine($"{file}: {done} of {updated.Messages.Count} texts translated");
-                        return 0;
-                    }
+                    case "package-update":
+                        {
+                            string code = LanguageCode.Normalise(args[2]);
+                            if (code.Length == 0)
+                            {
+                                output.WriteLine($"osi18n: '{args[2]}' is not a language code");
+                                return 2;
+                            }
+
+                            string folder = WritableFolder(path, output);
+                            if (folder == null) return 1;
+                            string file = Path.Combine(folder, code + ".po");
+                            PoFile existing = File.Exists(file) ? PoFile.Parse(TranslationSource.StripBom(File.ReadAllText(file))) : null;
+                            PoFile updated = Template.Update(PackageTranslations.Template(package), existing, code, name);
+                            updated.Headers["Project-Id-Version"] = $"{package.Id} {package.Version}";
+                            if (updated.HeaderComments.Count > 0) updated.HeaderComments[0] = $"{package.Id}: {name ?? code} translation.";
+                            File.WriteAllText(file, Template.Write(updated), s_Utf8);
+                            int done = updated.Messages.Count(m => m.IsTranslated && !m.IsFuzzy);
+                            output.WriteLine($"{file}: {done} of {updated.Messages.Count} texts translated");
+                            return 0;
+                        }
 
                     case "package-check":
-                    {
-                        PackageTranslationReport report = PackageTranslations.CheckFiles(package);
-                        foreach (string i in report.Infos) output.WriteLine($"{path}: info: {i}");
-                        foreach (string w in report.Warnings) output.WriteLine($"{path}: warning: {w}");
-                        foreach (string e in report.Errors) output.WriteLine($"{path}: error: {e}");
-                        return report.Errors.Count == 0 ? 0 : 1;
-                    }
+                        {
+                            PackageTranslationReport report = PackageTranslations.CheckFiles(package);
+                            foreach (string i in report.Infos) output.WriteLine($"{path}: info: {i}");
+                            foreach (string w in report.Warnings) output.WriteLine($"{path}: warning: {w}");
+                            foreach (string e in report.Errors) output.WriteLine($"{path}: error: {e}");
+                            return report.Errors.Count == 0 ? 0 : 1;
+                        }
 
                     default:
                         output.WriteLine($"osi18n: unknown command {command}");

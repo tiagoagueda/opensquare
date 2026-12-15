@@ -174,6 +174,7 @@ namespace OpenSquare.Commands
 
         int BuildAll(EntityManager entityManager)
         {
+            s_SteepLinks = 0;   // #1112, StreetImportCommands.Steep.cs
             var sections = new OsmStreetSections { RailSides = GameSetup.Current.TrafficSides };
             var edgeHeights = new Dictionary<int, float2>();
             long phase = ImportPhases.Start();
@@ -218,6 +219,7 @@ namespace OpenSquare.Commands
                 }
 
                 ImportPhases.Kind = null;
+                SteepLinks = s_SteepLinks;
 
                 // Short streets left ending where a refused piece would have gone on (issue #1112, StreetImportCommands.Stubs.cs).
                 long stubs = ImportPhases.Start();
@@ -417,9 +419,19 @@ namespace OpenSquare.Commands
             // Refused with no problem in its plan (issue #1114): its ends on one junction, or a road already there.
             if (s_FirstRefusal == RoadPlan.Problem.None) s_FirstRefusal = RoadNetworkEditor.WhyNothingBuilt(em, curve, out s_FirstDetail);
 
+            // Too steep between its ends (#1112): a link from a road in the air down to the ground, too short to come
+            // down within its grade. Its free end stands off the ground (or in a cutting) as far as it must, on a
+            // short structure, and the street beyond comes down from there. Straight pieces would be as steep.
+            if (s_FirstRefusal == RoadPlan.Problem.TooSteep)
+            {
+                created = BuildSteep(em, piece, section, curve);
+                if (created > 0) return created;
+            }
+
             // Straight along the OSM line: tight corners a curve of its class may not take. A piece of a single
             // OSM segment too (#1100): its curve bends to its neighbours' directions, which a strict class may refuse.
-            if (piece.Points != null && piece.Points.Length >= 2)
+            // Not for what the line's shape cannot change (#1100: each straight is planned again, for nothing).
+            if (piece.Points != null && piece.Points.Length >= 2 && StraightsMayHelp(s_FirstRefusal))
             {
                 float along = piece.StartAlong;
                 for (int i = 1; i < piece.Points.Length; i++)
@@ -440,8 +452,8 @@ namespace OpenSquare.Commands
                 // ground, where they would cross it on the level with no junction: it is refused, and the audit says why.
                 if (piece.Lifted) return 0;
 
-                // Nor is a viaduct, or a bridge OSM lifts above the ground's level (issue #1104): on the ground it
-                // would grade the valley under it away. Straight between its ends as a structure, or refused.
+                // Nor is a bridge (issues #1104, #1110): on the ground it would grade the valley under it away.
+                // Straight between its ends as a structure, or refused with the editor's reason.
                 if (piece.StaysAStructure)
                 {
                     return piece.Points != null && piece.Points.Length > 2
@@ -449,7 +461,7 @@ namespace OpenSquare.Commands
                         : 0;
                 }
 
-                // A bridge or tunnel the editor will not take as one (a crossing too close to pass): on the ground.
+                // A tunnel the editor will not take as one (a crossing too close to pass): on the ground.
                 created = Build(em, curve, section, RoadVerticalMode.FollowTerrain, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
                 return created > 0 ? created : Build(em, line, section, RoadVerticalMode.FollowTerrain, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
             }

@@ -16,13 +16,18 @@ namespace OpenSquare.Presentation.Rendering
     public static class DrawTimings
     {
         public const int Roads = 0, Lamps = 1, Wires = 2, ThirdRail = 3, Furniture = 4, LevelCrossings = 5, Tunnels = 6,
-            RailSignals = 7, Terrain = 8, NoiseWalls = 9, Models = 10, Traffic = 11;
+            RailSignals = 7, Terrain = 8, NoiseWalls = 9, Models = 10, Traffic = 11,
+            Signals = 12, Buildings = 13, Props = 14, Utilities = 15, StreetNames = 16;
 
         static readonly string[] s_Names =
         {
             "Roads", "Lamps", "Wires", "ThirdRail", "Furniture", "LevelCrossings", "Tunnels",
             "RailSignals", "Terrain", "NoiseWalls", "Models", "Traffic",
+            "Traffic.Signals", "Buildings", "Props", "Utilities", "StreetNames",
         };
+
+        /// <summary>Timings taken inside another's (the traffic signals inside the traffic's): left out of <see cref="TotalMilliseconds"/>.</summary>
+        static bool Within(int which) => which == Signals;
 
         static readonly ProfilerMarker[] s_Markers = MakeMarkers();
         static readonly long[] s_Ticks = new long[s_Names.Length];
@@ -50,6 +55,18 @@ namespace OpenSquare.Presentation.Rendering
 
         /// <summary>The longest single call of <paramref name="which"/> since the last <see cref="Reset"/>, milliseconds.</summary>
         public static double WorstMilliseconds(int which) => s_Worst[which] * 1000.0 / Stopwatch.Frequency;
+
+        /// <summary>The milliseconds all timed presenters took since the last <see cref="Reset"/>, each counted once.</summary>
+        public static double TotalMilliseconds()
+        {
+            double total = 0;
+            for (int i = 0; i < s_Names.Length; i++)
+            {
+                if (!Within(i)) total += Milliseconds(i);
+            }
+
+            return total;
+        }
 
         /// <summary>Starts the totals again.</summary>
         public static void Reset()

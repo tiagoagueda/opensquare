@@ -45,6 +45,12 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>Its street lamps are off (issue #435); false, the default, is lit (saved by the core.junctions section).</summary>
         public bool Unlit;
+
+        /// <summary>The centre line the player chose (issue #1139); Auto, the default, follows the region's rules (saved by the core.junctions section, version 11).</summary>
+        public OpenSquare.Core.Roads.Markings.CentreLineChoice CentreLine;
+
+        /// <summary>A fourth rail between the running rails of its third-rail track (issue #1150; saved by the core.junctions section, version 11).</summary>
+        public bool ReturnRail;
     }
 
     /// <summary>One strip of a segment's cross-section, left to right looking from Start to End.</summary>
@@ -86,6 +92,8 @@ namespace OpenSquare.Core.Roads
                 NoiseWalls = info.NoiseWalls,
                 NoiseWallHeight = info.NoiseWallHeight,
                 Unlit = info.Unlit,
+                CentreLine = info.CentreLine,
+                ReturnRail = info.ReturnRail,
             };
 
             DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, isReadOnly: true);
@@ -157,6 +165,8 @@ namespace OpenSquare.Core.Roads
                 NoiseWalls = section.NoiseWalls,
                 NoiseWallHeight = section.NoiseWalls == NoiseWallSides.None ? 0f : section.NoiseWallHeight,
                 Unlit = section.Unlit,
+                CentreLine = section.CentreLine,
+                ReturnRail = section.HasReturnRail,
             };
 
             if (em.HasComponent<RoadCrossSectionInfo>(segment))

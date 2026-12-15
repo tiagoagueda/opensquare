@@ -339,6 +339,46 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AHighViaductLandsWhereTheStreetOnTheGroundIsTooShortToClimbToIt()
+        {
+            // As at the north end of Ponte 25 de Abril (ImportedMotorwayLanesTests): a motorway viaduct of OSM layer 4 over a
+            // slip road on the ground, run on into by 66 m of motorway from a junction. Lifted to its layer it stood 26 m up
+            // there, which the 66 m could not climb: it was refused, and no lane came into the junction from it.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, 66), [2] = new Vector2(0, 0), [3] = new Vector2(0, -240),
+                [4] = new Vector2(-100, -120), [5] = new Vector2(100, -120),
+                [6] = new Vector2(-50, 200), [7] = new Vector2(50, 200),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (10, Street("highway", "motorway", "oneway", "yes"), new long[] { 1, 2 }),
+                (11, Street("highway", "motorway", "oneway", "yes", "bridge", "viaduct", "layer", "4"), new long[] { 2, 3 }),
+                (12, Street("highway", "motorway_link", "oneway", "yes"), new long[] { 4, 5 }),
+                (13, Street("highway", "motorway_link", "oneway", "yes"), new long[] { 6, 1 }),
+                (14, Street("highway", "motorway", "oneway", "yes"), new long[] { 7, 1 }));
+            Assert.That(n.Landings, Is.EqualTo(1));
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.StartLevel == 0 && p.EndLevel == 0), Is.True, "the motorway on the ground stays there");
+            OsmStreetPiece[] viaduct = n.Pieces.Where(p => p.WayId == 11).ToArray();
+            Assert.That(viaduct.All(p => p.Lifted && p.StartLevel <= 1 && p.EndLevel <= 1), Is.True, "one level over the slip road, not four");
+            OsmStreetPiece ramp = viaduct.First(p => p.A == positions[2]);
+            Assert.That(ramp.EdgeStartLevel, Is.Zero, "it lands where the motorway runs on into it");
+            Assert.That(ramp.EdgeEndLevel, Is.EqualTo(1), "and is up by the slip road");
+            Assert.That(ramp.EdgeEnd.Y, Is.EqualTo(-120f).Within(0.5f), "its ramp is the run to the slip road, longer than the motorway's 66 m");
+            Assert.That(viaduct.Any(p => p.D == positions[3] && p.EdgeStartLevel == 1 && p.EdgeEndLevel == 1), Is.True, "beyond, it stays up");
+
+            // A street long enough to climb to it is left to climb, as before.
+            positions[1] = new Vector2(0, 300);
+            positions[6] = new Vector2(-50, 400);
+            positions[7] = new Vector2(50, 400);
+            n = Network(positions,
+                (10, Street("highway", "motorway", "oneway", "yes"), new long[] { 1, 2 }),
+                (11, Street("highway", "motorway", "oneway", "yes", "bridge", "viaduct", "layer", "4"), new long[] { 2, 3 }),
+                (12, Street("highway", "motorway_link", "oneway", "yes"), new long[] { 4, 5 }));
+            Assert.That(n.Landings, Is.Zero);
+            Assert.That(n.Pieces.First(p => p.WayId == 10).EndLevel, Is.EqualTo(1), "the approach climbs one level to the viaduct");
+        }
+
+        [Test]
         public void ATunnelUnderAStreetIsSunk()
         {
             var positions = new Dictionary<long, Vector2>

@@ -182,6 +182,8 @@ namespace OpenSquare.Simulation.Multiplayer
                 report.Names[p.Player] = p.Name;
             }
 
+            report.HashLines.AddRange(HashTrace.Snapshot());
+
             ulong span = (ulong)CommandTurns * (ulong)m_Session.Settings.TicksPerTurn;
             try
             {

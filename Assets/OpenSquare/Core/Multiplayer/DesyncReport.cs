@@ -64,6 +64,8 @@ namespace OpenSquare.Core.Multiplayer
         public int CommandTurns;
         public readonly Dictionary<int, string> Names = new Dictionary<int, string>();
         public readonly List<DesyncCommandEntry> Commands = new List<DesyncCommandEntry>();
+        /// <summary>The recent hash lines (<see cref="Net.HashTrace"/>, #1024), oldest first.</summary>
+        public readonly List<string> HashLines = new List<string>();
 
         /// <summary>"desync-20261128-153012-turn1234.txt".</summary>
         public static string FileName(DateTime utc, long turn) =>
@@ -172,6 +174,15 @@ namespace OpenSquare.Core.Multiplayer
             {
                 s.Append("tick ").Append(c.Tick.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(IssuerLabel(c.Issuer))
                     .Append(' ').Append(c.TypeName).Append('\n');
+            }
+
+            if (HashLines.Count > 0)
+            {
+                s.Append("\n[recent hashes]\n");
+                foreach (string line in HashLines)
+                {
+                    s.Append(Clean(line, 120)).Append('\n');
+                }
             }
 
             return s.ToString();

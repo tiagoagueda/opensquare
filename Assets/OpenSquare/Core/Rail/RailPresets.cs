@@ -402,6 +402,7 @@ namespace OpenSquare.Core.Rail
             return new RailCrossSection(IdOf(kind, tracks, e, power, GaugeWord(gauge, secondGaugeMm, rules), rack?.Key), rack?.Name ?? kindName, kind, e, power, speed, clearance, strips)
             {
                 RackSystem = rack?.Key,
+                ReturnRail = e == Electrification.ThirdRail && k.ReturnRail, // #1150: the region's rules say
             };
         }
     }

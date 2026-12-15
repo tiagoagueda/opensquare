@@ -110,6 +110,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh  # noqa: E402
+from landmark_kit import Kit, coord  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -126,6 +127,8 @@ PACK = dict(
 
 # Extra asset.toml tables per asset id (after [lights]) and the lights themselves.
 LIGHTS = {}
+KIT = Kit(LIGHTS)
+beacon, to_game_axes = KIT.beacon, KIT.to_game_axes
 EXTRA = {}
 
 OST_LAT, OST_LON = 55.8197298, 37.6116555   # relation 3440930 outline: bounding box centre (60.2 by 61.0 m)
@@ -133,11 +136,6 @@ SHU_LAT, SHU_LON = 55.7173218, 37.6115936   # relation 1453198 outline: bounding
 TAL_LAT, TAL_LON = 59.4712122, 24.8874391   # way 26918147 outline: bounding box centre (50.3 by 50.2 m)
 VIL_LAT, VIL_LON, VIL_OSM = 54.6871468, 25.2147210, 'node/4515277514'
 RIG_LAT, RIG_LON, RIG_OSM, RIG_HEADING = 56.9239661, 24.1369244, 'way/87780397', 0.0   # outline: bounding box centre (73.9 by 74.5 m)
-
-
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
 
 
 def landmark(id, name, description, real_name, location, broadcast=None, structure=None, storeys=1, jobs=0,
@@ -168,12 +166,6 @@ def dishes(m, y, r, count, size, start=0.3):
         m.tube("paint_grey", (r * ca, y, r * sa), ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), size / 2 * 0.95, size / 2, seg=10)
         m.tube("trim_white", ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), ((r + size * 0.5) * ca, y, (r + size * 0.5) * sa),
                size / 2, size / 2 * 0.9, seg=10)
-
-
-def beacon(light_id, m, x, y, z):
-    """An aviation obstruction light: a red box and its flashing point."""
-    m.cbox("beacon_red", x, z, 1.0, 1.0, y, y + 1.0)
-    LIGHTS.setdefault(light_id, []).append(("beacon", round(x, 2) + 0.0, round(y + 0.5, 2), round(z, 2) + 0.0))
 
 
 def attraction(lines):
@@ -641,18 +633,6 @@ def lakhta_real(m):
     tip, _, rot = lakhta_at(LAKHTA_GLASS_TOP)
     b = math.radians(rot)
     beacon(LAKHTA_ID, m, (tip - 0.6) * math.sin(b), LAKHTA_GLASS_TOP - 1.0, (tip - 0.6) * math.cos(b))
-
-
-def to_game_axes(m, light_id):
-    """Models drawn in real-world axes (+X east when +Z is north) are mirrored for the game, which negates glTF's X:
-    positions, normals, winding and the model's lights (as landmarks_north_europe.py does)."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
 
 
 @landmark(

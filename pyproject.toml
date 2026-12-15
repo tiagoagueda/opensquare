@@ -1,0 +1,43 @@
+# The Python tools (issue #1035). They are scripts, not a package: nothing
+# here is built or installed, and most use the standard library only. This
+# file names the interpreter, the third-party libraries each tool group needs,
+# and ruff's settings. uv.lock pins the versions.
+#
+#   uv sync --extra audio --extra tides ...     # a tool group's libraries
+#   uv run --python 3.11 --extra brand Tools/brand/draw_brand.py
+#
+# CI runs Python 3.11, so a script must work there; Blender's own modules
+# (bpy, bmesh, mathutils: Tools/assets/render_pictures.py, Tools/wiki/render_previews.py)
+# come with Blender 4.2 or later, and ffmpeg and rsvg-convert are programs, not libraries.
+[project]
+name = "opensquare-tools"
+version = "0"
+description = "The OpenSquare repository's Python tools"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+# Tools/audio/synth.py promises the same bytes each time: numpy's version decides them.
+audio = ["numpy>=2.1,<3"]
+# Tools/brand/draw_brand.py
+brand = ["Pillow>=11,<12", "fonttools>=4.55,<5", "uharfbuzz>=0.43,<1", "resvg-py>=0.1.5,<1"]
+# Tools/icon/export_icons.py
+icons = ["Pillow>=11,<12"]
+# Tools/tides/build_tide_table.py
+tides = ["numpy>=2.1,<3", "netCDF4>=1.7,<2"]
+# Tools/wiki/build_wiki.py, Tools/assets/render_pictures.py
+wiki = ["Pillow>=11,<12", "numpy>=2.1,<3"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py311"
+line-length = 140
+extend-exclude = ["Library", "Temp", "Build", "Logs", "node_modules"]
+
+[tool.ruff.lint]
+# Syntax errors and undefined names first (issue #1035). Unused imports and
+# variables (F401, F841, F811, F541: 40 findings, 33 of them in Tools/assets,
+# which another change owns) come next: add "F" here once they are fixed.
+select = ["E9", "F63", "F7", "F82"]

@@ -236,6 +236,21 @@ namespace OpenSquare.Core.Rail
         /// <summary>Whether a gap of this length (both halves together) could leave the shortest train without power.</summary>
         public static bool GapTooLong(float gapMetres) => gapMetres > ShortestShoeSpread;
 
+        /// <summary>
+        /// The fourth rail (#1150), the return rail of a four-rail system such as the London Underground's:
+        /// it lies on insulators midway between the running rails, its top this far above theirs, metres.
+        /// </summary>
+        public const float ReturnRailTopAboveRunningRail = 0.038f;
+
+        /// <summary>Distance of the fourth rail's centre from the track centre, metres: none, it lies midway between the running rails.</summary>
+        public const float ReturnRailOffset = 0f;
+
+        /// <summary>
+        /// Where a fourth rail lies along a segment (#1150): the same lengths as the conductor rail's, with the
+        /// same gaps and ramps at junctions, since a shoe on it would foul the crossing's frog just the same.
+        /// </summary>
+        public static List<ThirdRailPiece> ReturnRailPieces(float length, float gapAtStart, float gapAtEnd) => Pieces(length, gapAtStart, gapAtEnd);
+
         /// <summary>The conductor rail's centre height above the track's rail level (<see cref="TopAboveRunningRail"/> is its top), metres.</summary>
         public static float RailCentreHeight => TopAboveRunningRail - ConductorHeight * 0.5f;
 

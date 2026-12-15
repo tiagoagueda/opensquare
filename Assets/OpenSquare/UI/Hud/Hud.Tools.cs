@@ -633,6 +633,7 @@ namespace OpenSquare.UI
             CityProblemsPanel.Register(); // the five worst problems, each with Go to and its map mode (#665)
             TourismPanel.Register(); // visitors, cruise ships, hotels, attractions and seasons (#752)
             EvacuationHud.Register(FindAnyObjectByType<EvacuationTool>()); // drawing, ordering and lifting evacuations (#615)
+            MapPinsHud.Register(FindAnyObjectByType<MapPinTool>()); // notes on the map (#806)
             RepairsHud.Register(); // what is left to repair and what goes first (#767)
         }
 

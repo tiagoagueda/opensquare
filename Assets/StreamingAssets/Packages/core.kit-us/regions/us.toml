@@ -1,0 +1,33 @@
+# The United States as a region kit (issue #771). Canada, Mexico and the rest of
+# North America would each have a kit of their own: they read km/h.
+id = "us"
+name = "United States"
+countries = ["US"]
+units = "imperial"
+culture = "us"                  # core.names/names/united-states.toml
+buildings = "NorthAmerica"      # the building tradition generated buildings are drawn in
+packages = ["core.europe-signs", "core.vehicles-united-states", "core.names"]
+
+[signs]
+id = "us"
+model_prefix = "core.europe-signs/speed-limit-mph-"
+limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
+lane_signs = false
+
+[markings]
+centre_colour = "yellow"
+dash_length = 3.0
+dash_gap = 9.0
+fast_dash_length = 3.0
+fast_dash_gap = 9.0
+fast_from = 20.0
+parking_edge = "none"
+buffer_edge = "solid"
+give_way_teeth = true
+mouth_edge = "none"
+
+[currency]
+code = "USD"
+symbol = "$"
+format = "{symbol}{amount}"
+price_scale = 1.1               # about this many dollars to the euro the game's prices are in

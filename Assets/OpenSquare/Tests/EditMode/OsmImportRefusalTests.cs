@@ -1,9 +1,13 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Commands;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Osm;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
+using Unity.Mathematics;
 using NVector2 = System.Numerics.Vector2;
 
 namespace OpenSquare.Tests
@@ -21,6 +25,7 @@ namespace OpenSquare.Tests
         public void TearDown()
         {
             ImportStreetsCommand.KeepRefusals = false;
+            MapSession.Close();
             m_World.Dispose();
         }
 
@@ -102,6 +107,81 @@ namespace OpenSquare.Tests
             Assert.That(refusal.First, Is.EqualTo(RoadPlan.Problem.Duplicate));
             Assert.That(refusal.FirstDetail, Is.Not.Null.And.Not.Empty);
             Assert.That(refusal.Last, Is.Not.EqualTo(RoadPlan.Problem.None), "the audit's import-refused-none never comes up");
+        }
+
+        // ---------------------------------------------------------------- #1112: steep links
+
+        /// <summary>A viaduct on flat ground at <paramref name="height"/> m, ending at the origin.</summary>
+        void ViaductEndingAtTheOrigin(float height)
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(0f)), "Flat");
+            int created = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-400, 0, 0), new float3(0, 0, 0)), null,
+                RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _, shape: new RoadShape(BridgeStyle.Auto, height, height));
+            Assume.That(created, Is.EqualTo(1));
+        }
+
+        float NodeHeightAt(float x, float z)
+        {
+            Entity node = RoadNetworkEditor.FindNode(Em, new float3(x, 0f, z), 0.5f);
+            Assert.That(node, Is.Not.EqualTo(Entity.Null));
+            return Em.GetComponentData<RoadNode>(node).Position.y;
+        }
+
+        [Test]
+        public void ALinkTooShortToComeDownFromAViaductStandsItsFreeEndOffTheGround()
+        {
+            // #1112: a slip road leaving a viaduct 8 m up, 40 m long: down to the ground it would be 20 % steep.
+            // Its free end stands as high as its grade needs, and the street beyond comes down from there.
+            ViaductEndingAtTheOrigin(8f);
+            OsmStreetProfile link = OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "primary_link", ["oneway"] = "yes" });
+            float grade = RoadEngineering.MaxGrade(link.Class);
+            Assume.That(8f / 40f, Is.GreaterThan(grade), "too steep down to the ground");
+            ImportStreetsCommand.KeepRefusals = true;
+            var command = new ImportStreetsCommand(Street(1, 0, link, new NVector2(0, 0), new NVector2(0, 40), new NVector2(0, 140)));
+            command.Apply(Em, 0);
+
+            Assert.That(command.Refused, Is.Zero, command.Refusals.Count > 0 ? command.Refusals[0].First + " " + command.Refusals[0].FirstDetail : "");
+            Assert.That(command.SteepLinks, Is.EqualTo(1));
+            float freeEnd = NodeHeightAt(0f, 40f);
+            Assert.That(freeEnd, Is.EqualTo(8f - grade * ImportStreetsCommand.SteepMargin * 40f).Within(0.3f), "as low as the grade allows");
+            Assert.That(NodeHeightAt(0f, 140f), Is.EqualTo(0f).Within(0.3f), "the street beyond comes down to the ground");
+        }
+
+        [Test]
+        public void ALinkJoinedFarTooHighStaysRefusedForItsGrade()
+        {
+            // A join 30 m up with 40 m to come down is no short link but a join at the wrong height: refused, saying why.
+            ViaductEndingAtTheOrigin(30f);
+            OsmStreetProfile link = OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "primary_link", ["oneway"] = "yes" });
+            ImportStreetsCommand.KeepRefusals = true;
+            var command = new ImportStreetsCommand(Street(1, 0, link, new NVector2(0, 0), new NVector2(0, 40)));
+            command.Apply(Em, 0);
+
+            Assert.That(command.Refused, Is.EqualTo(1));
+            Assert.That(command.SteepLinks, Is.Zero);
+            Assert.That(command.Refusals[0].First, Is.EqualTo(RoadPlan.Problem.TooSteep));
+            Assert.That(command.Refusals[0].Last, Is.EqualTo(RoadPlan.Problem.TooSteep));
+        }
+
+        [Test]
+        public void TheFreeEndOfASteepLinkStandsAsNearTheGroundAsItsGradeAllows()
+        {
+            Assert.That(ImportStreetsCommand.SteepEnd(8f, 0f, 40f, 0.1f, 7f, 7f, out float up), Is.True);
+            Assert.That(up, Is.EqualTo(8f - 0.1f * ImportStreetsCommand.SteepMargin * 40f).Within(1e-4f));
+            Assert.That(ImportStreetsCommand.SteepEnd(-6f, 0f, 40f, 0.1f, 7f, 7f, out float down), Is.True, "climbing out of a cutting");
+            Assert.That(down, Is.EqualTo(-6f + 0.1f * ImportStreetsCommand.SteepMargin * 40f).Within(1e-4f));
+            Assert.That(ImportStreetsCommand.SteepEnd(2f, 0f, 40f, 0.1f, 7f, 7f, out float none), Is.True);
+            Assert.That(none, Is.Zero, "within its grade it stands on the ground");
+            Assert.That(ImportStreetsCommand.SteepEnd(30f, 0f, 40f, 0.1f, 7f, 7f, out _), Is.False, "more than a level up");
+        }
+
+        [Test]
+        public void StraightPiecesAreNotTriedForWhatTheirShapeCannotChange()
+        {
+            Assert.That(ImportStreetsCommand.StraightsMayHelp(RoadPlan.Problem.TooSteep), Is.False);
+            Assert.That(ImportStreetsCommand.StraightsMayHelp(RoadPlan.Problem.Duplicate), Is.False);
+            Assert.That(ImportStreetsCommand.StraightsMayHelp(RoadPlan.Problem.TooTightCurve), Is.True);
+            Assert.That(ImportStreetsCommand.StraightsMayHelp(RoadPlan.Problem.CrossingHeight), Is.True);
         }
     }
 }

@@ -201,6 +201,8 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtract.Store.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtractQuery.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GeofabrikSource.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\MapSourceChoice.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\ImportResume.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />
@@ -253,7 +255,10 @@
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
+    <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />
     <Compile Include="$(OsDir)Core\Naming\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Regions\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Roads\SpeedSignStyles.cs" />
     <Compile Include="$(OsDir)UI\Common\ChartMaths.cs" />
     <Compile Include="$(OsDir)UI\Common\LatestJob.cs" />
     <Compile Include="$(OsDir)UI\Hud\GameDates.cs" />
@@ -296,6 +301,9 @@
     <!-- The command wire format's Unity-free half (CommandCodec.cs binds it to ISimCommand in Unity). -->
     <Compile Include="$(OsDir)Commands\Net\WireSchema.cs" />
     <Compile Include="$(OsDir)Commands\Net\WireCodec.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\TerrainChanges.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundWatch.cs" />
+    <Compile Include="$(OsDir)Core\Pins\MapPins.cs" />
   </ItemGroup>
 
   <ItemGroup>

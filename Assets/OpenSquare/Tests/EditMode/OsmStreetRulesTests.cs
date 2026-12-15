@@ -302,6 +302,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AMergedCarriagewayHasNoPavementsAlongItsCentralReserve()
+        {
+            // #1108, #1115: two one-way tertiary streets 8 m apart, each given pavements on both sides. Merged, the
+            // pavements by the reserve went too: pavement, lane, reserve, lane, pavement, not 5 m wider with two
+            // pavements in the middle.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, -4), [2] = new Vector2(300, -4), [3] = new Vector2(300, 4), [4] = new Vector2(-300, 4),
+            };
+            OsmStreetProfile oneWay = Street("highway", "tertiary", "oneway", "yes");
+            Assume.That(oneWay.Lanes.Count(l => l.Type == LaneType.Sidewalk), Is.EqualTo(2), "a one-way street has pavements on both sides");
+            OsmStreetNetwork n = OsmStreetNetwork.FromWays(new[]
+            {
+                (100L, oneWay, new long[] { 1, 2 }),
+                (200L, Street("highway", "tertiary", "oneway", "yes"), new long[] { 3, 4 }),
+            }, positions, Min, Max);
+            Assert.That(n.MergedCarriageways, Is.EqualTo(1));
+            List<OsmLane> lanes = n.Pieces[0].Profile.Lanes;
+            int median = lanes.FindIndex(l => l.Type == LaneType.Median);
+            Assert.That(median, Is.GreaterThan(0));
+            Assert.That(lanes[median - 1].Type, Is.Not.EqualTo(LaneType.Sidewalk));
+            Assert.That(lanes[median + 1].Type, Is.Not.EqualTo(LaneType.Sidewalk));
+            Assert.That(lanes.Count(l => l.Type == LaneType.Sidewalk), Is.EqualTo(2), "one on each outer edge");
+            Assert.That(lanes[0].Type, Is.EqualTo(LaneType.Sidewalk));
+            Assert.That(lanes[lanes.Count - 1].Type, Is.EqualTo(LaneType.Sidewalk));
+            float driving = lanes.Where(l => l.Type == LaneType.Driving).Sum(l => l.Width);
+            Assert.That(lanes[median].Width, Is.EqualTo(8f - driving * 0.5f - 2f).Within(0.05f), "the reserve fills the gap between the lanes");
+        }
+
+        [Test]
         public void RailwaysAloneBuildWithNoControlsOrTramsAndWaysWithNoProfileAreSkipped()
         {
             var positions = new Dictionary<long, Vector2>

@@ -153,7 +153,7 @@ namespace OpenSquare.Presentation.Roads
         Material m_WireMaterial;
         Material m_MastMaterial;
         uint m_BuiltVersion = uint.MaxValue;
-        uint m_BuiltTerrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new GroundWatch();
         int m_BuiltCatalog = -1;
         uint m_MastKey;
         uint m_RailMastKey;
@@ -217,21 +217,20 @@ namespace OpenSquare.Presentation.Roads
 
             EntityManager em = world.EntityManager;
             uint version = RoadNetworkEditor.GetVersion(em);
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            TerrainMap map = MapSession.Current;
             // The junction wires follow the lanes' track turns, which lag a road edit by a tick.
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
             // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
             bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
                 lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount)
-                         || terrain != m_BuiltTerrain || AssetCatalog.Generation != m_BuiltCatalog;
+                         || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map); // the ground, where it was read (issue #1028)
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
-                m_BuiltTerrain = terrain;
                 m_BuiltCatalog = AssetCatalog.Generation;
                 m_BuiltLanes = lanes?.Network;
-                Rebuild(em, lanes);
+                using (m_Ground.Watching(map)) Rebuild(em, lanes);
             }
 
             m_Supports.Draw();

@@ -67,10 +67,11 @@ namespace OpenSquare.Core.Roads.Markings
         /// <summary>
         /// The strokes of the line between strip <paramref name="k"/> - 1 and strip <paramref name="k"/>
         /// (offsets from the boundary), added to <paramref name="into"/>; none for most pairs.
-        /// <paramref name="carriageway"/> is the width of all the traffic lanes together.
+        /// <paramref name="carriageway"/> is the width of all the traffic lanes together; <paramref name="centre"/>
+        /// is the centre line the player chose for the road (#1139), <see cref="CentreLineChoice.Auto"/> for the rules'.
         /// </summary>
         public static void Between(RoadMarkingStyle style, RoadClass roadClass, float speedLimit, float carriageway,
-            IReadOnlyList<LaneFacts> lanes, int k, List<MarkingStroke> into)
+            IReadOnlyList<LaneFacts> lanes, int k, List<MarkingStroke> into, CentreLineChoice centre = CentreLineChoice.Auto)
         {
             LaneFacts a = lanes[k - 1], b = lanes[k];
             if (a.Type.IsTrack() || b.Type.IsTrack()) return;
@@ -81,7 +82,8 @@ namespace OpenSquare.Core.Roads.Markings
                 if (!IsPaintable(a.Surface) || !IsPaintable(b.Surface)) return;
                 if (Opposed(a.Direction, b.Direction))
                 {
-                    CentreLine(style, roadClass, speedLimit, carriageway, lanes, into);
+                    if (centre == CentreLineChoice.Auto) CentreLine(style, roadClass, speedLimit, carriageway, lanes, into);
+                    else ChosenCentreLine(style, speedLimit, centre, b.Direction == LaneDirection.Forward, into);
                     return;
                 }
 
@@ -191,6 +193,37 @@ namespace OpenSquare.Core.Roads.Markings
 
             style.Dash(speedLimit, out float dash, out float gap);
             into.Add(new MarkingStroke(0f, true, style.CentreColour, dash, gap));
+        }
+
+        /// <summary>
+        /// The centre line the player chose (#1139), in the region's colour and dashes. <paramref name="forwardOnRight"/>
+        /// is whether the lanes right of the line run the way the road was drawn: a one-sided line has its broken stroke
+        /// on the side of the traffic that may overtake, since a driver may cross only a broken stroke nearest to them.
+        /// </summary>
+        public static void ChosenCentreLine(RoadMarkingStyle style, float speedLimit, CentreLineChoice choice, bool forwardOnRight, List<MarkingStroke> into)
+        {
+            style.Dash(speedLimit, out float dash, out float gap);
+            float half = style.DoubleLineSpacing * 0.5f;
+            switch (choice)
+            {
+                case CentreLineChoice.Dashed:
+                    into.Add(new MarkingStroke(0f, true, style.CentreColour, dash, gap));
+                    break;
+                case CentreLineChoice.Solid:
+                    into.Add(new MarkingStroke(0f, false, style.CentreColour));
+                    break;
+                case CentreLineChoice.DoubleSolid:
+                    into.Add(new MarkingStroke(-half, false, style.CentreColour));
+                    into.Add(new MarkingStroke(half, false, style.CentreColour));
+                    break;
+                case CentreLineChoice.OvertakeForward:
+                case CentreLineChoice.OvertakeBackward:
+                    bool passOnRight = (choice == CentreLineChoice.OvertakeForward) == forwardOnRight;
+                    float broken = passOnRight ? half : -half;
+                    into.Add(new MarkingStroke(broken, true, style.CentreColour, dash, gap));
+                    into.Add(new MarkingStroke(-broken, false, style.CentreColour));
+                    break;
+            }
         }
 
         /// <summary>

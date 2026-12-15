@@ -82,6 +82,15 @@ namespace OpenSquare.Core.Rail
         /// <summary>Rack track (issue #427): the rack system's key (<see cref="RackSystemRules.Key"/>); null for anything else.</summary>
         public string RackSystem;
 
+        /// <summary>
+        /// Third rail only (#1150): a fourth rail, the return rail, between the running rails of each track.
+        /// Off by default; set by the kind's rules (<see cref="RailKindRules.ReturnRail"/>).
+        /// </summary>
+        public bool ReturnRail;
+
+        /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
+        public bool HasReturnRail => ReturnRail && Electrification == Electrification.ThirdRail;
+
         public RailCrossSection()
         {
         }
@@ -98,7 +107,7 @@ namespace OpenSquare.Core.Rail
             Strips.AddRange(strips);
         }
 
-        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem };
+        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem, ReturnRail = ReturnRail };
 
         /// <summary>Width of the formation, cess to cess, in metres.</summary>
         public float TotalWidth

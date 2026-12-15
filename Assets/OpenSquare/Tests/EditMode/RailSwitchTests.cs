@@ -166,5 +166,31 @@ namespace OpenSquare.Tests
             Assert.That(RailSwitches.PriceCents(4, RailKind.Heavy, rules),
                 Is.EqualTo((long)System.Math.Round(Size(4).Length * RailSwitches.PriceTrackMetresPerMetre * rules.Kind(RailKind.Heavy).CostPerTrackMetreCents)));
         }
+
+        [Test]
+        public void TheTrackToolsSwitchChoiceRunsThroughTheSizesTheLineMayTake()
+        {
+            // #1147: the game's (0), then each size the kind may take, shortest first, then the game's again.
+            RailRules rules = RailRules.Default();
+            var seen = new System.Collections.Generic.List<byte>();
+            byte choice = 0;
+            do
+            {
+                choice = RailSwitches.NextChoice(choice, RailKind.Heavy, rules);
+                seen.Add(choice);
+            }
+            while (choice != 0 && seen.Count < 20);
+
+            Assert.That(seen[seen.Count - 1], Is.EqualTo((byte)0), "back to the game's");
+            Assert.That(seen.Count, Is.GreaterThan(2));
+            for (int i = 0; i + 1 < seen.Count - 1; i++) Assert.That(seen[i + 1], Is.GreaterThan(seen[i]), "shortest first");
+            foreach (byte s in seen)
+            {
+                if (s == 0) continue;
+                Assert.That(Size(s).Tram, Is.False, "no tram switch on a railway");
+            }
+
+            Assert.That(seen, Has.Member(RailSwitches.ForLine(RailKind.Heavy, 160f / 3.6f, false, rules)), "the line's own is among them");
+        }
     }
 }

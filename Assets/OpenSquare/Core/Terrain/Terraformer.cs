@@ -717,6 +717,7 @@ namespace OpenSquare.Core.Terrain
         struct DetailTarget
         {
             public int Grid, Sx, Sz, Spacing;
+            public int CellX, CellZ;
             public float Footprint;
             public float Target, Before, CoarseBefore;
         }
@@ -822,7 +823,7 @@ namespace OpenSquare.Core.Terrain
                 float coarse = map.CoarseHeightAt(p);
                 float before = map.HeightOver(p, coarse); // map.HeightAt(p), the coarse ground read once
                 float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near);
-                targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse });
+                targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse, CellX = point.CellX, CellZ = point.CellZ });
             }
 
             return TerrainDetail.CoarseFirst(targets, t => t.Grid);
@@ -892,7 +893,11 @@ namespace OpenSquare.Core.Terrain
             {
                 float2 p = map.DetailSamplePosition(t.Grid, t.Sx, t.Sz);
                 if (!(math.abs(t.Target - t.Before) >= 0.001f) && map.CoarseHeightAt(p) == t.CoarseBefore) continue;
-                if (t.Spacing > 0) map.Detail.RefineAt(p.x, p.y, t.Spacing);
+                if (t.Spacing > 0)
+                {
+                    float2 inCell = CellCentre(map.Detail, t.CellX, t.CellZ);
+                    map.Detail.RefineAt(inCell.x, inCell.y, t.Spacing);
+                }
             }
 
             foreach (DetailTarget t in targets)
@@ -905,6 +910,15 @@ namespace OpenSquare.Core.Terrain
 
             return area;
         }
+
+        /// <summary>
+        /// A point inside the planning cell whose minimum corner is (<paramref name="cellX"/>, <paramref name="cellZ"/>)
+        /// half-metres from the map's corner (issue #1121). A sample on the edge between two cells is planned in one
+        /// of them; asking for the block under the sample itself would find the other cell's block, and refine it to
+        /// a spacing its own samples are not written at (the saw-tooth edge of the ground beside a graded road or railway).
+        /// </summary>
+        static float2 CellCentre(TerrainDetail detail, int cellX, int cellZ) =>
+            new float2(detail.MinX + (cellX + TerrainDetail.CellHalves * 0.5f) * 0.5f, detail.MinZ + (cellZ + TerrainDetail.CellHalves * 0.5f) * 0.5f);
 
         static float4 Union(float4 a, float4 b) => new float4(math.min(a.xy, b.xy), math.max(a.zw, b.zw));
 
@@ -967,7 +981,7 @@ namespace OpenSquare.Core.Terrain
                     float before = map.HeightAt(p);
                     fine.Add(new DetailTarget
                     {
-                        Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Before = before, CoarseBefore = map.CoarseHeightAt(p),
+                        Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, CellX = point.CellX, CellZ = point.CellZ, Before = before, CoarseBefore = map.CoarseHeightAt(p),
                         Target = PadHeight(lot, shape, groundLevel, p, before, walls),
                     });
                 }, Plinth);
@@ -1070,7 +1084,7 @@ namespace OpenSquare.Core.Terrain
                 return default; // issue #1076: too much work for one command
             }
 
-            var changes = new List<(int grid, int sx, int sz, float height, int spacing)>();
+            var changes = new List<(int grid, int sx, int sz, float height, int spacing, int cellX, int cellZ)>();
             double volume = 0.0, fill = 0.0;
             detail.Plan(area.x, area.y, area.z, area.w, spacing, point =>
             {
@@ -1078,7 +1092,7 @@ namespace OpenSquare.Core.Terrain
                 float ground = map.HeightAt(p);
                 float change = math.clamp(shape(p, ground) - ground, -MaxDetailChange, MaxDetailChange);
                 if (!(math.abs(change) >= 0.001f)) return; // also skips NaN
-                changes.Add((point.Grid, point.Sx, point.Sz, ground + change, point.Spacing));
+                changes.Add((point.Grid, point.Sx, point.Sz, ground + change, point.Spacing, point.CellX, point.CellZ));
                 volume += math.abs(change) * point.Footprint;
                 if (change > 0f) fill += change * point.Footprint;
             });
@@ -1092,13 +1106,13 @@ namespace OpenSquare.Core.Terrain
 
             // Blocks first go to the spacing the plan chose for their cell, while they still read as before,
             // so a sample on a coarse grid never leaves its block coarser than asked.
-            foreach ((int grid, int sx, int sz, float _, int cellSpacing) in changes)
+            foreach ((int _, int _, int _, float _, int cellSpacing, int cellX, int cellZ) in changes)
             {
-                float2 p = map.DetailSamplePosition(grid, sx, sz);
-                detail.RefineAt(p.x, p.y, cellSpacing);
+                float2 inCell = CellCentre(detail, cellX, cellZ);
+                detail.RefineAt(inCell.x, inCell.y, cellSpacing);
             }
 
-            foreach ((int grid, int sx, int sz, float height, int _) in changes)
+            foreach ((int grid, int sx, int sz, float height, int _, int _, int _) in changes)
             {
                 map.SetDetailHeight(grid, sx, sz, height);
             }

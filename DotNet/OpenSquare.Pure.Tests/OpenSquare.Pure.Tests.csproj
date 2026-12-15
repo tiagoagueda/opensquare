@@ -8,7 +8,7 @@
     namespace and only tests code linked into OpenSquare.Pure.
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
@@ -23,6 +23,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\BeforeAfterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AccidentBlackspotTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ApproachWaitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CentreLineChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaitHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NightWorkTests.cs" />
@@ -52,6 +53,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfReaderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikSourceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapSourceChoiceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ImportResumeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikCutBenchmarks.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikCutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GraphicsPresetsTests.cs" />
@@ -303,6 +306,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AccessibilityTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ColourPaletteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UiColourRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SimulationRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteGraphTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParkAndRideTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CommuteTimesTests.cs" />
@@ -590,6 +594,10 @@
     <Compile Include="$(OsDir)Tests\EditMode\LanDiscoveryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LockstepSessionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DesyncDetectionTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HashTraceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NetOutboxBoundTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NetPasswordTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapPinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MultiplayerSessionGuardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetBoundsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SentCommandMatcherTests.cs" />
@@ -602,7 +610,11 @@
     <Compile Include="$(OsDir)Tests\EditMode\BoundedSaveReadTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SaveLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CitySavesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SaveQueueTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ParsedAssetCacheTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityNamesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CultureNamesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedPickingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CurrencyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\Benchmark.cs" />
@@ -646,6 +658,7 @@
     <!-- .NET only: the culture OPENSQUARE_TEST_CULTURE names (docs/CI.md, issue #525). -->
     <Compile Include="TestCulture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SwitchPartsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GroundWatchTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -181,6 +181,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     Electrification.ThirdRail => OverheadWires.ThirdRail,
                     _ => OverheadWires.None,
                 },
+                ReturnRail = rail.HasReturnRail, // #1150
             };
             return section;
         }

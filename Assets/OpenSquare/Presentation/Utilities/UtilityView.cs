@@ -97,6 +97,8 @@ namespace OpenSquare.Presentation.Utilities
         Material[] m_Lit;
         Material[] m_Unlit;
         (uint, uint, uint, UtilityOverlay, int, uint) m_Built = (uint.MaxValue, 0, 0, UtilityOverlay.Off, -1, uint.MaxValue);
+        readonly GroundWatch m_Ground = new GroundWatch();
+        uint m_GroundMoves;
 
         /// <summary>Facilities and line supports drawn as their models, standing or (a downed line's) lying.</summary>
         readonly List<ModelPlace> m_Models = new List<ModelPlace>();
@@ -150,6 +152,7 @@ namespace OpenSquare.Presentation.Utilities
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Utilities);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated)
             {
@@ -158,15 +161,18 @@ namespace OpenSquare.Presentation.Utilities
 
             EntityManager em = world.EntityManager;
             uint version = UtilityEditor.GetNetworks(em).Version;
-            // The terrain's revision too: models, supports and ribbons stand on the ground, which disasters and terraforming move (#838).
-            var key = (UtilityStatus.Revision, version, RoadNetworkEditor.GetVersion(em), Overlay, AssetCatalog.Generation, MapSession.Current?.DeltaRevision ?? 0u);
+            // The ground too: models, supports and ribbons stand on it, which disasters and terraforming move (#838); only
+            // a move where the last build read it counts (issue #1028).
+            TerrainMap map = MapSession.Current;
+            if (m_Ground.Moved(map)) m_GroundMoves++;
+            var key = (UtilityStatus.Revision, version, RoadNetworkEditor.GetVersion(em), Overlay, AssetCatalog.Generation, m_GroundMoves);
             int downed = DownedStamp();
             if (key != m_Built || downed != m_BuiltDowned || (m_WaitingForModels && AssetModels.Version != m_BuiltModels))
             {
                 m_Built = key;
                 m_BuiltDowned = downed;
                 m_BuiltModels = AssetModels.Version;
-                Rebuild(em);
+                using (m_Ground.Watching(map)) Rebuild(em);
             }
 
             if (Overlay == UtilityOverlay.Groundwater)

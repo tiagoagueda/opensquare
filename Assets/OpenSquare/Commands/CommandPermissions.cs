@@ -405,6 +405,8 @@ namespace OpenSquare.Commands
             "PlayerDroppedCommand", "PlayerReturnedCommand",
             // Real public transport lines (issue #1070): the city import's and the console's, placed as the editor places, free.
             "ImportTransitLinesCommand",
+            // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
+            "PlaceMapPinCommand", "RemoveMapPinCommand",
         };
 
         /// <summary>

@@ -271,9 +271,15 @@ track tool warns when a junction on third-rail track would leave a longer gap
 (a long high-speed switch). Open third-rail track is fenced each side, just
 inside the section's edge, short of junction nodes; none in a tunnel or on a
 viaduct, whose walls and parapets do that. Level crossings are refused on
-third-rail track. Not drawn yet: a fourth (centre) rail, for there is no flag
-for a system that uses one, and gaps for footpath crossings (rail sections have
-no walkway lanes).
+third-rail track. A **fourth rail**, the return rail of four-rail systems such
+as the London Underground's, lies on insulators midway between the running
+rails of each track, its top 38 mm above theirs, with no cover board; it is
+gapped and ramped at junctions as the conductor rail is. It is a choice on the
+track (`CrossSection.ReturnRail`, `RailCrossSection.ReturnRail`), off by
+default: a ruleset turns it on for a kind's third-rail presets (`return_rail`
+in the kind's `rail` table, docs/RULESETS.md), and the lane editor has a switch
+for it on third-rail track. Not drawn yet: gaps for footpath crossings (rail
+sections have no walkway lanes).
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -1901,7 +1907,12 @@ for any road (see Junction shapes).
 A bridge that crosses another street without meeting it is **lifted**: its
 ends and points stand one level (the most clearance any road needs, the
 deck and half a metre, about 6.5 m by default) above the ground for each
-`layer`, and the streets leading to it climb to it. A tunnel under a street
+level it needs: one above the highest street it crosses, not its OSM
+`layer` (an order, not a height: a viaduct of layer 4 over streets on the
+ground is one level up). The streets leading to it climb to it, unless one
+is too short to (under 120 m a level) and the bridge has more room before
+what it crosses: then the bridge lands there, on the ground, and that
+stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A tunnel under a street
 is sunk deep enough to be in a tunnel any road may cross. Lifted and sunk
 streets are built first, so streets crossing them later pass under or over;
 then the other bridges and tunnels (one even grade between their ends,
@@ -1913,15 +1924,27 @@ then everything else, main roads first.
 already there: nothing is paid), with ends joining existing nodes only
 within 0.5 m (OSM's shared nodes land exactly on each other; streets drawn
 side by side, such as dual carriageways, stay apart). A curve the editor
-refuses is tried as straight pieces along the OSM line; a bridge or tunnel
-the editor will not take is laid on the ground, unless it was lifted over
-or sunk under streets of another level, which would then cross it with no
-junction (#1107): that piece is refused instead. A viaduct
-(`bridge=viaduct`) or a bridge OSM puts above the ground's level
-(`layer` above 0) is never laid on the ground either, where it would
-grade away the valley under it (#1104): it is tried once more straight
-between its ends as a structure, then refused. A street refused over
-water (an untagged bridge or culvert) becomes a viaduct.
+refuses is tried as straight pieces along the OSM line, unless what it
+was refused for does not depend on the line's shape (too steep, its
+cross-section, two rail systems kept apart, a road already there: #1100).
+A tunnel the editor will not take is laid on the ground, unless it was
+lifted over or sunk under streets of another level, which would then
+cross it with no junction (#1107): that piece is refused instead. A
+bridge is never laid on the ground, where it would grade away the valley
+under it or run through what it spans (#1104, #1110): it is tried once
+more straight between its ends as a structure, then refused with the
+editor's reason. A street refused over water (an untagged bridge or
+culvert) becomes a viaduct.
+
+A link too steep to come down from a road in the air to the ground in its
+length (a slip road off a viaduct's end, #1112) is laid with its free end
+off the ground instead: as high as its grade needs from the end it joins,
+on a short structure (or in a cutting, climbing out of one), and the
+street beyond comes down from there. Only when the other end joins
+nothing yet, and only up to one level (the clearance under a deck, the
+deck and a margin) above or below the ground; a join higher than that is
+no short link but a join at the wrong height, and stays refused as too
+steep.
 
 **Crossings with no node and no level** (#1107,
 `OsmStreetNetwork.Crossings.cs`). Two ways that cross with no OSM node in
@@ -1987,7 +2010,20 @@ longer than 40 m, ending where three or more tracks meet or at OSM's
 length over the turn between its ends, not by the kink its few OSM
 points make (`OsmStreetPiece.Turnout`, `ImportCurves.MeanRadius`).
 A switch is also where a line's number of tracks changes (two tracks
-running on as one) and at every crossover (`FindSwitches`).
+running on as one) and at every crossover (`FindSwitches`). The railway
+download asks for OSM's switch nodes (`railway=switch`, of any
+`railway:switch` kind) and its stations and halts (`railway=station|halt`)
+with the ways (`RailStatements`, `NoteRailNode`); files cached before
+have none.
+
+**Running lines through stations** (#1116). OSM gives a line one speed
+along its length, so a main line's 160 km/h ran through every station and
+its station curves were judged against it. Where a station or halt the
+line's trains stop at (a metro station for metro lines, a light-rail or
+tram one for light rail, any other for main lines) lies within 120 m of a
+running line that OSM signs no `maxspeed` for, the line is cut 250 m either
+side of it and that stretch laid at 80 km/h, or its own speed if lower
+(`OsmStreetNetwork.SlowThroughStations`, `StationKmh`).
 
 **Yards and crossovers** (#1116). A main-line yard's tracks
 (`service=yard`) are laid as any: folded side by side into formations of
@@ -1996,11 +2032,22 @@ siding or yard track beside a main line becomes one of the main line's
 tracks, never the main line one of the yard's (#1105). A crossover
 (`service=crossover`) whose ends are both on one folded formation would lie
 along it, so it is laid inside it: the formation gets a node at the
-crossover's middle (`OsmStreetControl.Crossover`), and once the batch
-stands each track there is joined to the track beside it beyond the node,
-as the lane connector joins them (`ImportCrossovers`,
-`RoadNetworkEditor.LayImportedCrossovers`). It is drawn as a junction, not
-as a crossover's diagonal. A crossover between two lines that were not
+crossover's middle (`OsmStreetControl.Crossover`), with the crossover's
+shape: which way a train through it steps (left or right of its travel)
+and whether it lies on the line's middle or off it to one side
+(`ImportCrossovers.Describe`; the side is told against the line's normal
+that heads towards +x, none for a line within 3° of north and south).
+Once the batch stands, each track a train can arrive on is joined to the
+track beside it on that side, one diagonal and not both (`ImportCrossovers.Rules`,
+`RoadNetworkEditor.LayImportedCrossovers`). The lane network lays it as an
+S from one track to the other through two switches, a facing one where it
+leaves the first track and a trailing one where it joins the second, each
+drawn, sized and taken at its diverging speed as any switch; the junction
+is cut back for it, √(6 × spacing × switch radius) along the line, half
+each side (`RailSwitches.CrossoverLength`, `RoadNetworkEditor.CrossoverRoomAt`),
+so a commuter line's 1:12 between tracks 4.5 m apart takes about 116 m.
+Where the two tracks run opposite ways (an ordinary double-track line), no
+train may step across and run on, so nothing is laid there yet. A crossover between two lines that were not
 folded together stays a short piece of track between them.
 
 Not yet: a line whose tracks part and rejoin is
@@ -2074,7 +2121,10 @@ most 30 m apart over 80 % of each one's nodes, become one two-way street
 along their middle line: the lower way id is kept, the other's lanes are
 turned round onto its side, and a median takes the room between them (at
 least 0.8 m, grass from 2 m); each lane keeps its turn markings and
-lane-change bans. A street that met the dropped carriageway meets the
+lane-change bans. Each carriageway loses its pavement on the median's side
+(#1108, #1115): a one-way street is given pavements on both sides, and the
+merged street had two pavements along its median and stood about 4 m wider
+than the same avenue where it is a single two-way way. A street that met the dropped carriageway meets the
 merged street at the same place along it (`JoinOnMerged`): a street that
 crosses both carriageways joins at its junction on the kept one (it does not
 run along the median between them); otherwise the kept way's node there is
@@ -2516,6 +2566,15 @@ them on the road.
   a fast one (from the style's `FastFrom`) and on a motorway, and none on a
   local street narrower than the style's `CentreLineFromWidth`. The colour is
   the style's centre colour (white; yellow in the United States).
+- **The player's centre line** (#1139): the lane editor has a row of
+  pictures for a road whose two directions meet (none for a one-way road, or
+  one with a median or turn lane between them): as the rules give it, broken,
+  continuous, double continuous, overtaking one way only (a broken stroke on
+  that traffic's side beside a continuous one), or none. It is in the region's
+  centre colour and dashes, and is kept per stretch (`CrossSection.CentreLine`,
+  saved with the road's settings); on a built road's Lanes page it rebuilds
+  this stretch or the whole street, as the page's choice says. Lines carried
+  across a junction still follow the rules.
 - **Between lanes going the same way:** dashes, longer on fast roads; solid
   where a lane change is banned (`change:lanes`).
 - **Shared turn lane:** on each side, a solid line next to the road lane and a
@@ -2528,7 +2587,9 @@ them on the road.
   stops and the stop approaches of a priority junction; a give-way line (dashed,
   or sharks' teeth where the style has them) across each yielding approach, and
   across a roundabout's entries. Set back from the junction's edge, further
-  where a crossing lies there. An arrow on each lane marked with turns
+  where a crossing lies there. A road coming up to a level crossing (railway or
+  tram track of its own) has a stop line 3.2 m back, behind the barrier or the
+  tram signal, where the style's `LevelCrossingStopLine` says (#1141). An arrow on each lane marked with turns
   (`NetLane.Turns`), 10 m back, on lanes of 14 m or more.
 - **Across a junction:** where two roads meet as one straight road and nothing stops either (a plain joint of two roads, or the two main roads of a priority junction), the centre and lane lines run on over the junction's surface (`JunctionThroughLines`), a line only where both roads have it in the same place and kind. The edge line of a road with no kerb runs on too, broken across the mouth of a side road (none in the United States' style: the style's `MouthEdge`). Lines against parking, shoulders and bike lanes stop at the junction. Not at signals, all-way stops and roundabouts, which have their own paint.
 - **Signs:** a give-way or stop sign stands beside each approach the rules tell to give way or stop (`PrioritySignPresenter`, models of `core.europe-signs`), on the side the traffic keeps to, 3 m back from the junction.
@@ -2542,8 +2603,7 @@ White paint is the road material's marking submesh; yellow is submesh 10
 
 ## Not yet
 
-- Road markings: the lane editor cannot yet set a road's centre line (solid,
-  dashed, overtaking on one side); lines against parking, shoulders and bike lanes
+- Road markings: lines against parking, shoulders and bike lanes
   and the lines of a road that bends at a junction are not carried across it; the
   give-way and stop signs are the European models in every region. People waiting
   and walking on crossings are drawn as any pedestrians are (`TrafficPresenter`).

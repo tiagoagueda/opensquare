@@ -40,11 +40,12 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Lifted;
 
         /// <summary>
-        /// A bridge that is never laid on the ground when the road editor refuses it as a structure (issue #1104):
-        /// OSM's <c>bridge=viaduct</c>, or a bridge with a <c>layer</c> above 0. On the ground it would grade away
-        /// the valley under it. A bridge OSM tags no higher (a culvert-sized crossing) may still fall back to the ground.
+        /// A bridge is never laid on the ground when the road editor refuses it as a structure (issues #1104, #1110):
+        /// on the ground it would grade away the valley under it, or run through what it spans. It is tried straight
+        /// between its ends as a structure, else refused with the editor's reason. Until #1110 a bridge OSM tags no
+        /// higher (no <c>layer</c>, not a viaduct) fell back to the ground.
         /// </summary>
-        public bool StaysAStructure => Profile != null && Bridge && (Profile.Viaduct || Profile.Layer > 0);
+        public bool StaysAStructure => Profile != null && Bridge;
 
         /// <summary>
         /// Where its street's ends are and how far along it this piece runs, so
@@ -355,7 +356,7 @@ namespace OpenSquare.Core.Roads.Osm
                 {
                     OsmStreetControl control = ControlOf(nodeTags);
                     if (control != OsmStreetControl.None) controls[tagged] = control;
-                    if (nodeTags.TryGetValue("railway", out string nodeRailway) && nodeRailway == "switch") network.m_Switches.Add(tagged);   // #1116
+                    network.NoteRailNode(tagged, nodeTags);   // switches, stations (#1116, #1147; OsmStreetNetwork.Rail.cs)
                     tagged = 0;
                 }
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)
@@ -691,7 +692,7 @@ namespace OpenSquare.Core.Roads.Osm
             Lap("streets over each other");
             SeparateCrossings(final, ref nextSynthetic);   // issue #1107, OsmStreetNetwork.Crossings.cs
             Lap("crossings with no level");
-            Levels(final, out Dictionary<long, int> nodeLevels);
+            Levels(final, ref nextSynthetic, out Dictionary<long, int> nodeLevels);
             Lap("levels");
 
             // Tracks at each junction, and OSM's switches merged in: where a short piece of track is a turnout's (#1116).
@@ -1024,6 +1025,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         // ---------------------------------------------------------------- levels
 
+        /// <summary>Lifted streets that land on the ground at an end, up a ramp of their own, where the street there is too short to climb to them.</summary>
+        public int Landings;
+
         /// <summary>
         /// A bridge that crosses a street on a lower level (without meeting it)
         /// is lifted over it, a tunnel that crosses one on a higher level sunk
@@ -1031,8 +1035,15 @@ namespace OpenSquare.Core.Roads.Osm
         /// the ramps leading to it then climb or descend to. Bridges over water
         /// alone, and tunnels through hills alone, stay at 0 and the road editor
         /// lays them as it would for the player.
+        ///
+        /// A lifted street rises one level above the highest it crosses, not to
+        /// its OSM layer: a layer is an order, and a motorway viaduct of layer 4
+        /// over streets on the ground is no 26 m climb. Where its end meets
+        /// streets on the ground too short to climb to it, and it has more room
+        /// before what it crosses than they have, it lands there: the stretch to
+        /// its first crossing is split off as its own ramp, up from the ground.
         /// </summary>
-        static void Levels(List<Edge> edges, out Dictionary<long, int> nodeLevels)
+        void Levels(List<Edge> edges, ref long synthetic, out Dictionary<long, int> nodeLevels)
         {
             const float cell = 64f;
             var grid = new Dictionary<(int, int), List<(int edge, int segment)>>();
@@ -1051,33 +1062,58 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            // What each street off the ground crosses on another level, and how far along it.
+            var crossings = new Dictionary<int, List<(float At, int Other)>>();
+            var seen = new HashSet<(int, int)>();
             for (int e = 0; e < edges.Count; e++)
             {
                 Edge edge = edges[e];
                 if (edge.Level == 0) continue;
                 Vector2[] line = edge.Line;
-                for (int s = 1; s < line.Length && !edge.Lifts; s++)
+                float run = 0f;
+                for (int s = 1; s < line.Length; s++)
                 {
+                    float length = Vector2.Distance(line[s - 1], line[s]);
                     Vector2 lo = Vector2.Min(line[s - 1], line[s]), hi = Vector2.Max(line[s - 1], line[s]);
-                    for (int x = (int)Math.Floor(lo.X / cell); x <= (int)Math.Floor(hi.X / cell) && !edge.Lifts; x++)
-                    for (int z = (int)Math.Floor(lo.Y / cell); z <= (int)Math.Floor(hi.Y / cell) && !edge.Lifts; z++)
+                    seen.Clear();
+                    for (int x = (int)Math.Floor(lo.X / cell); x <= (int)Math.Floor(hi.X / cell); x++)
+                    for (int z = (int)Math.Floor(lo.Y / cell); z <= (int)Math.Floor(hi.Y / cell); z++)
                     {
                         if (!grid.TryGetValue((x, z), out List<(int edge, int segment)> list)) continue;
                         foreach ((int other, int segment) in list)
                         {
                             Edge o = edges[other];
-                            if (other == e || SharesNode(edge, o)) continue;
+                            if (other == e || !seen.Add((other, segment)) || SharesNode(edge, o)) continue;
                             bool differs = edge.Level > 0 ? o.Level < edge.Level : o.Level > edge.Level;
-                            if (!differs) continue;
-                            if (Crosses(line[s - 1], line[s], o.Line[segment - 1], o.Line[segment]))
-                            {
-                                edge.Lifts = true;
-                                break;
-                            }
+                            if (!differs || !Crosses(line[s - 1], line[s], o.Line[segment - 1], o.Line[segment])) continue;
+                            if (!crossings.TryGetValue(e, out List<(float, int)> found)) crossings[e] = found = new List<(float, int)>();
+                            found.Add((run + length * Fraction(line[s - 1], line[s], o.Line[segment - 1], o.Line[segment]), other));
                         }
                     }
+
+                    run += length;
                 }
             }
+
+            // Lifted (or sunk) one level past the farthest it crosses on its side of the ground, lowest layers first.
+            var lifted = new List<int>(crossings.Keys);
+            lifted.Sort((a, b) => Math.Abs(edges[a].Level) != Math.Abs(edges[b].Level) ? Math.Abs(edges[a].Level).CompareTo(Math.Abs(edges[b].Level)) : a.CompareTo(b));
+            foreach (int e in lifted)
+            {
+                Edge edge = edges[e];
+                edge.Lifts = true;
+                crossings[e].Sort((a, b) => a.At.CompareTo(b.At));
+                int sign = Math.Sign(edge.Level), beyond = 0;
+                foreach ((float _, int other) in crossings[e])
+                {
+                    int level = edges[other].Level;
+                    if (Math.Sign(level) == sign) beyond = Math.Max(beyond, Math.Abs(level));
+                }
+
+                edge.Level = sign * Math.Min(Math.Abs(edge.Level), beyond + 1);
+            }
+
+            Land(edges, crossings, ref synthetic);
 
             nodeLevels = new Dictionary<long, int>();
             foreach (Edge edge in edges)
@@ -1094,6 +1130,84 @@ namespace OpenSquare.Core.Roads.Osm
                     else if (Math.Sign(old) != Math.Sign(level)) nodeLevels[n] = 0;
                     else nodeLevels[n] = Math.Abs(level) > Math.Abs(old) ? level : old;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Lifted streets that land where they end (ImportedMotorwayLanesTests): an end that meets no other
+        /// lifted street, and a street on the ground there too short to climb its levels
+        /// (<see cref="UnderpassReach"/> a level), when it has more room before its first crossing than that
+        /// street has. The stretch to the crossing becomes its own ramp, its end there on the ground.
+        /// </summary>
+        void Land(List<Edge> edges, Dictionary<int, List<(float At, int Other)>> crossings, ref long synthetic)
+        {
+            var at = new Dictionary<long, List<int>>();
+            for (int e = 0; e < edges.Count; e++)
+            {
+                foreach (long n in new[] { edges[e].Nodes[0], edges[e].Nodes[edges[e].Nodes.Count - 1] })
+                {
+                    if (!at.TryGetValue(n, out List<int> list)) at[n] = list = new List<int>();
+                    if (!list.Contains(e)) list.Add(e);
+                }
+            }
+
+            // The shortest street on the ground at the node too short to climb the levels; 0 for none, or where another lifted street goes on.
+            float ShortApproach(long node, int e)
+            {
+                float shortest = 0f;
+                foreach (int other in at[node])
+                {
+                    if (other == e) continue;
+                    if (edges[other].Lifts) return 0f;
+                    float length = Length(edges[other].Line);
+                    if (length < UnderpassReach * Math.Abs(edges[e].Level) && (shortest == 0f || length < shortest)) shortest = length;
+                }
+
+                return shortest;
+            }
+
+            int count = edges.Count;
+            for (int e = 0; e < count; e++)
+            {
+                Edge edge = edges[e];
+                if (!edge.Lifts || !crossings.TryGetValue(e, out List<(float At, int Other)> found) || found.Count == 0) continue;
+                float length = Length(edge.Line), first = found[0].At, last = found[found.Count - 1].At;
+                float startApproach = edge.StartAtLevel ? ShortApproach(edge.Nodes[0], e) : 0f;
+                float endApproach = edge.EndAtLevel ? ShortApproach(edge.Nodes[edge.Nodes.Count - 1], e) : 0f;
+                bool startLands = startApproach > 0f && first > startApproach && first >= MinPiece;
+                bool endLands = endApproach > 0f && length - last > endApproach && length - last >= MinPiece;
+                if (!startLands && !endLands) continue;
+
+                var cuts = new List<float> { 0f };
+                if (startLands) cuts.Add(first);
+                if (endLands && (!startLands || last - first >= MinPiece)) cuts.Add(last);
+                cuts.Add(length);
+
+                long previous = edge.Nodes[0];
+                for (int k = 1; k < cuts.Count; k++)
+                {
+                    bool firstPart = k == 1, lastPart = k == cuts.Count - 1;
+                    long end = lastPart ? edge.Nodes[edge.Nodes.Count - 1] : synthetic--;
+                    var part = new Edge
+                    {
+                        Way = edge.Way,
+                        Line = Cut(edge.Line, cuts[k - 1], cuts[k]),
+                        Level = edge.Level,
+                        Lifts = true,
+                        StartControl = firstPart ? edge.StartControl : OsmStreetControl.None,
+                        EndControl = lastPart ? edge.EndControl : OsmStreetControl.None,
+                        Profile = edge.Profile,
+                        StartAtLevel = firstPart ? edge.StartAtLevel && !startLands : true,
+                        EndAtLevel = lastPart ? edge.EndAtLevel && !endLands : true,
+                    };
+                    part.Nodes.Add(previous);
+                    part.Nodes.Add(end);
+                    if (firstPart) edges[e] = part;
+                    else edges.Add(part);
+                    previous = end;
+                }
+
+                Landings++;
             }
         }
 

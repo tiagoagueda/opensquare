@@ -193,6 +193,35 @@ namespace OpenSquare.Core.Rail
             return best;
         }
 
+        /// <summary>
+        /// The track tool's next switch choice after <paramref name="current"/> for a line of this
+        /// kind (#1147): 0 (the game's, to suit the line's speed), then each size the kind may take
+        /// (none tighter than its least radius, no tram switch), shortest first, then 0 again.
+        /// </summary>
+        public static byte NextChoice(byte current, RailKind kind, RailRules rules = null)
+        {
+            rules ??= RailRules.Current;
+            float least = rules.Kind(kind).AbsoluteMinRadius;
+            for (int i = current; i < Sizes.Length; i++)
+            {
+                if (!Sizes[i].Tram && (Sizes[i].Radius + 0.5f >= least || i == Sizes.Length - 1)) return (byte)(i + 1);
+            }
+
+            return 0;
+        }
+
+        /// <summary>
+        /// The length along the line of a crossover's diagonal between two tracks
+        /// <paramref name="spacing"/> metres apart, through two switches of diverging
+        /// radius <paramref name="radius"/> (#1116): the S the lane network lays from
+        /// one track to the other (a cubic whose sideways step is 3t² − 2t³) is no
+        /// tighter than the radius when it is √(6 · spacing · radius) long. A 1:9
+        /// between tracks 4.5 m apart takes about 72 m, a 1:12 about 116 m. 0 for
+        /// no step or no radius.
+        /// </summary>
+        public static float CrossoverLength(float spacing, float radius) =>
+            spacing > 0f && radius > 0f ? (float)Math.Sqrt(6.0 * spacing * radius) : 0f;
+
         /// <summary>How far apart the roads are where the blades end, metres (blade, heel block and flangeway).</summary>
         public const float BladeHeelSpread = 0.3f;
 

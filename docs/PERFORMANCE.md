@@ -101,7 +101,9 @@ inside one tick fits the worst tick with room for the rest.
 | Utility solve, power | 50 × 50 corners 100 m apart, a consumer at each, 100 transformer kiosks | 8 ms a solve | `CoreBenchmarks.PowerSolveOfATown` |
 | Utility solve, water | The same streets as mains on rolling ground, two works on a hill | 16 ms a solve | `CoreBenchmarks.WaterSolveOfATown` |
 | Economy day | 8 000 stand-in households, 244 firms, one road link, after a month | 48 ms a day (24 hours, 2 ms an hour) | `CoreBenchmarks.EconomyDayOfATown` |
-| Economy first hour | The same town on its first hour: 240 firms just opened, every resident looking for work, the east of town cut off from the west; prints the commute questions asked | 16 ms (one worst tick) | `CoreBenchmarks.EconomyFirstHourOfATown` |
+| Economy first hour | The same town on its first hour: 240 firms just opened, every resident looking for work, the east of town cut off from the west; prints the commute questions asked in the hour and in the first day | 16 ms (one worst tick) | `CoreBenchmarks.EconomyFirstHourOfATown` |
+| Asset catalogue | The shipped packages' assets read and parsed; then with the parsed files kept on disk; then the same packages again (#1030) | 1 000 ms; 500 ms; 1 ms | `CoreBenchmarks.AssetCatalogueOfTheShippedPackages` |
+| Economy worst hour | The town of the economy day, each hour of five days timed alone; prints each hour's median (#814) | 16 ms (one worst tick) | `CoreBenchmarks.EconomyWorstHourOfATown` |
 | People day plan | 8 000 generated households with jobs and schools, a Monday, one thread, then the departure sort | 20 ms | `SimulationBenchmarks.DayPlanOfATown` |
 | Save, economy | The economy above written into a save file (deflate included) | 150 ms | `CoreBenchmarks.EconomySavesAndLoadsThroughTheSaveFile` |
 | Load, economy | Read back from that file | 150 ms | the same |
@@ -361,6 +363,27 @@ now adds up a railway or tram piece's steps also apart, under "rail: ..."
 railway piece's time goes to planning, grading at the railway's low grade
 limit, its structures or its retries after a refusal.
 
+**The player laid streets about five times slower than the benchmark**
+(25 to 33 pieces a second against 159, #1100). A batch was sized to take
+80 ms, one batch a frame, and the rest of a frame on a big map (drawing,
+the simulation's ticks) took about four times that: the import had a fifth
+of the time. Now a batch's budget grows with the rest of the frame
+(`ImportBatches.BudgetFor`): the import aims at three quarters of the
+time (`ImportBatches.Share`), never under 80 ms and never over half a
+second a batch (`ImportBatches.MostBudget`), so the game still answers
+twice a second. Only batch sizes change, so the streets built are the
+same. Not measured in a player yet; what fills the rest of the frame
+during an import is still to find (the terrain's redraw of graded ground
+is the first suspect).
+
+**Retries after a refusal.** A piece the editor refuses was planned again
+as straight pieces along its OSM points, whatever it was refused for.
+Now that is skipped where the line's shape cannot change the answer (too
+steep between the same ends, its cross-section, two rail systems kept
+apart, a road already there): a railway on a hillside, refused as too
+steep, was planned two or three times more for nothing. On the rail-only
+78 km Lisbon map (#1098, 13 Dec) 824 of the 1 192 refusals were too steep.
+
 To measure on the reference machine, in the editor's Test Runner or batch
 mode, with the two central Lisbon tiles (or any Overpass `out geom` file or
 folder of them):
@@ -438,6 +461,66 @@ Still to measure in the game: the frame time of the paused motorway map
 GameObject (merging them by chunk would change how snow whitens a single
 road), and the props drawn through `AssetModels` were already chunked
 (#555).
+
+**Traffic signals (#1124, medium wave).** Read from the code, the likeliest
+cause of the 2 s frame: the lane builder counts a junction of three or more
+main roads as signalled, so many motorway splits and merges carry signals.
+Every frame, for every signalled junction, the traffic presenter looked
+through every lane of the network once for the lanes coming in and once more
+for each approach's opposing lanes, and laid out every post and arm again:
+thousands of junctions times tens of thousands of lanes, every frame. Now
+(`TrafficPresenter.Signals.cs`) the posts, arms and heads are laid out once,
+when the network, the junctions' signal settings or the ground under them
+change, with the lanes into and out of each junction found in one pass. Each
+frame only the 256 m chunks in a camera's view and within 2 km are drawn,
+with the lamp of their phase lit; the masts and arms are drawn chunk by
+chunk like the lamps.
+
+Also from that reading:
+
+- **Street names** looked through every road for names every 2 s while no
+  street had one (an imported motorway map, paused, has none). They now look
+  again every 10 s while there are none, and at once when the roads change.
+- **The audit's timings** add the traffic signals (within the traffic's
+  time), buildings, props, utilities and street names, and a line for the
+  rest of the frame: what Unity's own culling and drawing, the interface and
+  the views not timed take. A large rest points at the renderers (each road
+  segment and junction is still its own GameObject: about 27 000 on the
+  motorway map), not at our scripts.
+
+Suspected but not proven: the 27 000 road renderers themselves, culled and
+sorted by Unity every frame. The audit's "rest of the frame" line tells
+whether they matter.
+
+### Ground changes and buildings (issues #1028 and #1029)
+
+Any change of the ground used to make every road mesh of the city and about
+twenty other views build again in the next frame, and the props were placed
+again every half second whatever happened.
+
+- **The map keeps the area of its recent ground changes**
+  (`TerrainMap.Changes`, the last 256 revisions, each grown by one map cell,
+  since the ground between samples moves with them).
+- **Roads** draw again only the segments and junctions whose mesh meets a
+  changed area.
+- **Views that stand on the ground** (street lamps, junction furniture,
+  give-way signs, overhead wires, third rail, noise walls, level crossings,
+  rail signals, traffic signals, tunnels, fields, monorail, ropeway,
+  utilities, the traffic flow view and the props) note where their last
+  build read the ground (`TerrainMap.BeginReading`, in 32 m cells,
+  `GroundWatch`), and build again only when a change meets one of those
+  cells. A view more than 256 changes behind builds everything again.
+- **Props** are placed again when they change, when the catalogue changes,
+  when a model arrives for a structure cut at the map's edge, or when the
+  ground moves under one; no longer on a timer.
+- **Buildings** keep their models chunk by chunk (512 m). A new day with
+  sites builds again only the chunks that hold one; models arriving build
+  only the chunks waiting for them, looked for at most twice a second; a
+  ground change builds only the chunks on it. A building placed, finished or
+  removed, a new style, ageing, fire or flood still build every chunk.
+
+Not measured in the game yet: one pad graded in a city of 2 000 roads, and
+the first ten seconds after loading a city of 2 000 buildings.
 
 ### Findings of the traffic performance pass (issue #143)
 
@@ -932,11 +1015,65 @@ economy day of the same town: 38 and 59 ms before, 17 and 32 ms after.
 Second pass: 652 questions and 3 searches for many (a stand-in that answers
 many at once) for the same hires, the same staff hash.
 
-Still to do: a play-mode measure of the demo town's first hour. The first
-day's matching is not spread over the day's hours: that would change who a
-new game hires on its first day and need the half-done matching saved, and
-what is left is about one short search a hire; do it if the play-mode
-measure still shows a stall.
+Still to do: a play-mode measure of the demo town's first hour.
+
+### No hitch at midnight (issue #814)
+
+The day's job matching, the economy's biggest piece of daily work (each
+commute asked is a route search in the game), was done at midnight in one
+step. Now each firm hires in its own slice's hour, as it produces, and an
+hour whose firms have nothing to fill gathers no seekers (docs/ECONOMY.md,
+"Hiring through the day"). Midnight keeps the day's bookkeeping, the
+leavers and the public posts; the regions take the residents still looking
+at the day's last hour. Nothing new is saved.
+
+`CoreBenchmarks.EconomyWorstHourOfATown` times each hour of the benchmark
+town's day, and `EconomyFirstHourOfATown` a new town's first hour (Release,
+this machine, busy with other work, so noisy; old and new code the same
+afternoon):
+
+| | Before | After |
+| --- | --- | --- |
+| A new town's first hour | 69 to 87 ms, 652 commute questions | 7 to 19 ms, 28 questions (653 over the first day, for 690 hires as before, though not all of the same people) |
+| A steady town's ordinary hour | 0.7 to 1.0 ms | 1.1 to 2.6 ms |
+| A steady town's midnight | 2.4 ms | about 3 ms |
+
+The stand-in's commutes are straight lines and cost nothing, so the steady
+town's midnight barely moves here; in the game each question is a route
+search (0.5 to 12 ms, see the budgets above), and those now come a slice at
+a time. The price is the ordinary hour: an hour whose firms have a post
+open gathers the seekers again (a pass over the households, about 1.5 ms for
+the benchmark town's 9 000 seekers), where the old code did it once a day.
+Not yet measured in the game.
+
+### Content read once (issue #1030)
+
+Before the main menu shows, the game loads a whole default game; starting a
+city loaded it all again. Now:
+
+- **The same packages keep their catalogue.** The installed packages are
+  opened once while their folders stay the same (#1011), so a city started
+  with the packages the menu's game loaded gets the very same package
+  objects, and `AssetCatalog.BuildOrReuse` hands it the catalogue already
+  built, with the errors found then. Any change to a package's files opens
+  new package objects, and the catalogue is built again. The rulesets, the
+  economy and the rest are still loaded per game: the Lua rulesets hold
+  state, so they are not shared.
+- **The parsed asset files are kept on disk** (`ParsedAssetCache`, in
+  `<persistent data>/Cache/Assets`, one file per package version and
+  place). Each `asset.toml` is still read, and its kept tables used only
+  while its text has the same SHA-256; a changed file is parsed again. A
+  damaged cache file is ignored and written again.
+- **A language file is parsed once per session** while its text is the
+  same (`Translations.Parses`).
+
+`CoreBenchmarks.AssetCatalogueOfTheShippedPackages` (the 73 shipped
+packages, 1 071 assets; Release, this machine, busy): built from the files
+800 to 1 100 ms; with the parsed files kept on disk 580 to 820 ms; the same
+packages again under 0.01 ms. Timed in parts, reading the files takes 370
+to 490 ms of it, parsing the TOML 75 to 150 ms and making the definitions
+60 to 130 ms; the reading is the packed packages' part (#1011). Not yet
+measured: launch to menu and menu to city in the player.
 
 ## Running the benchmarks
 

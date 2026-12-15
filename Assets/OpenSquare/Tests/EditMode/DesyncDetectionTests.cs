@@ -403,6 +403,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheReportListsRecentHashesWhenThereAreAny()
+        {
+            DesyncReport r = Report();
+            Assert.That(r.Format(), Does.Not.Contain("[recent hashes]"));
+            r.HashLines.Add("turn 4 tick 12 hash 00000000000000aa");
+            string text = r.Format();
+            Assert.That(text, Does.Contain("[recent hashes]"));
+            Assert.That(text, Does.Contain("turn 4 tick 12 hash 00000000000000aa"));
+        }
+
+        [Test]
         public void TheReportNamesTheTurnPlayersSectionsAndCommands()
         {
             DesyncReport r = Report();

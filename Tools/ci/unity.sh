@@ -3,6 +3,7 @@
 # Windows use unity.ps1, which takes the same commands.
 #
 #   Tools/ci/unity.sh test-editmode [results.xml]
+#   Tools/ci/unity.sh test-playmode [results.xml]
 #   Tools/ci/unity.sh build <linux|windows|macos> [output path]
 #   Tools/ci/unity.sh asset-editor <linux|windows|macos> [output path]
 #
@@ -19,7 +20,7 @@ script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[
 root="$(cd "$(dirname "$script")/../.." && pwd)"
 cd "$root"
 
-usage() { sed -n '5,7p' "$script" | sed 's/^# *//' >&2; exit 64; }
+usage() { sed -n '5,8p' "$script" | sed 's/^# *//' >&2; exit 64; }
 
 version="$(sed -n 's/^m_EditorVersion: *//p' ProjectSettings/ProjectVersion.txt | tr -d '\r')"
 if [ -z "${UNITY_EDITOR:-}" ]; then
@@ -54,6 +55,12 @@ case "${1:-}" in
     # No -quit with -runTests: Unity quits by itself when the run ends.
     # Exit code 2 means tests failed, 3 means the run could not start.
     run_unity Logs/ci-editmode.log -runTests -testPlatform EditMode -testResults "$results"
+    echo "Results: $results"
+    ;;
+  test-playmode)
+    # The tests under Assets/OpenSquare/Tests/PlayMode load scenes (issue #1021).
+    results="${2:-$root/Logs/playmode-results.xml}"
+    run_unity Logs/ci-playmode.log -runTests -testPlatform PlayMode -testResults "$results"
     echo "Results: $results"
     ;;
   build|asset-editor)

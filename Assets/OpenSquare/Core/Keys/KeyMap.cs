@@ -62,6 +62,9 @@ namespace OpenSquare.Core.Keys
             RoadRoundabout = "road.roundabout", RoadUpgrade = "road.upgrade", RoadJunction = "road.junction",
             RoadVertical = "road.vertical", RoadBridge = "road.bridge", RoadDig = "road.dig", RoadLayout = "road.layout";
 
+        /// <summary>The track tool's switch size where a railway drawn branches off track (#1147).</summary>
+        public const string RoadSwitch = "road.switch";
+
         // Terrain tools
         public const string TerrainRaise = "terrain.raise", TerrainLower = "terrain.lower", TerrainFlatten = "terrain.flatten",
             TerrainSmooth = "terrain.smooth", TerrainRestore = "terrain.restore", ScenarioEditor = "terrain.scenarioEditor";
@@ -185,6 +188,7 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.RoadBridge, Translations.Mark("Kind of bridge"), R, "B", shift: true);
             Add(KeyIds.RoadDig, Translations.Mark("How a tunnel is dug"), R, "M");
             Add(KeyIds.RoadLayout, Translations.Mark("Tunnel layout"), R, "M", shift: true);
+            Add(KeyIds.RoadSwitch, Translations.Mark("Size of the switches where a railway branches off"), R, "X");
 
             string E = KeyContexts.Terrain;
             Add(KeyIds.TerrainRaise, Translations.Mark("Raise the ground"), E, "Digit4");
