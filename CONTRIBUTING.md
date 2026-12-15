@@ -63,7 +63,7 @@ the rest are for the tools named.
 |---|---|---|
 | [Git](https://git-scm.com) and [Git LFS](https://git-lfs.com) | any recent | everything (models, libraries and pictures are LFS files) |
 | Unity | the editor in `ProjectSettings/ProjectVersion.txt` (6000.3.29f1), with the Linux, Windows and Mac *Mono* build support modules | playing from the editor, the edit-mode and play-mode tests, players |
-| .NET SDK | 8 or later (the plain tests, string tools and `ossign`; the report relay uses 10) | `dotnet test DotNet/OpenSquare.Pure.sln`, the translation template, `Tools/ci/check.sh` |
+| .NET SDK | 10 or later (`global.json` allows later feature bands; one SDK serves the plain tests, the string tools, `ossign` and the report relay) | `dotnet test DotNet/OpenSquare.Pure.sln`, the translation template, `Tools/ci/check.sh` |
 | Python | 3.11 or later | the asset generators, `Tools/ci/*.py`, the website, `check.sh` |
 | [uv](https://docs.astral.sh/uv/) | any recent | the Python tools' libraries (`uv run --extra audio ...`, see `pyproject.toml`) and the static checks when they are not installed |
 | Blender | 4.2 or later | the wiki's and the asset pictures' renders (`Tools/wiki`, `Tools/assets/render_pictures.py`) |
@@ -112,7 +112,7 @@ dotnet run --project DotNet/OpenSquare.I18n -- extract
 dotnet test DotNet/OpenSquare.Pure.sln
 ```
 
-(.NET SDK, no Unity needed) and commit the updated
+(.NET 10 SDK, no Unity needed) and commit the updated
 `Assets/StreamingAssets/Languages/opensquare.pot`.
 
 Change only the template. The game's translations (`<code>.po` beside it) are

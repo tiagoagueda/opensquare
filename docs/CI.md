@@ -24,9 +24,9 @@ tab.
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
 | `DotNet/OpenSquare.Pure.Tests/TestCulture.cs` | Runs the .NET tests under the culture `OPENSQUARE_TEST_CULTURE` names (`pt-PT` in CI). |
 | `Assets/OpenSquare/Editor/PlayerBuild.cs`, `AssetEditorBuild.cs` | The build entry points the scripts and workflows call (game, asset editor). |
-| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, and the release and index tools' tests; a second job tests and publishes the report relay (.NET 10). |
+| `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, the release and index tools' tests, the report relay's tests (.NET 10 serves both) and the static checks, all through `Tools/ci/check.sh`. |
 | `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
-| `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issue #1005). |
+| `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issues #1005, #1032). |
 | `.forgejo/workflows/unity.yml` | Active: one job on pegasus or frigg (label `unity`): edit-mode tests on every push, then the Windows player on `main` and on demand. |
 | `.forgejo/workflows/release.yml` | Active: on a `v*` tag, the Windows player with the tag's version, the release notes, and the GitHub and Forgejo releases (issue #846; [Releases](#releases)). |
 | `Tools/ci/release_notes.py`, `release_publish.py` | The release's version, checks and notes (tested by `Tools/ci/test_release_notes.py`, no network), and its publishing (tested by `test_release_publish.py` against a fake GitHub and Forgejo on the machine). Both run on every push, not only on a tag. |
@@ -66,7 +66,7 @@ runs it before every push: `git config core.hooksPath Tools/hooks`.
 
 ## Running it locally
 
-**Plain .NET tests** (needs the .NET 8 SDK and the Git LFS files: the
+**Plain .NET tests** (needs the .NET 10 SDK and the Git LFS files: the
 governance script tests load `Assets/ThirdParty/LuaCSharp/Lua.dll`, the
 asset pack tests read the packs' models):
 
@@ -189,7 +189,7 @@ Rules for keeping it working:
 **.NET tests: `ouranos`**, the server-wide Linux runner (labels
 `ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`). The job runs in a
 `node:22-bookworm` container, as Postulo's CI does, installs Git LFS, checks
-out with the LFS files, sets up .NET 8 and runs `Tools/ci/check.sh`
+out with the LFS files, sets up .NET 10 and runs `Tools/ci/check.sh`
 ([Checking a change](#checking-a-change-as-ci-does)): `DotNet/OpenSquare.Pure.sln`,
 then again under pt-PT, and the other checks below. The test results (`.trx`, one per run) are an
 artifact of the run. Last, it runs `Tools/assets/check_generated.py`, which
@@ -202,11 +202,14 @@ generator change committed without its output), for every generator, and
 `docs/images/donate-bitcoin*.svg` no longer matches `Donations.BitcoinQr`
 (issue #822). It also runs `Tools/ci/check_workflows.py` (issue #1042) and
 the tests of the release tools and the package index builder (issue #1005).
-A second job, **Report relay**, sets up .NET 10, runs
-`Tools/report-relay/ReportRelay.slnx` (the relay's own tests, and its
-contract with the game's report form) and publishes the relay as its
-`Dockerfile` does; the image itself is not built, since the job's container
-has no Docker. The `Dockerfile`'s base images are pinned by digest.
+The same job runs the **report relay**'s checks (since .NET 10 serves both,
+issue #1032): `Tools/report-relay/ReportRelay.slnx` (the relay's own tests, and
+its contract with the game's report form), then a publish as its `Dockerfile`
+does it; the image itself is not built, since the job's container has no Docker.
+The `Dockerfile`'s base images are pinned by digest, and its restore is locked.
+`global.json` asks for the .NET 10 SDK (any later feature band), so a machine with
+only .NET 8 says so instead of building with the wrong one. The Unity runners
+need the .NET 10 SDK too, for the plugin template's step.
 
 **Unity: `pegasus-unity`**, registered for this repository only, with the
 label `unity`, kept for Unity tests and Windows builds. It runs
@@ -367,7 +370,7 @@ How the Unity jobs work, and why:
 - **The C# plugin template** (`Tools/modding/csharp-plugin-template`) is
   built against the player's `OpenSquare_Data\Managed` after the checks
   (issue #1014), so a change to the plugin API that breaks it turns the run
-  red. It needs a .NET SDK (8 or later) on the runner; on a runner without
+  red. It needs the .NET 10 SDK on the runner (`global.json` asks for it); on a runner without
   one the step prints a warning and passes, so install it on both pegasus
   and frigg.
 - **One job at a time:** each runner takes one job at a time, and a newer push

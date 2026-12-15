@@ -1,9 +1,10 @@
 # Plain .NET tests of the Unity-free code (DotNet/OpenSquare.Pure.sln), on
 # every push and pull request. Needs no Unity and no license. Runs on the
 # shared Linux runner (label ubuntu-latest), in the same Node image Postulo's
-# CI uses, so the JavaScript actions work. About five minutes. A second job
-# tests and publishes the report relay (Tools/report-relay, .NET 10), and the
-# first runs Tools/ci/check.sh: the tests, the other checks and the static checks.
+# CI uses, so the JavaScript actions work. About five minutes. It runs
+# Tools/ci/check.sh: the tests, the report relay's tests and publish
+# (Tools/report-relay, issue #1005), the other checks and the static checks.
+# One .NET 10 SDK serves them all (issue #1032).
 #
 # Actions are pinned by commit and the image by digest, with the tag
 # alongside, so a moved tag cannot change what runs (issue #523). To update
@@ -45,7 +46,7 @@ jobs:
           fetch-depth: 50
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.x"
       - name: Install the static checks' tools
         # ruff, shellcheck, actionlint and gitleaks, by version and hash
         # (Tools/ci/install-linters.sh; docs/CI.md, "Static checks").
@@ -60,7 +61,7 @@ jobs:
         # mirror's README (issue #622), the workflows' guard (issue #1042),
         # the release, health-check and package index tools' tests (issues
         # #1004, #1005, #1020, #1072), the Bitcoin QR code (issue #822), the
-        # website (issues #855, #853), and the static checks. PowerShell's
+        # website (issues #855, #853), the report relay, and the static checks. PowerShell's
         # analyser needs PowerShell, which this container does not have.
         run: bash Tools/ci/check.sh --skip powershell
       - name: Upload test results
@@ -68,32 +69,6 @@ jobs:
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
         with:
           name: dotnet-test-results
-          path: DotNet/TestResults
-
-  relay:
-    # The report relay (issue #834), how players without an account report
-    # problems: its tests (the endpoint against a fake Forgejo, and the game's
-    # report form's lengths and proof-of-work solver, read from Assets/), then
-    # a release publish as its Dockerfile does it. The shared runner has no
-    # Docker inside the job's container, so the image itself is not built here
-    # (issue #1005).
-    name: Report relay
-    runs-on: ubuntu-latest
-    container:
-      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
-        with:
-          dotnet-version: "10.0.x"
-      - name: Test
-        run: dotnet test Tools/report-relay/ReportRelay.slnx -p:RestoreLockedMode=true --logger "trx;LogFileName=relay-results.trx" --results-directory Tools/report-relay/TestResults
-      - name: Publish as the Dockerfile does
-        run: dotnet publish Tools/report-relay/src/ReportRelay/ReportRelay.csproj -p:RestoreLockedMode=true -c Release -o /tmp/report-relay
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
-        with:
-          name: relay-test-results
-          path: Tools/report-relay/TestResults
+          path: |
+            DotNet/TestResults
+            Tools/report-relay/TestResults

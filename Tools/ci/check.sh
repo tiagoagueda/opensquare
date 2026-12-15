@@ -30,6 +30,7 @@ CHECKS=(
   "ci-tools|release, health check, third-party list and package index tools|strict"
   "bitcoin-qr|the Bitcoin QR code's SVGs match the code|strict"
   "website|the website builds|strict"
+  "relay|the report relay's tests, and a publish as its Dockerfile does it|strict"
   "ruff|Python: syntax errors and undefined names (ruff)|strict"
   "format|C#: dotnet format of the tool projects|strict"
   "actionlint|workflows (actionlint)|strict"
@@ -115,6 +116,17 @@ check_bitcoin_qr() { need "${py:-python3}" "Python 3.11 or later" || return $?; 
 check_website() { need "${py:-python3}" "Python 3.11 or later" || return $?
   local out; out="$(mktemp -d)"
   "$py" site/test_build.py && "$py" site/build.py --out "$out/site"; local code=$?
+  rm -rf "$out"; return $code; }
+
+# The relay (issues #834, #1005): its tests, which read the game's report form, then a
+# publish as its Dockerfile does it. The image itself is not built here: the CI container
+# has no Docker.
+check_relay() { need dotnet "the .NET SDK (CONTRIBUTING.md)" || return $?
+  local out; out="$(mktemp -d)"
+  dotnet test Tools/report-relay/ReportRelay.slnx -p:RestoreLockedMode=true --logger "trx;LogFileName=relay-results.trx" \
+    --results-directory Tools/report-relay/TestResults \
+    && dotnet publish Tools/report-relay/src/ReportRelay/ReportRelay.csproj -p:RestoreLockedMode=true -c Release -o "$out/relay"
+  local code=$?
   rm -rf "$out"; return $code; }
 
 check_ruff() { lint ruff check .; }

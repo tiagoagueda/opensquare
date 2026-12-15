@@ -8,7 +8,7 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>OpenSquare.I18n</RootNamespace>
     <AssemblyName>osi18n</AssemblyName>
     <!-- Warnings are errors in the tool projects first (issue #1035); the game's code follows when it is clean. -->

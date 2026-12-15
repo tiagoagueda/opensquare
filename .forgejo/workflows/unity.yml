@@ -322,7 +322,7 @@ jobs:
           $project = Join-Path $dir 'Tools\modding\csharp-plugin-template\Example.Plugin.csproj'
           $sdks = if (Get-Command dotnet -ErrorAction SilentlyContinue) { @(dotnet --list-sdks) } else { @() }
           if ($sdks.Count -eq 0) {
-            "WARNING: no .NET SDK on $env:COMPUTERNAME, so the plugin template was not built (install the .NET 8 SDK or later; docs/CI.md)."
+            "WARNING: no .NET SDK on $env:COMPUTERNAME, so the plugin template was not built (install the .NET 10 SDK; docs/CI.md)."
             exit 0
           }
           if (-not (Test-Path (Join-Path $managed 'OpenSquare.Scripting.dll'))) { "No player assemblies in $managed."; exit 1 }
