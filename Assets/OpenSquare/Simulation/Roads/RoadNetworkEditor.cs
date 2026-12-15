@@ -502,6 +502,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Railway = true;
                 plan.Radius = RailSections.MinRadius(curve);
                 plan.LeastRadius = Core.Rail.RailRules.Current.MinCurveRadius(railway.Kind, 0f, railway.GaugeMm);
+                ImportRailCurve(curve, plan);   // a city import's limits (#1116, RoadNetworkEditor.ImportRail.cs)
                 if (plan.Radius < plan.LeastRadius)
                 {
                     plan.Issue = RoadPlan.Problem.TooTightCurve;

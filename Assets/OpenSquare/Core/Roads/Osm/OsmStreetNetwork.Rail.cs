@@ -55,8 +55,13 @@ namespace OpenSquare.Core.Roads.Osm
             if (service == "crossover" || (service == "yard" && !tram)) return null;
             if (tags.TryGetValue("area", out string area) && area == "yes") return null;
             if (tram) tags = TramAsLightRail(tags);
-            RailCrossSection rail = OsmRail.Section(tags, options?.RailRules ?? RailRules.Current);
+            RailRules rules = options?.RailRules ?? RailRules.Current;
+            RailCrossSection rail = OsmRail.Section(tags, rules);
             if (rail == null) return null;
+
+            // A station, yard or siding track runs at its own speed, or OSM's for it where it has one (issue #1116).
+            bool serviceTrack = RailRules.IsServiceTrack(service);
+            rail.SpeedLimit = rules.TrackSpeed(rail.SpeedLimit, serviceTrack, SignedKmh(tags));
             tags.TryGetValue("bridge", out string bridge);
             tags.TryGetValue("tunnel", out string tunnel);
             tags.TryGetValue("name", out string name);
@@ -67,8 +72,10 @@ namespace OpenSquare.Core.Roads.Osm
                 SpeedLimit = rail.SpeedLimit,
                 Name = name,
                 Bridge = IsOn(bridge),
+                Viaduct = bridge == "viaduct",
                 Tunnel = IsOn(tunnel),
                 Rail = rail,
+                ServiceTrack = serviceTrack,
             };
             if (tags.TryGetValue("layer", out string layerText) &&
                 int.TryParse(layerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
@@ -77,6 +84,22 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             return profile;
+        }
+
+        /// <summary>
+        /// The speed OSM signs a track at, km/h, 0 for none (issue #1116): its <c>maxspeed</c>, else the
+        /// faster of <c>maxspeed:forward</c> and <c>maxspeed:backward</c> (a track is laid both ways).
+        /// </summary>
+        static float SignedKmh(IReadOnlyDictionary<string, string> tags)
+        {
+            if (tags.TryGetValue("maxspeed", out string text) && OsmRail.TryMaxSpeed(text, out float speed)) return speed * 3.6f;
+            float fastest = 0f;
+            foreach (string key in new[] { "maxspeed:forward", "maxspeed:backward" })
+            {
+                if (tags.TryGetValue(key, out string directed) && OsmRail.TryMaxSpeed(directed, out float s)) fastest = Math.Max(fastest, s * 3.6f);
+            }
+
+            return fastest;
         }
 
         /// <summary>The <see cref="OsmStreetProfile.Highway"/> of a tram way laid as track of its own (issue #1120).</summary>
@@ -107,10 +130,12 @@ namespace OpenSquare.Core.Roads.Osm
                 SpeedLimit = profile.SpeedLimit,
                 Name = profile.Name,
                 Bridge = profile.Bridge,
+                Viaduct = profile.Viaduct,
                 Tunnel = profile.Tunnel,
                 Layer = profile.Layer,
                 LeftHandTraffic = profile.LeftHandTraffic,
                 Rail = rail,
+                ServiceTrack = profile.ServiceTrack,
             };
         }
 
