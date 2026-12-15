@@ -1,0 +1,28 @@
+# The curated screenshot set (issue #850): one shot a line, fields split by "|".
+#
+#   id | scene switches | camera (-oscamera x,z,yaw,distance[,tilt]) | date | time | weather | view | alt text
+#
+# Played by Tools\showcase\shoot.ps1, which starts the player once for each shot and size.
+# - scene: the switches that open the city (docs/COMMANDS.md, "Command-line switches"). A real place is
+#   downloaded and built on its first use, then kept by name, so the later shots open it at once.
+# - camera: relative to the start point; leave empty for the default view. A far view can look up with a tilt.
+# - date (yyyy-mm-dd) and time (hh:mm): empty keeps the game's own. weather: a kind of the `weather` command.
+# - view: "clean" is photo mode, so the interface is gone; "hud" keeps the interface (two or three shots).
+#   A view of the form "console:<command>" runs that console command with the interface kept.
+# - alt text: what the picture shows, for the site and the press kit.
+# The file name of a picture is its id and size, in the order of this list; the site's pictures need their
+# id to sort in that order, so the ids start with a number.
+01-real-place|-osrealmap 38.7139,-9.1394,4000,4000,Showcase -osrealmaplayers all -osimportcity|0,0,200,1800,-20|2027-06-12|17:30|clear|clean|A real place, built from open map and elevation data, seen from above on a summer evening
+02-street-level|-osrealmap 38.7139,-9.1394,4000,4000,Showcase -osrealmaplayers all -osimportcity|0,0,30,55|2027-06-12|10:30|clear|clean|The same place at street level: a road is as wide as the road it comes from
+03-whole-region|-osrealmap 38.7139,-9.1394,4000,4000,Showcase -osrealmaplayers all -osimportcity|0,0,200,3800,-30|2027-06-12|12:00|clear|clean|The whole map, 4 km across, from the same save as the street
+04-underground|-osdemo -oszoningdemo -osunderground xray|0,0,30,420|2027-04-10|11:00|clear|clean|Pipes, cables and the metro under the streets, seen through the ground
+05-transit-lines|-osdemo -osraildemo|700,0,120,260|2027-04-10|09:00|clear|hud|Trains, signals and a level crossing, with the transport panel open
+06-traffic|-osdemo -ospropdemo|-700,0,60,300|2027-04-10|08:30|clear|clean|Traffic following lanes, signals and priority rules
+07-disaster|-osdemo -oszoningdemo|0,0,30,500|2027-04-10|15:00|rain|console:disaster flood.river 0.7|A river flood reaching a town
+08-night-lights|-osdemo -oszoningdemo|0,0,30,450|2027-04-10|22:30|clear|clean|The town at night, with street lights and lit windows
+09-snow|-osdemo -oszoningdemo|0,0,30,450|2027-01-20|10:00|snow|clean|The town in winter, under snow
+10-seasons-autumn|-osdemo -oszoningdemo|0,0,30,450|2027-10-25|16:30|clear|clean|The same town in autumn
+11-content|-osuipage content|||||hud|The content page, where buildings, vehicles, rules and mods are switched on
+12-city-hud|-osdemo -oszoningdemo|0,0,30,500|2027-04-10|14:00|clear|hud|A growing town with the interface: the dock, the status bar and the lens box
+# Not scripted: a multiplayer session needs two players. Start a host (-oshost) and a joiner (-osjoin host:port)
+# by hand, and take "13-multiplayer" with F12 in photo mode (docs/MULTIPLAYER.md, "Running a game").

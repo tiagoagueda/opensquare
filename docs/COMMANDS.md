@@ -434,6 +434,10 @@ Given to the game's executable, for scripted checks.
 | `-osterraformdemo` | Raise a mound and dig a terrace by the start point |
 | `-osdate yyyy-mm-dd` | Move the calendar forward to that date once the city runs |
 | `-ostime hh:mm` | Move the calendar forward to that time of day (with `-osdate`, on that date) |
+| `-oscinematic file` | Once the city runs, load a camera path from a text file (`key x z yaw distance [tilt] [seconds]` lines, from the start point as `-oscamera` is) and play it ([CAMERA.md](CAMERA.md), "Camera paths from a file"); a bad file is logged with its reasons and nothing plays |
+| `-oscinematicat` | With `-oscinematic`: the keys are in map coordinates, as `-oscameraat` takes them |
+| `-oscinematicdelay seconds` | With `-oscinematic`: wait before playing (default 3) |
+| `-oscinematicquit` | With `-oscinematic`: quit when the path ends (a looping path never does) |
 | `-osweather kind` | Force the weather for a day (the kinds of the `weather` command) |
 | `-oscamerademo` | Cars, residents and a tower to follow, until traffic and people arrive |
 | `-ostransportdemo` | With `-osdemo`: multi-storey, underground and surface car parks, a bus depot, four stops, a bus line with three buses and 400 car trips that park |

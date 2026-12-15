@@ -492,3 +492,41 @@ jobs:
           python3 Tools/ci/release_publish.py --tag "$TAG" --version "$VERSION" \
             --zip "release/$ZIP" --asset "release-linux/OpenSquare-$VERSION-linux-x64.tar.gz" --notes notes/release-notes.md --sha "$SHA" \
             --prerelease "$PRERELEASE" --server "$SERVER" --repo "$REPOSITORY"
+
+  # The itch.io page (issue #858; docs/ITCH.md). Runs after the GitHub and Forgejo releases are out, so
+  # the page never gets a build they do not have. Needs the secret BUTLER_API_KEY (an itch.io API key, made
+  # on the account's page for API keys) and the variable ITCH_TARGET (user/game, the page's address, such as
+  # the account name and the game's slug). With either missing it says so and ends green: uploading by hand
+  # (docs/ITCH.md) still works. Butler pushes the zip as the "windows" channel, versioned as the release.
+  itch:
+    name: Upload to itch.io
+    needs: [plan, publish]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: release-windows-x64
+          path: release
+      - name: Push with butler
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ZIP: ${{ needs.plan.outputs.zip }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_TARGET" ]; then
+            echo "The secret BUTLER_API_KEY or the variable ITCH_TARGET is not set: nothing uploaded to itch.io."
+            exit 0
+          fi
+          apt-get update
+          apt-get install -y --no-install-recommends curl unzip ca-certificates
+          # itch.io's own download of butler (https://itch.io/docs/butler/installing.html); the key is
+          # read from the environment by butler and never printed.
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          butler/butler push "release/$ZIP" "$ITCH_TARGET:windows" --userversion "$VERSION"
