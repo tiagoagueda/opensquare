@@ -59,6 +59,24 @@ namespace OpenSquare.Tests
             return count;
         }
 
+        /// <summary>Whether a triangle of the submesh covers the point, seen from above (edges included).</summary>
+        static bool Covers(Mesh mesh, int subMesh, float3 at)
+        {
+            Vector3[] vertices = mesh.vertices;
+            int[] triangles = mesh.GetTriangles(subMesh);
+            for (int i = 0; i + 2 < triangles.Length; i += 3)
+            {
+                float2 a = ((float3)vertices[triangles[i]]).xz, b = ((float3)vertices[triangles[i + 1]]).xz, c = ((float3)vertices[triangles[i + 2]]).xz, p = at.xz;
+                float ab = Cross(b - a, p - a), bc = Cross(c - b, p - b), ca = Cross(a - c, p - c);
+                const float e = 1e-4f;
+                if ((ab >= -e && bc >= -e && ca >= -e) || (ab <= e && bc <= e && ca <= e)) return true;
+            }
+
+            return false;
+        }
+
+        static float Cross(float2 u, float2 v) => u.x * v.y - u.y * v.x;
+
         [Test]
         public void AMotorwayBentAtANodeKeepsItsMedianThroughIt()
         {
@@ -77,8 +95,14 @@ namespace OpenSquare.Tests
                 if (motorway.Lanes[k].Type == LaneType.Median) median = motorway.LaneEdges(k);
             }
 
-            float3 onMedian = Bezier3.RightOf(Dir(10f)) * ((median.x + median.y) * 0.5f);
-            Assert.That(CountNear(mesh, RoadMeshBuilder.PavementSubMesh, onMedian, 1.5f), Is.GreaterThan(0));
+            // Probed a metre out along each arm, inside the node's trim, where only the joint draws: the
+            // median's corners lie on its edges, 1.5 m out (a little more at the mitre), never near its middle.
+            float middle = (median.x + median.y) * 0.5f;
+            float3 outOnMedian = Dir(10f) + Bezier3.RightOf(Dir(10f)) * middle;
+            float3 inOnMedian = Dir(180f) - Bezier3.RightOf(Dir(180f)) * middle;
+            Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, outOnMedian), Is.True, "the median runs on beyond the node");
+            Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, inOnMedian), Is.True, "the median comes in to the node");
+            Assert.That(Covers(mesh, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(motorway)), outOnMedian), Is.False, "no plate under the median");
             Assert.That(mesh.GetTriangles(RoadMeshBuilder.MarkingSubMesh).Length, Is.GreaterThan(0), "lane lines run on through the bend");
         }
 

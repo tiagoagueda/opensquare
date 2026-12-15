@@ -194,8 +194,14 @@ namespace OpenSquare.Core.Roads
                 return 0f;
             }
 
+            // DrawnOffset less the arm's own offset, worked out from the gap between
+            // the two so it is exactly 0 once they have parted: subtracting the
+            // smooth maximum from its larger term left a rounding crumb under Mono,
+            // which may keep one of the two products in double precision.
             distance = Math.Max(0f, distance);
-            float shift = DrawnOffset(side, distance) - distance * side.Sin;
+            float own = distance * side.Sin;
+            float beside = side.Inner * side.Cos + distance * side.Sin * GoreOpening;
+            float shift = SmoothMaxExcess(beside - own, Math.Max(0.5f, side.Inner * 0.5f));
             if (shift <= 0f)
             {
                 return 0f;
@@ -227,6 +233,13 @@ namespace OpenSquare.Core.Roads
         {
             float h = Math.Max(k - Math.Abs(a - b), 0f) / k;
             return Math.Max(a, b) + h * h * k * 0.25f;
+        }
+
+        /// <summary><see cref="SmoothMax"/>(a, b, k) less b, given <paramref name="gap"/> = a - b: exactly 0 once a is k or more below b.</summary>
+        public static float SmoothMaxExcess(float gap, float k)
+        {
+            float h = Math.Max(k - Math.Abs(gap), 0f) / k;
+            return Math.Max(gap, 0f) + h * h * k * 0.25f;
         }
     }
 }

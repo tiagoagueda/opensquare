@@ -242,6 +242,18 @@ namespace OpenSquare.Tests
             Assert.That(parts, Is.LessThan(120f));
             Assert.That(RoadForks.Shift(wider[0], parts + 0.1f), Is.EqualTo(0f));
 
+            // Exactly nothing, not a rounding crumb, all the way on: the shift is worked out from
+            // the gap between the two offsets, not by taking one large offset from another.
+            for (float d = parts + 0.1f; d <= 120f; d += 0.37f)
+            {
+                Assert.That(RoadForks.Shift(wider[0], d), Is.EqualTo(0f), $"at {d} m");
+                Assert.That(RoadForks.Shift(wider[1], d), Is.EqualTo(0f), $"at {d} m");
+            }
+
+            Assert.That(RoadForks.SmoothMaxExcess(-3f, 3f), Is.EqualTo(0f));
+            Assert.That(RoadForks.SmoothMaxExcess(-1f, 3f), Is.EqualTo(RoadForks.SmoothMax(2f, 3f, 3f) - 3f).Within(1e-5f));
+            Assert.That(RoadForks.SmoothMaxExcess(4f, 3f), Is.EqualTo(4f));
+
             // The push fades out at the far end, so the segment still meets its other node.
             Assert.That(RoadForks.Shift(sides[0], 120f), Is.EqualTo(0f));
         }
