@@ -1928,7 +1928,7 @@ street (`UI/CityImport.cs`, [MAPS.md](MAPS.md#importing-the-existing-city)). The
 
 **Railways** (issue #206; `OsmStreetNetwork.Rail.cs`). The same file holds
 the place's railways (`railway=rail|narrow_gauge|light_rail|subway`;
-trams on a street stay street track, trams on their own track are laid as light rail, crossovers and main-line yards are left out), read into the
+trams on a street stay street track, trams on their own track are laid as light rail; yards and crossovers are laid too, #1116), read into the
 same network as the streets, so a railway bridge over a street is lifted
 like a street's, a street on a bridge over a railway climbs over it, and a
 street and a railway that share an OSM node meet at a level crossing. Each
@@ -1959,11 +1959,27 @@ longer than 40 m, ending where three or more tracks meet or at OSM's
 `railway=switch`) is a turnout's: it is judged by its mean radius, its
 length over the turn between its ends, not by the kink its few OSM
 points make (`OsmStreetPiece.Turnout`, `ImportCurves.MeanRadius`).
+A switch is also where a line's number of tracks changes (two tracks
+running on as one) and at every crossover (`FindSwitches`).
+
+**Yards and crossovers** (#1116). A main-line yard's tracks
+(`service=yard`) are laid as any: folded side by side into formations of
+up to four tracks, at service speed. Running lines are folded first, so a
+siding or yard track beside a main line becomes one of the main line's
+tracks, never the main line one of the yard's (#1105). A crossover
+(`service=crossover`) whose ends are both on one folded formation would lie
+along it, so it is laid inside it: the formation gets a node at the
+crossover's middle (`OsmStreetControl.Crossover`), and once the batch
+stands each track there is joined to the track beside it beyond the node,
+as the lane connector joins them (`ImportCrossovers`,
+`RoadNetworkEditor.LayImportedCrossovers`). It is drawn as a junction, not
+as a crossover's diagonal. A crossover between two lines that were not
+folded together stays a short piece of track between them.
 
 Not yet: a line whose tracks part and rejoin is
-laid with one track count all along; passing loops, sidings and yards;
+laid with one track count all along; passing loops beside a line;
 stations and platforms (`railway=station`, `public_transport=platform`);
-signals; switches are only where OSM joins ways.
+signals.
 
 **Heights of imported railways and bridges** (issues #1101, #1104, #1105,
 #1113; `ImportHeightPlan`, `ImportHeights.cs`). A real map's ground is a
@@ -2273,6 +2289,11 @@ What it checks:
   by its kind; a road steeper only because the ground is is info), roads
   above or below the ground off any structure, roads in water, viaducts
   with no spans, tunnels with no record, decks whose host is gone, works.
+  A railway curve is too tight (`rail-curve-too-tight`, a warning) under
+  the least radius track may have at its speed (its kind's, or the
+  service radius on slow station and yard track, as the import holds it);
+  under what its line speed needs, trains only slow for it
+  (`rail-curve-slows`, info) (#1116).
 - Nodes: arms that do not match the segments, nodes with no segment, many
   arms, arms at a sharp angle, kinks (railways over 6 degrees, roads over
   60), dead ends (at the map's edge; where OSM joins two or more pieces and

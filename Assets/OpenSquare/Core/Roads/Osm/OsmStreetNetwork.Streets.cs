@@ -19,6 +19,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>An unmarked crossing: people may cross, with no priority.</summary>
         UnmarkedCrossing = 4,
+
+        /// <summary>A railway crossover between two tracks of the formation through this node (issue #1116, OsmStreetNetwork.Rail.cs).</summary>
+        Crossover = 8,
     }
 
     /// <summary>
