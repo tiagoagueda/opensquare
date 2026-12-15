@@ -30,6 +30,16 @@ namespace OpenSquare.UI
         public bool HasMap;
         /// <summary>True when it starts from a pre-built city (<c>city</c>).</summary>
         public bool HasCity;
+        /// <summary>The card's picture, a PNG from its package (<c>picture</c>, #652), or null.</summary>
+        public byte[] Picture;
+        /// <summary>Its map's <c>map.json</c> text, for a picture of the map's layout when it has no picture of its own; null without a map.</summary>
+        public string MapDescription;
+        /// <summary>A word or two for the card (<c>region</c>), or empty.</summary>
+        public string Region = string.Empty;
+        /// <summary>Whether the state's challenges are offered in it (#651).</summary>
+        public bool Challenges;
+        /// <summary>Hours of play at 4×, rounded (<see cref="ScenarioLength"/>), or null when it has no deadline.</summary>
+        public double? Hours;
     }
 
     /// <summary>
@@ -52,10 +62,16 @@ namespace OpenSquare.UI
                 IEnumerable<ModPackage> packages = resolution.Success ? resolution.LoadOrder : installed;
                 errors.AddRange(resolution.Errors);
                 SimClock clock = SimClock.Create(SimClockSystem.DefaultWorldSeed, GameCalendar.DefaultStartMs);
-                foreach (Scenario s in Scenario.LoadAll(packages, clock, errors))
+                List<ModPackage> loaded = packages.ToList();
+                foreach (Scenario s in Scenario.LoadAll(loaded, clock, errors))
                 {
                     result.Add(new ScenarioInfo
                     {
+                        Picture = ReadPicture(loaded, s),
+                        MapDescription = ReadMapDescription(loaded, s),
+                        Region = s.Region,
+                        Challenges = s.Challenges,
+                        Hours = ScenarioLength.Rounded(ScenarioLength.HoursAtCardSpeed(s.StartCalendarMs, s.LatestDeadlineMs, s.Pace)),
                         FullId = s.FullId,
                         Name = string.IsNullOrEmpty(s.Name) ? s.Id : s.Name,
                         Description = s.Description,
@@ -78,6 +94,42 @@ namespace OpenSquare.UI
             }
 
             return result.OrderBy(s => s.Name).ToList();
+        }
+
+        /// <summary>The most bytes a card's picture may have: a picture, not a map.</summary>
+        public const int MaxPictureBytes = 4 << 20;
+
+        /// <summary>The bytes of a scenario's picture, or null when it names none or its package lacks it (the card shows the map then).</summary>
+        static byte[] ReadPicture(List<ModPackage> packages, Scenario s)
+        {
+            if (s.PicturePath == null) return null;
+            ModPackage own = packages.FirstOrDefault(p => p.Id == s.PackageId);
+            try
+            {
+                if (own == null || !own.Exists(s.PicturePath)) return null;
+                byte[] bytes = own.ReadBytes(s.PicturePath);
+                return bytes.Length <= MaxPictureBytes ? bytes : null;
+            }
+            catch (System.Exception e) when (e is ModException || e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                UnityEngine.Debug.LogWarning($"OpenSquare: {s.FullId}: its picture could not be read ({e.Message})");
+                return null;
+            }
+        }
+
+        /// <summary>The <c>map.json</c> text of a scenario's own map, or null.</summary>
+        static string ReadMapDescription(List<ModPackage> packages, Scenario s)
+        {
+            if (s.MapPath == null) return null;
+            ModPackage map = packages.FirstOrDefault(p => p.Id == s.MapPackageId);
+            try
+            {
+                return map?.ReadText(ScenarioPackage.MapFileOf(s.MapPath));
+            }
+            catch (System.Exception e) when (e is ModException || e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                return null;
+            }
         }
 
         /// <summary>

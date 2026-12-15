@@ -2972,6 +2972,17 @@ ruleset and queues the command that locks the scenario's features; the
 objectives are posted to the timeline. Unlocks and objective results arrive
 as notifications from the rules commands.
 
+#### Scenario pictures
+
+The scenarios are a row of picture tiles (issue #652): the scenario's
+`picture`, or the layout of its generated map, or an icon. The name, the
+region, how long it takes at 4× and the objectives (optional ones marked)
+are on mouse-over, not on the tile. Clicking a tile selects it (a light
+border) and shows its card below the row, with the description, the
+ruleset, the start and the pace. The pictures are read once when the page
+opens and kept until the game quits. See "A scenario's card" in
+[RULESETS.md](RULESETS.md).
+
 #### Career
 
 A **Career** game (issue #647) starts with the basics open (roads, zoning,
