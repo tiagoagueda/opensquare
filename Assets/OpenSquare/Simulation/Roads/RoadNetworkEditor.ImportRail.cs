@@ -198,5 +198,30 @@ namespace OpenSquare.Simulation.Roads
             if (chosen > 0 && Core.Rail.RailSwitches.Of(chosen) is Core.Rail.SwitchSize size && !size.Tram) radius = size.Radius;
             return Core.Rail.RailSwitches.CrossoverLength(step, radius) * 0.5f;
         }
+
+        /// <summary>
+        /// Whether railway drawn to or from <paramref name="at"/> would branch off track there (#1147):
+        /// it ends at a node where two or more railway arms already meet, or part-way along a railway.
+        /// The track tool then sets the switch size the player chose on that junction.
+        /// </summary>
+        public static bool BranchesOffTrack(EntityManager em, float3 at)
+        {
+            Entity node = FindNode(em, at, s_EndpointSnap);
+            if (node != Entity.Null)
+            {
+                if (!em.HasBuffer<NodeSegment>(node)) return false;
+                int rail = 0;
+                DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+                for (int i = 0; i < arms.Length; i++)
+                {
+                    if (TrackJunctionRoom.RadiusOf(em, arms[i].Segment) > 0f) rail++;
+                }
+
+                return rail >= 2;
+            }
+
+            Entity segment = FindSegment(em, at, s_EndpointSnap, out float t);
+            return segment != Entity.Null && t > 0.001f && t < 0.999f && TrackJunctionRoom.RadiusOf(em, segment) > 0f;
+        }
     }
 }

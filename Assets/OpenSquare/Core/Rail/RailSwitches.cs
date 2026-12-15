@@ -194,6 +194,23 @@ namespace OpenSquare.Core.Rail
         }
 
         /// <summary>
+        /// The track tool's next switch choice after <paramref name="current"/> for a line of this
+        /// kind (#1147): 0 (the game's, to suit the line's speed), then each size the kind may take
+        /// (none tighter than its least radius, no tram switch), shortest first, then 0 again.
+        /// </summary>
+        public static byte NextChoice(byte current, RailKind kind, RailRules rules = null)
+        {
+            rules ??= RailRules.Current;
+            float least = rules.Kind(kind).AbsoluteMinRadius;
+            for (int i = current; i < Sizes.Length; i++)
+            {
+                if (!Sizes[i].Tram && (Sizes[i].Radius + 0.5f >= least || i == Sizes.Length - 1)) return (byte)(i + 1);
+            }
+
+            return 0;
+        }
+
+        /// <summary>
         /// The length along the line of a crossover's diagonal between two tracks
         /// <paramref name="spacing"/> metres apart, through two switches of diverging
         /// radius <paramref name="radius"/> (#1116): the S the lane network lays from
