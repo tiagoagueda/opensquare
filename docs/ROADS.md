@@ -1837,8 +1837,15 @@ with the same lanes share one (`OsmStreetSections`).
 **Ways to pieces** (`OsmStreetNetwork`). Ways are split where they share a
 node (OSM's junctions), clipped a metre inside the map (a cut is a dead
 end), and junctions closer than 9 m (the editor's least segment is 8 m)
-merged into one at their middle, as osm2streets collapses short roads; a
-loop is split half way round. Lines are simplified (Douglas–Peucker, 1 m),
+merged into one, as osm2streets collapses short roads; a
+loop is split half way round. A merged junction stands at the middle of
+the junctions on its most important way (a railway or motorway, then
+trunk, arterial and down), so a track or main road through it stays
+straight and the lesser streets bend to meet it (#1115). Two streets
+between the same two junctions, one of them shorter than 18 m (a service
+loop beside a street, a road beside a railway between two level
+crossings), join those junctions into one rather than leave two arms
+lying over each other. Lines are simplified (Douglas–Peucker, 1 m),
 kept at least 9 m between points, and fitted with as few cubic curves as
 stay within 1 m of the OSM line and turn no more than 45 degrees in all
 along the curve; each keeps the line's direction at its ends, so streets run on
@@ -1863,8 +1870,28 @@ side by side, such as dual carriageways, stay apart). A curve the editor
 refuses is tried as straight pieces along the OSM line; a bridge or tunnel
 the editor will not take is laid on the ground, unless it was lifted over
 or sunk under streets of another level, which would then cross it with no
-junction (#1107): that piece is refused instead; a street refused over
+junction (#1107): that piece is refused instead. A viaduct
+(`bridge=viaduct`) or a bridge OSM puts above the ground's level
+(`layer` above 0) is never laid on the ground either, where it would
+grade away the valley under it (#1104): it is tried once more straight
+between its ends as a structure, then refused. A street refused over
 water (an untagged bridge or culvert) becomes a viaduct.
+
+**Crossings with no node and no level** (#1107,
+`OsmStreetNetwork.Crossings.cs`). Two ways that cross with no OSM node in
+common pass over or under each other, but some carry no `layer`,
+`bridge` or `tunnel` to say which. Two ordinary streets, or a street and
+a railway, the road editor joins where they cross, as the road tool does.
+A motorway or its ramp and anything, a motorway or expressway (a divided
+trunk road) and a railway or tram street, or a high-speed, metro or
+third-rail line and a road, may not meet on the level: the lesser of the
+two (the railway or the motorway is kept; between equals, a road dips
+under a railway) dips under the other. Its stretch around the crossing,
+up to 120 m each way or to its junction, is split off and sunk one level:
+down on one even grade to the crossing and up again beyond it, its ends
+on the ground. Crossings closer together than 240 m share one underpass.
+A crossing within 9 m of the lesser way's junction is left as it is, and
+counted (`CrossingsLeft`).
 
 Curves are held to the import's own limits (#1123, `ImportCurves`), not the
 road tool's. A street's radius is read over 40 m of road (the circle
@@ -1898,7 +1925,23 @@ to four in all, its line moved to their middle); otherwise the shorter way
 is a passing loop or siding beside it and is left out. Nodes that other
 ways use on a folded way are moved onto the line, so branches and level
 crossings stay joined. Railways are built with the motorways, before the
-streets that cross them. Not yet: a line whose tracks part and rejoin is
+streets that cross them.
+
+A station, yard or siding track (`service=siding|spur`, and tram
+yards) runs at its own speed (`RailRules.TrackSpeed`: the
+`maxspeed` OSM gives it, else 30 km/h); any track signed `maxspeed`, or
+only `maxspeed:forward` and `:backward` (the faster), runs at that. The
+import holds a track to the least radius its speed needs, R = 11.8 V² /
+(cant + cant deficiency), never below its kind's service radius (90 m for
+main-line rail) and never above the open line's least radius, which the
+track tool keeps to (#1116, `ImportCurves.RailLeastRadius`,
+`RoadNetworkEditor.WithImportRailCurve`). A short piece at a switch (no
+longer than 40 m, ending where three or more tracks meet or at OSM's
+`railway=switch`) is a turnout's: it is judged by its mean radius, its
+length over the turn between its ends, not by the kink its few OSM
+points make (`OsmStreetPiece.Turnout`, `ImportCurves.MeanRadius`).
+
+Not yet: a line whose tracks part and rejoin is
 laid with one track count all along; passing loops, sidings and yards;
 stations and platforms (`railway=station`, `public_transport=platform`);
 signals; switches are only where OSM joins ways.
@@ -1976,9 +2019,17 @@ run along the median between them); otherwise the kept way's node there is
 taken (within 2 m, or 9 m of a junction or an end, which the junction merge
 would join anyway), or the street's own node is moved onto the merged line
 and becomes a junction of it, so a side street never slides to a junction
-further along. Pairs are taken by way id, on a 200 m grid of the ways'
-boxes, and ties go to the lower node id, so the result depends only on the
-data.
+further along. A street or railway crossing both carriageways keeps its
+line: the merged street's junction with it stands half way between its two
+crossings. Where two pairs OSM splits at different places each move the
+other's end onto their own, the moves are followed through, so the merged
+streets meet rather than swap ends and lie over each other (#1115). A pair
+is not merged when another street runs along between them for most of its
+length (a two-way link down the middle), nor when a railway crosses one
+carriageway at a level crossing but not the other: merged, it would lie on
+the street, or the level crossing would be pulled off the track. Pairs are
+taken by way id, on a 200 m grid of the ways' boxes, and ties go to the
+lower node id, so the result depends only on the data.
 
 Streets and caches downloaded before this keep no signal or crossing nodes
 and no tram ways: delete `Cache/osm/streets_*.osm` to fetch them again.
