@@ -1,3 +1,4 @@
+#Requires -Version 7.0
 # Plays several HUD scripts (issue #619) at once, each in its own player, and
 # prints each one's summary as it ends.
 #
