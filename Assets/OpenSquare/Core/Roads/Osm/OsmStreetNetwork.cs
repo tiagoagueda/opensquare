@@ -272,6 +272,10 @@ namespace OpenSquare.Core.Roads.Osm
         sealed class Way
         {
             public long Id;
+
+            /// <summary>Which part of its OSM way it is, in order, when the way was cut where a carriageway beside it ends (issue #1115).</summary>
+            public int Part;
+
             public OsmStreetProfile Profile;
             public readonly List<long> Nodes = new List<long>();
         }
@@ -483,6 +487,10 @@ namespace OpenSquare.Core.Roads.Osm
             MarkTrams(ways, trams, positions);
             Lap("trams");
 
+            // A junction a metre off a street that passes it with no shared node is put on it (issue #1115, OsmStreetNetwork.Overlaps.cs).
+            SnapNearJunctions(ways, positions);
+            Lap("junctions beside streets");
+
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;
             max -= Vector2.One;
@@ -673,6 +681,8 @@ namespace OpenSquare.Core.Roads.Osm
 
             final.RemoveAll(e => e.Line.Length < 2 || Length(e.Line) < MinPiece);
             Lap("lines");
+            MergeOverlappingTwins(final);   // issue #1114, OsmStreetNetwork.Overlaps.cs
+            Lap("streets over each other");
             SeparateCrossings(final, ref nextSynthetic);   // issue #1107, OsmStreetNetwork.Crossings.cs
             Lap("crossings with no level");
             Levels(final, out Dictionary<long, int> nodeLevels);
