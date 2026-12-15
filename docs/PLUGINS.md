@@ -171,6 +171,7 @@ The older calls stay: `game.tick()`, `game.date()`, `game.stat(name)`,
 | `fees` | | every municipal fee: `{ id, name, amount, min, max }` (euros) |
 | `loans` | | the municipality's loans, oldest first: `{ id, principal, outstanding, monthly_payment, rate, months_left }` |
 | `policies` | | the policies in force, by id then district: `{ id, district, value, since_day }` (district 0 is the whole municipality) |
+| `career` | | the steps of a career game in rising order: `{ id, name, population, reward, picture, features, open }`; `reward` is in basis points of the starting cash, `open` is true once everything the step opens is unlocked |
 | `actor` | | who the script acts for now: `{ player, host, offices, acting }` (offices it holds, and offices it runs for someone else) |
 | `permissions` | | what that player's offices allow (every permission with no government running) |
 | `declared` | | the plugin's own `permissions` |

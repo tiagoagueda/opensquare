@@ -166,7 +166,7 @@ namespace OpenSquare.Scripting
                     }
                 }
 
-                parts.Add(hint ?? Translations.T("locked by the scenario"));
+                parts.Add(hint ?? FeatureGate.CareerReason(em, featureId) ?? Translations.T("locked by the scenario"));
             }
 
             return UnlockHints.All(parts);

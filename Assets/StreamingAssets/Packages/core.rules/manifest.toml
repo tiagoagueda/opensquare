@@ -10,3 +10,4 @@ kind = ["lua"]
 category = "rules"
 rulesets = ["rulesets/default.lua"]
 governance = ["governance/generic.lua"]
+career = ["career/career.toml"]

@@ -2977,19 +2977,28 @@ as notifications from the rules commands.
 A **Career** game (issue #647) starts with the basics open (roads, zoning,
 power, water, sewers and rubbish) and locks the rest with the same features
 scenarios lock (`UnlockMode.CareerUnlocks`, `RulesStateAccess.IsUnlocked`).
-The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
+The milestones are data: `core.rules/career/career.toml`, named by the
+`career` key of the package's manifest ([RULESETS.md](RULESETS.md) "A career
+table"). Village (300
 residents) opens fire and buses; Small town (1 000) police, health, primary
-schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks and
-cable cars; Large town (8 000) rail, gas, telecom, heating and ferries; City
-(20 000) terraforming and ports; Big city (50 000) metro and monorails;
-Metropolis (100 000) airports. The placement commands check these too, not only
-the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs. Once a day `CareerSystem` reads the residents and
-queues a `CareerMilestoneCommand` for each milestone reached, which opens its
-features and posts one notice. Nothing is saved but the rules state. Career
+schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks, cable
+cars and the traffic and parking policies; Large town (8 000) rail, gas, telecom, heating, ferries and the tax and
+incentive policies; City (20 000) terraforming, ports and the transport and other policies; Big city (50 000) metro and monorails;
+Metropolis (100 000) airports. Each step also sends the state's one-off grant, a share
+of the ruleset's starting cash that grows with the step (1 % at Village, 20 % at Metropolis).
+The placement commands check these too, not only
+the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs; so does
+enacting a locked policy (`EnactPolicyCommand`). Repealing a policy is never locked, and a
+policy already in force stays in force. A locked tile in the dock, the tool search and the
+policies panel says "Opens at Town: 3 000 residents" on mouse-over
+(`FeatureGate.CareerReason`, through `GameAchievements.WhyLocked`). Once a day `CareerSystem` reads the residents and
+queues a `CareerMilestoneCommand` (carrying the step's id) for each milestone reached, which opens its
+features, books the grant as `grant:career_<id>` and posts one notice. Nothing is saved but the rules state, so
+an old career save keeps what it had open and shows the new policy groups as open. Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
-Not covered: the unlock reason on a locked tile (it reads a scenario's
-rules), a ruleset or mod choosing its own milestones, and a progress line for
-the next milestone.
+Scripts read the steps with `game.query("career")` ([PLUGINS.md](PLUGINS.md)).
+Not covered here: the progress row and the celebration banner on the goal
+card, which belong to the goal card's own work.
 
 #### Scenario debrief
 
