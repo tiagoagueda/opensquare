@@ -203,6 +203,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, _cross, _norm, _sub  # noqa: E402
+from landmark_kit import Kit, coord, mirror_x, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -222,11 +223,6 @@ LIGHTS = {}
 EXTRA = {}
 
 
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
-
-
 def landmark(id, name, description, real_name, location, broadcast=None, structure=None, storeys=1, jobs=0,
              basement_levels=0, depth_m=8.0, recentre=False):
     def wrap(fn):
@@ -237,11 +233,6 @@ def landmark(id, name, description, real_name, location, broadcast=None, structu
             real_name=real_name, location=location, broadcast=broadcast, structure=structure))
         return fn
     return wrap
-
-
-def rows(points):
-    """A TOML list of number rows."""
-    return "[" + ", ".join("[" + ", ".join(num(v) for v in p) + "]" for p in points) + "]"
 
 
 def banded(m, cx, cz, y0, y1, r, bands, seg=12):
@@ -260,12 +251,6 @@ def dishes(m, y, r, count, size, start=0.3):
         m.tube("paint_grey", (r * ca, y, r * sa), ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), size / 2 * 0.95, size / 2, seg=10)
         m.tube("trim_white", ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), ((r + size * 0.5) * ca, y, (r + size * 0.5) * sa),
                size / 2, size / 2 * 0.9, seg=10)
-
-
-def beacon(light_id, m, x, y, z):
-    """An aviation obstruction light: a red box and its flashing point."""
-    m.cbox("beacon_red", x, z, 1.0, 1.0, y, y + 1.0)
-    LIGHTS.setdefault(light_id, []).append(("beacon", round(x, 2) + 0.0, round(y + 0.5, 2), round(z, 2) + 0.0))
 
 
 # =============================================================================
@@ -605,15 +590,6 @@ def aqueduct_game(m):
     mirror_x(m)
 
 
-def mirror_x(m):
-    """Mirrors a model's X: its positions and normals, and the winding of its triangles."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-
-
 def aqueduct_shift():
     """Where the middle of the mirrored model's bounds lies, in its frame: what the game's recentring takes off it."""
     m = Mesh()
@@ -817,52 +793,9 @@ EXTRA[ALAMILLO_ID] = "\n".join([
 # the middle of its bounds is on its origin (the game wants that of every model);
 # its [location] is the OSM point moved by the same offset.
 
-def to_game_axes(m, light_id):
-    """Mirrors the model, and its lights, for the game's negated glTF X."""
-    mirror_x(m)
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
-
-
 SHIFTS = {}
-
-
-def finish(m, light_id):
-    """Real axes to the game's, then the middle of the bounds on the origin. Records the shift
-    (in the game's axes) for the location."""
-    to_game_axes(m, light_id)
-    lo, hi = m.bounds()
-    sx, sz = round((lo[0] + hi[0]) / 2, 4), round((lo[2] + hi[2]) / 2, 4)
-    for pos, _, _ in m.parts.values():
-        pos[:] = [(round(x - sx, 4) + 0.0, y, round(z - sz, 4) + 0.0) for x, y, z in pos]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(x - sx, 2) + 0.0, y, round(z - sz, 2) + 0.0) for k, x, y, z in pts]
-    SHIFTS[light_id] = (sx, sz)
-
-
-def origin_at(build, light_id, lat, lon, heading):
-    """The location of the finished model's origin: the OSM point (lat, lon) moved by the shift
-    finish() took off, forward along the heading and to its right (the real x, the mirror of the model's)."""
-    saved = LIGHTS.pop(light_id, None)
-    build(Mesh())
-    LIGHTS.pop(light_id, None)
-    if saved is not None:
-        LIGHTS[light_id] = saved
-    sx, sz = SHIFTS[light_id]
-    h = math.radians(heading)
-    forward = (math.sin(h), math.cos(h))
-    right = (math.cos(h), -math.sin(h))
-    east = forward[0] * sz + right[0] * (-sx)
-    north = forward[1] * sz + right[1] * (-sx)
-    per_degree = math.pi / 180 * 6371000.0
-    return (lat + north / per_degree, lon + east / (per_degree * math.cos(math.radians(lat))))
-
-
-def poly_prism(m, mat, pts, y0, y1):
-    """A convex polygon (x, z corners in order) from y0 to y1."""
-    n = len(pts)
-    p = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]
-    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+KIT = Kit(LIGHTS, SHIFTS)
+beacon, finish, origin_at, to_game_axes = KIT.beacon, KIT.finish, KIT.origin_at, KIT.to_game_axes
 
 
 def obox(m, mat, cx, cz, hw, hd, deg, y0, y1):
