@@ -218,12 +218,12 @@ namespace OpenSquare.Tests
                 @"if (zone == null) return new Color32(0, 0, 0, 0);",
                 @"return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);",
             }),
-            ["Traffic/TrafficPresenter.cs"] = ("traffic signal lamps: green, amber and red as in the street; the steel of mast arms", new[]
+            ["Traffic/TrafficPresenter.Signals.cs"] = ("traffic signal lamps: green, amber and red as in the street; the steel of mast arms", new[]
             {
                 @"Draw(m_Green, CityMaterials.Unlit(new Color(0.1f, 0.9f, 0.2f)));",
                 @"Draw(m_Amber, CityMaterials.Unlit(new Color(1f, 0.7f, 0.1f)));",
                 @"Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
-                @"Draw(m_Steel, CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f)));",
+                @"Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));",
             }),
             ["Transport/AirTourView.cs"] = ("balloons, airships and their landing sites", new[]
             {
