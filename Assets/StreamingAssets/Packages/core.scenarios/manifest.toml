@@ -2,14 +2,15 @@
 # "scenarios"; see docs/RULESETS.md.
 id = "core.scenarios"
 name = "Scenarios"
-description = "Example scenarios: start small, unlock services as the town grows."
+description = "The game's scenarios: a river town to grow, a congested town, a flooded valley, a railway halt, an island and a mill town."
 author = "OpenSquare"
-version = "1.0.0"
+version = "1.1.0"
 game = ">=0.1"
 api = "1"
 kind = ["lua"]
 category = "scenarios"
-scenarios = ["scenarios/river-town.lua"]
+scenarios = ["scenarios/river-town.lua", "scenarios/congested-town.lua", "scenarios/after-the-flood.lua", "scenarios/rail-town.lua", "scenarios/the-island.lua", "scenarios/mill-town.lua"]
 
 [dependencies]
 "core.rules-portugal" = "^1.0"
+"core.rules-france" = ">=0.1"
