@@ -26,7 +26,7 @@ namespace OpenSquare.Scripting
     /// owners (utilities, rail, roads), the road code (traffic) and land-use
     /// classes (zoning). Main thread only.
     /// </summary>
-    public sealed class Ruleset : IDisposable
+    public sealed partial class Ruleset : IDisposable
     {
         /// <summary>Package id + "/" + ruleset id, unique across packages.</summary>
         public string FullId { get; private set; }
@@ -210,7 +210,18 @@ namespace OpenSquare.Scripting
         public static Ruleset Load(ModPackage package, string path, in SimClock clock)
         {
             GovernanceCatalog.LoadPackage(package);
-            return FromSource(package.Id, package.ReadText(path), path, clock);
+            Ruleset ruleset = FromSource(package.Id, package.ReadText(path), path, clock);
+            try
+            {
+                ruleset.LoadChallengeFile(package, clock); // issue #651: challenges may live in a file of their own
+            }
+            catch
+            {
+                ruleset.Dispose();
+                throw;
+            }
+
+            return ruleset;
         }
 
         public static Ruleset FromSource(string packageId, string source, string chunkName, in SimClock clock)
@@ -274,6 +285,7 @@ namespace OpenSquare.Scripting
                 r.PublicHolidays = ReadPublicHolidays(reader);
                 r.Disasters = ReadDisasters(reader);
                 r.Earthquakes = ReadEarthquakes(reader);
+                r.ReadChallenges(reader); // issue #651 (RulesetChallenges.cs)
                 r.m_TaxDue = reader.Function("tax_due");
                 r.m_Hooks = new CalendarHooks(reader);
                 return r;

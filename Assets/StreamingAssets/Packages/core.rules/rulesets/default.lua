@@ -15,6 +15,8 @@ return {
   -- The hierarchy: a mayor and a team of department heads (the co-op
   -- roles). See governance/generic.lua in this package.
   governance = "generic",
+  -- The challenges the state offers (issue #651, docs/RULESETS.md "Challenges").
+  challenges = "challenges/default.lua",
 
   -- Elections ------------------------------------------------------------
   -- One municipal assembly, elected every four years by D'Hondt; the head

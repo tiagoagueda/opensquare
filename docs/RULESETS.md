@@ -1364,6 +1364,7 @@ offices like the player's, and `unlock` is not available
 | `commute_minutes` | minutes | Average one-way commute of the households that commute |
 | `damaged_buildings` | buildings | Buildings damaged by a disaster or a flood and not yet repaired |
 | `abandoned_buildings` | buildings | Finished buildings left empty to rot |
+| `challenges_met` | challenges | State challenges met in this game (see "Challenges") |
 
 The `served_` shares come from the services' monthly assignment: "served"
 means within reach of a building of that service with a place free, not a
@@ -1373,6 +1374,36 @@ saved, so a loaded game reads what the saved game read.
 A statistic no system provides yet reads 0, and `game.has_stat` says
 false. Naming a statistic that does not exist is an error, so typos show
 up when the file loads.
+
+### Challenges
+
+The goals the state offers the city (issue #651; for players,
+[ECONOMY.md](ECONOMY.md) "Challenges"). A ruleset lists them under
+`challenges`, either inline or as the path of a Lua file in the same
+package that returns the list; the game's rulesets keep theirs in
+`challenges/` (`core.rules/challenges/default.lua` is commented). Each
+entry:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | snake_case, unique in the list, at most 48 characters |
+| `name` | What it asks, in English (translated in game) |
+| `picture` | The icon on the goal card (a Lucide name; `trophy` when left out) |
+| `at_least`, `at_most` | The goal: statistics (see "Statistics") and their targets, in scripts' units; every part must hold. At least one part |
+| `offer_when` | When the state offers it, in the achievements' condition language (`"population >= 1500 and served_primary_school < 0.8"`); always when left out |
+| `deadline_months` | Months to meet it, from the day it is accepted (default 48) |
+| `reward` | What it pays when met, all at once, in the ruleset's money (more than 0) |
+| `cooldown_years` | Years before it may be offered again after it is declined, missed or left unanswered (default 3) |
+
+On the first day of each month the game settles accepted challenges that
+are met (paid as `grant:challenge_<id>`) or past their deadline (they cost
+nothing), lets an offer unanswered for three months lapse, and offers at
+most one new one, at least three months after the last: the first in the
+list, starting at the month number's place in it, whose `offer_when` holds,
+whose goal is not met already, that is not cooling down and was never met.
+At most two offers are open, and three accepted. A statistic the condition
+names that nothing provides makes it false. A bad entry (an unknown
+statistic, no goal, no reward, an id twice) stops the ruleset loading.
 
 ## For the game's own systems (C#)
 

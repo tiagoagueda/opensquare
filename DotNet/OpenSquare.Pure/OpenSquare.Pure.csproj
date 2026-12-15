@@ -305,6 +305,7 @@
     <Compile Include="$(OsDir)Core\Terrain\GroundWatch.cs" />
     <Compile Include="$(OsDir)Core\Pins\MapPins.cs" />
     <Compile Include="$(OsDir)Core\Goals\ServedShares.cs" />
+    <Compile Include="$(OsDir)Core\Goals\Challenges.cs" />
   </ItemGroup>
 
   <ItemGroup>

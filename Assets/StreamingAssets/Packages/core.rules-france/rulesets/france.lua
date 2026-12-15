@@ -52,6 +52,8 @@ return {
   -- The hierarchy: maire, adjoints with délégations, intercommunalité,
   -- département, région, État (governance/france.lua in this package).
   governance = "france",
+  -- The challenges the state offers (issue #651, docs/RULESETS.md "Challenges").
+  challenges = "challenges/france.lua",
 
   -- Elections ------------------------------------------------------------
   -- Municipales every six years (last held 15 and 22 March 2026), on
