@@ -61,5 +61,22 @@ namespace OpenSquare.Core.Rail
 
             return true;
         }
+
+        /// <summary>
+        /// Flank protection: as <see cref="CanClaim(int, int, Func{int, IEnumerable{int}})"/>, and also no other
+        /// train holds a turn that parts from the same lane (<paramref name="siblings"/>, the other road of the
+        /// switch). The points stay locked in the position set until the tail of the train that set them has
+        /// cleared them, so a second train cannot have them thrown under the first one.
+        /// </summary>
+        public bool CanClaim(int turn, int holder, Func<int, IEnumerable<int>> conflicts, Func<int, IEnumerable<int>> siblings)
+        {
+            if (!CanClaim(turn, holder, conflicts)) return false;
+            foreach (int other in siblings(turn))
+            {
+                if (ClaimedByOther(other, holder)) return false;
+            }
+
+            return true;
+        }
     }
 }

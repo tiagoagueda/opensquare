@@ -1980,6 +1980,12 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   switch's size, #1147; six at most), so a 1:9 switch shows two and a 1:18.5
   shows five. The distant signal's warning is the amber of the main signal
   before it: it shows amber while the home signal ahead is red.
+  Flank protection: the points stay locked in the position set until the tail
+  of the train that set them has cleared them, so a second train waits at its
+  home signal rather than have them thrown under the first. A distant signal
+  of its own (`HomeSignals.DistantBack`) belongs a braking distance (at 0.9
+  m/s², 100 m to 2 km) before a home signal whose main signal stands nearer
+  than that; it shows green or amber, never red. Not yet drawn.
 - **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into a
   railway lane a railway turn leads into, facing the trains: on a plain run
   once the track since the last signal reaches a block (a junction's exit
