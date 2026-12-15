@@ -47,6 +47,48 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>
+        /// Whether the railway arm at index <paramref name="drawn"/> (a track
+        /// being drawn onto a node) would join another railway arm in a bend or
+        /// branch with no room for its curve (#1154): the curve needs
+        /// <paramref name="need"/> metres along each arm and the shorter arm
+        /// allows only <paramref name="have"/>. A branch that leaves straight
+        /// from its switch (<see cref="RailBends.WithinSwitch"/>) needs none.
+        /// The tool refuses it before the click, where the lane network would
+        /// leave a branch out or join a bend slowly.
+        /// </summary>
+        public static bool NoRoom(IReadOnlyList<IntersectionGeometry.Arm> arms, int drawn, out float turn, out float need, out float have)
+        {
+            turn = need = have = 0f;
+            if (drawn < 0 || drawn >= arms.Count || arms[drawn].TrackRadius <= 0f)
+            {
+                return false;
+            }
+
+            for (int j = 0; j < arms.Count; j++)
+            {
+                if (j == drawn || arms[j].TrackRadius <= 0f) continue;
+                float t = TurnDegrees(arms[drawn].Direction, arms[j].Direction);
+                if (t < RailBends.StraightDegrees || t > 179f || RailBends.WithinSwitch(t))
+                {
+                    continue;
+                }
+
+                float half = math.max(math.max(arms[drawn].LeftHalfWidth, arms[drawn].RightHalfWidth), math.max(arms[j].LeftHalfWidth, arms[j].RightHalfWidth));
+                float n = RailBends.TangentLength(t, math.max(arms[drawn].TrackRadius, arms[j].TrackRadius) + half);
+                float h = math.min(arms[drawn].Length, arms[j].Length) * IntersectionGeometry.MaxTrimShare;
+                if (n > h)
+                {
+                    turn = t;
+                    need = n;
+                    have = h;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Raises <paramref name="trims"/> (one per arm, in the arms' order) so
         /// every curve between two railway arms (<see cref="IntersectionGeometry.Arm.TrackRadius"/>
         /// above 0) has its radius, measured on the line's centre plus its half

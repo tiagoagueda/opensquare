@@ -40,6 +40,14 @@ namespace OpenSquare.Tests
             Assert.AreEqual(0f, ThirdRailLayout.HalfGapAt(2, runsOn: true));
             Assert.AreEqual(0f, ThirdRailLayout.HalfGapAt(1, runsOn: false));
             Assert.AreEqual(ThirdRailLayout.JunctionHalfGap, ThirdRailLayout.HalfGapAt(3, runsOn: true));
+
+            // Sized by the switch (#1150): a 1:9 switch keeps the usual 12 m, a long one more, a stub of a tram switch the least; none known keeps the fixed gap.
+            Assert.AreEqual(12.15f, ThirdRailLayout.HalfGapAt(3, true, 27f), 0.01f);
+            Assert.Greater(ThirdRailLayout.HalfGapAt(3, true, 95f), 40f);
+            Assert.AreEqual(ThirdRailLayout.LeastHalfGap, ThirdRailLayout.HalfGapAt(3, true, 12f), 0.01f);
+            Assert.AreEqual(ThirdRailLayout.JunctionHalfGap, ThirdRailLayout.HalfGapAt(3, true, 0f));
+            Assert.AreEqual(0f, ThirdRailLayout.HalfGapAt(2, true, 95f), "straight on: no gap, whatever the switch");
+            Assert.AreEqual(0f, ThirdRailLayout.HalfGapAt(1, false, 95f));
             Assert.AreEqual(ThirdRailLayout.JunctionHalfGap, ThirdRailLayout.HalfGapAt(2, runsOn: false));
         }
 

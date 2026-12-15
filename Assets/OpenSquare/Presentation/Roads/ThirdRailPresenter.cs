@@ -38,6 +38,7 @@ namespace OpenSquare.Presentation.Roads
         Mesh m_Mesh;
         uint m_BuiltVersion = uint.MaxValue;
         uint m_BuiltTerrain = uint.MaxValue;
+        LaneNetwork m_BuiltLanes;
 
         void Awake()
         {
@@ -61,12 +62,15 @@ namespace OpenSquare.Presentation.Roads
             EntityManager em = world.EntityManager;
             uint version = RoadNetworkEditor.GetVersion(em);
             uint terrain = MapSession.Current.DeltaRevision;
+            // The gaps follow the lanes' switches, which lag a road edit by a tick (#1150).
+            LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if ((version != m_BuiltVersion || terrain != m_BuiltTerrain) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            if ((version != m_BuiltVersion || terrain != m_BuiltTerrain || lanes?.Network != m_BuiltLanes) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
                 m_BuiltTerrain = terrain;
-                Rebuild(em);
+                m_BuiltLanes = lanes?.Network;
+                Rebuild(em, lanes);
             }
 
             if (m_Mesh.subMeshCount < Buckets) return;
@@ -76,9 +80,10 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        void Rebuild(EntityManager em)
+        void Rebuild(EntityManager em, LaneNetworkSingleton lanes)
         {
             m_Builder.Clear();
+            Dictionary<Entity, float> switches = SwitchLengths(lanes);
             using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment));
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
@@ -97,16 +102,35 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < entities.Length; i++)
             {
                 if (sections[i] == null) continue;
-                float gapStart = HalfGap(em, segments[i].Start, entities[i], powered);
-                float gapEnd = HalfGap(em, segments[i].End, entities[i], powered);
+                float gapStart = HalfGap(em, segments[i].Start, entities[i], powered, switches);
+                float gapEnd = HalfGap(em, segments[i].End, entities[i], powered, switches);
                 AddSegment(sections[i], segments[i].TrimmedCurve, gapStart, gapEnd);
             }
 
             m_Builder.ToMesh(m_Mesh);
         }
 
-        /// <summary>The gap at one end of a segment: none where the track runs straight on into other third-rail track, or ends.</summary>
-        static float HalfGap(EntityManager em, Entity node, Entity segment, HashSet<Entity> powered)
+        /// <summary>The length of the longest switch at each node, toe to frog end, metres (#1150): from the lane network's track turns.</summary>
+        static Dictionary<Entity, float> SwitchLengths(LaneNetworkSingleton lanes)
+        {
+            var longest = new Dictionary<Entity, float>();
+            if (lanes?.Network == null || lanes.Nodes == null) return longest;
+            NetJunction[] junctions = lanes.Network.Junctions;
+            foreach (NetTurn turn in lanes.Network.Turns)
+            {
+                SwitchSize? size = RailSwitches.Of(turn.SwitchSize);
+                if (size == null || turn.Junction < 0 || turn.Junction >= junctions.Length) continue;
+                int node = junctions[turn.Junction].Node;
+                if (node < 0 || node >= lanes.Nodes.Length) continue;
+                longest.TryGetValue(lanes.Nodes[node], out float current);
+                if (size.Value.Length > current) longest[lanes.Nodes[node]] = size.Value.Length;
+            }
+
+            return longest;
+        }
+
+        /// <summary>The gap at one end of a segment: none where the track runs straight on into other third-rail track, or ends; the switch's size where it has one.</summary>
+        static float HalfGap(EntityManager em, Entity node, Entity segment, HashSet<Entity> powered, Dictionary<Entity, float> switches)
         {
             if (node == Entity.Null || !em.HasBuffer<NodeSegment>(node)) return 0f;
             DynamicBuffer<NodeSegment> at = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
@@ -117,7 +141,8 @@ namespace OpenSquare.Presentation.Roads
                 runsOn = other != segment && powered.Contains(other);
             }
 
-            return ThirdRailLayout.HalfGapAt(at.Length, runsOn);
+            switches.TryGetValue(node, out float switchLength);
+            return ThirdRailLayout.HalfGapAt(at.Length, runsOn, switchLength);
         }
 
         void AddSegment(CrossSection section, in Bezier3 curve, float gapStart, float gapEnd)

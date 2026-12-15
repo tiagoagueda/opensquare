@@ -180,6 +180,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Where a pole may stand at each node: beyond the carriageway (or beside the outer track) at both corners of every arm's mouth.</summary>
         readonly Dictionary<Entity, List<float3>> m_Corners = new Dictionary<Entity, List<float3>>();
 
+        /// <summary>Nodes where a railway with overhead wires crosses a street or path on the level (#1141): no railway mast stands there, in the road or on its pavement, so the wires span the crossing.</summary>
+        readonly HashSet<Entity> m_LevelCrossings = new HashSet<Entity>();
+
         /// <summary>Corner poles put up so far, by node and corner, with the eye their pull-off wires start from.</summary>
         readonly Dictionary<(Entity node, int corner), float3> m_CornerPoles = new Dictionary<(Entity, int), float3>();
 
@@ -236,6 +239,7 @@ namespace OpenSquare.Presentation.Roads
             m_Placed.Clear();
             m_Corners.Clear();
             m_CornerPoles.Clear();
+            m_LevelCrossings.Clear();
             m_Feet.Clear();
             AssetCatalog catalog = AssetCatalog.Current;
             m_TramSideKey = catalog?.Find(TramSidePoleModel)?.Key ?? 0;
@@ -263,6 +267,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             CountCatenary(segments, sections);
+            FindLevelCrossings(segments, sections);
             List<WireLine> wireLines = FindLines(em, entities, segments, sections, lines);
             var junctions = new Dictionary<Entity, List<TrolleyArm>>();
             var order = new List<Entity>();
@@ -330,6 +335,21 @@ namespace OpenSquare.Presentation.Roads
                     m_CatenaryDegree[node] = n + 1;
                 }
             }
+        }
+
+        /// <summary>Finds the nodes where wired railway track meets a street or path (<see cref="m_LevelCrossings"/>).</summary>
+        void FindLevelCrossings(NativeArray<RoadSegment> segments, CrossSection[] sections)
+        {
+            var pieces = new List<(Entity start, Entity end, bool wiredRailway, bool street)>(segments.Length);
+            for (int i = 0; i < segments.Length; i++)
+            {
+                CrossSection s = sections[i];
+                if (s == null) continue;
+                bool catenary = s.Network == TrackNetwork.Rail && (s.Overhead & OverheadWires.RailCatenary) != 0;
+                pieces.Add((segments[i].Start, segments[i].End, catenary, s.Network != TrackNetwork.Rail));
+            }
+
+            foreach (Entity node in ContactWireLine.LevelCrossingNodes(pieces)) m_LevelCrossings.Add(node);
         }
 
         int CatenaryDegree(Entity node) => node != Entity.Null && m_CatenaryDegree.TryGetValue(node, out int n) ? n : 0;
@@ -745,6 +765,9 @@ namespace OpenSquare.Presentation.Roads
                     AddPullOff(centre, right, Flat(path.OutsideAt(along)), sections[i], line.Reversed[p], mounts[k], wires, WirePoints(path, stations, k, wires, mounts[k]));
                     continue;
                 }
+
+                // No mast at a line's end on a level crossing: it would stand on the crossing's deck or pavement (#1141).
+                if (rail && !line.Closed && ((k == 0 && m_LevelCrossings.Contains(line.First)) || (k == stations.Count - 1 && m_LevelCrossings.Contains(line.Last)))) continue;
 
                 // A segment's own cross-section lies across its own direction: the line's left where it runs the segment backward.
                 AddSupport(sections[i], centre, line.Reversed[p] ? -right : right, mounts[k], rail && TensionAt(line, stations, k, anchors), lines[i]);
@@ -1269,6 +1292,8 @@ namespace OpenSquare.Presentation.Roads
         void AddCorners(Entity node, in RoadSegment segment, in Bezier3 curve, CrossSection section, float tunnelFrom, bool atEnd)
         {
             if (node == Entity.Null) return;
+            // A railway crossing a street on the level puts no pole at its mouth, in the road (#1141).
+            if (section.Network == TrackNetwork.Rail && m_LevelCrossings.Contains(node)) return;
             float t = atEnd ? 1f : 0f;
             float3 mouth = curve.Position(t), right = curve.Right(t);
             Mount mount = MountAt(segment, tunnelFrom, mouth);
