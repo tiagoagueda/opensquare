@@ -61,6 +61,9 @@ namespace OpenSquare.Core.Roads.Markings
         public EdgeLineKind BufferEdge = EdgeLineKind.Solid;
         public EdgeLineKind BikeEdge = EdgeLineKind.Solid;
 
+        /// <summary>How the edge line of a road with no kerb crosses the mouth of a side road: broken, or not drawn there (#1133).</summary>
+        public EdgeLineKind MouthEdge = EdgeLineKind.Dashed;
+
         /// <summary>Whether a road with no kerb (rural, trunk, motorway) has an edge line along its outer traffic lanes.</summary>
         public bool OuterEdgeLines = true;
 
@@ -116,6 +119,7 @@ namespace OpenSquare.Core.Roads.Markings
             ParkingEdge = EdgeLineKind.None,
             BufferEdge = EdgeLineKind.Solid,
             GiveWayTeeth = true,
+            MouthEdge = EdgeLineKind.None,
         };
 
         static readonly List<RoadMarkingStyle> s_Styles = new List<RoadMarkingStyle> { Vienna, UnitedStates };

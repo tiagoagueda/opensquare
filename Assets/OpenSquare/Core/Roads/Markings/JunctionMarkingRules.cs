@@ -31,6 +31,14 @@ namespace OpenSquare.Core.Roads.Markings
         GiveWay,
     }
 
+    /// <summary>The sign beside an approach that tells the driver what to do at the junction.</summary>
+    public enum ApproachSign : byte
+    {
+        None,
+        GiveWay,
+        Stop,
+    }
+
     /// <summary>One part of a painted shape in a lane's own frame: a convex polygon of three or four points, metres right and forward.</summary>
     public readonly struct ShapePoint
     {
@@ -58,6 +66,18 @@ namespace OpenSquare.Core.Roads.Markings
             // Entries to a roundabout give way to the ring; the ring's own lanes (a major road) do not.
             MarkingControl.Roundabout => rule == MarkingApproach.Major ? ApproachLine.None : ApproachLine.GiveWay,
             _ => ApproachLine.None,
+        };
+
+        /// <summary>
+        /// The sign an approach has (#1133): the rules give a road give-way or stop at a priority junction, every road
+        /// stops at an all-way stop and the entries of a roundabout give way. None on the main road, at signals and elsewhere.
+        /// </summary>
+        public static ApproachSign SignFor(MarkingControl control, MarkingApproach rule) => control switch
+        {
+            MarkingControl.Priority => rule == MarkingApproach.Stop ? ApproachSign.Stop : rule == MarkingApproach.Yield ? ApproachSign.GiveWay : ApproachSign.None,
+            MarkingControl.AllWayStop => ApproachSign.Stop,
+            MarkingControl.Roundabout => rule == MarkingApproach.Major ? ApproachSign.None : ApproachSign.GiveWay,
+            _ => ApproachSign.None,
         };
 
         /// <summary>Whether a lane is one a line or arrow is painted on: a traffic lane on paving.</summary>

@@ -52,6 +52,8 @@ namespace OpenSquare.Presentation.Roads
                     Mix(ref h, (int)lane.Direction);
                     Mix(ref h, (int)lane.Surface);
                     Mix(ref h, (int)lane.Turns);
+                    Mix(ref h, (int)lane.Change); // a banned lane change is a solid line (#1139)
+                    Mix(ref h, lane.SpeedLimit); // the dash follows the limit
                     Mix(ref h, lane.GaugeMm);
                     Mix(ref h, (lane.ToJunction == junctionIndex ? 1 : 0) + (lane.FromJunction == junctionIndex ? 2 : 0));
                     Mix(ref h, lane.Width);
