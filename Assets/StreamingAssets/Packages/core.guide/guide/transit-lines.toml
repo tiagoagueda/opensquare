@@ -1,0 +1,31 @@
+# Guide page: Lines and timetables (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/TRANSIT.md 'The lines panel', 'What a depot or stop needs'
+#   - docs/NEEDS.md 'Lines'
+#   - UI/Hud/LinesPanel.cs
+title = "Lines and timetables"
+summary = "Every public transport line, its vehicles, timetable, stops and figures."
+keywords = ["lines", "timetables", "bus", "tram", "metro", "line", "vehicles", "fleet", "stops", "depot", "ridership", "riders"]
+panels = ["transport.lines.panel", "transit.lines", "transit.lines.key", "transit-lines"]
+related = ["timetables", "fares", "traffic-and-gridlock"]
+picture = "bus-front"
+
+[[section]]
+title = "The panel"
+text = "Open **Lines and timetables** (key B). Each line has a chip in its own colour; the plus starts a new line. Other buttons open the fleet, the fares and the robotaxi areas. Pick a line to see its vehicle, how many vehicles run, its timetable, its stops in order, and yesterday's figures."
+
+[[section]]
+title = "What a line needs"
+text = "A line needs a depot that runs its kind of vehicle and at least two stops to call at. A line whose depot or stops are the wrong kind does not run, and you are told once. The tool lists what is missing before you place anything."
+
+[[section]]
+title = "Reading the figures"
+text = "For each line the panel gives riders, how full the vehicles ran, the average wait, people left behind by a full vehicle, the costs, and the share of them that fares cover. Amber warns when fares cover under a quarter. The Transit lines map mode draws every line on the map."
+
+[[section.figures]]
+label = "Fares amber under"
+value = "25 %"
+
+[[section]]
+title = "Learn by doing"
+text = "The lesson on bus lines draws one in your city, step by step."

@@ -1,0 +1,34 @@
+# Guide page: Demand and zoning (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/LAND.md 'Who builds: demand'
+#   - Core/Zoning/DevelopmentDemand.cs (MinAttraction 30, TaxWeightPercent 20, TargetVacancyPercent 4)
+title = "Demand and zoning"
+summary = "What the city asks for, and how a zone turns it into buildings."
+keywords = ["demand", "zoning", "zones", "residential", "commercial", "industrial", "mixed", "plots", "developers", "growth", "attraction"]
+panels = ["zoning", "demand", "zoning.demand", "landuse", "height-limits"]
+related = ["growth-and-levels", "land-value", "taxes"]
+picture = "layout-grid"
+
+[[section]]
+title = "You zone, others build"
+text = "You paint a zone beside a street. Developers then decide what to build, by demand. A zone sets what may stand there: the main use, the height, how much floor area a plot may carry and the share of other uses. The ruleset sets those rules, so they differ between regions."
+
+[[section]]
+title = "Demand"
+text = "Demand is shown as a bar for each use: homes, shops, offices, industry, and farms where someone looked for land. Homes follow the households that would move in, the homeless, and the empty homes that moves need. For business, demand is the floor area firms looked for and did not find, plus space for the jobs people are seeking. A line under the bars gives the single biggest reason."
+
+[[section]]
+title = "Why it may be low"
+text = "A city that is less attractive than elsewhere draws few households: too few jobs, or a worse life. Space that is wanted but stands empty or is being built does not count again. Taxes weigh too: at twice the ruleset's own rate, about a fifth fewer households move in and a fifth less floor area is sought. With no tax it is a fifth more."
+
+[[section.figures]]
+label = "Attraction needed to draw households"
+value = "30 out of 100"
+
+[[section.figures]]
+label = "Effect of taxes on demand, at most"
+value = "20 %"
+
+[[section]]
+title = "How fast"
+text = "Each free plot has a small daily chance of a site, scaled by demand. The best plots are built first, and at most eight a day, so growth does not happen all at once. A zone needs a street in front, power and water before builders come."

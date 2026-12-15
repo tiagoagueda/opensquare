@@ -1,0 +1,26 @@
+# Guide page: Sewers, drains, gas, heat and cables (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/NEEDS.md (all sections)
+#   - UI/Hud/LensHelp.cs
+title = "Sewers, drains, gas, heat and cables"
+summary = "The other networks, each with its own map mode."
+keywords = ["sewage", "sewer", "storm drains", "gas", "district heating", "fibre", "internet", "telephone", "cable television", "groundwater", "never connected"]
+panels = ["sewage", "storm", "gas", "fibre", "telecom", "heating", "groundwater", "unconnected", "utility-key-Sewage", "utility-key-Storm", "utility-key-Gas", "utility-key-Fibre", "utility-key-Telecom", "utility-key-Heating", "utility-key-Groundwater", "utility-key-Unconnected"]
+related = ["power-and-water", "how-buildings-connect", "pollution-and-noise"]
+picture = "network"
+
+[[section]]
+title = "Sewage and storm water"
+text = "Sewers must fall to a treatment works, or to a lift station that raises them. An untreated outfall pollutes the river below it. Storm drains carry rain from the streets that flood to an outfall or a pond."
+
+[[section]]
+title = "Gas and heat"
+text = "Gas arrives at high pressure at a city gate, and a regulator steps it down for the street mains. District heating needs pipes from a plant to the dense blocks near it, and the plant needs fuel."
+
+[[section]]
+title = "Fibre, telephone and television"
+text = "Each comes from an exchange or headend along cables, and an exchange needs power. Offices weigh good broadband most when choosing where to build, and shops less."
+
+[[section]]
+title = "Never connected"
+text = "The Never connected map mode shows the buildings that no network has ever reached. It is the quick way to find a street that was built without its pipes."

@@ -1,0 +1,22 @@
+# Guide page: Team (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/GOVERNANCE.md 'The team panel'
+#   - UI/Politics/TeamHud.cs
+title = "Team"
+summary = "The offices of the government, who holds them and what you may do."
+keywords = ["team", "offices", "mayor", "appoint", "dismiss", "delegate", "permissions", "co-op", "roles"]
+panels = ["politics.team"]
+related = ["politics", "approval-and-elections"]
+picture = "users"
+
+[[section]]
+title = "What it shows"
+text = "The **Team** panel lists every office, level by level from the state down: who holds it, who runs it while it is empty, and the areas it may act on. Your own offices are marked. At the top, a picture for each area you may act on, with the permissions in its tooltip."
+
+[[section]]
+title = "What you can do"
+text = "Where the rules allow it you can appoint someone to an office, dismiss them, resign from one you were appointed to, or delegate some of your permissions to the holder. Where an office needs a vote, the button says so on mouse-over."
+
+[[section]]
+title = "In a shared game"
+text = "In co-op, each player holds offices, and a manager panel that belongs to another role is dimmed. Its tooltip says whose it is."

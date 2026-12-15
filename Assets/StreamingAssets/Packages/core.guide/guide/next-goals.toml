@@ -1,0 +1,22 @@
+# Guide page: Next goals (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Next-goal card'
+#   - UI/Hud/NextGoals.cs
+title = "Next goals"
+summary = "A small card that suggests what to do next. Nothing is required."
+keywords = ["goals", "next goal", "suggestions", "ideas", "promises", "population"]
+panels = ["next-goals"]
+related = ["getting-started", "city-problems"]
+picture = "target"
+
+[[section]]
+title = "What it is"
+text = "In a sandbox, a small card at the bottom left offers up to three soft suggestions. Nothing requires them and nothing rewards them. A cross means not this one, and the card's own cross hides it until the city is opened again."
+
+[[section]]
+title = "What it suggests"
+text = "A first road and zones beside it, then power and water for the first buildings, buildings never connected, a network short of demand, jobs, and then services as the town grows: a fire station, health care, a first transit line and a park. The next population to reach is always one of the three."
+
+[[section]]
+title = "Turn it off"
+text = "Settings turns the card off for good. While your party has open promises, they also show here, with a bar for progress."

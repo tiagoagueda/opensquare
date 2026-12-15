@@ -1,0 +1,39 @@
+# Guide page: Warnings and evacuation (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/DISASTERS.md 'Warning systems (issue #357)'
+#   - docs/design/SERVICES.md 'Emergency shelters and evacuation (#358)'
+#   - Core/Disasters/Warnings.cs (BroadcastBp 40 %, 80 % with a centre)
+title = "Warnings and evacuation"
+summary = "Sensors, sirens, how much notice you get, and how people are moved out."
+keywords = ["warning", "siren", "sensor", "evacuation", "shelter", "notice", "lead time", "alert", "civil protection", "all clear"]
+panels = []
+related = ["emergency", "disasters-settings", "repairs"]
+picture = "siren"
+
+[[section]]
+title = "Notice"
+text = "Without sensors only the national services give notice, and for some disasters none. A working sensor of the right kind within its range gives longer notice. A river flood gets 30 minutes' notice, or 6 hours with a gauge. A storm gets 6 hours, or 12 with a radar. A tornado gets 1 minute, or 9. An earthquake gets none, or about 10 seconds with a seismic station. Epidemics and droughts have no moment of impact and are not warned."
+
+[[section]]
+title = "Who hears it"
+text = "People where a working siren can be heard are all warned. Beyond them, radio, television and phone alerts reach 40 % of people, or 80 % with a civil protection centre. A facility closed, or staffed under half, is out of order."
+
+[[section.figures]]
+label = "Reached by alerts"
+value = "40 %"
+
+[[section.figures]]
+label = "With a centre"
+value = "80 %"
+
+[[section]]
+title = "The map"
+text = "While a warning is out, the area it threatens is outlined in orange with a label that counts down to its arrival."
+
+[[section]]
+title = "Evacuation"
+text = "Drag a circle in the Emergency manager's Evacuation tab to see who it would move, then order it. Police go door to door. Most households leave, some stay, and those who go head to the nearest shelter with room, out of every danger zone, or else out of town to family. Schools and sports halls can open as shelters. The warning system orders evacuations for floods, wildfires, tsunamis and the like by itself, and lifts them at the all clear."
+
+[[section.figures]]
+label = "Households that comply"
+value = "85 out of 100"

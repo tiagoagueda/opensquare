@@ -1,0 +1,18 @@
+# Guide page: Tourism (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/ECONOMY.md 'Tourism panel'
+#   - UI/Hud/TourismPanel.cs
+title = "Tourism"
+summary = "Visitors, cruise ships, hotels, attractions and the seasons."
+keywords = ["tourism", "tourists", "hotels", "cruise", "attractions", "visitors", "seasons", "tourist tax"]
+panels = ["city.tourism"]
+related = ["economy-panel", "taxes"]
+picture = "palmtree"
+
+[[section]]
+title = "What it shows"
+text = "Open **Tourism** in the City group. It shows visitors and what they did, cruise ships that called or were turned away, hotel occupancy and the tourist tax, the most visited attractions, and a year of seasons against an average day."
+
+[[section]]
+title = "Reading it"
+text = "Hotels fill when attractions, beaches and events draw guests. Seasons depend on the map's climate and hemisphere, and on school holidays. The panel only reads: change things with hotels, attractions and the harbour."

@@ -1,0 +1,36 @@
+# Lesson: disasters (issue #643). Nothing here sets a disaster off or orders
+# an evacuation: the lesson reads, so the city is not changed by it.
+# Facts: docs/design/DISASTERS.md "Warning systems" (leads, orange outline and
+# countdown), UI/Hud/DisasterHud.cs (the settings, frequency 0.1 to 5),
+# UI/Hud/EmergencyPanel.cs (tabs), UI/Hud/EvacuationHud.cs (the circle).
+name = "Disasters"
+description = "Set how often disasters come, read the warnings, and learn how an evacuation is ordered."
+icon = "siren"
+order = 14
+lesson = true
+panel = "city.options"
+
+[settings]
+title = "Disasters and ruins"
+text = "Open Disasters and ruins in the City group. Disasters can be On or Off. The How often slider runs from a tenth of the usual rate to five times it, and each kind of disaster can be set to never. Which kinds can happen also depends on the map."
+highlight = "city.options"
+tool = "city.options"
+
+[warnings]
+title = "Warnings"
+text = "When a disaster can be foreseen, its area is outlined in orange on the map, with a label that counts down the time left. Without sensors only the national notice comes, and for some disasters there is none. Sensors and sirens from the civil protection services give longer notice. A storm can be foreseen hours ahead, a tornado only minutes. Press Next."
+
+[emergency]
+title = "The Emergency manager"
+text = "Open Emergency from the rail on the right. Its tabs are Warnings, Evacuation, Shelters, Water restrictions and Winter service. Warnings lists those out and the notice each kind of disaster would get."
+highlight = "emergency"
+tool = "emergency"
+
+[evacuation]
+title = "How an evacuation is ordered"
+text = "Open the Evacuation tab. To order one, you drag a circle on the map. The map shows who it would move and where the shelters are: green ones take people in. Those without a place go to family or out of town. Order one early, before the hazard arrives. Nothing is ordered in this lesson. Press Next."
+highlight = "#emergency/evacuation"
+
+[after]
+title = "After a disaster"
+text = "Damaged buildings and roads are repaired over time. Open the Repairs panel to see what is left and to choose what goes first. Where a ruleset has a recovery fund, the state refunds part of the public repairs. Press Next to finish."
