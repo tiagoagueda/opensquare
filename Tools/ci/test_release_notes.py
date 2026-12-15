@@ -76,6 +76,12 @@ class VersionTests(unittest.TestCase):
         self.assertIsNone(rn.game_version_warning("0.1.0-alpha", source))
         self.assertIn("0.1.0", rn.game_version_warning("0.2.0", source))
 
+    def test_linux_download(self):
+        self.assertEqual(rn.linux_name("0.1.0-alpha"), "OpenSquare-0.1.0-alpha-linux-x64.tar.gz")
+        self.assertEqual(rn.linux_download_url("v0.1.0", "0.1.0"),
+                         "https://github.com/tiagoagueda/opensquare/releases/download/v0.1.0/"
+                         "OpenSquare-0.1.0-linux-x64.tar.gz")
+
     def test_download_url(self):
         self.assertEqual(rn.download_url("v0.1.0", "0.1.0"),
                          "https://github.com/tiagoagueda/opensquare/releases/download/v0.1.0/"
@@ -188,7 +194,7 @@ class FormatTests(unittest.TestCase):
     def test_sections(self):
         text = self.notes([issue(12, "Trams <b>turn</b>  at\njunctions", ["type/feature"]),
                            issue(13, "Crash on load", ["type/bug"])])
-        self.assertTrue(text.startswith("OpenSquare 0.2.0-alpha for Windows (64-bit).\n"))
+        self.assertTrue(text.startswith("OpenSquare 0.2.0-alpha for Windows and Linux (64-bit).\n"))
         self.assertIn("**Early version.**", text)
         self.assertIn("[OpenSquare-0.2.0-alpha-windows-x64.zip](https://github.com/tiagoagueda/opensquare/"
                       "releases/download/v0.2.0-alpha/OpenSquare-0.2.0-alpha-windows-x64.zip)", text)
