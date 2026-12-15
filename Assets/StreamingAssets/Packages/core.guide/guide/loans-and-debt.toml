@@ -1,0 +1,43 @@
+# Guide page: Loans and debt (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/ECONOMY.md 'Municipal budget', 'Credit rating', 'Insolvency and bankruptcy'
+#   - Core/Economy/CreditRating.cs (ReserveMonths 3)
+#   - Core/Economy/WaysOut.cs (the three offers)
+title = "Loans and debt"
+summary = "Borrowing, the debt limit, the credit rating and what happens at the edge."
+keywords = ["loans", "debt", "borrow", "interest", "credit rating", "overdraft", "insolvency", "bankruptcy", "limit", "repay"]
+panels = []
+related = ["finances", "taxes", "department-shares"]
+picture = "piggy-bank"
+
+[[section]]
+title = "Borrowing"
+text = "Loans are annuities: a fixed payment each month until they are repaid. The Budget tab offers three amounts, and each shows the bank's yearly rate and the credit rating you would have after it. You can repay a loan in full at any time. A town's first small loan is put to the vote with no stance of its own, so no party opposes it on principle."
+
+[[section]]
+title = "The limit"
+text = "The ruleset sets the legal debt limit as a multiple of your yearly revenue, with at least the starting cash, so a new town can borrow to start. No loan may take the debt over it."
+
+[[section.figures]]
+label = "Legal debt limit here"
+value = "{rule:debt_limit}"
+
+[[section]]
+title = "Credit rating"
+text = "The city is graded from AAA down to CCC. The grade gets worse as debt nears the limit, with an overdraft, with spending above income over the last year, and without a reserve of three months. A worse grade makes a new loan dearer. Loans already running keep their rate."
+
+[[section.figures]]
+label = "Best grade"
+value = "AAA"
+
+[[section.figures]]
+label = "Worst grade"
+value = "CCC"
+
+[[section.figures]]
+label = "Reserve that helps"
+value = "3 months"
+
+[[section]]
+title = "Insolvency"
+text = "A city that stays overdrawn, or over its debt limit, for months is insolvent. After three months the opposition may move to declare bankruptcy. If it is accepted, the state runs the finances: debts roll into one long loan, taxes go to their maximum, no new loans are allowed and one-off spending is capped. A scenario is lost and goes on as a sandbox."

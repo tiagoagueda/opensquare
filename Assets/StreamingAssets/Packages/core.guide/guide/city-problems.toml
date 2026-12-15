@@ -1,0 +1,21 @@
+# Guide page: City problems (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'City problems', 'Markers over the city'
+title = "City problems"
+summary = "The five worst problems, ranked by how many people they affect."
+keywords = ["problems", "city problems", "worst", "ranking", "go to", "lens", "icons"]
+panels = ["city.problems"]
+related = ["next-goals", "how-buildings-connect"]
+picture = "warning"
+
+[[section]]
+title = "The list"
+text = "Open **City problems** in the City group. It ranks the five worst by the people they affect. Each row gives the problem, how many it touches, its commonest reason, **Go to** (the place with the most people) and **Lens** (the map mode that explains it)."
+
+[[section]]
+title = "What counts"
+text = "No electricity, water or sewage, heating cut off, flood damage, homeless households, people out of work, high crime, gridlock, buildings no street reaches, and abandoned buildings. Icons over buildings use the same rules, so the two agree."
+
+[[section]]
+title = "Not covered"
+text = "Pollution, noise and missing public services are not in this list. Use their map modes."

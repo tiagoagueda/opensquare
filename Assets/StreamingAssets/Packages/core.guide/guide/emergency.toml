@@ -1,0 +1,18 @@
+# Guide page: Emergency (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'The Manage rail'
+#   - UI/Hud/EmergencyPanel.cs (the tabs)
+title = "Emergency"
+summary = "Warnings, evacuation, shelters, water restrictions and winter service."
+keywords = ["emergency", "warnings", "evacuation", "shelters", "water restrictions", "winter", "snow", "gritting", "rationing"]
+panels = ["emergency"]
+related = ["warnings-and-evacuation", "disasters-settings", "repairs"]
+picture = "siren"
+
+[[section]]
+title = "The tabs"
+text = "Open **Emergency** from the rail. **Warnings** lists those out and the notice each kind of disaster would get. **Evacuation** orders people out of an area. **Shelters** lists every building that takes evacuees. **Water restrictions** limits how much water buildings use. **Winter service** shows the trucks that plough and grit."
+
+[[section]]
+title = "Before it happens"
+text = "Warning systems and shelters are built ahead of time, from the services menu. See [Warnings and evacuation](warnings-and-evacuation)."

@@ -1,0 +1,31 @@
+# Guide page: Disasters and ruins (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - UI/Hud/DisasterHud.cs
+#   - Commands/DisasterCommands.cs (MinFrequency 0.1, MaxFrequency 5)
+#   - docs/design/DISASTERS.md 'Kinds'
+title = "Disasters and ruins"
+summary = "Turn disasters on or off, set how often they come, and clear ruins."
+keywords = ["disasters", "ruins", "frequency", "how often", "clear ruins", "abandoned", "settings"]
+panels = ["city.options", "city-options"]
+related = ["warnings-and-evacuation", "repairs", "emergency"]
+picture = "settings"
+
+[[section]]
+title = "The settings"
+text = "Open **Disasters and ruins** in the City group. Disasters are **On** or **Off**. **How often** runs from a tenth of the usual rate to five times it. A list gives each kind its own setting, down to never. A disaster already on its way runs its course."
+
+[[section.figures]]
+label = "How often, lowest"
+value = "0.1 times"
+
+[[section.figures]]
+label = "How often, highest"
+value = "5 times"
+
+[[section]]
+title = "Which can happen"
+text = "Each kind needs something on the map, such as water, a coast or a fault, so a kind may be unable to happen on your map."
+
+[[section]]
+title = "Clear ruins"
+text = "**Clear ruins automatically** pulls down abandoned, burnt-out and destroyed buildings by itself. Buildings being repaired and protected heritage are left standing."

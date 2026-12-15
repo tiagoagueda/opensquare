@@ -1,0 +1,37 @@
+# Guide page: Traffic and gridlock (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/TRAFFIC.md 'The traffic map mode', 'Roads near capacity', 'Gridlock'
+title = "Traffic and gridlock"
+summary = "How to read the Traffic map mode, roads near capacity, and gridlock."
+keywords = ["traffic", "congestion", "gridlock", "capacity", "speed", "jam", "queue", "junction", "road", "accidents", "blackspot"]
+panels = ["traffic", "accidents", "parking", "parking-walk"]
+related = ["fares", "pollution-and-noise", "statistics"]
+picture = "traffic-cone"
+
+[[section]]
+title = "The Traffic map mode"
+text = "Every lane is coloured by how fast its vehicles go against the speed they could go there. At 75 % or more of free speed it is green and flowing, at 50 % yellow and busy, at 25 % orange and slow, and below that red and jammed. A lane with no vehicle is grey. A single red light does not paint a street red."
+
+[[section.figures]]
+label = "Flowing"
+value = "75 % or more"
+
+[[section.figures]]
+label = "Busy"
+value = "50 %"
+
+[[section.figures]]
+label = "Slow"
+value = "25 %"
+
+[[section]]
+title = "Roads near capacity"
+text = "While the road tool is open, roads close to their busiest-hour capacity are marked orange, and red when over it. Point at one to get the hour, the speed then, and a suggested upgrade, or the advice to add another way or public transport."
+
+[[section]]
+title = "Gridlock"
+text = "A ring of full lanes can lock, with each front vehicle waiting for room. The game finds such cycles. A vehicle with another way reroutes, and otherwise one is taken off the road and tries again after 1, 2 and then 3 minutes. After three tries, the trip is given up. The Traffic map mode rings these spots in purple, and the timeline warns you."
+
+[[section]]
+title = "What helps"
+text = "Give slow places another route or more room, adjust their junctions, and move trips to public transport, walking and cycling. Lowering the speed limit where crashes gather helps the accident map."

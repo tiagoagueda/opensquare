@@ -1,0 +1,21 @@
+# Guide page: Weather forecast (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Weather forecast'
+title = "Weather forecast"
+summary = "The next 48 hours and ten days, and the way to the Emergency manager."
+keywords = ["weather", "forecast", "rain", "storm", "temperature", "snow", "wind"]
+panels = ["weather.forecast"]
+related = ["emergency", "warnings-and-evacuation"]
+picture = "cloud-sun"
+
+[[section]]
+title = "Open it"
+text = "Click the weather on the status bar. The forecast runs hour by hour for the next 48 hours, then day by day for ten days."
+
+[[section]]
+title = "Trust it less further out"
+text = "The further ahead, the less certain it is. The error grows with the lead time, and the chance of rain tends towards the month's usual. The same forecast shows for every player in a shared game."
+
+[[section]]
+title = "If it looks bad"
+text = "A button leads to the [Emergency](emergency) manager."

@@ -1,0 +1,35 @@
+# Guide page: The calendar, speed and pace (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Pace and speed', 'Pausing'
+#   - Simulation/SimulationTickGroup.cs (GameSpeed.Steps 1, 2, 4, 8, 16)
+#   - Core/Calendar/PaceExplanation.cs
+title = "The calendar, speed and pace"
+summary = "How game time passes, and how to speed it up or pause."
+keywords = ["calendar", "pace", "speed", "pause", "time", "day", "month", "year", "fast", "construction speed", "run until"]
+panels = []
+related = ["growth-and-levels", "news", "getting-started"]
+picture = "clock"
+
+[[section]]
+title = "Pace"
+text = "The pace is how much calendar passes in an hour of play: a day, a week or 30 days. A new game starts at 30 days an hour. Budgets, rents and growth follow the calendar. Press F6 or click the clock to step the pace. The clock's tooltip says how long a day takes to play."
+
+[[section.figures]]
+label = "Paces"
+value = "a day, a week or 30 days an hour"
+
+[[section]]
+title = "Speed"
+text = "Pause with Space. Comma and full stop step the speed through 1, 2, 4, 8 and 16 times. If the city is too big to keep up, the lit button shows the speed actually reached, in amber with a tilde. In a shared game, speed is the shared pace."
+
+[[section.figures]]
+label = "Speeds"
+value = "1, 2, 4, 8 and 16 times"
+
+[[section]]
+title = "What the pace changes"
+text = "Cars and people move at their real speed at any pace. At faster paces only some trips are driven on the streets, and each stands for several in the figures, so the streets look quieter than the numbers."
+
+[[section]]
+title = "Building speed"
+text = "Construction speed, in the pause menu, sets how long buildings, roads and tunnels take: realistic, brisk or fast. See [Growth, levels and decay](growth-and-levels)."

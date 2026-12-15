@@ -1,0 +1,21 @@
+# Guide page: Repairs (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/DISASTERS.md 'Repair priority (issue #767)', 'Recovery funds'
+title = "Repairs"
+summary = "What the city still has to repair after a disaster, and what goes first."
+keywords = ["repairs", "damage", "priority", "roads", "utility lines", "public buildings", "housing", "recovery"]
+panels = ["city.repairs"]
+related = ["disasters-settings", "finances"]
+picture = "hammer"
+
+[[section]]
+title = "What it lists"
+text = "Open **Repairs**. It lists what the city still has to repair, by kind: roads, utility lines, public buildings and city housing. Owners repair their own buildings in their own time."
+
+[[section]]
+title = "Choose what goes first"
+text = "By default every repair goes ahead at once. Pick a kind and its repairs work two days a day and are paid first when money is short, while the city's other repairs go on every other day."
+
+[[section]]
+title = "Help from the state"
+text = "Where the ruleset has a recovery fund, a large enough loss is declared a calamity and the state refunds part of the city's repair bill. How much, and how long it takes, is set by the ruleset."

@@ -1,0 +1,27 @@
+# Guide page: Department shares (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/ECONOMY.md 'Budget shares per department'
+#   - UI/Economy/EconomyPanels.cs (ShareStepBp 500)
+#   - Core/Economy/BudgetDepartments.cs
+title = "Department shares"
+summary = "Sharing the budget between roads, transport, utilities and services."
+keywords = ["departments", "shares", "allocation", "roads", "transport", "utilities", "maintenance", "backlog", "service cuts", "operating budget"]
+panels = []
+related = ["finances", "timetables", "services-and-coverage"]
+picture = "scale"
+
+[[section]]
+title = "What a share is"
+text = "Until you share the budget out, every department spends what it needs. Once you do, each gets a percentage of the operating budget, which is the average monthly revenue of the last year. The shares add up to at most 100 %, and what is left is not spent. The plus and minus move a share by five points."
+
+[[section.figures]]
+label = "Step"
+value = "5 points"
+
+[[section]]
+title = "When a department goes over"
+text = "Roads put maintenance off: they pay up to their share and the rest becomes a backlog, paid first when there is room. Transport cuts its service: the lines run less often in proportion, and below 90 % the vehicles are not maintained. Utilities, and services and administration, overspend with a warning, because water and power cannot simply stop."
+
+[[section]]
+title = "Who decides"
+text = "A change of shares goes through the decision rules, like a fee, and may become a proposal."

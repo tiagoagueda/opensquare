@@ -1,0 +1,30 @@
+# Guide page: Finances (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/ECONOMY.md 'Municipal budget', 'Credit rating'
+#   - UI/Economy/EconomyPanels.cs (the four tabs; the Budget tab's rows)
+title = "Finances"
+summary = "The city's money: the treasury, the budget, incentives and concessions."
+keywords = ["finances", "budget", "money", "balance", "income", "spending", "treasury", "incentives", "concessions", "grants"]
+panels = ["economy.budget"]
+related = ["taxes", "department-shares", "loans-and-debt"]
+picture = "coins"
+
+[[section]]
+title = "What it shows"
+text = "Open **Finances** from the rail on the right. It has four tabs: **Treasury**, **Budget**, **Incentives** and **Concessions**. The Budget tab starts with the balance, last month's income and spending, the debt beside the legal limit, and the credit rating. Below are your taxes and fees, the departments, the loans and the grants on offer."
+
+[[section]]
+title = "Where the money goes"
+text = "Lists show where last month's money came from and went. Costs repeat every month: upkeep of roads, utilities, stops and depots, and the buses that run. When the balance falls below zero you pay interest on the overdraft. A city that cannot recover can go insolvent; see [Loans and debt](loans-and-debt)."
+
+[[section]]
+title = "What you can change"
+text = "Change a tax with its minus and plus ([Taxes](taxes)). Share the budget between departments ([Department shares](department-shares)). Borrow from the offers under Loans. Apply for a grant: it is paid at once but taken back unless you spend it on the project it names before its deadline. Incentives help renovation, training and cheap land."
+
+[[section.figures]]
+label = "Who approves tax changes here"
+value = "{rule:tax_approver}"
+
+[[section.figures]]
+label = "Legal debt limit here"
+value = "{rule:debt_limit}"

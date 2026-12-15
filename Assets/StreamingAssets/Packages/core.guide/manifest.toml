@@ -1,0 +1,48 @@
+# The game's own guide: short pages on every manager panel and the mechanics players ask about most.
+# See docs/design/LEARNING.md "#673". One page a file under guide/; a package may add pages of its own.
+id = "core.guide"
+name = "Guide"
+description = "A searchable book of short pages: one for every manager panel, and the main mechanics of the game."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+kind = ["assets"]
+category = "other"
+guide = [
+  "guide/approval-and-elections.toml",
+  "guide/calendar-and-pace.toml",
+  "guide/city-problems.toml",
+  "guide/demand-and-zoning.toml",
+  "guide/department-shares.toml",
+  "guide/disasters-settings.toml",
+  "guide/districts.toml",
+  "guide/economy-panel.toml",
+  "guide/emergency.toml",
+  "guide/fares.toml",
+  "guide/finances.toml",
+  "guide/getting-started.toml",
+  "guide/growth-and-levels.toml",
+  "guide/how-buildings-connect.toml",
+  "guide/inspect.toml",
+  "guide/land-value.toml",
+  "guide/loans-and-debt.toml",
+  "guide/map-modes.toml",
+  "guide/news.toml",
+  "guide/next-goals.toml",
+  "guide/other-networks.toml",
+  "guide/people.toml",
+  "guide/politics.toml",
+  "guide/pollution-and-noise.toml",
+  "guide/power-and-water.toml",
+  "guide/repairs.toml",
+  "guide/services-and-coverage.toml",
+  "guide/statistics.toml",
+  "guide/taxes.toml",
+  "guide/team.toml",
+  "guide/timetables.toml",
+  "guide/tourism.toml",
+  "guide/traffic-and-gridlock.toml",
+  "guide/transit-lines.toml",
+  "guide/warnings-and-evacuation.toml",
+  "guide/weather-forecast.toml",
+]
