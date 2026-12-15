@@ -41,14 +41,17 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>
         /// Carries a road through the node instead of a plate, when it can: two
         /// arms of roads whose strips line up (a bend), or two such arms and one
-        /// or two of track (a level crossing). Arms are sorted, their edges filled in.
+        /// or two of track (a level crossing), or two arms of track on grass (a
+        /// bend). Arms are sorted, their edges filled in.
         /// </summary>
         bool TryCarryThrough(List<JunctionArm> arms, Func<float3, float3> level)
         {
             int a = -1, b = -1, tracks = 0, trackA = -1, trackB = -1;
+            // A bend of tram track on grass carries its grass and edging through like a road (#1128); ballast keeps its bed.
+            bool trackBend = arms.Count == 2 && arms[0].Track && arms[1].Track && TrackSurface(arms) != Surface.Ballast;
             for (int i = 0; i < arms.Count; i++)
             {
-                if (arms[i].Track)
+                if (arms[i].Track && !trackBend)
                 {
                     if (tracks == 0) trackA = i;
                     else trackB = i;

@@ -75,6 +75,12 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>The vertices built so far, laid on the ground (tests read the mesh without making a Unity mesh).</summary>
+        public IReadOnlyList<Vector3> Vertices => m_Vertices;
+
+        /// <summary>The triangles of one submesh so far, three indices into <see cref="Vertices"/> each.</summary>
+        public IReadOnlyList<int> TrianglesOf(int subMesh) => m_Triangles[subMesh];
+
         public void ToMesh(Mesh mesh)
         {
             mesh.Clear();
@@ -354,7 +360,8 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>
         /// The surface of a junction's plate where roads of different surfaces meet:
         /// the best-made of them (asphalt, then concrete, setts, gravel, dirt), as
-        /// the bigger road is paved through the junction. Track arms do not count.
+        /// the bigger road is paved through the junction. Track arms do not count,
+        /// nor paths with no carriageway (their paving is the pavement's, #1128).
         /// </summary>
         public static Surface JunctionSurface(List<JunctionArm> arms)
         {
@@ -363,7 +370,7 @@ namespace OpenSquare.Presentation.Roads
             foreach (JunctionArm arm in arms)
             {
                 int rank = PavedRank(arm.Surface);
-                if (!arm.Track && rank < bestRank)
+                if (!arm.Track && !IsFootway(arm) && rank < bestRank)
                 {
                     best = arm.Surface;
                     bestRank = rank;
@@ -536,55 +543,19 @@ namespace OpenSquare.Presentation.Roads
             }
 
             bool allTrack = arms.Count > 0 && arms.TrueForAll(a => a.Track);
-            // The ballast shoulders continue through a track joint as well as the rails.
-            List<float3> ring = Ring(arms, a => allTrack ? a.Outer : a.Carriageway, level);
-            int plate = allTrack ? BallastSubMesh : SurfaceSubMesh(JunctionSurface(arms));
-            for (int i = 0; i < ring.Count; i++)
+            if (!allTrack || TrackSurface(arms) != Surface.Ballast)
             {
-                AddTriangleUp(plate,
-                    centre + Up(AsphaltY), ring[i] + Up(AsphaltY), ring[(i + 1) % ring.Count] + Up(AsphaltY));
+                // Roads, paths, and track on grass: a surface inside the kerbs, pavements round its corners (RoadMeshBuilder.Corners.cs).
+                AddPlateAndCorners(centre, arms, level, allTrack);
+                return;
             }
 
-            // Pavement corners: from the left side of one arm to the right side of the next.
-            // Where only track meets, the ballast is all there is: no kerbed corners.
-            for (int i = 0; i < arms.Count && !allTrack; i++)
+            // The ballast shoulders continue through a track joint as well as the rails: only the ballast, no kerbed corners.
+            List<float3> ring = Ring(arms, a => a.Outer, level);
+            for (int i = 0; i < ring.Count; i++)
             {
-                JunctionArm arm = arms[i];
-                JunctionArm next = arms[(i + 1) % arms.Count];
-                float3 r = Bezier3.RightOf(arm.Direction);
-                float3 rn = Bezier3.RightOf(next.Direction);
-
-                float3 innerA = level(arm.End) + r * arm.Carriageway.x;
-                float3 outerA = level(arm.End) + r * arm.Outer.x;
-                float3 innerB = level(next.End) + rn * next.Carriageway.y;
-                float3 outerB = level(next.End) + rn * next.Outer.y;
-
-                if (math.distancesq(innerA, outerA) < 0.01f && math.distancesq(innerB, outerB) < 0.01f)
-                {
-                    continue; // No sidewalks on either side: the asphalt fills the corner.
-                }
-
-                if (math.distancesq(innerA, innerB) < 0.01f && math.distancesq(outerA, outerB) < 0.01f)
-                {
-                    continue; // Straight continuation: nothing to fill.
-                }
-
-                float3 towardsRoad = centre - (innerA + innerB) * 0.5f;
-                if (arms.Count == 2 && OuterCorner(arm, arm.Carriageway.x, next, next.Carriageway.y, level, out float3 innerM) &&
-                    OuterCorner(arm, arm.Outer.x, next, next.Outer.y, level, out float3 outerM))
-                {
-                    // The outside of a bend (#837): the pavement and its kerb run on to where they meet.
-                    AddQuadUp(PavementSubMesh, innerA + Up(PavementY), outerA + Up(PavementY), outerM + Up(PavementY), innerM + Up(PavementY));
-                    AddQuadUp(PavementSubMesh, innerM + Up(PavementY), outerM + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
-                    AddWall(innerA, innerM, towardsRoad);
-                    AddWall(innerM, innerB, towardsRoad);
-                    continue;
-                }
-
-                AddQuadUp(PavementSubMesh,
-                    innerA + Up(PavementY), outerA + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
-
-                AddWall(innerA, innerB, towardsRoad);
+                AddTriangleUp(BallastSubMesh,
+                    centre + Up(AsphaltY), ring[i] + Up(AsphaltY), ring[(i + 1) % ring.Count] + Up(AsphaltY));
             }
         }
 
