@@ -72,6 +72,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheBranchsSwitchesAreFoundAndDrawnAlongTheirOwnLength()
+        {
+            // #1147: a 15° branch off a double-track commuter line: a facing switch on one track, a trailing one on the other.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(400f, (180f, Commuter), (0f, Commuter), (15f, Commuter)));
+            List<TrackSwitch> switches = TrackSwitches.Find(n).Where(s => n.Turns[s.Diverging].Junction == 0).ToList();
+            Assert.That(switches.Count, Is.EqualTo(2), "one switch per track");
+            Assert.That(switches.Count(s => s.Facing), Is.EqualTo(1));
+            foreach (TrackSwitch s in switches)
+            {
+                Assert.That(n.Turns[s.Straight].Diverging, Is.False);
+                Assert.That(s.Size, Is.EqualTo(n.Turns[s.Diverging].SwitchSize));
+                List<System.Numerics.Vector3> straight = TrackSwitches.Road(n, s.Straight, s.Facing), diverging = TrackSwitches.Road(n, s.Diverging, s.Facing);
+                Assert.That(SwitchParts.Length(straight), Is.GreaterThan(RailSwitches.Of(s.Size).Value.Length), "the road runs on past the switch's end");
+                List<SwitchPart> parts = SwitchParts.Of(s.Size, n.Lanes[n.Turns[s.Diverging].From].GaugeMm, straight, diverging);
+                Assert.That(parts.Count(p => p.Kind == SwitchPartKind.Frog), Is.EqualTo(1));
+                Assert.That(parts.Count(p => p.Kind == SwitchPartKind.Blade), Is.GreaterThanOrEqualTo(2));
+            }
+        }
+
+        [Test]
         public void APlainJointBetweenTwoPiecesInLineIsTakenAtLineSpeedWithNoSwitch()
         {
             LaneNetwork n = LaneNetworkBuilder.Build(Node(300f, (180f, Commuter), (0f, Commuter)));
