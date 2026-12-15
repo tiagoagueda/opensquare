@@ -572,11 +572,19 @@ restore_old() {
   move_children ""$install"" ""$stage/broken""
   move_children ""$old"" ""$install""
 }
+# A process that has ended but was never reaped (a zombie, as an orphan becomes in a
+# container with no init) still answers kill -0: it is not alive.
+alive() {
+  kill -0 ""$1"" 2>/dev/null || return 1
+  [ -r ""/proc/$1/stat"" ] || return 0
+  state=$(sed 's/.*) //' ""/proc/$1/stat"" 2>/dev/null | cut -d' ' -f1)
+  [ ""$state"" != Z ] && [ ""$state"" != X ]
+}
 start_game() {
   ( cd ""$install"" && ""./$exe"" >/dev/null 2>&1 & echo $! > ""$stage/game.pid"" )
 }
 i=0
-while kill -0 ""$OS_UPGRADE_PID"" 2>/dev/null; do
+while alive ""$OS_UPGRADE_PID""; do
   i=$((i + 1))
   if [ ""$i"" -gt 60 ]; then note failed.txt 'the game did not close'; exit 1; fi
   sleep 1
@@ -596,7 +604,7 @@ game=$(cat ""$stage/game.pid"" 2>/dev/null)
 i=0
 while [ ""$i"" -lt 180 ]; do
   if [ -e ""$stage/started.txt"" ]; then sleep 2; rm -rf ""$stage""; exit 0; fi
-  if [ -z ""$game"" ] || ! kill -0 ""$game"" 2>/dev/null; then
+  if [ -z ""$game"" ] || ! alive ""$game""; then
     if [ -e ""$stage/started.txt"" ]; then exit 0; fi
     restore_old
     rm -f ""$stage/swapped.txt""
