@@ -223,6 +223,9 @@ namespace OpenSquare.Core.Rules
         public const string Heating = "utility.heating";
         public const string Terraform = "tool.terraform";
 
+        /// <summary>Bridges over water (#652): while locked, a road or track may not cross water (<see cref="BridgeLock"/>).</summary>
+        public const string Bridge = "tool.bridge";
+
         public static string Service(string serviceId) => ServicePrefix + serviceId;
         public static string Zone(string landUseClassId) => ZonePrefix + landUseClassId;
     }

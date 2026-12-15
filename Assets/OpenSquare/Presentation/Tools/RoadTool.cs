@@ -368,6 +368,9 @@ namespace OpenSquare.Presentation.Tools
         TunnelLayout m_PlannedLayout;
         TunnelServices m_PlannedServices;
         bool m_HasPreviewCurve;
+
+        /// <summary>Why the planned line may not cross water now (#652, <see cref="BuildRoadCommand.BridgeRefusal"/>), or null.</summary>
+        string m_BridgeLocked;
         Entity m_HoverSegment;
         Entity m_HoverNode;
         Entity m_LastBulldozed;
@@ -860,9 +863,11 @@ namespace OpenSquare.Presentation.Tools
                 m_PlannedMode = Vertical;
                 m_PlannedVersion = version;
                 m_PlannedHalfWidth = Section.HalfWidth;
+                // A scenario's locked bridges (#652): said before the click, as the command refuses it.
+                m_BridgeLocked = BuildRoadCommand.BridgeRefusal(em, m_PreviewCurve, GameSession.TerraformContext == TerraformContext.ScenarioEditor);
             }
 
-            m_PreviewValid = m_Plan.Valid;
+            m_PreviewValid = m_Plan.Valid && m_BridgeLocked == null;
         }
 
         void Click()
@@ -1283,6 +1288,11 @@ namespace OpenSquare.Presentation.Tools
             if (plan == null || m_PointCount == 0 || !m_HasPreviewCurve)
             {
                 return mode;
+            }
+
+            if (m_BridgeLocked != null)
+            {
+                return mode + " " + Translations.T(m_BridgeLocked);
             }
 
             if (!plan.Valid)
