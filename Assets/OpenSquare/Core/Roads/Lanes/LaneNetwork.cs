@@ -113,6 +113,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Centre = IntersectionGeometry.Sample(s.Curve, !atStart),
                         LeftHalfWidth = s.Section.HalfWidth,
                         RightHalfWidth = s.Section.HalfWidth,
+                        TrackRadius = TrackJunctionRoom.RadiusOf(s.Section), // #1154
                     });
                 }
 

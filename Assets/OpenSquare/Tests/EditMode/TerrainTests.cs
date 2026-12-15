@@ -11,7 +11,7 @@ namespace OpenSquare.Tests
         public void PlayWaterUsesDetailHeightsAtItsSamples()
         {
             using var map = Flat(256, 256, 4f);
-            map.Detail.SetResidual(1, 128, 128, 3f);
+            map.Detail.SetResidual(TerrainDetail.OneMetre, 128, 128, 3f);
             map.CommitDeltas(new float4(-2, -2, 2, 2));
             map.PlayWater.Add(WaterBodyKind.Basin, 15, 16, 0, 0, 32, 32, 5f, 5f);
             Assert.That(map.PlayWater.BodyAt(15, 16), Is.GreaterThan(0));
@@ -251,7 +251,7 @@ namespace OpenSquare.Tests
 
         // A 2 m pad 32 m square at 1 m detail, on the flat 10 m map.
         static TerraformResult GradeDetailPad(TerrainMap map, TerraformContext context = TerraformContext.ScenarioEditor, double budget = double.PositiveInfinity) =>
-            Terraformer.GradeDetail(map, new float4(0f, 0f, 32f, 32f), 1, (p, h) => 12f, context, budget);
+            Terraformer.GradeDetail(map, new float4(0f, 0f, 32f, 32f), TerrainDetail.OneMetre, (p, h) => 12f, context, budget);
 
         [Test]
         public void DetailKeepsAStepSharpThatTheMapsCellsWouldBlur()
@@ -270,7 +270,7 @@ namespace OpenSquare.Tests
             Assert.That(map.HeightAt(new float2(32.5f, 16f)), Is.EqualTo(11f).Within(1e-4f));
             Assert.That(map.HeightAt(new float2(33f, 16f)), Is.EqualTo(10f).Within(1e-4f), "down to the old ground within a metre");
             Assert.That(map.CoarseHeightAt(new float2(16f, 16f)), Is.EqualTo(10f).Within(1e-4f));
-            Assert.That(map.Detail.SpacingAt(16f, 16f), Is.EqualTo(1));
+            Assert.That(map.Detail.SpacingAt(16f, 16f), Is.EqualTo(TerrainDetail.OneMetre));
             Assert.That(map.NormalAt(new float2(16f, 16f)).y, Is.EqualTo(1f).Within(1e-4f), "the top of the pad is level");
         }
 
@@ -296,7 +296,7 @@ namespace OpenSquare.Tests
             Assert.That(map.HeightAt(new float2(16f, 16f)), Is.EqualTo(10f));
 
             Assert.Throws<System.ArgumentOutOfRangeException>(() =>
-                Terraformer.GradeDetail(map, new float4(0f, 0f, 32f, 32f), 8, (p, h) => h, TerraformContext.ScenarioEditor));
+                Terraformer.GradeDetail(map, new float4(0f, 0f, 32f, 32f), 16, (p, h) => h, TerraformContext.ScenarioEditor));
         }
 
         [Test]
@@ -321,11 +321,11 @@ namespace OpenSquare.Tests
             Assert.That(map.HeightAt(float2.zero), Is.EqualTo(10f));
 
             int visited = 0;
-            TerraformResult huge = Terraformer.GradeDetail(map, new float4(-10_000f, -10_000f, 10_000f, 10_000f), 1,
+            TerraformResult huge = Terraformer.GradeDetail(map, new float4(-10_000f, -10_000f, 10_000f, 10_000f), TerrainDetail.HalfMetre,
                 (p, h) => { visited++; return h + 1f; }, TerraformContext.ScenarioEditor);
             Assert.That(huge.Applied, Is.False);
             Assert.That(visited, Is.EqualTo(0), "400 million samples are not visited");
-            Assert.That(Terraformer.GradeDetail(map, new float4(float.NaN, 0f, 10f, 10f), 1, (p, h) => h + 1f, TerraformContext.ScenarioEditor).Applied, Is.False);
+            Assert.That(Terraformer.GradeDetail(map, new float4(float.NaN, 0f, 10f, 10f), TerrainDetail.OneMetre, (p, h) => h + 1f, TerraformContext.ScenarioEditor).Applied, Is.False);
 
             TerraformResult fair = Terraformer.Apply(map, new TerraformBrush { Centre = float2.zero, Radius = Terraformer.MaxBrushRadius, Strength = 1f, Operation = TerraformOperation.Raise },
                 TerraformContext.ScenarioEditor);
@@ -356,13 +356,13 @@ namespace OpenSquare.Tests
         {
             var map = Flat();
             var centre = new float2(100f, 100f);
-            Assert.That(map.Detail.SpacingForBrush(16f), Is.EqualTo(2));
+            Assert.That(map.Detail.SpacingForBrush(16f), Is.EqualTo(TerrainDetail.TwoMetres));
             Terraformer.Apply(map, new TerraformBrush { Centre = centre, Radius = 40f, Strength = 3f, Operation = TerraformOperation.Raise },
                 TerraformContext.ScenarioEditor);
             Assert.That(map.DetailTileCount, Is.EqualTo(0), "a brush with no detail spacing paints layer 1");
             int layer1Tiles = map.DeltaTileCount;
 
-            var small = new TerraformBrush { Centre = centre, Radius = 16f, Strength = 1f, Operation = TerraformOperation.Raise, DetailSpacing = 2 };
+            var small = new TerraformBrush { Centre = centre, Radius = 16f, Strength = 1f, Operation = TerraformOperation.Raise, DetailSpacing = TerrainDetail.TwoMetres };
             TerraformResult estimate = Terraformer.Estimate(map, small, TerraformContext.Game);
             Assert.That(estimate.Volume, Is.GreaterThan(0.0));
             Assert.That(estimate.Cost, Is.EqualTo(estimate.Volume * Terraformer.GameCostPerCubicMetre).Within(1e-6));
@@ -373,14 +373,14 @@ namespace OpenSquare.Tests
             Assert.That(done.Applied, Is.True);
             Assert.That(done.Volume, Is.EqualTo(estimate.Volume).Within(1e-6));
             Assert.That(map.DetailTileCount, Is.GreaterThan(0));
-            Assert.That(map.Detail.SpacingAt(100f, 100f), Is.EqualTo(2));
+            Assert.That(map.Detail.SpacingAt(100f, 100f), Is.EqualTo(TerrainDetail.TwoMetres));
             Assert.That(map.DeltaTileCount, Is.EqualTo(layer1Tiles), "layer 1 is not touched");
             Assert.That(map.HeightAt(centre), Is.EqualTo(14f).Within(1e-3f));
             Assert.That(map.CoarseHeightAt(centre), Is.EqualTo(13f).Within(1e-3f));
             Assert.That(map.HeightAt(centre + new float2(17f, 0f)), Is.EqualTo(map.CoarseHeightAt(centre + new float2(17f, 0f))).Within(1e-3f),
                 "nothing changes beyond the brush");
 
-            var restore = new TerraformBrush { Centre = centre, Radius = 80f, Strength = 1f, Operation = TerraformOperation.Restore, DetailSpacing = 4 };
+            var restore = new TerraformBrush { Centre = centre, Radius = 80f, Strength = 1f, Operation = TerraformOperation.Restore, DetailSpacing = TerrainDetail.TwoMetres };
             TerraformResult refused = Terraformer.Apply(map, restore, TerraformContext.Game, budget: 1.0);
             Assert.That(refused.Applied, Is.False);
             Assert.That(map.DetailTileCount, Is.GreaterThan(0));

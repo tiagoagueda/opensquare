@@ -51,6 +51,7 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.NoiseWalls);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated || !MapSession.HasMap)
             {

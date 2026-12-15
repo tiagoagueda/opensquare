@@ -53,6 +53,7 @@ namespace OpenSquare.Presentation.Roads
         {
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
+            new List<int>(), // 10: yellow markings (RoadMeshBuilder.Markings.cs)
         };
 
         /// <summary>While true, points carry their own heights (a viaduct deck) instead of being laid on the ground.</summary>
@@ -67,6 +68,7 @@ namespace OpenSquare.Presentation.Roads
             m_Normals.Clear();
             m_Uvs.Clear();
             m_PatternAlong = new float2(0f, 1f);
+            ForkWarps.Clear();
             foreach (List<int> list in m_Triangles)
             {
                 list.Clear();
@@ -181,35 +183,8 @@ namespace OpenSquare.Presentation.Roads
 
             if (Pockets.Count > 0) AddPocketMarkings(centre, length, edges);
 
-            // Dashed lines between neighbouring traffic lanes, measured along the curve
-            // (t is close enough to arc length for road curves).
-            for (int k = 1; k < lanes; k++)
-            {
-                if (!section.Lanes[k - 1].Type.IsForMovingVehicles() || !section.Lanes[k].Type.IsForMovingVehicles() ||
-                    section.Lanes[k - 1].Type.IsTrack() || section.Lanes[k].Type.IsTrack())
-                {
-                    continue;
-                }
-
-                if (AddSpiralLine(centre, length, section, edges, k))
-                {
-                    continue;
-                }
-
-                float offset = edges[k].x;
-                // A whole number of dashes, stretched or squeezed a little to fit, with half a gap at each
-                // end: where two segments of one road meet, the line runs on with an even gap (#837).
-                const float Period = DashLength + DashGap;
-                if (length < Period * 0.5f) continue;
-                int dashes = math.max(1, (int)math.round(length / Period));
-                float fit = length / (dashes * Period);
-                for (int n = 0; n < dashes; n++)
-                {
-                    float d = (n * Period + DashGap * 0.5f) * fit, e = d + DashLength * fit;
-                    if (InDeckGap(d / length, e / length)) continue;
-                    AddMarking(centre, d / length, e / length, offset);
-                }
-            }
+            // Lines by the region's rules: centre, lane and edge lines (RoadMeshBuilder.Markings.cs, #1139).
+            AddLaneLines(centre, length, section, edges);
 
             // Track: two rails on every track, on sleepers where it is a railway.
             float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
@@ -484,6 +459,14 @@ namespace OpenSquare.Presentation.Roads
 
             /// <summary>What the arm's carriageway is laid in (<see cref="CarriagewaySurface"/>); the plate takes the best-made of them.</summary>
             public Surface Surface;
+
+            /// <summary>
+            /// The arm's road seen from the junction (its strips left to right looking
+            /// away from it: the segment's own where it starts here, reversed where it
+            /// ends here), or null. With it, a bend or a level crossing carries the
+            /// road's strips through instead of a plate (RoadMeshBuilder.Joints.cs).
+            /// </summary>
+            public CrossSection Section;
         }
 
         /// <summary>
@@ -544,6 +527,12 @@ namespace OpenSquare.Presentation.Roads
                     arm.Outer = new float2(-RoadSpec.HalfWidth, RoadSpec.HalfWidth);
                     arms[i] = arm;
                 }
+            }
+
+            // A bend of one road, or a road over track on the level: its strips run on through the node (#1130, #1141).
+            if (TryCarryThrough(arms, level))
+            {
+                return;
             }
 
             bool allTrack = arms.Count > 0 && arms.TrueForAll(a => a.Track);
@@ -912,6 +901,14 @@ namespace OpenSquare.Presentation.Roads
 
         void AddTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
+            // A road in a fork is pushed aside near its node (#1125, RoadMeshBuilder.Forks.cs).
+            if (ForkWarps.Count > 0)
+            {
+                p0 = Warp(p0);
+                p1 = Warp(p1);
+                p2 = Warp(p2);
+            }
+
             if (!m_OnDeck)
             {
                 p0.y += MapSession.GroundHeight(p0.x, p0.z);

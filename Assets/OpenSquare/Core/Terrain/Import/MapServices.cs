@@ -28,6 +28,13 @@ namespace OpenSquare.Core.Terrain.Import
             "https://overpass.private.coffee/api/interpreter",
         };
 
+        /// <summary>
+        /// Geofabrik's list of regions (issue #1099): where a real map's
+        /// OpenStreetMap data comes from, one extract per region, downloaded
+        /// once and cut locally (<see cref="GeofabrikSource"/>).
+        /// </summary>
+        public const string DefaultExtractIndex = "https://download.geofabrik.de/index-v1.json";
+
         /// <summary>The most Overpass servers kept from the settings.</summary>
         public const int MaxOverpassServers = 8;
 
@@ -40,6 +47,8 @@ namespace OpenSquare.Core.Terrain.Import
 
         static volatile string s_Elevation = DefaultElevation;
         static volatile string[] s_Overpass = (string[])DefaultOverpass.Clone();
+        static volatile string s_ExtractIndex = DefaultExtractIndex;
+        static volatile bool s_UseOverpass;
 
         /// <summary>The elevation address in force.</summary>
         public static string Elevation => s_Elevation;
@@ -58,8 +67,40 @@ namespace OpenSquare.Core.Terrain.Import
             s_Overpass = CleanOverpass(overpass);
         }
 
+        /// <summary>Geofabrik's list of regions in force.</summary>
+        public static string ExtractIndex => s_ExtractIndex;
+
+        /// <summary>
+        /// Whether real maps ask Overpass, as before issue #1099, instead of
+        /// using Geofabrik's extracts. Off by default (<c>OverpassForRealMaps</c>
+        /// in settings.json): the public servers ban a computer that builds
+        /// many maps. Kept for a self-hosted Overpass (#1158).
+        /// </summary>
+        public static bool UseOverpass => s_UseOverpass;
+
+        /// <summary>Puts the player's choice of OpenStreetMap source in force; a list address that is not a web address falls back to the default.</summary>
+        public static void UseExtracts(string index, bool overpass)
+        {
+            s_ExtractIndex = IsWebAddress(index) ? index.Trim() : DefaultExtractIndex;
+            s_UseOverpass = overpass;
+        }
+
+        /// <summary>
+        /// The OpenStreetMap source of one map's build (issue #1099): Geofabrik's
+        /// extracts covering the box (degrees), or the Overpass servers when
+        /// <see cref="UseOverpass"/> is on. Files go under <paramref name="cacheFolder"/>.
+        /// </summary>
+        public static IOsmSource OsmSourceFor(string cacheFolder, double west, double south, double east, double north) =>
+            UseOverpass
+                ? new OverpassClient(Overpass, SystemHttp.Shared)
+                : (IOsmSource)new GeofabrikSource(cacheFolder, west, south, east, north, ExtractIndex);
+
         /// <summary>Back to the defaults.</summary>
-        public static void UseDefaults() => Use(null, null);
+        public static void UseDefaults()
+        {
+            Use(null, null);
+            UseExtracts(null, false);
+        }
 
         /// <summary>Whether <paramref name="address"/> is an absolute http or https address.</summary>
         public static bool IsWebAddress(string address)

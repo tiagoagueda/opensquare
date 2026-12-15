@@ -197,6 +197,12 @@ namespace OpenSquare.UI
         /// <summary>The Overpass servers a real map's OpenStreetMap data comes from, tried in turn (issue #1010).</summary>
         public string[] OverpassServers = (string[])Core.Terrain.Import.MapServices.DefaultOverpass.Clone();
 
+        /// <summary>Geofabrik's list of regions, whose extracts a real map's OpenStreetMap data comes from (issue #1099).</summary>
+        public string ExtractIndex = Core.Terrain.Import.MapServices.DefaultExtractIndex;
+
+        /// <summary>Real maps ask the Overpass servers instead of using Geofabrik's extracts (issue #1099); off, for a self-hosted Overpass later (#1158).</summary>
+        public bool OverpassForRealMaps;
+
         /// <summary>The report relay that files "Report an issue" without an account (issue #834, Tools/report-relay).</summary>
         public string ReportServer = "https://report.tiagoagueda.com";
 
@@ -518,6 +524,7 @@ namespace OpenSquare.UI
             GraphicsOptions.Apply(this);
             ApplyCamera();
             Core.Terrain.Import.MapServices.Use(ElevationServer, OverpassServers);
+            Core.Terrain.Import.MapServices.UseExtracts(ExtractIndex, OverpassForRealMaps);
 
             GameAudio.Master = MasterVolume;
             GameAudio.SetVolume(AudioChannel.Effects, EffectsVolume);

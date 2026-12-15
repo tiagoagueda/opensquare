@@ -13,13 +13,61 @@ namespace OpenSquare.Core.Terrain.Import
     /// map is not built; the squares already downloaded stay cached, so the
     /// next try carries on from them.
     /// </summary>
-    public sealed class OverpassUnavailableException : IOException
+    public class OverpassUnavailableException : IOException
     {
         public OverpassUnavailableException(string detail)
             : base("The OpenStreetMap servers are busy or refusing downloads just now (" + detail + "). " +
                    "What was already downloaded is kept; try again in a few minutes to carry on from there.")
         {
         }
+
+        /// <summary>For the kinds below, which say what happened in their own words.</summary>
+        protected OverpassUnavailableException(string message, Exception inner)
+            : base(message, inner)
+        {
+        }
+    }
+
+    /// <summary>
+    /// The OpenStreetMap servers refuse this computer outright (issue #1099):
+    /// a ban, which comes back as HTTP 200 with an error in the body, not as
+    /// an empty area. The build stops; <see cref="Reason"/> is the server's own words.
+    /// </summary>
+    public sealed class OsmRefusedException : OverpassUnavailableException
+    {
+        public OsmRefusedException(string reason)
+            : base("OpenStreetMap servers refuse downloads from this computer: " + reason, null)
+        {
+            Reason = reason;
+        }
+
+        public string Reason { get; }
+    }
+
+    /// <summary>
+    /// Where a real map's OpenStreetMap data comes from (issue #1099):
+    /// answers to the game's Overpass queries, written to a file as an
+    /// Overpass server writes them. <see cref="GeofabrikSource"/> by default,
+    /// <see cref="OverpassClient"/> when the settings ask for it
+    /// (<see cref="MapServices.OsmSourceFor"/>).
+    /// </summary>
+    public interface IOsmSource
+    {
+        /// <summary>Progress and trouble, in English, for a log or the status line.</summary>
+        event Action<string> Status;
+
+        /// <summary>A wait for busy servers, in seconds left; 0 when it is over.</summary>
+        event Action<int> Waiting;
+
+        /// <summary>Starts a map's downloads.</summary>
+        void BeginBatch();
+
+        /// <summary>
+        /// The answer to <paramref name="query"/> into <paramref name="path"/>;
+        /// nothing is left there when it fails. <see cref="OverpassUnavailableException"/>
+        /// (or a kind of it) stops the build; another IOException loses only this part.
+        /// </summary>
+        void Fetch(string query, string path, CancellationToken cancel);
     }
 
     /// <summary>
@@ -111,6 +159,47 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             return found;
+        }
+
+        /// <summary>
+        /// The refusal an answer's first bytes carry (issue #1099), or null:
+        /// a ban ("Your queries are permanently banned from …"), which
+        /// overpass-api.de sends as HTTP 200, or an Overpass JSON answer with
+        /// an <c>error</c> and no data, which is no area's data either. Plain
+        /// text, at most 300 characters.
+        /// </summary>
+        public static string Refusal(string head)
+        {
+            if (string.IsNullOrEmpty(head)) return null;
+            string text = head.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
+            int banned = text.IndexOf("banned", StringComparison.OrdinalIgnoreCase);
+            if (banned >= 0) return Sentence(text, banned);
+            if (text.StartsWith("{", StringComparison.Ordinal))
+            {
+                Match error = s_JsonError.Match(text);
+                if (error.Success) return Plain(Regex.Unescape(error.Groups[1].Value));
+            }
+
+            return null;
+        }
+
+        static readonly Regex s_JsonError = new Regex("\"error\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.CultureInvariant);
+
+        /// <summary>The sentence around <paramref name="at"/>, without markup.</summary>
+        static string Sentence(string text, int at)
+        {
+            int start = at;
+            while (start > 0 && ".>\"\n{:".IndexOf(text[start - 1]) < 0) start--;
+            int end = at;
+            while (end < text.Length && text[end] != '<' && text[end] != '"' && text[end] != '\n') end++;
+            return Plain(text.Substring(start, end - start));
+        }
+
+        static string Plain(string s)
+        {
+            string t = Regex.Replace(s ?? string.Empty, "<[^>]*>", " ");
+            t = Regex.Replace(t, "\\s+", " ").Trim();
+            return t.Length > 300 ? t.Substring(0, 300) : t;
         }
 
         /// <summary>The status page beside an interpreter (<c>…/api/interpreter</c> → <c>…/api/status</c>); null for another kind of address.</summary>
@@ -253,7 +342,7 @@ namespace OpenSquare.Core.Terrain.Import
     /// Unity-free: the web, the clock and the sleeping are given to it, so
     /// tests run it against scripted servers in no time.
     /// </summary>
-    public sealed class OverpassClient
+    public sealed class OverpassClient : IOsmSource
     {
         /// <summary>Busy answers a server may give one query before it counts as refusing it.</summary>
         public const int MaxBusyAnswers = 4;
@@ -353,7 +442,7 @@ namespace OpenSquare.Core.Terrain.Import
             var busy = new int[n];
             var failed = new int[n];
             bool couldNotRun = false, raised = false;
-            string last = "no answer";
+            string last = "no answer", refused = null;
             TimeSpan waited = TimeSpan.Zero;
             string partial = path + ".part";
             while (true)
@@ -362,6 +451,8 @@ namespace OpenSquare.Core.Terrain.Import
                 int i = Pick(busy, failed);
                 if (i < 0)
                 {
+                    // A ban stops the build in its own words, whatever the other servers said (issue #1099).
+                    if (refused != null) throw new OsmRefusedException(refused);
                     if (couldNotRun) throw new IOException("OpenStreetMap could not answer: " + last);
                     throw new OverpassUnavailableException(last);
                 }
@@ -416,6 +507,19 @@ namespace OpenSquare.Core.Terrain.Import
                     throw;
                 }
 
+                string refusal = File.Exists(partial) ? OverpassStatus.Refusal(ReadHead(partial, 4096)) : null;
+                if (refusal != null && (answer.Status == 200 || refusal.IndexOf("banned", StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    // A ban, or an error with no data (issue #1099): this server refuses, it is not asked again for this query,
+                    // and nothing is cached, so the square is not taken for an empty one.
+                    SystemHttp.DeleteQuietly(partial);
+                    busy[i] = MaxBusyAnswers;
+                    refused = refusal;
+                    last = $"{Host(server)}: {refusal}";
+                    Status?.Invoke($"OpenStreetMap server {Host(server)} refuses: {refusal}");
+                    continue;
+                }
+
                 if (IsBusy(answer.Status))
                 {
                     SystemHttp.DeleteQuietly(partial);
@@ -467,6 +571,31 @@ namespace OpenSquare.Core.Terrain.Import
                 File.Move(partial, path);
                 m_Current = i;
                 return;
+            }
+        }
+
+        void IOsmSource.Fetch(string query, string path, CancellationToken cancel) => Fetch(query, path, cancel);
+
+        /// <summary>The first few kilobytes of a file as text (a refusal is short and comes first).</summary>
+        static string ReadHead(string path, int bytes)
+        {
+            try
+            {
+                using FileStream stream = File.OpenRead(path);
+                var buffer = new byte[(int)Math.Min(bytes, stream.Length)];
+                int read = 0;
+                while (read < buffer.Length)
+                {
+                    int n = stream.Read(buffer, read, buffer.Length - read);
+                    if (n <= 0) break;
+                    read += n;
+                }
+
+                return System.Text.Encoding.UTF8.GetString(buffer, 0, read);
+            }
+            catch (IOException)
+            {
+                return null;
             }
         }
 

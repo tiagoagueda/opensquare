@@ -43,8 +43,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// The resolution the brush works at (issue #130): 0 paints layer 1 on
-        /// the map's own cells; 4, 2 or 1 shapes the detail layer at that many
-        /// metres (see <see cref="TerrainDetail.SpacingForBrush"/>, which the
+        /// the map's own cells; 8, 4 or 2 shapes the detail layer at that many
+        /// <em>half-metres</em> (4, 2 or 1 m; issue #1083: the detail layer's
+        /// unit; see <see cref="TerrainDetail.SpacingForBrush"/>, which the
         /// terraform tool asks with its radius). Carried in the brush so a
         /// replayed command works at the same resolution.
         /// </summary>
@@ -157,9 +158,13 @@ namespace OpenSquare.Core.Terrain
             RunLayer1(map, brush, context, double.PositiveInfinity, apply: true);
             if (fine.Count > 0)
             {
-                foreach ((int spacing, int sx, int sz, float residual) in fine)
+                // Coarse grids first, so a sample that refines a block interpolates its new coarse samples.
+                foreach (int grid in TerrainDetail.Spacings)
                 {
-                    map.Detail.SetResidual(spacing, sx, sz, residual);
+                    foreach ((int spacing, int sx, int sz, float residual) in fine)
+                    {
+                        if (spacing == grid) map.Detail.SetResidual(spacing, sx, sz, residual);
+                    }
                 }
 
                 map.CommitDeltas(new float4(brush.Centre - brush.Radius, brush.Centre + brush.Radius));
@@ -174,9 +179,10 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// The detail samples in the brush with their faded residuals, each at
-        /// the coarsest spacing that holds it (so a coarser neighbouring tile
-        /// is refined only where it must be) and each once, however many tiles
-        /// share it; and the earth that moves.
+        /// the coarsest grid that holds it (so a coarser neighbouring block
+        /// is refined only where it must be) and each once, however many blocks
+        /// share it; and the earth that moves. In a fixed order: block by
+        /// block (<see cref="TerrainDetail.BlocksIn"/>), samples row by row.
         /// </summary>
         static List<(int, int, int, float)> RestoreDetailChanges(TerrainMap map, in TerraformBrush brush, out double volume)
         {
@@ -190,35 +196,37 @@ namespace OpenSquare.Core.Terrain
 
             float radius = math.max(brush.Radius, 1f);
             var seen = new HashSet<long>();
-            foreach (DetailTile tile in detail.SortedTiles())
+            var blocks = new List<DetailBlock>();
+            detail.BlocksIn(brush.Centre.x - radius, brush.Centre.y - radius, brush.Centre.x + radius, brush.Centre.y + radius, blocks);
+            foreach (DetailBlock block in blocks)
             {
-                int tileX = tile.X * TerrainDetail.TileSize, tileZ = tile.Z * TerrainDetail.TileSize; // metres from the map's corner
-                float2 corner = new float2(detail.MinX + tileX, detail.MinZ + tileZ);
-                float2 nearest = math.clamp(brush.Centre, corner, corner + TerrainDetail.TileSize);
+                float2 corner = new float2(detail.MinX + block.MinU, detail.MinZ + block.MinV);
+                float2 nearest = math.clamp(brush.Centre, corner, corner + block.SizeMetres);
                 if (math.distance(nearest, brush.Centre) > radius)
                 {
                     continue;
                 }
 
-                int s = tile.Spacing, n = tile.SamplesPerSide;
+                int s = block.Spacing, n = block.SamplesPerSide;
+                float step = TerrainDetail.Metres(s);
                 for (int z = 0; z < n; z++)
                 {
                     for (int x = 0; x < n; x++)
                     {
-                        float residual = tile[x, z];
+                        float residual = block[x, z];
                         if (residual == 0f) continue;
-                        int mx = tileX + x * s, mz = tileZ + z * s;
-                        float distance = math.distance(new float2(detail.MinX + mx, detail.MinZ + mz), brush.Centre);
-                        if (distance > radius || !seen.Add(((long)mz << 32) | (uint)mx)) continue;
+                        int hx = block.X + x * s, hz = block.Z + z * s; // half-metres from the map's corner
+                        float distance = math.distance(new float2(detail.MinX + hx * 0.5f, detail.MinZ + hz * 0.5f), brush.Centre);
+                        if (distance > radius || !seen.Add(((long)hz << 32) | (uint)hx)) continue;
 
                         float weight = 1f - math.smoothstep(radius * 0.5f, radius, distance);
                         float next = residual * (1f - math.saturate(brush.Strength * weight));
                         if (math.abs(next) < RestoreSnap) next = 0f;
                         if (next == residual) continue;
 
-                        int write = mx % 4 == 0 && mz % 4 == 0 ? 4 : mx % 2 == 0 && mz % 2 == 0 ? 2 : 1;
-                        changes.Add((write, mx / write, mz / write, next));
-                        volume += math.abs(residual - next) * s * s;
+                        int write = TerrainDetail.GridOf(hx, hz);
+                        changes.Add((write, hx / write, hz / write, next));
+                        volume += math.abs(residual - next) * step * step;
                     }
                 }
             }
@@ -234,7 +242,8 @@ namespace OpenSquare.Core.Terrain
         static TerraformResult RunDetail(TerrainMap map, TerraformBrush brush, TerraformContext context, double budget, bool apply)
         {
             int spacing = brush.DetailSpacing;
-            brush.Radius = math.max(brush.Radius, 2f * spacing);
+            float step = TerrainDetail.Metres(spacing);
+            brush.Radius = math.max(brush.Radius, 2f * step);
             float2 centre = brush.Centre;
             float radius = brush.Radius, strength = brush.Strength, target = brush.TargetHeight;
             TerraformOperation operation = brush.Operation;
@@ -252,8 +261,8 @@ namespace OpenSquare.Core.Terrain
                     case TerraformOperation.Lower: change = -s; break;
                     case TerraformOperation.Flatten: change = (target - ground) * math.saturate(s); break;
                     case TerraformOperation.Smooth:
-                        float average = (map.HeightAt(p + new float2(spacing, 0f)) + map.HeightAt(p - new float2(spacing, 0f)) +
-                                         map.HeightAt(p + new float2(0f, spacing)) + map.HeightAt(p - new float2(0f, spacing))) * 0.25f;
+                        float average = (map.HeightAt(p + new float2(step, 0f)) + map.HeightAt(p - new float2(step, 0f)) +
+                                         map.HeightAt(p + new float2(0f, step)) + map.HeightAt(p - new float2(0f, step))) * 0.25f;
                         change = (average - ground) * math.saturate(s);
                         break;
                     default: change = 0f; break;
@@ -407,16 +416,30 @@ namespace OpenSquare.Core.Terrain
         public const float MaxEmbankmentWidth = 45f;
 
         /// <summary>
-        /// Metres between the detail samples roads and building pads grade
-        /// (issue #129): embankments, cuttings, the road bed and plinths keep
-        /// edges this sharp, whatever the map's cells. 2 m keeps a whole built-up
-        /// 5 by 5 km city at about 26 MB of detail (1 m would be four times
-        /// that); where the ground already has finer detail, that is used.
+        /// Half-metres between the detail samples roads and building pads
+        /// grade (issue #129; 2 m): embankments, cuttings, the road bed and
+        /// plinths keep edges this sharp, whatever the map's cells. 2 m keeps a
+        /// whole built-up 5 by 5 km city at about 26 MB of detail (1 m would be
+        /// four times that); where a block is already finer, its spacing is
+        /// used, and where a kerb or a plinth stands a step above or below the
+        /// ground beside it, a band of 0.5 m blocks along it (issue #1083,
+        /// <see cref="EdgeStep"/>).
         /// </summary>
-        public const int GradingDetailSpacing = 2;
+        public const int GradingDetailSpacing = TerrainDetail.TwoMetres;
 
         /// <summary>
-        /// The detail spacing grading works at on this map: <see cref="GradingDetailSpacing"/>,
+        /// The smallest step, in metres, between a kerb or plinth and the ground
+        /// beside it that gets 0.5 m detail along the edge (issue #1083): a
+        /// cutting or embankment starting at the kerb, a plinth on a slope.
+        /// Level ground keeps its 2 m blocks, which is most of a city.
+        /// </summary>
+        public const float EdgeStep = 0.25f;
+
+        /// <summary>Half the width of the 0.5 m band along a kerb or plinth edge, in metres.</summary>
+        public const float EdgeBand = 0.75f;
+
+        /// <summary>
+        /// The detail spacing (half-metres) grading works at on this map: <see cref="GradingDetailSpacing"/>,
         /// or 0 when the map's cells are already that fine (then only layer 1 is graded).
         /// </summary>
         public static int GradingSpacing(TerrainMap map) =>
@@ -481,8 +504,8 @@ namespace OpenSquare.Core.Terrain
         {
             int spacing = GradingSpacing(map);
             float coarseFlat = halfWidth + map.Definition.CellSize * 0.5f;
-            float detailFlat = spacing > 0 ? halfWidth + spacing * 0.5f : coarseFlat;
-            return Corridor(map, path, onStructure, structureDepth, coarseFlat, detailFlat, context, budget, apply, walls);
+            float detailFlat = spacing > 0 ? halfWidth + TerrainDetail.Metres(spacing) * 0.5f : coarseFlat;
+            return Corridor(map, path, onStructure, structureDepth, coarseFlat, detailFlat, context, budget, apply, walls, kerb: halfWidth);
         }
 
         /// <summary>
@@ -530,7 +553,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         static TerraformResult Corridor(TerrainMap map, float3[] path, bool[] onStructure, float structureDepth,
-            float flatHalfWidth, float detailFlatHalfWidth, TerraformContext context, double budget, bool apply, bool walls = false)
+            float flatHalfWidth, float detailFlatHalfWidth, TerraformContext context, double budget, bool apply, bool walls = false, float kerb = 0f)
         {
             MapDefinition d = map.Definition;
             float cell = d.CellSize;
@@ -583,13 +606,13 @@ namespace OpenSquare.Core.Terrain
 
             long detailClock = ImportPhases.Start();
             List<DetailTarget> fine = spacing > 0
-                ? CorridorDetail(map, path, onStructure, structureDepth, detailFlatHalfWidth, detailReach, math.max(reach, detailReach) + cell * 1.5f, ref spacing, walls, coarseChanged)
+                ? CorridorDetail(map, path, onStructure, structureDepth, detailFlatHalfWidth, detailReach, math.max(reach, detailReach) + cell * 1.5f, spacing, walls, coarseChanged, kerb)
                 : null;
             ImportPhases.Stop("grading: detail samples worked out", detailClock);
             if (fine != null)
             {
                 // The detail is the earth that really moves; layer 1 is its coarse outline.
-                Measure(fine, spacing, out volume, out fill);
+                Measure(fine, out volume, out fill);
             }
 
             var result = new TerraformResult { Volume = volume, Cost = Price(volume, context), Cut = volume - fill, Fill = fill };
@@ -607,7 +630,7 @@ namespace OpenSquare.Core.Terrain
             float4 area = new float4(d.Min + (float2)lo * cell, d.Min + (float2)hi * cell);
             if (fine != null)
             {
-                area = Union(area, ApplyDetail(map, spacing, fine));
+                area = Union(area, ApplyDetail(map, fine));
             }
 
             map.CommitDeltas(area);
@@ -686,12 +709,15 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>
-        /// One detail sample a grading writes: where it is, the height it goes
-        /// to, and the ground and the coarse surface under it before.
+        /// One detail sample a grading writes: where it is (its grid in
+        /// half-metres and index there, <see cref="DetailPoint"/>), the ground
+        /// it stands for, the height it goes to, and the ground and the coarse
+        /// surface under it before.
         /// </summary>
         struct DetailTarget
         {
-            public int Sx, Sz;
+            public int Grid, Sx, Sz, Spacing;
+            public float Footprint;
             public float Target, Before, CoarseBefore;
         }
 
@@ -700,11 +726,14 @@ namespace OpenSquare.Core.Terrain
         /// corridor's path, each once, with the height the corridor grades it
         /// to; samples beyond its reach keep the ground they have (they are
         /// pinned there, so the coarse change under them does not show through).
-        /// Rows of samples are walked over the merged spans of the path pieces'
-        /// boxes, so a long diagonal road does not walk its whole bounding box.
+        /// The 8 m cells visited are the merged spans of the path pieces' boxes,
+        /// row by row, so a long diagonal road does not walk its whole bounding
+        /// box; each at <paramref name="spacing"/> or its block's finer one
+        /// (issue #1084), and at 0.5 m along a <paramref name="kerb"/> that
+        /// stands a step off the ground beside it (issue #1083, <see cref="KerbCell"/>).
         /// </summary>
         static List<DetailTarget> CorridorDetail(TerrainMap map, float3[] path, bool[] onStructure, float structureDepth,
-            float flatHalfWidth, float reach, float pin, ref int spacing, bool walls = false, HashSet<long> coarseChanged = null)
+            float flatHalfWidth, float reach, float pin, int spacing, bool walls = false, HashSet<long> coarseChanged = null, float kerb = 0f)
         {
             TerrainDetail detail = map.Detail;
             int pieces = path.Length - 1;
@@ -720,16 +749,37 @@ namespace OpenSquare.Core.Terrain
             }
 
             var targets = new List<DetailTarget>();
-            int finest = detail.FinestSpacingIn(min.x, min.y, max.x, max.y);
-            if (finest > 0 && finest < spacing) spacing = finest;
-            if (!detail.SampleRange(spacing, min.x, min.y, max.x, max.y, out int sx0, out int sz0, out int sx1, out int sz1))
+            float cellMetres = TerrainDetail.Metres(TerrainDetail.CellHalves);
+            var pieceSpans = new List<(int first, int last)>();
+            void Rows(int cj, List<(int first, int last)> spans)
             {
-                return targets;
+                float z0 = detail.MinZ + cj * cellMetres, z1 = z0 + cellMetres;
+                pieceSpans.Clear();
+                for (int k = 0; k < pieces; k++)
+                {
+                    if (z1 < boxMin[k].y || z0 > boxMax[k].y) continue;
+                    pieceSpans.Add(((int)math.floor((boxMin[k].x - detail.MinX) / cellMetres), (int)math.floor((boxMax[k].x - detail.MinX) / cellMetres)));
+                }
+
+                pieceSpans.Sort((u, v) => u.first != v.first ? u.first.CompareTo(v.first) : u.last.CompareTo(v.last));
+                foreach ((int first, int last) in pieceSpans)
+                {
+                    if (spans.Count > 0 && first <= spans[spans.Count - 1].last + 1)
+                    {
+                        (int a, int b) = spans[spans.Count - 1];
+                        spans[spans.Count - 1] = (a, math.max(b, last));
+                    }
+                    else
+                    {
+                        spans.Add((first, last));
+                    }
+                }
             }
 
-            var candidates = new List<int>();
-            var near = new List<int>();
-            var spans = new List<int2>();
+            Func<float, float, int> finer = null;
+            if (kerb > 0f) finer = (x, z) => KerbCell(map, path, onStructure, kerb, new float2(x, z) + cellMetres * 0.5f, cellMetres) ? TerrainDetail.HalfMetre : 0;
+            var points = new List<DetailPoint>();
+            detail.Plan(min.x, min.y, max.x, max.y, spacing, points.Add, finer, Rows);
 
             // Whole cells of the map whose samples the corridor leaves as they are (issue #1100, QuietCell), asked once each.
             MapDefinition d = map.Definition;
@@ -743,73 +793,86 @@ namespace OpenSquare.Core.Terrain
                 pathHigh = math.max(pathHigh, path[k].y);
             }
 
-            for (int sz = sz0; sz <= sz1; sz++)
+            var near = new List<int>();
+            foreach (DetailPoint point in points)
             {
-                float z = detail.MinZ + sz * spacing;
-                candidates.Clear();
-                spans.Clear();
-                for (int k = 0; k < pieces; k++)
+                float2 p = map.DetailSamplePosition(point.Grid, point.Sx, point.Sz);
+                if (QuietCells && math.all(p >= d.Min) && math.all(p <= d.Max))
                 {
-                    if (z < boxMin[k].y || z > boxMax[k].y) continue;
-                    candidates.Add(k);
-                    int a = math.max(sx0, (int)math.ceil((boxMin[k].x - detail.MinX) / spacing));
-                    int b = math.min(sx1, (int)math.floor((boxMax[k].x - detail.MinX) / spacing));
-                    if (a <= b) spans.Add(new int2(a, b));
-                }
-
-                spans.Sort((u, v) => u.x != v.x ? u.x.CompareTo(v.x) : u.y.CompareTo(v.y));
-                int next = int.MinValue; // first sample of this row not yet visited
-                foreach (int2 span in spans)
-                {
-                    for (int sx = math.max(span.x, next); sx <= span.y; sx++)
+                    // As TerrainMap.CoarseHeightAt finds the cell under the sample.
+                    float2 g = (d.Clamp(p) - d.Min) / d.CellSize;
+                    int ci = (int)math.floor(g.x), cj = (int)math.floor(g.y);
+                    long key = CellKey(ci, cj);
+                    if (!quiet.TryGetValue(key, out bool still))
                     {
-                        float2 p = map.DetailSamplePosition(spacing, sx, sz);
-                        if (QuietCells && math.all(p >= d.Min) && math.all(p <= d.Max))
-                        {
-                            // As TerrainMap.CoarseHeightAt finds the cell under the sample.
-                            float2 g = (d.Clamp(p) - d.Min) / d.CellSize;
-                            int ci = (int)math.floor(g.x), cj = (int)math.floor(g.y);
-                            long key = CellKey(ci, cj);
-                            if (!quiet.TryGetValue(key, out bool still))
-                            {
-                                still = QuietCell(map, ci, cj, path, anyStructure, structureDepth, flatHalfWidth, reach, pathLow, pathHigh, walls, coarseChanged);
-                                quiet.Add(key, still);
-                            }
-
-                            if (still) continue;
-                        }
-
-                        near.Clear();
-                        foreach (int k in candidates)
-                        {
-                            if (p.x >= boxMin[k].x && p.x <= boxMax[k].x) near.Add(k);
-                        }
-
-                        float coarse = map.CoarseHeightAt(p);
-                        float before = map.HeightOver(p, coarse); // map.HeightAt(p), the coarse ground read once
-                        float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near);
-                        targets.Add(new DetailTarget { Sx = sx, Sz = sz, Target = target, Before = before, CoarseBefore = coarse });
+                        still = QuietCell(map, ci, cj, path, anyStructure, structureDepth, flatHalfWidth, reach, pathLow, pathHigh, walls, coarseChanged);
+                        quiet.Add(key, still);
                     }
 
-                    next = math.max(next, span.y + 1);
+                    if (still) continue;
+                }
+
+                near.Clear();
+                for (int k = 0; k < pieces; k++)
+                {
+                    if (p.x >= boxMin[k].x && p.x <= boxMax[k].x && p.y >= boxMin[k].y && p.y <= boxMax[k].y) near.Add(k);
+                }
+
+                if (near.Count == 0) continue; // beyond every piece's pin: left as it is
+                float coarse = map.CoarseHeightAt(p);
+                float before = map.HeightOver(p, coarse); // map.HeightAt(p), the coarse ground read once
+                float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near);
+                targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse });
+            }
+
+            return TerrainDetail.CoarseFirst(targets, t => t.Grid);
+        }
+
+        /// <summary>
+        /// Whether an 8 m cell (its centre and side) holds a stretch of kerb
+        /// that wants 0.5 m detail (issue #1083): the road's edge passes through
+        /// or near it, off a viaduct, and the ground just beyond the kerb stands
+        /// at least <see cref="EdgeStep"/> above or below the road there.
+        /// </summary>
+        static bool KerbCell(TerrainMap map, float3[] path, bool[] onStructure, float kerb, float2 centre, float side)
+        {
+            float best = float.MaxValue, level = 0f;
+            float2 foot = centre;
+            bool structure = false;
+            for (int k = 1; k < path.Length; k++)
+            {
+                float2 a = path[k - 1].xz, ab = path[k].xz - a;
+                float t = math.saturate(math.dot(centre - a, ab) / math.max(math.dot(ab, ab), 1e-6f));
+                float2 q = a + ab * t;
+                float dist = math.distance(centre, q);
+                if (dist < best)
+                {
+                    best = dist;
+                    foot = q;
+                    level = math.lerp(path[k - 1].y, path[k].y, t);
+                    structure = onStructure != null && (onStructure[k - 1] || onStructure[k]);
                 }
             }
 
-            return targets;
+            if (structure || best < 1e-3f) return false;
+            float2 across = (centre - foot) / best;
+            // The cell reaches half its side along the road's normal, more when the road runs diagonally across it.
+            if (math.abs(best - kerb) > (math.abs(across.x) + math.abs(across.y)) * side * 0.5f + EdgeBand) return false;
+            float2 beyond = foot + across * (kerb + EdgeBand);
+            return math.abs(map.HeightAt(beyond) - level) >= EdgeStep;
         }
 
-        /// <summary>Earth a detail grading moves (|change| x spacing² per sample), and how much of it is fill.</summary>
-        static void Measure(List<DetailTarget> targets, int spacing, out double volume, out double fill)
+        /// <summary>Earth a detail grading moves (|change| x the ground each sample stands for), and how much of it is fill.</summary>
+        static void Measure(List<DetailTarget> targets, out double volume, out double fill)
         {
             volume = 0.0;
             fill = 0.0;
-            float footprint = spacing * spacing;
             foreach (DetailTarget t in targets)
             {
                 float change = t.Target - t.Before;
                 if (!(math.abs(change) >= 0.001f)) continue;
-                volume += math.abs(change) * footprint;
-                if (change > 0f) fill += change * footprint;
+                volume += math.abs(change) * t.Footprint;
+                if (change > 0f) fill += change * t.Footprint;
             }
         }
 
@@ -818,14 +881,25 @@ namespace OpenSquare.Core.Terrain
         /// that move, and those whose coarse ground moved under them (pinned
         /// back to where they were). Returns the area written (min.xy, max.xy).
         /// </summary>
-        static float4 ApplyDetail(TerrainMap map, int spacing, List<DetailTarget> targets)
+        static float4 ApplyDetail(TerrainMap map, List<DetailTarget> targets)
         {
             var area = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+
+            // Each block that gets a sample first goes to the spacing the plan chose for its cell, while it
+            // still reads as it did, so a sample on a coarse grid never leaves its block coarser than the
+            // grading asked and the samples nobody writes stay the ground they were.
             foreach (DetailTarget t in targets)
             {
-                float2 p = map.DetailSamplePosition(spacing, t.Sx, t.Sz);
+                float2 p = map.DetailSamplePosition(t.Grid, t.Sx, t.Sz);
                 if (!(math.abs(t.Target - t.Before) >= 0.001f) && map.CoarseHeightAt(p) == t.CoarseBefore) continue;
-                map.SetDetailHeight(spacing, t.Sx, t.Sz, math.abs(t.Target - t.Before) >= 0.001f ? t.Target : t.Before);
+                if (t.Spacing > 0) map.Detail.RefineAt(p.x, p.y, t.Spacing);
+            }
+
+            foreach (DetailTarget t in targets)
+            {
+                float2 p = map.DetailSamplePosition(t.Grid, t.Sx, t.Sz);
+                if (!(math.abs(t.Target - t.Before) >= 0.001f) && map.CoarseHeightAt(p) == t.CoarseBefore) continue;
+                map.SetDetailHeight(t.Grid, t.Sx, t.Sz, math.abs(t.Target - t.Before) >= 0.001f ? t.Target : t.Before);
                 area = Union(area, new float4(p, p));
             }
 
@@ -874,33 +948,32 @@ namespace OpenSquare.Core.Terrain
                 }
             }
 
-            // The detail layer: the plot and a cell around it (where layer 1's change reaches).
+            // The detail layer: the plot and a cell around it (where layer 1's change reaches), at 2 m,
+            // finer where a block already is, and at 0.5 m along a plinth's edge that stands a step off the ground.
             int spacing = GradingSpacing(map);
             List<DetailTarget> fine = null;
             if (spacing > 0)
             {
                 float4 pin = new float4(bounds.xy - cell, bounds.zw + cell);
-                int finest = map.Detail.FinestSpacingIn(pin.x, pin.y, pin.z, pin.w);
-                if (finest > 0 && finest < spacing) spacing = finest;
                 fine = new List<DetailTarget>();
-                if (map.Detail.SampleRange(spacing, pin.x, pin.y, pin.z, pin.w, out int sx0, out int sz0, out int sx1, out int sz1))
+                float side = TerrainDetail.Metres(TerrainDetail.CellHalves);
+                Zoning.Rect2 shape = footprint;
+                int Plinth(float x, float z) =>
+                    PlinthCell(map, shape, groundLevel, new float2(x, z) + side * 0.5f, side) ? TerrainDetail.HalfMetre : 0;
+                Zoning.Rect2 lot = plot;
+                map.Detail.Plan(pin.x, pin.y, pin.z, pin.w, spacing, point =>
                 {
-                    for (int sz = sz0; sz <= sz1; sz++)
+                    float2 p = map.DetailSamplePosition(point.Grid, point.Sx, point.Sz);
+                    float before = map.HeightAt(p);
+                    fine.Add(new DetailTarget
                     {
-                        for (int sx = sx0; sx <= sx1; sx++)
-                        {
-                            float2 p = map.DetailSamplePosition(spacing, sx, sz);
-                            float before = map.HeightAt(p);
-                            fine.Add(new DetailTarget
-                            {
-                                Sx = sx, Sz = sz, Before = before, CoarseBefore = map.CoarseHeightAt(p),
-                                Target = PadHeight(plot, footprint, groundLevel, p, before, walls),
-                            });
-                        }
-                    }
-                }
+                        Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Before = before, CoarseBefore = map.CoarseHeightAt(p),
+                        Target = PadHeight(lot, shape, groundLevel, p, before, walls),
+                    });
+                }, Plinth);
+                fine = TerrainDetail.CoarseFirst(fine, t => t.Grid);
 
-                Measure(fine, spacing, out volume, out fill);
+                Measure(fine, out volume, out fill);
             }
 
             var result = new TerraformResult { Volume = volume, Cost = Price(volume, context), Cut = volume - fill, Fill = fill };
@@ -917,12 +990,28 @@ namespace OpenSquare.Core.Terrain
             float4 area = new float4(d.Min + (float2)lo * cell, d.Min + (float2)hi * cell);
             if (fine != null)
             {
-                area = Union(area, ApplyDetail(map, spacing, fine));
+                area = Union(area, ApplyDetail(map, fine));
             }
 
             map.CommitDeltas(area);
             result.Applied = true;
             return result;
+        }
+
+        /// <summary>
+        /// Whether an 8 m cell (its centre and side) holds a stretch of a
+        /// building's plinth edge that wants 0.5 m detail (issue #1083): the
+        /// footprint's outline passes through or near it, and the ground
+        /// there stands at least <see cref="EdgeStep"/> off the pad's level.
+        /// </summary>
+        static bool PlinthCell(TerrainMap map, in Zoning.Rect2 footprint, float groundLevel, float2 centre, float side)
+        {
+            float2 local = centre - footprint.Centre;
+            float2 off = math.abs(new float2(math.dot(local, footprint.Right), math.dot(local, footprint.Forward))) - footprint.HalfSize;
+            float signed = math.length(math.max(off, 0f)) + math.min(math.max(off.x, off.y), 0f);
+            float2 normal = off.x > off.y ? footprint.Right : footprint.Forward; // across the nearest side
+            if (math.abs(signed) > (math.abs(normal.x) + math.abs(normal.y)) * side * 0.5f + EdgeBand) return false;
+            return math.abs(map.HeightAt(centre) - groundLevel) >= EdgeStep;
         }
 
         /// <summary>The height a pad grades the ground at a point: <paramref name="ground"/> outside the plot and on its street edge.</summary>
@@ -945,15 +1034,15 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// Reshapes the ground finer than the map's cells, in the detail layer
         /// (issue #127). Every detail sample of <paramref name="spacing"/>
-        /// metres (4, 2 or 1, finer than the map's cells: see
-        /// <see cref="TerrainDetail.Allows"/>) inside <paramref name="area"/>
-        /// (world min.xy, max.xy) goes to
+        /// <em>half-metres</em> (8, 4, 2 or 1: 4 m to 0.5 m, issue #1083,
+        /// finer than the map's cells: see <see cref="TerrainDetail.Allows"/>)
+        /// inside <paramref name="area"/> (world min.xy, max.xy) goes to
         /// <paramref name="shape"/>(position, current height); return the
-        /// current height to leave a sample alone. Where the area already has
-        /// finer detail, that finer spacing is used, so no sample of it is
-        /// skipped. Earth moved is |change| x spacing² per sample, priced like
-        /// any terraforming. Layer 1 is not touched: write it first if a
-        /// coarse change goes with this one.
+        /// current height to leave a sample alone. Where a block of the area
+        /// is already finer, its finer spacing is used there (issue #1084), so
+        /// no sample of it is skipped. Earth moved is |change| x the ground a
+        /// sample stands for, priced like any terraforming. Layer 1 is not
+        /// touched: write it first if a coarse change goes with this one.
         /// </summary>
         public static TerraformResult GradeDetail(TerrainMap map, float4 area, int spacing, Func<float2, float, float> shape,
             TerraformContext context, double budget = double.PositiveInfinity, bool apply = true)
@@ -961,7 +1050,7 @@ namespace OpenSquare.Core.Terrain
             TerrainDetail detail = map.Detail;
             if (!detail.Allows(spacing))
             {
-                throw new ArgumentOutOfRangeException(nameof(spacing), spacing, $"Detail is 4, 2 or 1 m and finer than this map's {map.Definition.CellSize} m cells.");
+                throw new ArgumentOutOfRangeException(nameof(spacing), spacing, $"Detail is 8, 4, 2 or 1 half-metres and finer than this map's {map.Definition.CellSize} m cells.");
             }
 
             if (!math.all(math.isfinite(area)))
@@ -970,8 +1059,8 @@ namespace OpenSquare.Core.Terrain
             }
 
             int finest = detail.FinestSpacingIn(area.x, area.y, area.z, area.w);
-            if (finest > 0 && finest < spacing) spacing = finest;
-            if (!detail.SampleRange(spacing, area.x, area.y, area.z, area.w, out int sx0, out int sz0, out int sx1, out int sz1))
+            int densest = finest > 0 && finest < spacing ? finest : spacing;
+            if (!detail.SampleRange(densest, area.x, area.y, area.z, area.w, out int sx0, out int sz0, out int sx1, out int sz1))
             {
                 return default;
             }
@@ -981,22 +1070,19 @@ namespace OpenSquare.Core.Terrain
                 return default; // issue #1076: too much work for one command
             }
 
-            var changes = new List<(int sx, int sz, float height)>();
+            var changes = new List<(int grid, int sx, int sz, float height, int spacing)>();
             double volume = 0.0, fill = 0.0;
-            float footprint = spacing * spacing;
-            for (int sz = sz0; sz <= sz1; sz++)
+            detail.Plan(area.x, area.y, area.z, area.w, spacing, point =>
             {
-                for (int sx = sx0; sx <= sx1; sx++)
-                {
-                    float2 p = map.DetailSamplePosition(spacing, sx, sz);
-                    float ground = map.HeightAt(p);
-                    float change = math.clamp(shape(p, ground) - ground, -MaxDetailChange, MaxDetailChange);
-                    if (!(math.abs(change) >= 0.001f)) continue; // also skips NaN
-                    changes.Add((sx, sz, ground + change));
-                    volume += math.abs(change) * footprint;
-                    if (change > 0f) fill += change * footprint;
-                }
-            }
+                float2 p = map.DetailSamplePosition(point.Grid, point.Sx, point.Sz);
+                float ground = map.HeightAt(p);
+                float change = math.clamp(shape(p, ground) - ground, -MaxDetailChange, MaxDetailChange);
+                if (!(math.abs(change) >= 0.001f)) return; // also skips NaN
+                changes.Add((point.Grid, point.Sx, point.Sz, ground + change, point.Spacing));
+                volume += math.abs(change) * point.Footprint;
+                if (change > 0f) fill += change * point.Footprint;
+            });
+            changes = TerrainDetail.CoarseFirst(changes, c => c.grid);
 
             var result = new TerraformResult { Volume = volume, Cost = Price(volume, context), Cut = volume - fill, Fill = fill };
             if (!apply || result.Cost > budget || changes.Count == 0)
@@ -1004,12 +1090,20 @@ namespace OpenSquare.Core.Terrain
                 return result;
             }
 
-            foreach ((int sx, int sz, float height) in changes)
+            // Blocks first go to the spacing the plan chose for their cell, while they still read as before,
+            // so a sample on a coarse grid never leaves its block coarser than asked.
+            foreach ((int grid, int sx, int sz, float _, int cellSpacing) in changes)
             {
-                map.SetDetailHeight(spacing, sx, sz, height);
+                float2 p = map.DetailSamplePosition(grid, sx, sz);
+                detail.RefineAt(p.x, p.y, cellSpacing);
             }
 
-            map.CommitDeltas(new float4(map.DetailSamplePosition(spacing, sx0, sz0), map.DetailSamplePosition(spacing, sx1, sz1)));
+            foreach ((int grid, int sx, int sz, float height, int _) in changes)
+            {
+                map.SetDetailHeight(grid, sx, sz, height);
+            }
+
+            map.CommitDeltas(new float4(map.DetailSamplePosition(densest, sx0, sz0), map.DetailSamplePosition(densest, sx1, sz1)));
             result.Applied = true;
             return result;
         }

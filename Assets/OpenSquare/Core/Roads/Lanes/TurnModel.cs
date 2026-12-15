@@ -211,6 +211,23 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Identity that survives rebuilding while both lanes keep theirs.</summary>
         public ulong Key;
+
+        /// <summary>
+        /// Its own speed limit, m/s, or 0 for the junction's (#1147): a railway turn runs at its
+        /// line's speed straight on and at its curve's or switch's speed when it turns.
+        /// </summary>
+        public float SpeedLimit;
+
+        /// <summary>
+        /// Track only (#1147): the switch the turn passes through, as <c>RailSwitches.Sizes</c> index + 1,
+        /// or 0 for none (a plain joint or a bend). Every turn out of a track lane that has two or more
+        /// (a facing switch), or into one that has (a trailing switch), passes one; its toe is at the
+        /// turn's start for a facing switch, its end for a trailing one.
+        /// </summary>
+        public byte SwitchSize;
+
+        /// <summary>Track only (#1147): the turn takes the switch's diverging road, not its straight one.</summary>
+        public bool Diverging;
     }
 
     /// <summary>

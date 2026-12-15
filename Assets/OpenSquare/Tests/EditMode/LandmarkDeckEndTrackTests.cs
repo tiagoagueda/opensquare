@@ -25,7 +25,10 @@ namespace OpenSquare.Tests
     /// </summary>
     public class LandmarkDeckEndTrackTests
     {
-        /// <summary>A rail deck from z = -200 to its end at z = 0 at <paramref name="deckY"/> over the base, and a pier 14 m on, <paramref name="pierTop"/> tall.</summary>
+        /// <summary>
+        /// A rail deck from z = -400 to its end at z = 0 at <paramref name="deckY"/> over the base, and a pier 14 m on, <paramref name="pierTop"/> tall.
+        /// The deck is long enough for a heavy railway to curve off it, away from the pier (#1154: a bend needs room along both arms).
+        /// </summary>
         static string Viaduct(float deckY, float pierTop) => FormattableString.Invariant($@"id = ""viaduct""
 name = ""A viaduct""
 type = ""landmark""
@@ -40,7 +43,7 @@ rail = ""heavy""
 tracks = 2
 electrification = ""overhead""
 gauge_mm = 1435
-line = [[0.0, {deckY:0.0}, -200.0], [0.0, {deckY:0.0}, 0.0]]
+line = [[0.0, {deckY:0.0}, -400.0], [0.0, {deckY:0.0}, 0.0]]
 
 [clearance]
 solids = [[0.0, 14.0, 3.0, 3.0, {pierTop:0.0}]]

@@ -44,8 +44,8 @@ namespace OpenSquare.Commands
             CommandLimits.Range("Strength", Brush.Strength, 0f, MaxStrength),
             CommandLimits.Range("TargetHeight", Brush.TargetHeight, -MaxHeight, MaxHeight),
             KnownOperation(Brush.Operation) ? null : $"Operation {(int)Brush.Operation} is not a terraform operation",
-            Brush.DetailSpacing == 0 || System.Array.IndexOf(TerrainDetail.Spacings, Brush.DetailSpacing) >= 0
-                ? null : $"DetailSpacing {Brush.DetailSpacing} is not 0, 1, 2 or 4");
+            Brush.DetailSpacing == 0 || (TerrainDetail.IsSpacing(Brush.DetailSpacing) && Brush.DetailSpacing >= TerrainDetail.OneMetre)
+                ? null : $"DetailSpacing {Brush.DetailSpacing} is not 0, 2, 4 or 8 half-metres");
 
         /// <summary>Whether <paramref name="operation"/> is one the game names.</summary>
         public static bool KnownOperation(TerraformOperation operation) =>

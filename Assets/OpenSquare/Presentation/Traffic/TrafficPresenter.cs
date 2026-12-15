@@ -121,6 +121,7 @@ namespace OpenSquare.Presentation.Traffic
 
         void LateUpdate()
         {
+            using var timing = Rendering.DrawTimings.Measure(Rendering.DrawTimings.Traffic);
             TrafficSystem system = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<TrafficSystem>();
             TrafficSim sim = system?.Sim;
             if (sim == null)
@@ -968,11 +969,13 @@ namespace OpenSquare.Presentation.Traffic
         const float PostFromLane = 2.6f;
 
         readonly Dictionary<long, (float3 end, float2 heading, float side, bool go)> m_Approaches = new();
+        readonly List<ApproachLane> m_ApproachLanes = new();
+        readonly List<int> m_ApproachIds = new();
         CatalogAsset m_Signal;
         int m_SignalFor = -1;
 
         /// <summary>
-        /// One traffic signal per road arriving at a signalled junction: the
+        /// One traffic signal per approach to a signalled junction (the lanes that arrive side by side, one way, <see cref="SignalApproaches"/>, #1132): the
         /// package's model on the kerb side of the outermost lane, at the stop
         /// line, facing the drivers, with the lamp of its phase lit (green or
         /// amber if any lane of the road may go, else red). While no model is
@@ -1000,13 +1003,28 @@ namespace OpenSquare.Presentation.Traffic
 
                 (int stage, SignalPhase phase, _) = sim.SignalState(node.Id); // the plan, or an emergency vehicle's pre-emption
                 m_Approaches.Clear();
+                // Each lane has a key of its own, so the road cannot say which lanes make one approach: their stop lines do.
+                m_ApproachLanes.Clear();
+                m_ApproachIds.Clear();
                 foreach (int laneId in network.IncomingLanes(node.Id))
                 {
                     Lane lane = network.Lanes[laneId];
-                    if (lane.IsWalkway || lane.Kind == LaneKind.Parking)
+                    // Parked cars stand beside the outermost lane: the post goes outside them (they take no part in the phase).
+                    if (lane.IsWalkway)
                     {
                         continue;
                     }
+
+                    float2 h = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
+                    m_ApproachLanes.Add(new ApproachLane(lane.Path.End.x, lane.Path.End.z, h.x, h.y));
+                    m_ApproachIds.Add(laneId);
+                }
+
+                int[] approachOf = SignalApproaches.Group(m_ApproachLanes);
+                for (int a = 0; a < approachOf.Length; a++)
+                {
+                    Lane lane = network.Lanes[m_ApproachIds[a]];
+                    long approachKey = approachOf[a];
 
                     bool go = false;
                     foreach (int turn in lane.TurnsAtEnd)
@@ -1019,17 +1037,17 @@ namespace OpenSquare.Presentation.Traffic
                     float2 kerb = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x);
                     float side = math.dot(lane.Path.End.xz, kerb);
                     // The post goes by the lane nearest the kerb; the road may go if any of its lanes may.
-                    if (m_Approaches.TryGetValue(lane.RoadId, out var approach))
+                    if (m_Approaches.TryGetValue(approachKey, out var approach))
                     {
                         go |= approach.go;
                         if (side <= approach.side)
                         {
-                            m_Approaches[lane.RoadId] = (approach.end, approach.heading, approach.side, go);
+                            m_Approaches[approachKey] = (approach.end, approach.heading, approach.side, go);
                             continue;
                         }
                     }
 
-                    m_Approaches[lane.RoadId] = (lane.Path.End, heading, side, go);
+                    m_Approaches[approachKey] = (lane.Path.End, heading, side, go);
                 }
 
                 foreach ((float3 end, float2 heading, float _, bool go) in m_Approaches.Values)

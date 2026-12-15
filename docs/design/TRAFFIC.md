@@ -56,7 +56,12 @@ network is replaced (after any road edit), it converts it with
   agents inside a junction move to the start of the lane they were turning
   into) and its destination. It keeps the rest of its route when every lane
   and turn of it is still there and open to it, and only otherwise gets a
-  new route (issue #1012, `TrafficSim.KeptRoute`; docs/PERFORMANCE.md);
+  new route (issue #1012, `TrafficSim.KeptRoute`; docs/PERFORMANCE.md).
+  Past the 32 searches an edit makes in its tick, a car, cyclist or walker
+  on its way carries on along what is left of its route and waits its turn:
+  16 are searched a tick, and one that reaches the end of what is left of
+  its way is searched there (`TrafficSim.RouteQueue.cs`, saved with the
+  traffic). Buses, trams and trains are always searched at once;
 - agents whose lane or destination was removed, or that have no way left,
   are dropped and counted in `TrafficStats.EditRemovals`;
 - junction requests start over; freight follows its trucks across, and is

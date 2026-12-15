@@ -1,0 +1,218 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Audit;
+using OpenSquare.Core.Roads.Lanes;
+using Unity.Mathematics;
+using LaneKind = OpenSquare.Core.Traffic.LaneKind;
+using TrafficNetwork = OpenSquare.Core.Traffic.TrafficNetwork;
+using TrafficNetworkBuilder = OpenSquare.Core.Traffic.TrafficNetworkBuilder;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>Railway joins, switches and bends at nodes (#1147, #1154, #1111), and tram turns (#1142).</summary>
+    public class RailJunctionTests
+    {
+        static string Commuter => RailPresets.DefaultId(RailKind.Commuter, 2, Electrification.Overhead, RailRules.Current);
+        static string Metro => RailPresets.DefaultId(RailKind.Metro, 2, Electrification.ThirdRail, RailRules.Current);
+        static string HeavyQuad => RailPresets.DefaultId(RailKind.Heavy, 4, Electrification.Overhead, RailRules.Current);
+
+        static float3 At(float degrees) => new float3(math.cos(math.radians(degrees)), 0f, math.sin(math.radians(degrees)));
+
+        /// <summary>Arms from a node at the origin, each <paramref name="length"/> metres, one per (angle in degrees, preset).</summary>
+        static NetworkInput Node(float length, params (float degrees, string preset)[] arms)
+        {
+            var input = new NetworkInput();
+            input.Nodes.Add(new NetworkInput.Node { Position = float3.zero });
+            for (int i = 0; i < arms.Length; i++)
+            {
+                float3 end = At(arms[i].degrees) * length;
+                input.Nodes.Add(new NetworkInput.Node { Position = end });
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(i + 1), Start = 0, End = i + 1, Curve = Bezier3.Line(float3.zero, end), Section = RoadPresets.Get(arms[i].preset),
+                });
+            }
+
+            input.ShapeJunctions();
+            return input;
+        }
+
+        /// <summary>
+        /// Track turns at node 0 from the arm towards <paramref name="from"/> into the arm towards <paramref name="to"/> (degrees):
+        /// the lanes' lines within 8° of the arms' (cos 8° = 0.99), so a branch 15° off the line is not taken for the line.
+        /// </summary>
+        static List<NetTurn> Turns(LaneNetwork n, float from, float to, LaneType type = LaneType.Rail) => n.Turns.Where(t =>
+            t.Junction == 0 && n.Lanes[t.From].Type == type && n.Lanes[t.To].Type == type &&
+            math.dot(math.normalize(n.Lanes[t.From].Curve.A.xz - n.Lanes[t.From].Curve.D.xz), At(from).xz) > 0.99f &&
+            math.dot(math.normalize(n.Lanes[t.To].Curve.D.xz - n.Lanes[t.To].Curve.A.xz), At(to).xz) > 0.99f).ToList();
+
+        [Test]
+        public void TrainsRunStraightThroughAJunctionAtLineSpeedAndSlowOnlyForTheBranch()
+        {
+            // A 15° branch off a straight commuter line, as in the junction grid's cell 0010 (#1147).
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(400f, (180f, Commuter), (0f, Commuter), (15f, Commuter)));
+            float line = RoadPresets.Get(Commuter).SpeedLimit;
+            List<NetTurn> straight = Turns(n, 180f, 0f), branch = Turns(n, 180f, 15f);
+            Assert.That(straight, Is.Not.Empty);
+            Assert.That(branch, Is.Not.Empty);
+            Assert.That(straight.All(t => t.SpeedLimit >= line - 0.01f), Is.True, "straight on at line speed, not the junction's 29 km/h");
+            Assert.That(straight.All(t => t.SwitchSize > 0 && !t.Diverging), Is.True, "through the switch's straight road");
+            Assert.That(branch.All(t => t.SwitchSize > 0 && t.Diverging), Is.True, "onto the branch by the diverging road");
+            Assert.That(branch.All(t => t.SpeedLimit > TrafficNetworkBuilder.DefaultTurnSpeed && t.SpeedLimit < line), Is.True,
+                "the branch at the switch's speed: slower than the line, faster than a street corner");
+            Assert.That(branch.All(t => t.SpeedLimit <= RailSwitches.DivergingSpeed(t.SwitchSize, RailKind.Commuter) + 0.01f), Is.True);
+
+            // The traffic network keeps those speeds.
+            TrafficNetwork traffic = TrafficNetworkAdapter.Build(n).Network;
+            Assert.That(traffic.Turns.Where(t => traffic.Lanes[t.FromLane].Kind == LaneKind.Rail).Max(t => t.SpeedLimit), Is.EqualTo(line).Within(0.01f));
+        }
+
+        [Test]
+        public void APlainJointBetweenTwoPiecesInLineIsTakenAtLineSpeedWithNoSwitch()
+        {
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(300f, (180f, Commuter), (0f, Commuter)));
+            List<NetTurn> through = Turns(n, 180f, 0f).Concat(Turns(n, 0f, 180f)).ToList();
+            Assert.That(through.Count, Is.EqualTo(2), "one each way");
+            Assert.That(through.All(t => t.SwitchSize == 0 && t.SpeedLimit >= RoadPresets.Get(Commuter).SpeedLimit - 0.01f), Is.True);
+        }
+
+        [Test]
+        public void EachTrackOfAFourTrackLineRunsOnIntoItsOwnTrack()
+        {
+            CrossSection quad = RoadPresets.Get(HeavyQuad);
+            Assume.That(quad, Is.Not.Null);
+            Assume.That(quad.Lanes.Count(l => l.Type == LaneType.Rail), Is.EqualTo(4));
+
+            // A slight bend between two pieces of a four-track line: no crossover between the tracks running the same way (#1147).
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(400f, (180f, HeavyQuad), (3f, HeavyQuad)));
+            List<NetTurn> rail = n.Turns.Where(t => t.Junction == 0 && n.Lanes[t.From].Type == LaneType.Rail).ToList();
+            Assert.That(rail.Count, Is.EqualTo(4), "four tracks, four joins");
+            Assert.That(rail.Select(t => t.From).Distinct().Count(), Is.EqualTo(4));
+            Assert.That(rail.Select(t => t.To).Distinct().Count(), Is.EqualTo(4));
+            Assert.That(rail.All(t => t.SwitchSize == 0), Is.True, "no switch where nobody laid one");
+        }
+
+        [Test]
+        public void ABendSharperThanASwitchIsEasedIntoACurveNotCutInTwo()
+        {
+            // A metro bending 70° at a node (#1154): built joined, on a curve of the metro's least radius, not two buffer stops.
+            float least = RailRules.Current.MinCurveRadius(RailKind.Metro, 0f);
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(600f, (180f, Metro), (70f, Metro)));
+            List<NetTurn> bend = Turns(n, 180f, 70f).Concat(Turns(n, 70f, 180f)).ToList();
+            Assert.That(bend.Count, Is.EqualTo(2), "both tracks joined");
+            foreach (NetTurn t in bend)
+            {
+                Assert.That(RailSections.MinRadius(t.Curve), Is.GreaterThan(least * 0.9f), "a curve, not a kink at the node");
+                Assert.That(t.SpeedLimit, Is.EqualTo(RailRules.Current.CurveSpeed(RailKind.Metro, least)).Within(1.5f), "taken at the curve's speed");
+            }
+        }
+
+        [Test]
+        public void ABendWithLittleRoomIsStillJoinedAndTakenSlowly()
+        {
+            // Short arms: the bend is eased as far as they allow, never left cut.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(80f, (180f, Metro), (60f, Metro)));
+            List<NetTurn> bend = Turns(n, 180f, 60f);
+            Assert.That(bend, Is.Not.Empty);
+            Assert.That(bend.All(t => t.SpeedLimit > 0f && t.SpeedLimit < RoadPresets.Get(Metro).SpeedLimit), Is.True);
+        }
+
+        [Test]
+        public void ABranchAtExactlyThirtyDegreesJoinsLikeOneJustUnder()
+        {
+            // #1154: float noise no longer decides between joined and buffer stops at 30°.
+            foreach (float angle in new[] { 29.9f, 30f, 30.2f })
+            {
+                LaneNetwork n = LaneNetworkBuilder.Build(Node(150f, (180f, Commuter), (0f, Commuter), (angle, Commuter)));
+                Assert.That(Turns(n, 180f, angle), Is.Not.Empty, $"branch at {angle}°");
+            }
+        }
+
+        [Test]
+        public void ASquareBranchCurvesOffWhereTheJunctionHasRoom()
+        {
+            // Long arms: a T junction's branch leaves by a switch and a curve of the line's least radius.
+            float least = RailRules.Current.MinCurveRadius(RailKind.Commuter, 0f);
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(1000f, (180f, Commuter), (0f, Commuter), (90f, Commuter)));
+            List<NetTurn> branch = Turns(n, 180f, 90f);
+            Assert.That(branch, Is.Not.Empty);
+            Assert.That(branch.All(t => RailSections.MinRadius(t.Curve) > least * 0.9f), Is.True);
+        }
+
+        [Test]
+        public void TramsTurnStreetCornersButNotHairpins()
+        {
+            // #1142: tram track on grass, arms at 5°, 55° and 300° (grid cell 0010): no turn between the 5° and 55° arms.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(200f, (5f, RoadPresets.TramTrack), (55f, RoadPresets.TramTrack), (300f, RoadPresets.TramTrack)));
+            Assert.That(Turns(n, 5f, 55f, LaneType.LightRail), Is.Empty, "a 130° hairpin");
+            Assert.That(Turns(n, 55f, 5f, LaneType.LightRail), Is.Empty);
+            Assert.That(n.Turns.Any(t => t.Junction == 0 && t.Type == TurnType.UTurn && n.Lanes[t.From].Type == LaneType.LightRail), Is.False,
+                "no tram U-turn at a junction");
+
+            // A city corner keeps its tram turns.
+            LaneNetwork corner = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramStreet), (0f, RoadPresets.TramStreet), (90f, RoadPresets.TramStreet)));
+            Assert.That(Turns(corner, 180f, 90f, LaneType.LightRail), Is.Not.Empty, "a 90° corner");
+            Assert.That(Turns(corner, 0f, 90f, LaneType.LightRail), Is.Not.Empty);
+        }
+
+        [Test]
+        public void AnImportedDoubleTrackLineOfSeveralPiecesIsOneNetworkForTrains()
+        {
+            // #1111: pieces end to end with the small kinks of an OSM way, each meeting the next at a two-arm node.
+            var input = new NetworkInput();
+            var points = new[] { new float3(0, 0, 0), new float3(120, 0, 4), new float3(250, 0, 3), new float3(380, 0, 12), new float3(500, 0, 14) };
+            foreach (float3 p in points) input.Nodes.Add(new NetworkInput.Node { Position = p });
+            for (int i = 0; i + 1 < points.Length; i++)
+            {
+                // Pieces drawn either way round, as OSM ways are.
+                bool reversed = i % 2 == 1;
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(i + 1), Start = reversed ? i + 1 : i, End = reversed ? i : i + 1,
+                    Curve = reversed ? Bezier3.Line(points[i + 1], points[i]) : Bezier3.Line(points[i], points[i + 1]), Section = RoadPresets.Get(Commuter),
+                });
+            }
+
+            input.ShapeJunctions();
+            LaneNetwork n = LaneNetworkBuilder.Build(input);
+            NetLane[] rail = n.Lanes.Where(l => l.Type == LaneType.Rail).ToArray();
+            Assert.That(rail.Length, Is.EqualTo(8));
+            foreach (NetLane lane in n.Lanes.Where(l => l.Type == LaneType.Rail && l.ToJunction != 0 && l.ToJunction != points.Length - 1))
+            {
+                Assert.That(lane.TurnCount, Is.EqualTo(1), $"lane {lane.Index} of piece {lane.Segment} runs on into the next piece");
+            }
+
+            // As the audit counts it: with trains changing ends, the whole line is one part.
+            var index = new Dictionary<int, int>();
+            var segment = new List<int>();
+            var ahead = new List<bool>();
+            for (int i = 0; i < n.Lanes.Length; i++)
+            {
+                if (n.Lanes[i].Type != LaneType.Rail) continue;
+                index[i] = segment.Count;
+                segment.Add(n.Lanes[i].Segment);
+                ahead.Add(n.Lanes[i].Direction != LaneDirection.Backward);
+            }
+
+            var from = new List<int>();
+            var to = new List<int>();
+            foreach (NetTurn t in n.Turns)
+            {
+                if (index.TryGetValue(t.From, out int a) && index.TryGetValue(t.To, out int b))
+                {
+                    from.Add(a);
+                    to.Add(b);
+                }
+            }
+
+            new DirectedGraph(segment.Count, from, to).StronglyConnected(out int oneWayParts);
+            Assert.That(oneWayParts, Is.EqualTo(8), "without changing ends every one-way piece is its own part");
+            TrackReversals.Add(segment, ahead, from, to);
+            new DirectedGraph(segment.Count, from, to).StronglyConnected(out int parts);
+            Assert.That(parts, Is.EqualTo(1), "one network");
+        }
+    }
+}

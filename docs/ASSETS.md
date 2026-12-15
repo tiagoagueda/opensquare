@@ -725,6 +725,15 @@ as the Ponte Vasco da Gama's do (1.5 m), and close every surface at the
 piece's ends: a road drawn as a sheet over a hollow shows that hollow through
 a join that opens, as a faint line across the deck (issue #979).
 
+A real structure longer than the map (issue #1110: the Ponte 25 de Abril's
+north viaduct, nearly a kilometre, on a map 500 m across) stands on every
+map its road, railway or path decks run onto by 30 m or more, its centre
+on the map or not, and the same rule decides which mapped ways its decks
+take the place of. Its decks are built only as far as the map goes: each
+is cut 1 m inside the map's edge, and an end cut there joins nothing, as
+the imported streets are cut at the same edge (`LandmarkMapFit`). Not
+yet: the model itself is drawn whole, its piers past the edge too.
+
 **Lights and structures.** Two more optional tables:
 
 ```toml

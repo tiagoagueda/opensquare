@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Rendering;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Presentation.Rendering;
+using OpenSquare.Presentation.Utilities;
+using OpenSquare.Simulation.Roads;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace OpenSquare.Presentation.Roads
+{
+    /// <summary>
+    /// The conductor rail of third-rail track (#1150, <see cref="OverheadWires.ThirdRail"/>):
+    /// a rail beside one running rail of each track on insulators, with a cover
+    /// board over its outer side, on the side away from the next track. It
+    /// stops short of every junction (the shoe would foul the switch blades and
+    /// the frog), the rail bent down into a ramp at each end of the gap so the
+    /// shoe lifts on and off smoothly. Where the layout lies is
+    /// <see cref="ThirdRailLayout"/>; this only draws it. Display only; rebuilt
+    /// when the roads or the ground change.
+    /// </summary>
+    public sealed class ThirdRailPresenter : MonoBehaviour
+    {
+        /// <summary>Top of the running rails above the strip they lie on, as the track is drawn (<c>RoadMeshBuilder</c>), metres.</summary>
+        const float RunningRailTop = 0.16f;
+
+        /// <summary>Distance between the boxes a rail is drawn in along its length, metres; shorter along a ramp.</summary>
+        const float Step = 2f, RampStep = 0.3f;
+
+        const int Rail = 0, Insulator = 1, Cover = 2, Buckets = 3;
+
+        readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(Buckets);
+        readonly Material[] m_Materials = new Material[Buckets];
+        Mesh m_Mesh;
+        uint m_BuiltVersion = uint.MaxValue;
+        uint m_BuiltTerrain = uint.MaxValue;
+        LaneNetwork m_BuiltLanes;
+
+        /// <summary>Waits for the lanes to follow a road edit before the rail is laid again (issue #1124).</summary>
+        readonly LaneLag m_LaneLag = new LaneLag();
+
+        void Awake()
+        {
+            m_Mesh = new Mesh { name = "Third rail" };
+            m_Mesh.MarkDynamic();
+            m_Materials[Rail] = CityMaterials.Lit(new Color(0.46f, 0.40f, 0.36f));
+            m_Materials[Insulator] = CityMaterials.Lit(new Color(0.78f, 0.77f, 0.72f));
+            m_Materials[Cover] = CityMaterials.Lit(new Color(0.20f, 0.16f, 0.12f));
+        }
+
+        void OnDestroy() => Destroy(m_Mesh);
+
+        void LateUpdate()
+        {
+            using var timing = DrawTimings.Measure(DrawTimings.ThirdRail);
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated || !MapSession.HasMap)
+            {
+                return;
+            }
+
+            EntityManager em = world.EntityManager;
+            uint version = RoadNetworkEditor.GetVersion(em);
+            uint terrain = MapSession.Current.DeltaRevision;
+            // The gaps follow the lanes' switches, which lag a road edit by a tick (#1150).
+            LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
+            bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
+                lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount) || terrain != m_BuiltTerrain;
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            {
+                m_BuiltVersion = version;
+                m_BuiltTerrain = terrain;
+                m_BuiltLanes = lanes?.Network;
+                Rebuild(em, lanes);
+            }
+
+            if (m_Mesh.subMeshCount < Buckets) return;
+            for (int b = 0; b < Buckets; b++)
+            {
+                if (m_Mesh.GetSubMesh(b).indexCount > 0) Graphics.RenderMesh(new RenderParams(m_Materials[b]), m_Mesh, b, Matrix4x4.identity);
+            }
+        }
+
+        void Rebuild(EntityManager em, LaneNetworkSingleton lanes)
+        {
+            m_Builder.Clear();
+            Dictionary<Entity, float> switches = SwitchLengths(lanes);
+            using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            var sections = new CrossSection[entities.Length];
+            var powered = new HashSet<Entity>();
+            for (int i = 0; i < entities.Length; i++)
+            {
+                CrossSection s = SegmentCrossSection.Read(em, entities[i]);
+                if (s != null && s.Network == TrackNetwork.Rail && (s.Overhead & OverheadWires.ThirdRail) != 0)
+                {
+                    sections[i] = s;
+                    powered.Add(entities[i]);
+                }
+            }
+
+            for (int i = 0; i < entities.Length; i++)
+            {
+                if (sections[i] == null) continue;
+                float gapStart = HalfGap(em, segments[i].Start, entities[i], powered, switches);
+                float gapEnd = HalfGap(em, segments[i].End, entities[i], powered, switches);
+                AddSegment(sections[i], segments[i].TrimmedCurve, gapStart, gapEnd);
+            }
+
+            m_Builder.ToMesh(m_Mesh);
+        }
+
+        /// <summary>The length of the longest switch at each node, toe to frog end, metres (#1150): from the lane network's track turns.</summary>
+        static Dictionary<Entity, float> SwitchLengths(LaneNetworkSingleton lanes)
+        {
+            var longest = new Dictionary<Entity, float>();
+            if (lanes?.Network == null || lanes.Nodes == null) return longest;
+            NetJunction[] junctions = lanes.Network.Junctions;
+            foreach (NetTurn turn in lanes.Network.Turns)
+            {
+                SwitchSize? size = RailSwitches.Of(turn.SwitchSize);
+                if (size == null || turn.Junction < 0 || turn.Junction >= junctions.Length) continue;
+                int node = junctions[turn.Junction].Node;
+                if (node < 0 || node >= lanes.Nodes.Length) continue;
+                longest.TryGetValue(lanes.Nodes[node], out float current);
+                if (size.Value.Length > current) longest[lanes.Nodes[node]] = size.Value.Length;
+            }
+
+            return longest;
+        }
+
+        /// <summary>The gap at one end of a segment: none where the track runs straight on into other third-rail track, or ends; the switch's size where it has one.</summary>
+        static float HalfGap(EntityManager em, Entity node, Entity segment, HashSet<Entity> powered, Dictionary<Entity, float> switches)
+        {
+            if (node == Entity.Null || !em.HasBuffer<NodeSegment>(node)) return 0f;
+            DynamicBuffer<NodeSegment> at = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+            bool runsOn = false;
+            if (at.Length == 2)
+            {
+                Entity other = at[0].Segment == segment ? at[1].Segment : at[0].Segment;
+                runsOn = other != segment && powered.Contains(other);
+            }
+
+            switches.TryGetValue(node, out float switchLength);
+            return ThirdRailLayout.HalfGapAt(at.Length, runsOn, switchLength);
+        }
+
+        void AddSegment(CrossSection section, in Bezier3 curve, float gapStart, float gapEnd)
+        {
+            float length = curve.Length();
+            List<ThirdRailPiece> pieces = ThirdRailLayout.Pieces(length, gapStart, gapEnd);
+            if (pieces.Count == 0) return;
+
+            // A single or middle track has its rail on the same side of the line wherever the segment is stored: the right of the way
+            // the line runs east (then north), so a through line does not change sides at each node.
+            float3 chord = curve.D - curve.A;
+            int fallback = chord.x > 0f || (chord.x == 0f && chord.z >= 0f) ? 1 : -1;
+            float railOffset = ThirdRailLayout.RailOffset(section.TrackGaugeMm);
+            for (int lane = 0; lane < section.Lanes.Count; lane++)
+            {
+                if (section.Lanes[lane].Type != LaneType.Rail) continue;
+                float centre = section.LaneOffset(lane);
+                int side = ThirdRailLayout.Side(centre, fallback);
+                foreach (ThirdRailPiece piece in pieces) AddPiece(curve, length, piece, centre + side * railOffset, side);
+            }
+        }
+
+        void AddPiece(in Bezier3 curve, float length, in ThirdRailPiece piece, float across, int side)
+        {
+            float top = RunningRailTop + ThirdRailLayout.TopAboveRunningRail;
+            float coverWidth = ThirdRailLayout.ConductorWidth * 0.5f + ThirdRailLayout.CoverOverhang;
+            float coverCentre = across + side * coverWidth * 0.5f;
+
+            // The rail and its cover, in short boxes that follow the curve; shorter along a ramp, where the rail's height changes.
+            float at = piece.From;
+            while (at < piece.To - 1e-3f)
+            {
+                bool ramp = ThirdRailLayout.Drop(piece, at) > 0f || ThirdRailLayout.Drop(piece, math.min(at + Step, piece.To)) > 0f;
+                float next = math.min(at + (ramp ? RampStep : Step), piece.To);
+                float mid = (at + next) * 0.5f;
+                float t0 = at / length, t1 = next / length, tm = mid / length;
+                float3 p0 = Point(curve, t0, across), p1 = Point(curve, t1, across), pm = Point(curve, tm, across);
+                float3 d = p1 - p0;
+                float run = math.length(d.xz);
+                if (run > 1e-3f)
+                {
+                    float yaw = math.atan2(d.x, d.z);
+                    float drop = ThirdRailLayout.Drop(piece, mid);
+                    float baseY = pm.y + top - ThirdRailLayout.ConductorHeight - drop;
+                    m_Builder.AddBoxAt(Rail, pm, baseY, yaw, new float3(ThirdRailLayout.ConductorWidth, ThirdRailLayout.ConductorHeight, run + 0.02f));
+                    // The cover stops where the rail ramps down: the shoe comes up onto a bare rail end.
+                    if (drop <= 0f)
+                    {
+                        float3 c = Point(curve, tm, coverCentre);
+                        float coverBase = pm.y + top + ThirdRailLayout.CoverAbove;
+                        m_Builder.AddBoxAt(Cover, c, coverBase, yaw, new float3(coverWidth, ThirdRailLayout.CoverThickness, run + 0.02f));
+                    }
+                }
+
+                at = next;
+            }
+
+            // Insulators under the rail, each with a bracket up to the cover board.
+            foreach (float d in ThirdRailLayout.Insulators(piece))
+            {
+                float t = d / length;
+                float3 p = Point(curve, t, across);
+                float yaw = math.atan2(curve.Direction(t).x, curve.Direction(t).z);
+                float railBottom = p.y + top - ThirdRailLayout.ConductorHeight;
+                m_Builder.AddBoxAt(Insulator, p, railBottom - ThirdRailLayout.InsulatorHeight, yaw,
+                    new float3(ThirdRailLayout.InsulatorHalfWidth * 2f, ThirdRailLayout.InsulatorHeight, ThirdRailLayout.InsulatorHalfWidth * 2f));
+                if (ThirdRailLayout.Drop(piece, d) <= 0f)
+                {
+                    float3 b = Point(curve, t, across + side * (ThirdRailLayout.ConductorWidth * 0.5f + 0.02f));
+                    m_Builder.AddBoxAt(Insulator, b, p.y + top, yaw, new float3(0.03f, ThirdRailLayout.CoverAbove, 0.05f));
+                }
+            }
+        }
+
+        /// <summary>The point on the curve at <paramref name="t"/>, <paramref name="across"/> metres to its right.</summary>
+        static float3 Point(in Bezier3 curve, float t, float across) => curve.Position(math.clamp(t, 0f, 1f)) + curve.Right(math.clamp(t, 0f, 1f)) * across;
+    }
+}

@@ -30,7 +30,7 @@ namespace OpenSquare.Core.Terrain.Import
         /// starts, from the servers then in force, so it waits for busy
         /// servers and keeps one query at a time per server.
         /// </summary>
-        OverpassClient m_Overpass;
+        IOsmSource m_Overpass;
 
         public readonly string CacheFolder;
 
@@ -123,7 +123,7 @@ namespace OpenSquare.Core.Terrain.Import
             double4 bounds = GeographicBounds(definition);
 
             // One batch of Overpass queries: each server's status is read before its first (issue #1082).
-            m_Overpass = new OverpassClient(MapServices.Overpass, SystemHttp.Shared);
+            m_Overpass = MapServices.OsmSourceFor(CacheFolder, bounds.x, bounds.y, bounds.z, bounds.w);
             m_Overpass.Status += m => Status?.Invoke(m);
             m_Overpass.Waiting += s => Waiting?.Invoke(s);
             m_Overpass.BeginBatch();
@@ -235,6 +235,7 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 MapImporter.Import(files, staging, name, latitude, longitude, width, length, cellSize, progress, osm, landUse, tideRange, boundary, geology,
                     Tides, cancel);
+                MapStorage.WriteShoreDetail(staging); // finer ground along its shores, from the water and land cover just imported (issue #1085)
                 if (includeBuildings)
                 {
                     ImportBuildings(bounds, definition, latitude, longitude, staging, cancel);

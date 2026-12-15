@@ -5,6 +5,7 @@ using System.IO.Compression;
 using Unity.Mathematics;
 using OpenSquare.Core.Terrain.Layers;
 using UnityEngine;
+using GeologyUnit = OpenSquare.Core.Geology.GeologyUnit;
 
 namespace OpenSquare.Core.Terrain
 {
@@ -771,6 +772,7 @@ namespace OpenSquare.Core.Terrain
                 if (lines.Count > 0 || !(source is ProceduralHeightSource)) map.WaterLines = lines;
                 map.RiverMeans = ReadRiverMeans(folder);   // real mean flows (#581)
                 LoadCategoryLayers(folder, map);
+                LoadShoreDetail(map, folder, source is ProceduralHeightSource); // issue #1085
 
                 // The protected views the map ships with (issue #573); a saved game's own replace them when it is read.
                 string views = Path.Combine(folder, Layers.ProtectedViewFile.FileName);
@@ -780,6 +782,10 @@ namespace OpenSquare.Core.Terrain
                     Layers.ProtectedViewFile.Apply(map.HeightLimits, Layers.ProtectedViewFile.Read(File.ReadAllText(views)),
                         (x, z) => m.HeightAt(new float2(x, z)));
                 }
+            }
+            else if (source is ProceduralHeightSource)
+            {
+                BuildShoreDetail(map); // issue #1085: made again, as the ground is
             }
 
             return map;
@@ -932,6 +938,128 @@ namespace OpenSquare.Core.Terrain
             if (map.DetailTileCount == 0) return;
             map.Detail.Clear();
             map.CommitDeltas(new float4(map.Definition.Min, map.Definition.Max));
+        }
+
+        /// <summary>
+        /// A map folder's finer ground along its natural shores (issue #1085):
+        /// the detail layer its builder made (<see cref="TerrainDetail.Write"/>),
+        /// which a new game on the map starts with. Absent where the map has no
+        /// shore, and in maps built before it.
+        /// </summary>
+        public const string ShoreDetailFile = "shore-detail.bin";
+
+        /// <summary>
+        /// Shapes the map's natural shores into its detail layer (issue #1085,
+        /// <see cref="ShoreDetail"/>): 1 m on beaches and urban waterfronts,
+        /// 2 m on rocky or wooded banks, from the land cover
+        /// (<see cref="ShoreKindAt"/>). For a new map, before anything is built.
+        /// </summary>
+        public static ShoreDetail.Result BuildShoreDetail(TerrainMap map)
+        {
+            ShoreDetail.Result result = ShoreDetail.Build(map.Detail, new MapShore(map));
+            if (map.DetailTileCount > 0) map.CommitDeltas(new float4(map.Definition.Min, map.Definition.Max));
+            return result;
+        }
+
+        /// <summary>
+        /// For a map builder (issue #1085): opens the map in a folder, shapes
+        /// its shores and writes them beside it as <see cref="ShoreDetailFile"/>
+        /// (nothing when it has no shore).
+        /// </summary>
+        public static ShoreDetail.Result WriteShoreDetail(string folder)
+        {
+            string path = Path.Combine(folder, ShoreDetailFile);
+            if (File.Exists(path)) File.Delete(path); // made again from the ground, not read
+            using (TerrainMap map = Load(folder, out _))
+            {
+                ShoreDetail.Result result = BuildShoreDetail(map);
+                if (map.DetailTileCount == 0) return result;
+                using (var stream = File.Create(path))
+                using (var writer = new BinaryWriter(stream))
+                {
+                    map.Detail.Write(writer);
+                }
+
+                return result;
+            }
+        }
+
+        /// <summary>A map's shores on opening it: read from its folder, or for an invented map without the file made again.</summary>
+        static void LoadShoreDetail(TerrainMap map, string folder, bool invented)
+        {
+            string path = folder != null ? Path.Combine(folder, ShoreDetailFile) : null;
+            if (path != null && File.Exists(path))
+            {
+                using (var stream = File.OpenRead(path))
+                using (var reader = new BinaryReader(stream))
+                {
+                    map.Detail.Read(reader);
+                }
+
+                map.CommitDeltas(new float4(map.Definition.Min, map.Definition.Max));
+            }
+            else if (invented)
+            {
+                BuildShoreDetail(map);
+            }
+        }
+
+        /// <summary>
+        /// The kind of shore the land cover makes at a point (issue #1085):
+        /// sand is a beach; built-up land (homes, shops, industry, transport)
+        /// an urban waterfront; hard rock a rocky bank; anything else (woods,
+        /// fields, parks, marsh, soft ground) a wooded or natural bank.
+        /// </summary>
+        public static ShoreKind ShoreKindAt(TerrainMap map, float2 xz)
+        {
+            var unit = (GeologyUnit)map.Geology.At(xz);
+            if (unit == GeologyUnit.DuneSand) return ShoreKind.Beach;
+            switch ((LandUse)map.LandUsePlan.At(xz))
+            {
+                case LandUse.Residential:
+                case LandUse.Commercial:
+                case LandUse.IndustrialLight:
+                case LandUse.IndustrialHeavy:
+                case LandUse.Transport:
+                    return ShoreKind.Urban;
+            }
+
+            switch (unit)
+            {
+                case GeologyUnit.Granite:
+                case GeologyUnit.Schist:
+                case GeologyUnit.Volcanic:
+                case GeologyUnit.Limestone:
+                case GeologyUnit.Sandstone:
+                case GeologyUnit.Chalk:
+                    return ShoreKind.Rocky;
+                default:
+                    return ShoreKind.Wooded;
+            }
+        }
+
+        /// <summary>A map as the shore pass reads it: layers 0 and 1, the map's own water, the land cover.</summary>
+        sealed class MapShore : IShoreGround
+        {
+            readonly TerrainMap m_Map;
+
+            public MapShore(TerrainMap map) => m_Map = map;
+
+            public void Fill(int i0, int j0, int width, int height, float[] ground, float[] water)
+            {
+                for (int j = 0; j < height; j++)
+                {
+                    for (int i = 0; i < width; i++)
+                    {
+                        ground[j * width + i] = m_Map.Sample(0, i0 + i, j0 + j);
+                        water[j * width + i] = m_Map.FixedWaterSample(0, i0 + i, j0 + j);
+                    }
+                }
+            }
+
+            public float Coarse(float x, float z) => m_Map.CoarseHeightAt(new float2(x, z));
+
+            public ShoreKind Kind(float x, float z) => ShoreKindAt(m_Map, new float2(x, z));
         }
     }
 

@@ -11423,6 +11423,14 @@ msgstr ""
 msgid "No fire"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Underground/TunnelJunctions.cs
+msgid "Tunnel junction box"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Underground/TunnelJunctions.cs
+msgid "Tunnel junction cavern"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Underground/TunnelSafety.cs
 msgid "Longer than the rules allow for a road tunnel."
 msgstr ""
@@ -13478,8 +13486,17 @@ msgid "High-speed lines, metros and third-rail lines cannot cross a street on th
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+msgid "Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -35752,6 +35769,16 @@ msgstr[1] ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Cancelled. What was already downloaded is kept for next time."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "OpenStreetMap servers refuse downloads from this computer: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "Could not download this place's OpenStreetMap data ({0}). Check the internet connection and try again: what was downloaded is kept."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs

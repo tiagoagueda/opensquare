@@ -51,6 +51,9 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>Would cross a high-speed line, a metro or a third-rail line on the level: it must pass over or under.</summary>
             LevelCrossing,
 
+            /// <summary>Would cross a railway or tram track on the level, and it is a motorway or an expressway: it must pass over or under.</summary>
+            GradeSeparatedLevelCrossing,
+
             /// <summary>
             /// A railway curve tighter than its kind's least radius, or a road curve tighter than its class's
             /// least radius for its design speed where that is a hard limit (<see cref="Radius"/> against <see cref="LeastRadius"/>).
@@ -72,7 +75,16 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>A street on the level would run across the platform of a standing surface station (issue #824): over or under it is allowed.</summary>
             StationPlatform,
+
+            /// <summary>
+            /// A railway would join track at an angle too sharp for a switch with no room along the arms
+            /// for the curve between them (#1154): <see cref="BendTurn"/>, <see cref="BendNeed"/>, <see cref="BendHave"/>.
+            /// </summary>
+            TrackBend,
         }
+
+        /// <summary>For <see cref="Problem.TrackBend"/>: the turn in degrees, the length the curve needs along each arm and the most the shorter arm gives, metres.</summary>
+        public float BendTurn, BendNeed, BendHave;
 
         /// <summary>For <see cref="Problem.SystemsApart"/>: the kind of the railway drawn and of the one it would join.</summary>
         public (Core.Rail.RailKind drawn, Core.Rail.RailKind other) ApartKinds;

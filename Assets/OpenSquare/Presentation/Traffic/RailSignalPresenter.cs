@@ -73,7 +73,24 @@ namespace OpenSquare.Presentation.Traffic
             public float3 Position;
             public float3 Facing;
             public bool OnGantry;
+
+            /// <summary>A home signal before a junction's points (#1148), at the end of the lane: it shows the route set.</summary>
+            public bool Home;
         }
+
+        /// <summary>The routes leaving a home signal's lane: each railway turn at its end, whether it parts from the straight road, its speed (m/s) and the side it turns to (+1 the trains' right).</summary>
+        struct HomeRoutes
+        {
+            public int[] Turns;
+            public bool[] Diverging;
+            public float[] Speed;
+            public float[] Side;
+        }
+
+        readonly Dictionary<int, HomeRoutes> m_Homes = new();
+        static readonly Color White = new(1f, 0.97f, 0.85f);
+        readonly List<Matrix4x4> m_Feather = new();
+        const float FeatherHeight = 5.3f, FeatherStep = 0.2f;
 
         readonly List<Signal> m_Signals = new();
         readonly ModelSet m_Models = new();
@@ -91,6 +108,7 @@ namespace OpenSquare.Presentation.Traffic
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.RailSignals);
             World world = World.DefaultGameObjectInjectionWorld;
             TrafficSim sim = TrafficSystem.Of(world);
             BusService trains = TransportSystem.Of(world)?.Buses;
@@ -109,9 +127,10 @@ namespace OpenSquare.Presentation.Traffic
 
             m_Models.Draw();
             foreach (List<Matrix4x4> list in m_Lit) list.Clear();
+            m_Feather.Clear();
             foreach (Signal s in m_Signals)
             {
-                int aspect = AspectOf(sim.Network, trains, s.Lane);
+                int aspect = s.Home ? HomeAspect(sim.Network, trains, s, m_Feather) : AspectOf(sim.Network, trains, s.Lane);
                 float3 lamp = s.Position + s.Facing * (s.OnGantry ? GantryLampForward : LampForward)
                               + new float3(0f, (s.OnGantry ? GantryLampHeights : LampHeights)[aspect], 0f);
                 m_Lit[aspect].Add(Matrix4x4.TRS(lamp, Quaternion.identity, Vector3.one * 0.2f));
@@ -120,6 +139,87 @@ namespace OpenSquare.Presentation.Traffic
             Draw(m_Lit[0], Green);
             Draw(m_Lit[1], Amber);
             Draw(m_Lit[2], Red);
+            Draw(m_Feather, White);
+        }
+
+        /// <summary>
+        /// The aspect of a home signal at the end of its lane (#1148), the state trains act on: green
+        /// while a train has its route from here set and locked (with a feather of lamps, one per
+        /// 20 km/h of its speed, leaning to the side it turns to, when that route diverges); red when
+        /// every route from here is held (another train's crossing or merging route, or the lane it
+        /// leads to); amber when some are; green when none is.
+        /// </summary>
+        int HomeAspect(TrafficNetwork network, BusService trains, Signal signal, List<Matrix4x4> feather)
+        {
+            if (!m_Homes.TryGetValue(signal.Lane, out HomeRoutes routes)) return 0;
+            int set = trains.RouteSetFrom(signal.Lane);
+            if (set >= 0)
+            {
+                int k = Array.IndexOf(routes.Turns, set);
+                int lamps = k >= 0 ? HomeSignals.SpeedLamps(routes.Diverging[k], routes.Speed[k]) : 0;
+                float3 across = new float3(-signal.Facing.z, 0f, signal.Facing.x); // the trains' right: they run along -Facing
+                for (int i = 0; i < lamps; i++)
+                {
+                    float3 at = signal.Position + signal.Facing * LampForward + across * (routes.Side[k] * FeatherStep * i)
+                                + new float3(0f, FeatherHeight + FeatherStep * i, 0f);
+                    feather.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * 0.14f));
+                }
+
+                return 0;
+            }
+
+            int blocked = 0;
+            foreach (int turn in routes.Turns)
+            {
+                if (trains.RouteBlocked(turn)) blocked++;
+            }
+
+            return HomeSignals.Aspect(false, blocked, routes.Turns.Length);
+        }
+
+        /// <summary>Fills <see cref="m_Homes"/> and returns the lanes that get a home signal: those whose end is the toe of points, or where routes cross or merge (<see cref="HomeSignals.NeedsHome"/>).</summary>
+        HashSet<int> HomeLanes(TrafficNetwork network)
+        {
+            m_Homes.Clear();
+            var homes = new HashSet<int>();
+            var turns = new List<int>();
+            foreach (Lane lane in network.Lanes)
+            {
+                if (lane.Kind != LaneKind.Rail || lane.Length < HomeSignals.MinApproach) continue;
+                turns.Clear();
+                bool conflicts = false;
+                foreach (int t in lane.TurnsAtEnd)
+                {
+                    if (network.Lanes[network.Turns[t].ToLane].Kind != LaneKind.Rail) continue;
+                    turns.Add(t);
+                    foreach (int other in network.Turns[t].Conflicts)
+                    {
+                        Turn o = network.Turns[other];
+                        if (network.Lanes[o.FromLane].Kind == LaneKind.Rail && o.FromLane != lane.Id) conflicts = true;
+                    }
+                }
+
+                if (!HomeSignals.NeedsHome(turns.Count, conflicts, lane.Length)) continue;
+                homes.Add(lane.Id);
+                float3 into = Flat(lane.Path.DirectionAt(lane.Length));
+                var r = new HomeRoutes { Turns = turns.ToArray(), Diverging = new bool[turns.Count], Speed = new float[turns.Count], Side = new float[turns.Count] };
+                var angle = new float[turns.Count];
+                float straightest = float.MaxValue;
+                for (int i = 0; i < turns.Count; i++)
+                {
+                    Turn turn = network.Turns[turns[i]];
+                    float3 out2 = Flat(turn.Path.DirectionAt(turn.Path.Length));
+                    angle[i] = math.degrees(math.acos(math.clamp(math.dot(into, out2), -1f, 1f)));
+                    straightest = math.min(straightest, angle[i]);
+                    r.Speed[i] = turn.SpeedLimit;
+                    r.Side[i] = into.x * out2.z - into.z * out2.x > 0f ? -1f : 1f; // y-up cross: positive turns left
+                }
+
+                for (int i = 0; i < turns.Count; i++) r.Diverging[i] = turns.Count > 1 && angle[i] > straightest + RailBends.AngleTolerance;
+                m_Homes[lane.Id] = r;
+            }
+
+            return homes;
         }
 
         /// <summary>
@@ -149,6 +249,8 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             int last = m_Covers.TryGetValue(lane, out var cover) ? cover.last : lane;
+            // The warning aspect of the home signal ahead (#1148): the distant signal's job, done by the main signal before it.
+            if (m_Homes.ContainsKey(last) && HomeIsRed(network, trains, last)) return 1;
             foreach (int turn in network.Lanes[last].TurnsAtEnd)
             {
                 Lane next = network.Lanes[network.Turns[turn].ToLane];
@@ -159,6 +261,19 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             return 0;
+        }
+
+        /// <summary>Whether the home signal at the end of a lane is at danger now.</summary>
+        bool HomeIsRed(TrafficNetwork network, BusService trains, int lane)
+        {
+            if (trains.RouteSetFrom(lane) >= 0) return false;
+            HomeRoutes routes = m_Homes[lane];
+            foreach (int turn in routes.Turns)
+            {
+                if (!trains.RouteBlocked(turn)) return false;
+            }
+
+            return routes.Turns.Length > 0;
         }
 
         /// <summary>Fills <see cref="m_Covers"/>: from each signal's lane on along the single way ahead, until the next signal or a junction.</summary>
@@ -245,7 +360,8 @@ namespace OpenSquare.Presentation.Traffic
                 (lane.Kind == LaneKind.Rail ? m_RailPaths : m_OtherPaths).Add((lane.Path, min, max));
             }
 
-            HashSet<int> blockSignals = BlockSignals(network);
+            HashSet<int> homeLanes = HomeLanes(network);
+            HashSet<int> blockSignals = BlockSignals(network, homeLanes);
             Cover(network, blockSignals);
 
             var ends = new List<TrackEnds.LaneEnd>();
@@ -272,7 +388,14 @@ namespace OpenSquare.Presentation.Traffic
                     m_Models.Add(shuntingKey, p, FacingTrains(d));
                 }
 
-                // A main signal after a junction, and a block apart on a plain run (#992); none where nothing comes up to it (#417).
+                // A home signal before the points of a junction, clear of its toe (#1148).
+                if (homeLanes.Contains(lane.Id))
+                {
+                    float s = HomeSignals.PositionOn(lane.Length);
+                    AddPost(signalKey, lane, lane.Path.PointAt(s), Flat(lane.Path.DirectionAt(s)), home: true);
+                }
+
+                // A main signal a block apart on a plain run (#992), and after a junction where the blocks need one; none where nothing comes up to it (#417).
                 if (!blockSignals.Contains(lane.Id)) continue;
                 float3 entrance = lane.Path.PointAt(Inset);
                 float3 dir = Flat(lane.Path.DirectionAt(Inset));
@@ -432,13 +555,13 @@ namespace OpenSquare.Presentation.Traffic
         static float StandHeight(float trackY, float3 p) => (float)TrackEnds.StandHeight(trackY, MapSession.GroundHeight(p.x, p.z));
 
         /// <summary>A main signal on its post beside the track, on its outer border (#990), facing the trains.</summary>
-        void AddPost(uint signalKey, Lane lane, float3 at, float3 d)
+        void AddPost(uint signalKey, Lane lane, float3 at, float3 d, bool home = false)
         {
             float3 side = OuterSide(lane, at, d, Aside);
             float3 p = at + side * (float)TrackEnds.SignalAside(Aside, ShuntingAside, NearestOther(at, side, Aside + 1f));
             p.y = StandHeight(at.y, p);
             if (signalKey != 0) m_Models.Add(signalKey, (Vector3)p, FacingTrains(d));
-            m_Signals.Add(new Signal { Lane = lane.Id, Position = p, Facing = -d });
+            m_Signals.Add(new Signal { Lane = lane.Id, Position = p, Facing = -d, Home = home });
         }
 
         /// <summary>The railway lanes' paths and their extents seen from above, for <see cref="OuterSide"/>; filled by <see cref="Place"/>.</summary>
@@ -479,7 +602,7 @@ namespace OpenSquare.Presentation.Traffic
         /// each plain run from its start; a lane too short for a signal passes the count on to the next. A
         /// closed loop with no junction gets one where the walk comes round.
         /// </summary>
-        static HashSet<int> BlockSignals(TrafficNetwork network)
+        static HashSet<int> BlockSignals(TrafficNetwork network, HashSet<int> homeLanes)
         {
             var signals = new HashSet<int>();
             var sinceAtEnd = new Dictionary<int, double>();
@@ -510,10 +633,11 @@ namespace OpenSquare.Presentation.Traffic
                     double since = before >= 0 && sinceAtEnd.TryGetValue(before, out double s) ? s : 0.0;
                     if (loop && k == chain.Count - 1) since = double.MaxValue;
                     bool joinedIn = RailTurn(network, lane, atStart: true);
-                    bool afterJunction = joinedIn && (before < 0 || RailTurnsAtEnd(network, network.Lanes[before]) > 1);
-                    bool placed = lane.Length >= Inset * 2f && TrackEnds.SignalDue(joinedIn, afterJunction, since, TrackEnds.BlockLength(lane.RailKind));
+                    // The home signal before a junction does the work of the exit signal after it (#1148): a block signal stands only a block after it.
+                    bool placed = lane.Length >= Inset * 2f && TrackEnds.SignalDue(joinedIn, false, since, TrackEnds.PlainRunBlock(lane.RailKind));
                     if (placed) signals.Add(lane.Id);
-                    sinceAtEnd[lane.Id] = placed ? lane.Length - Inset : Math.Min(since, double.MaxValue / 2) + lane.Length;
+                    sinceAtEnd[lane.Id] = homeLanes.Contains(lane.Id) ? HomeSignals.ClearBack
+                        : placed ? lane.Length - Inset : Math.Min(since, double.MaxValue / 2) + lane.Length;
                 }
             }
 

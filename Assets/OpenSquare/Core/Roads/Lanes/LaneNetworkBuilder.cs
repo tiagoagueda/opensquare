@@ -50,7 +50,9 @@ namespace OpenSquare.Core.Roads.Lanes
             public readonly List<int> LanesAway = new List<int>();
         }
 
-        public static LaneNetwork Build(NetworkInput input)
+        public static LaneNetwork Build(NetworkInput input) => BuildWith(input, null);
+
+        static LaneNetwork BuildWith(NetworkInput input, JunctionCache cache)
         {
             var lanes = new List<NetLane>();
             var segmentStart = new int[input.Segments.Count + 1];
@@ -165,6 +167,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             var turns = new List<NetTurn>();
             var turnLines = new List<float2[]>();
+            var turnBoxes = new List<float4>();
             var movements = new List<NetMovement>();
             var arms = new List<NetArm>();
             var junctions = new List<NetJunction>();
@@ -181,6 +184,18 @@ namespace OpenSquare.Core.Roads.Lanes
                     return byAngle != 0 ? byAngle : a.Segment.CompareTo(b.Segment);
                 });
 
+                JunctionInput settings = input.Nodes[n].Junction;
+                // A junction the edit did not touch is taken as it was (issue #1081, LaneNetworkBuilder.Cache.cs).
+                JunctionKey key = cache != null ? KeyOf(input, n, armList, lanes, settings) : null;
+                CachedJunction kept = key != null ? Find(cache, key) : null;
+                if (kept != null)
+                {
+                    junctions.Add(Replay(kept, n, armList, outlines, arms, turns, turnLines, turnBoxes, conflictLists, movements, stages));
+                    Keep(cache, kept);
+                    cache.Reused++;
+                    continue;
+                }
+
                 var junction = new NetJunction
                 {
                     Node = n,
@@ -193,7 +208,6 @@ namespace OpenSquare.Core.Roads.Lanes
                     StageStart = stages.Count,
                 };
 
-                JunctionInput settings = input.Nodes[n].Junction;
                 List<float2> outline = input.Nodes[n].Outline ?? ComputeOutline(input, armList);
                 outlines.AddRange(outline);
                 junction.OutlineCount = outline.Count;
@@ -214,12 +228,15 @@ namespace OpenSquare.Core.Roads.Lanes
                 MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem);
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
+                int vehicleTurns = turns.Count - firstTurn;
                 MakeWalkingTurns(n, armList, lanes, turns, settings);
                 junction.TurnCount = turns.Count - firstTurn;
 
                 for (int t = firstTurn; t < turns.Count; t++)
                 {
-                    turnLines.Add(SampleXZ(turns[t].Curve));
+                    float2[] line = SampleXZ(turns[t].Curve);
+                    turnLines.Add(line);
+                    turnBoxes.Add(BoxOf(line));
                 }
 
                 // Conflicts between turns of this junction.
@@ -232,7 +249,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     for (int b = a + 1; b < turns.Count; b++)
                     {
-                        if (ConflictsWith(turns[a], turns[b], turnLines[a], turnLines[b]))
+                        if (ConflictsWith(turns[a], turns[b], turnLines[a], turnLines[b], turnBoxes[a], turnBoxes[b]))
                         {
                             conflictLists[a].Add(b);
                             conflictLists[b].Add(a);
@@ -261,11 +278,23 @@ namespace OpenSquare.Core.Roads.Lanes
                     junction.SignalMode = settings != null ? settings.Settings.Mode : default;
                     junction.SignalOffsetMs = settings != null && settings.Settings.OffsetMs >= 0
                         ? settings.Settings.OffsetMs
-                        : (int)(math.hash(new int2(n, 0x5161)) % 30_000u);
+                        : OffsetOfNode(n);
                 }
 
                 junction.TransitPriority = settings != null ? settings.Settings.TransitPriority : default; // #430
                 junctions.Add(junction);
+                if (cache != null)
+                {
+                    cache.Built++;
+                    bool offsetFromNode = junction.Control == IntersectionControl.Signal && !(settings != null && settings.Settings.OffsetMs >= 0);
+                    CachedJunction made = key != null
+                        ? Capture(key, n, armList, junction, vehicleTurns, outlines, arms, turns, conflictLists, movements, stages, offsetFromNode)
+                        : null;
+                    if (made != null)
+                    {
+                        Keep(cache, made);
+                    }
+                }
             }
 
             // ---------------------------------------------------------------- flatten
@@ -359,6 +388,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     Centre = IntersectionGeometry.Sample(seg.Curve, !a.AtStart),
                     LeftHalfWidth = a.LeftHalf,
                     RightHalfWidth = a.RightHalf,
+                    TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                 });
             }
 
@@ -435,17 +465,19 @@ namespace OpenSquare.Core.Roads.Lanes
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
             List<LaneRule> laneRules, out LaneConnectionProblem laneProblem)
         {
-            int drivingArms = 0, tramArms = 0, tramArm = -1;
+            int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
             {
-                bool driving = false, tram = false;
+                bool driving = false, tram = false, rail = false;
                 foreach (int l in armList[a].LanesAway)
                 {
                     driving |= lanes[l].Type == LaneType.Driving;
                     tram |= lanes[l].Type == LaneType.LightRail;
+                    rail |= lanes[l].Type == LaneType.Rail;
                 }
 
                 if (driving) drivingArms++;
+                if (rail) railArms++;
                 if (tram)
                 {
                     tramArms++;
@@ -489,16 +521,16 @@ namespace OpenSquare.Core.Roads.Lanes
                                 continue;
                             }
 
-                            // A train never U-turns at a junction: it changes ends at a stop instead.
-                            if (from.Type == LaneType.Rail && sa == da)
+                            // A train never U-turns at a junction: it changes ends at a stop instead. Nor does a
+                            // tram (#1142): it comes round only where its track ends (the turning loop, #193).
+                            if (sa == da && (from.Type == LaneType.Rail ||
+                                             (from.Type == LaneType.LightRail && armList.Count > 1 && !(tramArms == 1 && tramArm == sa))))
                             {
                                 continue;
                             }
 
-                            // Track joins only track of its own kind, and railway track only through a
-                            // switch: a turn of at most SwitchDegrees (trains do not turn street corners).
-                            if ((from.Type.IsTrack() || to.Type.IsTrack()) &&
-                                (from.Type != to.Type || (from.Type == LaneType.Rail && sa != da && TurnDegrees(fromCurve, toCurve) > SwitchDegrees)))
+                            // Track joins only track of its own kind.
+                            if ((from.Type.IsTrack() || to.Type.IsTrack()) && from.Type != to.Type)
                             {
                                 continue;
                             }
@@ -524,7 +556,25 @@ namespace OpenSquare.Core.Roads.Lanes
                             }
 
                             TurnType type = sa == da ? TurnType.UTurn : TurnTypeBetween(armList, sa, da);
-                            Bezier3 curve = CurveyTurn(fromCurve, toCurve, outline);
+                            Bezier3 curve;
+                            float speed = 0f;
+                            if (from.Type.IsTrack() && sa != da)
+                            {
+                                // Railway track turns through a switch or round an eased bend, a tram
+                                // round a street corner, never round a hairpin (#1147, #1154, #1142).
+                                curve = TrackTurn(fromCurve, toCurve, out float radius, out float turned);
+                                if (!LaysTrackTurn(from, to, railArms, turned, radius))
+                                {
+                                    continue;
+                                }
+
+                                speed = TrackTurnSpeed(from, to, radius);
+                            }
+                            else
+                            {
+                                curve = CurveyTurn(fromCurve, toCurve, outline);
+                            }
+
                             all.Add((new NetTurn
                             {
                                 Junction = node,
@@ -535,6 +585,7 @@ namespace OpenSquare.Core.Roads.Lanes
                                 Curve = curve,
                                 Length = math.max(0.1f, curve.Length()),
                                 Key = TurnKey(from.Key, to.Key),
+                                SpeedLimit = speed,
                             }, sa, da));
                         }
                     }
@@ -550,6 +601,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Lane markings first, then no merging left and right turns; keep the result only if it orphans no lane.
             var filtered = all.FindAll(t => PermittedByLane(lanes[t.turn.From], t.turn.Type) || unmarked != null && unmarked.Contains(t.turn.From));
+            filtered = MatchTracksInLine(filtered, lanes, armList, node); // each track runs on into its own (#1147)
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right);
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left);
             filtered = KeepToRingLanes(filtered, lanes, armList, node);
@@ -560,6 +612,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Last, modal filters (issue #168, LaneNetworkBuilder.Filters.cs): they win over markings and the player's connections.
             chosen = ApplyFilters(chosen, lanes, armList, node, outline);
+            chosen = MarkSwitches(chosen, lanes); // #1147
             foreach (var t in chosen)
             {
                 output.Add(t.turn);
@@ -668,55 +721,59 @@ namespace OpenSquare.Core.Roads.Lanes
         static List<(NetTurn turn, int srcArm, int dstArm)> RemoveMergingTurns(
             List<(NetTurn turn, int srcArm, int dstArm)> input, List<NetLane> lanes, List<ArmInfo> armList, TurnType type)
         {
-            var result = new List<(NetTurn, int, int)>();
-            var groups = new SortedDictionary<long, List<(NetTurn turn, int srcArm, int dstArm)>>();
-            foreach (var t in input)
+            // Which of the input's turns are kept, by place in the input (issue #1081: the result was
+            // put back in order by searching the input for each turn, comparing turns field by field,
+            // which was most of a junction's build).
+            var kept = new bool[input.Count];
+            var groups = new SortedDictionary<long, List<int>>();
+            for (int i = 0; i < input.Count; i++)
             {
+                var t = input[i];
                 bool driving = lanes[t.turn.From].Type == LaneType.Driving && lanes[t.turn.To].Type == LaneType.Driving;
                 if (!driving || t.turn.Type != type)
                 {
-                    result.Add(t);
+                    kept[i] = true;
                     continue;
                 }
 
                 long key = ((long)t.srcArm << 32) | (uint)t.dstArm;
                 if (!groups.TryGetValue(key, out var group))
                 {
-                    groups[key] = group = new List<(NetTurn, int, int)>();
+                    groups[key] = group = new List<int>();
                 }
 
-                group.Add(t);
+                group.Add(i);
             }
 
             foreach (var group in groups.Values)
             {
                 var srcLanes = new List<int>();
                 var dstLanes = new List<int>();
-                foreach (var t in group)
+                foreach (int i in group)
                 {
-                    if (!srcLanes.Contains(t.turn.From)) srcLanes.Add(t.turn.From);
-                    if (!dstLanes.Contains(t.turn.To)) dstLanes.Add(t.turn.To);
+                    if (!srcLanes.Contains(input[i].turn.From)) srcLanes.Add(input[i].turn.From);
+                    if (!dstLanes.Contains(input[i].turn.To)) dstLanes.Add(input[i].turn.To);
                 }
 
                 if (group.Count == 1 || srcLanes.Count == 1 || srcLanes.Count < dstLanes.Count)
                 {
-                    result.AddRange(group);
+                    foreach (int i in group) kept[i] = true;
                     continue;
                 }
 
-                ArmInfo srcArm = armList[group[0].srcArm];
-                ArmInfo dstArm = armList[group[0].dstArm];
+                ArmInfo srcArm = armList[input[group[0]].srcArm];
+                ArmInfo dstArm = armList[input[group[0]].dstArm];
                 srcLanes.Sort((a, b) => Lateral(lanes[a], srcArm, true).CompareTo(Lateral(lanes[b], srcArm, true)));
                 dstLanes.Sort((a, b) => Lateral(lanes[a], dstArm, false).CompareTo(Lateral(lanes[b], dstArm, false)));
 
                 if (srcLanes.Count == dstLanes.Count)
                 {
                     // Match in order, without crossing: leftmost to leftmost.
-                    foreach (var t in group)
+                    foreach (int i in group)
                     {
-                        if (srcLanes.IndexOf(t.turn.From) == dstLanes.IndexOf(t.turn.To))
+                        if (srcLanes.IndexOf(input[i].turn.From) == dstLanes.IndexOf(input[i].turn.To))
                         {
-                            result.Add(t);
+                            kept[i] = true;
                         }
                     }
 
@@ -725,17 +782,25 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 // More source lanes than destination lanes: only the outermost source lane turns.
                 int keep = type == TurnType.Right ? srcLanes[srcLanes.Count - 1] : srcLanes[0];
-                foreach (var t in group)
+                foreach (int i in group)
                 {
-                    if (t.turn.From == keep)
+                    if (input[i].turn.From == keep)
                     {
-                        result.Add(t);
+                        kept[i] = true;
                     }
                 }
             }
 
-            // Keep the original order so the output does not depend on grouping.
-            result.Sort((a, b) => input.IndexOf(a).CompareTo(input.IndexOf(b)));
+            // In the input's order, so the output does not depend on grouping.
+            var result = new List<(NetTurn, int, int)>();
+            for (int i = 0; i < input.Count; i++)
+            {
+                if (kept[i])
+                {
+                    result.Add(input[i]);
+                }
+            }
+
             return result;
         }
 
@@ -961,8 +1026,30 @@ namespace OpenSquare.Core.Roads.Lanes
             return points;
         }
 
+        /// <summary>
+        /// The box round a turn's sampled line (min x, min z, max x, max z), grown by
+        /// <see cref="BoxMargin"/>: two lines whose boxes do not meet cannot cross, so the
+        /// crossing test is skipped for them (issue #1081). The margin is far wider than the
+        /// tolerance <see cref="RoadGeometry.SegmentsIntersect"/> allows at the pieces' ends.
+        /// </summary>
+        static float4 BoxOf(float2[] line)
+        {
+            float2 min = line[0], max = line[0];
+            for (int i = 1; i < line.Length; i++)
+            {
+                min = math.min(min, line[i]);
+                max = math.max(max, line[i]);
+            }
+
+            return new float4(min - BoxMargin, max + BoxMargin);
+        }
+
+        const float BoxMargin = 0.05f;
+
+        static bool BoxesMeet(in float4 a, in float4 b) => a.x <= b.z && b.x <= a.z && a.y <= b.w && b.y <= a.w;
+
         /// <summary>A/B Street's Turn::conflicts_with.</summary>
-        static bool ConflictsWith(in NetTurn a, in NetTurn b, float2[] lineA, float2[] lineB)
+        static bool ConflictsWith(in NetTurn a, in NetTurn b, float2[] lineA, float2[] lineB, in float4 boxA, in float4 boxB)
         {
             if (a.Type == TurnType.SidewalkCorner || b.Type == TurnType.SidewalkCorner)
             {
@@ -984,7 +1071,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 return true; // They merge into the same lane.
             }
 
-            return PolylinesCross(lineA, lineB);
+            return BoxesMeet(boxA, boxB) && PolylinesCross(lineA, lineB);
         }
 
         static bool PolylinesCross(float2[] a, float2[] b)
@@ -1387,15 +1474,11 @@ namespace OpenSquare.Core.Roads.Lanes
             return false;
         }
 
-        /// <summary>Sharpest a railway may change direction at a junction (a switch or a junction of lines), degrees.</summary>
-        public const float SwitchDegrees = 30f;
-
-        /// <summary>How far a vehicle turns going from one lane into the next, degrees (0 straight on).</summary>
-        static float TurnDegrees(in Bezier3 from, in Bezier3 to)
-        {
-            float2 a = math.normalizesafe(from.Direction(1f).xz), b = math.normalizesafe(to.Direction(0f).xz);
-            return math.degrees(math.acos(math.clamp(math.dot(a, b), -1f, 1f)));
-        }
+        /// <summary>
+        /// Sharpest a railway branch may leave a line straight from its switch, degrees; sharper
+        /// branches curve beyond it where the junction has room (<see cref="Rail.RailBends"/>, #1154).
+        /// </summary>
+        public const float SwitchDegrees = Rail.RailBends.SwitchDegrees;
 
         /// <summary>
         /// Where railway or tram track of its own meets a road: a level crossing.

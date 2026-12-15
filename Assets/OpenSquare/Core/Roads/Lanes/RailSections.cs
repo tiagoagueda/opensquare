@@ -42,14 +42,60 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>
         /// Whether two sections may not meet on the level: a high-speed line, a
         /// metro or a third-rail line crossing a road or tram track
-        /// (<see cref="RailCrossSection.AllowsLevelCrossings"/>). They must pass
-        /// over or under each other instead.
+        /// (<see cref="RailCrossSection.AllowsLevelCrossings"/>), or a motorway or
+        /// expressway (<see cref="GradeSeparatedRoadForbids"/>) crossing a railway
+        /// or tram track. They must pass over or under each other instead.
         /// </summary>
         public static bool LevelCrossingForbidden(CrossSection a, CrossSection b)
         {
-            if (a == null || b == null || a.Network == b.Network) return false;
+            if (a == null || b == null) return false;
+            if (GradeSeparatedRoadForbids(a, b)) return true;
+            if (a.Network == b.Network) return false;
             RailCrossSection rail = RailOf(a.Network == TrackNetwork.Rail ? a : b.Network == TrackNetwork.Rail ? b : null);
             return rail != null && !rail.AllowsLevelCrossings;
+        }
+
+        /// <summary>
+        /// Whether a grade-separated road (<see cref="IsGradeSeparatedRoad"/>) meets
+        /// a railway or tram track on the level. Such a road never does, whatever
+        /// the track: a motorway or an expressway is built to pass over or under.
+        /// A local street, a collector or an ordinary trunk road still may.
+        /// </summary>
+        public static bool GradeSeparatedRoadForbids(CrossSection a, CrossSection b)
+        {
+            if (a == null || b == null) return false;
+            CrossSection road = IsGradeSeparatedRoad(a) ? a : IsGradeSeparatedRoad(b) ? b : null;
+            if (road == null) return false;
+            return CarriesTrack(road == a ? b : a);
+        }
+
+        /// <summary>
+        /// A motorway, or a trunk road with a median (an expressway): a road
+        /// (<see cref="CrossSection.Network"/>) of its own with traffic lanes, never
+        /// meeting track on the level.
+        /// </summary>
+        static bool IsGradeSeparatedRoad(CrossSection section)
+        {
+            if (section.Network != TrackNetwork.Road) return false;
+            if (section.Class == RoadClass.Motorway) return true;
+            if (section.Class != RoadClass.Trunk) return false;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (section.Lanes[i].Type == LaneType.Median) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a section has railway or tram track in it, its own or in the street.</summary>
+        static bool CarriesTrack(CrossSection section)
+        {
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (section.Lanes[i].Type == LaneType.Rail || section.Lanes[i].Type == LaneType.LightRail) return true;
+            }
+
+            return false;
         }
 
         /// <summary>The railway preset a railway section was made from, or null for anything else.</summary>
@@ -84,6 +130,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// straight line.
         /// </summary>
         public static float MinRadius(in Bezier3 curve, int samples = 32)
+        {
+            // Measured from the curve's start (#1123): far from the map's centre a float's rounding alone bent a straight line to a few hundred metres' radius.
+            return MinRadiusFromStart(new Bezier3(float3.zero, curve.B - curve.A, curve.C - curve.A, curve.D - curve.A), samples);
+        }
+
+        static float MinRadiusFromStart(in Bezier3 curve, int samples)
         {
             float least = float.PositiveInfinity;
             float2 a = curve.Position(0f).xz, b = curve.Position(1f / samples).xz;

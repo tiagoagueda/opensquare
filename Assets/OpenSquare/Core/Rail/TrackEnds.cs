@@ -111,6 +111,14 @@ namespace OpenSquare.Core.Rail
         };
 
         /// <summary>
+        /// The distance between main signals on a plain run of track of this kind (<see cref="BlockLength"/>), or
+        /// infinity where there are none: metro track runs on moving blocks (#205, #1148,
+        /// <see cref="MovingBlock.PlainRunSignals"/>) and has signals only at junctions and depot entrances.
+        /// </summary>
+        public static double PlainRunBlock(byte railKind) =>
+            railKind != 0 && !MovingBlock.PlainRunSignals((RailKind)(railKind - 1)) ? double.PositiveInfinity : BlockLength(railKind);
+
+        /// <summary>
         /// Whether a main signal stands at the entrance of a railway lane (#992): after a junction
         /// (more than one railway lane joins in, or the lane is one of the ways out of points) always,
         /// otherwise once <paramref name="sinceLast"/> metres of track since the last signal reach a

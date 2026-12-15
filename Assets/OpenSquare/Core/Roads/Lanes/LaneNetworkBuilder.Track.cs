@@ -1,0 +1,269 @@
+// Railway and tram turns through nodes: curves, switches and their speeds (#1147, #1154, #1142). OpenSquare's own (MIT); not from A/B Street.
+
+using System.Collections.Generic;
+using OpenSquare.Core.Rail;
+using Unity.Mathematics;
+
+namespace OpenSquare.Core.Roads.Lanes
+{
+    public static partial class LaneNetworkBuilder
+    {
+        /// <summary>
+        /// A track turn's curve from one lane's end to the next's start: where
+        /// the lanes' lines meet ahead of both, a curve of one radius between
+        /// tangent points equally far from where they meet, run straight from
+        /// the farther lane end first (a switch, then its curve); otherwise (an
+        /// S between offset tracks, or straight on) a smooth cubic.
+        /// <paramref name="radius"/> is the curve's radius (infinite straight on),
+        /// <paramref name="turnDegrees"/> how far it turns.
+        /// </summary>
+        static Bezier3 TrackTurn(in Bezier3 from, in Bezier3 to, out float radius, out float turnDegrees)
+        {
+            float3 p0 = from.D, p3 = to.A;
+            float3 d0 = from.Direction(1f), d3 = to.Direction(0f);
+            turnDegrees = math.degrees(math.acos(math.clamp(math.dot(d0.xz, d3.xz), -1f, 1f)));
+            float gap = math.distance(p0.xz, p3.xz);
+
+            if (turnDegrees >= RailBends.StraightDegrees && turnDegrees < 179f &&
+                LineIntersection(p0.xz, d0.xz, p3.xz, d3.xz, out float2 meet))
+            {
+                float s = math.dot(meet - p0.xz, d0.xz), u = math.dot(p3.xz - meet, d3.xz);
+                if (s > 1e-3f && u > 1e-3f)
+                {
+                    float tangent = math.min(s, u);
+                    radius = RailBends.RadiusFor(tangent, turnDegrees);
+                    // A cubic close to a circular arc: handles (4/3) tan(θ/4) R long.
+                    float handle = 4f / 3f * math.tan(math.radians(turnDegrees) * 0.25f) * radius;
+                    return new Bezier3(p0, p0 + d0 * (s - tangent + handle), p3 - d3 * (u - tangent + handle), p3);
+                }
+            }
+
+            float length = math.max(gap * (turnDegrees < RailBends.StraightDegrees ? 1f / 3f : 0.5f), 0.1f);
+            var curve = new Bezier3(p0, p0 + d0 * length, p3 - d3 * length, p3);
+            radius = RailSections.MinRadius(curve, 16);
+            return curve;
+        }
+
+        /// <summary>The least curve radius of a railway lane's line, metres; 0 when its kind is unknown (tram track in a street).</summary>
+        static float LeastRadius(in NetLane lane) =>
+            lane.Type == LaneType.Rail && lane.RailKind > 0 ? RailRules.Current.MinCurveRadius((RailKind)(lane.RailKind - 1), 0f, lane.GaugeMm) : 0f;
+
+        /// <summary>The kind of railway a track lane is, light rail for tram track.</summary>
+        static RailKind TrackKind(in NetLane lane) =>
+            lane.Type == LaneType.Rail && lane.RailKind > 0 ? (RailKind)(lane.RailKind - 1) : RailKind.LightRail;
+
+        /// <summary>
+        /// Whether a track turn is laid (#1154, #1142). A railway bend between
+        /// the only two railway arms of a node is the only way through: it is
+        /// always laid, eased as far as the junction's room allows
+        /// (<see cref="TrackJunctionRoom"/>) and taken at its curve's speed. A
+        /// branch leaves through a switch: straight from it up to
+        /// <see cref="RailBends.SwitchDegrees"/> (with a little slack), or
+        /// sharper when the junction has room for a curve of the line's least
+        /// radius beyond it. A tram turns street corners, at most
+        /// <see cref="RailBends.TramMaxTurnDegrees"/>.
+        /// </summary>
+        static bool LaysTrackTurn(in NetLane from, in NetLane to, int railArms, float turnDegrees, float radius)
+        {
+            if (from.Type == LaneType.LightRail)
+            {
+                return turnDegrees <= RailBends.TramMaxTurnDegrees + RailBends.AngleTolerance;
+            }
+
+            if (railArms <= 2 || RailBends.WithinSwitch(turnDegrees))
+            {
+                return true;
+            }
+
+            float least = math.max(LeastRadius(from), LeastRadius(to));
+            return least > 0f && RailBends.WideEnough(radius, least);
+        }
+
+        /// <summary>
+        /// The speed of a track turn, m/s (#1147): the slower lane's, and on a
+        /// railway no faster than its curve allows (straight on: line speed, not
+        /// the junction's). A tram round a street corner keeps the junction's
+        /// speed (0 here); a switch's diverging road is slowed further by
+        /// <see cref="MarkSwitches"/>.
+        /// </summary>
+        static float TrackTurnSpeed(in NetLane from, in NetLane to, float radius)
+        {
+            float speed = math.min(from.SpeedLimit, to.SpeedLimit);
+            if (from.Type == LaneType.Rail)
+            {
+                return float.IsInfinity(radius) ? speed : math.min(speed, RailRules.Current.CurveSpeed(TrackKind(from), radius));
+            }
+
+            float level = float.IsInfinity(radius) ? speed : math.min(speed, RailRules.Current.LevelCurveSpeed(RailKind.LightRail, radius));
+            return level > Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed ? level : 0f;
+        }
+
+        /// <summary>Across its arm at the node, metres to the right of its travel, of a track lane's end there (to match tracks in order).</summary>
+        static float TrackLateral(in NetLane lane, ArmInfo arm, int node, bool arriving)
+        {
+            float3 end;
+            if (arriving)
+            {
+                Arrives(lane, node, out Bezier3 curve);
+                end = curve.D;
+            }
+            else
+            {
+                Leaves(lane, node, out Bezier3 curve);
+                end = curve.A;
+            }
+
+            float2 travel = arriving ? -arm.Direction : arm.Direction;
+            return math.dot(end.xz - arm.Centre.xz, new float2(travel.y, -travel.x));
+        }
+
+        /// <summary>
+        /// Each railway track runs on into its own track beyond the node (#1147):
+        /// where as many tracks arrive from one arm as leave by another, they are
+        /// joined in order across the line, so a four-track line has no crossover
+        /// at every node. Where the counts differ (four tracks into two, a branch),
+        /// every join is kept: those are switches. The player's lane connections
+        /// can still lay a crossover (they choose from every possible turn).
+        /// </summary>
+        static List<(NetTurn turn, int srcArm, int dstArm)> MatchTracksInLine(List<(NetTurn turn, int srcArm, int dstArm)> input,
+            List<NetLane> lanes, List<ArmInfo> armList, int node)
+        {
+            var groups = new SortedDictionary<long, List<int>>();
+            for (int i = 0; i < input.Count; i++)
+            {
+                NetTurn t = input[i].turn;
+                if (lanes[t.From].Type != LaneType.Rail || lanes[t.To].Type != LaneType.Rail)
+                {
+                    continue;
+                }
+
+                long key = ((long)input[i].srcArm << 32) | (uint)input[i].dstArm;
+                if (!groups.TryGetValue(key, out List<int> group))
+                {
+                    groups[key] = group = new List<int>();
+                }
+
+                group.Add(i);
+            }
+
+            var drop = new HashSet<int>();
+            foreach (List<int> group in groups.Values)
+            {
+                var src = new List<int>();
+                var dst = new List<int>();
+                foreach (int i in group)
+                {
+                    if (!src.Contains(input[i].turn.From)) src.Add(input[i].turn.From);
+                    if (!dst.Contains(input[i].turn.To)) dst.Add(input[i].turn.To);
+                }
+
+                if (src.Count < 2 || src.Count != dst.Count)
+                {
+                    continue;
+                }
+
+                ArmInfo srcArm = armList[input[group[0]].srcArm], dstArm = armList[input[group[0]].dstArm];
+                src.Sort((a, b) => TrackLateral(lanes[a], srcArm, node, true).CompareTo(TrackLateral(lanes[b], srcArm, node, true)));
+                dst.Sort((a, b) => TrackLateral(lanes[a], dstArm, node, false).CompareTo(TrackLateral(lanes[b], dstArm, node, false)));
+                foreach (int i in group)
+                {
+                    if (src.IndexOf(input[i].turn.From) != dst.IndexOf(input[i].turn.To))
+                    {
+                        drop.Add(i);
+                    }
+                }
+            }
+
+            if (drop.Count == 0)
+            {
+                return input;
+            }
+
+            var result = new List<(NetTurn, int, int)>(input.Count - drop.Count);
+            for (int i = 0; i < input.Count; i++)
+            {
+                if (!drop.Contains(i)) result.Add(input[i]);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Marks the switches among a node's track turns (#1147): where a track
+        /// lane has two or more turns out (a facing switch) or in (a trailing
+        /// one), each of them passes the switch (<see cref="NetTurn.SwitchSize"/>),
+        /// the straightest runs on along the straight road and every other takes
+        /// the diverging road (<see cref="NetTurn.Diverging"/>), slowed to the
+        /// switch's diverging speed. The switch is the line's size for its speed
+        /// (<see cref="RailSwitches.ForLine"/>), or the largest whose curve fits
+        /// the turn's when the junction has less room.
+        /// </summary>
+        static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes)
+        {
+            var outOf = new Dictionary<int, int>();
+            var into = new Dictionary<int, int>();
+            var straightestOut = new Dictionary<int, float>();
+            var straightestIn = new Dictionary<int, float>();
+            var turned = new float[chosen.Count];
+            for (int i = 0; i < chosen.Count; i++)
+            {
+                NetTurn t = chosen[i].turn;
+                if (!lanes[t.From].Type.IsTrack() || lanes[t.To].Type != lanes[t.From].Type || t.Type == TurnType.UTurn)
+                {
+                    continue;
+                }
+
+                float3 a = t.Curve.Direction(0f), b = t.Curve.Direction(1f);
+                turned[i] = math.degrees(math.acos(math.clamp(math.dot(a.xz, b.xz), -1f, 1f)));
+                outOf[t.From] = outOf.TryGetValue(t.From, out int o) ? o + 1 : 1;
+                into[t.To] = into.TryGetValue(t.To, out int n) ? n + 1 : 1;
+                straightestOut[t.From] = straightestOut.TryGetValue(t.From, out float so) ? math.min(so, turned[i]) : turned[i];
+                straightestIn[t.To] = straightestIn.TryGetValue(t.To, out float si) ? math.min(si, turned[i]) : turned[i];
+            }
+
+            if (outOf.Count == 0)
+            {
+                return chosen;
+            }
+
+            var result = new List<(NetTurn, int, int)>(chosen.Count);
+            for (int i = 0; i < chosen.Count; i++)
+            {
+                (NetTurn turn, int srcArm, int dstArm) entry = chosen[i];
+                NetTurn t = entry.turn;
+                bool facing = outOf.TryGetValue(t.From, out int o) && o >= 2;
+                bool trailing = into.TryGetValue(t.To, out int n) && n >= 2;
+                if (!facing && !trailing)
+                {
+                    result.Add(entry);
+                    continue;
+                }
+
+                NetLane from = lanes[t.From], to = lanes[t.To];
+                bool tram = from.Type == LaneType.LightRail;
+                RailKind kind = TrackKind(from);
+                float radius = RailSections.MinRadius(t.Curve, 16);
+                byte size = RailSwitches.ForLine(kind, math.max(from.SpeedLimit, to.SpeedLimit), tram);
+                while (!tram && size >= 2 && !RailSwitches.Sizes[size - 2].Tram && !RailBends.WideEnough(radius, RailSwitches.Sizes[size - 1].Radius))
+                {
+                    size--; // the largest switch whose curve fits the junction's
+                }
+
+                t.SwitchSize = size;
+                t.Diverging = (facing && turned[i] > straightestOut[t.From] + RailBends.AngleTolerance) ||
+                              (trailing && turned[i] > straightestIn[t.To] + RailBends.AngleTolerance);
+                if (t.Diverging)
+                {
+                    float diverging = RailSwitches.DivergingSpeed(size, kind);
+                    float current = t.SpeedLimit > 0f ? t.SpeedLimit : Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed;
+                    t.SpeedLimit = math.min(current, diverging);
+                }
+
+                entry.turn = t;
+                result.Add(entry);
+            }
+
+            return result;
+        }
+    }
+}

@@ -48,22 +48,34 @@ namespace OpenSquare.Core.Roads.Osm
         public static OsmStreetProfile RailProfile(IReadOnlyDictionary<string, string> tags, OsmStreetOptions options = null)
         {
             if (options != null && !options.Railways) return null;
-            if (tags.TryGetValue("service", out string service) && (service == "crossover" || service == "yard")) return null;
+            bool tram = tags.TryGetValue("railway", out string railway) && railway == "tram";
+            tags.TryGetValue("service", out string service);
+            // A line's tracks are one formation, and a main-line yard's fan of sidings is too dense for it; a tram
+            // yard or siding is a depot's track, and trams have no other (issue #1120).
+            if (service == "crossover" || (service == "yard" && !tram)) return null;
             if (tags.TryGetValue("area", out string area) && area == "yes") return null;
-            RailCrossSection rail = OsmRail.Section(tags, options?.RailRules ?? RailRules.Current);
+            if (tram) tags = TramAsLightRail(tags);
+            RailRules rules = options?.RailRules ?? RailRules.Current;
+            RailCrossSection rail = OsmRail.Section(tags, rules);
             if (rail == null) return null;
+
+            // A station, yard or siding track runs at its own speed, or OSM's for it where it has one (issue #1116).
+            bool serviceTrack = RailRules.IsServiceTrack(service);
+            rail.SpeedLimit = rules.TrackSpeed(rail.SpeedLimit, serviceTrack, SignedKmh(tags));
             tags.TryGetValue("bridge", out string bridge);
             tags.TryGetValue("tunnel", out string tunnel);
             tags.TryGetValue("name", out string name);
             var profile = new OsmStreetProfile
             {
-                Highway = "railway",
+                Highway = tram ? TramHighway : "railway",
                 Class = RoadClass.Rural,
                 SpeedLimit = rail.SpeedLimit,
                 Name = name,
                 Bridge = IsOn(bridge),
+                Viaduct = bridge == "viaduct",
                 Tunnel = IsOn(tunnel),
                 Rail = rail,
+                ServiceTrack = serviceTrack,
             };
             if (tags.TryGetValue("layer", out string layerText) &&
                 int.TryParse(layerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
@@ -72,6 +84,35 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             return profile;
+        }
+
+        /// <summary>
+        /// The speed OSM signs a track at, km/h, 0 for none (issue #1116): its <c>maxspeed</c>, else the
+        /// faster of <c>maxspeed:forward</c> and <c>maxspeed:backward</c> (a track is laid both ways).
+        /// </summary>
+        static float SignedKmh(IReadOnlyDictionary<string, string> tags)
+        {
+            if (tags.TryGetValue("maxspeed", out string text) && OsmRail.TryMaxSpeed(text, out float speed)) return speed * 3.6f;
+            float fastest = 0f;
+            foreach (string key in new[] { "maxspeed:forward", "maxspeed:backward" })
+            {
+                if (tags.TryGetValue(key, out string directed) && OsmRail.TryMaxSpeed(directed, out float s)) fastest = Math.Max(fastest, s * 3.6f);
+            }
+
+            return fastest;
+        }
+
+        /// <summary>The <see cref="OsmStreetProfile.Highway"/> of a tram way laid as track of its own (issue #1120).</summary>
+        public const string TramHighway = "tram";
+
+        /// <summary>A tram way's tags read as light rail, overhead-electrified unless it says otherwise: trams are light rail on a street or beside it.</summary>
+        static IReadOnlyDictionary<string, string> TramAsLightRail(IReadOnlyDictionary<string, string> tags)
+        {
+            var copy = new Dictionary<string, string>();
+            foreach (KeyValuePair<string, string> pair in tags) copy[pair.Key] = pair.Value;
+            copy["railway"] = "light_rail";
+            if (!copy.ContainsKey("electrified")) copy["electrified"] = "contact_line";
+            return copy;
         }
 
         static bool IsOn(string value) => value != null && value != "no" && value != "false";
@@ -89,10 +130,12 @@ namespace OpenSquare.Core.Roads.Osm
                 SpeedLimit = profile.SpeedLimit,
                 Name = profile.Name,
                 Bridge = profile.Bridge,
+                Viaduct = profile.Viaduct,
                 Tunnel = profile.Tunnel,
                 Layer = profile.Layer,
                 LeftHandTraffic = profile.LeftHandTraffic,
                 Rail = rail,
+                ServiceTrack = profile.ServiceTrack,
             };
         }
 
@@ -100,7 +143,7 @@ namespace OpenSquare.Core.Roads.Osm
         static bool SameLine(OsmStreetProfile a, OsmStreetProfile b)
         {
             RailCrossSection x = a.Rail, y = b.Rail;
-            return x.Kind == y.Kind && x.Electrification == y.Electrification && x.Power == y.Power &&
+            return a.Highway == b.Highway && x.Kind == y.Kind && x.Electrification == y.Electrification && x.Power == y.Power &&
                    x.GaugeMm == y.GaugeMm && x.SecondGaugeMm == y.SecondGaugeMm && a.Level == b.Level;
         }
 
@@ -145,6 +188,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         void MergeParallelTracks(List<Way> ways, Dictionary<long, Vector2> positions)
         {
+            FoldStreetTrams(ways, positions);
             var tracks = new List<Track>();
             foreach (Way way in ways)
             {
@@ -312,6 +356,77 @@ namespace OpenSquare.Core.Roads.Osm
                     if (remap.TryGetValue(way.Nodes[i], out long to)) way.Nodes[i] = to;
                 }
             }
+        }
+
+        /// <summary>Tram ways laid as track of their own (issue #1120).</summary>
+        public int TramTracks;
+
+        /// <summary>
+        /// A tram way within <see cref="TramReach"/> of a street for most of its
+        /// length runs in that street: it is dropped and the street carries its
+        /// tram track (<see cref="MarkTrams"/>), as before. A tram way anywhere
+        /// else (a reserved track, a depot siding) stays a track of its own.
+        /// </summary>
+        void FoldStreetTrams(List<Way> ways, Dictionary<long, Vector2> positions)
+        {
+            List<Way> trams = null;
+            foreach (Way way in ways)
+            {
+                if (way.Profile?.Rail != null && way.Profile.Highway == TramHighway) (trams ??= new List<Way>()).Add(way);
+            }
+
+            if (trams == null) return;
+
+            // The streets' boxes in a grid, so each tram way looks only at the streets near it.
+            var lines = new List<Vector2[]>();
+            var grid = new RoadSpatialGrid(SearchCell);
+            foreach (Way way in ways)
+            {
+                if (way.Profile?.Rail != null || way.Profile == null || way.Profile.Class == RoadClass.Footway || way.Profile.Class == RoadClass.Motorway) continue;
+                List<Vector2> points = Points(way, positions);
+                if (points.Count < 2) continue;
+                Box(points, out Vector2 min, out Vector2 max);
+                grid.Add(lines.Count, min.X, min.Y, max.X, max.Y);
+                lines.Add(points.ToArray());
+            }
+
+            var along = new List<List<long>>();
+            var folded = new HashSet<Way>();
+            var nearby = new List<int>();
+            foreach (Way tram in trams)
+            {
+                List<Vector2> points = Points(tram, positions);
+                if (points.Count < 2 || lines.Count == 0) continue;
+                Vector2[] line = points.ToArray();
+                Box(points, out Vector2 min, out Vector2 max);
+                const float pad = TramReach + 1f;
+                grid.Query(min.X - pad, min.Y - pad, max.X + pad, max.Y + pad, nearby);
+                int total = 0, near = 0;
+                foreach (Vector2 p in Samples(line))
+                {
+                    total++;
+                    foreach (int index in nearby)
+                    {
+                        if (DistanceToPolyline(p, lines[index], 0, lines[index].Length - 1) > TramReach) continue;
+                        near++;
+                        break;
+                    }
+                }
+
+                if (near < total * 0.6f) continue;
+                folded.Add(tram);
+                along.Add(new List<long>(tram.Nodes));
+            }
+
+            if (folded.Count == 0)
+            {
+                TramTracks += trams.Count;
+                return;
+            }
+
+            ways.RemoveAll(w => folded.Contains(w));
+            TramTracks += trams.Count - folded.Count;
+            MarkTrams(ways, along, positions);
         }
 
         static bool UsedElsewhere(List<Way> users, HashSet<Way> dropped)

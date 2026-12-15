@@ -34,12 +34,25 @@ namespace OpenSquare.Presentation.Roads
 
             /// <summary>The submesh (and material index) of its carriageway's surface, which snow whitens.</summary>
             public int Carriageway;
+
+            /// <summary>
+            /// The submeshes its mesh holds (issue #1124: only those it uses, <see cref="RoadMeshBuilder.ToCompactMesh"/>),
+            /// as a mask of <see cref="RoadMeshBuilder"/>'s submesh indices; -1 before it is first drawn.
+            /// </summary>
+            public int Mask = -1;
+
+            /// <summary>Where <see cref="Carriageway"/> is among the submeshes it holds, -1 when it has none.</summary>
+            public int CarriagewaySlot = -1;
+
+            /// <summary>A junction's stamp of the lanes it was drawn with (<see cref="JunctionDrawStamp"/>), so it is drawn again only when they changed.</summary>
+            public ulong Lanes;
         }
 
         readonly Dictionary<Entity, View> m_Segments = new Dictionary<Entity, View>();
         readonly Dictionary<Entity, View> m_Nodes = new Dictionary<Entity, View>();
         readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
         readonly List<RoadMeshBuilder.JunctionArm> m_Arms = new List<RoadMeshBuilder.JunctionArm>();
+        readonly RoadForkLayout m_Forks = new RoadForkLayout();
 
         World m_World;
         EntityQuery m_NetworkQuery;
@@ -66,6 +79,7 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.37f, 0.33f, 0.30f)),          // setts
             CityMaterials.Lit(new Color(0.56f, 0.52f, 0.45f)),          // gravel
             CityMaterials.Lit(new Color(0.46f, 0.36f, 0.26f)),          // dirt
+            CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),   // yellow markings
         });
 
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -114,6 +128,7 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Roads);
             // Roads drape on the ground: when it changes, rebuild them all; while a city import's streets are
             // still coming (issue #1100) only those it builds, and all of them once after its last batch.
             TerrainMap terrain = MapSession.Current;
@@ -164,6 +179,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             m_BuiltVersion = network.Version;
+            m_Forks.Refresh(network.Version);
             SyncSegments(em);
             SyncNodes(em);
             TintSnow(true);
@@ -210,16 +226,16 @@ namespace OpenSquare.Presentation.Roads
             foreach (Entity e in m_Thawed)
             {
                 m_Snowy.Remove(e);
-                if (m_Segments.TryGetValue(e, out View view) && view.Renderer != null)
+                if (m_Segments.TryGetValue(e, out View view) && view.Renderer != null && view.CarriagewaySlot >= 0)
                 {
-                    view.Renderer.SetPropertyBlock(m_SnowBlock, view.Carriageway);
+                    view.Renderer.SetPropertyBlock(m_SnowBlock, view.CarriagewaySlot);
                 }
             }
 
             foreach (KeyValuePair<Entity, RoadSnowCell> kv in RoadSnowSession.Cells)
             {
                 float cover = RoadSnow.Cover(kv.Value);
-                if (cover <= 0.02f || !m_Segments.TryGetValue(kv.Key, out View view) || view.Renderer == null)
+                if (cover <= 0.02f || !m_Segments.TryGetValue(kv.Key, out View view) || view.Renderer == null || view.CarriagewaySlot < 0)
                 {
                     continue;
                 }
@@ -228,7 +244,7 @@ namespace OpenSquare.Presentation.Roads
                 Material surface = view.Carriageway < m_Materials.Length ? m_Materials[view.Carriageway] : null;
                 Color bare = surface != null && surface.HasProperty(BaseColorId) ? surface.GetColor(BaseColorId) : AsphaltColor;
                 m_SnowBlock.SetColor(BaseColorId, Color.Lerp(bare, SnowColor, 0.85f * cover));
-                view.Renderer.SetPropertyBlock(m_SnowBlock, view.Carriageway);
+                view.Renderer.SetPropertyBlock(m_SnowBlock, view.CarriagewaySlot);
                 m_Snowy.Add(kv.Key);
             }
         }
@@ -261,24 +277,24 @@ namespace OpenSquare.Presentation.Roads
                 if (m_PocketCuts.TryGetValue(entities[i], out List<RoadMeshBuilder.PocketCut> cuts)) m_Builder.Pockets.AddRange(cuts);
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
+                // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
+                if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
+                {
+                    s.StartTrim = forkStart;
+                    s.EndTrim = forkEnd;
+                }
+
                 float trimmedLength = math.max(0.01f, s.Length - s.StartTrim - s.EndTrim);
                 bool elevated = s.Vertical.Elevates();
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
-                if (carriageway != view.Carriageway && view.Renderer != null)
-                {
-                    // Resurfaced: the snow tint belongs on the new surface's submesh (TintSnow runs after the rebuild).
-                    m_NoTint ??= new MaterialPropertyBlock();
-                    view.Renderer.SetPropertyBlock(m_NoTint, view.Carriageway);
-                }
-
                 view.Carriageway = carriageway;
                 if (RoadNetworkEditor.IsLandmarkDeck(em, entities[i]))
                 {
                     // A landmark's deck (#591): the landmark's model is the bridge, so nothing of the road is drawn.
                     m_Builder.Pockets.Clear();
                     m_Builder.DeckGaps.Clear();
-                    m_Builder.ToMesh(view.Mesh);
+                    Apply(view, m_Snowy.Contains(entities[i]));
                     view.Revision = math.max(1u, s.Revision);
                     continue;
                 }
@@ -325,7 +341,7 @@ namespace OpenSquare.Presentation.Roads
 
                 m_Builder.Pockets.Clear();
                 m_Builder.DeckGaps.Clear();
-                m_Builder.ToMesh(view.Mesh);
+                Apply(view, m_Snowy.Contains(entities[i]));
                 view.Revision = math.max(1u, s.Revision);
             }
 
@@ -439,17 +455,20 @@ namespace OpenSquare.Presentation.Roads
                 view.Seen = false;
             }
 
-            // New lanes: draw every junction again, for the track through it.
-            if (RefreshJunctions(em))
-            {
-                foreach (View view in m_Nodes.Values) view.Revision = 0;
-            }
-
+            // New lanes: draw again the junctions whose track, paint or crossings they changed (issue #1124: not
+            // every junction of the map, as each road edit used to).
+            bool newLanes = RefreshJunctions(em);
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Nodes, entities[i], m_NodeRoot, "Junction");
                 view.Seen = true;
-                if (view.Revision == nodes[i].Revision && view.Revision != 0)
+                ulong lanes = view.Lanes;
+                if (newLanes || view.Revision == 0 || view.Revision != nodes[i].Revision)
+                {
+                    lanes = m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int junction) ? JunctionDrawStamp.Of(m_LanesFor, junction) : 0UL;
+                }
+
+                if (view.Revision == nodes[i].Revision && view.Revision != 0 && view.Lanes == lanes)
                 {
                     continue;
                 }
@@ -462,8 +481,9 @@ namespace OpenSquare.Presentation.Roads
                 {
                     // Between a landmark's own decks (#591): its model draws the deck.
                     m_Builder.Clear();
-                    m_Builder.ToMesh(view.Mesh);
+                    Apply(view);
                     view.Revision = math.max(1u, nodes[i].Revision);
+                    view.Lanes = lanes;
                     continue;
                 }
 
@@ -492,18 +512,27 @@ namespace OpenSquare.Presentation.Roads
                         Outer = new float2(-half, half),
                         Track = section.Network != TrackNetwork.Road,
                         Surface = RoadMeshBuilder.CarriagewaySurface(section),
+                        // Seen from the junction, so a bend or a level crossing can carry its strips through (#1130, #1141).
+                        Section = RoundaboutDesign.IsRing(section) ? null : atStart ? section : section.Reversed(),
                     });
                 }
+
+                m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
 
                 m_Builder.Clear();
                 // Where elevated roads meet in the air, the junction is a deck at the node's height.
                 float3 at = nodes[i].Position;
                 bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
+                // Where tunnels meet below ground, at the tunnels' depth, not on the ground over them (#1153).
+                inTheAir |= OpenSquare.Simulation.Underground.UndergroundTunnels.NodeBelowGround(em, entities[i], MapSession.GroundHeight(at.x, at.z));
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
+                if (!inTheAir) m_Forks.AddGores(em, entities[i], m_Builder, m_Arms.Count);
+                if (m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int markedJunction)) m_Builder.AddJunctionMarkings(m_LanesFor, markedJunction, inTheAir);
                 // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
                 AddTrackThrough(entities[i], inTheAir, look);
-                m_Builder.ToMesh(view.Mesh);
+                Apply(view);
                 view.Revision = math.max(1u, nodes[i].Revision);
+                view.Lanes = lanes;
             }
 
             RemoveUnseen(m_Nodes);
@@ -566,6 +595,41 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        readonly List<int> m_Used = new List<int>();
+        readonly Dictionary<int, Material[]> m_MaterialSets = new Dictionary<int, Material[]>();
+
+        /// <summary>
+        /// Writes the builder's mesh into the view with only the submeshes it uses, and gives its renderer
+        /// only their materials (issue #1124). Where a <paramref name="snowy"/> carriageway's submesh moved, its
+        /// snow tint is taken off the old one (<see cref="TintSnow"/> puts it on the new one after the rebuild).
+        /// </summary>
+        void Apply(View view, bool snowy = false)
+        {
+            m_Builder.ToCompactMesh(view.Mesh, m_Used);
+            int mask = RoadMeshBuilder.MaskOf(m_Used);
+            int slot = m_Used.IndexOf(view.Carriageway);
+            if (snowy && view.Renderer != null && view.Mask >= 0 && view.CarriagewaySlot >= 0 && (mask != view.Mask || slot != view.CarriagewaySlot))
+            {
+                m_NoTint ??= new MaterialPropertyBlock();
+                view.Renderer.SetPropertyBlock(m_NoTint, view.CarriagewaySlot);
+            }
+
+            if (mask != view.Mask && view.Renderer != null)
+            {
+                if (!m_MaterialSets.TryGetValue(mask, out Material[] materials))
+                {
+                    materials = new Material[m_Used.Count];
+                    for (int k = 0; k < m_Used.Count; k++) materials[k] = m_Used[k] < m_Materials.Length ? m_Materials[m_Used[k]] : m_Materials[0];
+                    m_MaterialSets[mask] = materials;
+                }
+
+                view.Renderer.sharedMaterials = materials;
+            }
+
+            view.Mask = mask;
+            view.CarriagewaySlot = slot;
+        }
+
         View GetOrCreate(Dictionary<Entity, View> views, Entity entity, Transform parent, string label)
         {
             if (views.TryGetValue(entity, out View view))
@@ -579,7 +643,7 @@ namespace OpenSquare.Presentation.Roads
             mesh.MarkDynamic();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = m_Materials;
+            renderer.sharedMaterials = m_Materials; // until Apply gives it only the ones its mesh uses
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             view = new View { GameObject = go, Mesh = mesh, Renderer = renderer };

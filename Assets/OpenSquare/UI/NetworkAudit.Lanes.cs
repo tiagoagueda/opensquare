@@ -197,6 +197,21 @@ namespace OpenSquare.UI
                 }
             }
 
+            // Trains change ends on any track (#1111): each way of a railway segment reaches the other.
+            if (mask == VehicleMask.Train)
+            {
+                var segmentOf = new int[owner.Count];
+                var ahead = new bool[owner.Count];
+                for (int v = 0; v < owner.Count; v++)
+                {
+                    NetLane lane = lanes[owner[v]];
+                    segmentOf[v] = lane.Type == LaneType.Rail ? lane.Segment : -1;
+                    ahead[v] = backward[owner[v]] != v && lane.Direction != LaneDirection.Backward;
+                }
+
+                TrackReversals.Add(segmentOf, ahead, from, to);
+            }
+
             for (int i = 0; i < lanes.Length; i++)
             {
                 if (lanes[i].Pocket && forward[i] >= 0 && lanes[i].PocketParent >= 0 && lanes[i].PocketParent < lanes.Length && forward[lanes[i].PocketParent] >= 0)
@@ -226,7 +241,10 @@ namespace OpenSquare.UI
 
                 NetLane lane = lanes[owner[part.First]];
                 bool deadEnd = !IsThroughJunction(lane.ToJunction) || !IsThroughJunction(lane.FromJunction);
-                AuditSeverity severity = part.Size > 1 && !deadEnd ? AuditSeverity.Warning : AuditSeverity.Info;
+                // Track cut off is always worth a look (#1111): a train or tram there can never reach the rest.
+                AuditSeverity severity = (part.Size > 1 && !deadEnd) || mask == VehicleMask.Train || mask == VehicleMask.Tram
+                    ? AuditSeverity.Warning
+                    : AuditSeverity.Info;
                 float3 p = Middle(lane);
                 Report("lane-island-" + mode, severity, EntityOfLane(lane.Segment), p.x, p.y, p.z,
                     part.Shape + ", " + part.Size + " lane ends" + (deadEnd ? ", by a dead end" : string.Empty) + ", " + lane.Type + " lane " + lane.Index + " of network segment " + lane.Segment);

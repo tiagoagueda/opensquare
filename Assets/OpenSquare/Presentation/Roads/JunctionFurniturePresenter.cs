@@ -5,6 +5,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Assets;
+using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Roads;
 using Unity.Collections;
 using Unity.Entities;
@@ -58,6 +59,7 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Furniture);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
             EntityManager em = world.EntityManager;
@@ -106,7 +108,7 @@ namespace OpenSquare.Presentation.Roads
                         if (key == 0) continue;
                         // Traffic comes up on its right (left, where it keeps left): the sign stands outside that edge, facing it.
                         float offset = leftHand ? ap.Carriageway.y + SignAside : ap.Carriageway.x - SignAside;
-                        AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, ap.Away);
+                        AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, ap.Away, ap.Lift);
                     }
                 }
             }
@@ -122,8 +124,8 @@ namespace OpenSquare.Presentation.Roads
                 {
                     // A bus gate: its sign at both kerbs, the carriageway left open for the buses.
                     if (busGate == 0) continue;
-                    AddSign(busGate, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away);
-                    AddSign(busGate, at + ap.Right * (ap.Carriageway.y + SignAside), -ap.Away);
+                    AddSign(busGate, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
+                    AddSign(busGate, at + ap.Right * (ap.Carriageway.y + SignAside), -ap.Away, ap.Lift);
                     continue;
                 }
 
@@ -137,12 +139,12 @@ namespace OpenSquare.Presentation.Roads
                     {
                         float o = math.lerp(ap.Carriageway.x + 0.3f, ap.Carriageway.y - 0.3f, i / (float)(count - 1));
                         float3 p = at + ap.Right * o;
-                        p.y = MapSession.GroundHeight(p.x, p.z);
+                        p.y = MapSession.GroundHeight(p.x, p.z) + ap.Lift;
                         m_Models.Add(bollard, (Vector3)p, AssetModels.YawOf(ap.Away.xz));
                     }
                 }
 
-                if (kind == ModalFilterKind.Closed && closed != 0) AddSign(closed, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away);
+                if (kind == ModalFilterKind.Closed && closed != 0) AddSign(closed, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
             }
 
             PlaceSpeedSigns(em, leftHand);
@@ -193,7 +195,7 @@ namespace OpenSquare.Presentation.Roads
                     if (key == 0 || !Mouth(em, node, arms[i].segment, out Approach ap) || !MayEnter(em, node, arms[i].segment, arms[i].section)) continue;
                     // Traffic turning in heads away from the junction on its right (left, where it keeps left): the sign stands there, facing it.
                     float offset = leftHand ? ap.Carriageway.x - SignAside : ap.Carriageway.y + SignAside;
-                    AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, -ap.Away);
+                    AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, -ap.Away, ap.Lift);
                 }
             }
         }
@@ -233,7 +235,7 @@ namespace OpenSquare.Presentation.Roads
                 if (model == null) continue;
                 if (!keys.TryGetValue(model, out uint key)) keys[model] = key = Key(model);
                 if (key == 0) continue;
-                AddSign(key, ap.End + ap.Away * (SignBack + LaneSignStep * (k + 1)) + ap.Right * offset, -ap.Away);
+                AddSign(key, ap.End + ap.Away * (SignBack + LaneSignStep * (k + 1)) + ap.Right * offset, -ap.Away, ap.Lift);
             }
         }
 
@@ -256,9 +258,9 @@ namespace OpenSquare.Presentation.Roads
             return false;
         }
 
-        void AddSign(uint key, float3 at, float3 facing)
+        void AddSign(uint key, float3 at, float3 facing, float lift = 0f)
         {
-            at.y = MapSession.GroundHeight(at.x, at.z);
+            at.y = MapSession.GroundHeight(at.x, at.z) + lift;
             // A sign's face is its +Z: turned to the drivers who come up to it.
             m_Models.Add(key, (Vector3)at, AssetModels.YawOf(math.normalizesafe(facing.xz, new float2(0f, 1f))));
             SignCount++;
@@ -269,6 +271,9 @@ namespace OpenSquare.Presentation.Roads
         {
             public float3 End, Away, Right;
             public float2 Carriageway;
+
+            /// <summary>How far the road stands above the ground at its end, metres: a viaduct's deck; 0 on the ground.</summary>
+            public float Lift;
         }
 
         static bool Mouth(EntityManager em, Entity node, Entity segment, out Approach ap)
@@ -285,7 +290,16 @@ namespace OpenSquare.Presentation.Roads
             float3 d = RoadGeometry.ArmDirection(s.Curve, atStart);
             ap.Away = math.normalizesafe(new float3(d.x, 0f, d.z), new float3(0f, 0f, 1f));
             ap.Right = Bezier3.RightOf(ap.Away);
-            ap.End = s.Curve.Position(atStart ? s.StartT : s.EndT);
+            float t = atStart ? s.StartT : s.EndT;
+            ap.End = s.Curve.Position(t);
+            // Furniture does not stand on the ground above a tunnelled road (#1152), and stands on a viaduct's deck.
+            if (MapSession.HasMap)
+            {
+                float ground = MapSession.GroundHeight(ap.End.x, ap.End.z);
+                if (s.InTunnelAt(t, ground, OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, segment))) return false;
+                if (s.OnStructureAt(t, ground)) ap.Lift = ap.End.y - ground;
+            }
+
             // Looking away from the junction, a segment's right side is its left at its End.
             ap.Carriageway = atStart ? cw : -cw.yx;
             return true;

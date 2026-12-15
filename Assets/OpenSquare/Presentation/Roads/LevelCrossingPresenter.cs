@@ -18,10 +18,14 @@ namespace OpenSquare.Presentation.Roads
 {
     /// <summary>
     /// Barriers and lights at level crossings, for each road arm on its own:
-    /// the post stands on the side traffic comes up on, a metre and a half back
-    /// from where the arm meets the junction (so clear of the track however the
-    /// road and the railway cross), and the boom is square to that arm and spans
-    /// its carriageway. Booms come down over a few seconds when the trains'
+    /// one barrier per carriageway, over the lanes coming up to the track
+    /// (<see cref="CrossingBarriers"/>, #1141), so a divided road has one each
+    /// side of its median; the post stands on the side traffic comes up on, a
+    /// metre and a half back from where the arm meets the junction (so clear of
+    /// the track however the road and the railway cross), and the boom is
+    /// square to that arm. A footpath across a railway crosses on the level
+    /// between staggered gates; a road across tram track of its own gets a
+    /// signal and a warning sign on each approach. Booms come down over a few seconds when the trains'
     /// service closes the crossing (<see cref="BusService.CrossingClosed"/>) and
     /// go up again after; the red lights flash while it is closed. Each
     /// barrier is the post and arm of core.europe-railways/level-crossing
@@ -58,12 +62,21 @@ namespace OpenSquare.Presentation.Roads
         Mesh m_Cube;
         readonly CrossingBarrierModel m_Model = new();
         readonly List<Matrix4x4> m_Posts = new(), m_White = new(), m_Red = new(), m_Lights = new();
+
+        /// <summary>What stands still, built with the barriers: footpath gates and tram crossing signals (#1141).</summary>
+        readonly List<Matrix4x4> m_StillGrey = new(), m_StillWhite = new(), m_StillDark = new();
+        static readonly Color SignalDark = new(0.08f, 0.08f, 0.09f);
+        readonly List<CrossingBarriers.Strip> m_Strips = new();
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[1023];
+        readonly HashSet<int> m_Junctions = new();
+        World m_QueryWorld;
+        EntityQuery m_NetworkQuery;
 
         void Awake() => m_Cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.LevelCrossings);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
             EntityManager em = world.EntityManager;
@@ -71,7 +84,14 @@ namespace OpenSquare.Presentation.Roads
             BusService trains = TransportSystem.Of(world)?.Buses;
             // Posts and footbridges stand on the ground: placed again when disasters or terraforming move it (#838).
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            using (EntityQuery q = em.CreateEntityQuery(typeof(RoadNetwork)))
+            if (m_QueryWorld != world)
+            {
+                // One query kept for the world, not one made and thrown away every frame (issue #1124).
+                m_QueryWorld = world;
+                m_NetworkQuery = em.CreateEntityQuery(typeof(RoadNetwork));
+            }
+
+            EntityQuery q = m_NetworkQuery;
             {
                 // Every road at once: that waits for a city import's last batch of streets (issue #1100).
                 if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For || terrain != m_BuiltTerrain)
@@ -102,7 +122,8 @@ namespace OpenSquare.Presentation.Roads
             }
 
             // Lower or raise each crossing's booms towards its state.
-            var junctions = new HashSet<int>();
+            HashSet<int> junctions = m_Junctions;
+            junctions.Clear();
             foreach (Barrier b in m_Barriers) junctions.Add(b.Junction);
             foreach (int j in junctions)
             {
@@ -115,6 +136,9 @@ namespace OpenSquare.Presentation.Roads
             Render(m_White, BoomWhite, true);
             Render(m_Red, BoomRed, true);
             Render(m_Lights, LightRed, false);
+            Render(m_StillGrey, PostColor, true);
+            Render(m_StillWhite, BoomWhite, true);
+            Render(m_StillDark, SignalDark, true);
             m_Model.Render();
         }
 
@@ -144,11 +168,18 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>A barrier for every road arm of every junction where railway track and road meet on the level.</summary>
+        /// <summary>
+        /// Barriers for every road arm of every junction where railway track and
+        /// road meet on the level, gates where a footpath does, and signals where
+        /// a road crosses tram track of its own.
+        /// </summary>
         void Build(EntityManager em, TrafficNetwork network)
         {
             m_Barriers.Clear();
             m_Footbridges.Clear();
+            m_StillGrey.Clear();
+            m_StillWhite.Clear();
+            m_StillDark.Clear();
             m_FootbridgeKey = AssetCatalog.Current?.Find(FootbridgeModel)?.Key ?? 0;
             bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
             using EntityQuery nodes = em.CreateEntityQuery(typeof(RoadNode), typeof(NodeSegment));
@@ -158,18 +189,19 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < entities.Length; i++)
             {
                 DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(entities[i], isReadOnly: true);
-                bool rail = false, road = false;
+                bool rail = false, road = false, tram = false;
                 foreach (NodeSegment a in arms)
                 {
                     TrackNetwork kind = SegmentCrossSection.Read(em, a.Segment).Network;
                     rail |= kind == TrackNetwork.Rail;
                     road |= kind == TrackNetwork.Road;
+                    tram |= kind == TrackNetwork.Tram;
                 }
 
                 AddFootbridge(em, arms, entities[i], data[i].Position);
-                if (!rail || !road) continue;
+                if (!road || (!rail && !tram)) continue;
 
-                int junction = Nearest(network, crossings, data[i].Position);
+                int junction = rail ? Nearest(network, crossings, data[i].Position) : -1;
                 foreach (NodeSegment a in arms)
                 {
                     CrossSection section = SegmentCrossSection.Read(em, a.Segment);
@@ -179,32 +211,101 @@ namespace OpenSquare.Presentation.Roads
                     float3 end = s.Curve.Position(atStart ? s.StartT : s.EndT);
                     float3 away = math.normalizesafe(new float3(RoadGeometry.ArmDirection(s.Curve, atStart).x, 0f, RoadGeometry.ArmDirection(s.Curve, atStart).z));
                     float3 right = Bezier3.RightOf(away);
-                    float2 cw = section.CarriagewayEdges();
-                    cw = atStart ? cw : -cw.yx;
-                    if (math.all(cw == float2.zero)) continue;
-
-                    // Traffic comes up to the crossing on its right (left, where it keeps left): the post stands outside that edge.
-                    float postOffset = leftHand ? cw.y + PostAside : cw.x - PostAside;
-                    float3 post = end + away * SetBack + right * postOffset;
-                    post.y = MapSession.GroundHeight(post.x, post.z);
-                    m_Barriers.Add(new Barrier
+                    CrossSection seen = atStart ? section : section.Reversed();
+                    if (section.Class == RoadClass.Footway || math.all(seen.CarriagewayEdges() == float2.zero))
                     {
-                        Post = post,
-                        Across = leftHand ? -right : right,
-                        Toward = away,
-                        Length = (cw.y - cw.x) + PostAside - 0.2f,
-                        Junction = junction,
-                    });
+                        // A footpath crosses a railway between staggered gates (a tram track it crosses freely).
+                        if (rail) AddGates(end, away, right, seen.HalfWidth);
+                        continue;
+                    }
+
+                    foreach ((float left, float rightEdge) in CrossingBarriers.Spans(StripsOf(seen)))
+                    {
+                        // Traffic comes up to the crossing on its right (left, where it keeps left): the post stands outside that edge.
+                        float postOffset = leftHand ? rightEdge + PostAside : left - PostAside;
+                        float3 post = end + away * SetBack + right * postOffset;
+                        post.y = MapSession.GroundHeight(post.x, post.z);
+                        if (!rail)
+                        {
+                            AddTramSignal(post, away);
+                            continue;
+                        }
+
+                        m_Barriers.Add(new Barrier
+                        {
+                            Post = post,
+                            Across = leftHand ? -right : right,
+                            Toward = away,
+                            Length = (rightEdge - left) + PostAside - 0.2f,
+                            Junction = junction,
+                        });
+                    }
                 }
             }
         }
 
+        /// <summary>The strips of a road arm seen from the crossing, for <see cref="CrossingBarriers.Spans"/>.</summary>
+        List<CrossingBarriers.Strip> StripsOf(CrossSection seen)
+        {
+            m_Strips.Clear();
+            for (int k = 0; k < seen.Lanes.Count; k++)
+            {
+                LaneSpec lane = seen.Lanes[k];
+                float2 edges = seen.LaneEdges(k);
+                LaneType t = lane.Type;
+                m_Strips.Add(new CrossingBarriers.Strip
+                {
+                    Left = edges.x,
+                    Right = edges.y,
+                    Carriageway = t == LaneType.Driving || t == LaneType.Bus || t == LaneType.Biking || t == LaneType.Parking || t == LaneType.SharedLeftTurn ||
+                                  t == LaneType.LightRail || t == LaneType.Construction || t == LaneType.Shoulder,
+                    Moving = t.IsForMovingVehicles(),
+                    // Seen from the crossing, forward is away from it.
+                    Approaching = lane.Direction != LaneDirection.Forward,
+                });
+            }
+
+            return m_Strips;
+        }
+
+        /// <summary>Two fence panels across a footpath, staggered, so people walk round them and look along the line (#1141).</summary>
+        void AddGates(float3 end, float3 away, float3 right, float half)
+        {
+            if (half <= 0.2f) return;
+            Quaternion across = Quaternion.LookRotation((Vector3)right, Vector3.up);
+            for (int g = 0; g < 2; g++)
+            {
+                float from = g == 0 ? -half : -half * 0.35f, to = g == 0 ? half * 0.35f : half;
+                float3 at = end + away * (SetBack + g * 1.4f) + right * ((from + to) * 0.5f);
+                at.y = MapSession.GroundHeight(at.x, at.z);
+                m_StillWhite.Add(Matrix4x4.TRS(at + new float3(0f, 1f, 0f), across, new Vector3(0.06f, 0.08f, to - from)));
+                m_StillWhite.Add(Matrix4x4.TRS(at + new float3(0f, 0.55f, 0f), across, new Vector3(0.06f, 0.06f, to - from)));
+                foreach (float o in new[] { from, to })
+                {
+                    float3 foot = end + away * (SetBack + g * 1.4f) + right * o;
+                    foot.y = MapSession.GroundHeight(foot.x, foot.z);
+                    m_StillGrey.Add(Matrix4x4.TRS(foot + new float3(0f, 0.52f, 0f), Quaternion.identity, new Vector3(0.08f, 1.04f, 0.08f)));
+                }
+            }
+        }
+
+        /// <summary>A signal for the road where it crosses tram track of its own, with a warning sign under it, facing the traffic coming up (#1141).</summary>
+        void AddTramSignal(float3 post, float3 away)
+        {
+            Quaternion facing = Quaternion.LookRotation((Vector3)away, Vector3.up);
+            m_StillGrey.Add(Matrix4x4.TRS(post + new float3(0f, 1.4f, 0f), Quaternion.identity, new Vector3(0.12f, 2.8f, 0.12f)));
+            m_StillDark.Add(Matrix4x4.TRS(post + new float3(0f, 2.55f, 0f) + away * 0.12f, facing, new Vector3(0.32f, 0.6f, 0.18f)));
+            m_StillWhite.Add(Matrix4x4.TRS(post + new float3(0f, 1.8f, 0f) + away * 0.08f, facing, new Vector3(0.65f, 0.65f, 0.03f)));
+        }
+
         /// <summary>
         /// A footbridge (#436, core.europe-railways/footbridge, its span along
-        /// its +Z) where a footpath crosses a railway or a motorway or trunk road
-        /// on the level: a node met by two or more footway arms and track or
-        /// such a road, the bridge along the first footway arm, its stairs on
-        /// either side. Drawn only: the path still crosses on the level.
+        /// its +Z) where a footpath crosses a motorway or trunk road on the
+        /// level: a node met by two or more footway arms and such a road, the
+        /// bridge along the first footway arm, its stairs on either side. Drawn
+        /// only: the path still crosses on the level. Across a railway the path
+        /// is drawn crossing on the level between gates instead, as people
+        /// walk it (#1141): one or the other, never both.
         /// </summary>
         void AddFootbridge(EntityManager em, DynamicBuffer<NodeSegment> arms, Entity node, float3 at)
         {
@@ -225,7 +326,7 @@ namespace OpenSquare.Presentation.Roads
                         along = math.normalizesafe(new float3(d.x, 0f, d.z));
                     }
                 }
-                else if (section.Network == TrackNetwork.Rail || (section.Network == TrackNetwork.Road && (section.Class == RoadClass.Motorway || section.Class == RoadClass.Trunk)))
+                else if (section.Network == TrackNetwork.Road && (section.Class == RoadClass.Motorway || section.Class == RoadClass.Trunk))
                 {
                     crossed = true;
                 }

@@ -459,7 +459,14 @@ namespace OpenSquare.Tests
 
             Assert.That(Railway("railway", "rail", "service", "crossover"), Is.Null, "the tracks of a line are one formation");
             Assert.That(Railway("railway", "rail", "service", "yard"), Is.Null);
-            Assert.That(Railway("railway", "tram"), Is.Null, "trams are street track");
+            OsmStreetProfile tram = Railway("railway", "tram");
+            Assert.That(tram?.Rail, Is.Not.Null, "a tram on its own track is light rail (#1120)");
+            Assert.That(tram.Rail.Kind, Is.EqualTo(RailKind.LightRail));
+            Assert.That(tram.Rail.Electrification, Is.EqualTo(Electrification.Overhead));
+            Assert.That(tram.Highway, Is.EqualTo(OsmStreetNetwork.TramHighway));
+            Assert.That(Railway("railway", "tram", "service", "siding")?.Rail, Is.Not.Null, "a tram depot's siding");
+            Assert.That(Railway("railway", "tram", "service", "yard")?.Rail, Is.Not.Null, "a tram depot's yard");
+            Assert.That(Railway("railway", "tram", "service", "crossover"), Is.Null);
             Assert.That(Railway("railway", "abandoned"), Is.Null);
             var tags = new Dictionary<string, string> { ["railway"] = "rail" };
             Assert.That(OsmStreetNetwork.RailProfile(tags, new OsmStreetOptions { Railways = false }), Is.Null);
@@ -551,9 +558,10 @@ namespace OpenSquare.Tests
             var bounds = (min: new Vector2(-5000, -5000), max: new Vector2(5000, 5000));
             OsmStreetNetwork n = OsmStreetNetwork.Read(Text(osm), 0, 0, bounds.min, bounds.max, false,
                 new OsmStreetOptions { RailRules = RailRules.Default() });
-            Assert.That(n.Ways, Is.EqualTo(2));
-            Assert.That(n.SkippedWays, Is.EqualTo(1), "the tram line on its own");
-            OsmStreetPiece[] rails = n.Pieces.Where(p => p.Profile.Rail != null).ToArray();
+            Assert.That(n.Ways, Is.EqualTo(3));
+            Assert.That(n.SkippedWays, Is.EqualTo(0));
+            Assert.That(n.TramTracks, Is.EqualTo(1), "the tram line on its own is built as track (#1120)");
+            OsmStreetPiece[] rails = n.Pieces.Where(p => p.Profile.Rail != null && p.Profile.Highway == "railway").ToArray();
             Assert.That(rails.Length, Is.EqualTo(2), "split at the level crossing");
             Assert.That(rails[0].Profile.Rail.GaugeMm, Is.EqualTo(1668));
             Assert.That(rails[0].Profile.Rail.TrackCount, Is.EqualTo(2));

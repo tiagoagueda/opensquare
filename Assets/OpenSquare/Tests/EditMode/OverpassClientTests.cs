@@ -287,6 +287,40 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        public void ABanAnsweredWith200IsARefusalNotAnEmptyArea()
+        {
+            // overpass-api.de's ban (issue #1099): HTTP 200, an error in a JSON body, no data.
+            const string Ban = "{\n  \"version\": 0.6,\n  \"generator\": \"Overpass API\",\n  \"error\": \"Your queries are permanently banned from overpass-api.de. Please install your own Overpass API or use a commercial service.\"\n}\n";
+            const string Broken = "<?xml version=\"1.0\"?><osm><remark> runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Dispatcher_Client::1 </remark></osm>";
+            var time = new FakeTime();
+            var web = new ScriptedServers(time);
+            web.Answer(A, Reply.Ok(Ban));
+            web.Answer(B, Reply.Ok(Broken));
+            OverpassClient client = Client(time, web, A, B);
+            string path = Path.Combine(m_Folder, "a.osm");
+
+            var e = Assert.Throws<OsmRefusedException>(() => client.Fetch(Query, path, CancellationToken.None));
+            Assert.That(e, Is.InstanceOf<OverpassUnavailableException>(), "the build stops rather than skipping every square");
+            Assert.That(e.Reason, Does.StartWith("Your queries are permanently banned from overpass-api.de."));
+            Assert.That(e.Message, Does.StartWith("OpenStreetMap servers refuse downloads from this computer"));
+            Assert.That(File.Exists(path), Is.False, "nothing cached: the square is not taken for an empty one");
+            Assert.That(web.PostTimes(A).Count, Is.EqualTo(1), "a banned server is not asked again");
+        }
+
+        [Test]
+        public void ARefusalIsReadFromTheAnswersFirstBytes()
+        {
+            Assert.That(OverpassStatus.Refusal("{\"error\": \"Your queries are permanently banned from overpass-api.de.\"}"),
+                Is.EqualTo("Your queries are permanently banned from overpass-api.de."));
+            Assert.That(OverpassStatus.Refusal("<html><body><p>Your queries are permanently banned from overpass-api.de. Please install your own Overpass API.</p></body></html>"),
+                Does.StartWith("Your queries are permanently banned"));
+            Assert.That(OverpassStatus.Refusal("{\"version\":0.6,\"error\":\"rate limited\"}"), Is.EqualTo("rate limited"));
+            Assert.That(OverpassStatus.Refusal(Osm), Is.Null, "data is not a refusal");
+            Assert.That(OverpassStatus.Refusal("{\"version\":0.6,\"elements\":[]}"), Is.Null, "an empty area is not a refusal");
+            Assert.That(OverpassStatus.Refusal(null), Is.Null);
+        }
+
+        [Test]
         public void AQueryThatRanOutOfTimeIsAskedAgainWithMore()
         {
             var time = new FakeTime();

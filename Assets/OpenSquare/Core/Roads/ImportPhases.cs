@@ -14,6 +14,13 @@ namespace OpenSquare.Core.Roads
         /// <summary>Whether steps are timed.</summary>
         public static bool On;
 
+        /// <summary>
+        /// The kind of piece being built, or null: while set (to "rail" for a railway or tram piece), each
+        /// step is also added up under "rail: ..." apart, so the benchmark tells where a railway piece's
+        /// time goes against a street's (issue #1100: railways imported about four times slower).
+        /// </summary>
+        public static string Kind;
+
         /// <summary>One step's time so far, seconds, and how many times it ran.</summary>
         public struct Total
         {
@@ -39,6 +46,12 @@ namespace OpenSquare.Core.Roads
         public static void Add(string phase, double seconds)
         {
             if (!On) return;
+            AddTo(phase, seconds);
+            if (Kind != null) AddTo(Kind + ": " + phase, seconds);
+        }
+
+        static void AddTo(string phase, double seconds)
+        {
             if (!s_Index.TryGetValue(phase, out int i))
             {
                 i = s_Totals.Count;
@@ -80,6 +93,7 @@ namespace OpenSquare.Core.Roads
         /// <summary>Forgets every step's time.</summary>
         public static void Reset()
         {
+            Kind = null;
             s_Index.Clear();
             s_Totals.Clear();
         }

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using NUnit.Framework;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 
@@ -139,6 +140,31 @@ namespace OpenSquare.Tests
             Assert.That(n.Pieces.Where(p => p.WayId == 20).Any(p => p.Profile.Tram), Is.False);
         }
 
+        [Test]
+        public void ATramOnItsOwnTrackIsBuiltAndOneInTheStreetIsNot()
+        {
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-200, 0), [2] = new Vector2(0, 0), [3] = new Vector2(200, 0),     // a street
+                [11] = new Vector2(-200, 1.5f), [12] = new Vector2(200, 1.5f),                      // a tram way in the middle of it
+                [21] = new Vector2(-200, 40), [22] = new Vector2(200, 40),                          // a tram way on its own beside it
+            };
+            OsmStreetProfile Tram() => OsmStreetNetwork.RailProfile(Tags("railway", "tram"), new OsmStreetOptions { RailRules = RailRules.Default() });
+            OsmStreetNetwork n = OsmStreetNetwork.FromWays(new[]
+            {
+                (10L, Street("highway", "tertiary"), new long[] { 1, 2, 3 }),
+                (30L, Tram(), new long[] { 11, 12 }),
+                (31L, Tram(), new long[] { 21, 22 }),
+            }, positions, Min, Max);
+            Assert.That(n.TramStreets, Is.EqualTo(1), "the street carries the tram in it");
+            Assert.That(n.TramTracks, Is.EqualTo(1));
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.Profile.Tram), Is.True);
+            Assert.That(n.Pieces.Any(p => p.WayId == 30), Is.False, "no second track along the street");
+            OsmStreetPiece[] own = n.Pieces.Where(p => p.WayId == 31).ToArray();
+            Assert.That(own, Is.Not.Empty);
+            Assert.That(own.All(p => p.Profile.Rail != null && p.Profile.Rail.Kind == RailKind.LightRail), Is.True);
+        }
+
         // Two one-way carriageways 16 m apart running opposite ways, with a side street meeting the southern one.
         static OsmStreetNetwork DualCarriageway(long eastId, long westId)
         {
@@ -228,7 +254,9 @@ namespace OpenSquare.Tests
             Assert.That(n.MergedCarriageways, Is.EqualTo(1));
             var cross = n.Pieces.Where(p => p.WayId == 40).ToList();
             Assert.That(cross.Count, Is.EqualTo(2), "one piece each side, none along the median");
-            Assert.That(cross.All(p => p.A.Length() < 0.01f || p.D.Length() < 0.01f), Is.True, "both meet the merged street at the one junction");
+            // Where the cross street meets the middle line (issue #1115: half way between its two crossings, so it stays straight).
+            var junction = new Vector2(3, 0);
+            Assert.That(cross.All(p => Vector2.Distance(p.A, junction) < 0.01f || Vector2.Distance(p.D, junction) < 0.01f), Is.True, "both meet the merged street at the one junction");
         }
 
         [Test]

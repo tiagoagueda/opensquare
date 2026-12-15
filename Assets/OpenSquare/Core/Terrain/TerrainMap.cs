@@ -66,9 +66,9 @@ namespace OpenSquare.Core.Terrain
         public uint DeltaRevision { get; private set; }
 
         /// <summary>
-        /// The detail layer (issue #127): sparse 64 m tiles at 4, 2 or 1 m,
-        /// residuals on top of layers 0 + 1, only where something was built
-        /// finer than the map's cells. <see cref="HeightAt"/> includes it.
+        /// The detail layer (issue #127): sparse 64 m tiles split into blocks
+        /// (issue #1084) at 4, 2, 1 or 0.5 m (issue #1083), residuals on top of
+        /// layers 0 + 1, only where something was built finer than the map's cells. <see cref="HeightAt"/> includes it.
         /// Written only through <see cref="Terraformer"/>; saved with the game.
         /// </summary>
         public TerrainDetail Detail { get; }
@@ -615,7 +615,7 @@ namespace OpenSquare.Core.Terrain
             return coarse + Detail.ResidualAt(p.x, p.y);
         }
 
-        /// <summary>World X/Z of detail sample (sx, sz) at a spacing of 4, 2 or 1 m (see <see cref="TerrainDetail.SamplePosition"/>).</summary>
+        /// <summary>World X/Z of detail sample (sx, sz) at a spacing of 8, 4, 2 or 1 half-metres (see <see cref="TerrainDetail.SamplePosition"/>).</summary>
         public float2 DetailSamplePosition(int spacing, int sx, int sz)
         {
             Detail.SamplePosition(spacing, sx, sz, out float x, out float z);
@@ -623,7 +623,7 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>
-        /// Sets the ground at detail sample (sx, sz) of a spacing to a height,
+        /// Sets the ground at detail sample (sx, sz) of a spacing (half-metres) to a height,
         /// as a residual over layers 0 + 1. Only <see cref="Terraformer"/>
         /// calls this, so costs are accounted for; follow with <see cref="CommitDeltas"/>.
         /// </summary>
@@ -652,7 +652,7 @@ namespace OpenSquare.Core.Terrain
         {
             // Finer differences where there is detail, so pads and kerbs tilt what stands on them.
             int detail = Detail.TileCount == 0 ? 0 : Detail.SpacingAt(xz.x, xz.y);
-            float d = detail > 0 ? detail : Definition.CellSize;
+            float d = detail > 0 ? TerrainDetail.Metres(detail) : Definition.CellSize;
             float hx = HeightAt(xz + new float2(d, 0f)) - HeightAt(xz - new float2(d, 0f));
             float hz = HeightAt(xz + new float2(0f, d)) - HeightAt(xz - new float2(0f, d));
             return math.normalize(new float3(-hx, 2f * d, -hz));

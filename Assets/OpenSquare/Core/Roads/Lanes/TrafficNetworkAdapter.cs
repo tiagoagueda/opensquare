@@ -226,7 +226,8 @@ namespace OpenSquare.Core.Roads.Lanes
                     TurnType.Crosswalk or TurnType.UnmarkedCrossing => builder.AddWalkingTurn(turn.Junction, from, to, TurnKind.Crosswalk, path,
                         marked: turn.Type == TurnType.Crosswalk),
                     TurnType.SidewalkCorner => builder.AddWalkingTurn(turn.Junction, from, to, TurnKind.SidewalkCorner, path),
-                    _ => builder.AddTurn(from, to, path, KindOf(turn.Type)),
+                    // A railway turn's own speed: line speed straight on, its curve's or switch's when it turns (#1147).
+                    _ => builder.AddTurn(from, to, path, KindOf(turn.Type), turn.SpeedLimit),
                 };
 
                 // A turn banned for some vehicles only (issue #161), or past a modal filter that stops
