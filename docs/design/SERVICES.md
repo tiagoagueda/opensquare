@@ -214,12 +214,32 @@ and an upgrade or relocate action.
   category's upkeep is booked at that share at once, and its buildings'
   staffing is the department's level times the category's, at once and
   every month after. 0 % keeps the buildings standing but serving nobody.
-  No panel sets it yet (the budget panel's services rows are the natural
-  place).
+  The Services tab of the Finances manager sets it (below).
+- **The Services tab** (issue #684, Finances manager, next to Budget): a
+  row for each category the town has a building of. Pictures first; names
+  and reasons are on mouse-over. A row has the level with − and +, a tenth
+  of full service a click (`SetServiceLevelCommand`; a level the console set
+  between tenths goes to the next tenth first), the staff at work against
+  the posts as figures and a bar, the posts open, the month's cost to the
+  city at this level, the share of households served and the mean
+  emergency response time. The level is city-wide, as the command is; the
+  district chips at the top switch the figures (staff, posts, cost,
+  coverage, response times) to one district's buildings and homes. The
+  buttons are disabled with the reason where the ruleset gives the state
+  the service or the player's office lacks `services.level`. The staff
+  figure's tooltip says whether the level cut the posts or the posts it
+  pays for stand empty (nobody with the right skills in commuting reach).
+  `ServiceLevelReport` (Unity-free) adds it up from the buildings, the
+  district coverage (`DistrictComparison`) and the response times
+  (`ResponseReport`); it is read only. The rows are rebuilt every second
+  while the tab is open (one pass over the service buildings); the share of
+  households served is worked out from every home and kept for 15 seconds.
 - **Not yet**: the base game's services declare no `staff_skills` of
   their own yet (all use the default mix); a new building is counted fully
   staffed until the first month's staffing; the inspector shows the
-  staff at work but not their wages or the posts left open.
+  staff at work but not their wages or the posts left open (the Services
+  tab shows the posts open by category and district).
+- **Not yet**: a level for one district only (the level is the town's).
 
 ## Coverage
 
