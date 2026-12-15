@@ -198,19 +198,31 @@ namespace OpenSquare.Tests
             Core.Roads.Lanes.TrafficNetworkAdapter.Build(Core.Roads.Lanes.LaneNetworkBuilder.Build(AvenueGrid(side, edited))).Network;
 
         /// <summary>
-        /// The lanes built again after a road edit (issue #1012), as <c>LaneNetworkSystem</c> and the
-        /// traffic system do on every edit: a 4 by 4 grid of avenues with one segment added at the edge,
-        /// built by the road code and made into a traffic network. Small, because the whole network is
-        /// built each time and each signalled junction of avenues costs tens of milliseconds in the editor
-        /// (docs/PERFORMANCE.md); the figure a junction is printed.
+        /// The lanes built again after a road edit (issues #1012, #1081), as <c>LaneNetworkSystem</c> and the
+        /// traffic system do on every edit: a 4 by 4 grid of avenues with one segment added at the edge, then
+        /// taken away again, each run one edit, the lanes built with the junctions of the build before kept
+        /// (<see cref="Core.Roads.Lanes.JunctionCache"/>) and made into a traffic network. Then, for
+        /// comparison, the whole network built from nothing, as every edit did before #1081.
         /// </summary>
         [Test]
         public void RoadEditLanesOfAGridOfAvenues()
         {
             const int side = 4;
-            Benchmark.Result result = Benchmark.Measure($"road edit, lanes of a {side} x {side} grid of avenues built again", 100.0, 0, 3,
+            Core.Roads.Lanes.NetworkInput before = AvenueGrid(side, false), after = AvenueGrid(side, true);
+            var junctions = new Core.Roads.Lanes.JunctionCache();
+            Core.Roads.Lanes.LaneNetworkBuilder.Build(before, junctions);
+            bool edited = false;
+            Benchmark.Measure($"road edit, lanes of a {side} x {side} grid of avenues built again, untouched junctions kept", 100.0, 1, 5, () =>
+            {
+                edited = !edited;
+                Core.Roads.Lanes.TrafficNetworkAdapter.Build(Core.Roads.Lanes.LaneNetworkBuilder.Build(edited ? after : before, junctions));
+            });
+            TestContext.Out.WriteLine($"[benchmark] road edit: {junctions.Reused} junctions kept, {junctions.Built} built");
+            Assert.That(junctions.Built, Is.LessThan(side * side / 2), "an edit at the edge builds only the junctions near it");
+
+            Benchmark.Result result = Benchmark.Measure($"road edit, lanes of a {side} x {side} grid of avenues built from nothing (before #1081)", 500.0, 0, 3,
                 () => AvenueTraffic(side, true));
-            TestContext.Out.WriteLine($"[benchmark] road edit: {result.MedianMs / (side * side + 1):0.0} ms a junction");
+            TestContext.Out.WriteLine($"[benchmark] road edit: {result.MedianMs / (side * side + 1):0.0} ms a junction built from nothing");
         }
 
         /// <summary>

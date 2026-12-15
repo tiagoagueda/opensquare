@@ -54,6 +54,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARailwayPiecesStepsAreAlsoAddedUpApart()
+        {
+            ImportPhases.Reset();
+            ImportPhases.On = true;
+            ImportPhases.Add("plan", 0.5);
+            ImportPhases.Kind = "rail";
+            ImportPhases.Add("plan", 2.0);
+            ImportPhases.Kind = null;
+
+            List<ImportPhases.Total> all = ImportPhases.Since(null);
+            Assert.That(all.Count, Is.EqualTo(2));
+            Assert.That(all[0].Phase, Is.EqualTo("plan"));
+            Assert.That(all[0].Seconds, Is.EqualTo(2.5).Within(1e-9), "streets and railways together");
+            Assert.That(all[1].Phase, Is.EqualTo("rail: plan"));
+            Assert.That(all[1].Seconds, Is.EqualTo(2.0).Within(1e-9));
+            Assert.That(all[1].Count, Is.EqualTo(1));
+
+            ImportPhases.Kind = "rail";
+            ImportPhases.Reset();
+            Assert.That(ImportPhases.Kind, Is.Null, "a reset forgets the kind too");
+        }
+
+        [Test]
         public void ATimedStepCountsOnce()
         {
             ImportPhases.Reset();

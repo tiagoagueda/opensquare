@@ -14,6 +14,9 @@ namespace OpenSquare.Core.Traffic
         readonly float3[] m_Points;
         readonly float[] m_Distances;
 
+        /// <summary>The box round the points on the ground plane (min x, min z, max x, max z), for <see cref="Crosses"/>.</summary>
+        readonly float4 m_Box;
+
         public Polyline(params float3[] points)
         {
             if (points == null || points.Length < 2)
@@ -23,10 +26,15 @@ namespace OpenSquare.Core.Traffic
 
             m_Points = (float3[])points.Clone();
             m_Distances = new float[m_Points.Length];
+            float2 min = m_Points[0].xz, max = m_Points[0].xz;
             for (int i = 1; i < m_Points.Length; i++)
             {
                 m_Distances[i] = m_Distances[i - 1] + math.distance(m_Points[i - 1], m_Points[i]);
+                min = math.min(min, m_Points[i].xz);
+                max = math.max(max, m_Points[i].xz);
             }
+
+            m_Box = new float4(min, max);
         }
 
         /// <summary>Length along the line, in metres.</summary>
@@ -74,14 +82,37 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public static bool Crosses(Polyline a, Polyline b)
         {
+            // Lines whose boxes are apart cannot cross (issue #1081: most turn pairs of a big junction).
+            // The margin is far wider than any rounding of the test below.
+            const float margin = 0.05f;
+            if (a.m_Box.x > b.m_Box.z + margin || b.m_Box.x > a.m_Box.z + margin ||
+                a.m_Box.y > b.m_Box.w + margin || b.m_Box.y > a.m_Box.w + margin)
+            {
+                return false;
+            }
+
             for (int i = 0; i + 1 < a.m_Points.Length; i++)
             {
                 float2 p = a.m_Points[i].xz;
                 float2 r = a.m_Points[i + 1].xz - p;
+                // This piece's box, and the same test against each piece of the other line.
+                float2 low = math.min(p, a.m_Points[i + 1].xz) - margin;
+                float2 high = math.max(p, a.m_Points[i + 1].xz) + margin;
+                if (low.x > b.m_Box.z || low.y > b.m_Box.w || high.x < b.m_Box.x || high.y < b.m_Box.y)
+                {
+                    continue;
+                }
+
                 for (int j = 0; j + 1 < b.m_Points.Length; j++)
                 {
                     float2 q = b.m_Points[j].xz;
-                    float2 s = b.m_Points[j + 1].xz - q;
+                    float2 q1 = b.m_Points[j + 1].xz;
+                    if (math.min(q.x, q1.x) > high.x || math.max(q.x, q1.x) < low.x || math.min(q.y, q1.y) > high.y || math.max(q.y, q1.y) < low.y)
+                    {
+                        continue;
+                    }
+
+                    float2 s = q1 - q;
                     float denominator = Cross(r, s);
                     if (math.abs(denominator) < 1e-6f)
                     {

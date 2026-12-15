@@ -34,6 +34,13 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>The lane controls the lanes were built with (<see cref="LaneControlEditor.Stamp"/>, issue #926): reversible lanes run their way now.</summary>
         public ulong LaneControlStamp;
+
+        /// <summary>
+        /// The junctions as built, for the next build to reuse those a road edit did not touch
+        /// (issue #1081). Only saves time: a build with it gives the same lanes as one without, so a
+        /// loaded game, which starts without it, numbers its lanes as the saved one did. Not saved.
+        /// </summary>
+        public JunctionCache Junctions;
     }
 
     /// <summary>
@@ -87,9 +94,11 @@ namespace OpenSquare.Simulation.Roads
         public static LaneNetworkSingleton Rebuild(EntityManager em)
         {
             NetworkInput input = ReadInput(em, out Entity[] segments, out Entity[] nodes);
+            JunctionCache junctions = Get(em)?.Junctions ?? new JunctionCache();
             var singleton = new LaneNetworkSingleton
             {
-                Network = LaneNetworkBuilder.Build(input),
+                Network = LaneNetworkBuilder.Build(input, junctions),
+                Junctions = junctions,
                 Segments = segments,
                 Nodes = nodes,
                 LorryBanStamp = LorryBanStamp(),

@@ -182,12 +182,15 @@ namespace OpenSquare.Commands
             phase = ImportPhases.Start();
             float[] radii = OsmStreetNetwork.RoadRadii(Pieces);   // each street's curves read over a length of it (#1123)
             ImportPhases.Stop("batch: curve radii read", phase);
+            phase = ImportPhases.Start();
             ImportHeights.Prepare(entityManager, Pieces, sections);   // railways' and bridges' heights, the batch as a whole (#1113, ImportHeights.cs)
+            ImportPhases.Stop("batch: railway and bridge heights planned", phase);
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
                 for (int index = 0; index < Pieces.Count; index++)
                 {
                     OsmStreetPiece mapped = Pieces[index];
+                    ImportPhases.Kind = mapped.Profile?.Rail != null ? "rail" : null;   // a railway's steps also apart (#1100)
                     phase = ImportPhases.Start();   // where the import's time goes (issue #1100)
                     OsmStreetProfile profile = FitCurveSpeed(mapped.Profile, radii[index]);
                     CrossSection pieceSection = sections.For(profile);
@@ -211,6 +214,8 @@ namespace OpenSquare.Commands
                         if (KeepRefusals) Refusals.Add(RefusalOf(piece));
                     }
                 }
+
+                ImportPhases.Kind = null;
 
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();

@@ -418,10 +418,20 @@ namespace OpenSquare.Simulation.Traffic
                 w.Write(m_DailyCommute != null);
                 m_DailyCommute?.Write(w, l => m_Network.Lanes[l].RoadId);
             }
+
+            // Since version 14 (issue #1012): the agents waiting for a route after a road edit, in the order they are searched.
+            if (agentLayout >= 14)
+            {
+                w.Write(m_RouteQueue.Count);
+                foreach (int id in m_RouteQueue)
+                {
+                    w.Write(id);
+                }
+            }
         }
 
         /// <summary>The section version whose layout <see cref="WriteState"/> writes (see <see cref="TrafficSaveSection"/>).</summary>
-        public const int StateVersion = 13;
+        public const int StateVersion = 14;
 
         /// <summary>Top bit of the saved detail mode: the players' views (<see cref="Views"/>) follow the detail area.</summary>
         const byte ViewsSavedFlag = 0x80;
@@ -686,6 +696,17 @@ namespace OpenSquare.Simulation.Traffic
             bool hasDaily = version >= 12 && r.ReadBoolean();
             LaneCongestion.Saved dailyCommute = hasDaily ? LaneCongestion.Read(r) : default;
 
+            // Version 14: the agents waiting for a route after a road edit (issue #1012). Older saves had none waiting.
+            var waitingForRoute = new List<int>();
+            if (version >= 14)
+            {
+                int queuedForRoute = r.ReadInt32();
+                for (int i = 0; i < queuedForRoute; i++)
+                {
+                    waitingForRoute.Add(r.ReadInt32());
+                }
+            }
+
             var sim = new TrafficSim(network) { Tick = tick, Stats = stats, Gridlocks = gridlocks };
             sim.SetWeather(speedFactor, headwayFactor);
             if (views != null)
@@ -744,6 +765,14 @@ namespace OpenSquare.Simulation.Traffic
                 sim.m_ClosedCrossings.UnionWith(closed);
                 foreach ((ulong key, long tie, int agent, int generation) e in events) sim.m_Events.Push(e.key, e.tie, (e.agent, e.generation));
                 sim.m_EventSequence = eventSequence;
+                foreach (int id in waitingForRoute)
+                {
+                    if (byId.TryGetValue(id, out TrafficAgent routeWaiter) && !routeWaiter.Finished && routeWaiter.Spawned)
+                    {
+                        sim.m_RouteQueue.Add(id);
+                    }
+                }
+
                 return sim;
             }
 
