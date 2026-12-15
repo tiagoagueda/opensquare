@@ -361,7 +361,9 @@ namespace OpenSquare.Core.Terrain.Import
     /// <c>.osm.pbf</c> is downloaded once (with progress, carried on after an
     /// interruption, checked against its MD5) into <c>Cache/osm-extracts/</c>
     /// and used again for <see cref="ExtractLifetime"/>, the map's
-    /// surroundings are cut out of it (<see cref="OsmExtract"/>), and each of
+    /// surroundings are cut out of it (<see cref="OsmExtract"/>; the cut is
+    /// kept in <c>Cache/osm-extracts/cuts/</c>, so a second build of the place
+    /// reads it instead of the region's file), and each of
     /// the game's Overpass queries is answered from that
     /// (<see cref="OsmExtractQuery"/>), so the same cache files are written
     /// and the rest of the import is unchanged. No query goes to Overpass.
@@ -382,7 +384,13 @@ namespace OpenSquare.Core.Terrain.Import
         public static readonly TimeSpan IndexLifetime = TimeSpan.FromDays(30);
         public static readonly TimeSpan ExtractLifetime = TimeSpan.FromDays(30);
 
+        /// <summary>How long a place's cut is kept unused (#1099 follow-up): a second build of the place within it reads the cut, not the region's file.</summary>
+        public static readonly TimeSpan CutLifetime = TimeSpan.FromDays(30);
+
         public const string FolderName = "osm-extracts";
+
+        /// <summary>The folder under <see cref="FolderName"/> each place's cut is kept in.</summary>
+        public const string CutsFolderName = "cuts";
         public const string IndexFileName = "index-v1.json";
 
         readonly string m_Folder;
@@ -466,23 +474,97 @@ namespace OpenSquare.Core.Terrain.Import
             var files = new List<string>();
             foreach (GeofabrikRegion region in regions) files.Add(Extract(region, cancel));
 
+            double west = m_West - MarginDegrees, south = m_South - MarginDegrees, east = m_East + MarginDegrees, north = m_North + MarginDegrees;
+            string cutPath = CutPath(west, south, east, north);
+            string cutKey = CutKey(files, west, south, east, north);
+            OsmExtract kept = OsmExtract.Load(cutPath, cutKey);
+            if (kept != null)
+            {
+                Status?.Invoke("Reading the OpenStreetMap data kept for this place");
+                Touch(cutPath);
+                return kept;
+            }
+
             int shown = -1;
             Status?.Invoke("Reading OpenStreetMap data");
             try
             {
-                return OsmExtract.Clip(files, m_West - MarginDegrees, m_South - MarginDegrees, m_East + MarginDegrees, m_North + MarginDegrees, f =>
+                OsmExtract data = OsmExtract.Clip(files, west, south, east, north, f =>
                 {
                     int percent = (int)(f * 100);
                     if (percent / 5 == shown / 5) return;
                     shown = percent;
                     Status?.Invoke(string.Format(CultureInfo.InvariantCulture, "Reading OpenStreetMap data ({0}%)", percent));
                 }, cancel);
+                Keep(data, cutPath, cutKey);
+                return data;
             }
             catch (OsmPbfException e)
             {
                 // Damaged on disk: not kept, so the next try downloads it again.
                 if (e.FilePath != null) SystemHttp.DeleteQuietly(e.FilePath);
                 throw new GeofabrikUnavailableException("the downloaded file is damaged: " + e.Message + "; it will be downloaded again", e);
+            }
+        }
+
+        /// <summary>Where the cut of a box is kept: one file per box, named after it.</summary>
+        string CutPath(double west, double south, double east, double north)
+        {
+            string box = BoxText(west, south, east, north);
+            using MD5 md5 = MD5.Create();
+            byte[] hash = md5.ComputeHash(Encoding.UTF8.GetBytes(box));
+            var sb = new StringBuilder("cut-", 4 + 16 + 4);
+            for (int i = 0; i < 8; i++) sb.Append(hash[i].ToString("x2", CultureInfo.InvariantCulture));
+            return Path.Combine(m_Folder, CutsFolderName, sb.Append(".bin").ToString());
+        }
+
+        static string BoxText(double west, double south, double east, double north) =>
+            string.Format(CultureInfo.InvariantCulture, "{0:R},{1:R},{2:R},{3:R}", west, south, east, north);
+
+        /// <summary>What a cut was made from: the box, and each extract's name, size and date, so a region's file downloaded again is cut again.</summary>
+        static string CutKey(IReadOnlyList<string> files, double west, double south, double east, double north)
+        {
+            var sb = new StringBuilder(BoxText(west, south, east, north));
+            foreach (string file in files)
+            {
+                var info = new FileInfo(file);
+                sb.Append('|').Append(info.Name).Append(':').Append(info.Length.ToString(CultureInfo.InvariantCulture))
+                    .Append(':').Append(info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture));
+            }
+
+            return sb.ToString();
+        }
+
+        /// <summary>Keeps a cut on disk for the next build of the place, and drops cuts not used for <see cref="CutLifetime"/>. A cut that cannot be written is only not kept.</summary>
+        void Keep(OsmExtract data, string path, string key)
+        {
+            try
+            {
+                string folder = Path.GetDirectoryName(path);
+                Directory.CreateDirectory(folder);
+                foreach (string old in Directory.GetFiles(folder, "cut-*"))
+                {
+                    if (!Fresh(File.GetLastWriteTimeUtc(old), CutLifetime)) SystemHttp.DeleteQuietly(old);
+                }
+
+                data.Save(path, key);
+                Touch(path);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Status?.Invoke("The OpenStreetMap data for this place could not be kept: " + e.Message);
+            }
+        }
+
+        void Touch(string path)
+        {
+            try
+            {
+                File.SetLastWriteTimeUtc(path, m_Now());
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
+            {
+                // Only its age is wrong: it is dropped sooner.
             }
         }
 

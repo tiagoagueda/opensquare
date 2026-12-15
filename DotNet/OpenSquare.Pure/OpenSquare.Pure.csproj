@@ -191,6 +191,7 @@
     <!-- Real-map data from Geofabrik extracts, not Overpass (#1099). -->
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmPbfReader.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtract.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtract.Store.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtractQuery.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GeofabrikSource.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
