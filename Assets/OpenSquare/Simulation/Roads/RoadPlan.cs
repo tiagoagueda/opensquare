@@ -81,6 +81,13 @@ namespace OpenSquare.Simulation.Roads
             /// for the curve between them (#1154): <see cref="BendTurn"/>, <see cref="BendNeed"/>, <see cref="BendHave"/>.
             /// </summary>
             TrackBend,
+
+            /// <summary>
+            /// Built nothing because every part of it lies on a road already built between the same junctions
+            /// (issue #1114: a city import's street OSM draws twice). Only an import's record says it; the road
+            /// tool's plan never does.
+            /// </summary>
+            Duplicate,
         }
 
         /// <summary>For <see cref="Problem.TrackBend"/>: the turn in degrees, the length the curve needs along each arm and the most the shorter arm gives, metres.</summary>

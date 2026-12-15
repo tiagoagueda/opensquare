@@ -132,6 +132,88 @@ namespace OpenSquare.Tests
             Assert.That(Meet(n, 70, 71), Is.True);
         }
 
+        [Test]
+        public void CarriagewaysBesideEachOtherForPartOfTheirLengthMergeThere()
+        {
+            // OSM splits a divided road's carriageways at different places: the eastbound one runs 600 m, the
+            // westbound one beside it only 300 m of that. Neither lay beside the other for most of its length, so
+            // both were built apart, 12 m apart, their surfaces over each other. Now the eastbound one is cut where
+            // the westbound one begins and ends, and the stretch beside it is one divided street.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, -6), [2] = new Vector2(-150, -6), [3] = new Vector2(0, -6), [4] = new Vector2(150, -6), [5] = new Vector2(300, -6),
+                [6] = new Vector2(150, 6), [7] = new Vector2(0, 6), [8] = new Vector2(-150, 6),
+                [9] = new Vector2(150, 300), [10] = new Vector2(-150, 300),
+            };
+            OsmStreetProfile road = Street("highway", "primary", "oneway", "yes", "lanes", "2");
+            OsmStreetNetwork n = Network(positions,
+                (110L, road, new long[] { 1, 2, 3, 4, 5 }), (111L, road, new long[] { 6, 7, 8 }),
+                (112L, Street("highway", "residential"), new long[] { 9, 6 }), (113L, Street("highway", "residential"), new long[] { 8, 10 }));
+            Assert.That(n.SplitCarriageways, Is.EqualTo(1));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(1));
+            Assert.That(n.Pieces.Any(p => p.WayId == 111), Is.False, "the westbound carriageway is in the merged street");
+            List<OsmStreetPiece> east = n.Pieces.Where(p => p.WayId == 110).ToList();
+            Assert.That(east.Any(p => p.Profile.Lanes.Any(l => l.Direction == LaneDirection.Backward)), Is.True, "both ways beside each other");
+            Assert.That(east.Where(p => p.A.X < -160f || p.D.X > 160f).All(p => p.Profile.Lanes.All(l => l.Direction != LaneDirection.Backward)), Is.True,
+                "one way beyond");
+            Assert.That(east.Any(p => Vector2.Distance(p.A, positions[1]) < 0.01f) && east.Any(p => Vector2.Distance(p.D, positions[5]) < 0.01f), Is.True,
+                "it still runs its whole length");
+            Assert.That(Meet(n, 110, 112) && Meet(n, 110, 113), Is.True, "the streets that met the westbound carriageway meet the merged street");
+        }
+
+        [Test]
+        public void StreetsOverEachOtherBetweenTheSameJunctionsAreOne()
+        {
+            // Two one-way streets drawn opposite ways a metre apart between the same two junctions (#1114): the
+            // second was "refused with no reason", the road editor finding the first already there. One street both ways.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-100, 0), [2] = new Vector2(100, 0), [3] = new Vector2(0, 0.5f), [4] = new Vector2(0, -0.5f),
+                [5] = new Vector2(-100, 200), [6] = new Vector2(100, 200),
+            };
+            OsmStreetProfile oneWay = Street("highway", "secondary", "oneway", "yes", "lanes", "2");
+            OsmStreetNetwork n = Network(positions,
+                (120L, oneWay, new long[] { 1, 3, 2 }), (121L, oneWay, new long[] { 2, 4, 1 }),
+                (122L, Street("highway", "residential"), new long[] { 5, 1 }), (123L, Street("highway", "residential"), new long[] { 6, 2 }));
+            Assert.That(n.MergedTwins, Is.EqualTo(1));
+            List<OsmStreetPiece> between = n.Pieces.Where(p => p.WayId == 120 || p.WayId == 121).ToList();
+            Assert.That(between.Select(p => p.WayId).Distinct().Count(), Is.EqualTo(1));
+            Assert.That(between.All(p => p.Profile.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward) == 2 &&
+                                         p.Profile.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Backward) == 2), Is.True,
+                "both streets' lanes, each its own way");
+
+            // A two-way street and a one-way one over it: the two-way one is built.
+            OsmStreetNetwork mixed = Network(positions,
+                (124L, oneWay, new long[] { 1, 3, 2 }), (125L, Street("highway", "tertiary"), new long[] { 2, 4, 1 }),
+                (122L, Street("highway", "residential"), new long[] { 5, 1 }), (123L, Street("highway", "residential"), new long[] { 6, 2 }));
+            Assert.That(mixed.MergedTwins, Is.EqualTo(1));
+            Assert.That(mixed.Pieces.Any(p => p.WayId == 124), Is.False);
+            Assert.That(mixed.Pieces.Any(p => p.WayId == 125), Is.True);
+        }
+
+        [Test]
+        public void AJunctionAMetreOffAStreetIsPutOnIt()
+        {
+            // Two streets meet 2 m north of an avenue that passes with no shared node: built as they were, the
+            // avenue and the junction's arms lay over each other. The junction is put on the avenue.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-200, 0), [2] = new Vector2(200, 0),
+                [5] = new Vector2(0, 2), [6] = new Vector2(-150, 200), [7] = new Vector2(150, 200),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (130L, Street("highway", "primary"), new long[] { 1, 2 }),
+                (131L, Street("highway", "residential"), new long[] { 6, 5 }), (132L, Street("highway", "residential"), new long[] { 5, 7 }));
+            Assert.That(n.SnappedJunctions, Is.EqualTo(1));
+            Assert.That(Meet(n, 130, 131) && Meet(n, 130, 132), Is.True);
+
+            // A bridge passing over the junction is no place to put it.
+            OsmStreetNetwork bridge = Network(positions,
+                (130L, Street("highway", "primary", "bridge", "yes", "layer", "1"), new long[] { 1, 2 }),
+                (131L, Street("highway", "residential"), new long[] { 6, 5 }), (132L, Street("highway", "residential"), new long[] { 5, 7 }));
+            Assert.That(bridge.SnappedJunctions, Is.EqualTo(0));
+        }
+
         // ---------------------------------------------------------------- #1107: crossings with no node and no level
 
         [Test]

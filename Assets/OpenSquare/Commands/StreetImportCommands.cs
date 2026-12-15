@@ -213,10 +213,16 @@ namespace OpenSquare.Commands
                     {
                         Refused++;
                         if (KeepRefusals) Refusals.Add(RefusalOf(piece));
+                        NoteRefused(piece);
                     }
                 }
 
                 ImportPhases.Kind = null;
+
+                // Short streets left ending where a refused piece would have gone on (issue #1112, StreetImportCommands.Stubs.cs).
+                long stubs = ImportPhases.Start();
+                DropStubs(entityManager);
+                ImportPhases.Stop("batch: stubs of refused streets dropped", stubs);
 
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();
@@ -408,6 +414,9 @@ namespace OpenSquare.Commands
             s_FirstRefusal = RoadNetworkEditor.LastRefusal;
             s_FirstDetail = RoadNetworkEditor.LastRefusalDetail;
 
+            // Refused with no problem in its plan (issue #1114): its ends on one junction, or a road already there.
+            if (s_FirstRefusal == RoadPlan.Problem.None) s_FirstRefusal = RoadNetworkEditor.WhyNothingBuilt(em, curve, out s_FirstDetail);
+
             // Straight along the OSM line: tight corners a curve of its class may not take. A piece of a single
             // OSM segment too (#1100): its curve bends to its neighbours' directions, which a strict class may refuse.
             if (piece.Points != null && piece.Points.Length >= 2)
@@ -484,8 +493,9 @@ namespace OpenSquare.Commands
             Length = piece.EndAlong - piece.StartAlong,
             First = s_FirstRefusal,
             FirstDetail = s_FirstDetail,
-            Last = RoadNetworkEditor.LastRefusal,
-            LastDetail = RoadNetworkEditor.LastRefusalDetail,
+            // A fallback that built nothing with no problem in its plan found what the first attempt found (issue #1114).
+            Last = RoadNetworkEditor.LastRefusal != RoadPlan.Problem.None ? RoadNetworkEditor.LastRefusal : s_FirstRefusal,
+            LastDetail = RoadNetworkEditor.LastRefusal != RoadPlan.Problem.None ? RoadNetworkEditor.LastRefusalDetail : s_FirstDetail,
         };
 
         /// <summary>A street OpenStreetMap tags as a movable bridge (#39) is built as one: its span over the channel opens for boats.</summary>

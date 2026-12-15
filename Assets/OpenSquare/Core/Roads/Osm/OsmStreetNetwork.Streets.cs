@@ -138,6 +138,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         void MergeDualCarriageways(List<Way> ways, Dictionary<long, Vector2> positions)
         {
+            SplitPartialPairs(ways, positions);
             var oneWays = new List<Way>();
             foreach (Way w in ways)
             {
@@ -145,7 +146,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (oneWays.Count < 2) return;
-            oneWays.Sort((a, b) => a.Id.CompareTo(b.Id));
+            oneWays.Sort(ByIdAndPart);
 
             // A grid of the ways' boxes (grown by the gap), so each way is compared only with those near it.
             const float cell = 200f;
@@ -200,27 +201,28 @@ namespace OpenSquare.Core.Roads.Osm
                 streets.Add((w, line.ToArray()));
             }
 
-            var used = new HashSet<long>();
+            var used = new HashSet<Way>();
             var remap = new Dictionary<long, long>();
             var dropped = new HashSet<Way>();
+            var remnants = new HashSet<Way>();
             var nearby = new List<int>();
             for (int i = 0; i < oneWays.Count; i++)
             {
                 Way a = oneWays[i];
-                if (used.Contains(a.Id) || !near.TryGetValue(i, out SortedSet<int> candidates)) continue;
+                if (used.Contains(a) || !near.TryGetValue(i, out SortedSet<int> candidates)) continue;
                 List<Vector2> pa = points[i];
                 foreach (int j in candidates)
                 {
                     Way b = oneWays[j];
-                    if (used.Contains(b.Id) || !Pairable(a.Profile, b.Profile)) continue;
+                    if (used.Contains(b) || !Pairable(a.Profile, b.Profile)) continue;
                     List<Vector2> pb = points[j];
                     if (!BoxesMeet(pa, pb.ToArray(), DualCarriagewayGap)) continue;
                     if (!SideBySide(pa, pb, out bool bOnLeft, out float gap)) continue;
                     if (StreetBetween(a, b, pa, pb, gap, streets, streetGrid, nearby)) continue;
                     if (RailCrossesOne(a, b, positions, waysAt) || RailCrossesOne(b, a, positions, waysAt)) continue;
                     Merge(a, b, pa, pb, bOnLeft, gap, positions, remap, waysAt);
-                    used.Add(a.Id);
-                    used.Add(b.Id);
+                    used.Add(a);
+                    used.Add(b);
                     dropped.Add(b);
                     MergedCarriageways++;
                     break;
@@ -231,6 +233,7 @@ namespace OpenSquare.Core.Roads.Osm
             ways.RemoveAll(dropped.Contains);
             foreach (Way w in ways)
             {
+                bool loop = w.Nodes[0] == w.Nodes[w.Nodes.Count - 1];
                 for (int k = 0; k < w.Nodes.Count; k++) w.Nodes[k] = Follow(remap, w.Nodes[k]);
 
                 // A way moved onto the same node twice in a row keeps it once.
@@ -238,7 +241,176 @@ namespace OpenSquare.Core.Roads.Osm
                 {
                     if (w.Nodes[k] == w.Nodes[k - 1]) w.Nodes.RemoveAt(k);
                 }
+
+                // A short carriageway left between two merged stretches, both its ends moved onto the same junction
+                // of the merged street (issue #1115): the merged street runs there already. Built, it was a loop of
+                // two halves lying over each other and over the merged street.
+                if (!loop && w.Nodes[0] == w.Nodes[w.Nodes.Count - 1] && IsOneWayStreet(w.Profile)) remnants.Add(w);
             }
+
+            DroppedRemnants += ways.RemoveAll(remnants.Contains);
+        }
+
+        /// <summary>Carriageways dropped because both their ends were moved onto one junction of a merged street (issue #1115).</summary>
+        public int DroppedRemnants;
+
+        static int ByIdAndPart(Way a, Way b)
+        {
+            int c = a.Id.CompareTo(b.Id);
+            return c != 0 ? c : a.Part.CompareTo(b.Part);
+        }
+
+        /// <summary>One-way ways cut where a carriageway beside them begins or ends, so the stretch beside it merges (issue #1115).</summary>
+        public int SplitCarriageways;
+
+        /// <summary>
+        /// Cuts one-way carriageways that run beside each other for only part of their length (issue #1115):
+        /// OSM splits the two carriageways of a divided road at different places, so neither lies beside the
+        /// other for most of its length and they were not merged. Built apart, a few metres apart, their
+        /// surfaces lay over each other and met at acute forks. Each way is cut at the ends of its longest
+        /// stretch beside the other (each part left at least <see cref="MinPiece"/> long); the stretches are
+        /// then a pair <see cref="MergeDualCarriageways"/> merges, and the parts beyond run on from the
+        /// merged street's ends as a fork. Pairs are taken by way id, and a few passes catch a way beside
+        /// two others in turn.
+        /// </summary>
+        void SplitPartialPairs(List<Way> ways, Dictionary<long, Vector2> positions)
+        {
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var oneWays = new List<Way>();
+                foreach (Way w in ways)
+                {
+                    if (!IsOneWayStreet(w.Profile) || w.Nodes.Count < 2 || !AllPlaced(w, positions)) continue;
+                    oneWays.Add(w);
+                }
+
+                if (oneWays.Count < 2) return;
+                oneWays.Sort(ByIdAndPart);
+                var lines = new Vector2[oneWays.Count][];
+                var grid = new RoadSpatialGrid(SearchCell);
+                for (int i = 0; i < oneWays.Count; i++)
+                {
+                    lines[i] = Points(oneWays[i], positions).ToArray();
+                    Box(lines[i], out Vector2 min, out Vector2 max);
+                    if ((max.X - min.X) * (max.Y - min.Y) > 4096f * 200f * 200f) continue;   // kilometres long: no carriageway to pair
+                    grid.Add(i, min.X - DualCarriagewayGap, min.Y - DualCarriagewayGap, max.X + DualCarriagewayGap, max.Y + DualCarriagewayGap);
+                }
+
+                var cuts = new Dictionary<Way, (int from, int to)>();
+                var nearby = new List<int>();
+                for (int i = 0; i < oneWays.Count; i++)
+                {
+                    Way a = oneWays[i];
+                    if (cuts.ContainsKey(a)) continue;
+                    Box(lines[i], out Vector2 amin, out Vector2 amax);
+                    grid.Query(amin.X - DualCarriagewayGap, amin.Y - DualCarriagewayGap, amax.X + DualCarriagewayGap, amax.Y + DualCarriagewayGap, nearby);
+                    nearby.Sort();
+                    foreach (int j in nearby)
+                    {
+                        Way b = oneWays[j];
+                        if (j <= i || cuts.ContainsKey(b) || !Pairable(a.Profile, b.Profile)) continue;
+                        if (!BoxesMeet(new List<Vector2>(lines[i]), lines[j], DualCarriagewayGap)) continue;
+                        (int a0, int a1) = BesideRun(lines[i], lines[j]);
+                        (int b0, int b1) = BesideRun(lines[j], lines[i]);
+                        bool wholeA = a0 == 0 && a1 == lines[i].Length - 1, wholeB = b0 == 0 && b1 == lines[j].Length - 1;
+                        if (a1 - a0 < 1 || b1 - b0 < 1 || (wholeA && wholeB)) continue;
+                        if (RunLength(lines[i], a0, a1) < 2f * MinPiece || RunLength(lines[j], b0, b1) < 2f * MinPiece) continue;
+                        var subA = Slice(lines[i], a0, a1);
+                        var subB = Slice(lines[j], b0, b1);
+                        if (!SideBySide(subA, subB, out _, out _)) continue;
+                        if (!wholeA) cuts[a] = (a0, a1);
+                        if (!wholeB) cuts[b] = (b0, b1);
+                        break;
+                    }
+                }
+
+                if (cuts.Count == 0) return;
+                var result = new List<Way>(ways.Count + cuts.Count * 2);
+                foreach (Way w in ways)
+                {
+                    if (!cuts.TryGetValue(w, out (int from, int to) cut))
+                    {
+                        result.Add(w);
+                        continue;
+                    }
+
+                    SplitCarriageways++;
+                    int part = w.Part * 3;   // parts of a part stay in their order among the way's
+                    if (cut.from > 0) result.Add(PartOf(w, 0, cut.from, part));
+                    result.Add(PartOf(w, cut.from, cut.to, part + 1));
+                    if (cut.to < w.Nodes.Count - 1) result.Add(PartOf(w, cut.to, w.Nodes.Count - 1, part + 2));
+                }
+
+                ways.Clear();
+                ways.AddRange(result);
+            }
+        }
+
+        static Way PartOf(Way w, int from, int to, int part)
+        {
+            var p = new Way { Id = w.Id, Part = part, Profile = w.Profile };
+            for (int k = from; k <= to; k++) p.Nodes.Add(w.Nodes[k]);
+            return p;
+        }
+
+        static List<Vector2> Slice(Vector2[] line, int from, int to)
+        {
+            var part = new List<Vector2>(to - from + 1);
+            for (int k = from; k <= to; k++) part.Add(line[k]);
+            return part;
+        }
+
+        static bool AllPlaced(Way w, Dictionary<long, Vector2> positions)
+        {
+            foreach (long n in w.Nodes)
+            {
+                if (!positions.ContainsKey(n)) return false;
+            }
+
+            return true;
+        }
+
+        static float RunLength(Vector2[] line, int from, int to)
+        {
+            float length = 0f;
+            for (int k = from + 1; k <= to; k++) length += Vector2.Distance(line[k - 1], line[k]);
+            return length;
+        }
+
+        /// <summary>
+        /// The longest run of a line's points within <see cref="DualCarriagewayGap"/> of another line (by length
+        /// along it; ties to the first), widened to the line's end where what is left beyond is shorter than
+        /// <see cref="MinPiece"/>: the stretch a carriageway runs beside the other.
+        /// </summary>
+        static (int from, int to) BesideRun(Vector2[] line, Vector2[] other)
+        {
+            int bestFrom = 0, bestTo = -1, from = -1;
+            float best = -1f;
+            for (int k = 0; k <= line.Length; k++)
+            {
+                bool near = k < line.Length && DistanceToPolyline(line[k], other, 0, other.Length - 1) <= DualCarriagewayGap;
+                if (near)
+                {
+                    if (from < 0) from = k;
+                    continue;
+                }
+
+                if (from < 0) continue;
+                float length = RunLength(line, from, k - 1);
+                if (length > best)
+                {
+                    best = length;
+                    bestFrom = from;
+                    bestTo = k - 1;
+                }
+
+                from = -1;
+            }
+
+            if (bestTo < 0) return (0, -1);
+            if (RunLength(line, 0, bestFrom) < MinPiece) bestFrom = 0;
+            if (RunLength(line, bestTo, line.Length - 1) < MinPiece) bestTo = line.Length - 1;
+            return (bestFrom, bestTo);
         }
 
         static bool IsOneWayStreet(OsmStreetProfile p)
