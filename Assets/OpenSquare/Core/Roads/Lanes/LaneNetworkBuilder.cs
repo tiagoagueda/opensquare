@@ -225,7 +225,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 int firstTurn = turns.Count;
-                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem);
+                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0));
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
                 int vehicleTurns = turns.Count - firstTurn;
@@ -464,7 +464,7 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
-            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem)
+            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0)
         {
             int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
@@ -615,7 +615,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Last, modal filters (issue #168, LaneNetworkBuilder.Filters.cs): they win over markings and the player's connections.
             chosen = ApplyFilters(chosen, lanes, armList, node, outline);
-            chosen = MarkSwitches(chosen, lanes); // #1147
+            chosen = MarkSwitches(chosen, lanes, switchSize); // #1147: the player's size, else the line's
             foreach (var t in chosen)
             {
                 output.Add(t.turn);

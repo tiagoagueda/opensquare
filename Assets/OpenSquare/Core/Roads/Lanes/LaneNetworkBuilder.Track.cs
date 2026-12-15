@@ -213,10 +213,11 @@ namespace OpenSquare.Core.Roads.Lanes
         /// the straightest runs on along the straight road and every other takes
         /// the diverging road (<see cref="NetTurn.Diverging"/>), slowed to the
         /// switch's diverging speed. The switch is the line's size for its speed
-        /// (<see cref="RailSwitches.ForLine"/>), or the largest whose curve fits
-        /// the turn's when the junction has less room.
+        /// (<see cref="RailSwitches.ForLine"/>) or the one the player chose for the
+        /// junction (<paramref name="chosenSize"/>, not for trams), or the largest
+        /// whose curve fits the turn's when the junction has less room.
         /// </summary>
-        static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes)
+        static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes, byte chosenSize = 0)
         {
             var outOf = new Dictionary<int, int>();
             var into = new Dictionary<int, int>();
@@ -261,7 +262,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 bool tram = from.Type == LaneType.LightRail || to.Type == LaneType.LightRail;
                 RailKind kind = TrackKind(from);
                 float radius = RailSections.MinRadius(t.Curve, 16);
-                byte size = RailSwitches.ForLine(kind, math.max(from.SpeedLimit, to.SpeedLimit), tram);
+                byte size = !tram && chosenSize > 0 && chosenSize <= RailSwitches.Sizes.Length && !RailSwitches.Sizes[chosenSize - 1].Tram
+                    ? chosenSize
+                    : RailSwitches.ForLine(kind, math.max(from.SpeedLimit, to.SpeedLimit), tram);
                 while (!tram && size >= 2 && !RailSwitches.Sizes[size - 2].Tram && !RailBends.WideEnough(radius, RailSwitches.Sizes[size - 1].Radius))
                 {
                     size--; // the largest switch whose curve fits the junction's

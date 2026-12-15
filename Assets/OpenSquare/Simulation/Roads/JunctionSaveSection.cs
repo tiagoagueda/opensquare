@@ -17,14 +17,15 @@ namespace OpenSquare.Simulation.Roads
     /// (version 6, issue #160) the player's lane rules (lane connections, turn bans); per node (version 7,
     /// #430) its transit priority setting, and per arm its turn-on-red sign (#563); per segment (version 8, #435)
     /// whether its street lamps are off (older saves load every road lit); per segment (version 9, #585) the left kerb's own
-    /// parking layout when the two kerbs differ (older saves have one layout per road). Kept apart from core.roads so each can change on its own;
+    /// parking layout when the two kerbs differ (older saves have one layout per road); per node (version 10, #1147) the size of
+    /// railway switch the player chose (older saves: the game's). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 9;
+        public override int Version => 10;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -56,6 +57,7 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(s.TollServiceMs);
                 w.Out.Write((byte)s.Mode); // version 5
                 w.Out.Write((byte)s.TransitPriority); // version 7 (#430)
+                w.Out.Write(s.SwitchSize); // version 10 (#1147)
 
                 var arms = new List<JunctionArmSetting>();
                 if (em.HasBuffer<JunctionArmSetting>(node))
@@ -171,6 +173,12 @@ namespace OpenSquare.Simulation.Roads
                 {
                     var transit = (Core.Traffic.TransitPrioritySetting)r.In.ReadByte(); // #430; older saves: as the ruleset says
                     s.TransitPriority = transit <= Core.Traffic.TransitPrioritySetting.TramsAndBuses ? transit : Core.Traffic.TransitPrioritySetting.Auto;
+                }
+
+                if (r.Version >= 10)
+                {
+                    byte size = r.In.ReadByte(); // #1147; older saves: the game's switches
+                    s.SwitchSize = size <= Core.Rail.RailSwitches.Sizes.Length ? size : (byte)0;
                 }
 
                 if (!s.IsAuto)

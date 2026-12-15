@@ -92,6 +92,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThePlayersSwitchSizeIsLaidAndABadOneIsRefused()
+        {
+            // #1147: a 15° branch off a commuter line. The game lays the line's switch, with room for its curve, so the branch
+            // is taken at its speed; the player may lay a shorter one instead.
+            byte line = RailSwitches.ForLine(RailKind.Commuter, RoadPresets.Get(Commuter).SpeedLimit);
+            LaneNetwork plain = LaneNetworkBuilder.Build(Node(1500f, (180f, Commuter), (0f, Commuter), (15f, Commuter)));
+            List<NetTurn> game = Turns(plain, 180f, 15f).Where(t => t.Diverging).ToList();
+            Assert.That(game, Is.Not.Empty);
+            Assert.That(game.All(t => t.SwitchSize == line), Is.True, "the line's own switch: its junction has room for its curve");
+            Assert.That(game.All(t => t.SpeedLimit >= RailSwitches.DivergingSpeed(line, RailKind.Commuter) - 0.5f), Is.True, "taken at the switch's speed");
+
+            byte wanted = (byte)(System.Array.FindIndex(RailSwitches.Sizes, s => s.Name == "1:9") + 1);
+            NetworkInput input = Node(1500f, (180f, Commuter), (0f, Commuter), (15f, Commuter));
+            input.Nodes[0].Junction = new JunctionInput { Settings = new JunctionSettings { OffsetMs = -1, SwitchSize = wanted } };
+            LaneNetwork n = LaneNetworkBuilder.Build(input);
+            List<NetTurn> branch = Turns(n, 180f, 15f).Where(t => t.Diverging).ToList();
+            Assert.That(branch, Is.Not.Empty);
+            Assert.That(branch.All(t => t.SwitchSize == wanted), Is.True, "the player's size");
+            Assert.That(branch.All(t => t.SpeedLimit <= RailSwitches.DivergingSpeed(wanted, RailKind.Commuter) + 0.01f), Is.True, "and its speed");
+
+            // A size from a hostile command or a broken save is dropped; a tram switch is never laid on a railway.
+            Assert.That(new JunctionSettings { SwitchSize = 200 }.Clamped().SwitchSize, Is.EqualTo(0));
+            Assert.That(new JunctionSettings { SwitchSize = 1 }.Clamped().SwitchSize, Is.EqualTo(0), "R25 is a tram switch");
+            Assert.That(new JunctionSettings { SwitchSize = wanted }.Clamped().SwitchSize, Is.EqualTo(wanted));
+            Assert.That(new JunctionSettings { OffsetMs = -1, SwitchSize = wanted }.IsAuto, Is.False, "kept in the save");
+        }
+
+        [Test]
         public void APlainJointBetweenTwoPiecesInLineIsTakenAtLineSpeedWithNoSwitch()
         {
             LaneNetwork n = LaneNetworkBuilder.Build(Node(300f, (180f, Commuter), (0f, Commuter)));

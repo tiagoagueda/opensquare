@@ -344,6 +344,7 @@ namespace OpenSquare.UI
             Control("nfc", Translations.Mark("Electronic toll: vehicles pay without stopping"), Core.Roads.Lanes.IntersectionControl.TollGantry);
             m_Body.Add(controls);
             RoundaboutRow(em, node, at);
+            SwitchRow(em, node, at, settings); // railway switch sizes (#1147)
 
             if (effective == Core.Roads.Lanes.IntersectionControl.Signal)
             {
@@ -722,6 +723,52 @@ namespace OpenSquare.UI
             public int TollServiceMs { set => Value.TollServiceMs = value; }
             public Core.Traffic.SignalMode Mode { set => Value.Mode = value; }
             public Core.Traffic.TransitPrioritySetting TransitPriority { set => Value.TransitPriority = value; }
+            public byte SwitchSize { set => Value.SwitchSize = value; }
+        }
+
+        // ---------------------------------------------------------------- railway switches (#1147)
+
+        /// <summary>
+        /// Where three or more railway arms meet: the size of the switches, the game's by the
+        /// line's speed or one the player picks. A longer switch lets trains take the branch
+        /// faster; where it does not fit, the lane network lays the longest that does. Sizes
+        /// tighter than the line may curve are left out. Names on the buttons, speed and length
+        /// on mouse-over.
+        /// </summary>
+        void SwitchRow(EntityManager em, Entity node, float3 at, JunctionSettings settings)
+        {
+            int railArms = 0;
+            float least = 0f;
+            foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true).AsNativeArray().ToArray())
+            {
+                if (RailSections.RailOf(SegmentCrossSection.Read(em, s.Segment)) is Core.Rail.RailCrossSection rail)
+                {
+                    railArms++;
+                    least = math.max(least, Core.Rail.RailRules.Current.Kind(rail.Kind).AbsoluteMinRadius);
+                }
+            }
+
+            if (railArms < 3) return;
+            var row = Ui.Box("os-row", "os-junction-row");
+            var lead = new Icon("split").Classes("os-lead");
+            Ui.LocaliseTooltip(lead, Translations.Mark("Railway switches here"));
+            row.Add(lead);
+            row.Add(ControlButton("dices", Translations.Mark("Switches to suit the line's speed"), settings.SwitchSize == 0, true,
+                () => Send(at, Changed(settings, s => s.SwitchSize = 0))));
+            for (int i = 0; i < Core.Rail.RailSwitches.Sizes.Length; i++)
+            {
+                Core.Rail.SwitchSize size = Core.Rail.RailSwitches.Sizes[i];
+                if (size.Tram || size.Radius + 0.5f < least) continue;
+                byte chosen = (byte)(i + 1);
+                var button = new Button(() => Send(at, Changed(settings, s => s.SwitchSize = chosen))) { text = size.Name };
+                button.AddToClassList("os-icon-button");
+                button.tooltip = Translations.T("Switch {0}: trains take the branch at up to {1}; {2} long", size.Name,
+                    Core.Setup.DisplayUnits.Speed(size.DivergingKmh), Core.Setup.DisplayUnits.Length(size.Length));
+                button.SetSelected(settings.SwitchSize == chosen);
+                row.Add(button);
+            }
+
+            m_Body.Add(row);
         }
 
         // ---------------------------------------------------------------- transit priority (#430)
