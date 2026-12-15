@@ -1985,7 +1985,10 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   home signal rather than have them thrown under the first. A distant signal
   of its own (`HomeSignals.DistantBack`) belongs a braking distance (at 0.9
   m/s², 100 m to 2 km) before a home signal whose main signal stands nearer
-  than that; it shows green or amber, never red. Not yet drawn.
+  than that; it shows green or amber, never red. It is drawn on its own post
+  (`DistantSignals` finds the place by walking back along the single way into
+  the home signal's lane, clear of any main signal's post; it stands as far
+  back as the track goes when a junction or an end comes first). None on metro.
 - **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into a
   railway lane a railway turn leads into, facing the trains: on a plain run
   once the track since the last signal reaches a block (a junction's exit

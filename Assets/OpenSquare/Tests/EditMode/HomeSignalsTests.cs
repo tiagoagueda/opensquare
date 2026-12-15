@@ -86,6 +86,49 @@ namespace OpenSquare.Tests
             Assert.AreEqual(1, HomeSignals.DistantAspect(2), "a red home: the distant warns, it never shows red");
         }
 
+        static DistantSignals.Step S(float length, bool main = false) => new DistantSignals.Step { Length = length, HasMainSignal = main };
+
+        [Test]
+        public void DistantSignalStandsOnTheHomeLaneWhenThereIsRoom()
+        {
+            var approach = new[] { S(800f) };
+            DistantSignals.Place p = DistantSignals.Locate(approach, 797f, 500f);
+            Assert.IsTrue(p.Found);
+            Assert.AreEqual(0, p.Step);
+            Assert.AreEqual(297f, p.Along, 1e-3f);
+        }
+
+        [Test]
+        public void DistantSignalWalksBackPastShortLanes()
+        {
+            var approach = new[] { S(100f), S(200f), S(400f) };
+            DistantSignals.Place p = DistantSignals.Locate(approach, 97f, 500f); // 97 + 200 leaves 203 into the third lane
+            Assert.IsTrue(p.Found);
+            Assert.AreEqual(2, p.Step);
+            Assert.AreEqual(197f, p.Along, 1e-3f);
+        }
+
+        [Test]
+        public void DistantSignalStopsWhereTheWayBackEnds()
+        {
+            var approach = new[] { S(100f), S(150f) };
+            DistantSignals.Place p = DistantSignals.Locate(approach, 97f, 1000f);
+            Assert.IsFalse(p.Found, "the approach is shorter than the braking distance");
+            Assert.AreEqual(1, p.Step);
+            Assert.AreEqual(0f, p.Along, 1e-3f, "at the start of the last lane");
+        }
+
+        [Test]
+        public void DistantSignalKeepsClearOfAMainSignalAndSeesItsDistance()
+        {
+            var approach = new[] { S(300f), S(500f, main: true) };
+            Assert.AreEqual(297f + 494f, DistantSignals.MetresToMainSignal(approach, 297f), 1e-3f);
+            Assert.IsTrue(float.IsPositiveInfinity(DistantSignals.MetresToMainSignal(new[] { S(300f) }, 297f)));
+            DistantSignals.Place p = DistantSignals.Locate(approach, 297f, 791f); // would land on the main signal's post
+            Assert.AreEqual(1, p.Step);
+            Assert.AreEqual(0f, p.Along, 1e-3f, "moved back clear of the post");
+        }
+
         [Test]
         public void ClaimsAreLetGoOfTogether()
         {
