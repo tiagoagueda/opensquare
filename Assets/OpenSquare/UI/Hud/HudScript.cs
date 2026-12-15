@@ -1731,6 +1731,7 @@ namespace OpenSquare.UI
                     if (ok) outcome.Detail = detail;
                     else outcome.Fail(detail);
                 });
+                WriteShownTexts(file);
                 yield break;
             }
 
@@ -1740,6 +1741,7 @@ namespace OpenSquare.UI
             texture.Apply();
             File.WriteAllBytes(file, texture.EncodeToPNG());
             Destroy(texture);
+            WriteShownTexts(file);
             outcome.Detail = file;
         }
     }
