@@ -526,7 +526,13 @@ namespace OpenSquare.UI
             float limit = rail != null ? RailRules.Current.MaxGradeOf(rail)
                 : net == TrackNetwork.Tram ? RailRules.Current.Kind(RailKind.LightRail).MaxGrade
                 : RoadEngineering.MaxGrade(info.Class);
-            if (grade > limit + 0.005f)
+            if (grade > limit + 0.005f && landmarkDeck)
+            {
+                // A landmark's deck is the real structure's, as surveyed (#1110): its grade is the structure's own, not a build error.
+                Report("landmark-deck-grade", AuditSeverity.Info, id, mid.X, mid.Y, mid.Z,
+                    $"grade {F(grade * 100f)} % over the {F(limit * 100f)} % built elsewhere: the landmark's own deck; {mode}; {Describe(s)}");
+            }
+            else if (grade > limit + 0.005f)
             {
                 string kind = net != TrackNetwork.Road ? "rail-grade-over-limit" : seg.Vertical == RoadVerticalMode.FollowTerrain ? "grade-over-limit-terrain" : "grade-over-limit";
                 Report(kind, kind == "grade-over-limit-terrain" ? AuditSeverity.Info : AuditSeverity.Warning, id, mid.X, mid.Y, mid.Z,
