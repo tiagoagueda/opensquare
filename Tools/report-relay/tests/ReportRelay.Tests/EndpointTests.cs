@@ -362,7 +362,15 @@ public class EndpointTests
         }
 
         Assert.That(watch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(20)), "the relay gave up, not the sender");
-        Assert.That((await Post(await Solve())).StatusCode, Is.EqualTo(HttpStatusCode.OK), "the place is free again");
+        // The relay frees the place when its own request ends, which can be just after the sender saw
+        // the abort: give it a moment rather than asking at once.
+        HttpStatusCode again = HttpStatusCode.ServiceUnavailable;
+        for (var wait = System.Diagnostics.Stopwatch.StartNew(); wait.Elapsed < TimeSpan.FromSeconds(5); await Task.Delay(100))
+        {
+            again = (await Post(await Solve())).StatusCode;
+            if (again != HttpStatusCode.ServiceUnavailable) break;
+        }
+        Assert.That(again, Is.EqualTo(HttpStatusCode.OK), "the place is free again");
     }
 
     [Test]

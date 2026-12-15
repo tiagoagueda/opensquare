@@ -1241,6 +1241,15 @@ in 20 m sections); several platforms and through tracks in one station, so
 a non-stopping train passes a stopping one; lines passing through the map
 (in by one edge, out by another) and through-running between two lines.
 
+**Platforms beside the track** (#1121). A surface station's platforms are
+laid in 20 m sections along its front, each beside the railway that runs
+past it: at the track's height and grade, whatever the ground does, so the
+platform is one even slab along its track (`Core/Transport/StationPlatforms.cs`).
+A section with no track beside it (the track not built, refused on import,
+ending short, or crossing under it) is not laid, nor its canopy; the twin
+platform across the line is laid only where no other track stands there.
+They are laid again whenever the railways change.
+
 ## Underground stations
 
 An underground station (issue #203; `rail.station.underground`, "Underground
@@ -1957,10 +1966,40 @@ main lines, 60 m metro, 18 m light rail) and `RailRules.TrackSpeed` (OSM
 `maxspeed`, else 30 km/h on service track) are there for the import;
 `RailBends.AverageRadius` judges a short turnout piece by its mean radius.
 
-Not yet: the rail editor does not refuse a sharp branch or bend with no room
-before the click; switches are not priced or chosen in the track tool; the
-switch's parts are not drawn; the import does not use the service-track
-limits.
+Not yet: the import does not use the service-track limits, nor OSM
+`railway=switch` nodes; the track tool has no switch choice of its own (the
+junction's page does).
+
+**Switches drawn, priced, chosen and refused** (#1147):
+
+- **Room for the switch.** A branch within a switch's angle cuts its railway
+  arms back far enough for the line's switch to curve off at its own radius
+  (`IntersectionGeometry.Arm.SwitchRadius`, `TrackJunctionRoom.Raise`; at most
+  45 % of each arm), so the toe stands well before the point where the lines
+  part and the branch is taken at the switch's speed.
+- **Drawn.** `RailSwitchPresenter` draws each switch's blades (toe to heel),
+  frog, check rails and point machine along its own length; which turns are
+  switches is `TrackSwitches`, where the parts lie `SwitchParts` (Unity-free).
+- **Priced.** Track drawn off a line lays a switch per track; each costs three
+  metres of the line's track per metre of switch (`RailSwitches.PriceCents`):
+  about 200 000 for a commuter line's 1:9, several million for a high-speed
+  1:42. The plan shows it in the railway's cost and the build charges it.
+- **Refused.** Where not even the shortest switch the line may take fits
+  before the next junction (along the new track and the arm it leaves beside),
+  the tool refuses, saying the room needed and the room there is
+  (`RoadPlan.Problem.SwitchRoom`); where the line's own size does not fit, the
+  longest shorter one is laid and priced.
+- **Chosen.** The junction's rules page has a row of switch sizes where three
+  or more railway arms meet: the game's (to suit the line's speed) or one the
+  player picks, kept in the save (`JunctionSettings.SwitchSize`). The lane
+  network lays it where its curve fits, else the longest that does.
+
+**Tram and light rail** (#1111): tram track runs on into light-rail track of
+its gauge, and trams run along light-rail track (trains still keep off tram
+track; other railways never join it). The junction's card lists the tram turns
+(#1142): each way from one tram arm into another, by the sides it runs from
+and to, and why one is left out (too sharp a turn for a tram, or the tracks
+not joined that way).
 
 ## Railway signals and track ends
 
@@ -1980,6 +2019,15 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   switch's size, #1147; six at most), so a 1:9 switch shows two and a 1:18.5
   shows five. The distant signal's warning is the amber of the main signal
   before it: it shows amber while the home signal ahead is red.
+  Flank protection: the points stay locked in the position set until the tail
+  of the train that set them has cleared them, so a second train waits at its
+  home signal rather than have them thrown under the first. A distant signal
+  of its own (`HomeSignals.DistantBack`) belongs a braking distance (at 0.9
+  m/s², 100 m to 2 km) before a home signal whose main signal stands nearer
+  than that; it shows green or amber, never red. It is drawn on its own post
+  (`DistantSignals` finds the place by walking back along the single way into
+  the home signal's lane, clear of any main signal's post; it stands as far
+  back as the track goes when a junction or an end comes first). None on metro.
 - **Main signals** (`core.europe-railways/rail-signal`) stand 6 m into a
   railway lane a railway turn leads into, facing the trains: on a plain run
   once the track since the last signal reaches a block (a junction's exit

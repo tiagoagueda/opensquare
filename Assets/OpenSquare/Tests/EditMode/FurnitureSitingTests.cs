@@ -160,5 +160,44 @@ namespace OpenSquare.Tests
         {
             Assert.That(SignalApproaches.Group(new List<ApproachLane>()), Is.Empty);
         }
+
+        [Test]
+        public void ARoadWithAMedianGetsASecondPostOnIt()
+        {
+            // Two lanes arriving at 1.75 and 5.25, the opposing carriageway leaving at -5.25 and -8.75: 10.5 m centre to centre.
+            SignalPostPlan plan = SignalPosts.Plan(new[] { 1.75f, 5.25f }, new[] { -5.25f, -8.75f });
+            Assert.That(plan.KerbAcross, Is.EqualTo(5.25f + 2.6f).Within(1e-4f));
+            Assert.That(plan.HasMedian, Is.True);
+            Assert.That(plan.MedianAcross, Is.EqualTo((1.75f - 5.25f) * 0.5f).Within(1e-4f));
+            Assert.That(plan.HasArm, Is.False);
+        }
+
+        [Test]
+        public void ARoadWithNoRoomBetweenItsCarriagewaysHasNoMedianPost()
+        {
+            // An ordinary two-way street: the opposing lane is one lane width away, so a post there would stand in it.
+            SignalPostPlan plan = SignalPosts.Plan(new[] { 1.75f }, new[] { -1.75f });
+            Assert.That(plan.HasMedian, Is.False);
+            Assert.That(SignalPosts.Plan(new[] { 1.75f }, new float[0]).HasMedian, Is.False);
+        }
+
+        [Test]
+        public void TheMedianPostStandsClearOfBothCarriageways()
+        {
+            SignalPostPlan plan = SignalPosts.Plan(new[] { 1.75f, 5.25f }, new[] { -3.2f });
+            Assert.That(plan.HasMedian, Is.True);
+            Assert.That(plan.MedianAcross, Is.GreaterThan(-3.2f + SignalPosts.LaneWidth * 0.5f));
+            Assert.That(plan.MedianAcross, Is.LessThan(1.75f - SignalPosts.LaneWidth * 0.5f));
+        }
+
+        [Test]
+        public void AWideApproachIsHungFromAMastArmOverItsLanes()
+        {
+            SignalPostPlan plan = SignalPosts.Plan(new[] { 1.75f, 5.25f, 8.75f }, new float[0]);
+            Assert.That(plan.HasArm, Is.True);
+            Assert.That(plan.ArmFrom, Is.EqualTo(plan.KerbAcross));
+            Assert.That(plan.ArmTo, Is.EqualTo(1.75f).Within(1e-4f));
+            Assert.That(SignalPosts.Plan(new[] { 1.75f, 5.25f }, new float[0]).HasArm, Is.False);
+        }
     }
 }

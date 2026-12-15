@@ -1,0 +1,18 @@
+# The trailer's shots (issue #851): one shot a line, fields split by "|".
+#
+#   id | scene switches | camera path file (in Tools\showcase\paths) | date | time | weather | console command
+#
+# Played one at a time by Tools\showcase\trailer.ps1, which opens the scene and plays the path with
+# -oscinematic (docs/CAMERA.md, "Camera paths from a file"). The maintainer records the window with a
+# screen recorder and cuts the shots in this order: the story of the issue is a real place, roads, a town
+# that grows, the networks underground, transit, a disaster, night over a city, then the title.
+# Positions are metres on the map relative to the start point of each scene, written for the demo towns
+# and the real place of shots.txt: look at a shot first and move its keys if the framing is off.
+t1-place|-osrealmap 38.7139,-9.1394,4000,4000,Showcase -osrealmaplayers all -osimportcity|t1-place.cin|2027-06-12|17:00|clear|
+t2-roads|-osdemo|t2-roads.cin|2027-04-10|10:00|clear|
+t3-town|-osdemo -oszoningdemo|t3-town.cin|2027-04-10|13:00|clear|
+t4-underground|-osdemo -oszoningdemo -osunderground xray|t4-underground.cin|2027-04-10|11:00|clear|
+t5-transit|-osdemo -osraildemo|t5-transit.cin|2027-04-10|09:00|clear|
+t6-disaster|-osdemo -oszoningdemo|t6-disaster.cin|2027-04-10|15:00|rain|disaster flood.river 0.7
+t7-night|-osdemo -oszoningdemo|t7-night.cin|2027-04-10|22:00|clear|
+t8-title|-osrealmap 38.7139,-9.1394,4000,4000,Showcase -osrealmaplayers all -osimportcity|t8-title.cin|2027-06-12|18:30|clear|

@@ -262,11 +262,18 @@ its outer side on small brackets. It lies on the side away from the next
 track; a single or middle track takes the right of the way the line runs east
 (then north), so a line does not swap sides at every node. It stops 12 m short
 of every junction node, on each side, where a switch's blades and frog would
-foul the shoe, and its end there is bent down 75 mm over 1.8 m, a ramp that
-lifts the shoe on and off. Both halves of a gap together stay under 30 m, the
-shoe spread of the shortest train (`ThirdRailLayout`). Not drawn yet: jumper
-cables across gaps, a fourth rail, fences, a warning in the track tool, and
-gaps sized to the switch (they wait for #1147's switch data).
+foul the shoe (more for a long switch: 45 % of its length each side, at least 6 m),
+and its end there is bent down 75 mm over 1.8 m, a ramp that lifts the shoe on
+and off. A jumper cable lies on the ballast from each ramped end to the node, so
+the current passes the switch beneath the track. Both halves of a gap together
+stay under 30 m, the shoe spread of the shortest train (`ThirdRailLayout`); the
+track tool warns when a junction on third-rail track would leave a longer gap
+(a long high-speed switch). Open third-rail track is fenced each side, just
+inside the section's edge, short of junction nodes; none in a tunnel or on a
+viaduct, whose walls and parapets do that. Level crossings are refused on
+third-rail track. Not drawn yet: a fourth (centre) rail, for there is no flag
+for a system that uses one, and gaps for footpath crossings (rail sections have
+no walkway lanes).
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -304,6 +311,17 @@ A railway's masts stand about 55 m apart (#989), as on real lines, so its
 contact wire zigzags 0.3 m either side at that pace, not a street's; where
 a line's curves would carry the wire more than 0.4 m off the track between
 two masts, the whole line's masts come nearer, in 5 m steps down to 30 m.
+At a railway switch the branch's wire is crossed or tangential by the speed
+the branch is taken at (#1149): up to 80 km/h it starts on the far side of
+the main wire and crosses it as the tracks part, clamped there; faster, it
+starts beside the main wire on the branch's side, 0.3 m above it, and never
+crosses it. The branch's wire has a section insulator where its track lies
+2 m from the main one (a neutral section instead where the power changes).
+At a level crossing the railway's masts stand 1 m clear of the road and its
+pavements, the wires spanning the crossing; no pole goes up there for a
+pull-off (#1141). Wires hang only over track that is drawn: a piece its
+junctions trim away (two junctions close together at a narrow angle) gets
+none, and the line ends at a tension mast where its track ends (#1119).
 Power lines follow the same rule with their own
 clearance by voltage (5.5 m low, 6 m medium, 7 m from 60 kV) and sag
 (slacker at low voltage), poles added where a span would cross a rise too
@@ -1030,6 +1048,12 @@ going the same way run on dashed. This needs the two roads' strips to line
 up one to one, kind for kind: where a median or a lane changes width it
 tapers across the node; where they do not line up (a lane more or fewer),
 or the bend turns more than about 105 degrees, the node keeps its plate.
+Where only the low strips differ (a lane more or fewer, a wider shoulder:
+two pieces of an imported road, #1103), the raised strips still line up:
+each run of lanes between them is carried as one strip, in the surface of
+its widest lane, so the median and pavements taper through the node; only
+where the medians or pavements themselves differ does the node keep its
+plate.
 
 A level crossing is drawn the same way (#1141): the road's whole
 cross-section runs over the track, pavements, median and cycle lanes
@@ -1060,6 +1084,27 @@ Where only the two roads meet (a hairpin), a turning apron joins their
 ends. Only the drawing changes: the trims kept on the segments, the lanes
 and the network audit's `acute-arms` finding are those of the junction as
 built.
+
+A junction's surface stops at its kerbs (#1126, #1127, #1131;
+`JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
+sharp angle the kerbs run on until they meet, at a nose, and the space
+between the roads beyond it is a gore of pavement (bare ground where the
+roads have none), so a sharp bend is a hairpin, not a long arrowhead of
+asphalt. The inner pavements of a bend of two unlike roads meet at that
+nose too, with no grass between them. Round the outside of a gap wider
+than half a turn, the kerb and the pavement run on behind the node: to the
+corner where their lines meet, up to three quarters of a turn, and round
+the node on an arc beyond that, at the pavement's own width. Where three or
+more roads meet, a gap narrower than 60 degrees gets a nose; wider ones keep
+a straight kerb across, for room to turn.
+
+A junction is surfaced as its roads are (#1128): where only paths with no
+carriageway meet (pedestrian streets, footpaths) it is paved like them, at
+the pavement's height; where only tram track on grass meets, it is grass,
+with the edging carried round its outside, and a bend of it carries its
+grass and edging through like a road's. A road crossing tram track of its
+own lights its signals' two red lamps, flashing in turn, while a tram is
+within 45 m of the crossing (#1141, `CrossingBarriers.TramNear`).
 
 ## Street grid
 
@@ -1910,7 +1955,7 @@ street (`UI/CityImport.cs`, [MAPS.md](MAPS.md#importing-the-existing-city)). The
 
 **Railways** (issue #206; `OsmStreetNetwork.Rail.cs`). The same file holds
 the place's railways (`railway=rail|narrow_gauge|light_rail|subway`;
-trams on a street stay street track, trams on their own track are laid as light rail, crossovers and main-line yards are left out), read into the
+trams on a street stay street track, trams on their own track are laid as light rail; yards and crossovers are laid too, #1116), read into the
 same network as the streets, so a railway bridge over a street is lifted
 like a street's, a street on a bridge over a railway climbs over it, and a
 street and a railway that share an OSM node meet at a level crossing. Each
@@ -1941,11 +1986,27 @@ longer than 40 m, ending where three or more tracks meet or at OSM's
 `railway=switch`) is a turnout's: it is judged by its mean radius, its
 length over the turn between its ends, not by the kink its few OSM
 points make (`OsmStreetPiece.Turnout`, `ImportCurves.MeanRadius`).
+A switch is also where a line's number of tracks changes (two tracks
+running on as one) and at every crossover (`FindSwitches`).
+
+**Yards and crossovers** (#1116). A main-line yard's tracks
+(`service=yard`) are laid as any: folded side by side into formations of
+up to four tracks, at service speed. Running lines are folded first, so a
+siding or yard track beside a main line becomes one of the main line's
+tracks, never the main line one of the yard's (#1105). A crossover
+(`service=crossover`) whose ends are both on one folded formation would lie
+along it, so it is laid inside it: the formation gets a node at the
+crossover's middle (`OsmStreetControl.Crossover`), and once the batch
+stands each track there is joined to the track beside it beyond the node,
+as the lane connector joins them (`ImportCrossovers`,
+`RoadNetworkEditor.LayImportedCrossovers`). It is drawn as a junction, not
+as a crossover's diagonal. A crossover between two lines that were not
+folded together stays a short piece of track between them.
 
 Not yet: a line whose tracks part and rejoin is
-laid with one track count all along; passing loops, sidings and yards;
+laid with one track count all along; passing loops beside a line;
 stations and platforms (`railway=station`, `public_transport=platform`);
-signals; switches are only where OSM joins ways.
+signals.
 
 **Heights of imported railways and bridges** (issues #1101, #1104, #1105,
 #1113; `ImportHeightPlan`, `ImportHeights.cs`). A real map's ground is a
@@ -2031,6 +2092,25 @@ carriageway at a level crossing but not the other: merged, it would lie on
 the street, or the level crossing would be pulled off the track. Pairs are
 taken by way id, on a 200 m grid of the ways' boxes, and ties go to the
 lower node id, so the result depends only on the data.
+
+Where OSM splits the two carriageways at different places, so that neither
+lies beside the other for 80 % of its nodes, each is first cut at the ends
+of its longest stretch within 30 m of the other (a part beyond shorter than
+9 m stays on), and the stretches are merged as a pair; the parts beyond run
+on from the merged street's ends as a fork (#1115). A short carriageway left
+between two merged stretches, both its ends moved onto one junction of the
+merged street, is dropped: the merged street runs there already.
+
+**Streets over each other** (#1114, #1115; `OsmStreetNetwork.Overlaps.cs`):
+two streets between the same two junctions whose lines stay within 3 m of
+each other are one street. Two one-way streets running opposite ways become
+one two-way street with both their lanes, with no footway or parking left
+between them; otherwise the one with traffic both ways is kept, then the one
+with more lanes, then the more important class, then the lower way id. A
+junction (a way's end, or a node ways share) within 2.5 m of a street that
+passes it with no shared node, on the same level and neither a bridge, a
+tunnel, a railway nor a path, is put on that street, so the two meet there
+instead of leaving the next junction as two arms over each other.
 
 Streets and caches downloaded before this keep no signal or crossing nodes
 and no tram ways: delete `Cache/osm/streets_*.osm` to fetch them again.
@@ -2255,6 +2335,11 @@ What it checks:
   by its kind; a road steeper only because the ground is is info), roads
   above or below the ground off any structure, roads in water, viaducts
   with no spans, tunnels with no record, decks whose host is gone, works.
+  A railway curve is too tight (`rail-curve-too-tight`, a warning) under
+  the least radius track may have at its speed (its kind's, or the
+  service radius on slow station and yard track, as the import holds it);
+  under what its line speed needs, trains only slow for it
+  (`rail-curve-slows`, info) (#1116).
 - Nodes: arms that do not match the segments, nodes with no segment, many
   arms, arms at a sharp angle, kinks (railways over 6 degrees, roads over
   60), dead ends (at the map's edge; where OSM joins two or more pieces and
@@ -2275,7 +2360,14 @@ What it checks:
   trams, are warnings.
 - The import: each street or railway the import could not build, with the
   road editor's reason (`RoadNetworkEditor.LastRefusal`), as
-  `import-refused-<reason>`.
+  `import-refused-<reason>`. A piece whose plan was valid but which built
+  nothing (#1114) is `duplicate` (every part of it on a road already built
+  between the same junctions) or `tooshort` (both ends on one junction),
+  never `none` (`RoadNetworkEditor.WhyNothingBuilt`). Where a piece is
+  refused inside its street, the street's other pieces left ending there in
+  the open are dropped back to the first junction when no longer than 40 m
+  (#1112, `StreetImportCommands.Stubs.cs`). Each real transport line that
+  cannot run writes its reason to the log.
 - Street furniture: a road whose lamp poles would stand in a traffic,
   cycle, bus or parking lane (`furniture-in-lane`, an error), by the rule in
   "Street lamps and signals".
@@ -2438,6 +2530,8 @@ them on the road.
   across a roundabout's entries. Set back from the junction's edge, further
   where a crossing lies there. An arrow on each lane marked with turns
   (`NetLane.Turns`), 10 m back, on lanes of 14 m or more.
+- **Across a junction:** where two roads meet as one straight road and nothing stops either (a plain joint of two roads, or the two main roads of a priority junction), the centre and lane lines run on over the junction's surface (`JunctionThroughLines`), a line only where both roads have it in the same place and kind. The edge line of a road with no kerb runs on too, broken across the mouth of a side road (none in the United States' style: the style's `MouthEdge`). Lines against parking, shoulders and bike lanes stop at the junction. Not at signals, all-way stops and roundabouts, which have their own paint.
+- **Signs:** a give-way or stop sign stands beside each approach the rules tell to give way or stop (`PrioritySignPresenter`, models of `core.europe-signs`), on the side the traffic keeps to, 3 m back from the junction.
 - **Crossings:** each marked crossing (`TurnType.Crosswalk`) is drawn from its
   turn's own curve: zebra bars across the carriageway, centred between the
   kerbs. An unmarked one has no paint, or two dashed lines where the style says.
@@ -2449,9 +2543,10 @@ White paint is the road material's marking submesh; yellow is submesh 10
 ## Not yet
 
 - Road markings: the lane editor cannot yet set a road's centre line (solid,
-  dashed, overtaking on one side); the main road's centre and edge lines do not
-  yet run across a side road's mouth; give-way and stop signs are not drawn;
-  people waiting and walking on crossings are not drawn.
+  dashed, overtaking on one side); lines against parking, shoulders and bike lanes
+  and the lines of a road that bends at a junction are not carried across it; the
+  give-way and stop signs are the European models in every region. People waiting
+  and walking on crossings are drawn as any pedestrians are (`TrafficPresenter`).
 - Roadworks drawn as such: a road being built or rebuilt looks finished
   apart from its lanes, and has no site, barriers or machines yet. The
   utility lines under a road being built work at once, and buildings along
@@ -2492,3 +2587,7 @@ White paint is the road material's marking submesh; yellow is submesh 10
   roads it grants the mayor's requests at the plan's estimate; what the
   state really spends building them, or in god mode, is only totalled
   (`GameSession.StateRoadSpent`), not taken from its budget.
+
+## Traffic light posts (#1132)
+
+At a signalled junction each approach (the lanes that arrive side by side, one way) has one post on the pavement side of its outermost lane, never one per lane. Where the opposing carriageway leaves at least 1.2 m of free ground beside it, a second post stands on the median. An approach of three lanes or more is also hung from a mast arm: a tube from the pavement post across the lanes, with a head and a lit lamp over each lane. The rules are in `SignalPosts.Plan` (Unity-free, tested in `FurnitureSitingTests`); `TrafficPresenter.DrawSignals` only draws them.

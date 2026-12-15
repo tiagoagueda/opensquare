@@ -130,5 +130,41 @@ namespace OpenSquare.Tests
             new DirectedGraph(5, from, to).StronglyConnected(out int parts);
             Assert.That(parts, Is.EqualTo(2), "the four track vertices are one part; the road vertex is alone");
         }
+
+        [Test]
+        public void ABranchGetsTheLongestSwitchThatFitsBeforeTheNextJunction()
+        {
+            // #1147: a high-speed line wants a 1:42 (155 m); with 120 m of room it gets a 1:26.5 (95 m), with 60 m none.
+            RailRules rules = RailRules.Default();
+            byte wanted = RailSwitches.ForLine(RailKind.HighSpeed, 300f / 3.6f, rules: rules);
+            Assert.That(Size(wanted).Name, Is.EqualTo("1:42"));
+            Assert.That(RailSwitches.Fitting(wanted, 400f, RailKind.HighSpeed, out _, rules), Is.EqualTo(wanted), "room enough for the line's own");
+            byte fits = RailSwitches.Fitting(wanted, 120f, RailKind.HighSpeed, out byte smallest, rules);
+            Assert.That(Size(fits).Name, Is.EqualTo("1:26.5"));
+            Assert.That(RailSwitches.Fitting(wanted, 60f, RailKind.HighSpeed, out _, rules), Is.EqualTo(0), "the track tool refuses");
+            Assert.That(Size(smallest).Radius, Is.GreaterThanOrEqualTo(rules.Kind(RailKind.HighSpeed).AbsoluteMinRadius), "never a curve the line may not take");
+
+            // A commuter line's 1:9 fits in 30 m; never a tram switch.
+            byte commuter = RailSwitches.Fitting(RailSwitches.ForLine(RailKind.Commuter, 120f / 3.6f, rules: rules), 30f, RailKind.Commuter, out _, rules);
+            Assert.That(commuter, Is.GreaterThan(0));
+            Assert.That(Size(commuter).Tram, Is.False);
+        }
+
+        [Test]
+        public void LongerSwitchesCostMore()
+        {
+            RailRules rules = RailRules.Default();
+            long previous = 0;
+            for (byte s = 3; s <= RailSwitches.Sizes.Length; s++)
+            {
+                long price = RailSwitches.PriceCents(s, RailKind.Heavy, rules);
+                Assert.That(price, Is.GreaterThan(previous), RailSwitches.Sizes[s - 1].Name);
+                previous = price;
+            }
+
+            Assert.That(RailSwitches.PriceCents(0, RailKind.Heavy, rules), Is.EqualTo(0));
+            Assert.That(RailSwitches.PriceCents(4, RailKind.Heavy, rules),
+                Is.EqualTo((long)System.Math.Round(Size(4).Length * RailSwitches.PriceTrackMetresPerMetre * rules.Kind(RailKind.Heavy).CostPerTrackMetreCents)));
+        }
     }
 }

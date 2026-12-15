@@ -108,5 +108,52 @@ namespace OpenSquare.Tests
             Assert.LessOrEqual(at[at.Count - 1], piece.To);
             for (int i = 1; i < at.Count; i++) Assert.LessOrEqual(at[i] - at[i - 1], ThirdRailLayout.InsulatorSpacing + 1e-3f);
         }
+        [Test]
+        public void AJumperLiesAcrossEachGapFromTheRampedEndToTheNode()
+        {
+            var spans = ThirdRailLayout.JumperSpans(100f, 12f, 15f);
+            Assert.AreEqual(2, spans.Count);
+            Assert.AreEqual((0f, 12f), spans[0]);
+            Assert.AreEqual((85f, 100f), spans[1]);
+            Assert.AreEqual(0, ThirdRailLayout.JumperSpans(100f, 0f, 0f).Count, "no gap, no jumper");
+            Assert.AreEqual(1, ThirdRailLayout.JumperSpans(100f, 0f, 12f).Count);
+            Assert.AreEqual(0, ThirdRailLayout.JumperSpans(20f, 12f, 12f).Count, "no rail left, nothing to carry across");
+        }
+
+        [Test]
+        public void AFenceStopsShortOfAJunctionAndRunsToAFreeEnd()
+        {
+            var open = ThirdRailLayout.FenceSpan(100f, 0f, 0f);
+            Assert.AreEqual((0f, 100f), open.Value);
+            var junction = ThirdRailLayout.FenceSpan(100f, 12f, 0f).Value;
+            Assert.AreEqual(ThirdRailLayout.FenceNodeClear, junction.from);
+            Assert.AreEqual(100f, junction.to);
+            Assert.IsNull(ThirdRailLayout.FenceSpan(5f, 12f, 12f));
+        }
+
+        [Test]
+        public void FencePostsFillASpanNoFurtherApartThanTheirSpacing()
+        {
+            var posts = ThirdRailLayout.FencePosts((3f, 50f));
+            Assert.AreEqual(3f, posts[0], 1e-4f);
+            Assert.AreEqual(50f, posts[posts.Count - 1], 1e-4f);
+            for (int i = 1; i < posts.Count; i++) Assert.LessOrEqual(posts[i] - posts[i - 1], ThirdRailLayout.FenceSpacing + 1e-3f);
+        }
+
+        [Test]
+        public void TheFenceStandsInsideTheSectionsEdge()
+        {
+            Assert.AreEqual(4.7f, ThirdRailLayout.FenceOffset(5f), 1e-4f);
+            Assert.AreEqual(0f, ThirdRailLayout.FenceOffset(0.1f));
+        }
+
+        [Test]
+        public void AHighSpeedJunctionLeavesAGapTooLongForAShortTrainButAMetroOneDoesNot()
+        {
+            float metro = ThirdRailLayout.JunctionGap(RailKind.Metro, 80f / 3.6f);
+            float fast = ThirdRailLayout.JunctionGap(RailKind.HighSpeed, 160f / 3.6f);
+            Assert.IsFalse(ThirdRailLayout.GapTooLong(metro), "a metro switch's gap fits a short train");
+            Assert.IsTrue(ThirdRailLayout.GapTooLong(fast), "a long high-speed switch's gap does not");
+        }
     }
 }

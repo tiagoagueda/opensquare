@@ -8,7 +8,7 @@
    it, maybe late). If it has not come after --wait-minutes but the commit
    has, the release is made with target_commitish, which makes the tag on
    GitHub at the same commit.
-2. Makes the GitHub Release as a draft, uploads the zip, then publishes it,
+2. Makes the GitHub Release as a draft, uploads the zip (and the Linux archive, --asset), then publishes it,
    so the release never shows without its download. A release that already
    exists for the tag (a run started again) gets the new notes and zip.
 3. Makes or updates the Forgejo release with the same notes, which link to
@@ -97,10 +97,15 @@ def sha256(path):
     return h.hexdigest()
 
 
-def release_body(notes, zip_name, digest):
-    """The notes with the zip's SHA-256 after the download line, cut to GitHub's limit."""
+def release_body(notes, zip_name, digest, extra=()):
+    """The notes with each file's SHA-256 after the download line, cut to GitHub's limit.
+
+    extra: more (name, digest) pairs, such as the Linux archive (issue #847).
+    """
     marker = "\n## Changes since" if "\n## Changes since" in notes else "\n## What is in it"
     checksum = "SHA-256 of %s: `%s`\n" % (zip_name, digest)
+    for name, other in extra:
+        checksum += "SHA-256 of %s: `%s`\n" % (name, other)
     if marker in notes:
         head, tail = notes.split(marker, 1)
         body = head.rstrip("\n") + "\n\n" + checksum + marker + tail
@@ -109,6 +114,26 @@ def release_body(notes, zip_name, digest):
     if len(body) > BODY_LIMIT:
         body = body[:BODY_LIMIT].rsplit("\n", 1)[0] + "\n\n(The list is cut here; see the closed issues on Forgejo.)\n"
     return body
+
+
+def content_type(path):
+    return "application/gzip" if path.endswith(".tar.gz") else "application/zip"
+
+
+def upload_asset(repo, release, path, token, github_repo):
+    """Uploads one file to the release, replacing an earlier one of the same name."""
+    asset_name = os.path.basename(path)
+    for asset in release.get("assets") or []:
+        if asset.get("name") == asset_name:
+            request("DELETE", "%s/releases/assets/%s" % (repo, asset["id"]), token, "Bearer")
+            print("GitHub: removed the earlier %s." % asset_name)
+    size = os.path.getsize(path)
+    print("GitHub: uploading %s (%d MB)." % (asset_name, size // (1024 * 1024)))
+    with open(path, "rb") as f:
+        request("POST", "%s/repos/%s/releases/%s/assets?name=%s"
+                % (GITHUB_UPLOADS, github_repo, release["id"], urllib.parse.quote(asset_name)),
+                token, "Bearer", data=f, timeout=3600,
+                headers={"Content-Type": content_type(path), "Content-Length": str(size)})
 
 
 def publish_github(args, body, token):
@@ -141,18 +166,8 @@ def publish_github(args, body, token):
     else:
         print("GitHub: the release for %s exists (%s); updating it." % (args.tag, release["id"]))
 
-    zip_name = os.path.basename(args.zip)
-    for asset in release.get("assets") or []:
-        if asset.get("name") == zip_name:
-            request("DELETE", "%s/releases/assets/%s" % (repo, asset["id"]), token, "Bearer")
-            print("GitHub: removed the earlier %s." % zip_name)
-    size = os.path.getsize(args.zip)
-    print("GitHub: uploading %s (%d MB)." % (zip_name, size // (1024 * 1024)))
-    with open(args.zip, "rb") as f:
-        request("POST", "%s/repos/%s/releases/%s/assets?name=%s"
-                % (GITHUB_UPLOADS, args.github_repo, release["id"], urllib.parse.quote(zip_name)),
-                token, "Bearer", data=f, timeout=3600,
-                headers={"Content-Type": "application/zip", "Content-Length": str(size)})
+    for path in [args.zip] + list(args.asset):
+        upload_asset(repo, release, path, token, args.github_repo)
 
     fields = {"name": name, "body": body, "draft": False, "prerelease": args.prerelease,
               "make_latest": "false" if args.prerelease else "true"}
@@ -180,6 +195,8 @@ def main(argv=None):
     parser.add_argument("--tag", required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--zip", required=True)
+    parser.add_argument("--asset", action="append", default=[],
+                        help="another file for the release, such as the Linux archive (issue #847); repeat for more")
     parser.add_argument("--notes", required=True)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--prerelease", choices=("true", "false"), required=True)
@@ -197,6 +214,11 @@ def main(argv=None):
         print("The zip is %s, not %s." % (os.path.basename(args.zip), release_notes.zip_name(args.version)),
               file=sys.stderr)
         return 1
+    for path in args.asset:
+        if os.path.basename(path) != release_notes.linux_name(args.version):
+            print("The file %s is not one this release carries (%s)." % (os.path.basename(path), release_notes.linux_name(args.version)),
+                  file=sys.stderr)
+            return 1
     gh_token = os.environ.get("GH_RELEASE_TOKEN", "")
     if not gh_token:
         print("GH_RELEASE_TOKEN is empty: add the secret (docs/CI.md, \"Releases\").", file=sys.stderr)
@@ -204,7 +226,8 @@ def main(argv=None):
 
     with open(args.notes, encoding="utf-8") as f:
         notes = f.read()
-    body = release_body(notes, os.path.basename(args.zip), sha256(args.zip))
+    body = release_body(notes, os.path.basename(args.zip), sha256(args.zip),
+                        [(os.path.basename(path), sha256(path)) for path in args.asset])
     publish_github(args, body, gh_token)
     publish_forgejo(args, body, os.environ.get("FORGEJO_TOKEN", ""))
     return 0

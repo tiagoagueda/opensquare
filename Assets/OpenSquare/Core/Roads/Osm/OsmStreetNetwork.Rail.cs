@@ -42,17 +42,17 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>
         /// The profile of a railway way, or null when it is not one this game
         /// lays (see <see cref="OsmRail.Section"/>), when railways are not
-        /// wanted, or for crossovers and yards: the tracks of a line are laid
-        /// as one formation, and a yard's fan of sidings is too dense for it.
+        /// wanted, or for a tram crossover (the street's track has its own).
+        /// A yard's tracks are folded side by side as any line's are, into
+        /// formations of up to four tracks; a crossover is laid by
+        /// <see cref="MergeParallelTracks"/> (issue #1116).
         /// </summary>
         public static OsmStreetProfile RailProfile(IReadOnlyDictionary<string, string> tags, OsmStreetOptions options = null)
         {
             if (options != null && !options.Railways) return null;
             bool tram = tags.TryGetValue("railway", out string railway) && railway == "tram";
             tags.TryGetValue("service", out string service);
-            // A line's tracks are one formation, and a main-line yard's fan of sidings is too dense for it; a tram
-            // yard or siding is a depot's track, and trams have no other (issue #1120).
-            if (service == "crossover" || (service == "yard" && !tram)) return null;
+            if (service == "crossover" && tram) return null;
             if (tags.TryGetValue("area", out string area) && area == "yes") return null;
             if (tram) tags = TramAsLightRail(tags);
             RailRules rules = options?.RailRules ?? RailRules.Current;
@@ -76,6 +76,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Tunnel = IsOn(tunnel),
                 Rail = rail,
                 ServiceTrack = serviceTrack,
+                Crossover = service == "crossover",
             };
             if (tags.TryGetValue("layer", out string layerText) &&
                 int.TryParse(layerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
@@ -136,6 +137,7 @@ namespace OpenSquare.Core.Roads.Osm
                 LeftHandTraffic = profile.LeftHandTraffic,
                 Rail = rail,
                 ServiceTrack = profile.ServiceTrack,
+                Crossover = profile.Crossover,
             };
         }
 
@@ -184,15 +186,26 @@ namespace OpenSquare.Core.Roads.Osm
         /// and its line moves to the middle of them); otherwise the shorter way
         /// is a loop, siding or crossover beside it and is left out. Nodes other
         /// ways use on an absorbed way (a branch, a level crossing) are moved
-        /// onto the line it joins, so they stay joined.
+        /// onto the line it joins, so they stay joined. Running lines go
+        /// first, so a siding or yard track beside a main line becomes one of
+        /// its tracks rather than the main line one of the yard's (issue #1105).
+        /// Then crossovers are laid (<see cref="LayCrossovers"/>) and the
+        /// switches found (<see cref="FindSwitches"/>), issue #1116.
         /// </summary>
-        void MergeParallelTracks(List<Way> ways, Dictionary<long, Vector2> positions)
+        void MergeParallelTracks(List<Way> ways, Dictionary<long, Vector2> positions, Dictionary<long, OsmStreetControl> controls = null)
+        {
+            FoldTracks(ways, positions);
+            LayCrossovers(ways, positions, controls);
+            FindSwitches(ways);
+        }
+
+        void FoldTracks(List<Way> ways, Dictionary<long, Vector2> positions)
         {
             FoldStreetTrams(ways, positions);
             var tracks = new List<Track>();
             foreach (Way way in ways)
             {
-                if (way.Profile?.Rail == null) continue;
+                if (way.Profile?.Rail == null || way.Profile.Crossover) continue;
                 var line = new List<Vector2>();
                 foreach (long n in way.Nodes)
                 {
@@ -214,10 +227,13 @@ namespace OpenSquare.Core.Roads.Osm
 
             if (tracks.Count < 2) return;
 
-            // Longest first; equal lengths by id, so the result does not depend on the order of ways.
+            // Running lines before station, yard and siding track (issue #1105), then longest first; equal lengths
+            // by id, so the result does not depend on the order of ways.
             tracks.Sort((x, y) =>
             {
-                int c = y.Length.CompareTo(x.Length);
+                int c = x.Way.Profile.ServiceTrack.CompareTo(y.Way.Profile.ServiceTrack);
+                if (c != 0) return c;
+                c = y.Length.CompareTo(x.Length);
                 return c != 0 ? c : x.Way.Id.CompareTo(y.Way.Id);
             });
 
@@ -333,8 +349,13 @@ namespace OpenSquare.Core.Roads.Osm
                         if (!positions.TryGetValue(n, out Vector2 p)) continue;
                         if (!Nearest(main.Way.Nodes, positions, p, out int segment, out Vector2 q) || Vector2.Distance(p, q) > reach) continue;
                         long a = main.Way.Nodes[segment], b = main.Way.Nodes[segment + 1];
-                        if (Vector2.Distance(q, positions[a]) < 0.5f) remap[n] = a;
-                        else if (Vector2.Distance(q, positions[b]) < 0.5f) remap[n] = b;
+                        // Through every move made before (issue #1105): a bridge's line and the line it runs on into
+                        // each move the other's end onto their own; followed once, two such moves could swap the ends.
+                        long to = Vector2.Distance(q, positions[a]) < 0.5f ? Follow(remap, a) : Vector2.Distance(q, positions[b]) < 0.5f ? Follow(remap, b) : 0;
+                        if (to != 0)
+                        {
+                            if (to != n) remap[n] = to;
+                        }
                         else
                         {
                             main.Way.Nodes.Insert(segment + 1, n);
@@ -353,8 +374,179 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 for (int i = 0; i < way.Nodes.Count; i++)
                 {
-                    if (remap.TryGetValue(way.Nodes[i], out long to)) way.Nodes[i] = to;
+                    way.Nodes[i] = Follow(remap, way.Nodes[i]);
                 }
+            }
+        }
+
+        // ---------------------------------------------------------------- crossovers and switches (issue #1116)
+
+        /// <summary>Crossovers laid between two tracks of one formation, and crossovers kept as track of their own between two lines (issue #1116).</summary>
+        public int Crossovers, CrossoverLinks;
+
+        /// <summary>
+        /// Ids of the nodes put on a line where a crossover inside it is laid: far below OSM's ids (all
+        /// positive) and the ids the network gives its own cuts (-1 down), so none is taken twice.
+        /// </summary>
+        const long CrossoverNodeIds = long.MinValue / 2;
+
+        long m_NextCrossoverNode = CrossoverNodeIds;
+
+        /// <summary>The nodes where a crossover was laid inside a formation (issue #1116), for tests.</summary>
+        public readonly List<long> CrossoverNodes = new List<long>();
+
+        /// <summary>
+        /// OSM's crossovers (issue #1116). OSM draws a crossover as a short way from one track to the
+        /// one beside it; once the tracks of a line are folded into one formation, both its ends are on
+        /// that formation, and as track of its own it would lie along it. So a crossover along a
+        /// formation is laid inside it instead: the formation gets a node at the crossover's middle,
+        /// marked <see cref="OsmStreetControl.Crossover"/>, where the import joins the tracks to the
+        /// ones beside them (<c>RoadNetworkEditor.LayImportedCrossovers</c>). A crossover between two
+        /// lines that were not folded together (they part, or run at other levels) stays a short piece
+        /// of track between them, a turnout's piece at each end.
+        /// </summary>
+        void LayCrossovers(List<Way> ways, Dictionary<long, Vector2> positions, Dictionary<long, OsmStreetControl> controls)
+        {
+            List<Way> crossovers = null;
+            foreach (Way way in ways)
+            {
+                if (way.Profile?.Rail != null && way.Profile.Crossover && way.Nodes.Count >= 2) (crossovers ??= new List<Way>()).Add(way);
+            }
+
+            if (crossovers == null) return;
+
+            // The lines (not crossovers) each node is on.
+            var linesAt = new Dictionary<long, List<Way>>();
+            foreach (Way way in ways)
+            {
+                if (way.Profile?.Rail == null || way.Profile.Crossover) continue;
+                foreach (long n in way.Nodes) LineAt(linesAt, n, way);
+            }
+
+            var laid = new HashSet<Way>();
+            foreach (Way crossover in crossovers)
+            {
+                long a = crossover.Nodes[0], b = crossover.Nodes[crossover.Nodes.Count - 1];
+                if (!positions.TryGetValue(a, out Vector2 pa) || !positions.TryGetValue(b, out Vector2 pb)) continue;
+                Vector2 middle = (pa + pb) * 0.5f;
+                Way line = LineAlong(a, b, middle, linesAt, positions);
+                if (line == null)
+                {
+                    CrossoverLinks++;
+                    continue;
+                }
+
+                laid.Add(crossover);
+                if (line.Profile.Rail.TrackCount < 2) continue; // the track it led to was left out as a loop beside the line
+                long node = CrossoverNode(line, middle, positions, linesAt);
+                if (node == 0) continue;
+                if (controls != null)
+                {
+                    controls.TryGetValue(node, out OsmStreetControl had);
+                    controls[node] = had | OsmStreetControl.Crossover;
+                }
+
+                m_Switches.Add(node);
+                CrossoverNodes.Add(node);
+                SplitAt(ways, line, node, linesAt);
+                Crossovers++;
+            }
+
+            if (laid.Count > 0) ways.RemoveAll(w => laid.Contains(w));
+        }
+
+        static void LineAt(Dictionary<long, List<Way>> linesAt, long node, Way way)
+        {
+            if (!linesAt.TryGetValue(node, out List<Way> list)) linesAt[node] = list = new List<Way>();
+            if (!list.Contains(way)) list.Add(way);
+        }
+
+        /// <summary>
+        /// The line a crossover from node <paramref name="a"/> to <paramref name="b"/> lies along: one
+        /// either end is on whose formation holds the crossover's middle and both its ends (within half
+        /// its width, and a little); null when there is none. Of several, the one with the lowest id.
+        /// </summary>
+        static Way LineAlong(long a, long b, Vector2 middle, Dictionary<long, List<Way>> linesAt, Dictionary<long, Vector2> positions)
+        {
+            Way best = null;
+            foreach (long end in new[] { a, b })
+            {
+                if (!linesAt.TryGetValue(end, out List<Way> lines)) continue;
+                foreach (Way line in lines)
+                {
+                    if (best != null && line.Id >= best.Id) continue;
+                    RailCrossSection rail = line.Profile.Rail;
+                    float reach = TrackSpacing(rail) * Math.Max(1, rail.TrackCount) * 0.5f + 0.5f;
+                    Vector2[] points = Points(line, positions).ToArray();
+                    if (points.Length < 2) continue;
+                    if (DistanceToPolyline(middle, points, 0, points.Length - 1) > reach) continue;
+                    if (DistanceToPolyline(positions[a], points, 0, points.Length - 1) > reach) continue;
+                    if (DistanceToPolyline(positions[b], points, 0, points.Length - 1) > reach) continue;
+                    best = line;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// The node of a line nearest a crossover's middle: one it has within 2 m, else one put on its
+        /// line there. 0 when the line has no segment.
+        /// </summary>
+        long CrossoverNode(Way line, Vector2 middle, Dictionary<long, Vector2> positions, Dictionary<long, List<Way>> linesAt)
+        {
+            if (!Nearest(line.Nodes, positions, middle, out int segment, out Vector2 q)) return 0;
+            long a = line.Nodes[segment], b = line.Nodes[segment + 1];
+            float da = Vector2.Distance(q, positions[a]), db = Vector2.Distance(q, positions[b]);
+            if (Math.Min(da, db) <= 2f) return da <= db ? a : b;
+            long node = m_NextCrossoverNode++;
+            positions[node] = q;
+            line.Nodes.Insert(segment + 1, node);
+            LineAt(linesAt, node, line);
+            return node;
+        }
+
+        /// <summary>Splits a line at one of its inner nodes into two ways of the same id and profile, so the node is a junction.</summary>
+        static void SplitAt(List<Way> ways, Way line, long node, Dictionary<long, List<Way>> linesAt)
+        {
+            int k = line.Nodes.IndexOf(node);
+            if (k <= 0 || k >= line.Nodes.Count - 1) return;
+            var rest = new Way { Id = line.Id, Profile = line.Profile };
+            rest.Nodes.AddRange(line.Nodes.GetRange(k, line.Nodes.Count - k));
+            line.Nodes.RemoveRange(k + 1, line.Nodes.Count - k - 1);
+            ways.Insert(ways.IndexOf(line) + 1, rest);
+            for (int i = 0; i < rest.Nodes.Count; i++)
+            {
+                long n = rest.Nodes[i];
+                if (i > 0 && linesAt.TryGetValue(n, out List<Way> list) && !line.Nodes.Contains(n)) list.Remove(line);
+                LineAt(linesAt, n, rest);
+            }
+        }
+
+        /// <summary>
+        /// Railway switches OSM does not tag (issue #1116): where three or more tracks' ways meet, and
+        /// where a line's number of tracks changes (two tracks running on as one). Each is added to
+        /// OSM's own <c>railway=switch</c> nodes, so a short piece of track there is a turnout's.
+        /// </summary>
+        void FindSwitches(List<Way> ways)
+        {
+            var arms = new Dictionary<long, List<int>>();
+            foreach (Way way in ways)
+            {
+                if (way.Profile?.Rail == null) continue;
+                int tracks = way.Profile.Rail.TrackCount;
+                for (int i = 0; i < way.Nodes.Count; i++)
+                {
+                    if (!arms.TryGetValue(way.Nodes[i], out List<int> list)) arms[way.Nodes[i]] = list = new List<int>();
+                    list.Add(tracks);
+                    if (i > 0 && i < way.Nodes.Count - 1) list.Add(tracks); // a line passing through: an arm each way
+                }
+            }
+
+            foreach (KeyValuePair<long, List<int>> pair in arms)
+            {
+                List<int> list = pair.Value;
+                if (list.Count >= 3 || (list.Count == 2 && list[0] != list[1])) m_Switches.Add(pair.Key);
             }
         }
 

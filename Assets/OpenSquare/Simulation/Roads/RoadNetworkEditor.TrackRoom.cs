@@ -74,15 +74,76 @@ namespace OpenSquare.Simulation.Roads
                 TrackRadius = radius,
             });
 
-            if (!TrackJunctionRoom.NoRoom(arms, arms.Count - 1, out float turn, out float need, out float have))
+            if (TrackJunctionRoom.NoRoom(arms, arms.Count - 1, out float turn, out float need, out float have))
+            {
+                plan.BendTurn = turn;
+                plan.BendNeed = need;
+                plan.BendHave = have;
+                return true;
+            }
+
+            return SwitchHasNoRoom(arms, section, plan);
+        }
+
+        /// <summary>
+        /// Where a railway branches off track (#1147), the switches it lays: one per track of the
+        /// drawn line, of the line's size for its speed or the longest shorter one that fits before
+        /// the next junction, counted and priced in <paramref name="plan"/>. True (the track tool
+        /// refuses) when not even the shortest switch fits.
+        /// </summary>
+        static bool SwitchHasNoRoom(List<IntersectionGeometry.Arm> arms, CrossSection section, RoadPlan plan)
+        {
+            if (RailSections.RailOf(section) is not Core.Rail.RailCrossSection rail ||
+                !TrackJunctionRoom.Branches(arms, arms.Count - 1, out _, out float room))
             {
                 return false;
             }
 
-            plan.BendTurn = turn;
-            plan.BendNeed = need;
-            plan.BendHave = have;
-            return true;
+            byte wanted = Core.Rail.RailSwitches.ForLine(rail.Kind, section.SpeedLimit);
+            byte size = Core.Rail.RailSwitches.Fitting(wanted, room, rail.Kind, out byte smallest);
+            if (size == 0)
+            {
+                plan.SwitchNeed = Core.Rail.RailSwitches.Of(smallest)?.Length ?? 0f;
+                plan.SwitchHave = room;
+                return plan.SwitchNeed > 0f;
+            }
+
+            int tracks = 0;
+            foreach (LaneSpec lane in section.Lanes)
+            {
+                if (lane.Type == LaneType.Rail) tracks++;
+            }
+
+            tracks = math.max(1, tracks);
+            plan.Switches += tracks;
+            plan.SwitchSize = size > plan.SwitchSize ? size : plan.SwitchSize;
+            plan.SwitchCents += tracks * Core.Rail.RailSwitches.PriceCents(size, rail.Kind);
+            return false;
+        }
+
+        /// <summary>
+        /// What the switches a railway drawn as <paramref name="curve"/> lays where it branches off
+        /// track cost, cents (#1147): as the road's plan prices them, for the road command to charge with the track. 0 for anything but a railway,
+        /// and in an import.
+        /// </summary>
+        public static long TrackSwitchCents(EntityManager em, Bezier3 curve, CrossSection section, RoadVerticalMode mode, RoadShape shape)
+        {
+            if (s_AllowSystemLinks || section == null || TrackJunctionRoom.RadiusOf(section) <= 0f)
+            {
+                return 0;
+            }
+
+            float2 drawn = new float2(curve.A.y, curve.D.y);
+            curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
+            Entity startNode = PeekEndpoint(em, curve.A, out _, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x);
+            Entity endNode = PeekEndpoint(em, curve.D, out _, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y);
+            if (startFree && endFree)
+            {
+                return 0;
+            }
+
+            var plan = new RoadPlan();
+            return TrackBendHasNoRoom(em, startFree ? Entity.Null : startNode, endFree ? Entity.Null : endNode, curve, section, plan) ? 0 : plan.SwitchCents;
         }
     }
 }

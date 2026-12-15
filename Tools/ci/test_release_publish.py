@@ -172,6 +172,26 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(order[1][0], "POST")
         self.assertEqual(order[2][0], "PATCH")
 
+    def test_the_linux_archive_goes_up_beside_the_zip(self):
+        linux = os.path.join(self.dir.name, "OpenSquare-0.2.0-linux-x64.tar.gz")
+        with open(linux, "wb") as f:
+            f.write(b"\x1f\x8b the linux player " * 500)
+        code, _ = self.publish("--asset", linux)
+        self.assertEqual(code, 0)
+        release = self.fake.releases[0]
+        self.assertEqual(sorted(a["name"] for a in release["assets"]), sorted([ZIP, "OpenSquare-0.2.0-linux-x64.tar.gz"]))
+        self.assertEqual(len(self.fake.uploads), 2)
+        self.assertIn("SHA-256 of OpenSquare-0.2.0-linux-x64.tar.gz", release["body"])
+        self.assertIn("SHA-256 of %s" % ZIP, release["body"])
+
+    def test_another_file_is_refused(self):
+        other = os.path.join(self.dir.name, "other.tar.gz")
+        with open(other, "wb") as f:
+            f.write(b"x")
+        code, _ = self.publish("--asset", other)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.fake.calls, [], "nothing was sent")
+
     def test_the_tag_not_yet_on_github(self):
         self.fake.tag_on_github = False
         code, text = self.publish()

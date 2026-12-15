@@ -97,7 +97,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\NetworkAuditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FurnitureSitingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadMarkingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionThroughLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NodeGeometryTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionCornersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorRangeTests.cs" />
@@ -217,6 +219,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SeasonalLooksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlumesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CinematicPathTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CinematicScriptTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ModdingTests.cs" />
     <!-- Packed packages: read lazily, one shared set, safe names (#1011, #1063). -->
@@ -629,6 +632,8 @@
     <!-- Plugin API level 2 (#587): place queries' limits and order, panel inputs. -->
     <Compile Include="$(OsDir)Scripting\PluginPlaceRules.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiLevel2PureTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationPlatformsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapEdgeClipTests.cs" />
     <Reference Include="Lua">
       <HintPath>$(AssetsDir)ThirdParty\LuaCSharp\Lua.dll</HintPath>
     </Reference>
@@ -640,6 +645,7 @@
   <ItemGroup>
     <!-- .NET only: the culture OPENSQUARE_TEST_CULTURE names (docs/CI.md, issue #525). -->
     <Compile Include="TestCulture.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SwitchPartsTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

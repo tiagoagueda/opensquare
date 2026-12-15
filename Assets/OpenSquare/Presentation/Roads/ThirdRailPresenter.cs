@@ -7,6 +7,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Utilities;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -32,7 +33,7 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Distance between the boxes a rail is drawn in along its length, metres; shorter along a ramp.</summary>
         const float Step = 2f, RampStep = 0.3f;
 
-        const int Rail = 0, Insulator = 1, Cover = 2, Buckets = 3;
+        const int Rail = 0, Insulator = 1, Cover = 2, Jumper = 3, Fence = 4, Buckets = 5;
 
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(Buckets);
         readonly Material[] m_Materials = new Material[Buckets];
@@ -51,6 +52,8 @@ namespace OpenSquare.Presentation.Roads
             m_Materials[Rail] = CityMaterials.Lit(new Color(0.46f, 0.40f, 0.36f));
             m_Materials[Insulator] = CityMaterials.Lit(new Color(0.78f, 0.77f, 0.72f));
             m_Materials[Cover] = CityMaterials.Lit(new Color(0.20f, 0.16f, 0.12f));
+            m_Materials[Jumper] = CityMaterials.Lit(new Color(0.08f, 0.08f, 0.09f));
+            m_Materials[Fence] = CityMaterials.Lit(new Color(0.42f, 0.44f, 0.46f));
         }
 
         void OnDestroy() => Destroy(m_Mesh);
@@ -113,6 +116,7 @@ namespace OpenSquare.Presentation.Roads
                 float gapStart = HalfGap(em, segments[i].Start, entities[i], powered, switches);
                 float gapEnd = HalfGap(em, segments[i].End, entities[i], powered, switches);
                 AddSegment(sections[i], segments[i].TrimmedCurve, gapStart, gapEnd);
+                AddFence(sections[i], segments[i], UndergroundTunnels.TunnelFrom(em, entities[i]), gapStart, gapEnd);
             }
 
             m_Builder.ToMesh(m_Mesh);
@@ -170,6 +174,76 @@ namespace OpenSquare.Presentation.Roads
                 float centre = section.LaneOffset(lane);
                 int side = ThirdRailLayout.Side(centre, fallback);
                 foreach (ThirdRailPiece piece in pieces) AddPiece(curve, length, piece, centre + side * railOffset, side);
+                foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd)) AddJumper(curve, length, span, centre + side * railOffset);
+            }
+        }
+
+        /// <summary>
+        /// The jumper cable across a gap (#1150): a cable on the ballast from the rail's ramped end to the node,
+        /// under the track where the switch lies, where the shoe cannot reach it; the next rail's jumper takes it on.
+        /// </summary>
+        void AddJumper(in Bezier3 curve, float length, (float from, float to) span, float across)
+        {
+            float at = span.from;
+            while (at < span.to - 1e-3f)
+            {
+                float next = math.min(at + Step, span.to);
+                float t0 = at / length, t1 = next / length, tm = (at + next) * 0.5f / length;
+                float3 p0 = Point(curve, t0, across), p1 = Point(curve, t1, across), pm = Point(curve, tm, across);
+                float3 d = p1 - p0;
+                if (math.length(d.xz) > 1e-3f)
+                {
+                    m_Builder.AddBoxAt(Jumper, pm, pm.y + ThirdRailLayout.JumperAboveBallast, math.atan2(d.x, d.z),
+                        new float3(ThirdRailLayout.JumperHalfWidth * 2f, ThirdRailLayout.JumperHeight, math.length(d.xz) + 0.02f));
+                }
+
+                at = next;
+            }
+        }
+
+        /// <summary>
+        /// Fences along open third-rail track (#1150): a post and two rails each side, just inside the section's edge,
+        /// stopping short of junction nodes. None in a tunnel (its walls fence it) or on a viaduct (its parapets do).
+        /// </summary>
+        void AddFence(CrossSection section, in RoadSegment segment, float tunnelFrom, float gapStart, float gapEnd)
+        {
+            Bezier3 curve = segment.TrimmedCurve;
+            float length = curve.Length();
+            (float from, float to)? span = ThirdRailLayout.FenceSpan(length, gapStart, gapEnd);
+            if (span == null) return;
+            float offset = ThirdRailLayout.FenceOffset(section.HalfWidth);
+            if (offset <= 0f) return;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float3 previous = default;
+                bool havePrevious = false;
+                foreach (float d in ThirdRailLayout.FencePosts(span.Value))
+                {
+                    float t = d / length;
+                    float3 p = Point(curve, t, side * offset);
+                    float ground = MapSession.GroundHeight(p.x, p.z);
+                    bool covered = (segment.Vertical.Tunnels() && ground - p.y >= tunnelFrom)
+                        || (segment.Vertical.Elevates() && p.y - ground >= RoadEngineering.ViaductFrom);
+                    if (covered)
+                    {
+                        havePrevious = false;
+                        continue;
+                    }
+
+                    float3 dir = curve.Direction(math.clamp(t, 0f, 1f));
+                    m_Builder.AddBoxAt(Fence, p, p.y, math.atan2(dir.x, dir.z), new float3(0.06f, ThirdRailLayout.FenceHeight, 0.06f));
+                    if (havePrevious)
+                    {
+                        float3 mid = (previous + p) * 0.5f, run = p - previous;
+                        float yaw = math.atan2(run.x, run.z), len = math.length(run.xz);
+                        // Two rails (a top bar and a middle one) between the posts.
+                        m_Builder.AddBoxAt(Fence, mid, mid.y + ThirdRailLayout.FenceHeight - 0.08f, yaw, new float3(0.04f, 0.04f, len));
+                        m_Builder.AddBoxAt(Fence, mid, mid.y + ThirdRailLayout.FenceHeight * 0.5f, yaw, new float3(0.03f, 0.03f, len));
+                    }
+
+                    previous = p;
+                    havePrevious = true;
+                }
             }
         }
 

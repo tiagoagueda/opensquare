@@ -1365,6 +1365,12 @@ namespace OpenSquare.Presentation.Tools
                 line += " " + Translations.T("Passes over or under {0} roads.", plan.GradeSeparations);
             }
 
+            if (plan.Junctions > 0 && RailSections.RailOf(Section) is { Electrification: Core.Rail.Electrification.ThirdRail } third
+                && Core.Rail.ThirdRailLayout.GapTooLong(Core.Rail.ThirdRailLayout.JunctionGap(third.Kind, third.SpeedLimit)))
+            {
+                line += " " + Translations.T("A junction here leaves a gap in the third rail longer than a short train: it could lose power.");
+            }
+
             if (!float.IsInfinity(plan.AdvisedSpeedKmh))
             {
                 line += " " + Translations.T("Tight curve ({0} radius): traffic slows to {1}.",
@@ -1443,6 +1449,8 @@ namespace OpenSquare.Presentation.Tools
                 Translations.T(Core.Rail.RailPresets.NameParts(plan.ApartKinds.other, 1, Core.Rail.Electrification.None).kind)),
             RoadPlan.Problem.TrackBend => Translations.T("No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track.",
                 DisplayUnits.Angle(plan.BendTurn), DisplayUnits.Length(plan.BendNeed), DisplayUnits.Length(plan.BendHave)),
+            RoadPlan.Problem.SwitchRoom => Translations.T("No room for a switch: the shortest needs {0} of track before the next junction, and there is {1}. Branch off further along.",
+                DisplayUnits.Length(plan.SwitchNeed), DisplayUnits.Length(plan.SwitchHave)),
             RoadPlan.Problem.TooTightCurve => plan.Railway
                 ? Translations.T("Too tight a curve for this railway: {0} radius, the least is {1}.",
                     DisplayUnits.Length(plan.Radius), DisplayUnits.Length(plan.LeastRadius))

@@ -180,6 +180,59 @@ namespace OpenSquare.Core.Rail
             return Math.Max(LeastHalfGap, switchLength * SwitchGapShare);
         }
 
+        /// <summary>The jumper cable's section (half width, height) and how far it lies above the ballast, metres.</summary>
+        public const float JumperHalfWidth = 0.03f, JumperHeight = 0.05f, JumperAboveBallast = 0.04f;
+
+        /// <summary>Fence: post spacing, height, how far in from the section's edge it stands, how far it stops short of a junction node, metres.</summary>
+        public const float FenceSpacing = 3f, FenceHeight = 1.3f, FenceInset = 0.3f, FenceNodeClear = 3f;
+
+        /// <summary>
+        /// Where a jumper cable lies along a segment, metres from its start (#1150): from each ramped end of
+        /// the rail across the gap to the node, so the current passes the switch beneath the track.
+        /// Nothing where the rail has no piece here, or no gap at that end.
+        /// </summary>
+        public static List<(float from, float to)> JumperSpans(float length, float gapAtStart, float gapAtEnd)
+        {
+            var spans = new List<(float, float)>();
+            if (Pieces(length, gapAtStart, gapAtEnd).Count == 0) return spans;
+            if (gapAtStart > 0f) spans.Add((0f, gapAtStart));
+            if (gapAtEnd > 0f) spans.Add((length - gapAtEnd, length));
+            return spans;
+        }
+
+        /// <summary>
+        /// The run of a segment that is fenced, metres from its start (#1150): all of it, but short of a junction
+        /// node (where the track fans out and the crews cross), or null where nothing is left.
+        /// </summary>
+        public static (float from, float to)? FenceSpan(float length, float gapAtStart, float gapAtEnd)
+        {
+            float from = gapAtStart > 0f ? FenceNodeClear : 0f, to = length - (gapAtEnd > 0f ? FenceNodeClear : 0f);
+            if (to - from < FenceSpacing) return null;
+            return (from, to);
+        }
+
+        /// <summary>Where the fence posts stand along a span, metres from the segment's start: an end post, then evenly.</summary>
+        public static List<float> FencePosts((float from, float to) span)
+        {
+            var posts = new List<float>();
+            int spans = Math.Max(1, (int)Math.Ceiling((span.to - span.from) / FenceSpacing));
+            for (int i = 0; i <= spans; i++) posts.Add(span.from + (span.to - span.from) * i / spans);
+            return posts;
+        }
+
+        /// <summary>Distance of the fence from the track's centre line, metres, for a section of this half width: just inside its edge.</summary>
+        public static float FenceOffset(float sectionHalfWidth) => Math.Max(0f, sectionHalfWidth - FenceInset);
+
+        /// <summary>
+        /// The length of the gap a junction leaves in the conductor rail for the line's own switch (#1150): both
+        /// halves together, for the switch a line of this kind and speed (m/s) gets (<see cref="RailSwitches.ForLine"/>).
+        /// </summary>
+        public static float JunctionGap(RailKind kind, float lineSpeed, RailRules rules = null)
+        {
+            SwitchSize? size = RailSwitches.Of(RailSwitches.ForLine(kind, lineSpeed, false, rules));
+            return 2f * HalfGapAt(3, true, size?.Length ?? 0f);
+        }
+
         /// <summary>Whether a gap of this length (both halves together) could leave the shortest train without power.</summary>
         public static bool GapTooLong(float gapMetres) => gapMetres > ShortestShoeSpread;
 

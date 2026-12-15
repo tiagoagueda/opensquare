@@ -272,6 +272,10 @@ namespace OpenSquare.Core.Roads.Osm
         sealed class Way
         {
             public long Id;
+
+            /// <summary>Which part of its OSM way it is, in order, when the way was cut where a carriageway beside it ends (issue #1115).</summary>
+            public int Part;
+
             public OsmStreetProfile Profile;
             public readonly List<long> Nodes = new List<long>();
         }
@@ -474,7 +478,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             // OSM draws each track of a railway as its own way: lay them as one line of several tracks.
-            MergeParallelTracks(ways, positions);
+            MergeParallelTracks(ways, positions, controls);   // crossovers marked in controls (#1116)
             Lap("parallel tracks");
 
             // Dual carriageways into one divided street, and the streets trams run along (issue #566).
@@ -482,6 +486,10 @@ namespace OpenSquare.Core.Roads.Osm
             Lap("dual carriageways");
             MarkTrams(ways, trams, positions);
             Lap("trams");
+
+            // A junction a metre off a street that passes it with no shared node is put on it (issue #1115, OsmStreetNetwork.Overlaps.cs).
+            SnapNearJunctions(ways, positions);
+            Lap("junctions beside streets");
 
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;
@@ -536,11 +544,13 @@ namespace OpenSquare.Core.Roads.Osm
             // Split ways at junctions, then clip to the map (a cut at the edge is a dead end).
             long nextSynthetic = -1;
             var edges = new List<Edge>();
+            var built = new HashSet<long>();   // a way cut into parts (#1115) counts once
+            var skipped = new HashSet<long>();
             foreach (Way way in ways)
             {
                 if (way.Nodes.Count < 2)
                 {
-                    SkippedWays++;
+                    skipped.Add(way.Id);
                     continue;
                 }
 
@@ -558,9 +568,13 @@ namespace OpenSquare.Core.Roads.Osm
                     }
                 }
 
-                if (edges.Count > before) Ways++;
-                else SkippedWays++;
+                if (edges.Count > before) built.Add(way.Id);
+                else skipped.Add(way.Id);
             }
+
+            Ways += built.Count;
+            skipped.ExceptWith(built);
+            SkippedWays += skipped.Count;
 
             Lap("split and clip");
 
@@ -673,6 +687,8 @@ namespace OpenSquare.Core.Roads.Osm
 
             final.RemoveAll(e => e.Line.Length < 2 || Length(e.Line) < MinPiece);
             Lap("lines");
+            MergeOverlappingTwins(final);   // issue #1114, OsmStreetNetwork.Overlaps.cs
+            Lap("streets over each other");
             SeparateCrossings(final, ref nextSynthetic);   // issue #1107, OsmStreetNetwork.Crossings.cs
             Lap("crossings with no level");
             Levels(final, out Dictionary<long, int> nodeLevels);

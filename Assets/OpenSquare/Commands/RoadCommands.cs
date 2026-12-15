@@ -174,6 +174,7 @@ namespace OpenSquare.Commands
                 }
             }
 
+            long switchCents = free ? 0 : RoadNetworkEditor.TrackSwitchCents(entityManager, Curve, section, Vertical, Shape); // #1147, before the build joins it
             var created = new List<Entity>();
             SegmentsCreated = RoadNetworkEditor.BuildRoad(entityManager, Curve, Section, Vertical, Context,
                 out TerraformResult grading, out RoadGrading.StructureResult structures, Dig, Layout, Shape, created);
@@ -198,6 +199,7 @@ namespace OpenSquare.Commands
                     cents += paid;
                 }
 
+                cents += SegmentsCreated > 0 ? switchCents : 0;
                 CostCents = cents;
                 RoadCharges.Pay(owner, cents, section, new ProjectSite(null, (Curve.A.x + Curve.D.x) * 0.5f, (Curve.A.z + Curve.D.z) * 0.5f));
 

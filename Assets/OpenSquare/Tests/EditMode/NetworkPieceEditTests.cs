@@ -354,7 +354,7 @@ namespace OpenSquare.Tests
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, sections, warnings);
             SaveChunk junctions = chunks.Find(c => c.Id == "core.junctions");
-            Assert.That(junctions.Version, Is.EqualTo(9));
+            Assert.That(junctions.Version, Is.EqualTo(10));
 
             WorldSaver.Restore(Em, chunks, sections, warnings);
             Assert.That(warnings, Is.Empty);

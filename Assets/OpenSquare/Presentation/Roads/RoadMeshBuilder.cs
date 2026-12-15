@@ -75,6 +75,12 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>The vertices built so far, laid on the ground (tests read the mesh without making a Unity mesh).</summary>
+        public IReadOnlyList<Vector3> Vertices => m_Vertices;
+
+        /// <summary>The triangles of one submesh so far, three indices into <see cref="Vertices"/> each.</summary>
+        public IReadOnlyList<int> TrianglesOf(int subMesh) => m_Triangles[subMesh];
+
         public void ToMesh(Mesh mesh)
         {
             mesh.Clear();
@@ -354,7 +360,8 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>
         /// The surface of a junction's plate where roads of different surfaces meet:
         /// the best-made of them (asphalt, then concrete, setts, gravel, dirt), as
-        /// the bigger road is paved through the junction. Track arms do not count.
+        /// the bigger road is paved through the junction. Track arms do not count,
+        /// nor paths with no carriageway (their paving is the pavement's, #1128).
         /// </summary>
         public static Surface JunctionSurface(List<JunctionArm> arms)
         {
@@ -363,7 +370,7 @@ namespace OpenSquare.Presentation.Roads
             foreach (JunctionArm arm in arms)
             {
                 int rank = PavedRank(arm.Surface);
-                if (!arm.Track && rank < bestRank)
+                if (!arm.Track && !IsFootway(arm) && rank < bestRank)
                 {
                     best = arm.Surface;
                     bestRank = rank;
@@ -536,55 +543,19 @@ namespace OpenSquare.Presentation.Roads
             }
 
             bool allTrack = arms.Count > 0 && arms.TrueForAll(a => a.Track);
-            // The ballast shoulders continue through a track joint as well as the rails.
-            List<float3> ring = Ring(arms, a => allTrack ? a.Outer : a.Carriageway, level);
-            int plate = allTrack ? BallastSubMesh : SurfaceSubMesh(JunctionSurface(arms));
-            for (int i = 0; i < ring.Count; i++)
+            if (!allTrack || TrackSurface(arms) != Surface.Ballast)
             {
-                AddTriangleUp(plate,
-                    centre + Up(AsphaltY), ring[i] + Up(AsphaltY), ring[(i + 1) % ring.Count] + Up(AsphaltY));
+                // Roads, paths, and track on grass: a surface inside the kerbs, pavements round its corners (RoadMeshBuilder.Corners.cs).
+                AddPlateAndCorners(centre, arms, level, allTrack);
+                return;
             }
 
-            // Pavement corners: from the left side of one arm to the right side of the next.
-            // Where only track meets, the ballast is all there is: no kerbed corners.
-            for (int i = 0; i < arms.Count && !allTrack; i++)
+            // The ballast shoulders continue through a track joint as well as the rails: only the ballast, no kerbed corners.
+            List<float3> ring = Ring(arms, a => a.Outer, level);
+            for (int i = 0; i < ring.Count; i++)
             {
-                JunctionArm arm = arms[i];
-                JunctionArm next = arms[(i + 1) % arms.Count];
-                float3 r = Bezier3.RightOf(arm.Direction);
-                float3 rn = Bezier3.RightOf(next.Direction);
-
-                float3 innerA = level(arm.End) + r * arm.Carriageway.x;
-                float3 outerA = level(arm.End) + r * arm.Outer.x;
-                float3 innerB = level(next.End) + rn * next.Carriageway.y;
-                float3 outerB = level(next.End) + rn * next.Outer.y;
-
-                if (math.distancesq(innerA, outerA) < 0.01f && math.distancesq(innerB, outerB) < 0.01f)
-                {
-                    continue; // No sidewalks on either side: the asphalt fills the corner.
-                }
-
-                if (math.distancesq(innerA, innerB) < 0.01f && math.distancesq(outerA, outerB) < 0.01f)
-                {
-                    continue; // Straight continuation: nothing to fill.
-                }
-
-                float3 towardsRoad = centre - (innerA + innerB) * 0.5f;
-                if (arms.Count == 2 && OuterCorner(arm, arm.Carriageway.x, next, next.Carriageway.y, level, out float3 innerM) &&
-                    OuterCorner(arm, arm.Outer.x, next, next.Outer.y, level, out float3 outerM))
-                {
-                    // The outside of a bend (#837): the pavement and its kerb run on to where they meet.
-                    AddQuadUp(PavementSubMesh, innerA + Up(PavementY), outerA + Up(PavementY), outerM + Up(PavementY), innerM + Up(PavementY));
-                    AddQuadUp(PavementSubMesh, innerM + Up(PavementY), outerM + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
-                    AddWall(innerA, innerM, towardsRoad);
-                    AddWall(innerM, innerB, towardsRoad);
-                    continue;
-                }
-
-                AddQuadUp(PavementSubMesh,
-                    innerA + Up(PavementY), outerA + Up(PavementY), outerB + Up(PavementY), innerB + Up(PavementY));
-
-                AddWall(innerA, innerB, towardsRoad);
+                AddTriangleUp(BallastSubMesh,
+                    centre + Up(AsphaltY), ring[i] + Up(AsphaltY), ring[(i + 1) % ring.Count] + Up(AsphaltY));
             }
         }
 
@@ -870,13 +841,24 @@ namespace OpenSquare.Presentation.Roads
         /// A vertical face between two ground points, from asphalt (or ground)
         /// height up to pavement height, facing <paramref name="facing"/>.
         /// </summary>
-        void AddWall(float3 a, float3 b, float3 facing, float bottom = AsphaltY, float top = PavementY)
+        void AddWall(float3 a, float3 b, float3 facing, float bottom = AsphaltY, float top = PavementY) => AddWall(a, b, facing, bottom, top, MaxDrapeSplits);
+
+        void AddWall(float3 a, float3 b, float3 facing, float bottom, float top, int splits)
         {
             float3 normal = math.normalizesafe(new float3(facing.x, 0f, facing.z));
             if (!m_OnDeck)
             {
                 a = Flat(a);
                 b = Flat(b);
+                // Over a bump in the ground the wall follows it in pieces, as the strips beside it do (#1103).
+                float3 m = (a + b) * 0.5f;
+                if (splits > 0 && MapSession.HasMap &&
+                    Bulge(Ground(m), Ground(a), Ground(b)) > DrapeTolerance)
+                {
+                    AddWall(a, m, facing, bottom, top, splits - 1);
+                    AddWall(m, b, facing, bottom, top, splits - 1);
+                    return;
+                }
             }
 
             float3 a0 = a + Up(bottom), a1 = a + Up(top);
@@ -911,11 +893,61 @@ namespace OpenSquare.Presentation.Roads
 
             if (!m_OnDeck)
             {
+                if (normal.y > 0.5f && MapSession.HasMap)
+                {
+                    AddDraped(subMesh, p0, p1, p2, normal, MaxDrapeSplits);
+                    return;
+                }
+
                 p0.y += MapSession.GroundHeight(p0.x, p0.z);
                 p1.y += MapSession.GroundHeight(p1.x, p1.z);
                 p2.y += MapSession.GroundHeight(p2.x, p2.z);
             }
 
+            Emit(subMesh, p0, p1, p2, normal);
+        }
+
+        /// <summary>How far the ground may rise above a surface laid flat between its draped corners before it is split, metres.</summary>
+        const float DrapeTolerance = 0.03f;
+
+        /// <summary>A surface on the ground is split in four at most this many times over (64 pieces), where the ground bulges up under it.</summary>
+        const int MaxDrapeSplits = 3;
+
+        static float Ground(float3 p) => MapSession.GroundHeight(p.x, p.z);
+
+        /// <summary>How far the ground at a midpoint stands above the straight line between its two ends' ground.</summary>
+        static float Bulge(float middle, float a, float b) => middle - (a + b) * 0.5f;
+
+        /// <summary>
+        /// A surface laid on the ground, its corners lifted onto it; where the
+        /// ground bulges up between them (a crest, rough ground a road follows
+        /// ungraded), split in four and laid again, so the ground never shows
+        /// through the road (#1103, #1108).
+        /// </summary>
+        void AddDraped(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal, int splits)
+        {
+            float g0 = Ground(p0), g1 = Ground(p1), g2 = Ground(p2);
+            if (splits > 0)
+            {
+                float3 m01 = (p0 + p1) * 0.5f, m12 = (p1 + p2) * 0.5f, m20 = (p2 + p0) * 0.5f;
+                float3 c = (p0 + p1 + p2) / 3f;
+                float bulge = math.max(math.max(Bulge(Ground(m01), g0, g1), Bulge(Ground(m12), g1, g2)),
+                    math.max(Bulge(Ground(m20), g2, g0), Ground(c) - (g0 + g1 + g2) / 3f));
+                if (bulge > DrapeTolerance)
+                {
+                    AddDraped(subMesh, p0, m01, m20, normal, splits - 1);
+                    AddDraped(subMesh, m01, p1, m12, normal, splits - 1);
+                    AddDraped(subMesh, m20, m12, p2, normal, splits - 1);
+                    AddDraped(subMesh, m01, m12, m20, normal, splits - 1);
+                    return;
+                }
+            }
+
+            Emit(subMesh, p0 + Up(g0), p1 + Up(g1), p2 + Up(g2), normal);
+        }
+
+        void Emit(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
+        {
             int index = m_Vertices.Count;
             m_Vertices.Add(p0);
             m_Vertices.Add(p1);

@@ -71,6 +71,7 @@
     <Compile Include="$(OsDir)Core\Roads\StripJoints.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadForks.cs" />
     <Compile Include="$(OsDir)Core\Roads\CrossingBarriers.cs" />
+    <Compile Include="$(OsDir)Core\Roads\JunctionCorners.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadPresetFile.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedSteps.cs" />
@@ -91,7 +92,9 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Rail.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Streets.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Crossings.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Overlaps.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\ImportCrossovers.cs" />
     <Compile Include="$(OsDir)Core\Networks\Parallel\**\*.cs" />
     <Compile Include="$(OsDir)Core\Utilities\**\*.cs" Exclude="$(OsDir)Core\Utilities\UtilityComponents.cs" />
     <Compile Include="$(OsDir)Core\Setup\OutsideRoadPlan.cs" />
@@ -111,6 +114,7 @@
     <Compile Include="$(OsDir)Core\Setup\CityImportProgress.cs" />
     <Compile Include="$(OsDir)Core\Sky\*.cs" />
     <Compile Include="$(OsDir)Core\Cameras\CinematicPath.cs" />
+    <Compile Include="$(OsDir)Core\Cameras\CinematicScript.cs" />
     <Compile Include="$(OsDir)Core\Transport\**\*.cs" />
     <Compile Include="$(OsDir)Core\Dock\**\*.cs" />
     <Compile Include="$(OsDir)Core\Keys\**\*.cs" />

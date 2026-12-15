@@ -321,9 +321,10 @@ How the Unity jobs work, and why:
 - **One job at a time:** each runner takes one job at a time, and a newer push
   to the same branch cancels the older run. The workflow's Unity and a manual
   Unity run on pegasus (`unity-ci`) can overlap; they use separate clones.
-- **Linux and macOS players** are not built: the runner is for Windows builds,
-  and pegasus has no Mac build support. `Tools/ci/unity.ps1 build linux` still
-  works there by hand. Nor is the asset editor (see below).
+- **Linux and macOS players:** `unity.yml` builds neither. The Release
+  workflow cross-builds the Linux player on the Unity runner (see "Releases");
+  pegasus has no Mac build support, so there is no macOS player. Nor is the
+  asset editor built (see below).
 
 ## Pull requests and the Unity runner
 
@@ -451,7 +452,8 @@ tag's `major.minor.patch` differs from `GameVersion.Current`
 (`Core/Modding/ModPackage.cs`), the version packages check their `game` range
 against; a dry run only warns. Change it in a commit on `main` before tagging.
 
-**What the workflow does**, in three jobs:
+**What the workflow does**, in five jobs (the Linux player, issue #847, is
+items 3 and 4):
 
 1. *Version and release notes* (Linux runner): runs the notes' unit tests,
    reads the version from the tag, and checks the commit (issue #1004,
@@ -476,11 +478,27 @@ against; a dry run only warns. Change it in a commit on `main` before tagging.
    debug folders, as `OpenSquare-<version>-windows-x64.zip`. The edit-mode tests
    do not run again: the first job has already checked that the commit's
    `unity.yml` run is green.
-3. *Publish* (Linux runner): `Tools/ci/release_publish.py` waits up to 30
+3. *Linux player (build)* (label `unity`, after the Windows job): the same
+   build for Linux, cross-built with the runner's Linux Mono module, in a clone
+   of its own (`forgejo-ci\opensquare-linux`). Building for Linux switches
+   Unity's build target, and sharing the Windows clone would make every later
+   Windows build import all assets again. The first run imports everything, so
+   it is slow; after that its Library is kept. The player folder is passed on
+   as an artifact.
+4. *Linux player (start it, pack it)* (Linux runner, a plain Debian
+   container): starts the player with `-batchmode -nographics` for 40 seconds
+   and fails if it exits or logs a crash, then packs
+   `OpenSquare-<version>-linux-x64.tar.gz` (one folder inside, the executable
+   bit kept, which a zip made on Windows would lose). The player is started
+   but not played: the first alpha names Linux as tried on one distribution.
+   Do a dry run before the first tag: the libraries the container installs
+   are a best guess until it has run.
+5. *Publish* (Linux runner): `Tools/ci/release_publish.py` waits up to 30
    minutes for the tag to reach GitHub through the push mirror (if only the
    commit has, it makes the tag there at the same commit), makes the GitHub
-   Release as a draft, uploads the zip, then publishes it; then makes the
-   Forgejo release. Both carry the zip's SHA-256. Run again, it updates the
+   Release as a draft, uploads the zip and the Linux archive (`--asset`), then
+   publishes it; then makes the Forgejo release. Both carry the SHA-256 of
+   each file. Run again, it updates the
    releases and replaces the zip.
 
 `OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
@@ -779,3 +797,17 @@ The player draws offscreen (`-batchmode`, as the HUD screenshots do), so it
 needs no desktop; `-Window` plays it in a window to watch. It is not one of
 the checks in a running game on `main`: ten minutes of play would take most
 of their time.
+
+## Upload to itch.io
+
+The last job of `.forgejo/workflows/release.yml`, *Upload to itch.io* (issue #858), runs
+after the GitHub and Forgejo releases are out and pushes the Windows zip to the game's itch.io
+page with [butler](https://itch.io/docs/butler/), as the `windows` channel, versioned as the
+release. It needs two settings of the repository, both the maintainer's:
+
+- the **secret** `BUTLER_API_KEY`: an itch.io API key, made on the account's page for API keys;
+- the **variable** `ITCH_TARGET`: the page's address as `user/game` (the account name and the game's
+  address on itch.io).
+
+With either missing the job says so and ends green, and the release is uploaded by hand
+([ITCH.md](ITCH.md)). Butler is downloaded from itch.io's own address on each run.

@@ -70,6 +70,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATricableOnFlatGroundBuildsBetweenStations400MetresApart()
+        {
+            RopewayType tricable = RopewayCatalog.Type(RopewayCatalog.Tricable);
+            foreach (float section in new[] { 300f, 400f, 800f, 2000f })
+            {
+                RopewayLayout layout = RopewayLayout.Plan(tricable, new[] { (0f, 0f), (0f, section), (0f, 2f * section) }, Flat);
+                Assert.That(layout.Ok, Is.True, section + " m: " + layout.Problem);
+                Assert.That(LeastMargin(tricable, layout, Flat), Is.GreaterThanOrEqualTo(-0.5f), section + " m");
+            }
+        }
+
+        [Test]
+        public void ARopeThatCannotFitOnFlatGroundDoesNotBlameTheGround()
+        {
+            RopewayType slack = (RopewayType)typeof(RopewayType).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(Gondola, null);
+            slack.SagRatio = 2f;
+            RopewayLayout layout = RopewayLayout.Plan(slack, new[] { (0f, 0f), (0f, 500f) }, Flat);
+            Assert.That(layout.Ok, Is.False);
+            Assert.That(layout.Problem, Does.Not.Contain("ground"));
+            RopewayLayout hilly = RopewayLayout.Plan(slack, new[] { (0f, 0f), (0f, 1600f) }, Hill);
+            if (!hilly.Ok)
+            {
+                Assert.That(hilly.Problem, Does.Contain("ground"));
+            }
+        }
+
+        [Test]
         public void LongSpansGetTowersNoFurtherApartThanTheRopeMay()
         {
             RopewayLayout layout = Plan(Flat, (0f, 0f), (0f, 2000f));

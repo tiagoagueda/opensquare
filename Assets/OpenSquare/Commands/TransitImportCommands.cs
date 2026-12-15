@@ -114,6 +114,8 @@ namespace OpenSquare.Commands
 
                 Refused++;
                 if (!Reasons.Contains(reason)) Reasons.Add(reason);
+                // Each line's own reason in the log (issue #1112: the audit saw only how many could not run).
+                UnityEngine.Debug.Log($"OpenSquare: real {planned.Line.Mode} line {planned.Line.Label ?? planned.Line.Name ?? planned.Line.Id} could not run: {reason}"); // i18n-ignore: log line
             }
 
             if (Notify)

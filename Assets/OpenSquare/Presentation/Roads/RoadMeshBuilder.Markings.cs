@@ -171,6 +171,8 @@ namespace OpenSquare.Presentation.Roads
                     }
                 }
 
+                AddThroughLines(net, junction, junctionIndex, control, style);
+
                 m_Crossed.Clear();
                 for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount && t < net.Turns.Length; t++)
                 {
@@ -182,6 +184,105 @@ namespace OpenSquare.Presentation.Roads
             {
                 m_OnDeck = wasOnDeck;
             }
+        }
+
+        readonly List<ThroughLine> m_Through = new List<ThroughLine>();
+
+        /// <summary>
+        /// The through road's lines across a junction (#1133, #1139): where two roads meet as one straight road and
+        /// nothing stops either (<see cref="JunctionThroughLines.IsThrough"/>), their centre and lane lines run on over
+        /// the junction, and the edge line of a road with no kerb crosses the mouth of a side road as the style says.
+        /// </summary>
+        void AddThroughLines(LaneNetwork net, in NetJunction junction, int junctionIndex, MarkingControl control, RoadMarkingStyle style)
+        {
+            int count = junction.ArmCount;
+            if (count < 2 || count > 8 || junction.ArmStart + count > net.Arms.Length) return;
+            var arms = new ThroughArm[count];
+            var rules = new MarkingApproach[count];
+            int major = 0;
+            for (int n = 0; n < count; n++)
+            {
+                NetArm arm = net.Arms[junction.ArmStart + n];
+                rules[n] = arm.Rule == ApproachRule.Stop ? MarkingApproach.Stop : arm.Rule == ApproachRule.Yield ? MarkingApproach.Yield : MarkingApproach.Major;
+                if (rules[n] == MarkingApproach.Major) major++;
+                arms[n] = ThroughArmOf(net, junctionIndex, arm);
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                for (int j = i + 1; j < count; j++)
+                {
+                    if (arms[i] == null || arms[j] == null || !JunctionThroughLines.Continues(arms[i], arms[j])) continue;
+                    if (!JunctionThroughLines.IsThrough(control, count, major, rules[i], rules[j])) continue;
+                    var others = new List<(float x, float z)>();
+                    for (int o = 0; o < count; o++)
+                    {
+                        if (o == i || o == j) continue;
+                        float2 d = net.Arms[junction.ArmStart + o].Direction;
+                        others.Add((d.x, d.y));
+                    }
+
+                    JunctionThroughLines.SideRoads(arms[i], others, out bool onRight, out bool onLeft);
+                    m_Through.Clear();
+                    JunctionThroughLines.Lines(style, arms[i], arms[j], onRight, onLeft, m_Through);
+                    foreach (ThroughLine line in m_Through) AddThroughLine(line);
+                }
+            }
+        }
+
+        /// <summary>A road's strips where it meets the junction, from the lane network; null for a road with nothing painted (footway, track only) or one that loops back.</summary>
+        static ThroughArm ThroughArmOf(LaneNetwork net, int junctionIndex, in NetArm arm)
+        {
+            if (arm.Segment < 0 || arm.Segment + 1 >= net.SegmentLaneStart.Length || arm.Class == RoadClass.Footway) return null;
+            var found = new List<(int index, ArmStrip strip)>();
+            float speed = 0f;
+            for (int i = net.SegmentLaneStart[arm.Segment]; i < net.SegmentLaneStart[arm.Segment + 1] && i < net.Lanes.Length; i++)
+            {
+                NetLane lane = net.Lanes[i];
+                if (lane.Pocket) continue;
+                bool leavesAtEnd = lane.ToJunction == junctionIndex, leavesAtStart = lane.FromJunction == junctionIndex;
+                if (leavesAtEnd == leavesAtStart)
+                {
+                    if (leavesAtEnd) return null;
+                    continue;
+                }
+
+                float3 p = lane.Curve.Position(leavesAtEnd ? 1f : 0f);
+                if (speed <= 0f && (lane.Type == LaneType.Driving || lane.Type == LaneType.Bus)) speed = lane.SpeedLimit;
+                found.Add((lane.Index, new ArmStrip(new LaneFacts(lane.Type, lane.Direction, lane.Surface, lane.Change), p.x, p.y, p.z, lane.Width)));
+            }
+
+            if (found.Count == 0) return null;
+            found.Sort((a, b) => a.index.CompareTo(b.index));
+            var result = new ThroughArm { DirX = arm.Direction.x, DirZ = arm.Direction.y, AtStart = arm.AtStart, Class = arm.Class, SpeedLimit = speed };
+            foreach ((int _, ArmStrip strip) in found) result.Strips.Add(strip);
+            return result;
+        }
+
+        /// <summary>One line of paint straight across the junction: solid, or in the dashes of its stroke.</summary>
+        void AddThroughLine(in ThroughLine line)
+        {
+            float3 a = new float3(line.AX, line.AY, line.AZ), b = new float3(line.BX, line.BY, line.BZ);
+            float3 flat = new float3(b.x - a.x, 0f, b.z - a.z);
+            float length = math.length(flat);
+            if (length < 0.5f) return;
+            float3 side = Bezier3.RightOf(flat / length) * MarkingHalfWidth;
+            int subMesh = PaintSubMesh(line.Stroke.Colour);
+            if (!line.Stroke.Dashed)
+            {
+                AddThroughSpan(a, b, 0f, 1f, side, subMesh);
+                return;
+            }
+
+            m_Spans.Clear();
+            RoadLineRules.Dashes(length, line.Stroke.Dash, line.Stroke.Gap, m_Spans);
+            foreach ((float from, float to) in m_Spans) AddThroughSpan(a, b, from / length, to / length, side, subMesh);
+        }
+
+        void AddThroughSpan(float3 a, float3 b, float t0, float t1, float3 side, int subMesh)
+        {
+            float3 p0 = OnRoad(math.lerp(a, b, t0)), p1 = OnRoad(math.lerp(a, b, t1));
+            AddQuadUp(subMesh, p0 - side, p0 + side, p1 + side, p1 - side);
         }
 
         static bool HasCrossing(LaneNetwork net, in NetJunction junction, int segment)

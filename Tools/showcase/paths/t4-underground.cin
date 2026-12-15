@@ -1,0 +1,4 @@
+# Through the ground along the pipes and the metro (9 s).
+key -200 0 90 300
+key 0 0 90 200 0 4.5
+key 200 0 90 300 0 4.5

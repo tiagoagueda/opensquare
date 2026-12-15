@@ -625,6 +625,178 @@ namespace OpenSquare.Core.Utilities
             return wired;
         }
 
+        /// <summary>A road crossing a line on the level, in plan: its centre line and half its full width, pavements included.</summary>
+        public readonly struct Road
+        {
+            public readonly Vector3[] Centre;
+            public readonly float HalfWidth;
+
+            public Road(Vector3[] centre, float halfWidth)
+            {
+                Centre = centre;
+                HalfWidth = halfWidth;
+            }
+        }
+
+        /// <summary>How far clear of a road's edge (its pavement's outer edge) a railway mast stands at a level crossing, metres (#1141).</summary>
+        public const float RoadClearance = 1f;
+
+        /// <summary>
+        /// At most this far back from a level crossing a mast is moved off the road, metres: a road
+        /// that runs on beside the railway is not crossed, and the masts along it stay where they are.
+        /// </summary>
+        public const float LongestSetBack = 80f;
+
+        /// <summary>Steps in which a support is moved back along the line off a road, metres.</summary>
+        const float ClearStep = 0.5f;
+
+        /// <summary>
+        /// Whether supports with feet at these offsets right of the path's centre
+        /// (<paramref name="feet"/>), a distance along the line, all stand at least
+        /// <paramref name="margin"/> clear of every road's edge.
+        /// </summary>
+        public bool ClearAt(float along, IReadOnlyList<float> feet, IReadOnlyList<Road> roads, float margin = RoadClearance)
+        {
+            if (m_Parts.Count == 0) return true;
+            Vector2 centre = Plan(PositionAt(along)), right = RightAt(along);
+            foreach (float foot in feet)
+            {
+                Vector2 p = centre + right * foot;
+                foreach (Road road in roads)
+                {
+                    if (road.Centre == null || road.Centre.Length < 2) continue;
+                    if (Nearest(road.Centre, p) < road.HalfWidth + margin) return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// The supports near one end of an open line that crosses roads on the
+        /// level there (#1141), moved off them: every support but the end itself
+        /// whose feet would stand on a road or its pavements is dropped, and one
+        /// goes in where the feet first stand <paramref name="margin"/> clear of
+        /// them, so the wires span the crossing from just beyond its edges. The
+        /// end keeps its place (the wires run on from it over the crossing); the
+        /// caller puts no mast there unless <see cref="ClearAt"/> says it is clear.
+        /// A line no foot clears in the half of it nearer that end, or within <see cref="LongestSetBack"/>, is left as it is.
+        /// </summary>
+        public List<float> ClearOfRoads(IReadOnlyList<float> stations, bool atStart, IReadOnlyList<float> feet, IReadOnlyList<Road> roads, float margin = RoadClearance)
+        {
+            var s = new List<float>(stations);
+            if (Closed || s.Count < 2 || roads == null || roads.Count == 0 || feet == null || feet.Count == 0) return s;
+            float clear = -1f;
+            for (float d = 0f; d <= Math.Min(Length * 0.5f, LongestSetBack); d += ClearStep)
+            {
+                if (ClearAt(atStart ? d : Length - d, feet, roads, margin))
+                {
+                    clear = d;
+                    break;
+                }
+            }
+
+            if (clear <= 0f) return s;
+            if (atStart)
+            {
+                for (int k = s.Count - 2; k >= 1; k--)
+                {
+                    if (s[k] < clear) s.RemoveAt(k);
+                }
+
+                if (s[1] - clear > ShortestPullOff) s.Insert(1, clear);
+            }
+            else
+            {
+                float at = Length - clear;
+                for (int k = s.Count - 2; k >= 1; k--)
+                {
+                    if (s[k] > at) s.RemoveAt(k);
+                }
+
+                if (at - s[s.Count - 2] > ShortestPullOff) s.Insert(s.Count - 1, at);
+            }
+
+            return s;
+        }
+
+        // ------------------------------------------------------------ what carries wires (#1119)
+
+        /// <summary>The least length of track between a segment's two junctions that carries wires of its own, metres.</summary>
+        public const float LeastStrung = 0.5f;
+
+        /// <summary>
+        /// Whether a segment carries wires of its own (#1119): only where its track
+        /// is drawn, between the junctions at its two ends. A piece the junctions
+        /// at its ends trim back further than it is long (two junctions at a
+        /// narrow angle, close together) has no track of its own to hang wires
+        /// over; its trimmed curve would run on beyond its ends, over empty ground.
+        /// </summary>
+        public static bool Strung(float length, float startTrim, float endTrim) =>
+            length > 0f && !float.IsNaN(length) && length - Math.Max(0f, startTrim) - Math.Max(0f, endTrim) >= LeastStrung;
+
+        // ------------------------------------------------------------ turnouts (#1149)
+
+        /// <summary>
+        /// How a turnout's branch wire meets the main line's wire over the switch:
+        /// crossed, the branch wire starting on the far side of the main wire and
+        /// crossing it as the tracks part, clamped to it there; or tangential,
+        /// the branch wire starting beside the main wire on the branch's side,
+        /// held clear above it, and never crossing it, so a fast pantograph runs
+        /// smoothly from one onto the other.
+        /// </summary>
+        public enum TurnoutWiring : byte
+        {
+            Crossed,
+            Tangential,
+        }
+
+        /// <summary>A switch whose branch is taken faster than this gets tangential wiring, m/s (80 km/h; switches for 100 km/h and up).</summary>
+        public const float TangentialFrom = 80f / 3.6f;
+
+        /// <summary>How far above the main contact wire a tangential branch wire starts, metres.</summary>
+        public const float TangentialLift = 0.3f;
+
+        /// <summary>
+        /// Where a branch, fed from another section (another line, or the other
+        /// track of a crossover), gets its section insulator: on its wire where
+        /// its track lies this far from the main track, beyond the switch, metres.
+        /// </summary>
+        public const float InsulatorApart = 2f;
+
+        /// <summary>The wiring over a switch whose branch is taken at <paramref name="branchSpeed"/> m/s (0: unknown, a slow switch).</summary>
+        public static TurnoutWiring Wiring(float branchSpeed) => branchSpeed > TangentialFrom + 1e-3f ? TurnoutWiring.Tangential : TurnoutWiring.Crossed;
+
+        /// <summary>
+        /// Which way the branch lies from the main track at a switch, in plan, unit
+        /// length: across the main track at its toe, towards the branch's far end.
+        /// <paramref name="fromEnd"/> for a trailing switch (two tracks merging),
+        /// whose toe is where the two paths end.
+        /// </summary>
+        public static Vector2 BranchSide(IReadOnlyList<Vector3> main, IReadOnlyList<Vector3> branch, bool fromEnd)
+        {
+            int n = main.Count;
+            Vector2 toe = Plan(fromEnd ? main[n - 1] : main[0]);
+            Vector2 into = Normalise(Plan(fromEnd ? main[n - 2] - main[n - 1] : main[1] - main[0]), new Vector2(0f, 1f));
+            Vector2 right = RightOf(into);
+            Vector2 far = Plan(fromEnd ? branch[0] : branch[branch.Count - 1]) - toe;
+            return Vector2.Dot(far, right) >= 0f ? right : -right;
+        }
+
+        /// <summary>
+        /// How far a branch's contact wire is moved from the toe of its switch,
+        /// over the track's centre, as (x across, y up, z across) in map metres:
+        /// <paramref name="across"/> to the far side of the main wire for a crossed
+        /// turnout, to the branch's side and <see cref="TangentialLift"/> up for a tangential one.
+        /// </summary>
+        public static Vector3 BranchAtToe(IReadOnlyList<Vector3> main, IReadOnlyList<Vector3> branch, bool fromEnd, TurnoutWiring wiring, float across)
+        {
+            Vector2 side = BranchSide(main, branch, fromEnd);
+            return wiring == TurnoutWiring.Tangential
+                ? new Vector3(side.X * across, TangentialLift, side.Y * across)
+                : new Vector3(-side.X * across, 0f, -side.Y * across);
+        }
+
         // ------------------------------------------------------------ helpers
 
         /// <summary>Distance in plan from a point to a straight piece of wire.</summary>

@@ -59,6 +59,77 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void PointsStayLockedUnderTheTrainThatSetThem()
+        {
+            // Turn 1 and 2 are the two roads of one switch (lane 10).
+            System.Func<int, IEnumerable<int>> siblings = t => t == 1 ? new[] { 2 } : t == 2 ? new[] { 1 } : new int[0];
+            var claims = new RouteClaims();
+            claims.Add(1, 7, 10);
+            Assert.IsFalse(claims.CanClaim(2, 8, ConflictsOf, siblings), "another train cannot have the points thrown under the first");
+            Assert.IsTrue(claims.CanClaim(1, 8, ConflictsOf, siblings), "the same road of the switch is the same route");
+            Assert.IsTrue(claims.CanClaim(2, 7, ConflictsOf, siblings), "the holder itself is never blocked");
+            claims.Clear();
+            Assert.IsTrue(claims.CanClaim(2, 8, ConflictsOf, siblings), "free once the tail has cleared");
+        }
+
+        [Test]
+        public void DistantSignalStandsAtBrakingDistance()
+        {
+            float v = 160f / 3.6f;
+            Assert.AreEqual(v * v / 1.8f, HomeSignals.DistantBack(v), 1e-2f, "braking distance at 0.9 m/s2");
+            Assert.AreEqual(HomeSignals.MinDistant, HomeSignals.DistantBack(5f), "a slow line: the minimum");
+            Assert.AreEqual(HomeSignals.MaxDistant, HomeSignals.DistantBack(120f), "a very fast one: the maximum");
+            Assert.IsTrue(HomeSignals.NeedsDistant(false, v, 300f), "the main signal before it stands too near to warn");
+            Assert.IsFalse(HomeSignals.NeedsDistant(false, v, 2500f), "a main signal a block back warns in time");
+            Assert.IsFalse(HomeSignals.NeedsDistant(true, v, 10f), "moving blocks have none");
+            Assert.AreEqual(0, HomeSignals.DistantAspect(0));
+            Assert.AreEqual(1, HomeSignals.DistantAspect(2), "a red home: the distant warns, it never shows red");
+        }
+
+        static DistantSignals.Step S(float length, bool main = false) => new DistantSignals.Step { Length = length, HasMainSignal = main };
+
+        [Test]
+        public void DistantSignalStandsOnTheHomeLaneWhenThereIsRoom()
+        {
+            var approach = new[] { S(800f) };
+            DistantSignals.Place p = DistantSignals.Locate(approach, 797f, 500f);
+            Assert.IsTrue(p.Found);
+            Assert.AreEqual(0, p.Step);
+            Assert.AreEqual(297f, p.Along, 1e-3f);
+        }
+
+        [Test]
+        public void DistantSignalWalksBackPastShortLanes()
+        {
+            var approach = new[] { S(100f), S(200f), S(400f) };
+            DistantSignals.Place p = DistantSignals.Locate(approach, 97f, 500f); // 97 + 200 leaves 203 into the third lane
+            Assert.IsTrue(p.Found);
+            Assert.AreEqual(2, p.Step);
+            Assert.AreEqual(197f, p.Along, 1e-3f);
+        }
+
+        [Test]
+        public void DistantSignalStopsWhereTheWayBackEnds()
+        {
+            var approach = new[] { S(100f), S(150f) };
+            DistantSignals.Place p = DistantSignals.Locate(approach, 97f, 1000f);
+            Assert.IsFalse(p.Found, "the approach is shorter than the braking distance");
+            Assert.AreEqual(1, p.Step);
+            Assert.AreEqual(0f, p.Along, 1e-3f, "at the start of the last lane");
+        }
+
+        [Test]
+        public void DistantSignalKeepsClearOfAMainSignalAndSeesItsDistance()
+        {
+            var approach = new[] { S(300f), S(500f, main: true) };
+            Assert.AreEqual(297f + 494f, DistantSignals.MetresToMainSignal(approach, 297f), 1e-3f);
+            Assert.IsTrue(float.IsPositiveInfinity(DistantSignals.MetresToMainSignal(new[] { S(300f) }, 297f)));
+            DistantSignals.Place p = DistantSignals.Locate(approach, 297f, 791f); // would land on the main signal's post
+            Assert.AreEqual(1, p.Step);
+            Assert.AreEqual(0f, p.Along, 1e-3f, "moved back clear of the post");
+        }
+
+        [Test]
         public void ClaimsAreLetGoOfTogether()
         {
             var claims = new RouteClaims();

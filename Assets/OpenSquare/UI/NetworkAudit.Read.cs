@@ -393,11 +393,20 @@ namespace OpenSquare.UI
                 float radius = AuditGeometry.MinRadius(curve);
                 if (rail != null)
                 {
-                    float least = RailRules.Current.MinCurveRadius(rail.Kind, info.SpeedLimit, rail.IsDualGauge ? 0 : rail.GaugeMm);
+                    // Too tight is under what the track may curve to at its speed (the kind's least radius, or a slow
+                    // track's service radius); under what its line speed needs, trains only slow for it (issue #1116).
+                    int gauge = rail.IsDualGauge ? 0 : rail.GaugeMm;
+                    float least = ImportCurves.RailLeastRadius(RailRules.Current, rail.Kind, info.SpeedLimit, gauge);
+                    float needs = RailRules.Current.MinCurveRadius(rail.Kind, info.SpeedLimit, gauge);
                     if (radius < least * 0.98f)
                     {
                         Report("rail-curve-too-tight", AuditSeverity.Warning, id, mid.X, mid.Y, mid.Z,
                             $"radius {F(radius)} m under {F(least)} m for {rail.Kind} at {F(info.SpeedLimit * 3.6f)} km/h");
+                    }
+                    else if (radius < needs * 0.98f)
+                    {
+                        Report("rail-curve-slows", AuditSeverity.Info, id, mid.X, mid.Y, mid.Z,
+                            $"radius {F(radius)} m under {F(needs)} m: trains slow to {F(RailRules.Current.CurveSpeed(rail.Kind, radius) * 3.6f)} km/h from {F(info.SpeedLimit * 3.6f)} km/h");
                     }
                 }
                 else if (net == TrackNetwork.Road && info.Class != RoadClass.Footway && hasInfo)
@@ -526,7 +535,13 @@ namespace OpenSquare.UI
             float limit = rail != null ? RailRules.Current.MaxGradeOf(rail)
                 : net == TrackNetwork.Tram ? RailRules.Current.Kind(RailKind.LightRail).MaxGrade
                 : RoadEngineering.MaxGrade(info.Class);
-            if (grade > limit + 0.005f)
+            if (grade > limit + 0.005f && landmarkDeck)
+            {
+                // A landmark's deck is the real structure's, as surveyed (#1110): its grade is the structure's own, not a build error.
+                Report("landmark-deck-grade", AuditSeverity.Info, id, mid.X, mid.Y, mid.Z,
+                    $"grade {F(grade * 100f)} % over the {F(limit * 100f)} % built elsewhere: the landmark's own deck; {mode}; {Describe(s)}");
+            }
+            else if (grade > limit + 0.005f)
             {
                 string kind = net != TrackNetwork.Road ? "rail-grade-over-limit" : seg.Vertical == RoadVerticalMode.FollowTerrain ? "grade-over-limit-terrain" : "grade-over-limit";
                 Report(kind, kind == "grade-over-limit-terrain" ? AuditSeverity.Info : AuditSeverity.Warning, id, mid.X, mid.Y, mid.Z,
