@@ -89,6 +89,48 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>
+        /// Whether the railway arm at index <paramref name="drawn"/> would branch off
+        /// track there (#1147): two or more other railway arms meet it, so its
+        /// trains pass a switch. <paramref name="along"/> is the other arm it
+        /// leaves alongside (the nearest in direction), the one the switch lies
+        /// in with it; <paramref name="room"/> the length of the shorter of the
+        /// two, the most a switch may take before the next junction.
+        /// </summary>
+        public static bool Branches(IReadOnlyList<IntersectionGeometry.Arm> arms, int drawn, out int along, out float room)
+        {
+            along = -1;
+            room = 0f;
+            if (drawn < 0 || drawn >= arms.Count || arms[drawn].TrackRadius <= 0f)
+            {
+                return false;
+            }
+
+            int others = 0;
+            float nearest = -2f;
+            float2 mine = math.normalizesafe(arms[drawn].Direction);
+            for (int j = 0; j < arms.Count; j++)
+            {
+                if (j == drawn || arms[j].TrackRadius <= 0f) continue;
+                others++;
+                float d = math.dot(mine, math.normalizesafe(arms[j].Direction));
+                if (d > nearest)
+                {
+                    nearest = d;
+                    along = j;
+                }
+            }
+
+            if (others < 2)
+            {
+                along = -1;
+                return false;
+            }
+
+            room = math.min(arms[drawn].Length, arms[along].Length);
+            return true;
+        }
+
+        /// <summary>
         /// Raises <paramref name="trims"/> (one per arm, in the arms' order) so
         /// every curve between two railway arms (<see cref="IntersectionGeometry.Arm.TrackRadius"/>
         /// above 0) has its radius, measured on the line's centre plus its half

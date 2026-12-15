@@ -81,7 +81,24 @@ namespace OpenSquare.Simulation.Roads
             /// for the curve between them (#1154): <see cref="BendTurn"/>, <see cref="BendNeed"/>, <see cref="BendHave"/>.
             /// </summary>
             TrackBend,
+
+            /// <summary>
+            /// A railway would branch off track where no switch fits before the next junction (#1147):
+            /// <see cref="SwitchNeed"/>, <see cref="SwitchHave"/>.
+            /// </summary>
+            SwitchRoom,
         }
+
+        /// <summary>
+        /// Switches a railway lays where it branches off track (#1147): how many (one per track), the
+        /// size of the largest (<c>RailSwitches.Sizes</c> index + 1) and their price, cents, part of
+        /// <see cref="Construction"/>. For <see cref="Problem.SwitchRoom"/>: the length the shortest
+        /// switch needs and the room before the next junction, metres.
+        /// </summary>
+        public int Switches;
+        public byte SwitchSize;
+        public long SwitchCents;
+        public float SwitchNeed, SwitchHave;
 
         /// <summary>For <see cref="Problem.TrackBend"/>: the turn in degrees, the length the curve needs along each arm and the most the shorter arm gives, metres.</summary>
         public float BendTurn, BendNeed, BendHave;

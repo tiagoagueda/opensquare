@@ -446,6 +446,7 @@ namespace OpenSquare.Simulation.Roads
                 Bezier3 flat = curve;
                 flat.A.y = flat.B.y = flat.C.y = flat.D.y = 0f;
                 plan.Construction = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length());   // trenches by the ground (#233)
+                plan.Construction.Add(RoadCostItem.Railway, plan.SwitchCents);   // the switches where it branches off track (#1147)
                 plan.UpkeepPerYearCents = RoadCosts.UpkeepPerYear(section, flat.Length()).Total;
                 if (plan.Bridges.Count > 0)
                 {
@@ -556,7 +557,7 @@ namespace OpenSquare.Simulation.Roads
             // The track tool's rule: an import keeps the junctions as mapped (as it does the systems' links, #433).
             if (plan.Railway && !s_AllowSystemLinks && (!startFree || !endFree) && TrackBendHasNoRoom(em, startFree ? Entity.Null : startNode, endFree ? Entity.Null : endNode, curve, section, plan))
             {
-                plan.Issue = RoadPlan.Problem.TrackBend;
+                plan.Issue = plan.SwitchNeed > 0f ? RoadPlan.Problem.SwitchRoom : RoadPlan.Problem.TrackBend; // no room for a switch (#1147)
                 return plan;
             }
 
