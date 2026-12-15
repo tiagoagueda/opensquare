@@ -104,7 +104,7 @@ namespace OpenSquare.Presentation.Transport
         Material[] m_Materials;
         uint m_Version = uint.MaxValue;
         uint m_PlacedVersion = uint.MaxValue;
-        uint m_Terrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new GroundWatch();
         World m_World;
 
         // A model was still loading when the shapes were built: build them again once it has.
@@ -138,14 +138,13 @@ namespace OpenSquare.Presentation.Transport
             // A landmark placed or removed may carry a line on its monorail deck (#592).
             uint placed = Simulation.Assets.PlacedAssets.Version(em);
             // Piers and station feet reach down to the ground: built again when disasters or terraforming move it (#838).
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (version != m_Version || world != m_World || placed != m_PlacedVersion || terrain != m_Terrain || (m_Waiting && AssetModels.Version != m_ModelsVersion))
+            TerrainMap map = MapSession.Current; // only where the last build read it (issue #1028)
+            if (version != m_Version || world != m_World || placed != m_PlacedVersion || m_Ground.Moved(map) || (m_Waiting && AssetModels.Version != m_ModelsVersion))
             {
                 m_Version = version;
                 m_PlacedVersion = placed;
-                m_Terrain = terrain;
                 m_World = world;
-                Rebuild(em);
+                using (m_Ground.Watching(map)) Rebuild(em);
             }
 
             if (m_Lines.Count == 0)

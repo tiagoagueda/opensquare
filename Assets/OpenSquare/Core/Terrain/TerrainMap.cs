@@ -66,6 +66,12 @@ namespace OpenSquare.Core.Terrain
         public uint DeltaRevision { get; private set; }
 
         /// <summary>
+        /// The area each recent <see cref="DeltaRevision"/> changed (issue #1028), grown by one cell, since the
+        /// ground between samples moves with them: views rebuild only what meets them.
+        /// </summary>
+        public TerrainChanges Changes { get; } = new TerrainChanges();
+
+        /// <summary>
         /// The detail layer (issue #127): sparse 64 m tiles split into blocks
         /// (issue #1084) at 4, 2, 1 or 0.5 m (issue #1083), residuals on top of
         /// layers 0 + 1, only where something was built finer than the map's cells. <see cref="HeightAt"/> includes it.
@@ -560,6 +566,8 @@ namespace OpenSquare.Core.Terrain
 
             Detail.Commit();
             DeltaRevision++;
+            float grow = Definition.CellSize;
+            Changes.Record(DeltaRevision, new ChangedArea(changedArea.x - grow, changedArea.y - grow, changedArea.z + grow, changedArea.w + grow));
             // Play-time water over changed ground is worked out again (its own notice redraws it).
             m_PlayWater?.GroundChanged(changedArea.x, changedArea.y, changedArea.z, changedArea.w);
             Changed?.Invoke(changedArea);
@@ -610,6 +618,7 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public float HeightOver(float2 xz, float coarse)
         {
+            if (m_Reading != null) NoteRead(xz);
             if (Detail.TileCount == 0) return coarse;
             float2 p = Definition.Clamp(xz);
             return coarse + Detail.ResidualAt(p.x, p.y);
@@ -630,11 +639,41 @@ namespace OpenSquare.Core.Terrain
         internal void SetDetailHeight(int spacing, int sx, int sz, float height) =>
             Detail.SetResidual(spacing, sx, sz, height - CoarseHeightAt(DetailSamplePosition(spacing, sx, sz)));
 
+        // ------------------------------------------------------------------ reads noted (issue #1028)
+
+        GroundFootprint m_Reading;
+        int m_ReadingThread;
+
+        /// <summary>
+        /// Notes in <paramref name="footprint"/> every place the ground (layers 1 and detail included) is read
+        /// on this thread until <see cref="EndReading"/>, so a view knows which ground its build stood on
+        /// and builds again only when that moves (<see cref="Changes"/>). Returns the footprint noted before, for
+        /// <see cref="EndReading"/>.
+        /// </summary>
+        public GroundFootprint BeginReading(GroundFootprint footprint)
+        {
+            GroundFootprint before = m_Reading;
+            m_Reading = footprint;
+            m_ReadingThread = Environment.CurrentManagedThreadId;
+            return before;
+        }
+
+        /// <summary>Stops noting reads, going back to <paramref name="before"/> (from <see cref="BeginReading"/>).</summary>
+        public void EndReading(GroundFootprint before) => m_Reading = before;
+
+        void NoteRead(float2 xz)
+        {
+            if (Environment.CurrentManagedThreadId != m_ReadingThread) return;
+            float2 p = Definition.Clamp(xz);
+            m_Reading.Note(p.x, p.y);
+        }
+
         /// <summary>Original (layer 0) height at a world position.</summary>
         public float BaseHeightAt(float2 xz) => Interpolate(xz, includeDelta: false);
 
         float Interpolate(float2 xz, bool includeDelta)
         {
+            if (includeDelta && m_Reading != null) NoteRead(xz);
             float2 g = (Definition.Clamp(xz) - Definition.Min) / Definition.CellSize;
             int i = (int)math.floor(g.x);
             int j = (int)math.floor(g.y);

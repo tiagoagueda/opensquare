@@ -439,6 +439,66 @@ GameObject (merging them by chunk would change how snow whitens a single
 road), and the props drawn through `AssetModels` were already chunked
 (#555).
 
+**Traffic signals (#1124, medium wave).** Read from the code, the likeliest
+cause of the 2 s frame: the lane builder counts a junction of three or more
+main roads as signalled, so many motorway splits and merges carry signals.
+Every frame, for every signalled junction, the traffic presenter looked
+through every lane of the network once for the lanes coming in and once more
+for each approach's opposing lanes, and laid out every post and arm again:
+thousands of junctions times tens of thousands of lanes, every frame. Now
+(`TrafficPresenter.Signals.cs`) the posts, arms and heads are laid out once,
+when the network, the junctions' signal settings or the ground under them
+change, with the lanes into and out of each junction found in one pass. Each
+frame only the 256 m chunks in a camera's view and within 2 km are drawn,
+with the lamp of their phase lit; the masts and arms are drawn chunk by
+chunk like the lamps.
+
+Also from that reading:
+
+- **Street names** looked through every road for names every 2 s while no
+  street had one (an imported motorway map, paused, has none). They now look
+  again every 10 s while there are none, and at once when the roads change.
+- **The audit's timings** add the traffic signals (within the traffic's
+  time), buildings, props, utilities and street names, and a line for the
+  rest of the frame: what Unity's own culling and drawing, the interface and
+  the views not timed take. A large rest points at the renderers (each road
+  segment and junction is still its own GameObject: about 27 000 on the
+  motorway map), not at our scripts.
+
+Suspected but not proven: the 27 000 road renderers themselves, culled and
+sorted by Unity every frame. The audit's "rest of the frame" line tells
+whether they matter.
+
+### Ground changes and buildings (issues #1028 and #1029)
+
+Any change of the ground used to make every road mesh of the city and about
+twenty other views build again in the next frame, and the props were placed
+again every half second whatever happened.
+
+- **The map keeps the area of its recent ground changes**
+  (`TerrainMap.Changes`, the last 256 revisions, each grown by one map cell,
+  since the ground between samples moves with them).
+- **Roads** draw again only the segments and junctions whose mesh meets a
+  changed area.
+- **Views that stand on the ground** (street lamps, junction furniture,
+  give-way signs, overhead wires, third rail, noise walls, level crossings,
+  rail signals, traffic signals, tunnels, fields, monorail, ropeway,
+  utilities, the traffic flow view and the props) note where their last
+  build read the ground (`TerrainMap.BeginReading`, in 32 m cells,
+  `GroundWatch`), and build again only when a change meets one of those
+  cells. A view more than 256 changes behind builds everything again.
+- **Props** are placed again when they change, when the catalogue changes,
+  when a model arrives for a structure cut at the map's edge, or when the
+  ground moves under one; no longer on a timer.
+- **Buildings** keep their models chunk by chunk (512 m). A new day with
+  sites builds again only the chunks that hold one; models arriving build
+  only the chunks waiting for them, looked for at most twice a second; a
+  ground change builds only the chunks on it. A building placed, finished or
+  removed, a new style, ageing, fire or flood still build every chunk.
+
+Not measured in the game yet: one pad graded in a city of 2 000 roads, and
+the first ten seconds after loading a city of 2 000 buildings.
+
 ### Findings of the traffic performance pass (issue #143)
 
 - **Water solve, over budget: fixed.** Most of the time went to the maximum

@@ -61,7 +61,7 @@ namespace OpenSquare.Presentation.Transport
         Mesh m_Mesh, m_Cube;
         Material[] m_Materials;
         uint m_Version = uint.MaxValue;
-        uint m_Terrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new GroundWatch();
         World m_World;
 
         // A model was still loading when the shapes were built: build them again once it has.
@@ -93,13 +93,12 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = world.EntityManager;
             uint version = RopewayEditor.Version(em);
             // Towers and stations reach down to the ground: built again when disasters or terraforming move it (#838).
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (version != m_Version || world != m_World || terrain != m_Terrain || (m_Waiting && AssetModels.Version != m_ModelsVersion))
+            TerrainMap map = MapSession.Current; // only where the last build read it (issue #1028)
+            if (version != m_Version || world != m_World || m_Ground.Moved(map) || (m_Waiting && AssetModels.Version != m_ModelsVersion))
             {
                 m_Version = version;
-                m_Terrain = terrain;
                 m_World = world;
-                Rebuild(em);
+                using (m_Ground.Watching(map)) Rebuild(em);
             }
 
             if (m_Lines.Count == 0)

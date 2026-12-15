@@ -37,7 +37,7 @@ namespace OpenSquare.Presentation.Roads
         Material m_PanelMaterial;
         Material m_PostMaterial;
         uint m_BuiltVersion = uint.MaxValue;
-        uint m_BuiltTerrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new GroundWatch();
 
         void Awake()
         {
@@ -60,13 +60,13 @@ namespace OpenSquare.Presentation.Roads
 
             EntityManager em = world.EntityManager;
             uint version = RoadNetworkEditor.GetVersion(em);
-            uint terrain = MapSession.Current.DeltaRevision;
-            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if ((version != m_BuiltVersion || terrain != m_BuiltTerrain) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            TerrainMap map = MapSession.Current;
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100). The ground only
+            // where the walls read it (issue #1028).
+            if ((version != m_BuiltVersion || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
-                m_BuiltTerrain = terrain;
-                Rebuild(em);
+                using (m_Ground.Watching(map)) Rebuild(em);
             }
 
             if (m_Mesh.subMeshCount < Buckets) return;

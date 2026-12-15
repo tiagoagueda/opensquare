@@ -29,7 +29,7 @@ namespace OpenSquare.Presentation.Roads
         readonly ModelSet m_Models = new();
         LaneNetwork m_BuiltFor;
         int m_BuiltCatalog = -1;
-        uint m_BuiltTerrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new();
         World m_World;
 
         /// <summary>Signs placed, for the debug overlay and tests.</summary>
@@ -48,13 +48,13 @@ namespace OpenSquare.Presentation.Roads
             }
 
             LaneNetwork net = LaneNetworkSystem.Get(em)?.Network;
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (net != m_BuiltFor || AssetCatalog.Generation != m_BuiltCatalog || terrain != m_BuiltTerrain)
+            TerrainMap map = MapSession.Current;
+            // The ground, only where the signs read it (issue #1028).
+            if (net != m_BuiltFor || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
             {
                 m_BuiltFor = net;
                 m_BuiltCatalog = AssetCatalog.Generation;
-                m_BuiltTerrain = terrain;
-                Build(net);
+                using (m_Ground.Watching(map)) Build(net);
             }
 
             m_Models.Draw();

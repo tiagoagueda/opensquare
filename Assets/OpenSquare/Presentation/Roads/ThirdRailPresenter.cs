@@ -39,7 +39,7 @@ namespace OpenSquare.Presentation.Roads
         readonly Material[] m_Materials = new Material[Buckets];
         Mesh m_Mesh;
         uint m_BuiltVersion = uint.MaxValue;
-        uint m_BuiltTerrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new GroundWatch();
         LaneNetwork m_BuiltLanes;
 
         /// <summary>Waits for the lanes to follow a road edit before the rail is laid again (issue #1124).</summary>
@@ -69,19 +69,18 @@ namespace OpenSquare.Presentation.Roads
 
             EntityManager em = world.EntityManager;
             uint version = RoadNetworkEditor.GetVersion(em);
-            uint terrain = MapSession.Current.DeltaRevision;
+            TerrainMap map = MapSession.Current;
             // The gaps follow the lanes' switches, which lag a road edit by a tick (#1150).
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
             // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
             bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
-                lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount) || terrain != m_BuiltTerrain;
+                lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount) || m_Ground.Moved(map); // the ground, where it was read (issue #1028)
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
-                m_BuiltTerrain = terrain;
                 m_BuiltLanes = lanes?.Network;
-                Rebuild(em, lanes);
+                using (m_Ground.Watching(map)) Rebuild(em, lanes);
             }
 
             if (m_Mesh.subMeshCount < Buckets) return;

@@ -49,7 +49,7 @@ namespace OpenSquare.Presentation.Roads
         readonly ModelSet m_Models = new();
         uint m_BuiltVersion = uint.MaxValue;
         int m_BuiltCatalog = -1;
-        uint m_BuiltTerrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new();
         World m_World;
         EntityQuery m_Network;
 
@@ -70,16 +70,16 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = uint.MaxValue;
             }
 
-            // Signs and bollards stand on the ground: placed again when disasters or terraforming move it (#838).
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            // Signs and bollards stand on the ground: placed again when disasters or terraforming move it (#838),
+            // only when it moved where they read it (issue #1028).
+            TerrainMap map = MapSession.Current;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || terrain != m_BuiltTerrain)
+            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
                 && (m_BuiltVersion == uint.MaxValue || !OpenSquare.Simulation.Roads.RoadImport.Holding(em)))
             {
                 m_BuiltVersion = network.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;
-                m_BuiltTerrain = terrain;
-                Build(em);
+                using (m_Ground.Watching(map)) Build(em);
             }
 
             m_Models.Draw();
