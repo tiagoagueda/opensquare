@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
@@ -551,6 +553,38 @@ namespace OpenSquare.Tests
             Assert.That(flags & ImportCrossovers.OffMiddle, Is.Not.EqualTo(OsmStreetControl.None), "between the middle and north tracks, not across the middle");
             Assert.That(flags & ImportCrossovers.NegativeSide, Is.Not.EqualTo(OsmStreetControl.None), "north of the line: left of the way heading +x");
             Assert.That(flags & ImportCrossovers.StepsLeft, Is.Not.EqualTo(OsmStreetControl.None), "heading east, a train steps from the middle track to the one on its left");
+        }
+
+        [Test]
+        public void ARunningLineIsSlowedThroughAStationUnlessOsmSignsItsSpeed()
+        {
+            // A main line along x (about ±445 m) with a station 33 m beside it; a line signed 120 km/h with a station
+            // beside it too; and a metro station beside the main line, which its trains do not stop at (#1116).
+            const string osm = "<osm>" +
+                "<node id=\"1\" lat=\"0\" lon=\"-0.004\"/><node id=\"2\" lat=\"0\" lon=\"0.004\"/>" +
+                "<node id=\"3\" lat=\"0.0003\" lon=\"0\"><tag k=\"railway\" v=\"station\"/><tag k=\"name\" v=\"Middle\"/></node>" +
+                "<node id=\"4\" lat=\"0.005\" lon=\"-0.004\"/><node id=\"5\" lat=\"0.005\" lon=\"0.004\"/>" +
+                "<node id=\"6\" lat=\"0.0053\" lon=\"0\"><tag k=\"railway\" v=\"halt\"/></node>" +
+                "<node id=\"7\" lat=\"-0.0003\" lon=\"0.003\"><tag k=\"railway\" v=\"station\"/><tag k=\"station\" v=\"subway\"/></node>" +
+                "<node id=\"8\" lat=\"-0.002\" lon=\"0.001\"><tag k=\"railway\" v=\"switch\"/><tag k=\"railway:switch\" v=\"default\"/></node>" +
+                "<way id=\"10\"><nd ref=\"1\"/><nd ref=\"2\"/><tag k=\"railway\" v=\"rail\"/><tag k=\"usage\" v=\"main\"/></way>" +
+                "<way id=\"11\"><nd ref=\"4\"/><nd ref=\"5\"/><tag k=\"railway\" v=\"rail\"/><tag k=\"usage\" v=\"main\"/><tag k=\"maxspeed\" v=\"120\"/></way>" +
+                "</osm>";
+            OsmStreetNetwork n = OsmStreetNetwork.Read(new MemoryStream(Encoding.UTF8.GetBytes(osm)), 0, 0, Min, Max, false,
+                new OsmStreetOptions { RailRules = RailRules.Default() });
+            Assert.That(n.Stations, Is.EqualTo(3));
+            Assert.That(n.StationStretches, Is.EqualTo(1), "the main line through its station; not the signed line, nor through the metro station");
+
+            OsmStreetPiece[] main = n.Pieces.Where(p => p.WayId == 10).ToArray();
+            float slow = OsmStreetNetwork.StationKmh / 3.6f;
+            OsmStreetPiece[] slowed = main.Where(p => p.Profile.Rail.SpeedLimit <= slow + 0.01f).ToArray();
+            Assert.That(slowed, Is.Not.Empty);
+            Assert.That(slowed.All(p => System.Math.Abs(p.A.X) <= OsmStreetNetwork.StationHalfLength + 1f && System.Math.Abs(p.D.X) <= OsmStreetNetwork.StationHalfLength + 1f), Is.True,
+                "only within the station's stretch");
+            Assert.That(slowed.Sum(p => p.ChordLength), Is.EqualTo(2f * OsmStreetNetwork.StationHalfLength).Within(10f));
+            Assert.That(main.Where(p => !slowed.Contains(p)).All(p => p.Profile.Rail.SpeedLimit > slow + 1f), Is.True, "line speed beyond it");
+            Assert.That(n.Pieces.Where(p => p.WayId == 11).All(p => p.Profile.Rail.SpeedLimit >= 120f / 3.6f - 0.01f), Is.True, "OSM's 120 km/h kept");
+            Assert.That(OsmStreetNetwork.RailOverpassQuery(-1, -1, 1, 1), Does.Contain("switch").And.Contain("station"), "the query asks for them");
         }
     }
 }

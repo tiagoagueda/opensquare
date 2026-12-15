@@ -355,7 +355,7 @@ namespace OpenSquare.Core.Roads.Osm
                 {
                     OsmStreetControl control = ControlOf(nodeTags);
                     if (control != OsmStreetControl.None) controls[tagged] = control;
-                    if (nodeTags.TryGetValue("railway", out string nodeRailway) && nodeRailway == "switch") network.m_Switches.Add(tagged);   // #1116
+                    network.NoteRailNode(tagged, nodeTags);   // switches, stations (#1116, #1147; OsmStreetNetwork.Rail.cs)
                     tagged = 0;
                 }
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)

@@ -1966,9 +1966,12 @@ main lines, 60 m metro, 18 m light rail) and `RailRules.TrackSpeed` (OSM
 `maxspeed`, else 30 km/h on service track) are there for the import;
 `RailBends.AverageRadius` judges a short turnout piece by its mean radius.
 
-Not yet: the import does not use the service-track limits, nor OSM
-`railway=switch` nodes; the track tool has no switch choice of its own (the
-junction's page does).
+The import uses the service-track limits, OSM's `railway=switch` nodes
+(a short piece there is a turnout's) and its stations, through which a
+running line is slowed to 80 km/h (docs/ROADS.md, "Railways").
+
+Not yet: the track tool has no switch choice of its own (the junction's
+page does).
 
 **Switches drawn, priced, chosen and refused** (#1147):
 

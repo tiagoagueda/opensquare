@@ -24,7 +24,12 @@ namespace OpenSquare.Core.Roads.Osm
                    "(" + RailStatements(Box(west, south, east, north)) + ");out geom;";
         }
 
-        static string RailStatements(string box) => "way[\"railway\"~\"^(rail|light_rail|subway|narrow_gauge)$\"]" + box + ";";
+        /// <summary>
+        /// The railway ways, and the railway nodes the import reads (issue #1116, #1147): OSM's switches
+        /// (<c>railway=switch</c>) and stations and halts, where running lines are slowed.
+        /// </summary>
+        static string RailStatements(string box) => "way[\"railway\"~\"^(rail|light_rail|subway|narrow_gauge)$\"]" + box + ";" +
+                                                    "node[\"railway\"~\"^(switch|station|halt)$\"]" + box + ";";
 
         /// <summary>Cache file of the railways of the square whose south-west corner is given (same grid as streets).</summary>
         public static string RailTileFileName(double west, double south) =>
@@ -84,6 +89,7 @@ namespace OpenSquare.Core.Roads.Osm
                 profile.Layer = Math.Max(-5, Math.Min(5, layer));
             }
 
+            if (SignedKmh(tags) > 0f) s_Signed.Add(profile, Signed); // its speed is OSM's: no station slows it
             return profile;
         }
 
@@ -124,7 +130,7 @@ namespace OpenSquare.Core.Roads.Osm
             RailCrossSection r = profile.Rail;
             RailCrossSection rail = RailPresets.Compose(r.Kind, Math.Max(1, Math.Min(4, tracks)), r.Electrification, rules, r.GaugeMm, r.SecondGaugeMm, r.Power);
             rail.SpeedLimit = r.SpeedLimit;
-            return new OsmStreetProfile
+            var folded = new OsmStreetProfile
             {
                 Highway = profile.Highway,
                 Class = profile.Class,
@@ -139,7 +145,18 @@ namespace OpenSquare.Core.Roads.Osm
                 ServiceTrack = profile.ServiceTrack,
                 Crossover = profile.Crossover,
             };
+            if (IsSigned(profile)) s_Signed.Add(folded, Signed);
+            return folded;
         }
+
+        /// <summary>Whether this railway profile's speed is the one OSM signs it at (<c>maxspeed</c>), issue #1116.</summary>
+        static bool IsSigned(OsmStreetProfile profile) => profile != null && s_Signed.TryGetValue(profile, out _);
+
+        /// <summary>The railway profiles OSM signs a speed for; not sent with a piece, only read while the import lays its lines.</summary>
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OsmStreetProfile, object> s_Signed =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<OsmStreetProfile, object>();
+
+        static readonly object Signed = new object();
 
         /// <summary>Whether two railways may be laid as tracks of one formation.</summary>
         static bool SameLine(OsmStreetProfile a, OsmStreetProfile b)
@@ -197,6 +214,7 @@ namespace OpenSquare.Core.Roads.Osm
             Dictionary<Way, (Vector2 a, Vector2 b)> ends = CrossoverEnds(ways, positions); // before folding moves them onto the line
             FoldTracks(ways, positions);
             LayCrossovers(ways, positions, controls, ends);
+            SlowThroughStations(ways, positions);
             FindSwitches(ways);
         }
 
@@ -574,6 +592,155 @@ namespace OpenSquare.Core.Roads.Osm
                 List<int> list = pair.Value;
                 if (list.Count >= 3 || (list.Count == 2 && list[0] != list[1])) m_Switches.Add(pair.Key);
             }
+        }
+
+        // ---------------------------------------------------------------- stations (issue #1116)
+
+        /// <summary>The speed a running line passes a station at, km/h, unless OSM signs it (issue #1116): its curves and points are a station's.</summary>
+        public const float StationKmh = 80f;
+
+        /// <summary>How far either side of a station a running line is slowed, metres: its platforms and the points at their ends.</summary>
+        public const float StationHalfLength = 250f;
+
+        /// <summary>A station node this near a line, metres, is on it (OSM often puts it on the building beside the tracks).</summary>
+        public const float StationReach = 120f;
+
+        /// <summary>Stations and halts read (<c>railway=station|halt</c>), and the stretches of running line slowed through them.</summary>
+        public int Stations, StationStretches;
+
+        /// <summary>Each station read: its node, and which lines stop there (main-line trains, metro, light rail).</summary>
+        readonly List<(long node, bool train, bool metro, bool light)> m_Stations = new List<(long, bool, bool, bool)>();
+
+        /// <summary>Ids of the nodes put on a line where a station stretch begins or ends: below the crossovers' (issue #1116).</summary>
+        const long StationNodeIds = long.MinValue / 4;
+
+        long m_NextStationNode = StationNodeIds;
+
+        /// <summary>
+        /// A railway node OSM tags (issue #1116, #1147): a switch (<c>railway=switch</c>, of any
+        /// <c>railway:switch</c> kind: ordinary, slip or three-way), so a short piece of track there is
+        /// a turnout's; or a station or halt, where running lines are slowed.
+        /// </summary>
+        void NoteRailNode(long node, IReadOnlyDictionary<string, string> tags)
+        {
+            if (!tags.TryGetValue("railway", out string railway)) return;
+            if (railway == "switch")
+            {
+                m_Switches.Add(node);
+                return;
+            }
+
+            if (railway != "station" && railway != "halt") return;
+            tags.TryGetValue("station", out string station);
+            bool metro = station == "subway" || Yes(tags, "subway");
+            bool light = station == "light_rail" || station == "tram" || Yes(tags, "light_rail") || Yes(tags, "tram");
+            bool train = Yes(tags, "train") || (station != "subway" && station != "light_rail" && station != "tram") || !(metro || light);
+            m_Stations.Add((node, train, metro, light));
+            Stations++;
+        }
+
+        static bool Yes(IReadOnlyDictionary<string, string> tags, string key) => tags.TryGetValue(key, out string v) && v == "yes";
+
+        /// <summary>Whether trains of this kind of line stop at a station that serves these lines.</summary>
+        static bool Serves((long node, bool train, bool metro, bool light) station, RailKind kind) => kind switch
+        {
+            RailKind.Metro => station.metro,
+            RailKind.LightRail => station.light,
+            _ => station.train,
+        };
+
+        /// <summary>
+        /// Running lines through a station (issue #1116): OSM gives a line one speed along its length,
+        /// so a main line's 160 km/h runs through every station, and its points and platform curves
+        /// are judged against it. Where a station or halt the line's trains stop at lies within
+        /// <see cref="StationReach"/> of a running line OSM signs no speed for, the line is slowed to
+        /// <see cref="StationKmh"/> for <see cref="StationHalfLength"/> either side of it: the way is
+        /// cut there and the middle laid at that speed. Station, yard and siding tracks have their own.
+        /// </summary>
+        void SlowThroughStations(List<Way> ways, Dictionary<long, Vector2> positions)
+        {
+            foreach ((long node, bool train, bool metro, bool light) station in m_Stations)
+            {
+                if (!positions.TryGetValue(station.node, out Vector2 at)) continue;
+                for (int w = 0; w < ways.Count; w++)
+                {
+                    Way way = ways[w];
+                    OsmStreetProfile profile = way.Profile;
+                    if (profile?.Rail == null || profile.ServiceTrack || profile.Crossover || IsSigned(profile) || !Serves(station, profile.Rail.Kind)) continue;
+                    float slow = StationKmh / 3.6f;
+                    if (profile.Rail.SpeedLimit <= slow + 0.01f) continue;
+                    if (!Nearest(way.Nodes, positions, at, out int segment, out Vector2 q) || Vector2.Distance(at, q) > StationReach) continue;
+                    float along = Along(way, positions, segment) + Vector2.Distance(positions[way.Nodes[segment]], q);
+                    float length = Along(way, positions, way.Nodes.Count - 1);
+                    long first = NodeAt(way, positions, Math.Max(0f, along - StationHalfLength));
+                    long last = NodeAt(way, positions, Math.Min(length, along + StationHalfLength));
+                    int i = way.Nodes.IndexOf(first), j = way.Nodes.IndexOf(last);
+                    if (i < 0 || j <= i) continue;
+
+                    var parts = new List<Way>();
+                    if (i > 0) parts.Add(Part(way, 0, i, profile));
+                    parts.Add(Part(way, i, j, Slowed(profile, slow)));
+                    if (j < way.Nodes.Count - 1) parts.Add(Part(way, j, way.Nodes.Count - 1, profile));
+                    ways.RemoveAt(w);
+                    ways.InsertRange(w, parts);
+                    w += parts.Count - 1;
+                    StationStretches++;
+                }
+            }
+        }
+
+        /// <summary>How far along a way its node at <paramref name="index"/> lies, metres.</summary>
+        static float Along(Way way, Dictionary<long, Vector2> positions, int index)
+        {
+            float along = 0f;
+            for (int k = 1; k <= index && k < way.Nodes.Count; k++)
+            {
+                if (positions.TryGetValue(way.Nodes[k - 1], out Vector2 a) && positions.TryGetValue(way.Nodes[k], out Vector2 b)) along += Vector2.Distance(a, b);
+            }
+
+            return along;
+        }
+
+        /// <summary>The way's node <paramref name="distance"/> metres along it: one it has within 5 m, else one put there.</summary>
+        long NodeAt(Way way, Dictionary<long, Vector2> positions, float distance)
+        {
+            float along = 0f;
+            for (int k = 1; k < way.Nodes.Count; k++)
+            {
+                if (!positions.TryGetValue(way.Nodes[k - 1], out Vector2 a) || !positions.TryGetValue(way.Nodes[k], out Vector2 b)) continue;
+                float piece = Vector2.Distance(a, b);
+                if (along + piece < distance - 1e-3f && k < way.Nodes.Count - 1)
+                {
+                    along += piece;
+                    continue;
+                }
+
+                if (distance - along <= 5f) return way.Nodes[k - 1];
+                if (along + piece - distance <= 5f) return way.Nodes[k];
+                long node = m_NextStationNode++;
+                positions[node] = a + (b - a) * ((distance - along) / piece);
+                way.Nodes.Insert(k, node);
+                return node;
+            }
+
+            return way.Nodes[way.Nodes.Count - 1];
+        }
+
+        /// <summary>A way of the same id from node <paramref name="from"/> to node <paramref name="to"/> of another (indices, both kept).</summary>
+        static Way Part(Way way, int from, int to, OsmStreetProfile profile)
+        {
+            var part = new Way { Id = way.Id, Profile = profile };
+            part.Nodes.AddRange(way.Nodes.GetRange(from, to - from + 1));
+            return part;
+        }
+
+        /// <summary>A railway profile at a lower speed, otherwise the same.</summary>
+        OsmStreetProfile Slowed(OsmStreetProfile profile, float speed)
+        {
+            OsmStreetProfile slowed = WithTracks(profile, profile.Rail.TrackCount, RailRulesInUse);
+            slowed.Rail.SpeedLimit = Math.Min(slowed.Rail.SpeedLimit, speed);
+            slowed.SpeedLimit = Math.Min(profile.SpeedLimit, speed);
+            return slowed;
         }
 
         /// <summary>Tram ways laid as track of their own (issue #1120).</summary>

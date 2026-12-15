@@ -1987,7 +1987,20 @@ longer than 40 m, ending where three or more tracks meet or at OSM's
 length over the turn between its ends, not by the kink its few OSM
 points make (`OsmStreetPiece.Turnout`, `ImportCurves.MeanRadius`).
 A switch is also where a line's number of tracks changes (two tracks
-running on as one) and at every crossover (`FindSwitches`).
+running on as one) and at every crossover (`FindSwitches`). The railway
+download asks for OSM's switch nodes (`railway=switch`, of any
+`railway:switch` kind) and its stations and halts (`railway=station|halt`)
+with the ways (`RailStatements`, `NoteRailNode`); files cached before
+have none.
+
+**Running lines through stations** (#1116). OSM gives a line one speed
+along its length, so a main line's 160 km/h ran through every station and
+its station curves were judged against it. Where a station or halt the
+line's trains stop at (a metro station for metro lines, a light-rail or
+tram one for light rail, any other for main lines) lies within 120 m of a
+running line that OSM signs no `maxspeed` for, the line is cut 250 m either
+side of it and that stretch laid at 80 km/h, or its own speed if lower
+(`OsmStreetNetwork.SlowThroughStations`, `StationKmh`).
 
 **Yards and crossovers** (#1116). A main-line yard's tracks
 (`service=yard`) are laid as any: folded side by side into formations of
