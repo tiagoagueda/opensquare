@@ -184,6 +184,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The spacing (half-metres) of the cell it was planned in: it stands for Spacing² / 4 square metres of ground.</summary>
         public int Spacing;
 
+        /// <summary>The cell it was planned in (issue #1121): its minimum corner in half-metres from the map's corner, so a writer refines that cell's block, not the neighbour's, for a sample on their shared edge.</summary>
+        public int CellX, CellZ;
+
         /// <summary>The ground it stands for, in square metres (what earthworks are priced by).</summary>
         public float Footprint => Spacing * Spacing * 0.25f;
     }
@@ -793,6 +796,7 @@ namespace OpenSquare.Core.Terrain
                 return cells;
             }
 
+            int cellX = 0, cellZ = 0;
             var order = new List<int>();
             Dictionary<int, int> row = Row(cj0);
             for (int cj = cj0; cj <= cj1; cj++)
@@ -805,6 +809,8 @@ namespace OpenSquare.Core.Terrain
                 {
                     int s = row[ci];
                     int cx = ci * CellHalves, cz = cj * CellHalves, ex = cx + CellHalves, ez = cz + CellHalves;
+                    cellX = cx;
+                    cellZ = cz;
                     bool right = row.TryGetValue(ci + 1, out int sRight);
                     bool top = above.TryGetValue(ci, out int sTop);
                     bool diagonal = above.ContainsKey(ci + 1);
@@ -844,7 +850,7 @@ namespace OpenSquare.Core.Terrain
             void Visit(int hx, int hz, int s)
             {
                 int grid = GridOf(hx, hz);
-                visit(new DetailPoint { Grid = grid, Sx = hx / grid, Sz = hz / grid, Spacing = s });
+                visit(new DetailPoint { Grid = grid, Sx = hx / grid, Sz = hz / grid, Spacing = s, CellX = cellX, CellZ = cellZ });
             }
         }
 
