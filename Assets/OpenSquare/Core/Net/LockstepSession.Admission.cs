@@ -82,9 +82,56 @@ namespace OpenSquare.Core.Net
 
         // ---------------------------------------------------------------- proofs
 
+        /// <summary>
+        /// Hashes a guess at a password costs (protocol 6, #1079): a proof is
+        /// keyed by the password stretched with PBKDF2-HMAC-SHA256 over the
+        /// challenge, so someone who saw a proof (a coordinator the joiner
+        /// dialled, or a machine in between) pays this many hashes for every
+        /// guess made offline. About 50 ms on a desktop, once per join on each side.
+        /// </summary>
+        public const int KeyIterations = 100_000;
+
+        static readonly object s_KeyLock = new object();
+        static string s_LastSecret;
+        static byte[] s_LastNonce;
+        static byte[] s_LastKey;
+
+        /// <summary>
+        /// The key a secret gives for one challenge: PBKDF2-HMAC-SHA256 of the
+        /// secret's UTF-8 bytes, salted by a fixed label and the challenge's
+        /// nonce, <see cref="KeyIterations"/> rounds, 32 bytes. Both ends work it out the same way,
+        /// so the proofs agree. The last one is kept, so the proof, the admin
+        /// proof and the host's proof of one join stretch the same secret once.
+        /// </summary>
+        internal static byte[] StretchedKey(string secret, byte[] nonce)
+        {
+            nonce = nonce ?? Array.Empty<byte>();
+            lock (s_KeyLock)
+            {
+                if (s_LastKey != null && s_LastSecret == secret && SameBytes(s_LastNonce, nonce))
+                {
+                    return s_LastKey;
+                }
+            }
+
+            byte[] label = Encoding.UTF8.GetBytes("OpenSquare key 6");
+            var salt = new byte[label.Length + nonce.Length];
+            Buffer.BlockCopy(label, 0, salt, 0, label.Length);
+            Buffer.BlockCopy(nonce, 0, salt, label.Length, nonce.Length);
+            byte[] key = NetKdf.Pbkdf2Sha256(Encoding.UTF8.GetBytes(secret), salt, KeyIterations);
+            lock (s_KeyLock)
+            {
+                s_LastSecret = secret;
+                s_LastNonce = (byte[])nonce.Clone();
+                s_LastKey = key;
+            }
+
+            return key;
+        }
+
         static byte[] Hmac(string key, string purpose, byte[] nonce, byte[] binding)
         {
-            using (var h = new HMACSHA256(Encoding.UTF8.GetBytes(key)))
+            using (var h = new HMACSHA256(StretchedKey(key, nonce)))
             {
                 byte[] p = Encoding.UTF8.GetBytes(purpose);
                 nonce = nonce ?? Array.Empty<byte>();

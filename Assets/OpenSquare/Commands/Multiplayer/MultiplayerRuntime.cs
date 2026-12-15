@@ -397,6 +397,7 @@ namespace OpenSquare.Commands.Multiplayer
             s_HadCity = false;
             s_StartedPace = false;
             s_LastHashed = -1;
+            HashTrace.Clear();
             s_PausedTime = 0;
 
             GameSpeed.BeginShared();
@@ -421,7 +422,9 @@ namespace OpenSquare.Commands.Multiplayer
                 Welcomed?.Invoke();
                 OpenLobbyScreen(false);
             };
-            s.HashReceived += (player, turn, hash) => Debug.Log(LogPrefix + $"player {player} reports turn {turn} hash {hash:x16}");
+            s.PeerTooFarBehind += (player, reason) =>
+                Notify(Translations.T("Player {0} was dropped", player), Translations.T("This machine could not send to them fast enough: they were too far behind."));
+            s.HashReceived += (player, turn, hash) => HashTrace.Reported(player, turn, hash);
             s.DesyncDetected += (player, turn, theirs, ours) => Debug.LogWarning(LogPrefix + $"DESYNC: player {player} has hash {theirs:x16} after turn {turn}, this machine {ours:x16}");
             s.WaitingChanged += () =>
             {
@@ -682,7 +685,7 @@ namespace OpenSquare.Commands.Multiplayer
             }
 
             s.ReportHash(done, hash);
-            Debug.Log(LogPrefix + $"turn {done} tick {next} hash {hash.ToString("x16", CultureInfo.InvariantCulture)}");
+            HashTrace.Local(done, next, hash);
         }
 
         static int CatchUpTicks()
@@ -956,9 +959,21 @@ namespace OpenSquare.Commands.Multiplayer
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void LogNetWarnings()
         {
+            // Plain log lines carry no stack trace in a player build (#1024); warnings and errors keep theirs.
+            if (!Application.isEditor)
+            {
+                Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            }
+
+            HashTrace.Verbose = Array.IndexOf(Environment.GetCommandLineArgs(), "-osnetlog") >= 0;
+            HashTrace.Logged -= LogHashLine;
+            HashTrace.Logged += LogHashLine;
+
             NetLog.Warning -= LogNetWarning;
             NetLog.Warning += LogNetWarning;
         }
+
+        static void LogHashLine(string line) => Debug.Log(LogPrefix + line);
 
         static void LogNetWarning(string text) => UnityEngine.Debug.LogWarning(text);
 

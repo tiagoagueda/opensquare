@@ -254,6 +254,11 @@ namespace OpenSquare.UI
                     text += " · " + Translations.T("in progress");
                 }
 
+                if (a.PasswordNeeded)
+                {
+                    text += " · " + Translations.T("password needed");
+                }
+
                 bool sameVersion = a.GameVersion == mine;
                 if (!sameVersion)
                 {
@@ -414,6 +419,11 @@ namespace OpenSquare.UI
                 {
                     box.Add(Ui.Raw(Translations.T("version {0}, not {1}", Clean(probe.Info.GameVersion), mine), "os-note"));
                     return;
+                }
+
+                if (probe.Info.PasswordNeeded)
+                {
+                    box.Add(Ui.Raw(Translations.T("This game has a password."), "os-note"));
                 }
 
                 if (probe.Packages == null)

@@ -171,6 +171,41 @@ namespace OpenSquare.Core.Net
     /// <summary>HKDF with HMAC-SHA256 (RFC 5869), built on the platform's HMAC.</summary>
     public static class NetKdf
     {
+        /// <summary>
+        /// PBKDF2 with HMAC-SHA256 (RFC 8018), one 32-byte block, built on the
+        /// platform's HMAC like <see cref="Extract"/> (the .NET Standard 2.1
+        /// profile Unity builds against has no static PBKDF2). Slow on purpose:
+        /// it makes each guess at a password cost <paramref name="iterations"/>
+        /// hashes (#1079). Same input, same output on every machine.
+        /// </summary>
+        public static byte[] Pbkdf2Sha256(byte[] password, byte[] salt, int iterations)
+        {
+            if (iterations < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(iterations));
+            }
+
+            salt = salt ?? Array.Empty<byte>();
+            using (var h = new HMACSHA256(password ?? Array.Empty<byte>()))
+            {
+                var first = new byte[salt.Length + 4];
+                Buffer.BlockCopy(salt, 0, first, 0, salt.Length);
+                first[first.Length - 1] = 1; // the block number, big-endian
+                byte[] u = h.ComputeHash(first);
+                var result = (byte[])u.Clone();
+                for (int i = 1; i < iterations; i++)
+                {
+                    u = h.ComputeHash(u);
+                    for (int j = 0; j < result.Length; j++)
+                    {
+                        result[j] ^= u[j];
+                    }
+                }
+
+                return result;
+            }
+        }
+
         public static byte[] Extract(byte[] salt, byte[] inputKey)
         {
             using (var h = new HMACSHA256(salt == null || salt.Length == 0 ? new byte[32] : salt))

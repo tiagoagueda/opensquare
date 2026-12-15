@@ -38,7 +38,7 @@ namespace OpenSquare.Core.Net
     /// plain frames. A bad frame, or one that fails its check, closes the
     /// connection with a reason.
     /// </summary>
-    public sealed class TcpNetConnection : INetConnection, ISecureNetConnection
+    public sealed class TcpNetConnection : INetConnection, ISecureNetConnection, IBoundedNetConnection
     {
         const int ConnectTimeoutMs = 10_000;
         const int SendTimeoutMs = 10_000;
@@ -59,11 +59,24 @@ namespace OpenSquare.Core.Net
         public const int DefaultMaxInboxBytes = 64 * 1024 * 1024;
         const int FrameOverheadBytes = 64;
 
+        /// <summary>
+        /// What may wait in the outbox for the writer, in bytes, before the
+        /// peer is dropped as too far behind (#1079): a slow or stalled peer
+        /// would otherwise make the queue grow without end. Raised by a save's
+        /// size while a save is sent to it (<see cref="IBoundedNetConnection"/>).
+        /// </summary>
+        /// <summary>The close reason of a peer that fell too far behind (#1079).</summary>
+        public const string TooFarBehindReason = "too far behind: this machine's messages to it piled up, so it was dropped";
+
+        public const long DefaultMaxOutboxBytes = 64L * 1024 * 1024;
+
         readonly int m_MaxFrameBytes;
         readonly long m_MaxInboxBytes;
         readonly ConcurrentQueue<byte[]> m_Inbox = new ConcurrentQueue<byte[]>();
         readonly ManualResetEventSlim m_InboxRoom = new ManualResetEventSlim(true);
         long m_InboxBytes;
+        long m_OutboxBytes;
+        long m_MaxOutboxBytes = DefaultMaxOutboxBytes;
         readonly BlockingCollection<byte[]> m_Outbox = new BlockingCollection<byte[]>(new ConcurrentQueue<byte[]>());
         readonly ManualResetEventSlim m_ReaderDone = new ManualResetEventSlim(false);
         readonly object m_Lock = new object();
@@ -102,6 +115,14 @@ namespace OpenSquare.Core.Net
         public long InboxBytes => Interlocked.Read(ref m_InboxBytes);
 
         static long Cost(byte[] frame) => frame.Length + FrameOverheadBytes;
+
+        public long OutboxBytes => Interlocked.Read(ref m_OutboxBytes);
+
+        public long MaxOutboxBytes
+        {
+            get => Interlocked.Read(ref m_MaxOutboxBytes);
+            set => Interlocked.Exchange(ref m_MaxOutboxBytes, Math.Max(1, value));
+        }
 
         public NetConnectionState State => m_State;
         public string RemoteHost => m_RemoteHost;
@@ -446,9 +467,15 @@ namespace OpenSquare.Core.Net
                     byte[] frame;
                     try
                     {
-                        frame = m_Outbox.TryTake(out byte[] payload, KeepaliveMs)
-                            ? NetFrames.Encode(cipher.Seal(payload), m_MaxFrameBytes + NetCipher.Overhead)
-                            : NetFrames.Keepalive;
+                        if (m_Outbox.TryTake(out byte[] payload, KeepaliveMs))
+                        {
+                            Interlocked.Add(ref m_OutboxBytes, -Cost(payload));
+                            frame = NetFrames.Encode(cipher.Seal(payload), m_MaxFrameBytes + NetCipher.Overhead);
+                        }
+                        else
+                        {
+                            frame = NetFrames.Keepalive;
+                        }
                     }
                     catch (InvalidOperationException)
                     {
@@ -523,6 +550,10 @@ namespace OpenSquare.Core.Net
             {
                 // Sealed and framed by the writer thread, in order.
                 m_Outbox.Add(payload);
+                if (Interlocked.Add(ref m_OutboxBytes, Cost(payload)) > MaxOutboxBytes)
+                {
+                    Fail(TooFarBehindReason);
+                }
             }
             catch (InvalidOperationException)
             {
