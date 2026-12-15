@@ -553,7 +553,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // A railway joins track in a bend or branch only where its curve has room along both arms (#1154).
-            if (plan.Railway && (!startFree || !endFree) && TrackBendHasNoRoom(em, startFree ? Entity.Null : startNode, endFree ? Entity.Null : endNode, curve, section, plan))
+            // The track tool's rule: an import keeps the junctions as mapped (as it does the systems' links, #433).
+            if (plan.Railway && !s_AllowSystemLinks && (!startFree || !endFree) && TrackBendHasNoRoom(em, startFree ? Entity.Null : startNode, endFree ? Entity.Null : endNode, curve, section, plan))
             {
                 plan.Issue = RoadPlan.Problem.TrackBend;
                 return plan;
