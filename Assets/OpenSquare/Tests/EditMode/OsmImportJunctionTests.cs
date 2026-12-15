@@ -1,0 +1,285 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using NUnit.Framework;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Osm;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// What the city import does where OSM's junctions crowd together (issue #1115), where
+    /// streets cross with no node and no level (issue #1107), with station and junction track
+    /// (issue #1116) and with viaducts the road editor refuses (issue #1104). Free of Unity.
+    /// </summary>
+    public class OsmImportJunctionTests
+    {
+        static readonly Vector2 Min = new Vector2(-1000f, -1000f), Max = new Vector2(1000f, 1000f);
+
+        static Dictionary<string, string> Tags(params string[] tags)
+        {
+            var d = new Dictionary<string, string>();
+            for (int i = 0; i < tags.Length; i += 2) d[tags[i]] = tags[i + 1];
+            return d;
+        }
+
+        static OsmStreetProfile Street(params string[] tags) => OsmStreetTags.Read(Tags(tags));
+
+        static OsmStreetProfile Railway(params string[] tags) =>
+            OsmStreetNetwork.RailProfile(Tags(tags), new OsmStreetOptions { RailRules = RailRules.Default() });
+
+        static OsmStreetNetwork Network(Dictionary<long, Vector2> positions, params (long id, OsmStreetProfile profile, long[] nodes)[] ways) =>
+            OsmStreetNetwork.FromWays(ways, positions, Min, Max);
+
+        static IEnumerable<Vector2> Ends(OsmStreetNetwork n, long way) => n.Pieces.Where(p => p.WayId == way).SelectMany(p => new[] { p.A, p.D });
+
+        static bool Meet(OsmStreetNetwork n, long x, long y) => Ends(n, x).Any(a => Ends(n, y).Any(b => Vector2.Distance(a, b) < 0.01f));
+
+        // ---------------------------------------------------------------- #1115: junctions crowding together
+
+        [Test]
+        public void CarriagewaysSplitAtDifferentPlacesStillMeet()
+        {
+            // A divided road whose two carriageways OSM splits 5 m apart: the west pair and the east pair are
+            // each merged, and each moved the other's end onto its own. Followed once, the moves swapped the
+            // ends, and the two merged streets lay over each other where they should have met.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, -8), [2] = new Vector2(0, -8), [3] = new Vector2(5, 8),
+                [4] = new Vector2(-300, 8), [5] = new Vector2(300, 8), [6] = new Vector2(300, -8),
+            };
+            OsmStreetProfile road = Street("highway", "primary", "oneway", "yes", "lanes", "2");
+            OsmStreetNetwork n = Network(positions,
+                (10L, road, new long[] { 1, 2 }), (13L, road, new long[] { 3, 4 }),
+                (11L, road, new long[] { 5, 3 }), (12L, road, new long[] { 2, 6 }));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(2));
+            Assert.That(Meet(n, 10, 11), Is.True, "the two merged streets meet at one junction");
+        }
+
+        [Test]
+        public void AStreetBetweenTwoCarriagewaysKeepsThemApart()
+        {
+            // A two-way link down the middle of a one-way pair: merged, the pair would be laid on top of it.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, -10), [2] = new Vector2(300, -10), [3] = new Vector2(300, 10), [4] = new Vector2(-300, 10),
+                [5] = new Vector2(-300, 0), [6] = new Vector2(300, 0),
+            };
+            OsmStreetProfile road = Street("highway", "primary", "oneway", "yes", "lanes", "2");
+            OsmStreetNetwork n = Network(positions,
+                (20L, road, new long[] { 1, 2 }), (21L, road, new long[] { 3, 4 }),
+                (22L, Street("highway", "primary_link"), new long[] { 5, 6 }));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(0));
+
+            // Without the link they are one divided street, as before.
+            OsmStreetNetwork without = Network(positions, (20L, road, new long[] { 1, 2 }), (21L, road, new long[] { 3, 4 }));
+            Assert.That(without.MergedCarriageways, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ARailwayCrossingOnlyOneCarriagewayKeepsThemApart()
+        {
+            // A level crossing on the southern carriageway only: merged, it would be pulled 10 m off the track.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, -10), [7] = new Vector2(0, -10), [2] = new Vector2(300, -10), [3] = new Vector2(300, 10), [4] = new Vector2(-300, 10),
+                [8] = new Vector2(0, -300), [9] = new Vector2(300, -4),
+            };
+            OsmStreetProfile road = Street("highway", "primary", "oneway", "yes", "lanes", "2");
+            OsmStreetNetwork n = Network(positions,
+                (30L, road, new long[] { 1, 7, 2 }), (31L, road, new long[] { 3, 4 }),
+                (32L, Railway("railway", "rail"), new long[] { 8, 7, 9 }));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AMergedJunctionStandsOnTheRailway()
+        {
+            // A street junction 6 m off a level crossing: merged into it, the junction stands on the track,
+            // which stays straight, and the street bends to it.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, 0), [50] = new Vector2(0, 0), [2] = new Vector2(300, 0),
+                [51] = new Vector2(4, 5), [3] = new Vector2(4, 300),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (40L, Railway("railway", "rail"), new long[] { 1, 50, 2 }),
+                (41L, Street("highway", "residential"), new long[] { 50, 51 }),
+                (42L, Street("highway", "residential"), new long[] { 51, 3 }));
+            Assert.That(n.MergedJunctions, Is.EqualTo(1));
+            Assert.That(Ends(n, 40).Count(p => p.Length() < 0.001f), Is.EqualTo(2), "the track runs on through the crossing where it was");
+            Assert.That(Ends(n, 42).Any(p => p.Length() < 0.001f), Is.True, "the street meets it there");
+        }
+
+        [Test]
+        public void ShortStreetsBetweenTheSameJunctionsBecomeOneJunction()
+        {
+            // An 11 m street and a 16 m service loop beside it, both between the same two junctions: two arms
+            // leaving each junction together, lying over each other. One junction instead.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [61] = new Vector2(0, 0), [62] = new Vector2(11, 0), [64] = new Vector2(5.5f, -6),
+                [1] = new Vector2(200, 0), [2] = new Vector2(-200, 0),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (60L, Street("highway", "residential"), new long[] { 61, 62 }),
+                (63L, Street("highway", "service"), new long[] { 62, 64, 61 }),
+                (70L, Street("highway", "tertiary"), new long[] { 62, 1 }),
+                (71L, Street("highway", "tertiary"), new long[] { 2, 61 }));
+            Assert.That(n.Pieces.Any(p => p.WayId == 60 || p.WayId == 63), Is.False);
+            Assert.That(Meet(n, 70, 71), Is.True);
+        }
+
+        // ---------------------------------------------------------------- #1107: crossings with no node and no level
+
+        [Test]
+        public void AStreetCrossingAMotorwayWithNoNodeDipsUnderIt()
+        {
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-500, 0), [2] = new Vector2(500, 0), [3] = new Vector2(0, -400), [4] = new Vector2(0, 400),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (80L, Street("highway", "motorway", "oneway", "yes"), new long[] { 1, 2 }),
+                (81L, Street("highway", "residential"), new long[] { 3, 4 }));
+            Assert.That(n.UnderpassesMade, Is.EqualTo(1));
+            Assert.That(n.Pieces.Where(p => p.WayId == 80).Any(p => p.Lifted || p.StartLevel != 0 || p.EndLevel != 0), Is.False, "the motorway stays on the ground");
+
+            List<OsmStreetPiece> lesser = n.Pieces.Where(p => p.WayId == 81).ToList();
+            Assert.That(lesser.Where(p => p.Lifted).All(p => p.Profile.Level == -1), Is.True, "the underpass is one level down");
+            Assert.That(lesser.Any(p => p.Lifted && p.EndLevel == -1 && p.D.Length() < 0.01f), Is.True, "it is deepest under the main road");
+            Assert.That(lesser.Any(p => p.Lifted && p.StartLevel == 0 && p.EndLevel == -1), Is.True, "a ramp down from the ground");
+            Assert.That(lesser.Any(p => p.Lifted && p.StartLevel == -1 && p.EndLevel == 0), Is.True, "and back up");
+            OsmStreetPiece first = lesser.Single(p => Vector2.Distance(p.A, positions[3]) < 0.01f);
+            OsmStreetPiece last = lesser.Single(p => Vector2.Distance(p.D, positions[4]) < 0.01f);
+            Assert.That(first.Lifted || last.Lifted, Is.False, "its ends beyond the ramps are on the ground");
+            Assert.That(first.D.Y, Is.EqualTo(-OsmStreetNetwork.UnderpassReach).Within(0.01f));
+        }
+
+        [Test]
+        public void StreetsThatMayMeetOnTheLevelAreLeftToTheRoadEditor()
+        {
+            // Two ordinary streets, or a street and a railway, crossing with no node: the road editor joins them
+            // where they cross (a junction, a level crossing), as the road tool does.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-500, 0), [2] = new Vector2(500, 0), [3] = new Vector2(0, -400), [4] = new Vector2(0, 400),
+                [5] = new Vector2(-500, 100), [6] = new Vector2(500, 100),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (80L, Street("highway", "primary"), new long[] { 1, 2 }),
+                (81L, Street("highway", "residential"), new long[] { 3, 4 }),
+                (84L, Railway("railway", "rail"), new long[] { 5, 6 }));
+            Assert.That(n.UnderpassesMade + n.CrossingsLeft, Is.EqualTo(0));
+            Assert.That(n.Pieces.Any(p => p.Lifted), Is.False);
+        }
+
+        [Test]
+        public void ARoadDipsUnderARailwayItCrossesWithNoNode()
+        {
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-500, 0), [2] = new Vector2(500, 0), [3] = new Vector2(0, -400), [4] = new Vector2(0, 400),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (90L, Railway("railway", "rail"), new long[] { 1, 2 }),
+                (91L, Street("highway", "motorway", "oneway", "yes"), new long[] { 3, 4 }));
+            Assert.That(n.UnderpassesMade, Is.EqualTo(1));
+            Assert.That(n.Pieces.Where(p => p.WayId == 90).Any(p => p.Lifted), Is.False);
+            Assert.That(n.Pieces.Where(p => p.WayId == 91).Any(p => p.Lifted), Is.True);
+        }
+
+        [Test]
+        public void ACrossingTooNearAJunctionOrOfAPathStaysAsItIs()
+        {
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-500, 0), [2] = new Vector2(500, 0), [3] = new Vector2(0, -5), [4] = new Vector2(0, 400),
+                [5] = new Vector2(200, -300), [6] = new Vector2(200, 300),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (80L, Street("highway", "motorway", "oneway", "yes"), new long[] { 1, 2 }),
+                (82L, Street("highway", "residential"), new long[] { 3, 4 }),
+                (83L, Street("highway", "footway"), new long[] { 5, 6 }));
+            Assert.That(n.UnderpassesMade, Is.EqualTo(0));
+            Assert.That(n.CrossingsLeft, Is.EqualTo(1), "5 m from its end: no room to dip");
+            Assert.That(n.Pieces.Any(p => p.Lifted), Is.False, "a path crossing a road is left to the path rules");
+        }
+
+        // ---------------------------------------------------------------- #1116: station and junction track
+
+        [Test]
+        public void StationAndYardTrackRunsAtItsOwnSpeed()
+        {
+            RailRules rules = RailRules.Default();
+            OsmStreetProfile siding = Railway("railway", "rail", "service", "siding");
+            Assert.That(siding.ServiceTrack, Is.True);
+            Assert.That(siding.Rail.SpeedLimit, Is.EqualTo(rules.ServiceTrackSpeed).Within(0.01f));
+            Assert.That(siding.SpeedLimit, Is.EqualTo(siding.Rail.SpeedLimit));
+
+            OsmStreetProfile signed = Railway("railway", "rail", "service", "siding", "maxspeed", "60");
+            Assert.That(signed.Rail.SpeedLimit, Is.EqualTo(60f / 3.6f).Within(0.01f), "OSM's maxspeed where it has one");
+
+            OsmStreetProfile directed = Railway("railway", "rail", "maxspeed:forward", "40", "maxspeed:backward", "30");
+            Assert.That(directed.ServiceTrack, Is.False);
+            Assert.That(directed.Rail.SpeedLimit, Is.EqualTo(40f / 3.6f).Within(0.01f), "the faster of the two ways");
+
+            OsmStreetProfile open = Railway("railway", "rail");
+            Assert.That(open.ServiceTrack, Is.False);
+            Assert.That(open.Rail.SpeedLimit, Is.GreaterThan(siding.Rail.SpeedLimit));
+            Assert.That(Railway("railway", "rail", "service", "crossover"), Is.Null, "crossovers are still left to the formation");
+        }
+
+        [Test]
+        public void SlowTrackMayCurveTighterDownToItsServiceRadius()
+        {
+            RailRules rules = RailRules.Default();
+            float open = rules.MinCurveRadius(RailKind.Heavy, 0f);
+            Assert.That(ImportCurves.RailLeastRadius(rules, RailKind.Heavy, 160f / 3.6f, 0), Is.EqualTo(open), "open line: as the track tool");
+            Assert.That(ImportCurves.RailLeastRadius(rules, RailKind.Heavy, rules.ServiceTrackSpeed, 0), Is.EqualTo(rules.ServiceMinRadius(RailKind.Heavy)),
+                "a siding: its kind's service radius");
+            float sixty = ImportCurves.RailLeastRadius(rules, RailKind.Heavy, 60f / 3.6f, 0);
+            Assert.That(sixty, Is.GreaterThan(rules.ServiceMinRadius(RailKind.Heavy)).And.LessThan(open), "60 km/h: what its speed needs");
+        }
+
+        [Test]
+        public void ATurnoutIsJudgedByItsMeanRadius()
+        {
+            // A quarter circle of 10 m radius as one cubic, and a straight piece.
+            float k = 0.5523f * 10f;
+            float mean = ImportCurves.MeanRadius(new Vector2(0, 0), new Vector2(k, 0), new Vector2(10, 10 - k), new Vector2(10, 10));
+            Assert.That(mean, Is.EqualTo(10f).Within(0.3f));
+            Assert.That(float.IsPositiveInfinity(ImportCurves.MeanRadius(Vector2.Zero, new Vector2(10, 0), new Vector2(20, 0), new Vector2(30, 0))), Is.True);
+
+            // Three tracks at a switch: the short branch is a turnout's piece, a long one is not.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, 0), [100] = new Vector2(0, 0), [2] = new Vector2(300, 0),
+                [3] = new Vector2(26, 15), [4] = new Vector2(-260, -150),
+            };
+            OsmStreetProfile rail = Railway("railway", "rail");
+            OsmStreetNetwork n = Network(positions,
+                (101L, rail, new long[] { 1, 100 }), (102L, rail, new long[] { 100, 2 }),
+                (103L, rail, new long[] { 100, 3 }), (104L, rail, new long[] { 100, 4 }));
+            Assert.That(n.Pieces.Where(p => p.WayId == 103).All(p => p.Turnout), Is.True);
+            Assert.That(n.Pieces.Where(p => p.WayId == 101 || p.WayId == 104).Any(p => p.Turnout), Is.False);
+        }
+
+        // ---------------------------------------------------------------- #1104: viaducts stay structures
+
+        [Test]
+        public void AViaductOrALiftedBridgeIsNeverLaidOnTheGround()
+        {
+            static OsmStreetPiece Piece(OsmStreetProfile p) => new OsmStreetPiece { Profile = p, Bridge = p.Bridge, Tunnel = p.Tunnel };
+
+            OsmStreetProfile viaduct = Street("highway", "motorway", "bridge", "viaduct");
+            Assert.That(viaduct.Viaduct, Is.True);
+            Assert.That(Piece(viaduct).StaysAStructure, Is.True);
+            Assert.That(Piece(Street("highway", "primary", "bridge", "yes", "layer", "1")).StaysAStructure, Is.True);
+            Assert.That(Piece(Street("highway", "primary", "bridge", "yes")).StaysAStructure, Is.False, "a bridge OSM tags no higher may fall back");
+            Assert.That(Piece(Street("highway", "primary")).StaysAStructure, Is.False);
+            Assert.That(Railway("railway", "rail", "bridge", "viaduct").Viaduct, Is.True);
+        }
+    }
+}
