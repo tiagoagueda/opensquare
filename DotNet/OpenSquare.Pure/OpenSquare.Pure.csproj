@@ -202,6 +202,7 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmExtractQuery.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GeofabrikSource.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapSourceChoice.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\ImportResume.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmBuildings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealPlots.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\OsmDams.cs" />

@@ -739,6 +739,7 @@ namespace OpenSquare.UI
                 {
                     NotificationFeed.Post(file.Header.CalendarMs, NotificationArea.General, Importance.Warning,
                         Translations.T("This city's import was interrupted"), interrupted);
+                    CityImportOffer.Offer(file.Header.ImportStage); // finish it from where it stopped (#1089)
                 }
             }
 
