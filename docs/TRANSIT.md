@@ -1736,6 +1736,51 @@ back to the people model, which feeds commute satisfaction.
 Riders who wait longer than `max_wait_minutes` give up (reported as not
 arrived); so do riders of a line that is closed or rerouted.
 
+### Ridership (issue #674)
+
+The Transit lines key has a **Ridership** row. Picked, each bus,
+trolleybus, coach, tram, metro and train line is drawn leg by leg, stop to
+stop, as wide as the riders on that leg in a day (real trips, scaled as the
+statistics are; by the square root, the busiest leg on the map widest). Its
+colour goes from the line's own colour, through amber where vehicles left
+above comfort load (half the calls crowded is full amber), to red where
+riders were left behind by a full vehicle (one rider in twenty is full red).
+The key then shows the two colours and the busiest leg's riders. Resting the
+pointer on a leg shows the line, the two stops (their numbers in the line's
+stop list), riders a day, the busiest load against the comfortable places,
+crowded calls and those left behind. A click opens the line, as before.
+Lines sharing a street are drawn side by side, in number order, with or
+without the ridership map (`SharedStreets`), where before they lay on top of
+each other.
+
+The lines panel's day block ends with the same picture: one bar per leg in
+stop order, as high as its riders against the line's busiest leg, amber or
+red as on the map, the figures in each bar's tooltip.
+
+The figures are yesterday's. A line whose stops changed since (or a new
+line) shows today's so far, and the key, the tooltip and the panel say it is
+counting since the change. Ferries, monorails, cable cars, funiculars and
+helicopter shuttles keep their own figures and are drawn at one width.
+
+Underneath: `TransitStatsBook.RecordLeg`, called with each stop call by
+`BusService` with the stop's place in the round, adds per leg the load
+leaving the stop (`LineDayStats.LegRiders`), the calls, the calls above
+comfort load, those left behind and the highest load leaving with its
+comfort places. A late call (riders boarding at a terminus as the vehicle
+leaves) adds its boarders to the leg, not a call. The legs are counted over
+a key of the round's stops (`LegLayouts`, `BusService.LegLayoutOf`): a line
+whose stops change starts its legs again. Nothing in the simulation reads
+them. Saved with the day's statistics (format 2; older saves start with no
+legs and fill after a day). The arithmetic (`Ridership`, `LegRidership`,
+`SharedStreets`) is in `Core/Transit/LineMap.cs`; the drawing in
+`Presentation/Transport/LineMapView.cs` is rebuilt when the lens opens or
+closes, on a new day, and every 30 seconds while a line is counting today's
+figures, and reuses the planned paths. Cost: one array add per stop call;
+about 24 bytes per leg in memory and saves.
+
+Not yet: ferries, monorails, cable cars, funiculars and helicopter shuttles
+by leg (they wait for #434); where a stop's riders come from.
+
 ## Supply and demand statistics
 
 `TransitStatsBook` keeps, per line and calendar hour, for today and yesterday:

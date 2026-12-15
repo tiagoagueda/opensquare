@@ -281,4 +281,263 @@ namespace OpenSquare.Core.Transit
             return found;
         }
     }
+    /// <summary>
+    /// One leg of a line as the ridership map shows it (#674): riders a day (real
+    /// trips), the calls that ran it, those that left above comfort load, those
+    /// left behind because it was full, and the highest load against the comfort
+    /// places it was measured against.
+    /// </summary>
+    public readonly struct LegRidership
+    {
+        public readonly long Riders;
+        public readonly int Calls;
+        public readonly int Crowded;
+        public readonly long LeftBehind;
+        public readonly int PeakLoad;
+        public readonly int PeakComfort;
+
+        public LegRidership(long riders, int calls, int crowded, long leftBehind, int peakLoad, int peakComfort)
+        {
+            Riders = riders;
+            Calls = calls;
+            Crowded = crowded;
+            LeftBehind = leftBehind;
+            PeakLoad = peakLoad;
+            PeakComfort = peakComfort;
+        }
+
+        /// <summary>How crowded, 0 to 2 (<see cref="Ridership.Crowding"/>).</summary>
+        public float Crowding => Ridership.Crowding(Calls, Crowded, Riders, LeftBehind);
+    }
+
+    /// <summary>
+    /// The ridership map's arithmetic (#674), pure: a leg's riders a day, how
+    /// wide it is drawn and how crowded it was.
+    /// </summary>
+    public static class Ridership
+    {
+        /// <summary>Half the calls above comfort load paints a leg fully amber.</summary>
+        public const float AmberShare = 0.5f;
+
+        /// <summary>One rider in twenty left behind paints a leg fully red.</summary>
+        public const float RedShare = 0.05f;
+
+        /// <summary>The colour steps a leg is drawn in: the line's own, half way to amber, amber, half way to red, red.</summary>
+        public const int Steps = 5;
+
+        /// <summary>
+        /// The legs of a line's day as real trips, or null when the day's legs were counted
+        /// over other stops than the line has now (<paramref name="layout"/>) or not at all.
+        /// </summary>
+        public static LegRidership[] Legs(LineDayStats day, int layout, int tripsPerRider)
+        {
+            if (day == null || day.LegCount == 0 || day.LegLayout != layout)
+            {
+                return null;
+            }
+
+            int k = Math.Max(1, tripsPerRider);
+            var legs = new LegRidership[day.LegCount];
+            for (int i = 0; i < legs.Length; i++)
+            {
+                legs[i] = new LegRidership((long)day.LegRiders[i] * k, day.LegCalls[i], day.LegCrowded[i], (long)day.LegLeftBehind[i] * k,
+                    day.LegPeakLoad[i], day.LegPeakComfort[i]);
+            }
+
+            return legs;
+        }
+
+        /// <summary>
+        /// How crowded a leg ran, 0 to 2: up to 1 as more calls left above comfort load
+        /// (<see cref="AmberShare"/> of them is 1), then up to 2 as riders were left behind
+        /// (<see cref="RedShare"/> of the riders is 2). Any left behind counts as at least 1.
+        /// </summary>
+        public static float Crowding(int calls, int crowded, long riders, long leftBehind)
+        {
+            float amber = calls <= 0 ? 0f : Math.Min(1f, crowded / (float)calls / AmberShare);
+            if (leftBehind <= 0)
+            {
+                return amber;
+            }
+
+            float red = Math.Min(1f, leftBehind / (float)Math.Max(1L, riders + leftBehind) / RedShare);
+            return 1f + red;
+        }
+
+        /// <summary>The colour step of a crowding (0 the line's own colour, <see cref="Steps"/> - 1 red).</summary>
+        public static int Step(float crowding)
+        {
+            int step = (int)Math.Round(Math.Clamp(crowding, 0f, 2f) * 2f, MidpointRounding.AwayFromZero);
+            return Math.Clamp(step, 0, Steps - 1);
+        }
+
+        /// <summary>
+        /// A leg's colour at a step, 0xRRGGBB: from the line's own colour through amber to red.
+        /// </summary>
+        public static int Colour(int lineColour, int step, int amber, int red)
+        {
+            switch (Math.Clamp(step, 0, Steps - 1))
+            {
+                case 0: return lineColour & 0xFFFFFF;
+                case 1: return Mix(lineColour, amber, 0.5f);
+                case 2: return amber & 0xFFFFFF;
+                case 3: return Mix(amber, red, 0.5f);
+                default: return red & 0xFFFFFF;
+            }
+        }
+
+        static int Mix(int a, int b, float t)
+        {
+            int Channel(int shift) => (int)Math.Round(((a >> shift) & 0xFF) * (1f - t) + ((b >> shift) & 0xFF) * t);
+            return (Channel(16) << 16) | (Channel(8) << 8) | Channel(0);
+        }
+
+        /// <summary>
+        /// Half the width a leg is drawn at, metres: <paramref name="thinnest"/> for a leg nobody rode,
+        /// growing with its riders a day to <paramref name="widest"/> for the busiest leg on the map
+        /// (<paramref name="busiest"/>), by the square root, so quiet legs still read.
+        /// </summary>
+        public static float HalfWidth(long riders, long busiest, float thinnest, float widest)
+        {
+            if (riders <= 0 || busiest <= 0)
+            {
+                return thinnest;
+            }
+
+            float t = (float)Math.Sqrt(Math.Min(1.0, riders / (double)busiest));
+            return thinnest + (widest - thinnest) * t;
+        }
+    }
+
+    /// <summary>
+    /// Lines sharing a street drawn side by side (#674), not on top of each other:
+    /// each piece of a line's path is matched with other lines' pieces on the same
+    /// stretch (the same few metres, the same heading either way), and the lines
+    /// there are spread across it in number order, each as wide as it is drawn.
+    /// Pure.
+    /// </summary>
+    public static class SharedStreets
+    {
+        /// <summary>Pieces whose middles fall in the same square of this size, metres, share a stretch.</summary>
+        public const float Cell = 8f;
+
+        /// <summary>Headings are matched in steps of this many degrees, either way along the street.</summary>
+        public const int HeadingStep = 15;
+
+        /// <summary>Gap between lines side by side, metres.</summary>
+        public const float Gap = 0.4f;
+
+        /// <summary>
+        /// For each line (its paths as x, z points, and per piece the half width it is drawn at),
+        /// the offset of each piece across the street, as an x, z shift. A piece no other line
+        /// shares is not shifted. Lines are taken in the order given; give them in number order.
+        /// </summary>
+        public static List<(float dx, float dz)[]> Offsets(IReadOnlyList<(IReadOnlyList<(float x, float z)> path, IReadOnlyList<float> halfWidths)> lines)
+        {
+            var result = new List<(float dx, float dz)[]>(lines?.Count ?? 0);
+            if (lines == null)
+            {
+                return result;
+            }
+
+            // Who is on each stretch, in line order, and how wide each is there.
+            var stretches = new Dictionary<(int, int, int), List<(int line, float half)>>();
+            var keys = new List<(int, int, int)[]>(lines.Count);
+            for (int l = 0; l < lines.Count; l++)
+            {
+                IReadOnlyList<(float x, float z)> path = lines[l].path;
+                int pieces = Math.Max(0, (path?.Count ?? 0) - 1);
+                var lineKeys = new (int, int, int)[pieces];
+                for (int k = 0; k < pieces; k++)
+                {
+                    if (!TryKey(path[k], path[k + 1], out lineKeys[k]))
+                    {
+                        lineKeys[k] = (int.MinValue, 0, 0);
+                        continue;
+                    }
+
+                    float half = HalfAt(lines[l].halfWidths, k);
+                    if (!stretches.TryGetValue(lineKeys[k], out List<(int line, float half)> there))
+                    {
+                        stretches[lineKeys[k]] = there = new List<(int, float)>();
+                    }
+
+                    int at = there.FindIndex(e => e.line == l);
+                    if (at < 0) there.Add((l, half));
+                    else if (half > there[at].half) there[at] = (l, half);
+                }
+
+                keys.Add(lineKeys);
+            }
+
+            for (int l = 0; l < lines.Count; l++)
+            {
+                IReadOnlyList<(float x, float z)> path = lines[l].path;
+                var offsets = new (float dx, float dz)[keys[l].Length];
+                for (int k = 0; k < offsets.Length; k++)
+                {
+                    if (keys[l][k].Item1 == int.MinValue || !stretches.TryGetValue(keys[l][k], out List<(int line, float half)> there) || there.Count < 2)
+                    {
+                        continue;
+                    }
+
+                    float total = Gap * (there.Count - 1), before = 0f, mine = 0f;
+                    foreach ((int line, float half) e in there) total += 2f * e.half;
+                    foreach ((int line, float half) e in there)
+                    {
+                        if (e.line == l)
+                        {
+                            mine = e.half;
+                            break;
+                        }
+
+                        before += 2f * e.half + Gap;
+                    }
+
+                    float across = -total * 0.5f + before + mine;
+
+                    // Across the piece, to the left of the street's heading taken one way (the same whichever way the piece runs).
+                    float ux = path[k + 1].x - path[k].x, uz = path[k + 1].z - path[k].z;
+                    float length = (float)Math.Sqrt(ux * ux + uz * uz);
+                    ux /= length;
+                    uz /= length;
+                    if (uz < 0f || (uz == 0f && ux < 0f))
+                    {
+                        ux = -ux;
+                        uz = -uz;
+                    }
+
+                    offsets[k] = (-uz * across, ux * across);
+                }
+
+                result.Add(offsets);
+            }
+
+            return result;
+        }
+
+        static float HalfAt(IReadOnlyList<float> halfWidths, int piece)
+        {
+            if (halfWidths == null || halfWidths.Count == 0) return 1f;
+            return halfWidths[Math.Min(piece, halfWidths.Count - 1)];
+        }
+
+        /// <summary>The stretch a piece lies on: the square its middle is in and its heading, either way; false for a piece of no length.</summary>
+        static bool TryKey((float x, float z) a, (float x, float z) b, out (int, int, int) key)
+        {
+            key = default;
+            float dx = b.x - a.x, dz = b.z - a.z;
+            if (dx * dx + dz * dz < 0.01f)
+            {
+                return false;
+            }
+
+            double degrees = Math.Atan2(dz, dx) * 180.0 / Math.PI;
+            if (degrees < 0) degrees += 180.0;
+            if (degrees >= 180.0) degrees -= 180.0;
+            int bucket = Math.Min(180 / HeadingStep - 1, (int)(degrees / HeadingStep));
+            key = ((int)Math.Floor((a.x + b.x) * 0.5f / Cell), (int)Math.Floor((a.z + b.z) * 0.5f / Cell), bucket);
+            return true;
+        }
+    }
 }
