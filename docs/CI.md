@@ -779,3 +779,17 @@ The player draws offscreen (`-batchmode`, as the HUD screenshots do), so it
 needs no desktop; `-Window` plays it in a window to watch. It is not one of
 the checks in a running game on `main`: ten minutes of play would take most
 of their time.
+
+## Upload to itch.io
+
+The last job of `.forgejo/workflows/release.yml`, *Upload to itch.io* (issue #858), runs
+after the GitHub and Forgejo releases are out and pushes the Windows zip to the game's itch.io
+page with [butler](https://itch.io/docs/butler/), as the `windows` channel, versioned as the
+release. It needs two settings of the repository, both the maintainer's:
+
+- the **secret** `BUTLER_API_KEY`: an itch.io API key, made on the account's page for API keys;
+- the **variable** `ITCH_TARGET`: the page's address as `user/game` (the account name and the game's
+  address on itch.io).
+
+With either missing the job says so and ends green, and the release is uploaded by hand
+([ITCH.md](ITCH.md)). Butler is downloaded from itch.io's own address on each run.
