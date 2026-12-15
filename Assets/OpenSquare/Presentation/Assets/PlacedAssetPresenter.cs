@@ -2,6 +2,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Assets;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Assets;
 using Unity.Entities;
 using UnityEngine;
@@ -11,8 +12,9 @@ namespace OpenSquare.Presentation.Assets
 {
     /// <summary>
     /// Draws the hand-placed assets (trees, street furniture) as their package
-    /// models, standing on the ground. Reads the simulation only. Ground
-    /// heights are taken again every half second, so props follow terraforming.
+    /// models, standing on the ground. Reads the simulation only. Placed again
+    /// when the props change, a model or the catalogue arrives, or the ground
+    /// moves under a prop (issue #1028: not on a timer), so props follow terraforming.
     /// A landmark or structure longer than the map (the Ponte 25 de Abril's
     /// approach viaduct, #1110) is drawn only as far as the map goes: its
     /// still parts cut along the map's edge (<see cref="MapEdgeClip"/>), its
@@ -20,12 +22,14 @@ namespace OpenSquare.Presentation.Assets
     /// </summary>
     public sealed class PlacedAssetPresenter : MonoBehaviour
     {
-        const float RefreshSeconds = 0.5f;
-
         readonly List<(uint key, Matrix4x4 world)> m_Instances = new List<(uint, Matrix4x4)>();
         uint m_BuiltVersion = uint.MaxValue;
         TerrainMap m_BuiltMap;
-        float m_NextRefresh;
+        int m_BuiltModels = -1, m_BuiltCatalog = -1;
+
+        /// <summary>Whether a structure cut at the map's edge waited for its model at the last build: one arriving builds again.</summary>
+        bool m_WaitingForModels;
+        readonly GroundWatch m_Ground = new GroundWatch();
 
         /// <summary>One still part of a structure cut at the map's edge: its mesh (cut, or the model's own when wholly on the map) and where it is drawn.</summary>
         readonly struct CutPart
@@ -70,16 +74,20 @@ namespace OpenSquare.Presentation.Assets
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Props);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated || !MapSession.HasMap) return;
             EntityManager em = world.EntityManager;
             uint version = PlacedAssets.Version(em);
-            if (version != m_BuiltVersion || MapSession.Current != m_BuiltMap || Time.unscaledTime >= m_NextRefresh)
+            TerrainMap map = MapSession.Current;
+            if (version != m_BuiltVersion || map != m_BuiltMap || (m_WaitingForModels && AssetModels.Version != m_BuiltModels) || AssetCatalog.Generation != m_BuiltCatalog
+                || m_Ground.Moved(map))
             {
-                Rebuild(em);
+                using (m_Ground.Watching(map)) Rebuild(em);
                 m_BuiltVersion = version;
-                m_BuiltMap = MapSession.Current;
-                m_NextRefresh = Time.unscaledTime + RefreshSeconds;
+                m_BuiltMap = map;
+                m_BuiltModels = AssetModels.Version;
+                m_BuiltCatalog = AssetCatalog.Generation;
             }
 
             // Swings, roundabouts, gates and sails move with the clock.
@@ -106,6 +114,7 @@ namespace OpenSquare.Presentation.Assets
             m_Instances.Clear();
             m_ClippedNow.Clear();
             m_Seen.Clear();
+            m_WaitingForModels = false;
             MapDefinition map = MapSession.Current.Definition;
             foreach (PlacedAsset a in PlacedAssets.All(em))
             {
@@ -113,7 +122,9 @@ namespace OpenSquare.Presentation.Assets
                 AssetDefinition definition = AssetCatalog.Current?.Find(a.AssetKey)?.Definition;
                 float y = StructureSpec.BaseHeight(definition, MapSession.GroundHeight(a.Position.x, a.Position.y), map.SeaLevel);
                 Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one);
-                if (CutAtEdge(definition) && TryClip(a, world, map, out Clipped clipped))
+                bool cut = CutAtEdge(definition);
+                if (cut && !AssetModels.TryGet(a.AssetKey, out _)) m_WaitingForModels = true;
+                if (cut && TryClip(a, world, map, out Clipped clipped))
                 {
                     m_Seen.Add(a.Id);
                     if (clipped != null) m_ClippedNow.Add(clipped);

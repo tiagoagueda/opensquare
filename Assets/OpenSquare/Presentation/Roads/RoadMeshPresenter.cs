@@ -125,21 +125,52 @@ namespace OpenSquare.Presentation.Roads
 
         TerrainMap m_DrapedOn;
         uint m_DrapedRevision;
+        readonly List<ChangedArea> m_Changed = new List<ChangedArea>();
+
+        /// <summary>
+        /// Marks for drawing again the views whose mesh meets <see cref="m_Changed"/> (issue #1028), or every
+        /// view when the changes are not all <paramref name="known"/>.
+        /// </summary>
+        void ForgetOnChangedGround(Dictionary<Entity, View> views, bool known)
+        {
+            foreach (View view in views.Values)
+            {
+                if (view.Revision == 0) continue;
+                if (known)
+                {
+                    if (view.Renderer == null) continue;
+                    Bounds b = view.Renderer.bounds;
+                    if (!TerrainChanges.AnyMeets(m_Changed, b.min.x, b.min.z, b.max.x, b.max.z)) continue;
+                }
+
+                view.Revision = 0;
+            }
+        }
 
         void LateUpdate()
         {
             using var timing = DrawTimings.Measure(DrawTimings.Roads);
-            // Roads drape on the ground: when it changes, rebuild them all; while a city import's streets are
-            // still coming (issue #1100) only those it builds, and all of them once after its last batch.
+            // Roads drape on the ground: when it changes, rebuild those on the changed ground (issue #1028: not every
+            // road of the city), all of them on a new map; while a city import's streets are still coming
+            // (issue #1100) only those it builds, and those its ground work met once after its last batch.
             TerrainMap terrain = MapSession.Current;
             World current = World.DefaultGameObjectInjectionWorld;
             bool holding = current != null && current.IsCreated && current == m_World && OpenSquare.Simulation.Roads.RoadImport.Holding(current.EntityManager);
-            if (terrain != m_DrapedOn || (terrain != null && terrain.DeltaRevision != m_DrapedRevision && !holding))
+            if (terrain != m_DrapedOn)
             {
                 m_DrapedOn = terrain;
                 m_DrapedRevision = terrain?.DeltaRevision ?? 0;
                 foreach (View view in m_Segments.Values) view.Revision = 0;
                 foreach (View view in m_Nodes.Values) view.Revision = 0;
+                m_BuiltVersion = 0;
+            }
+            else if (terrain != null && terrain.DeltaRevision != m_DrapedRevision && !holding)
+            {
+                m_Changed.Clear();
+                bool known = terrain.Changes.Since(m_DrapedRevision, terrain.DeltaRevision, m_Changed);
+                m_DrapedRevision = terrain.DeltaRevision;
+                ForgetOnChangedGround(m_Segments, known);
+                ForgetOnChangedGround(m_Nodes, known);
                 m_BuiltVersion = 0;
             }
 

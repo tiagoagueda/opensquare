@@ -69,7 +69,7 @@ namespace OpenSquare.Presentation.Roads
         uint m_FootbridgeKey;
         readonly Dictionary<int, float> m_Lowered = new();
         uint m_BuiltVersion;
-        uint m_BuiltTerrain;
+        readonly GroundWatch m_Ground = new();
         TrafficNetwork m_For;
         Mesh m_Cube;
         readonly CrossingBarrierModel m_Model = new();
@@ -94,8 +94,9 @@ namespace OpenSquare.Presentation.Roads
             EntityManager em = world.EntityManager;
             TrafficSim sim = TrafficSystem.Of(world);
             BusService trains = TransportSystem.Of(world)?.Buses;
-            // Posts and footbridges stand on the ground: placed again when disasters or terraforming move it (#838).
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
+            // Posts and footbridges stand on the ground: placed again when disasters or terraforming move it (#838),
+            // where they read it (issue #1028).
+            TerrainMap map = MapSession.Current;
             if (m_QueryWorld != world)
             {
                 // One query kept for the world, not one made and thrown away every frame (issue #1124).
@@ -106,13 +107,12 @@ namespace OpenSquare.Presentation.Roads
             EntityQuery q = m_NetworkQuery;
             {
                 // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-                if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For || terrain != m_BuiltTerrain)
+                if (q.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || sim?.Network != m_For || m_Ground.Moved(map))
                     && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
                 {
                     m_BuiltVersion = network.Version;
-                    m_BuiltTerrain = terrain;
                     m_For = sim?.Network;
-                    Build(em, sim?.Network);
+                    using (m_Ground.Watching(map)) Build(em, sim?.Network);
                 }
             }
 

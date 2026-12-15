@@ -104,7 +104,7 @@ namespace OpenSquare.Presentation.Sky
         EntityQuery m_NetworkQuery, m_SegmentQuery;
         uint m_BuiltVersion;
         TerrainMap m_BuiltOn;
-        uint m_BuiltRevision;
+        readonly GroundWatch m_Ground = new GroundWatch();
 
         void Awake()
         {
@@ -272,8 +272,8 @@ namespace OpenSquare.Presentation.Sky
                 return;
             }
 
-            uint revision = map?.DeltaRevision ?? 0;
-            if (network.Version == m_BuiltVersion && map == m_BuiltOn && revision == m_BuiltRevision)
+            // The ground, only where the lamps read it (issue #1028).
+            if (network.Version == m_BuiltVersion && map == m_BuiltOn && !m_Ground.Moved(map))
             {
                 return;
             }
@@ -286,7 +286,6 @@ namespace OpenSquare.Presentation.Sky
 
             m_BuiltVersion = network.Version;
             m_BuiltOn = map;
-            m_BuiltRevision = revision;
             m_Poles.Clear();
             m_Columns.Clear();
             m_Pools.Clear();
@@ -295,6 +294,7 @@ namespace OpenSquare.Presentation.Sky
             m_ColumnPartsDirty = true;
             m_ListsDirty = true;
 
+            using GroundWatches.ReadScope reading = m_Ground.Watching(map);
             EntityManager em = m_World.EntityManager;
             bool hasMap = MapSession.HasMap;
             using NativeArray<RoadSegment> segments = m_SegmentQuery.ToComponentDataArray<RoadSegment>(Allocator.Temp);
