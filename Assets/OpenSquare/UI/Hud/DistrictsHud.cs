@@ -92,6 +92,7 @@ namespace OpenSquare.UI
         {
             // The Places manager (#457): a frame in the Manage slot, open while the districts are shown on the map (#456).
             s_Frame = new PanelFrame("planning.districts", HudSlot.Manage, IconKind.District, "Districts");
+            s_Frame.SetHelp();
             s_Panel = s_Frame.Root;
             s_Panel.AddToClassList("os-districts");
             s_Frame.Tools.Add(Ui.IconButton(IconKind.Statistics, "Compare districts", () =>

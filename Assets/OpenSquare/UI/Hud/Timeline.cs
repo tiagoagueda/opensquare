@@ -117,6 +117,7 @@ namespace OpenSquare.UI
             // The News manager: a frame in the manage slot (#476); the filters stay under its header, pictograms only
             // (importance levels, then areas; names are tooltips), over tabs that say what kind of notice is listed.
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Bell, "News");
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-timeline");
             Root = m_Frame.Root;
             m_Frame.Closed += () =>

@@ -88,6 +88,7 @@ namespace OpenSquare.UI
         {
             s_Frame?.Dispose();
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Warning, "Emergency");
+            frame.SetHelp();
             s_Frame = frame;
             frame.SetRoleNote(ToolId);
             if (s_Tab == Tab.Disasters && !DisasterHud.Allowed) s_Tab = Tab.Warnings;

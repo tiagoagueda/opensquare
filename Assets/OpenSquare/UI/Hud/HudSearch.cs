@@ -12,6 +12,9 @@ namespace OpenSquare.UI
         Option,
         Overlay,
         Panel,
+
+        /// <summary>A page of the game guide (#673).</summary>
+        Guide,
     }
 
     /// <summary>One thing the tool search can find and open.</summary>

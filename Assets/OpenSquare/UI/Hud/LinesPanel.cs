@@ -94,6 +94,7 @@ namespace OpenSquare.UI
         {
             // A frame in the Manage slot (#456, #457): the line chips under its header, the tools beside the pin and close.
             m_Frame = new PanelFrame("transport.lines.panel", HudSlot.Manage, IconKind.BusLine, "Lines and timetables", scroll: false);
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-lines");
             m_Frame.SetRoleNote("transport.lines.panel");
             m_Frame.Closed += () => m_Open = false;

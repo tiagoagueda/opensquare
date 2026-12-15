@@ -80,6 +80,9 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
 - **Tutorials**: one TOML file per tutorial, listed under
   `tutorials = ["tutorials/first-town.toml"]`: its steps, what each lights
   up on the HUD and when it is done. See [TUTORIALS.md](TUTORIALS.md).
+- **Guide pages**: one TOML file per page of the in-game guide, listed under
+  `guide = ["guide/budget.toml"]`: a title, short sections, figures, and the
+  panel it explains. See [GUIDE.md](GUIDE.md).
 - **Translations**: every text a package shows is written in **English** in
   its content; other languages are optional gettext PO files in `languages/`
   (`languages/pt-PT.po`), and `languages/en.po` may only correct the English
