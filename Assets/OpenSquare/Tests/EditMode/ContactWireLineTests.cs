@@ -224,5 +224,143 @@ namespace OpenSquare.Tests
             // A street meeting a railway that has no wires is no concern of the wires.
             Assert.That(ContactWireLine.LevelCrossingNodes(new List<(int, int, bool, bool)> { (1, 2, false, false), (2, 3, false, true) }), Is.Empty);
         }
+
+        [Test]
+        public void APieceItsJunctionsTrimAwayCarriesNoWires()
+        {
+            // #1119: two junctions at a narrow angle trim a short piece back further than it is long; its track is not drawn.
+            Assert.That(ContactWireLine.Strung(100f, 12f, 12f), Is.True);
+            Assert.That(ContactWireLine.Strung(20f, 12f, 12f), Is.False, "trims overlap");
+            Assert.That(ContactWireLine.Strung(20f, 10f, 9.7f), Is.False, "less than half a metre of track drawn");
+            Assert.That(ContactWireLine.Strung(0f, 0f, 0f), Is.False);
+            Assert.That(ContactWireLine.Strung(float.NaN, 0f, 0f), Is.False);
+        }
+
+        [Test]
+        public void ARefusedPieceInAWiredLineLeavesNoMastsOrWiresOverItsGap()
+        {
+            // #1119: track built from z = -700 to -400 and from -300 to 0; the piece between was refused, so no segment
+            // stands there, and the wires run as two lines, one over each stretch of track.
+            var before = new ContactWireLine(new[] { Straight(new Vector3(0f, 0f, -700f), new Vector3(0f, 0f, -400f)) }, false);
+            var after = new ContactWireLine(new[] { Straight(new Vector3(0f, 0f, -300f), new Vector3(0f, 0f, 0f)) }, false);
+            var wire = new ContactWireLine.Wire(0f, 0.3f);
+            foreach (ContactWireLine line in new[] { before, after })
+            {
+                List<float> stations = line.PullOffs(line.Stations(55f, 5.5f, 0), new[] { wire }, ContactWireLine.RailSweep);
+                for (int k = 0; k < stations.Count; k++)
+                {
+                    float z = line.Registered(stations, k, wire).Z;
+                    Assert.That(z <= -400f + 1e-3f || z >= -300f - 1e-3f, Is.True, $"support {k} at z {z} stands over the gap");
+                }
+            }
+        }
+
+        /// <summary>A railway coming north and ending <paramref name="trim"/> metres short of a level crossing at the origin.</summary>
+        static ContactWireLine ToCrossing(float trim) => new ContactWireLine(new[] { Straight(new Vector3(0f, 0f, -600f), new Vector3(0f, 0f, -trim)) }, false);
+
+        /// <summary>A road through the origin at <paramref name="angle"/> degrees to the railway, <paramref name="halfWidth"/> metres either side of its centre.</summary>
+        static ContactWireLine.Road RoadAt(float angle, float halfWidth)
+        {
+            Vector3 d = Heading(angle) * 300f;
+            return new ContactWireLine.Road(Straight(-d, d), halfWidth);
+        }
+
+        [Test]
+        public void MastsAtALevelCrossingStandClearOfTheRoadAndItsPavements()
+        {
+            // Double track, masts 3 m beyond each track: feet 5.25 m either side of the centre.
+            var feet = new[] { -5.25f, 5.25f };
+            var wire = new[] { new ContactWireLine.Wire(-2.25f, 0.3f), new ContactWireLine.Wire(2.25f, 0.3f) };
+            foreach ((float angle, float halfWidth) in new[] { (90f, 6.5f), (45f, 7f), (30f, 25f), (15f, 12f) })
+            {
+                ContactWireLine line = ToCrossing(8f);
+                Assert.That(line.ClearAt(line.Length, feet, roads: new[] { RoadAt(angle, halfWidth) }), angle == 90f ? Is.True : Is.False,
+                    $"{angle}°: whether the masts at the line's end would stand on the road");
+                var roads = new[] { RoadAt(angle, halfWidth) };
+                List<float> stations = line.PullOffs(line.Stations(55f, 5.5f, 0), wire, ContactWireLine.RailSweep);
+                List<float> moved = line.ClearOfRoads(stations, false, feet, roads);
+                Assert.That(moved[moved.Count - 1], Is.EqualTo(line.Length).Within(1e-3f), $"{angle}°: the line still ends at the crossing");
+                for (int k = 0; k + 1 < moved.Count; k++)
+                {
+                    Assert.That(line.ClearAt(moved[k], feet, roads), Is.True, $"{angle}°, {halfWidth} m: support {k} at {moved[k]} m stands on the road");
+                }
+
+                // Where the line's end stands on the road, the last mast before it stands just clear of it, not a whole span back.
+                if (!line.ClearAt(line.Length, feet, roads))
+                {
+                    Assert.That(line.ClearAt(moved[moved.Count - 2] + 1.5f, feet, roads), Is.False, $"{angle}°: the last mast stands at the road's edge");
+                }
+
+                for (int k = 1; k < moved.Count; k++) Assert.That(moved[k], Is.GreaterThan(moved[k - 1]), $"{angle}°: in order");
+            }
+        }
+
+        [Test]
+        public void ALineStartingAtALevelCrossingMovesItsFirstMastsOffTheRoad()
+        {
+            var line = new ContactWireLine(new[] { Straight(new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 600f)) }, false);
+            var feet = new[] { -5.25f, 5.25f };
+            var roads = new[] { RoadAt(20f, 20f) };
+            List<float> stations = line.Stations(55f, 5.5f, 0);
+            Assert.That(line.ClearAt(stations[1], feet, roads), Is.False, "the first mast a span on would stand on this skew avenue");
+            List<float> moved = line.ClearOfRoads(stations, true, feet, roads);
+            Assert.That(moved[0], Is.EqualTo(0f));
+            for (int k = 1; k < moved.Count; k++) Assert.That(line.ClearAt(moved[k], feet, roads), Is.True, $"support {k}");
+            Assert.That(line.ClearAt(moved[1] - 1f, feet, roads), Is.False, "the first mast stands where the feet first clear the road");
+
+            // A path that runs on beside the track is not crossed: its masts stay where they are.
+            List<float> beside = line.ClearOfRoads(stations, true, feet, new[] { RoadAt(0f, 4f) });
+            Assert.That(beside, Is.EqualTo(stations));
+        }
+
+        [Test]
+        public void SlowSwitchesAreWiredCrossedAndFastOnesTangential()
+        {
+            Assert.That(ContactWireLine.Wiring(0f), Is.EqualTo(ContactWireLine.TurnoutWiring.Crossed), "a switch of unknown speed");
+            Assert.That(ContactWireLine.Wiring(40f / 3.6f), Is.EqualTo(ContactWireLine.TurnoutWiring.Crossed));
+            Assert.That(ContactWireLine.Wiring(80f / 3.6f), Is.EqualTo(ContactWireLine.TurnoutWiring.Crossed));
+            Assert.That(ContactWireLine.Wiring(100f / 3.6f), Is.EqualTo(ContactWireLine.TurnoutWiring.Tangential));
+            Assert.That(ContactWireLine.Wiring(160f / 3.6f), Is.EqualTo(ContactWireLine.TurnoutWiring.Tangential));
+        }
+
+        [Test]
+        public void ACrossedBranchWireCrossesTheMainWireAndATangentialOneNever()
+        {
+            foreach (bool trailing in new[] { false, true })
+            {
+                // A branch parting to the east of a main line running north; trailing, the same seen the other way (two tracks merging).
+                Vector3[] main = Straight(new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 60f));
+                Vector3[] branch = ContactWireLine.Turn(new Vector3(0f, 0f, 0f), new Vector2(0f, 1f), new Vector3(6f, 0f, 60f), Vector2.Normalize(new Vector2(0.2f, 1f)));
+                if (trailing)
+                {
+                    Array.Reverse(main);
+                    Array.Reverse(branch);
+                }
+
+                Vector2 side = ContactWireLine.BranchSide(main, branch, trailing);
+                Assert.That(side.X, Is.EqualTo(1f).Within(1e-3f), $"trailing {trailing}: the branch lies east");
+                Vector3 toe = trailing ? main[main.Length - 1] : main[0], far = trailing ? branch[0] : branch[branch.Length - 1];
+
+                Vector3 crossed = toe + ContactWireLine.BranchAtToe(main, branch, trailing, ContactWireLine.TurnoutWiring.Crossed, 0.75f);
+                Assert.That(crossed.Y, Is.EqualTo(0f), "a crossed branch wire is at contact height");
+                Assert.That(ContactWireLine.Crossing(new[] { crossed, far }, main, out Vector3 clamp), Is.True, $"trailing {trailing}: crosses the main wire");
+                Assert.That(Math.Abs(clamp.Z - toe.Z), Is.GreaterThan(1f), "beyond the toe, as the tracks part");
+
+                Vector3 tangential = toe + ContactWireLine.BranchAtToe(main, branch, trailing, ContactWireLine.TurnoutWiring.Tangential, 0.75f);
+                Assert.That(tangential.Y, Is.EqualTo(ContactWireLine.TangentialLift), "held clear above the main wire");
+                Assert.That(ContactWireLine.Crossing(new[] { tangential, far }, main, out _), Is.False, $"trailing {trailing}: never crosses it");
+            }
+        }
+
+        [Test]
+        public void ABranchFedApartHasItsSectionInsulatorBeyondTheSwitch()
+        {
+            Vector3[] main = Straight(new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 60f));
+            Vector3[] branch = ContactWireLine.Turn(new Vector3(0f, 0f, 0f), new Vector2(0f, 1f), new Vector3(6f, 0f, 60f), Vector2.Normalize(new Vector2(0.2f, 1f)));
+            Assert.That(ContactWireLine.Parting(branch, main, 0.5f, false, out Vector3 frog), Is.True);
+            Assert.That(ContactWireLine.Parting(branch, main, ContactWireLine.InsulatorApart, false, out Vector3 insulator), Is.True);
+            Assert.That(insulator.Z, Is.GreaterThan(frog.Z + 5f), "where the tracks lie well apart, past the frog");
+            Assert.That(insulator.Z, Is.LessThan(60f));
+        }
     }
 }

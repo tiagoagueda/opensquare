@@ -311,6 +311,17 @@ A railway's masts stand about 55 m apart (#989), as on real lines, so its
 contact wire zigzags 0.3 m either side at that pace, not a street's; where
 a line's curves would carry the wire more than 0.4 m off the track between
 two masts, the whole line's masts come nearer, in 5 m steps down to 30 m.
+At a railway switch the branch's wire is crossed or tangential by the speed
+the branch is taken at (#1149): up to 80 km/h it starts on the far side of
+the main wire and crosses it as the tracks part, clamped there; faster, it
+starts beside the main wire on the branch's side, 0.3 m above it, and never
+crosses it. The branch's wire has a section insulator where its track lies
+2 m from the main one (a neutral section instead where the power changes).
+At a level crossing the railway's masts stand 1 m clear of the road and its
+pavements, the wires spanning the crossing; no pole goes up there for a
+pull-off (#1141). Wires hang only over track that is drawn: a piece its
+junctions trim away (two junctions close together at a narrow angle) gets
+none, and the line ends at a tension mast where its track ends (#1119).
 Power lines follow the same rule with their own
 clearance by voltage (5.5 m low, 6 m medium, 7 m from 60 kV) and sag
 (slacker at low voltage), poles added where a span would cross a rise too
