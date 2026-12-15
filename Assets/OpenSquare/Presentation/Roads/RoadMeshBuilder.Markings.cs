@@ -43,6 +43,7 @@ namespace OpenSquare.Presentation.Roads
         /// The lines of one segment: between each pair of neighbouring strips by <see cref="RoadLineRules.Between"/>
         /// (a centre line between opposing traffic, dashes between lanes going the same way, the lines of a shared
         /// turn lane, edge lines), and along the outer lanes of a road with no kerb. None on gravel and earth.
+        /// The centre line is the one the player chose in the lane editor, when they chose one (#1139).
         /// </summary>
         void AddLaneLines(in Bezier3 centre, float length, CrossSection section, float2[] edges)
         {
@@ -67,7 +68,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Strokes.Clear();
-                RoadLineRules.Between(style, section.Class, section.SpeedLimit, carriageway, m_Facts, k, m_Strokes);
+                RoadLineRules.Between(style, section.Class, section.SpeedLimit, carriageway, m_Facts, k, m_Strokes, section.CentreLine);
                 AddStrokes(centre, length, edges[k].x, m_Strokes);
             }
 
@@ -130,7 +131,8 @@ namespace OpenSquare.Presentation.Roads
         /// lane of a signalled or stop-controlled junction, a give-way line across each yielding one, an
         /// arrow on each lane marked for turns, a zebra crossing for each marked crossing (two dashed lines
         /// where the style has them for an unmarked one) and a dropped kerb at each end of a crossing.
-        /// Laid where the lane network says, so it is drawn where the traffic and the people really go.
+        /// Laid where the lane network says, so it is drawn where the traffic and the people really go. A road's
+        /// approaches to a level crossing get a stop line behind the barrier or the tram signal (#1141).
         /// </summary>
         public void AddJunctionMarkings(LaneNetwork net, int junctionIndex, bool deck)
         {
@@ -154,6 +156,14 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = deck;
             try
             {
+                // A road across railway or tram track of its own: its approaches stop short of the barrier or signal (#1141).
+                m_ArmIsTrack.Clear();
+                for (int a = junction.ArmStart; a < junction.ArmStart + junction.ArmCount && a < net.Arms.Length; a++)
+                {
+                    m_ArmIsTrack.Add(IsTrackOnly(net, net.Arms[a].Segment));
+                }
+
+                bool levelCrossing = JunctionMarkingRules.IsLevelCrossing(m_ArmIsTrack);
                 for (int a = junction.ArmStart; a < junction.ArmStart + junction.ArmCount && a < net.Arms.Length; a++)
                 {
                     NetArm arm = net.Arms[a];
@@ -161,13 +171,15 @@ namespace OpenSquare.Presentation.Roads
                     MarkingApproach rule = arm.Rule == ApproachRule.Stop ? MarkingApproach.Stop
                         : arm.Rule == ApproachRule.Yield ? MarkingApproach.Yield : MarkingApproach.Major;
                     ApproachLine line = JunctionMarkingRules.LineFor(control, rule);
+                    if (levelCrossing && !m_ArmIsTrack[a - junction.ArmStart]) line = JunctionMarkingRules.LevelCrossingLine(style, line);
                     bool crossing = HasCrossing(net, junction, arm.Segment);
+                    float back = JunctionMarkingRules.LineBack(crossing, levelCrossing);
                     for (int i = net.SegmentLaneStart[arm.Segment]; i < net.SegmentLaneStart[arm.Segment + 1]; i++)
                     {
                         NetLane lane = net.Lanes[i];
                         if (lane.ToJunction != junctionIndex || lane.Direction == LaneDirection.Both) continue;
                         if (!JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface)) continue;
-                        AddApproachMarkings(style, lane, line, crossing);
+                        AddApproachMarkings(style, lane, line, back);
                     }
                 }
 
@@ -187,6 +199,25 @@ namespace OpenSquare.Presentation.Roads
         }
 
         readonly List<ThroughLine> m_Through = new List<ThroughLine>();
+        readonly List<bool> m_ArmIsTrack = new List<bool>();
+
+        /// <summary>
+        /// Whether a road of the lane network is track of its own (#1141): railway or tram track with no lane
+        /// anything else drives, rides or walks along. Tram track in a street is part of the road.
+        /// </summary>
+        static bool IsTrackOnly(LaneNetwork net, int segment)
+        {
+            if (segment < 0 || segment + 1 >= net.SegmentLaneStart.Length) return false;
+            bool track = false;
+            for (int i = net.SegmentLaneStart[segment]; i < net.SegmentLaneStart[segment + 1] && i < net.Lanes.Length; i++)
+            {
+                LaneType type = net.Lanes[i].Type;
+                if (type.IsTrack()) track = true;
+                else if (type.IsForMovingVehicles() || type.IsWalkable()) return false;
+            }
+
+            return track;
+        }
 
         /// <summary>
         /// The through road's lines across a junction (#1133, #1139): where two roads meet as one straight road and
@@ -296,11 +327,11 @@ namespace OpenSquare.Presentation.Roads
             return false;
         }
 
-        void AddApproachMarkings(RoadMarkingStyle style, in NetLane lane, ApproachLine line, bool crossing)
+        void AddApproachMarkings(RoadMarkingStyle style, in NetLane lane, ApproachLine line, float back)
         {
             float length = lane.Length > 0f ? lane.Length : lane.Curve.Length();
-            // Back from the junction's edge: clear of a crossing at the mouth, else just short of the edge.
-            float back = crossing ? 3.6f : 0.6f;
+            // Back from the junction's edge (JunctionMarkingRules.LineBack): clear of a crossing at the mouth or a level
+            // crossing's barrier, else just short of the edge.
             float width = math.max(1.2f, lane.Width - 0.1f);
             if (line != ApproachLine.None && length > back + 1f)
             {
