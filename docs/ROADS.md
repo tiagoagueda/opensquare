@@ -1030,6 +1030,12 @@ going the same way run on dashed. This needs the two roads' strips to line
 up one to one, kind for kind: where a median or a lane changes width it
 tapers across the node; where they do not line up (a lane more or fewer),
 or the bend turns more than about 105 degrees, the node keeps its plate.
+Where only the low strips differ (a lane more or fewer, a wider shoulder:
+two pieces of an imported road, #1103), the raised strips still line up:
+each run of lanes between them is carried as one strip, in the surface of
+its widest lane, so the median and pavements taper through the node; only
+where the medians or pavements themselves differ does the node keep its
+plate.
 
 A level crossing is drawn the same way (#1141): the road's whole
 cross-section runs over the track, pavements, median and cycle lanes
