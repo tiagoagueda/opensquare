@@ -307,6 +307,10 @@ namespace OpenSquare.Tests
             Assert.That(moved[0], Is.EqualTo(0f));
             for (int k = 1; k < moved.Count; k++) Assert.That(line.ClearAt(moved[k], feet, roads), Is.True, $"support {k}");
             Assert.That(line.ClearAt(moved[1] - 1f, feet, roads), Is.False, "the first mast stands where the feet first clear the road");
+
+            // A path that runs on beside the track is not crossed: its masts stay where they are.
+            List<float> beside = line.ClearOfRoads(stations, true, feet, new[] { RoadAt(0f, 4f) });
+            Assert.That(beside, Is.EqualTo(stations));
         }
 
         [Test]

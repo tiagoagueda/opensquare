@@ -641,6 +641,12 @@ namespace OpenSquare.Core.Utilities
         /// <summary>How far clear of a road's edge (its pavement's outer edge) a railway mast stands at a level crossing, metres (#1141).</summary>
         public const float RoadClearance = 1f;
 
+        /// <summary>
+        /// At most this far back from a level crossing a mast is moved off the road, metres: a road
+        /// that runs on beside the railway is not crossed, and the masts along it stay where they are.
+        /// </summary>
+        public const float LongestSetBack = 80f;
+
         /// <summary>Steps in which a support is moved back along the line off a road, metres.</summary>
         const float ClearStep = 0.5f;
 
@@ -674,14 +680,14 @@ namespace OpenSquare.Core.Utilities
         /// them, so the wires span the crossing from just beyond its edges. The
         /// end keeps its place (the wires run on from it over the crossing); the
         /// caller puts no mast there unless <see cref="ClearAt"/> says it is clear.
-        /// A line no foot clears in the half of it nearer that end is left as it is.
+        /// A line no foot clears in the half of it nearer that end, or within <see cref="LongestSetBack"/>, is left as it is.
         /// </summary>
         public List<float> ClearOfRoads(IReadOnlyList<float> stations, bool atStart, IReadOnlyList<float> feet, IReadOnlyList<Road> roads, float margin = RoadClearance)
         {
             var s = new List<float>(stations);
             if (Closed || s.Count < 2 || roads == null || roads.Count == 0 || feet == null || feet.Count == 0) return s;
             float clear = -1f;
-            for (float d = 0f; d <= Length * 0.5f; d += ClearStep)
+            for (float d = 0f; d <= Math.Min(Length * 0.5f, LongestSetBack); d += ClearStep)
             {
                 if (ClearAt(atStart ? d : Length - d, feet, roads, margin))
                 {
