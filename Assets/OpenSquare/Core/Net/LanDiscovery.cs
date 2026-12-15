@@ -26,7 +26,7 @@ namespace OpenSquare.Core.Net
     /// The datagram a hosting game sends on the local network (#449;
     /// docs/MULTIPLAYER.md, "Finding games on the local network"): magic
     /// <c>OSLA</c>, a format byte, the kind, the game's TCP port, players now
-    /// and at most, flags (in progress), then the game version and the host's
+    /// and at most, flags (in progress, password needed), then the game version and the host's
     /// name as a byte length and strict UTF-8. Never more than
     /// <see cref="MaxBytes"/>; <see cref="TryRead"/> never throws. The
     /// address is never in the bytes: a listener takes it from where the
@@ -57,6 +57,9 @@ namespace OpenSquare.Core.Net
         /// <summary>The game started: a joiner gets the running city.</summary>
         public bool InProgress;
 
+        /// <summary>The game has a password (#1079): the list says so before a join fails. Flag bit 2 of the datagram.</summary>
+        public bool PasswordNeeded;
+
         public string GameVersion = string.Empty;
 
         /// <summary>The host's name (a player's, or the server's): display only, never trusted.</summary>
@@ -80,7 +83,7 @@ namespace OpenSquare.Core.Net
                 w.Write((ushort)Math.Max(1, Math.Min(65535, Port)));
                 w.Write((byte)Math.Max(0, Math.Min(255, Players)));
                 w.Write((byte)Math.Max(0, Math.Min(255, MaxPlayers)));
-                w.Write((byte)(InProgress ? 1 : 0));
+                w.Write((byte)((InProgress ? 1 : 0) | (PasswordNeeded ? 2 : 0)));
                 WriteString(w, GameVersion, MaxVersionBytes);
                 WriteString(w, Name, MaxNameBytes);
                 w.Flush();
@@ -142,12 +145,13 @@ namespace OpenSquare.Core.Net
             a.Players = data[at++];
             a.MaxPlayers = data[at++];
             byte flags = data[at++];
-            if (a.Port == 0 || (flags & ~1) != 0)
+            if (a.Port == 0 || (flags & ~3) != 0)
             {
                 return false;
             }
 
             a.InProgress = (flags & 1) != 0;
+            a.PasswordNeeded = (flags & 2) != 0;
             if (!TryReadString(data, length, ref at, MaxVersionBytes, out a.GameVersion) || !TryReadString(data, length, ref at, MaxNameBytes, out a.Name))
             {
                 return false;
@@ -486,7 +490,7 @@ namespace OpenSquare.Core.Net
         }
 
         static bool Same(LanAnnouncement x, LanAnnouncement y) =>
-            x.Kind == y.Kind && x.Port == y.Port && x.Players == y.Players && x.MaxPlayers == y.MaxPlayers && x.InProgress == y.InProgress &&
+            x.Kind == y.Kind && x.Port == y.Port && x.Players == y.Players && x.MaxPlayers == y.MaxPlayers && x.InProgress == y.InProgress && x.PasswordNeeded == y.PasswordNeeded &&
             x.GameVersion == y.GameVersion && x.Name == y.Name;
 
         public void Dispose() => m_Socket.Dispose();

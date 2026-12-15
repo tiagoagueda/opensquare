@@ -302,6 +302,7 @@
     <Compile Include="$(OsDir)Commands\Net\WireCodec.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainChanges.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundWatch.cs" />
+    <Compile Include="$(OsDir)Core\Pins\MapPins.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -848,13 +848,17 @@ namespace OpenSquare.Core.Net
     /// </summary>
     public sealed class SessionInfoMessage : NetMessage
     {
-        public const byte InfoFormat = 1;
+        public const byte InfoFormat = 2;
 
         public override NetMessageKind Kind => NetMessageKind.SessionInfo;
         public string GameVersion = "";
         public SessionKind SessionKind;
         public int Players;
         public int MaxPlayers;
+
+        /// <summary>The game has a password (#1079): a joiner is asked for it, so the list can say so before the join fails.</summary>
+        public bool PasswordNeeded;
+
         public byte[] Packages = Array.Empty<byte>();
 
         internal override void Write(NetWriter w)
@@ -864,6 +868,7 @@ namespace OpenSquare.Core.Net
             w.U8((byte)SessionKind);
             w.U8((byte)Math.Max(0, Math.Min(255, Players)));
             w.U8((byte)Math.Max(0, Math.Min(255, MaxPlayers)));
+            w.U8((byte)(PasswordNeeded ? 1 : 0));
             w.Bytes(Packages, SessionPackages.MaxBytes);
         }
 
@@ -877,6 +882,7 @@ namespace OpenSquare.Core.Net
                 SessionKind = (SessionKind)r.Enum(2),
                 Players = r.U8(),
                 MaxPlayers = r.U8(),
+                PasswordNeeded = r.Enum(2) == 1,
                 Packages = r.Bytes(SessionPackages.MaxBytes),
             };
         }
@@ -886,7 +892,7 @@ namespace OpenSquare.Core.Net
     public static class NetCodec
     {
         /// <summary>Bump when any message changes; peers of different versions refuse each other at Hello.</summary>
-        public const int ProtocolVersion = 5; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069)
+        public const int ProtocolVersion = 6; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069); 6: proofs keyed by the password stretched with PBKDF2, a password flag in SessionInfo (#1079)
 
         /// <summary>Turns beyond this are refused (about 29 000 years at 100 ms).</summary>
         public const long MaxTurn = 1L << 42;

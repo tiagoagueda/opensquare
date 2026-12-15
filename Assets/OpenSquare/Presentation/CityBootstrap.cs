@@ -114,6 +114,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<ParallelTool>(city);
             AddIfMissing<PickTool>(city);   // the pick key: the tool for what is under the cursor (#694)
             AddIfMissing<MeasureTool>(city);   // distances, heights and areas (#705)
+            AddIfMissing<MapPinTool>(city);   // notes on the map (#806)
             AddIfMissing<DevCommandLine>(city);
             AddIfMissing<GameSpeedControls>(city);
             AddIfMissing<SkyPresenter>(city);

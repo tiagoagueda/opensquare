@@ -55,6 +55,20 @@ namespace OpenSquare.Core.Net
         void Close();
     }
 
+    /// <summary>
+    /// A connection that bounds what waits to be sent (#1079): past
+    /// <see cref="MaxOutboxBytes"/> it closes with a reason, so a slow or
+    /// stalled peer cannot make the queue grow without end.
+    /// </summary>
+    public interface IBoundedNetConnection
+    {
+        /// <summary>Bytes queued and not yet written to the socket.</summary>
+        long OutboxBytes { get; }
+
+        /// <summary>The most that may be queued; more closes the connection. The session raises it by a save's size while it sends one.</summary>
+        long MaxOutboxBytes { get; set; }
+    }
+
     /// <summary>Where incoming connections arrive.</summary>
     public interface INetListener : IDisposable
     {

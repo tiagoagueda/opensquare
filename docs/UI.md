@@ -2202,6 +2202,29 @@ the record's rules in `BuildRecordsTests`). The area bulldoze keeps entries
 of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16: props and
 trees, stops, walls, canals; see [ROADS.md](ROADS.md), "Clearing an area").
 
+## Map pins
+
+A note on the map (#806), for co-players or for yourself. The Planning group's
+"Map pins" tool opens a panel: write the words (at most 120 characters), pick
+one of six colours, choose whether every player sees the pin (the eye; off, only
+you do), then click the map. Esc stops. A pin is a coloured post with a disc at
+its foot, kept a readable size from any distance; its words show only while
+the pointer is on it, in a small label. The panel lists the pins you see, each
+with Go to and, for your own, Take down. One player may have 64 pins, the map
+256.
+
+A pin is put up and taken down by commands (`PlaceMapPinCommand`,
+`RemoveMapPinCommand`), so every machine of a game holds the same ones: they are
+saved in `core.pins` ("SAVES.md"), reach a joiner with the city and are part of
+the desync check. A pin that is not shared is drawn only for its owner, but the
+other machines hold it too: it hides, it does not protect. Only a pin's owner
+takes it down. The words are text another player wrote: they are cleaned
+(line breaks and direction overrides go) and shown as plain text everywhere
+(`Ui.Raw`, "Text others wrote"). Code: `Core/Pins/MapPins.cs`,
+`Commands/MapPinCommands.cs`, `Presentation/Tools/MapPinTool.cs`,
+`UI/Hud/MapPinsHud.cs`. Tests: `MapPinTests` (the book, saving, hostile saves),
+`MapPinCommandTests`.
+
 ## Markers over the city
 
 `UI/Markers/CityMarkers.cs` draws three things over the city in a HUD layer

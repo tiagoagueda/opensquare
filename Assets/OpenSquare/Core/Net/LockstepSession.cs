@@ -239,6 +239,9 @@ namespace OpenSquare.Core.Net
         /// <summary>A player's per-save-section hashes for a hash turn: (player, turn, sections). See <see cref="ReportSectionHashes"/>.</summary>
         public event Action<int, long, IReadOnlyList<NetSectionHash>> SectionHashesReceived;
         public event Action Welcomed;
+
+        /// <summary>A player's link closed because this machine could not send to it fast enough (#1079): (player, reason). The game tells the player.</summary>
+        public event Action<int, string> PeerTooFarBehind;
         public event Action<SessionEndReason, string> Ended;
         public event Action WaitingChanged;
 
@@ -331,6 +334,12 @@ namespace OpenSquare.Core.Net
                 {
                     LoseLink(l, l.Conn.CloseReason ?? "closed");
                     continue;
+                }
+
+                if (l.RestoreOutboxBound && l.Conn is IBoundedNetConnection b && b.OutboxBytes < TcpNetConnection.DefaultMaxOutboxBytes / 4)
+                {
+                    b.MaxOutboxBytes = TcpNetConnection.DefaultMaxOutboxBytes;
+                    l.RestoreOutboxBound = false;
                 }
 
                 // Liveness is the transport's: anything arrived (a keepalive from the
@@ -555,6 +564,7 @@ namespace OpenSquare.Core.Net
                 SessionKind = Kind,
                 Players = players,
                 MaxPlayers = Settings.MaxPlayers,
+                PasswordNeeded = HasPassword,
                 Packages = m_InfoPackages,
             };
         }
@@ -629,6 +639,13 @@ namespace OpenSquare.Core.Net
                 {
                     begin.Members.Add(new NetMemberEntry { Player = p, From = 0, Until = Forever, Name = m_Roster.TryGetValue(p, out RosterEntry r) ? r.Name : "" });
                 }
+            }
+
+            // The save is queued whole: let this link hold it besides the usual bound (#1079); the bound goes back when it is out.
+            if (l.Conn is IBoundedNetConnection bounded)
+            {
+                bounded.MaxOutboxBytes = TcpNetConnection.DefaultMaxOutboxBytes + save.Length + (save.Length / NetLimits.MaxSnapshotChunkBytes + 2) * 64;
+                l.RestoreOutboxBound = true;
             }
 
             l.Send(begin);
@@ -757,6 +774,9 @@ namespace OpenSquare.Core.Net
             public bool Closed;
             public bool LeaveHeard;
             public bool SnapshotSent;
+
+            /// <summary>A save was queued to it with a higher outbox bound, to set back once the outbox is empty (#1079).</summary>
+            public bool RestoreOutboxBound;
 
             /// <summary>Mesh joiner: the peer answered our PeerHello.</summary>
             public bool Confirmed;
@@ -998,6 +1018,11 @@ namespace OpenSquare.Core.Net
 
                 End(Kind == SessionKind.Star && Phase != SessionPhase.Joining ? SessionEndReason.ServerLost : SessionEndReason.ConnectionFailed, reason);
                 return;
+            }
+
+            if (l.Identified && reason == TcpNetConnection.TooFarBehindReason)
+            {
+                PeerTooFarBehind?.Invoke(l.Player, reason);
             }
 
             if (m_IsServer && l.Identified)

@@ -262,7 +262,7 @@ namespace OpenSquare.Tests
                 var refused = m as RefusedMessage;
                 Assert.That(refused, Is.Not.Null, "a Refused it can read");
                 Assert.That(refused.Reason, Is.EqualTo(NetRefusal.ProtocolMismatch));
-                Assert.That(refused.Text, Does.Contain("protocol 4, not 5"));
+                Assert.That(refused.Text, Does.Contain("protocol 4, not " + NetCodec.ProtocolVersion));
                 Assert.That(ReadFrame(stream), Is.Null, "then the connection closes");
             }
         }
@@ -285,7 +285,7 @@ namespace OpenSquare.Tests
                         first = ReadFrame(stream);
 
                         // What a game of protocol 4 answers a Hello of another version.
-                        byte[] refused = NetCodec.Encode(new RefusedMessage { Reason = NetRefusal.ProtocolMismatch, Text = "protocol 5, not 4" });
+                        byte[] refused = NetCodec.Encode(new RefusedMessage { Reason = NetRefusal.ProtocolMismatch, Text = "protocol " + NetCodec.ProtocolVersion + ", not 4" });
                         stream.Write(NetFrames.Encode(refused), 0, refused.Length + NetFrames.HeaderBytes);
                         Thread.Sleep(300);
                     }
@@ -315,7 +315,7 @@ namespace OpenSquare.Tests
                 Assert.That(first, Is.Not.Null);
                 Assert.That(first[0], Is.EqualTo((byte)NetMessageKind.Hello));
                 Assert.That(BitConverter.ToUInt32(first, 1), Is.EqualTo(HelloMessage.Magic));
-                Assert.That(first[5] | first[6] << 8, Is.EqualTo(5));
+                Assert.That(first[5] | first[6] << 8, Is.EqualTo(NetCodec.ProtocolVersion));
                 s.Dispose();
             }
             finally

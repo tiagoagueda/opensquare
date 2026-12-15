@@ -58,7 +58,8 @@ types an address (#449). Code: `Core/Net/LanDiscovery.cs`; tests in
   just announces nothing.
 - **What it says** (at most 256 bytes): `OSLA`, format 1, the kind
   (serverless, with a server, a dedicated server), the game's TCP port, the
-  players now and at most, whether the game is in progress, the game version
+  players now and at most, whether the game is in progress and whether it
+  has a password (two flag bits, #1079), the game version
   (64 bytes at most) and the host's name (96 bytes at most; strict UTF-8, no
   control characters). The address is never in the bytes: a listener takes
   it from where the datagram came from.
@@ -194,10 +195,31 @@ local network only.**
   its own proof of a joiner (`LinkProof`: an HMAC of its number keyed by the
   joiner's token), which the joiner shows in its PeerHello; a peer takes it
   once.
+- **Guessing offline costs work** (protocol 6, #1079). Whoever a joiner
+  dials sees its proof and the challenge, and could try passwords against
+  them without any more network. So the proofs are not keyed by the
+  password itself but by a key stretched from it: PBKDF2-HMAC-SHA256 (RFC
+  8018) of the password's UTF-8 bytes, salted with the label
+  `OpenSquare key 6` and the challenge's 16 bytes, 100,000 rounds
+  (`LockstepSession.KeyIterations`), 32 bytes. Every machine works out the
+  same key from the same password and challenge, so a joiner and a
+  coordinator agree whatever their systems; a test pins the proof for a
+  fixed password, challenge and binding. The cost is about 50 ms on a
+  desktop, once on the joiner and once on the coordinator for each join
+  (the last key is kept for the admin proof and the host's proof), and a
+  long, unusual password still matters most. A password-authenticated key
+  exchange would keep even that from an eavesdropper; it is left.
 - **Per address.** One address gets at most 4 new player numbers a minute
   (`MaxNewPlayersPerAddress`) and may give 5 wrong passwords, admin secrets
   or rejoin tokens a minute (`MaxBadProofsPerAddress`); past either it is
-  refused with `TooMany` until the minute is over (#1058, #1059).
+  refused with `TooMany` until the minute is over (#1058, #1059). A group
+  behind one public address joining a rented server may hit the 4: the
+  limit is unchanged until a dedicated server has shown it needs a
+  setting (#1079).
+- **Password mark.** A game with a password says so before anyone tries:
+  the LAN list shows "password needed" and the probe answer
+  (`SessionInfo`, "Content before joining") carries the flag, which the
+  Check its content line shows as "This game has a password.".
 - **Numbers come back** (#1059). A joiner who goes before it ever played
   (left during the save, never linked) gives its number back; a player who
   played keeps theirs for coming back.
@@ -303,8 +325,18 @@ link proof that is not bound to that connection: on a game without a
 password, someone in between on the local network could pass it on. The
 key of a game lasts as long as its listener; nothing is remembered between
 games. A password is still open to guessing offline by whoever a joiner
-dials ("Who may join"). Someone on the path can still cut a connection, or
+dials, but each guess now costs 100,000 hashes ("Who may join"). Someone on the path can still cut a connection, or
 delay it.
+
+### A peer that falls behind
+
+What waits to be sent to one peer is bounded (#1079): a slow or stalled
+peer would otherwise make the queue grow without end. A connection that
+holds more than 64 MiB unsent
+(`TcpNetConnection.DefaultMaxOutboxBytes`) is closed with the reason "too
+far behind", and the other players see "Player N was dropped" with that
+reason. A save sent to a joiner raises the bound by its own size until it
+is out, so a big city still goes. The bound is `IBoundedNetConnection`.
 
 ### Liveness
 
@@ -337,7 +369,7 @@ the in-memory network does the same for tests (`ABusyMeshPeerIsWaitedForNotDropp
 
 Every message is one frame: a kind byte (`NetMessageKind`) and a
 little-endian body, sealed on TCP ("Encryption"). `NetCodec.ProtocolVersion`
-(5) is in the key exchange and in Hello; peers of different versions refuse
+(6) is in the key exchange and in Hello; peers of different versions refuse
 each other there. Reading checks every bound
 (`NetLimits`): names 96 bytes, texts 512, a command 512 KiB, 1024 commands and
 768 KiB of commands per message, a save chunk 256 KiB, a save 512 MiB, 16
@@ -369,7 +401,7 @@ paths: commands, lobby data, mod digests and saves are opaque bytes here.
 | Ping, Pong | anyone | sequence, time |
 | Leave | anyone | reason (`NetLeaveReason`), text |
 | DropQuery, DropReport, Drop | mesh coordinator and peers | player, round; player and cut turn |
-| Probe, SessionInfo | someone deciding whether to join, any machine of the game | (none); format, game version, kind, players, packages ("Content before joining") |
+| Probe, SessionInfo | someone deciding whether to join, any machine of the game | (none); format (2), game version, kind, players, whether it has a password, packages ("Content before joining") |
 
 ## Turns and delay
 
@@ -666,9 +698,15 @@ session's number from Host or Welcome, and goes back to 0 at the end.
   once that mayor is seated).
 - **Smoke test on one machine:** `OpenSquare.exe -oshost -osnewmap
   4000,4000 -osplayername A` and `OpenSquare.exe -osjoin 127.0.0.1:47625
-  -osplayername B`. Each log (Player.log) shows `OpenSquare multiplayer:
-  turn T tick N hash H` at every hash turn, plus joins, drops, waits and
-  any `DESYNC`; the same turn must show the same hash on both.
+  -osplayername B`. Each log (Player.log) shows joins, drops, waits and
+  any `DESYNC`. The state hashes (`turn T tick N hash H`, and the other
+  players' `player P reports turn T hash H`) are not written by default
+  (a line a second a player made the log unreadable, #1024): they are kept
+  in memory (`HashTrace`, the last 400) and go into the desync report
+  under `[recent hashes]`. With `-osnetlog` each is also written to the
+  log, for this check: the same turn must show the same hash on both.
+  Plain log lines carry no stack trace in a player build; warnings and
+  errors keep theirs.
 - **Notices** (`UI/MultiplayerNotices.cs`): connecting, receiving and
   opening the city, catching up, "Waiting for NAME…" after a second of
   waiting, a lost quorum, and how a session ended (refused, could not
