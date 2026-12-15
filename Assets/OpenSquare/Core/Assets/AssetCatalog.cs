@@ -228,6 +228,73 @@ namespace OpenSquare.Core.Assets
             return catalog;
         }
 
+        static readonly object s_ReuseGate = new object();
+        static ModPackage[] s_BuiltFrom;
+        static AssetCatalog s_Built;
+        static string[] s_BuiltErrors;
+
+        /// <summary>How many times <see cref="BuildOrReuse"/> gave the catalogue it had (tests and timings).</summary>
+        public static int Reused { get; private set; }
+
+        /// <summary>
+        /// <see cref="Build"/>, or the catalogue built last when
+        /// <paramref name="loadOrder"/> is the very same packages in the same
+        /// order (#1030). The game opens its installed packages once while
+        /// their folders stay the same (<see cref="InstalledPackages"/>: the
+        /// same objects until a file in them is added, removed or written), so
+        /// a city started with the packages the main menu's game loaded takes
+        /// its catalogue as it is instead of parsing every asset again. The
+        /// errors found when it was built are given again. A catalogue is not
+        /// changed once built, so sharing it is safe.
+        /// </summary>
+        public static AssetCatalog BuildOrReuse(IEnumerable<ModPackage> loadOrder, List<string> errors = null)
+        {
+            ModPackage[] order = (loadOrder ?? Enumerable.Empty<ModPackage>()).ToArray();
+            lock (s_ReuseGate)
+            {
+                if (s_Built != null && SamePackages(s_BuiltFrom, order))
+                {
+                    Reused++;
+                    errors?.AddRange(s_BuiltErrors);
+                    return s_Built;
+                }
+            }
+
+            var found = new List<string>();
+            AssetCatalog catalog = Build(order, found);
+            errors?.AddRange(found);
+            lock (s_ReuseGate)
+            {
+                s_BuiltFrom = order;
+                s_Built = catalog;
+                s_BuiltErrors = found.ToArray();
+            }
+
+            return catalog;
+        }
+
+        /// <summary>Forgets the catalogue kept by <see cref="BuildOrReuse"/>, for tests.</summary>
+        public static void ForgetBuilt()
+        {
+            lock (s_ReuseGate)
+            {
+                s_BuiltFrom = null;
+                s_Built = null;
+                s_BuiltErrors = null;
+            }
+        }
+
+        static bool SamePackages(ModPackage[] a, ModPackage[] b)
+        {
+            if (a == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (!ReferenceEquals(a[i], b[i])) return false;
+            }
+
+            return true;
+        }
+
         /// <summary>Metres kept clear between a real-world asset and the edge of the map.</summary>
         public const double LocatedMargin = 50;
 

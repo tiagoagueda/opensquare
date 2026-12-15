@@ -255,6 +255,7 @@
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
+    <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />
     <Compile Include="$(OsDir)Core\Naming\**\*.cs" />
     <Compile Include="$(OsDir)Core\Regions\**\*.cs" />
     <Compile Include="$(OsDir)Core\Roads\SpeedSignStyles.cs" />

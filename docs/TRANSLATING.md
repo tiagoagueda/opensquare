@@ -45,6 +45,11 @@ The game reads a language from these places, later ones winning text by text:
 3. the player's own files, `<persistent data>/Languages/`. On Windows that is
    `%USERPROFILE%\AppData\LocalLow\<company>\OpenSquare\Languages`.
 
+Each file is read whenever the language is loaded (at each game start, and
+when packages come or go), but parsed only once per session while its text
+stays the same (#1030); a file you change while the game runs is parsed
+again the next time it is read.
+
 Choose the language in **Settings > General**, or in the console
 (Ctrl+Shift+C) with `language pt-PT`. `language` alone lists what is installed.
 

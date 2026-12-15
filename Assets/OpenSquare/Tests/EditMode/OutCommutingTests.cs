@@ -33,6 +33,7 @@ namespace OpenSquare.Tests
             return w;
         }
 
+        /// <summary>Steps the economy hour by hour. The regions take those still looking at the day's last hour, once the firms have hired (#814): tests run a day.</summary>
         static void RunHours(EconomyWorld w, long hours)
         {
             long now = w.NowMs;
@@ -82,8 +83,8 @@ namespace OpenSquare.Tests
             EconomyWorld many = World(3000, out _, out _);
             var travel = new BatchTravel();
             many.Services.Travel = travel;
-            RunHours(one, 2);
-            RunHours(many, 2);
+            RunHours(one, 24);
+            RunHours(many, 24);
             Assert.That(many.OutsideJobs.Count, Is.GreaterThan(100), "the town takes most of those looking");
             Assert.That(travel.Batches, Is.EqualTo(1), "one search for the town's road");
             Assert.That(travel.Single, Is.EqualTo(0), "no home asked on its own");
@@ -107,7 +108,7 @@ namespace OpenSquare.Tests
         {
             EconomyWorld w = World(3000, out ExternalRegion town, out _);
             int before = Seekers(w);
-            RunHours(w, 2);
+            RunHours(w, 24);
             Assert.That(w.OutsideJobs.Count, Is.EqualTo(before), "nobody in the city hires: everyone looking works in the town");
             Assert.That(Seekers(w), Is.EqualTo(0));
             Assert.That(((SyntheticHouseholds)w.Services.Households).Employed, Is.EqualTo(before));
@@ -122,16 +123,16 @@ namespace OpenSquare.Tests
         public void TooFarOrWithoutAWayOutNobodyGoes()
         {
             EconomyWorld far = World(40_000, out _, out _);
-            RunHours(far, 2);
+            RunHours(far, 24);
             Assert.That(far.OutsideJobs.Count, Is.EqualTo(0), "more than an hour away");
 
             EconomyWorld oneWay = World(3000, out ExternalRegion town, out FixedConnections c);
             c.Set(new[] { new ExternalLinkView { Id = 1, Mode = TransportMode.Road, Position = new MapPoint(-3000, 0), RegionId = town.Id, CommutersPerDay = -1 } });
-            RunHours(oneWay, 2);
+            RunHours(oneWay, 24);
             Assert.That(oneWay.OutsideJobs.Count, Is.EqualTo(0), "a road nobody can come back by takes nobody to work");
 
             EconomyWorld noJobs = World(3000, out _, out _, population: 0);
-            RunHours(noJobs, 2);
+            RunHours(noJobs, 24);
             Assert.That(noJobs.OutsideJobs.Count, Is.EqualTo(0), "a region without jobs offers none");
         }
 
@@ -141,7 +142,7 @@ namespace OpenSquare.Tests
             EconomyWorld w = World(3000, out _, out _);
             w.SetPublicPosts(new[] { new PublicPost { Id = 1, Position = new MapPoint(100, 100), Posts = new[] { 5, 5, 3, 1 } } });
             int looking = Seekers(w);
-            RunHours(w, 2);
+            RunHours(w, 24);
             Assert.That(w.PublicStaff.Find(1).Workers, Is.EqualTo(14));
             Assert.That(w.PublicStaff.Find(1).Employees.All(e => e.HouseholdId >= 0), "residents fill the city's posts");
             Assert.That(w.OutsideJobs.Count, Is.EqualTo(looking - 14), "the rest work outside");
@@ -151,7 +152,7 @@ namespace OpenSquare.Tests
         public void ARegionWithFewerJobsOrNoRoadLetsPeopleGo()
         {
             EconomyWorld w = World(3000, out ExternalRegion town, out FixedConnections c);
-            RunHours(w, 2);
+            RunHours(w, 24);
             Assert.That(w.OutsideJobs.Count, Is.GreaterThan(0));
 
             // A second road to the town: those working there keep their jobs and leave by it when the first goes.

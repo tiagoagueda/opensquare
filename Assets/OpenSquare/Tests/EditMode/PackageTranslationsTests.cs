@@ -311,5 +311,32 @@ return {
 
             Assert.That(problems, Is.Empty);
         }
+
+        /// <summary>
+        /// #1030: a language file is parsed once per session. Loading the same
+        /// language again (each game start does) reads the file but parses
+        /// nothing; a file whose text changed is parsed again, and its new
+        /// wording shows.
+        /// </summary>
+        [Test]
+        public void ALanguageLoadedAgainIsNotParsedAgain()
+        {
+            string text = Po("pt-PT", ("Bus", "Autocarro"), ("Tram", "Eléctrico"));
+            int reads = 0;
+            TranslationSource game = TranslationSource.From("parse-once-game", () => new[] { "pt-PT" }, code => { reads++; return code == "pt-PT" ? text : null; });
+            Load("pt-PT", game);
+            long parses = Translations.Parses;
+            Load("pt-PT", game);
+            Load("pt-PT", game);
+            Assert.That(Translations.Parses, Is.EqualTo(parses), "the same text: no parse");
+            Assert.That(reads, Is.GreaterThanOrEqualTo(3), "but read each time, so a changed file is seen");
+            Assert.AreEqual("Autocarro", Translations.T("Bus"));
+
+            text = Po("pt-PT", ("Bus", "Autocarro novo"));
+            Load("pt-PT", game);
+            Assert.That(Translations.Parses, Is.EqualTo(parses + 1), "changed text: parsed again");
+            Assert.AreEqual("Autocarro novo", Translations.T("Bus"));
+            Assert.AreEqual("Tram", Translations.T("Tram"), "what the new file left out is gone");
+        }
     }
 }

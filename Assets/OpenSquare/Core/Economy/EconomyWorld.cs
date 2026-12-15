@@ -499,6 +499,7 @@ namespace OpenSquare.Core.Economy
             long hour = EconomyMath.HourNumber(calendarMs);
             if (hour == m_LastHour) return;
             long previousMs = NowMs;
+            long previousHour = m_LastHour;
             m_LastHour = hour;
             NowMs = calendarMs;
 
@@ -515,7 +516,12 @@ namespace OpenSquare.Core.Economy
             if (!m_DayStarted || GameCalendar.DayNumber(calendarMs) != GameCalendar.DayNumber(previousMs))
             {
                 m_DayStarted = true;
-                StartDay();
+                StartDay(previousHour, hour);
+            }
+            else
+            {
+                // The day's hiring is spread over its hours (#814): this hour's slice of firms hires now.
+                MatchJobs(previousHour, hour, dayStarts: false);
             }
 
             if (m_OfferingDirty) RebuildOffering();
@@ -562,7 +568,7 @@ namespace OpenSquare.Core.Economy
 
         // ---------------- The day ----------------
 
-        void StartDay()
+        void StartDay(long previousHour, long hour)
         {
             Treasury.NoteDay((int)GameCalendar.DayNumber(NowMs), HomeBudget.BalanceCents);
             foreach (Firm f in m_Firms)
@@ -587,7 +593,7 @@ namespace OpenSquare.Core.Economy
             Services.Households.GetHouseholds(m_Households);
             PlanPrivateServices();
             FreeLeftJobs();
-            MatchJobs();
+            MatchJobs(previousHour, hour, dayStarts: true);
             RunHotelNight(); // after the staff are in: hotels let the rooms their workers can keep (issue #307)
         }
 
@@ -1549,13 +1555,33 @@ namespace OpenSquare.Core.Economy
             BatchTo(at, Tuning.MaxCommuteSeconds);
         }
 
-        void MatchJobs()
+        /// <summary>
+        /// Whether a slice of firms hires in a step from <paramref name="previousHour"/>
+        /// (done) to <paramref name="hour"/>: its hour of the day is among those
+        /// passed, all of them when a whole day or more went by (#814). Firms hire
+        /// in their own slice's hour, as they produce, so the day's hiring is not
+        /// one hitch at midnight. Only the calendar decides, the same on every
+        /// machine and after a load.
+        /// </summary>
+        public static bool SliceDue(int slice, long previousHour, long hour)
+        {
+            long passed = hour - previousHour;
+            if (passed <= 0) return false;
+            if (passed >= Slices) return true;
+            long first = previousHour + 1;
+            long firstSlice = first - EconomyMath.FloorDiv(first, Slices) * Slices;
+            long ahead = slice - firstSlice;
+            if (ahead < 0) ahead += Slices;
+            return ahead < passed;
+        }
+
+        void MatchJobs(long previousHour, long hour, bool dayStarts)
         {
             m_CommutesToday.Clear();
             m_RefusedAt.Clear();
             try
             {
-                MatchJobsToday();
+                MatchJobsToday(previousHour, hour, dayStarts);
             }
             finally
             {
@@ -1565,9 +1591,15 @@ namespace OpenSquare.Core.Economy
             }
         }
 
-        void MatchJobsToday()
+        void MatchJobsToday(long previousHour, long hour, bool dayStarts)
         {
-            CheckOutsideJobs(); // before the seekers: anyone who lost a job outside looks again today
+            bool[] due = new bool[Slices];
+            for (int k = 0; k < Slices; k++) due[k] = SliceDue(k, previousHour, hour);
+            // The public posts and the out-commuters are once a day: the posts first thing, the regions' jobs last.
+            bool dayEnds = due[Slices - 1];
+            if (dayStarts) CheckOutsideJobs(); // before the seekers: anyone who lost a job outside looks again today
+            // Most hours of a staffed town have nothing to fill: no seekers are gathered then.
+            if (!dayEnds && !AnyOpenPost(due) && !(dayStarts && AnyOpenPublicPost())) return;
             m_Seekers.Clear();
             Services.Households.GetJobSeekers(m_Seekers);
             var grids = new SeekerGrid[GoodDef.SkillCount];
@@ -1575,18 +1607,17 @@ namespace OpenSquare.Core.Economy
             long maxM = (long)Tuning.MaxCommuteSeconds * 8; // about 30 km/h door to door
             m_HiringGrids = grids;
             m_HiringMaxM = maxM;
-            var vacancies = new int[GoodDef.SkillCount];
             CountLinkCommuters();
 
             // Public services hire first (issue #299): steady posts at the going wage.
-            HirePublicStaff(grids, maxM, vacancies);
+            if (dayStarts) HirePublicStaff(grids, maxM, new int[GoodDef.SkillCount]);
 
             int count = m_Firms.Count;
             int start = count == 0 ? 0 : (int)(GameCalendar.DayNumber(NowMs) % count);
             for (int k = 0; k < count; k++)
             {
                 Firm f = m_Firms[(start + k) % count];
-                if (f.State != FirmState.Active) continue;
+                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     var skill = (SkillLevel)s;
@@ -1595,14 +1626,13 @@ namespace OpenSquare.Core.Economy
                     {
                         if (!Hire(f, skill, grids, maxM)) break;
                     }
-
-                    vacancies[s] += Math.Max(0, open);
                 }
             }
 
-            // Residents still looking take work in the regions (issue #302).
-            HireOutCommuters(grids);
+            // Residents still looking take work in the regions (issue #302), once the day's firms have hired.
+            if (dayEnds) HireOutCommuters(grids);
 
+            int[] vacancies = OpenPosts();
             for (int s = 0; s < GoodDef.SkillCount; s++)
             {
                 Labour[s].Vacancies = vacancies[s];
@@ -1610,6 +1640,52 @@ namespace OpenSquare.Core.Economy
             }
 
             CountEmployed();
+        }
+
+        /// <summary>Whether a firm of a due slice has a post to fill: the hour's hiring has something to do.</summary>
+        bool AnyOpenPost(bool[] due)
+        {
+            foreach (Firm f in m_Firms)
+            {
+                if (f.State != FirmState.Active || !due[f.Id % Slices]) continue;
+                for (int s = 0; s < GoodDef.SkillCount; s++)
+                {
+                    if (f.TargetAt((SkillLevel)s) > f.WorkersAt((SkillLevel)s)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        bool AnyOpenPublicPost()
+        {
+            foreach (PublicEmployer e in PublicStaff.Employers)
+            {
+                for (int s = 0; s < GoodDef.SkillCount; s++)
+                {
+                    if (e.Posts[s] > e.WorkersAt((SkillLevel)s)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The posts open now by skill: the firms' and the public services' (#814: counted after each hour's hiring).</summary>
+        int[] OpenPosts()
+        {
+            var open = new int[GoodDef.SkillCount];
+            foreach (Firm f in m_Firms)
+            {
+                if (f.State != FirmState.Active) continue;
+                for (int s = 0; s < GoodDef.SkillCount; s++) open[s] += Math.Max(0, f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s));
+            }
+
+            foreach (PublicEmployer e in PublicStaff.Employers)
+            {
+                for (int s = 0; s < GoodDef.SkillCount; s++) open[s] += Math.Max(0, e.Posts[s] - e.WorkersAt((SkillLevel)s));
+            }
+
+            return open;
         }
 
         bool Hire(Firm f, SkillLevel skill, SeekerGrid[] grids, long maxM) => HireAt(f.Position, f.Employees, skill, grids, maxM, f, null);
