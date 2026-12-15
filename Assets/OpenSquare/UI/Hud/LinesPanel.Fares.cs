@@ -13,7 +13,7 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The lines panel's fares view (the ticket button): the single ticket,
-    /// the monthly pass, what each fare zone beyond the first adds, and the
+    /// the monthly pass, the park-and-ride ticket (issue #720), what each fare zone beyond the first adds, and the
     /// zones as rings round a centre, with how many stops fall in each.
     /// Edits wait in the panel until Apply sends one <see cref="SetTransitFaresCommand"/>
     /// (which may become a proposal, as fee changes do). Read-only where
@@ -24,6 +24,7 @@ namespace OpenSquare.UI
         const long SingleStepCents = 10;
         const long PassStepCents = 100;
         const long ZoneStepCents = 10;
+        const long ParkAndRideStepCents = 50;
         const float RingStepMetres = 250f;
         const float DefaultRingMetres = 1_500f;
 
@@ -93,6 +94,9 @@ namespace OpenSquare.UI
                 SingleStepCents, FarePolicy.MaxSingleCents, editable, c => draft.SingleCents = c));
             m_Detail.Add(PriceRow(IconKind.Calendar, "A monthly pass: commuters buy it when it is cheaper than singles", draft.MonthlyPassCents,
                 PassStepCents, FarePolicy.MaxMonthlyPassCents, editable, c => draft.MonthlyPassCents = c));
+            m_Detail.Add(PriceRow(IconKind.SurfaceParking,
+                "A park-and-ride ticket: parking all day at the city's car parks by a stop, and the rides there and back; drivers buy it when it is cheaper than paying each (0: no ticket)",
+                draft.ParkAndRideTicketCents >= 0 ? draft.ParkAndRideTicketCents : inForce.ParkAndRideTicketCents, ParkAndRideStepCents, FarePolicy.MaxParkAndRideTicketCents, editable, c => draft.ParkAndRideTicketCents = c));
             m_Detail.Add(PriceRow(IconKind.Plus, "Each fare zone a ticket covers beyond the first adds this", draft.PerZoneCents,
                 ZoneStepCents, FarePolicy.MaxPerZoneCents, editable, c => draft.PerZoneCents = c));
 

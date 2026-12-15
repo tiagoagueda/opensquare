@@ -530,7 +530,7 @@ transit = {
     monthly_pass = 40.00,       -- 0: no pass
     child_max_age = 12, senior_min_age = 65,
     child_discount = 1.0, student_discount = 0.25, senior_discount = 0.5,
-    park_and_ride = 0,          -- a park-and-ride ticket: parking and the rides there and back (0: none; TRANSIT.md)
+    park_and_ride = 0,          -- a park-and-ride ticket: parking and the rides there and back (0: none); a new game's price, set later in the fares panel (TRANSIT.md)
   },
   mode_choice = {
     value_of_time = 10.00,      -- euros an hour
