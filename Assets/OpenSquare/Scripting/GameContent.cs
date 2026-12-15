@@ -148,6 +148,9 @@ namespace OpenSquare.Scripting
             Core.Naming.CityNameCatalog.Current = Core.Naming.CityNameCatalog.Load(resolution.LoadOrder, nameErrors);
             // Street names by country (issue #627, docs/MAPS.md "Street names"), the same way.
             Core.Naming.StreetNameCatalog.Current = Core.Naming.StreetNameCatalog.Load(resolution.LoadOrder, nameErrors);
+            // Names of people, firms and districts by culture (#774) and region kits (#771, docs/MODDING.md "Region kits"), the same way.
+            Core.Naming.CultureNameCatalog.Current = Core.Naming.CultureNameCatalog.Load(resolution.LoadOrder, nameErrors);
+            Core.Regions.RegionKitCatalog.Use(Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, nameErrors));
             foreach (string e in nameErrors) Debug.LogWarning("OpenSquare: " + e);
 
             // Achievements from every package (docs/ACHIEVEMENTS.md). A broken file is left out and reported.
