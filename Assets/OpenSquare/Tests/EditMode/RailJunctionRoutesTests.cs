@@ -118,7 +118,8 @@ namespace OpenSquare.Tests
             Assert.IsTrue(conflicting, "the crossing's routes conflict");
 
             bool waitedAtSignal = false, bothInJunction = false, heldAtStop = false;
-            var crossed = new HashSet<int>();
+            // By train, not by agent: a train runs each leg between its stops as a new agent.
+            var crossed = new HashSet<BusService.Run>();
             ulong tick = 0;
             for (int i = 0; i < 40 * 60 * SimConstants.TicksPerSecond; i++)
             {
@@ -144,7 +145,7 @@ namespace OpenSquare.Tests
                             if (turn.Conflicts.Count > 0)
                             {
                                 inJunction.Add(run.Agent);
-                                crossed.Add(run.Agent);
+                                crossed.Add(run);
                             }
                         }
                         else if (agent.Waiting == WaitReason.Barrier && agent.RequestedTurn >= 0 && sim.IsTurnHeld(agent.RequestedTurn))
