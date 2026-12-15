@@ -1365,6 +1365,12 @@ namespace OpenSquare.Presentation.Tools
                 line += " " + Translations.T("Passes over or under {0} roads.", plan.GradeSeparations);
             }
 
+            if (plan.Junctions > 0 && RailSections.RailOf(Section) is { Electrification: Core.Rail.Electrification.ThirdRail } third
+                && Core.Rail.ThirdRailLayout.GapTooLong(Core.Rail.ThirdRailLayout.JunctionGap(third.Kind, third.SpeedLimit)))
+            {
+                line += " " + Translations.T("A junction here leaves a gap in the third rail longer than a short train: it could lose power.");
+            }
+
             if (!float.IsInfinity(plan.AdvisedSpeedKmh))
             {
                 line += " " + Translations.T("Tight curve ({0} radius): traffic slows to {1}.",

@@ -262,11 +262,18 @@ its outer side on small brackets. It lies on the side away from the next
 track; a single or middle track takes the right of the way the line runs east
 (then north), so a line does not swap sides at every node. It stops 12 m short
 of every junction node, on each side, where a switch's blades and frog would
-foul the shoe, and its end there is bent down 75 mm over 1.8 m, a ramp that
-lifts the shoe on and off. Both halves of a gap together stay under 30 m, the
-shoe spread of the shortest train (`ThirdRailLayout`). Not drawn yet: jumper
-cables across gaps, a fourth rail, fences, a warning in the track tool, and
-gaps sized to the switch (they wait for #1147's switch data).
+foul the shoe (more for a long switch: 45 % of its length each side, at least 6 m),
+and its end there is bent down 75 mm over 1.8 m, a ramp that lifts the shoe on
+and off. A jumper cable lies on the ballast from each ramped end to the node, so
+the current passes the switch beneath the track. Both halves of a gap together
+stay under 30 m, the shoe spread of the shortest train (`ThirdRailLayout`); the
+track tool warns when a junction on third-rail track would leave a longer gap
+(a long high-speed switch). Open third-rail track is fenced each side, just
+inside the section's edge, short of junction nodes; none in a tunnel or on a
+viaduct, whose walls and parapets do that. Level crossings are refused on
+third-rail track. Not drawn yet: a fourth (centre) rail, for there is no flag
+for a system that uses one, and gaps for footpath crossings (rail sections have
+no walkway lanes).
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
