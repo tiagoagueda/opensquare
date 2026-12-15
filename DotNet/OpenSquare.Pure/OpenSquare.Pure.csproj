@@ -296,6 +296,7 @@
     <!-- The command wire format's Unity-free half (CommandCodec.cs binds it to ISimCommand in Unity). -->
     <Compile Include="$(OsDir)Commands\Net\WireSchema.cs" />
     <Compile Include="$(OsDir)Commands\Net\WireCodec.cs" />
+    <Compile Include="$(OsDir)Core\Pins\MapPins.cs" />
   </ItemGroup>
 
   <ItemGroup>
