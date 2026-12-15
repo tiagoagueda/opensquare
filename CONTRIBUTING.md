@@ -128,6 +128,10 @@ Four layers, each its own assembly. References only point down:
 - **Randomness comes from `SimRandom`**, seeded by world seed, a stream id unique
   to your system, and the tick. Never use `UnityEngine.Random` or
   `System.Random` in the simulation.
+  `SimulationRulesTests` reads the sources and fails on the wall clock, the current
+  culture, unseeded random, ordering by `Entity.Index`, two streams with one id, the
+  interface writing a simulation static, or an assembly referencing one above it;
+  an exception goes in its allow-list with the reason.
 - **Prefer `ISystem` and Burst** for anything that touches many entities. A
   managed `SystemBase` is fine for glue code that runs rarely.
 

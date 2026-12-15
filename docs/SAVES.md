@@ -563,3 +563,5 @@ no command reaches them in that test; each has its own round-trip test:
 
 Bus riders in `transport.runs` need `TransitDemandSystem`, so the test's bus
 runs empty; `TransitSaveTests` covers riders and people waiting.
+
+Random streams (issue #1022): each trip purpose's sampling draw has its own stream (`DayPlanner.SampleStream`), and territory settlement has its own (`0x50454F16`), where they once shared ids with other systems. A save made before this change draws different numbers afterwards for those two; nothing in a save changes shape.
