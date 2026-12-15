@@ -107,7 +107,7 @@ inside one tick fits the worst tick with room for the rest.
 | Load, economy | Read back from that file | 150 ms | the same |
 | Save, traffic | The busy grid's traffic written into a save file | 30 ms | `SimulationBenchmarks.TrafficSavesAndLoadsThroughTheSaveFile` |
 | Load, traffic | Read back onto the network | 30 ms | the same |
-| Road edit, lanes | A 4 × 4 grid of avenues built by the road code, one segment added at the edge: lane and traffic networks built again (**over budget**: see below) | 100 ms | `SimulationBenchmarks.RoadEditLanesOfAGridOfAvenues` |
+| Road edit, lanes | A 4 × 4 grid of avenues built by the road code, one segment added at the edge and taken away again, each run one edit: lane network built with the untouched junctions kept, then the traffic network; also timed built from nothing, as before #1081 (budget 500 ms) | 100 ms | `SimulationBenchmarks.RoadEditLanesOfAGridOfAvenues` |
 | Road edit, traffic | The busy grid's traffic (2 000 car trips, a minute in) following its roads rebuilt, every route checked and kept; also timed with every route searched again, as before #1012 | 50 ms | `SimulationBenchmarks.RoadEditWithTwoThousandCarsOnTheRoads` |
 | Street import, pieces | OSM ways of a 70 × 70 block city with avenues across, to about 10 000 pieces | 3 s | `RoadSpatialGridTests.StreetImportOfACity` |
 | Street import, lookups | The road editor's lookups for those pieces (end nodes, nearby segments, the crossing search) through the spatial index (plain scan: about 6 s) | 400 ms | the same |
@@ -196,23 +196,64 @@ route searched again, and two runs of the same edit giving the same bytes.
 
 `TrafficSim.EditRoutesKept` and `EditRouteSearches` count both after an edit
 (`EditSearched` lists who was searched again); `KeepRoutesOnEdit = false`
-searches every route again, for the benchmark to compare. The remaining
-searches are not yet spread over later ticks: that needs the queue of agents
-waiting for a route in the traffic save.
+searches every route again, for the benchmark to compare.
 
-**The lane network built again is the larger cost, and it is not fixed.** The
-first run of the benchmark in CI (12 December 2026, pegasus, an i7-4790, the
-editor's Mono) built a 12 × 12 grid of avenues with one segment added in
-about 12 s a time: some 80 ms for each signalled junction of avenues. The
-game does the same on every edit: `LaneNetworkSystem.Rebuild` builds every
-junction of the city again (its turns, the conflicts between them, its
-signal stages), and `TrafficNetworkAdapter.Build` converts the whole network
-again, whatever the edit touched. That cost was there before #1012. The
-benchmark now builds a 4 × 4 grid (17 junctions), so it stays short in CI; its
-median against the 100 ms budget shows how far over it is. Building again only
-the junctions at the edited segment's ends, and reusing the rest, is the next
-step (the "rebuild only the part the edit touched" item of #1012); where the
-time goes inside a junction has not been profiled yet.
+**The searches an edit still needs are spread over the ticks after it**
+(`Simulation/Traffic/TrafficSim.RouteQueue.cs`). An edit makes at most
+`TrafficSim.EditSearchesAtOnce` (32) searches in its own tick. A car, cyclist or
+walker past those that is on its way carries on along what is left of its old
+route, up to the end of the last lane before the first piece the edit took away,
+and waits in a queue (`TrafficSim.WaitingForRoute`): the old waiters first, in
+their order, then the new ones in id order. Each tick searches
+`TrafficSim.WaitingSearchesPerTick` (16) of them from where they are, and one that
+comes to the end of what is left of its way first is searched there and then,
+so nobody arrives at the wrong place. Agents at a junction, on a turn or moving by
+events in the coarse detail are left until their next lane. Buses, trams and
+trains are always searched at once: their services and the signals read their
+routes. The queue is saved (traffic section version 14), so a game loaded while
+agents wait goes on as the saved one would; `TrafficRouteQueueTests` checks the
+same bytes after a save and load and on a second run. On the busy 12 × 12 grid
+of local streets with 2 000 cars, a street taken away in the middle (80 routes to
+search) took 75 ms in its tick before and 15 ms after (.NET 8, freyja; 42 searches
+waited, all but four made in the next two ticks).
+
+**The lane network is built again only where the edit touched it** (#1081,
+`Core/Roads/Lanes/LaneNetworkBuilder.Cache.cs`). Profiling one junction showed
+where the 80 ms went: putting the turns kept by the merging-turn rule back in
+order searched the whole turn list for each turn, comparing turns field by
+field (95 % of a junction's build), then the conflict test of every pair of
+turns. Now the order is kept by place, and two turns whose lines' boxes are
+apart are not tested for a crossing (the traffic network's turns too,
+`Polyline.Crosses`). Then the junctions: `LaneNetworkSystem` keeps the last
+build's junctions (`JunctionCache`, not saved), each under a key of everything
+its build reads (its node's place and shape, its arms, their sections' strips,
+class, limits and ids, every field of its lanes, the player's settings and the
+traffic sides), numbered from the junction, so roads added or removed elsewhere
+do not change it. A junction whose key is the same is put back as it was; the
+others are worked out. A road added usually builds its two ends and the
+junctions whose lanes it changed (turn pockets). The result is the same,
+bit for bit, as building from nothing (`JunctionCacheTests`: random edits, roads
+numbered again, the player's stages and lane rules), so a loaded game, which
+starts with no cache, builds the same lanes. A junction with a road from
+itself back to itself, or a player's rule naming a road it does not meet, is
+always worked out.
+
+Grids of avenues, .NET 8 (freyja), one segment added at the edge:
+
+| Grid | Built from nothing, before | After the two fixes | Edit with the junctions kept | Traffic network, before / after |
+| --- | --- | --- | --- | --- |
+| 4 × 4 (17 junctions) | 755 ms | 33 to 50 ms | 1.7 ms (2 built) | 29 / 9 ms |
+| 12 × 12 (145 junctions) | 8 500 ms | 110 ms | 14 ms (4 built) | 560 / 160 ms |
+| 30 × 30 (901 junctions) | | 710 ms | 120 ms (3 built) | 1 100 ms |
+
+The same lanes, turns, conflicts and stages came out, compared byte for byte
+on 105 networks of every built-in section, and on 1 500 random edits with and
+without the cache. What is left of an edit's cost grows with the city: reading
+the roads into the builder's input, the lanes of every segment and putting the
+kept junctions back (about 0.13 ms a junction), then the traffic network,
+built from nothing each time (`TrafficNetworkAdapter`, about 1.2 ms a junction
+of avenues, most of it the crossing test of its turns). Building the traffic
+network only where it changed is the next step.
 
 ### The city import's streets (issue #1100)
 
@@ -301,10 +342,20 @@ roads see the lanes, layers and graphs of before it (the landmarks only); no
 buildings or people exist yet. The road meshes draw the streets each batch
 builds; those already drawn on ground a later street regraded are redrawn at
 the end. Still to do: the lane network built once at the end is one long
-frame for a whole region (estimated from the .NET figures above, a few
-minutes for 300 000 junctions, several times that in Mono), and the road
-presenter still reads every segment's revision each batch (#1081 and the
-"rebuild only what the edit touched" item of #1012).
+frame for a whole region (with the junction build of #1081 about 0.8 ms a
+signalled junction of avenues in .NET 8, much less for residential streets: a
+minute or so for 300 000 junctions, several times that in Mono), the traffic
+network built from it in the same frame, and the road presenter still reads
+every segment's revision each batch.
+
+**Railways imported about four times slower than streets** (7.5 pieces a
+second against 25 to 33 in a player, #1100): not yet measured. The benchmark
+now adds up a railway or tram piece's steps also apart, under "rail: ..."
+(`ImportPhases.Kind`), and times the batch's railway and bridge heights
+("batch: railway and bridge heights planned"), so a run on a rail-only file
+(`OPENSQUARE_BENCH_OSM` set to the rail-only tiles of #1098) shows whether a
+railway piece's time goes to planning, grading at the railway's low grade
+limit, its structures or its retries after a refusal.
 
 To measure on the reference machine, in the editor's Test Runner or batch
 mode, with the two central Lisbon tiles (or any Overpass `out geom` file or
