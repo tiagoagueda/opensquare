@@ -300,7 +300,13 @@ return {
                 }
             }
 
-            if (root == null) Assert.Ignore("the repository's packages are not reachable from here");
+            if (root == null)
+            {
+                // A broken checkout must fail on CI, not skip quietly.
+                if (System.Environment.GetEnvironmentVariable("CI") != null) Assert.Fail("the repository's packages are not reachable from here");
+                Assert.Ignore("the repository's packages are not reachable from here");
+            }
+
             var problems = new List<string>();
             foreach (string folder in Directory.GetDirectories(Path.Combine(root, "Assets", "StreamingAssets", "Packages")))
             {

@@ -224,6 +224,8 @@ basin = [0.0, 0.5, 4.0]
 
             if (path == null)
             {
+                // A broken checkout must fail on CI, not skip quietly.
+                if (System.Environment.GetEnvironmentVariable("CI") != null) Assert.Fail("core.europe-workplaces not found");
                 Assert.Ignore("core.europe-workplaces not found");
             }
 

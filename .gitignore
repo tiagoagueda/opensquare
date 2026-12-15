@@ -61,6 +61,7 @@ crashlytics-build.properties
 /DotNet/**/bin/
 /DotNet/**/obj/
 /DotNet/TestResults/
+/DotNet/*/TestResults/
 Tools/assets/__pycache__/
 
 # Python caches, and the report relay's secrets (Tools/report-relay/compose.sample.yml reads them; issue #1035).

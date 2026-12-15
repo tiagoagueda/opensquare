@@ -25,9 +25,8 @@ More in [docs/OUTREACH.md](docs/OUTREACH.md).
 
 **[Download the latest release](https://github.com/tiagoagueda/opensquare/releases/latest)**
 for Windows (64-bit): unzip it anywhere and run `OpenSquare.exe`. Linux
-builds are planned next
-([#847](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/847)),
-macOS later.
+(64-bit) comes as a `.tar.gz` beside it: unpack it and run the executable.
+macOS is not yet available.
 
 > **Alpha.** Many systems are first versions. Expect rough edges, missing
 > art and bugs, and saves that may not carry over to later versions. The
@@ -101,7 +100,7 @@ any existing game.
 | Translations | gettext PO files, translated on Weblate ([docs/TRANSLATING.md](docs/TRANSLATING.md)) |
 | Tests | Unity Test Framework (edit mode), and plain .NET tests of the code that uses no Unity API |
 | CI | Forgejo Actions on our own runners: the .NET tests on Linux, the Unity tests and the Windows player on a Windows machine ([docs/CI.md](docs/CI.md)) |
-| Platforms | Windows, Linux and macOS desktop; CI builds only the Windows player so far |
+| Platforms | Windows, Linux and macOS desktop; CI builds the Windows and Linux players; macOS not yet |
 
 Setting up a clone, opening it in Unity, the layout of the code and the
 rules for changes are in [CONTRIBUTING.md](CONTRIBUTING.md). How each system
