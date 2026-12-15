@@ -306,6 +306,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThoughtsAreWrittenOutWithTheirCountAndName()
+        {
+            Thought jobs = Thoughts.ForHousehold(Housed(new SatisfactionParts { Jobs = -25 }, members: 4, seeking: 3));
+            Assert.AreEqual("3 of us are still looking for work.", Thoughts.Say(jobs));
+            Assert.AreEqual("Getting to work takes 80 minutes each way.", Thoughts.Say(Thoughts.ForHousehold(new ThoughtInputs
+            {
+                HouseholdId = 2, Members = 1, CommuteMinutes = 80, Parts = new SatisfactionParts { Commute = -11 },
+            })));
+            Assert.IsNull(OpenSquare.UI.HouseholdFacts.HouseholdName(" "), "no family name: the card keeps the household's kind");
+            Assert.AreEqual("The Silva household", OpenSquare.UI.HouseholdFacts.HouseholdName("Silva"));
+
+            PoliticsWorld w = World(13, 40);
+            StringAssert.StartsWith("The Silva household: “", Thoughts.CitizenQuoteText(w.Electorate, true, _ => "Silva"));
+            StringAssert.StartsWith("A resident: “", Thoughts.CitizenQuoteText(w.Electorate, true, _ => ""));
+        }
+
+        [Test]
+        public void AFirmsWeakMonthGivesItsCausesWorstFirst()
+        {
+            var holdbacks = new List<OpenSquare.UI.FirmHoldback> { new OpenSquare.UI.FirmHoldback("No power at its premises", 0) };
+            List<string> causes = OpenSquare.UI.FirmFacts.ProfitCauses(0, holdbacks, 3, 5, true, 0);
+            Assert.AreEqual("No power at its premises", causes[0]);
+            Assert.AreEqual(3, causes.Count, "the outage, the staff and the inputs");
+            Assert.IsEmpty(OpenSquare.UI.FirmFacts.ProfitCauses(FirmOutages.Full, new List<OpenSquare.UI.FirmHoldback>(), 5, 5, false, 0));
+        }
+
+        [Test]
         public void TheCitizenFeedQuotesTheSameResidentEveryTime()
         {
             PoliticsWorld a = World(13, 40), b = World(13, 40);

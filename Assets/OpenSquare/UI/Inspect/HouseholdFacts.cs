@@ -92,6 +92,16 @@ namespace OpenSquare.UI
             return share < 300 ? FactTone.Good : share > 500 ? FactTone.Bad : FactTone.Normal;
         }
 
+        /// <summary>
+        /// A resident's thought (issue #680) in the player's language: the
+        /// counted form when it counts something, else the template with its values.
+        /// </summary>
+        public static string Say(in Core.People.Thought t) => Core.People.Thoughts.Say(t);
+
+        /// <summary>A household's name on its card: "The Silva household", or null when no name is known.</summary>
+        public static string HouseholdName(string familyName) =>
+            string.IsNullOrWhiteSpace(familyName) ? null : Translations.T("The {0} household", familyName);
+
         /// <summary>A part of a whole in tenths of a percent (0 when the whole is not positive).</summary>
         public static int SharePermille(long part, long whole) =>
             whole <= 0 ? 0 : (int)System.Math.Min(int.MaxValue, part * 1000L / whole);

@@ -111,6 +111,25 @@ namespace OpenSquare.Core.People
         /// <summary>A topic is worth this many satisfaction points at its extreme (0 or 10 000), at a typical weight.</summary>
         public const int TopicPoints = 10;
 
+        /// <summary>A thought in the player's language: the counted form when it counts something, else the template with its values.</summary>
+        public static string Say(in Thought t) =>
+            t.EnglishPlural != null ? Translations.N(t.Count, t.English, t.EnglishPlural) : Translations.T(t.English, t.Args);
+
+        /// <summary>
+        /// The monthly citizen feed's quote (#680), in the player's language:
+        /// "The Silva household: “The air here is dirty.”", by the family name
+        /// <paramref name="familyName"/> gives for the household quoted (blank:
+        /// "A resident"). Null when nobody votes here.
+        /// </summary>
+        public static string CitizenQuoteText(Electorate electorate, bool complaint, Func<uint, string> familyName)
+        {
+            if (!CitizenQuote(electorate, complaint, out int id, out Thought thought)) return null;
+            string name = familyName?.Invoke((uint)id);
+            return string.IsNullOrWhiteSpace(name)
+                ? Translations.T("A resident: “{0}”", Say(thought))
+                : Translations.T("The {0} household: “{1}”", name, Say(thought));
+        }
+
         /// <summary>A household's sentence.</summary>
         public static Thought ForHousehold(in ThoughtInputs input)
         {
