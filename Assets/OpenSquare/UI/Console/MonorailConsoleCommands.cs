@@ -121,7 +121,7 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new AddMonorailLineCommand(type.Id, points, stations));
             return Translations.T("Building a {0}: {1:0} m of beam on {2} piers, {3} stations, {4} trains every {5} s ({6} people an hour each way), {7:0} min end to end, for {8}.",
                 Translations.T(type.Name), layout.BeamMetres, layout.Piers, layout.Stations, trains, headway,
-                Monorails.CapacityPerHour(type, headway), (cycle / 2.0 - type.TurnbackSeconds) / 60.0, MunicipalBudget.Money(layout.BuildCents(type, trains)));
+                Monorails.CapacityPerHour(type, headway), (cycle / 2.0 - MonorailJunctions.TerminusSeconds(type)) / 60.0, MunicipalBudget.Money(layout.BuildCents(type, trains)));
         }
 
         static string List()

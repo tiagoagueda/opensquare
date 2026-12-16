@@ -440,8 +440,8 @@ namespace OpenSquare.UI
                 }
             }
 
-            cycle = StationBoard.OutAndBack(sections, type.DwellSeconds, type.TurnbackSeconds);
-            cycle = StationBoard.Scale(cycle, StationBoard.OutAndBackCycle(sections, type.DwellSeconds, type.TurnbackSeconds), run.CycleSeconds);
+            cycle = StationBoard.OutAndBack(sections, type.DwellSeconds, MonorailJunctions.TerminusSeconds(type));
+            cycle = StationBoard.Scale(cycle, StationBoard.OutAndBackCycle(sections, type.DwellSeconds, MonorailJunctions.TerminusSeconds(type)), run.CycleSeconds);
             return StationBoard.Cyclic(line.Number, run.CycleSeconds, run.Trains, clock.MovementSeconds, cycle, s.Index, BoardRowsPerPlace);
         }
 
