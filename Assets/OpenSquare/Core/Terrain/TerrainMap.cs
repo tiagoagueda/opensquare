@@ -278,6 +278,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Rivers, canals and streams as centre lines with true widths and water levels (imported maps only).</summary>
         public IReadOnlyList<Import.WaterLine> WaterLines { get; internal set; } = Array.Empty<Import.WaterLine>();
 
+        /// <summary>Small water bodies with their outlines, drawn to the outline instead of as squares of the water grid (issue #1117); none for maps imported before they were kept.</summary>
+        public IReadOnlyList<WaterPond> WaterPonds { get; internal set; } = Array.Empty<WaterPond>();
+
         /// <summary>Real mean flows of the map's rivers (issue #581, <c>water/river-means.json</c>); empty when the map gives none.</summary>
         public IReadOnlyList<RiverMeanFlow> RiverMeans { get; internal set; } = Array.Empty<RiverMeanFlow>();
         public IWaterSource WaterSource => m_Water;

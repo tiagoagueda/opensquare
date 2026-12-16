@@ -43,7 +43,12 @@ namespace OpenSquare.Presentation.Terrain
         EntityQuery m_NetworkQuery, m_SegmentQuery;
         uint m_RoadVersion = uint.MaxValue;
 
-        void Awake() => m_Material = new Material(Resources.Load<Shader>("Shaders/Water")) { name = "Water lines" };
+        void Awake()
+        {
+            m_Material = new Material(Resources.Load<Shader>("Shaders/Water")) { name = "Water lines" };
+            // Ponds are drawn to their outline beside the streams (#1117).
+            if (GetComponent<WaterPondRenderer>() == null) gameObject.AddComponent<WaterPondRenderer>();
+        }
 
         void OnDestroy()
         {
