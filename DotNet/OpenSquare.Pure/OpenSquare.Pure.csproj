@@ -34,6 +34,7 @@
     <Compile Include="$(OsDir)Core\People\NoticePlacement.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationPreview.cs" />
     <Compile Include="$(OsDir)Core\Roads\StreetGrid.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WaterCulverts.cs" />
     <Compile Include="$(OsDir)Core\Roads\AreaSelection.cs" />
     <Compile Include="$(OsDir)Core\Assets\**\*.cs" />
     <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />
@@ -93,6 +94,9 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Streets.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Crossings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Overlaps.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Turnouts.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Junctions.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Apart.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportCrossovers.cs" />
     <Compile Include="$(OsDir)Core\Networks\Parallel\**\*.cs" />

@@ -58,6 +58,9 @@ namespace OpenSquare.Core.Roads.Lanes
             var segmentStart = new int[input.Segments.Count + 1];
             List<ArmInfo>[] sketch = SketchArms(input);
 
+            // Tracks trains may run against their way beyond a crossover (#1116, LaneNetworkBuilder.WrongLine.cs).
+            HashSet<(int segment, int lane)> wrongLine = WrongLineTracks(input);
+
             // ---------------------------------------------------------------- lanes
             for (int s = 0; s < input.Segments.Count; s++)
             {
@@ -127,6 +130,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         RailKind = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection rail ? (byte)(rail.Kind + 1) : (byte)0,
                         GaugeChanger = spec.Type == LaneType.Rail && seg.Section.Id == RailSections.GaugeChangerId,
                         Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
+                        WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),
                         Width = spec.Width,
@@ -438,8 +442,12 @@ namespace OpenSquare.Core.Roads.Lanes
             return before;
         }
 
-        /// <summary>A single or reversible railway track: one lane that trains run either way (the traffic gets a lane each way).</summary>
-        public static bool IsTwoWayTrack(in NetLane lane) => lane.Type == LaneType.Rail && lane.Direction == LaneDirection.Both && lane.FromJunction != lane.ToJunction;
+        /// <summary>
+        /// A single or reversible railway track, or one trains may run against its way beyond a crossover
+        /// (<see cref="NetLane.WrongLine"/>, #1116): one lane that trains run either way (the traffic gets a lane each way).
+        /// </summary>
+        public static bool IsTwoWayTrack(in NetLane lane) =>
+            lane.Type == LaneType.Rail && (lane.Direction == LaneDirection.Both || lane.WrongLine) && lane.FromJunction != lane.ToJunction;
 
         /// <summary>Whether a lane comes into the node, and its curve as driven that way (a two-way track comes in from either end).</summary>
         static bool Arrives(in NetLane lane, int node, out Bezier3 curve)
@@ -602,14 +610,17 @@ namespace OpenSquare.Core.Roads.Lanes
             // marked only for banned movements is treated as unmarked (LaneNetworkBuilder.LaneRules.cs).
             HashSet<int> unmarked = RemoveBannedMovements(all, laneRules, lanes);
 
+            // Wrong-line running only straight on, unless a lane rule lays its crossover (#1116).
+            var laid = WithoutWrongLineBranches(all, lanes, armList, node);
+
             // Lane markings first, then no merging left and right turns; keep the result only if it orphans no lane.
-            var filtered = all.FindAll(t => PermittedByLane(lanes[t.turn.From], t.turn.Type) || unmarked != null && unmarked.Contains(t.turn.From));
+            var filtered = laid.FindAll(t => PermittedByLane(lanes[t.turn.From], t.turn.Type) || unmarked != null && unmarked.Contains(t.turn.From));
             filtered = MatchTracksInLine(filtered, lanes, armList, node); // each track runs on into its own (#1147)
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right);
             filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left);
             filtered = KeepToRingLanes(filtered, lanes, armList, node);
-            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : all;
-            chosen = LinkLanesThrough(chosen, all, lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
+            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : laid;
+            chosen = LinkLanesThrough(chosen, laid, lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
 
             // Then the player's lane connections (issue #160, LaneNetworkBuilder.LaneRules.cs).
             chosen = ApplyLaneRules(all, chosen, laneRules, lanes, armList, out laneProblem);

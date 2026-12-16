@@ -472,11 +472,12 @@ namespace OpenSquare.Tests
             Assert.That(n.Pieces.Where(p => p.WayId == 1).Any(p => p.Turnout), Is.False, "300 m: no turnout");
         }
 
-        static TrackLink Link(int fromSeg, int fromLane, int toSeg, int toLane, float from, float to, float travelX) =>
+        static TrackLink Link(int fromSeg, int fromLane, int toSeg, int toLane, float from, float to, float travelX,
+            bool fromAgainst = false, bool toAgainst = false) =>
             new TrackLink
             {
                 FromSegment = fromSeg, FromLane = fromLane, ToSegment = toSeg, ToLane = toLane, FromLateral = from, ToLateral = to,
-                Travel = new Vector2(travelX, 0f),
+                Travel = new Vector2(travelX, 0f), FromAgainst = fromAgainst, ToAgainst = toAgainst,
             };
 
         [Test]
@@ -503,9 +504,43 @@ namespace OpenSquare.Tests
             Assert.That(rules, Has.Member(LaneRule.Connect(1, 1, 0, 0)), "the same diagonal the other way");
             Assert.That(ImportCrossovers.Rules(possible, possible, flags), Is.Empty, "nothing the junction already has");
             Assert.That(ImportCrossovers.Rules(possible, game, OsmStreetControl.None), Is.Empty, "no crossover, no rule");
+        }
 
-            // Two tracks running opposite ways: no train may step across and run on, so nothing is laid.
-            Assert.That(ImportCrossovers.Rules(game, game, flags), Is.Empty);
+        [Test]
+        public void ACrossoverBetweenTracksRunningOppositeWaysTakesTrainsOntoTheWrongLine()
+        {
+            // Two tracks along x through a node, segment 0 to the west, 1 to the east, trains keeping right: lane 1
+            // (y = -2.25) runs east, lane 0 (y = +2.25) west. Every link a train could take, marked where it runs a
+            // track against its way (decided 15 Dec 2026: signalled wrong-line running, #1116).
+            var possible = new List<TrackLink>
+            {
+                Link(0, 1, 1, 1, 2.25f, 2.25f, 1f), Link(0, 1, 1, 0, 2.25f, -2.25f, 1f, toAgainst: true),
+                Link(0, 0, 1, 0, -2.25f, -2.25f, 1f, true, true), Link(0, 0, 1, 1, -2.25f, 2.25f, 1f, fromAgainst: true),
+                Link(1, 0, 0, 0, 2.25f, 2.25f, -1f), Link(1, 0, 0, 1, 2.25f, -2.25f, -1f, toAgainst: true),
+                Link(1, 1, 0, 1, -2.25f, -2.25f, -1f, true, true), Link(1, 1, 0, 0, -2.25f, 2.25f, -1f, fromAgainst: true),
+            };
+            List<TrackLink> game = possible.Where(l => !l.FromAgainst && !l.ToAgainst).ToList();
+
+            // From the eastbound track west of the node to the westbound one east of it: its switches face the trains,
+            // which leave their own track for the other, run against its way.
+            OsmStreetControl facing = ImportCrossovers.Describe(Vector2.Zero, new Vector2(1f, 0f), new Vector2(-20f, -2.25f), new Vector2(20f, 2.25f));
+            Assert.That(ImportCrossovers.Rules(possible, game, facing),
+                Is.EqualTo(new List<LaneRule> { LaneRule.Connect(0, 1, 1, 0), LaneRule.Connect(1, 0, 0, 1) }));
+
+            // The other diagonal trails: it brings a train back to its own track from running the other against its way.
+            OsmStreetControl trailing = ImportCrossovers.Describe(Vector2.Zero, new Vector2(1f, 0f), new Vector2(-20f, 2.25f), new Vector2(20f, -2.25f));
+            Assert.That(ImportCrossovers.Rules(possible, game, trailing),
+                Is.EqualTo(new List<LaneRule> { LaneRule.Connect(0, 0, 1, 1), LaneRule.Connect(1, 1, 0, 0) }));
+
+            // Never a train against the way on both tracks: with both tracks running east, that is the crossover taken backwards.
+            var sameWay = new List<TrackLink>
+            {
+                Link(0, 0, 1, 0, -2.25f, -2.25f, 1f), Link(0, 0, 1, 1, -2.25f, 2.25f, 1f), Link(0, 1, 1, 1, 2.25f, 2.25f, 1f), Link(0, 1, 1, 0, 2.25f, -2.25f, 1f),
+                Link(1, 1, 0, 1, -2.25f, -2.25f, -1f, true, true), Link(1, 1, 0, 0, -2.25f, 2.25f, -1f, true, true),
+                Link(1, 0, 0, 0, 2.25f, 2.25f, -1f, true, true), Link(1, 0, 0, 1, 2.25f, -2.25f, -1f, true, true),
+            };
+            Assert.That(ImportCrossovers.Rules(sameWay, sameWay.Where(l => l.FromLateral == l.ToLateral).ToList(), trailing),
+                Is.EqualTo(new List<LaneRule> { LaneRule.Connect(0, 0, 1, 1) }), "eastwards only");
         }
 
         [Test]
@@ -586,6 +621,81 @@ namespace OpenSquare.Tests
             Assert.That(main.Where(p => !slowed.Contains(p)).All(p => p.Profile.Rail.SpeedLimit > slow + 1f), Is.True, "line speed beyond it");
             Assert.That(n.Pieces.Where(p => p.WayId == 11).All(p => p.Profile.Rail.SpeedLimit >= 120f / 3.6f - 0.01f), Is.True, "OSM's 120 km/h kept");
             Assert.That(OsmStreetNetwork.RailOverpassQuery(-1, -1, 1, 1), Does.Contain("switch").And.Contain("station"), "the query asks for them");
+        }
+
+        // ---------------------------------------------------------------- #1147: turnout side
+
+        static OsmStreetNetwork Switch(string side)
+        {
+            // A line from the west to a switch, then on east with a kink 6 degrees right, and a branch 8 degrees left.
+            string tags = "<tag k=\"railway\" v=\"switch\"/><tag k=\"railway:switch\" v=\"default\"/>" +
+                          (side != null ? "<tag k=\"railway:turnout_side\" v=\"" + side + "\"/>" : "");
+            string osm = "<osm>" +
+                "<node id=\"1\" lat=\"0\" lon=\"-0.003\"/>" +
+                "<node id=\"100\" lat=\"0\" lon=\"0\">" + tags + "</node>" +
+                "<node id=\"2\" lat=\"-0.00035\" lon=\"0.003\"/><node id=\"3\" lat=\"0.00045\" lon=\"0.003\"/>" +
+                "<way id=\"10\"><nd ref=\"1\"/><nd ref=\"100\"/><tag k=\"railway\" v=\"rail\"/><tag k=\"usage\" v=\"branch\"/></way>" +
+                "<way id=\"11\"><nd ref=\"100\"/><nd ref=\"2\"/><tag k=\"railway\" v=\"rail\"/><tag k=\"usage\" v=\"branch\"/></way>" +
+                "<way id=\"12\"><nd ref=\"100\"/><nd ref=\"3\"/><tag k=\"railway\" v=\"rail\"/><tag k=\"usage\" v=\"branch\"/></way>" +
+                "</osm>";
+            return OsmStreetNetwork.Read(new MemoryStream(Encoding.UTF8.GetBytes(osm)), 0, 0, Min, Max, false, new OsmStreetOptions { RailRules = RailRules.Default() });
+        }
+
+        /// <summary>The direction a way's piece leaves the node at the origin in.</summary>
+        static Vector2 Away(OsmStreetNetwork n, long way)
+        {
+            foreach (OsmStreetPiece p in n.Pieces.Where(p => p.WayId == way))
+            {
+                if (p.A.Length() < 0.5f) return Vector2.Normalize(p.B - p.A);
+                if (p.D.Length() < 0.5f) return Vector2.Normalize(p.C - p.D);
+            }
+
+            Assert.Fail("way " + way + " does not reach the switch");
+            return Vector2.Zero;
+        }
+
+        [Test]
+        public void TheTurnoutSideTellsWhichBranchRunsStraightOn()
+        {
+            OsmStreetNetwork left = Switch("left");
+            Assert.That(left.TurnoutsStraightened, Is.EqualTo(1));
+            Assert.That(Vector2.Dot(Away(left, 10), Away(left, 11)), Is.LessThan(-0.9999f), "the branch leaves to the left: the right-hand way is straight on");
+            Assert.That(Vector2.Dot(Away(left, 10), Away(left, 12)), Is.GreaterThan(-0.99f), "the diverging road keeps its angle");
+
+            OsmStreetNetwork right = Switch("right");
+            Assert.That(right.TurnoutsStraightened, Is.EqualTo(1));
+            Assert.That(Vector2.Dot(Away(right, 10), Away(right, 12)), Is.LessThan(-0.9999f), "the branch leaves to the right: the left-hand way is straight on");
+
+            OsmStreetNetwork untold = Switch(null);
+            Assert.That(untold.TurnoutsStraightened, Is.EqualTo(0), "no side, the drawing as it is");
+            Assert.That(Vector2.Dot(Away(untold, 10), Away(untold, 11)), Is.GreaterThan(-0.999f));
+        }
+
+        [Test]
+        public void TheToeAndTheStraightBranchAreFoundFromTheDirectionsAlone()
+        {
+            // Leaving the node: the toe west, one branch east-south-east, one east-north-east (x east, y north).
+            var away = new[] { Vector2.Normalize(new Vector2(1f, 0.15f)), new Vector2(-1f, 0f), Vector2.Normalize(new Vector2(1f, -0.1f)) };
+            Assert.That(ImportTurnouts.Straight(away, TurnoutSide.Left, out int toe, out int straight), Is.True);
+            Assert.That(toe, Is.EqualTo(1));
+            Assert.That(straight, Is.EqualTo(2), "the branch to the left (north) diverges");
+            Assert.That(ImportTurnouts.Straight(away, TurnoutSide.Right, out _, out straight), Is.True);
+            Assert.That(straight, Is.EqualTo(0));
+            Assert.That(ImportTurnouts.Straight(away, TurnoutSide.Unknown, out _, out _), Is.False);
+
+            // Three ways at a right angle are not a switch.
+            var tee = new[] { new Vector2(1f, 0f), new Vector2(-1f, 0f), new Vector2(0f, 1f) };
+            Assert.That(ImportTurnouts.Straight(tee, TurnoutSide.Left, out _, out _), Is.False);
+
+            // A curved switch, its straight road 20 degrees off the toe's line, keeps its curve.
+            Assert.That(ImportTurnouts.Through(new Vector2(-1f, 0f), Vector2.Normalize(new Vector2(1f, 0.36f))), Is.Null);
+            Vector2? through = ImportTurnouts.Through(new Vector2(-1f, 0f), Vector2.Normalize(new Vector2(1f, -0.1f)));
+            Assert.That(through.HasValue && through.Value.X > 0.99f && through.Value.Y < 0f, Is.True, "halfway between the two");
+
+            Assert.That(ImportTurnouts.SideOf(Tags("railway", "switch", "railway:turnout_side", "left")), Is.EqualTo(TurnoutSide.Left));
+            Assert.That(ImportTurnouts.SideOf(Tags("railway", "switch", "railway:turnout_side", "right")), Is.EqualTo(TurnoutSide.Right));
+            Assert.That(ImportTurnouts.SideOf(Tags("railway", "switch")), Is.EqualTo(TurnoutSide.Unknown));
+            Assert.That(ImportTurnouts.SideOf(Tags("railway", "signal", "railway:turnout_side", "left")), Is.EqualTo(TurnoutSide.Unknown));
         }
     }
 }

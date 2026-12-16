@@ -520,7 +520,10 @@ viaduct) gives its points as `[x, z, underside_m]`, in the deck's order
 unused.
 A pier of separate columns gives each column its own solid, so a street
 can pass between them under the cross beam (the north viaduct's twin
-columns, issue #1112).
+columns, issue #1112). Where no surveyed pier places exist, the generator
+keeps the piers clear of the streets that really pass under the structure:
+the north viaduct spans Rua Primeiro de Maio and Rua Leão de Oliveira whole,
+between two piers (`VIADUCT_UNDERPASSES` in `Tools/assets/landmarks_portugal.py`).
 
 ### Decks a structure carries
 

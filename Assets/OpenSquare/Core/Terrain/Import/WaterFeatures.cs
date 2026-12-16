@@ -384,7 +384,7 @@ namespace OpenSquare.Core.Terrain.Import
         public void ComputeLevels(IElevation elevation, in MapDefinition map)
         {
             float sea = map.SeaLevel;
-            foreach (WaterLine line in Lines)
+            foreach (WaterLine line in new List<WaterLine>(Lines))
             {
                 Densify(line, 12f, map);
                 int n = line.Points.Length;
@@ -404,13 +404,92 @@ namespace OpenSquare.Core.Terrain.Import
                 // Water flows from the first point to the last.
                 for (int i = 1; i < n; i++) line.Surface[i] = math.min(line.Surface[i], line.Surface[i - 1]);
                 for (int i = 0; i < n; i++) line.Surface[i] = math.max(sea, line.Surface[i] - line.Depth * 0.25f);
+                ClipToMap(line, map);
             }
 
             foreach (WaterArea area in Areas)
             {
-                area.Surface = math.max(sea, Percentile(elevation, map, area, 0.2f));
+                // A pond on a hillside is level at its lowest rim, so it never stands above the ground below it (#1117);
+                // a big lake keeps the low percentile, which ignores a few pits and the odd tree in a surface model.
+                bool small = !area.Flowing && math.max(area.Bounds.z - area.Bounds.x, area.Bounds.w - area.Bounds.y) < SmallAreaExtent;
+                area.Surface = math.max(sea, small ? LowestRim(elevation, map, area) : Percentile(elevation, map, area, 0.2f));
             }
         }
+
+        /// <summary>An area no wider than this, metres, is a pond: level at its lowest rim.</summary>
+        public const float SmallAreaExtent = 120f;
+
+        /// <summary>The lowest ground under the outline of an area, and under a sparse sample of its inside.</summary>
+        static float LowestRim(IElevation elevation, in MapDefinition map, WaterArea area)
+        {
+            float low = float.MaxValue;
+            foreach (float2[] ring in area.Rings)
+            {
+                foreach (float2 p in ring) low = math.min(low, elevation.HeightAt(map, p));
+            }
+
+            return math.min(low, Percentile(elevation, map, area, 0f));
+        }
+
+        /// <summary>
+        /// Cuts a line at the edge of the map so that no ribbon runs out into the void (#1109): what is left is
+        /// the part inside the map and a little beyond it for the ground's carving. A line that leaves the map
+        /// and comes back is split in two, so nothing is drawn across the part outside. The cuts share the line's
+        /// width, depth and name; their levels are those of the whole line.
+        /// </summary>
+        internal void ClipToMap(WaterLine line, in MapDefinition map)
+        {
+            float2 boxMin = map.Min - EdgeMargin, boxMax = map.Max + EdgeMargin;
+            var runs = new List<(List<float2> points, List<float> surface)>();
+            List<float2> points = null;
+            List<float> surface = null;
+            for (int i = 1; i < line.Points.Length; i++)
+            {
+                float2 a = line.Points[i - 1], b = line.Points[i];
+                if (!ClipToBox(a, b, boxMin, boxMax, out float t0, out float t1) || t1 <= t0)
+                {
+                    points = null;
+                    continue;
+                }
+
+                if (points == null || t0 > 0f)
+                {
+                    points = new List<float2>();
+                    surface = new List<float>();
+                    runs.Add((points, surface));
+                    points.Add(math.lerp(a, b, t0));
+                    surface.Add(math.lerp(line.Surface[i - 1], line.Surface[i], t0));
+                }
+
+                points.Add(math.lerp(a, b, t1));
+                surface.Add(math.lerp(line.Surface[i - 1], line.Surface[i], t1));
+                if (t1 < 1f) points = null;
+            }
+
+            runs.RemoveAll(run => run.points.Count < 2);
+            int at = Lines.IndexOf(line);
+            if (runs.Count == 0)
+            {
+                // Nothing of it reaches the map.
+                Lines.Remove(line);
+                return;
+            }
+
+            for (int r = 0; r < runs.Count; r++)
+            {
+                WaterLine piece = r == 0 ? line : new WaterLine
+                {
+                    Kind = line.Kind, Width = line.Width, Depth = line.Depth, Name = line.Name, MeanFlowM3s = line.MeanFlowM3s,
+                };
+                piece.Points = runs[r].points.ToArray();
+                piece.Surface = runs[r].surface.ToArray();
+                piece.Bounds = BoundsOf(piece.Points, Reach(piece));
+                if (r > 0 && at >= 0) Lines.Insert(++at, piece);
+            }
+        }
+
+        /// <summary>How far past the map's edge a line is kept, metres: its ribbon must not run out into the void.</summary>
+        const float EdgeMargin = 1f;
 
         /// <summary>The most pieces one segment of a line is cut into (issue #1073).</summary>
         public const int MaxPiecesPerSegment = 2048;

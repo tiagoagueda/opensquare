@@ -1015,12 +1015,12 @@ Invented maps get only the sea, wherever layer 0 is below sea level
 
 Levels come from the elevation: a line's surface follows the lowest ground
 near it and never rises in the direction it flows (OSM ways point
-downstream); a lake sits at the 20th percentile of the ground inside it. The
+downstream); a lake sits at the 20th percentile of the ground inside it, and a pond under 120 m across sits at its lowest rim, so it never stands above the slope below it. The
 ground is only ever lowered: a U-shaped bed under each line, a bank sloping
 up from it, and a bed 2 m under each lake. Lines at least two cells wide are
 wet samples in the water raster; narrower ones (most streams) are kept as
 vector lines in `water/lines.bin` and drawn as ribbons at their true width,
-with the ground dipped under them. Areas are filled row by row and river
+with the ground dipped under them. A line is cut at the map's edge, so no ribbon runs out into the void, and a ribbon is left out where a road on the ground crosses it: the stream runs in a culvert there. Areas are filled row by row and river
 segments binned per tile, so Lisbon's 3,080 lines and 3,675 areas import in
 under two minutes.
 
