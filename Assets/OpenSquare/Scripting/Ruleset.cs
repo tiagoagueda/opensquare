@@ -1854,6 +1854,116 @@ namespace OpenSquare.Scripting
                 rules.SetDualGauges(pairs);
             }
 
+            int NamedGauge(LuaTableReader table, string field, string word) =>
+                rules.TryParseGauge(word, out int mm) ? mm : throw table.Error($"'{field}' must name gauges ({string.Join(", ", rules.Gauges.Select(g => g.name))}) or millimetres, not \"{LuaData.Clip(word)}\"");
+
+            // Gauges offered to kinds with no other_gauges (#1151); a ruleset that names its gauges but not these offers every one, as before.
+            if (t.Has("offered_gauges"))
+            {
+                rules.SetOfferedGauges(t.Strings("offered_gauges").Select(w => NamedGauge(t, "offered_gauges", w)).Distinct().ToList());
+            }
+            else if (gauges != null)
+            {
+                rules.SetOfferedGauges(null);
+            }
+
+            // Families of gauges whose trains run on each other's track (#1151): gauge_families = { "russian+finnish", "standard+1432+1445" }.
+            if (t.Has("gauge_families"))
+            {
+                var families = new List<int[]>();
+                var seen = new HashSet<int>();
+                foreach (string family in t.Strings("gauge_families"))
+                {
+                    int[] members = family.Split('+').Select(w => NamedGauge(t, "gauge_families", w)).Distinct().ToArray();
+                    if (members.Length < 2)
+                    {
+                        throw t.Error($"'gauge_families' entries name two or more gauges joined by +, such as \"russian+finnish\", not \"{LuaData.Clip(family)}\"");
+                    }
+
+                    foreach (int mm in members)
+                    {
+                        if (!seen.Add(mm)) throw t.Error($"gauge {mm} mm is in two 'gauge_families'");
+                    }
+
+                    families.Add(members);
+                }
+
+                rules.SetGaugeFamilies(families);
+            }
+
+            // Loading gauges by family (#1151): loading_gauges = { russian = { width = 3.75, height = 5.3 } }, metres; replaces the defaults.
+            LuaTableReader loading = t.Table("loading_gauges");
+            if (loading != null)
+            {
+                var list = new List<Core.Rail.LoadingGauge>();
+                foreach ((string key, LuaValue value) in loading.Entries())
+                {
+                    LuaTableReader lt = loading.Child(value, key);
+                    if (!lt.Has("width") || !lt.Has("height")) throw lt.Error("a loading gauge needs 'width' and 'height' in metres");
+                    list.Add(new Core.Rail.LoadingGauge
+                    {
+                        GaugeMm = NamedGauge(loading, "loading_gauges", key),
+                        Width = lt.Fixed("width", 1000, 0, 1_000, 6_000) / 1000.0,
+                        Height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0,
+                    });
+                }
+
+                rules.SetLoadingGauges(list);
+            }
+
+            // Regions with gauges of their own (#1151): regions = { russian = { countries = { "RU" }, heavy = "russian", offered = { "finnish" },
+            // dual_gauge = { "russian+standard" } } }. A game takes its country's when it starts; each country in one region only.
+            LuaTableReader regionTable = t.Table("regions");
+            if (regionTable != null)
+            {
+                var regions = new List<Core.Rail.GaugeRegion>();
+                var countries = new HashSet<string>(StringComparer.Ordinal);
+                foreach ((string key, LuaValue value) in regionTable.Entries())
+                {
+                    LuaTableReader rt = regionTable.Child(value, key);
+                    if (!rt.Has("countries")) throw rt.Error("a gauge region needs its 'countries'");
+                    var region = new Core.Rail.GaugeRegion { Key = key };
+                    var codes = new List<string>();
+                    foreach (string code in rt.Strings("countries"))
+                    {
+                        string c = Core.Rail.RailRules.CleanCountry(code);
+                        if (c.Length == 0) throw rt.Error($"'countries' must be ISO 3166 codes such as \"RU\", not \"{LuaData.Clip(code)}\"");
+                        if (!countries.Add(c)) throw rt.Error($"country '{c}' is in two gauge regions");
+                        codes.Add(c);
+                    }
+
+                    region.Countries = codes.ToArray();
+                    region.Offered = rt.Strings("offered").Select(w => NamedGauge(rt, "offered", w)).Distinct().ToArray();
+                    var regionPairs = new List<(int, int)>();
+                    foreach (string pair in rt.Strings("dual_gauge"))
+                    {
+                        string[] parts = pair.Split('+');
+                        if (parts.Length != 2 || !rules.TryParseGauge(parts[0], out int first) || !rules.TryParseGauge(parts[1], out int second) || first == second)
+                        {
+                            throw rt.Error($"'dual_gauge' entries name two different gauges joined by +, such as \"russian+standard\", not \"{LuaData.Clip(pair)}\"");
+                        }
+
+                        regionPairs.Add((first, second));
+                    }
+
+                    region.DualGauges = regionPairs.ToArray();
+                    foreach ((string field, LuaValue _) in rt.Entries())
+                    {
+                        if (field == "countries" || field == "offered" || field == "dual_gauge") continue;
+                        if (!kinds.TryGetValue(field, out Core.Rail.RailKind kind))
+                        {
+                            throw rt.Error($"unknown entry '{LuaData.Clip(field)}' (expected countries, offered, dual_gauge, {string.Join(", ", kinds.Keys)})");
+                        }
+
+                        region.KindGauges.Add((kind, Gauge(rt, field, 0)));
+                    }
+
+                    regions.Add(region);
+                }
+
+                rules.SetRegions(regions);
+            }
+
             // Rack systems (#427): rack_systems = { abt = { max_grade = 0.25, speed = 30, cost_premium = 0 }, locher = {...} }, retuning or adding.
             LuaTableReader racks = t.Table("rack_systems");
             if (racks != null)
@@ -1963,7 +2073,7 @@ namespace OpenSquare.Scripting
             rules.NarrowGaugeMinRadius = t.Integer("narrow_gauge_min_radius", (long)Math.Round(rules.NarrowGaugeMinRadius), 10, 2000);
 
             const long MaxCents = 100_000_000_000;
-            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling" };
+            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling", "offered_gauges", "gauge_families", "loading_gauges", "regions" };
             foreach ((string key, LuaValue value) in t.Entries())
             {
                 if (general.Contains(key))

@@ -270,8 +270,73 @@ return {
   },
 
   rail = {
-    gauges = { metre = 1000, cape = 1067, standard = 1435, iberian = 1668 },   -- metre and cape gauge (Japan's 1067 mm): narrow lines; light rail also 900 mm (Lisbon's trams)
+    -- Every gauge by name (#1151), for ids and the console: metre and cape gauge (Japan's 1067 mm) are narrow
+    -- lines, the narrowest are named by their width; light rail also 900 mm (Lisbon's trams).
+    gauges = {
+      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914,
+      metre = 1000, cape = 1067, standard = 1435, russian = 1520, finnish = 1524, irish = 1600,
+      iberian = 1668, ["iberian-old"] = 1672, indian = 1676,
+    },
+    -- What kinds with no other_gauges are offered everywhere; a region below adds its own.
+    offered_gauges = { "metre", "cape", "standard", "iberian" },
     dual_gauge = { "iberian+standard" },   -- a third rail; costs 150 % more
+    -- Gauges whose trains run on each other's track: Russia's and Finland's, Spain's new and old broad
+    -- gauge, standard gauge and its small metro variations (Madrid's 1445 mm). India's 1676 mm is its own.
+    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445" },
+    -- Wider and taller trains on Russian and Indian lines (metres): Russia's T profile (GOST 9238) and
+    -- India's broad-gauge moving dimensions (12 ft by 14 ft). Standard-gauge stock that fits them is
+    -- offered on their gauge too, with new bogies.
+    loading_gauges = {
+      russian = { width = 3.75, height = 5.3 },
+      indian = { width = 3.66, height = 4.27 },
+    },
+    -- Where the railways are built to another gauge (#1151): a game takes the region of its ruleset's
+    -- country, else its map's, when it starts. Each kind named is built to that gauge there, still
+    -- offered in the one it had and in the region's 'offered'; 'dual_gauge' adds the region's pairs.
+    regions = {
+      -- Russia and its neighbours, the Baltic states and Mongolia: main lines, metros and trams at 1520 mm
+      -- (Moscow's and Saint Petersburg's trams at 1524 mm). Lithuania's Rail Baltica and the Polish border
+      -- have dual 1435/1520 mm track.
+      russian = {
+        countries = { "RU", "UA", "BY", "MD", "KZ", "UZ", "KG", "TJ", "TM", "GE", "AM", "AZ", "EE", "LV", "LT", "MN" },
+        light_rail = "russian", metro = "russian", commuter = "russian", heavy = "russian", high_speed = "russian",
+        offered = { "finnish" }, dual_gauge = { "russian+standard" },
+      },
+      -- Poland's broad-gauge line (LHS) and border stations.
+      poland = { countries = { "PL" }, offered = { "russian" }, dual_gauge = { "russian+standard" },
+        commuter = "standard", heavy = "standard" },
+      -- Finland: 1524 mm main lines and Helsinki's metro; Helsinki's trams are metre gauge.
+      finnish = {
+        countries = { "FI" },
+        light_rail = "metre", metro = "finnish", commuter = "finnish", heavy = "finnish", high_speed = "finnish",
+        offered = { "russian" },
+      },
+      -- Ireland: 1600 mm main lines; Dublin's Luas is standard gauge.
+      irish = { countries = { "IE" }, commuter = "irish", heavy = "irish" },
+      -- Brazil: 1600 mm and metre gauge, dual between them; São Paulo's and Rio's first metro lines are 1600 mm.
+      brazil = {
+        countries = { "BR" },
+        metro = "irish", commuter = "irish", heavy = "irish",
+        dual_gauge = { "irish+metre" },
+      },
+      -- Australia: standard gauge across, 1600 mm in Victoria and South Australia, 1067 mm in Queensland.
+      australia = { countries = { "AU" }, commuter = "standard", heavy = "standard", offered = { "irish" },
+        dual_gauge = { "irish+standard" } },
+      -- South Asia and the southern cone: 1676 mm main lines; Kolkata's first metro line and Delhi's first
+      -- lines are 1676 mm, the newer metros standard gauge.
+      indian = {
+        countries = { "IN", "PK", "BD", "LK", "AR", "CL" },
+        commuter = "indian", heavy = "indian", metro = "standard",
+        offered = { "indian" },
+      },
+      -- Spain: Iberian main lines, standard-gauge high speed, the older 1672 mm (Barcelona's metro line 1)
+      -- and metre gauge in the north, with dual Iberian and metre-gauge track.
+      spain = {
+        countries = { "ES" },
+        commuter = "iberian", heavy = "iberian", high_speed = "standard", metro = "standard",
+        offered = { "iberian-old" }, dual_gauge = { "iberian+metre" },
+      },
+    },
     dual_gauge_premium = 1.5,
     third_rail_max_speed = 160,
     narrow_gauge_max_speed = 100, narrow_gauge_min_radius = 60,   -- metre gauge: slower, tighter curves
