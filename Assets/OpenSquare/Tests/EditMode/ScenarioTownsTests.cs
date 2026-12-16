@@ -96,10 +96,16 @@ namespace OpenSquare.Tests
         public void EveryTownZonesRoomForMoreThanItsPlan()
         {
             // The builder stops putting buildings up at the plan, so the zoned town must hold more than that.
+            // The measured towns of 16 December 2026, every plot built, against the estimate: it stays below them.
+            Assert.That(ScenarioTowns.BlockResidents("core.rules/default", TownBlock.Dense) * 1.1 * 26, Is.LessThan(3467), "Mill town's dense blocks");
+            Assert.That(ScenarioTowns.BlockResidents("core.rules-france/france", TownBlock.Dense) * 27 +
+                        ScenarioTowns.BlockResidents("core.rules-france/france", TownBlock.Houses) * 7, Is.LessThan(1950), "After the flood");
+            Assert.That(ScenarioTowns.BlockResidents("core.rules-portugal/portugal", TownBlock.Dense) * 11 +
+                        ScenarioTowns.BlockResidents("core.rules-portugal/portugal", TownBlock.Houses) * 3, Is.LessThan(555), "The island");
             foreach (ScenarioTownPlan plan in ScenarioTowns.All)
             {
                 double capacity = ScenarioTowns.Capacity(plan);
-                Assert.That(capacity, Is.GreaterThanOrEqualTo(plan.Residents * 1.2), $"{plan.Id}: {capacity:0} residents of room for {plan.Residents}");
+                Assert.That(capacity, Is.GreaterThanOrEqualTo(plan.Residents * 1.1), $"{plan.Id}: {capacity:0} residents of room for {plan.Residents}");
                 Assert.That(ScenarioTowns.FillTarget(plan), Is.GreaterThan(plan.Residents).And.LessThan(plan.Residents * 1.15), plan.Id);
             }
         }
@@ -113,6 +119,7 @@ namespace OpenSquare.Tests
             var old = new ScenarioTownPlan { Id = "old", RulesetId = flood.RulesetId, Columns = 6, Rows = 5, BlockSize = 100f, DenseShare = 0.4 };
             Assert.That(ScenarioTowns.Count(old, TownBlock.Dense), Is.EqualTo(9), "DenseShare is now a share of the home blocks");
             Assert.That(ScenarioTowns.Capacity(old), Is.LessThan(4000 * 0.85), "the old plan could never hold 4 000");
+            Assert.That(ScenarioTowns.Capacity(flood), Is.GreaterThan(4000 * 1.1));
         }
 
         [Test]

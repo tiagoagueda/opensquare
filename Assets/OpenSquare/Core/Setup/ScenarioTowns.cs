@@ -140,36 +140,36 @@ namespace OpenSquare.Core.Setup
             new ScenarioTownPlan
             {
                 Id = "congested-town", MapName = "Congested town", RulesetId = "core.rules/default", Seed = 652_101,
-                Layout = "rlsl,land,0.35,40,0", Residents = 6000, Columns = 5, Rows = 5, SecondColumns = 4, SecondRows = 4,
-                DenseShare = 0.7, Twist = TownTwist.OneBridge, MoneyCents = 400_000_000,
+                Layout = "rlsl,land,0.35,40,0", Residents = 6000, Columns = 7, Rows = 6, SecondColumns = 6, SecondRows = 5,
+                DenseShare = 0.9, Twist = TownTwist.OneBridge, MoneyCents = 400_000_000,
             },
             // A river valley between two ranges; 4 000 residents, the low town flooded the week before.
             new ScenarioTownPlan
             {
                 Id = "after-the-flood", MapName = "After the flood", RulesetId = "core.rules-france/france", Seed = 652_201,
-                Layout = "mrmr,land,0.5,30,350", Residents = 4000, Columns = 7, Rows = 6, BlockSize = 100f,
-                DenseShare = 0.8, Twist = TownTwist.Flood, TwistDaysBefore = 7, MoneyCents = 250_000_000,
+                Layout = "mrmr,land,0.5,30,350", Residents = 4000, Columns = 11, Rows = 9, BlockSize = 100f,
+                DenseShare = 0.9, Twist = TownTwist.Flood, TwistDaysBefore = 7, MoneyCents = 250_000_000,
             },
             // A flat plain crossed by a main line; a halt and 300 residents.
             new ScenarioTownPlan
             {
                 Id = "rail-town", MapName = "Rail town", RulesetId = "core.rules/default", Seed = 652_301,
-                Layout = "llll,land,0.2,6,0", Residents = 300, Columns = 4, Rows = 4, BlockSize = 90f,
+                Layout = "llll,land,0.2,6,0", Residents = 300, Columns = 5, Rows = 4, BlockSize = 90f,
                 DenseShare = 0, FullServices = false, Twist = TownTwist.MainLine, MoneyCents = 150_000_000,
             },
             // An island; 1 500 residents on it, the road to the outside on the mainland's headland across the strait.
             new ScenarioTownPlan
             {
                 Id = "the-island", MapName = "The island", RulesetId = "core.rules-portugal/portugal", Seed = 652_401,
-                Layout = "ssss,land,0.35,25,0", Residents = 1500, Columns = 5, Rows = 4, BlockSize = 100f,
-                DenseShare = 0.75, FullServices = false, Twist = TownTwist.Island, MoneyCents = 120_000_000,
+                Layout = "ssss,land,0.35,25,0", Residents = 1500, Columns = 8, Rows = 7, BlockSize = 100f,
+                DenseShare = 0.9, FullServices = false, Twist = TownTwist.Island, MoneyCents = 120_000_000,
             },
             // A river town of 8 000 whose big works closed last month.
             new ScenarioTownPlan
             {
                 Id = "mill-town", MapName = "Mill town", RulesetId = "core.rules/default", Seed = 652_501,
-                Layout = "lrls,land,0.3,50,0", Residents = 8000, Columns = 7, Rows = 6, SecondColumns = 3, SecondRows = 2, SecondBlockSize = 150f,
-                DenseShare = 0.75, Twist = TownTwist.ClosedWorks, TwistDaysBefore = 31, MoneyCents = 200_000_000,
+                Layout = "lrls,land,0.3,50,0", Residents = 8000, Columns = 10, Rows = 9, SecondColumns = 3, SecondRows = 2, SecondBlockSize = 150f,
+                DenseShare = 0.9, Twist = TownTwist.ClosedWorks, TwistDaysBefore = 31, MoneyCents = 200_000_000,
             },
         };
 
@@ -267,18 +267,17 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>
         /// Residents a 100 m block of each kind holds once every building on
-        /// it is finished and filled, under a ruleset: kept low on purpose,
-        /// for it only has to show that the zoned town can hold its plan (the
-        /// builder puts buildings up from the middle out and stops when the
-        /// plan is reached, <see cref="NextBatch"/>). Worked out from the
-        /// zones' rules and calibrated on the towns built on 16 December 2026:
-        /// about 14 plots line a 100 m block of 10 to 20 m frontages; a house
-        /// (a floor area of 300 m² or less, BuildingGenerator) is one home, a
-        /// flat is 85 m², and a filled home holds about 2.4 people. The
-        /// default ruleset's apartment blocks (60 m, floor area ratio 3) are
-        /// 6 or 7 plots of 30 flats or so; France's UB and Portugal's
-        /// habitacional (15 to 16 m, ratio 1.6 to 1.8) about 14 plots of 6
-        /// flats; the mixed centres 4 flats a plot.
+        /// it is finished and filled, under a ruleset: a low estimate, for it
+        /// only has to show that the zoned town can hold its plan (the builder
+        /// puts buildings up from the middle out and stops when the plan is
+        /// reached, <see cref="NextBatch"/>). Measured on the towns built on 16
+        /// December 2026 with every plot built (about 2.1 residents a home):
+        /// the default ruleset's apartment blocks held 110 to 150 a block
+        /// (Mill town 3 467 in 26 dense blocks of 110 m, some lost to the
+        /// ground; Congested town 3 809 in 21); France's UB and Portugal's
+        /// habitacional grow mostly one-home terraces and houses, 55 to 60
+        /// and 35 to 40 a block (After the flood 1 950 in 27 UB blocks and
+        /// 7 of houses; The island 555 in 11 and 3); houses 25 to 40.
         /// </summary>
         public static int BlockResidents(string rulesetId, TownBlock kind)
         {
@@ -286,9 +285,9 @@ namespace OpenSquare.Core.Setup
             bool portugal = rulesetId != null && rulesetId.StartsWith("core.rules-portugal/", StringComparison.Ordinal);
             return kind switch
             {
-                TownBlock.Houses => 30,
-                TownBlock.Dense => france ? 170 : portugal ? 160 : 400,
-                TownBlock.Centre => 140,
+                TownBlock.Houses => france ? 35 : portugal ? 30 : 25,
+                TownBlock.Dense => france ? 55 : portugal ? 35 : 110,
+                TownBlock.Centre => 50,
                 TownBlock.Shops => france ? 0 : 10,
                 _ => 0,
             };
