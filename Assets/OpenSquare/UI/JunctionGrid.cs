@@ -282,35 +282,40 @@ namespace OpenSquare.UI
                 }
             }
 
-            // Tilted cells stand far enough apart for their cuttings and embankments.
+            // Tilted cells stand far enough apart for their cuttings and embankments, and along x (from column to
+            // column) for the round caps their slopes have past each end: a cell's uphill cap otherwise flattens the
+            // downhill arms of the cell before it to its own height.
             int steepest = tilts.Max();
+            float pitch = spacing;
             foreach (string kind in kinds)
             {
                 float half = tiltHalf[kind];
                 if (half <= 0f || steepest == 0) continue;
                 float bank = math.min(Terraformer.MaxEmbankmentWidth, steepest / 100f * half / Terraformer.EmbankmentSlope);
-                spacing = math.max(spacing, 2f * (half + bank) + 40f);
+                spacing = math.max(spacing, JunctionGridChecks.TiltSpacing(half, bank, false));
+                pitch = math.max(pitch, JunctionGridChecks.TiltSpacing(half, bank, true));
             }
 
+            pitch = math.max(pitch, spacing);
             MapDefinition map = MapSession.Current.Definition;
             // Each kind's shapes wrap onto rows of so many cells (-osjunctioncolumns): 432 shapes of 3 arms in one row would run 130 km.
             int most = kinds.Max(k => ShapesOf(k).Count);
             int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, most);
             int rows = kinds.Sum(k => GradesOf(k).Count * ((ShapesOf(k).Count + columns - 1) / columns));
-            float width = columns * spacing, length = rows * spacing;
+            float width = columns * pitch, length = rows * spacing;
             Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
-                "{0} arms, {1}° steps, grades {2} %: {3} cells of {4} kinds, {5:0} m apart, {6} × {7}: the map needs to be {8:0} × {9:0} m",
+                "{0} arms, {1}° steps, grades {2} %: {3} cells of {4} kinds, {5:0} m apart ({10:0} m along x), {6} × {7}: the map needs to be {8:0} × {9:0} m",
                 arms, step, string.Join(",", tilts), kinds.Sum(k => GradesOf(k).Count * ShapesOf(k).Count), kinds.Count, spacing, columns, rows,
-                width + spacing, length + spacing));
-            if (width > map.Width - spacing || length > map.Length - spacing)
+                width + pitch, length + spacing, pitch));
+            if (width > map.Width - pitch || length > map.Length - spacing)
             {
                 Debug.LogError(LogPrefix + string.Format(CultureInfo.InvariantCulture,
-                    "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap) or ask fewer kinds",
-                    width + spacing, length + spacing, map.Width, map.Length));
+                    "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap) or ask fewer kinds (-osjunctioncolumns)",
+                    width + pitch, length + spacing, map.Width, map.Length));
                 return null;
             }
 
-            float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + spacing * 0.5f;
+            float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + new float2(pitch, spacing) * 0.5f;
             var cells = new List<Cell>();
             int row = 0;
             bool named = DevCommandLine.Has("-osjunctiontilt");
@@ -322,7 +327,7 @@ namespace OpenSquare.UI
                     for (int i = 0; i < its.Count; i++)
                     {
                         int r = row + i / columns, c = i % columns;
-                        float2 xz = origin + new float2(c, r) * spacing;
+                        float2 xz = origin + new float2(c * pitch, r * spacing);
                         bool underpass = kind.Contains('*') && kind.Split('*').Any(side => LevelOf(side, out _) != Level.Ground);
                         cells.Add(new Cell
                         {

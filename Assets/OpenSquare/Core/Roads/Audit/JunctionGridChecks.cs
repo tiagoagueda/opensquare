@@ -240,6 +240,16 @@ namespace OpenSquare.Core.Roads.Audit
         public static float PlaneHeight(float centreY, float dx, int gradePercent) => centreY - dx * gradePercent / 100f;
 
         /// <summary>
+        /// How far apart the centres of two tilted cells must stand, metres, so neither cell's slope reaches the
+        /// other's arms: the slope runs <paramref name="half"/> either side of the centre along x and is flat
+        /// <paramref name="half"/> across. The terraformer grades by the distance to the line between the slope's ends,
+        /// so past each end along x the flat strip goes on as a round cap <paramref name="half"/> wide at that end's
+        /// height, then its cutting or embankment (<paramref name="bank"/>). Along x that is twice
+        /// <paramref name="half"/> and the bank; across, <paramref name="half"/> and the bank. 40 m spare between.
+        /// </summary>
+        public static float TiltSpacing(float half, float bank, bool alongX) => 2f * ((alongX ? 2f : 1f) * half + bank) + 40f;
+
+        /// <summary>
         /// A kind's least angle: of the cells built whole (<c>ok</c>), the least angle between two arms of any; of
         /// the others, the greatest such angle (where refusals stop). -1 for none of either.
         /// </summary>

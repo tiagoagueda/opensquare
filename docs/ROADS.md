@@ -2735,7 +2735,11 @@ state road is not refused for want of permission.
   bring the ground at the two ends along x to the plane, then an even slope
   (`TerraformSlopeCommand`) is graded between them as wide as the arms
   reach, before anything is built. Cells stand far enough apart for its
-  cuttings and embankments. Bridges and movers shape their own ground and
+  cuttings and embankments, and further along x for the round caps the
+  slope keeps past each end (the terraformer grades by the distance to the
+  line between the ends, so the flat strip runs on as wide again at each
+  end's height): closer, a cell's uphill cap raised the downhill arms of
+  the cell before it, and its sewers showed no fall. Bridges and movers shape their own ground and
   are built on level ground only, as are kinds whose arms reach more than
   400 m (a tunnel or viaduct of track): the log says which. Cell names end
   in `-g<grade>` when the switch is given.

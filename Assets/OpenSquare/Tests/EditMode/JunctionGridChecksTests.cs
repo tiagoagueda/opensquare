@@ -85,6 +85,62 @@ namespace OpenSquare.Tests
             Assert.That(why, Does.Contain("arm 2's end has no way down"));
         }
 
+        /// <summary>A three-arm cell's pipes on ground falling 15 % towards +x, arms 120 m long at 0°, gap1 and gap1 + gap2.</summary>
+        static List<JoinLink> TiltedCell(int gap1, int gap2)
+        {
+            var links = new List<JoinLink>();
+            int[] headings = { 0, gap1, gap1 + gap2 };
+            for (int k = 0; k < 3; k++)
+            {
+                double dx = 120.0 * System.Math.Cos(headings[k] * System.Math.PI / 180.0);
+                links.Add(Pipe(k, Arm1End + k, 0, (long)System.Math.Round(-dx * 150.0)));
+            }
+
+            return links;
+        }
+
+        [TestCase(30, 30)]
+        [TestCase(30, 60)]
+        [TestCase(30, 90)]
+        [TestCase(30, 120)]
+        [TestCase(30, 150)]
+        [TestCase(60, 60)]
+        [TestCase(60, 90)]
+        [TestCase(60, 120)]
+        [TestCase(60, 150)]
+        [TestCase(90, 90)]
+        [TestCase(90, 120)]
+        [TestCase(120, 120)]
+        public void Falls_EveryThreeArmShapeOnTheTilt(int gap1, int gap2)
+        {
+            Assert.That(JunctionGridChecks.Falls(TiltedCell(gap1, gap2), 0, out string why), Is.True, why);
+        }
+
+        [Test]
+        public void Falls_NotWhereTheNextCellsSlopeRaisedTheDownhillArms()
+        {
+            // #1129's first tilted run, cell 30_90_240 at 15 %: the next cell's uphill cap had raised the arms at 0° and
+            // 30° 11.7 m and 6.2 m above the node, and the arm at 120° climbs 5.3 m. Every end above: the node is a hollow.
+            var links = new List<JoinLink> { Pipe(0, Arm1End, 0, 11_700), Pipe(1, Arm2End, 0, 6_200), Pipe(2, Arm3End, 0, 5_300) };
+            Assert.That(JunctionGridChecks.Falls(links, 0, out string why), Is.False);
+            Assert.That(why, Does.StartWith("the node has no way down to an outfall; arm 1's end has no way down to an outfall (11.7 m above the node); arm 2's end"));
+        }
+
+        [Test]
+        public void TiltSpacing_LeavesRoomForTheSlopesCapsAlongX()
+        {
+            // 15 %, arms 120 m: the slope 130 m each way, banks 29.25 m (19.5 m at 1:1.5).
+            float half = 130f, bank = 29.25f;
+            float across = JunctionGridChecks.TiltSpacing(half, bank, false), along = JunctionGridChecks.TiltSpacing(half, bank, true);
+            Assert.That(across, Is.EqualTo(358.5f).Within(1e-3f));
+            Assert.That(along, Is.EqualTo(618.5f).Within(1e-3f));
+            // The next cell's uphill cap and its bank stop short of this cell's downhill end and its own cap.
+            float nextCapReach = along - (2f * half + bank);
+            Assert.That(nextCapReach, Is.GreaterThan(2f * half + bank));
+            // The old spacing, the same both ways, let the cap reach 54 m from this cell's centre: inside its 120 m arms.
+            Assert.That(across - (2f * half + bank), Is.LessThan(120f));
+        }
+
         [Test]
         public void Grades_AreReadInOrder_OnceEach()
         {
