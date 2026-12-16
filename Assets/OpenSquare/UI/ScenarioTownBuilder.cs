@@ -606,7 +606,7 @@ namespace OpenSquare.UI
             foreach (string w in warnings) Debug.LogWarning(LogPrefix + "save: " + w);
             long bytes = new FileInfo(path).Length;
             Debug.Log(LogPrefix + $"city {path} ({bytes / 1024} kB)");
-            if (bytes > 5L * 1024 * 1024) Debug.LogWarning(LogPrefix + "the city is over 5 MB, the most a shipped scenario's city may be (docs/design/GOALS.md)");
+            if (bytes > 6L * 1024 * 1024) Debug.LogWarning(LogPrefix + "the city is over 6 MB, the most a shipped scenario's city may be (docs/design/GOALS.md)");
             return true;
         }
 

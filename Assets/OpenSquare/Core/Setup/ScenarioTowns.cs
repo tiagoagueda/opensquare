@@ -164,11 +164,11 @@ namespace OpenSquare.Core.Setup
                 Layout = "ssss,land,0.35,25,0", Residents = 1500, Columns = 8, Rows = 7, BlockSize = 100f,
                 DenseShare = 0.9, FullServices = false, Twist = TownTwist.Island, MoneyCents = 120_000_000,
             },
-            // A river town of 8 000 whose big works closed last month.
+            // A river town of 5 000 whose big works closed last month (8 000 did not fit its valley).
             new ScenarioTownPlan
             {
                 Id = "mill-town", MapName = "Mill town", RulesetId = "core.rules/default", Seed = 652_501,
-                Layout = "lrls,land,0.3,50,0", Residents = 8000, Columns = 10, Rows = 9, SecondColumns = 3, SecondRows = 2, SecondBlockSize = 150f,
+                Layout = "lrls,land,0.3,50,0", Residents = 5000, Columns = 10, Rows = 9, SecondColumns = 3, SecondRows = 2, SecondBlockSize = 150f,
                 DenseShare = 0.9, Twist = TownTwist.ClosedWorks, TwistDaysBefore = 31, MoneyCents = 200_000_000,
             },
         };

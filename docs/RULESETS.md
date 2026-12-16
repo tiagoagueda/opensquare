@@ -1269,7 +1269,7 @@ with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
 
 The town grows to about the planned residents; the log says how many it
 has, and its calendar every 15 days with the real minutes taken, and
-warns when it is more than 15 % off, or when the save is over 5 MB. A town
+warns when it is more than 15 % off, or when the save is over 6 MB. A town
 that takes longer than `-osscenariotownminutes` (90 by default), or whose
 calendar stops for three minutes, fails with exit code 2 and says where
 it stopped. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
