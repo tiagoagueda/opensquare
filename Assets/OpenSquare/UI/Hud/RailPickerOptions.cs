@@ -78,7 +78,8 @@ namespace OpenSquare.UI
                     () => system.ToString(), rail => RailPicker.With(rail, RailRules.Current, power: system), rail => rail.Power == system, pick, era);
             }
 
-            List<(int gauge, int second)> gauges = RailPicker.Gauges(rules);
+            // Every region's gauges too (#1151): a button shows only where the rules in force offer it.
+            List<(int gauge, int second)> gauges = RailPicker.GaugesAnywhere(rules);
             for (int i = 0; i < gauges.Count; i++)
             {
                 (int gauge, int second) = gauges[i];

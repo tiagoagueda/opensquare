@@ -278,6 +278,33 @@ namespace OpenSquare.Core.Rail
             return result;
         }
 
+        /// <summary>
+        /// Every gauge (and dual pair) any kind is offered by these rules or by them in any of their regions
+        /// (#1151), in <see cref="Gauges"/>' order: the picker's gauge buttons, made once, each shown only
+        /// where the rules in force offer the railway in hand its gauge.
+        /// </summary>
+        public static List<(int gauge, int second)> GaugesAnywhere(RailRules rules)
+        {
+            List<(int gauge, int second)> result = Gauges(rules);
+            foreach (GaugeRegion region in rules.Regions)
+            {
+                if (region.Countries.Length == 0) continue;
+                foreach ((int gauge, int second) option in Gauges(rules.ForCountry(region.Countries[0])))
+                {
+                    if (!result.Contains(option)) result.Add(option);
+                }
+            }
+
+            result.Sort((a, b) =>
+            {
+                int c = (a.second > 0).CompareTo(b.second > 0);
+                if (c != 0) return c;
+                c = a.gauge.CompareTo(b.gauge);
+                return c != 0 ? c : a.second.CompareTo(b.second);
+            });
+            return result;
+        }
+
         /// <summary>The gauges a tram's track can be: the light-rail kind's, none of them dual.</summary>
         public static List<int> TramGauges(RailRules rules)
         {
