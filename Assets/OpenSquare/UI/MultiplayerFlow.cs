@@ -30,6 +30,7 @@ namespace OpenSquare.UI
     ///   -osnoannounce            a host does not announce its game on the local network (on by default)
     ///   -ospassword WORD         the game's password: hosting sets it, joining gives it (#1058); a game hosted without one takes players from its local network only
     ///   -osadmin WORD            a dedicated server's admin secret, and a joiner's: only a player who gives it is seated as mayor (needed with -ospassword)
+    ///   -osperaddress N          a dedicated server's new players a minute from one address (default 4, 1 to 64), for a group behind one public address (#1079)
     ///
     /// Smoke test on one machine: "OpenSquare.exe -oshost -osnewmap 4000,4000 -osplayername A" and
     /// "OpenSquare.exe -osjoin 127.0.0.1:47625 -osplayername B"; both logs show
@@ -230,7 +231,8 @@ namespace OpenSquare.UI
                 if (problem == null)
                 {
                     problem = Host(new MultiplayerHostOptions { Dedicated = true, Port = Number("-osserver", NetAddress.DefaultPort), PlayerName = name, MaxPlayers = maxPlayers,
-                        Password = Value("-ospassword") ?? "", AdminSecret = Value("-osadmin") ?? "", OpenOnLocalNetwork = !Has("-ospassword") },
+                        Password = Value("-ospassword") ?? "", AdminSecret = Value("-osadmin") ?? "", OpenOnLocalNetwork = !Has("-ospassword"),
+                        NewPlayersPerAddress = Number("-osperaddress", LockstepSession.MaxNewPlayersPerAddress) },
                         announce: Has("-osannounce"));
                 }
 

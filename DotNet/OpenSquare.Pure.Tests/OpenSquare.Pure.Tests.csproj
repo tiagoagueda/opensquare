@@ -608,6 +608,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HashTraceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetOutboxBoundTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetPasswordTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SessionCodeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapPinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MultiplayerSessionGuardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NetBoundsTests.cs" />

@@ -18,8 +18,11 @@ namespace OpenSquare.Core.Net
         /// <summary>A password or admin secret is at most this long (characters); longer ones are cut.</summary>
         public const int MaxPasswordChars = 128;
 
-        /// <summary>New player numbers one address may get in <see cref="AddressWindowMs"/> (#1059).</summary>
-        internal const int MaxNewPlayersPerAddress = 4;
+        /// <summary>New player numbers one address may get in <see cref="AddressWindowMs"/> by default (#1059); a dedicated server may raise it (<see cref="NewPlayersPerAddress"/>, #1079).</summary>
+        public const int MaxNewPlayersPerAddress = 4;
+
+        /// <summary>The most <see cref="NewPlayersPerAddress"/> may be set to (#1079).</summary>
+        public const int MostNewPlayersPerAddress = 64;
 
         /// <summary>Wrong passwords or admin secrets one address may give in <see cref="AddressWindowMs"/> before it is refused for a while (#1058).</summary>
         internal const int MaxBadProofsPerAddress = 5;
@@ -49,6 +52,23 @@ namespace OpenSquare.Core.Net
         string m_HostKeyFingerprint;
 
         readonly Dictionary<string, List<long>> m_NewPlayersByAddress = new Dictionary<string, List<long>>();
+        int m_NewPlayersPerAddress = MaxNewPlayersPerAddress;
+
+        /// <summary>
+        /// New player numbers one address may get a minute on this machine
+        /// when it admits (#1079): <see cref="MaxNewPlayersPerAddress"/> unless
+        /// a dedicated server raised it (-osperaddress), for a group behind one
+        /// public address. Kept within 1 to <see cref="MostNewPlayersPerAddress"/>.
+        /// Local to this machine: it changes nothing anyone else runs.
+        /// </summary>
+        public int NewPlayersPerAddress
+        {
+            get => m_NewPlayersPerAddress;
+            set => m_NewPlayersPerAddress = ClampNewPlayersPerAddress(value);
+        }
+
+        /// <summary><paramref name="n"/> kept within 1 to <see cref="MostNewPlayersPerAddress"/>.</summary>
+        public static int ClampNewPlayersPerAddress(int n) => Math.Max(1, Math.Min(MostNewPlayersPerAddress, n));
         readonly Dictionary<string, List<long>> m_BadProofsByAddress = new Dictionary<string, List<long>>();
 
         /// <summary>The game has a password (#1058); false: it is open to the local network only.</summary>
@@ -206,6 +226,28 @@ namespace OpenSquare.Core.Net
             {
                 byte[] p = Encoding.UTF8.GetBytes("OpenSquare link " + peer.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 return h.ComputeHash(p);
+            }
+        }
+
+        /// <summary>
+        /// What a mesh joiner actually sends in its PeerHello (protocol 7,
+        /// #1090): the <see cref="LinkProof"/> for that peer, bound to the
+        /// connection's <paramref name="binding"/> as the password proofs are.
+        /// The peer works out the same from the link proof the coordinator
+        /// announced and its own end of the connection, so a PeerHello heard
+        /// or passed on by a machine in between is no use on any other
+        /// connection.
+        /// </summary>
+        public static byte[] BoundLinkProof(byte[] linkProof, byte[] binding)
+        {
+            using (var h = new HMACSHA256(linkProof ?? Array.Empty<byte>()))
+            {
+                byte[] p = Encoding.UTF8.GetBytes("OpenSquare peer");
+                binding = binding ?? Array.Empty<byte>();
+                var all = new byte[p.Length + 1 + binding.Length];
+                Buffer.BlockCopy(p, 0, all, 0, p.Length);
+                Buffer.BlockCopy(binding, 0, all, p.Length + 1, binding.Length);
+                return h.ComputeHash(all);
             }
         }
 
@@ -456,7 +498,7 @@ namespace OpenSquare.Core.Net
                     return;
                 }
 
-                if (CountRecent(m_NewPlayersByAddress, address) >= MaxNewPlayersPerAddress)
+                if (CountRecent(m_NewPlayersByAddress, address) >= m_NewPlayersPerAddress)
                 {
                     Refuse(l, NetRefusal.TooMany, "too many new players from this address; try again in a minute");
                     return;
