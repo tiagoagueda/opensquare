@@ -81,9 +81,9 @@ namespace OpenSquare.Core.Transit
         public static bool IsWagon(AssetDefinition a) =>
             a != null && a.Mode == VehicleMode.Rail && a.Spec.SystemId == SystemId && a.Role == "wagon" && a.CargoTonnes > 0;
 
-        /// <summary>Whether a rail vehicle stands on a gauge: its own, or the second of a variable-gauge one.</summary>
+        /// <summary>Whether a rail vehicle stands on a gauge: its own, or the second of a variable-gauge one, or one of their family (#1151).</summary>
         public static bool OnGauge(AssetDefinition a, int gaugeMm) =>
-            a != null && gaugeMm > 0 && (a.Spec.GaugeMm == gaugeMm || (a.Spec.SecondGaugeMm > 0 && a.Spec.SecondGaugeMm == gaugeMm));
+            a != null && gaugeMm > 0 && (RailRules.Current.GaugesWork(a.Spec.GaugeMm, gaugeMm) || (a.Spec.SecondGaugeMm > 0 && RailRules.Current.GaugesWork(a.Spec.SecondGaugeMm, gaugeMm)));
 
         /// <summary>
         /// The gauges a player may set a freight yard to (#919): those of the rules'
