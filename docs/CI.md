@@ -401,10 +401,18 @@ request's code to pegasus or frigg. What stands in the way:
   code.** Before approving, read the diff of `.forgejo/` (workflows and
   templates) and of anything a workflow runs (`Tools/ci/`, `Tools/hudrun/`).
   If a file there changed, don't approve: push the branch here after reading
-  it (below), or ask the author to take the change out. Which runs wait is a
-  server setting (every run from a fork, or only a first-time author's); the
-  repository cannot show it. The maintainer checks it on the server and
-  notes the answer here.
+  it (below), or ask the author to take the change out.
+  Which runs wait (checked 16 December 2026, Forgejo 17.0.3): there is no
+  setting for it. Every run of a fork or AGit pull request whose author has
+  only read access waits, after every new commit, unless someone chose
+  **Approve always** for that author. Authors with write access (collaborators,
+  owners, admins) never wait; here that is the maintainer and the `weblate`
+  bot. So: **never choose Approve always** on this repository, only **Approve
+  once**, and give write access to no one else. A trust given by mistake is
+  revoked from the pull request's page, and lapses by itself after three
+  months without a pull request. When a trusted person starts a run on an
+  untrusted author's pull request (by labelling it, for example), Forgejo
+  uses the target branch's workflows, not the pull request's.
 - **In the repository (the belt):** every job on a host runner carries
   `if: github.repository == 'tiagoagueda/opensquare' && (github.event_name ==
   'push' || github.event_name == 'workflow_dispatch')`, and

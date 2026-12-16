@@ -201,8 +201,9 @@ namespace OpenSquare.UI
             List<int[]> skews = Crossings(step).Select(c => new[] { c[0] }).ToList();
             var grades = new List<int[]>();
             for (int g = step; g <= MaxFunicularGrade; g += step) grades.Add(new[] { g });
+            List<int[]> switchAngles = SwitchAngles(step);
             List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? grades : Mover(kind) != null ? shapes
-                : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
+                : IsSwitch(kind) ? switchAngles : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
 
             // Tunnel arms run as far as the grade limit needs to get under the ground: the cells stand that much further apart.
             float spacing = CellSpacing;
@@ -211,6 +212,12 @@ namespace OpenSquare.UI
                 if (Mover(kind) != null)
                 {
                     spacing = math.max(spacing, 2f * MoverReach + 100f);
+                    continue;
+                }
+
+                if (IsSwitch(kind))
+                {
+                    spacing = math.max(spacing, 2f * SwitchReach(kind) + 60f);
                     continue;
                 }
 
@@ -267,7 +274,7 @@ namespace OpenSquare.UI
                         Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
                         Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
                         Expected = kind.Contains('@') || Mover(kind) != null ? -1 : underpass ? 2 : its[i].Length,
-                        Reach = Mover(kind) != null ? MoverReach : 0f,
+                        Reach = Mover(kind) != null ? MoverReach : IsSwitch(kind) ? SwitchReach(kind) : 0f,
                     });
                 }
 
@@ -289,6 +296,7 @@ namespace OpenSquare.UI
             foreach (string part in asked.Split(';').Select(s => s.Trim()).Where(s => s.Length > 0))
             {
                 if (Mover(part) != null) kinds.Add(part);
+                else if (part.StartsWith(SwitchMark, StringComparison.Ordinal)) kinds.AddRange(ExpandSwitch(part).Select(FullSwitch));
                 else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
@@ -440,7 +448,7 @@ namespace OpenSquare.UI
             return best;
         }
 
-        static string ShortKind(string id) => string.Join("_x_", id.Split('*').Select(side =>
+        static string ShortKind(string id) => IsSwitch(id) ? SwitchShortKind(id) : string.Join("_x_", id.Split('*').Select(side =>
             Mark(LevelOf(side, out string inner)).Replace(':', '_') + (inner.StartsWith("core.", StringComparison.Ordinal) ? inner.Substring(5) : inner).Replace(':', '_').Replace('+', '_').Replace('@', '_').Replace('/', '_')));
 
         /// <summary>A road or rail kind with its supplements on, or null when the kind or a supplement is not known.</summary>
@@ -473,6 +481,10 @@ namespace OpenSquare.UI
 
                     // A funicular's hill is raised before the line is laid on it.
                     while (CommandQueue.PendingCount > 0) yield return null;
+                }
+                else if (IsSwitch(cell.Kind))
+                {
+                    if (!QueueSwitch(cell, context)) continue;
                 }
                 else if (cell.Kind.Contains('@'))
                 {
@@ -770,6 +782,149 @@ namespace OpenSquare.UI
                 TunnelLayout.Auto, new RoadShape(gap.Style, RiverDeck, RiverDeck)));
             Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
                 TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, RiverDeck, 0f)));
+            return true;
+        }
+
+        // ---------- Railway switches (#1147) ----------
+
+        /// <summary>The mark of a switch cell's kind: <c>switch:&lt;main&gt;[,&lt;branch&gt;][#&lt;size&gt;]</c>.</summary>
+        const string SwitchMark = "switch:";
+
+        static bool IsSwitch(string kind) => kind.StartsWith(SwitchMark, StringComparison.Ordinal);
+
+        /// <summary>
+        /// The parts of a switch cell's kind (#1147): the line straight through the centre, the line branching off it
+        /// (the same, when not given) and the switch size asked for (<c>auto</c>, the game's for the line's speed, when
+        /// not given; <c>all</c> for every railway size). False for any other kind.
+        /// </summary>
+        public static bool TryParseSwitch(string kind, out string main, out string branch, out string size)
+        {
+            main = branch = null;
+            size = "auto";
+            if (kind == null || !kind.StartsWith(SwitchMark, StringComparison.Ordinal)) return false;
+            string rest = kind.Substring(SwitchMark.Length);
+            int hash = rest.IndexOf('#');
+            if (hash >= 0)
+            {
+                size = rest.Substring(hash + 1).Trim();
+                rest = rest.Substring(0, hash);
+                if (size.Length == 0) size = "auto";
+            }
+
+            string[] lines = rest.Split(',');
+            main = lines[0].Trim();
+            branch = lines.Length > 1 && lines[1].Trim().Length > 0 ? lines[1].Trim() : main;
+            return main.Length > 0 && lines.Length <= 2;
+        }
+
+        /// <summary>A switch cell's kind once per railway switch size where it asks for <c>all</c>; as it is otherwise.</summary>
+        public static List<string> ExpandSwitch(string kind)
+        {
+            var kinds = new List<string>();
+            if (!TryParseSwitch(kind, out string main, out string branch, out string size) || size != "all")
+            {
+                kinds.Add(kind);
+                return kinds;
+            }
+
+            foreach (SwitchSize s in RailSwitches.Sizes)
+            {
+                if (!s.Tram) kinds.Add(SwitchMark + main + "," + branch + "#" + s.Name);
+            }
+
+            return kinds;
+        }
+
+        /// <summary>The size a switch cell asks for as kept in a junction's settings (<see cref="JunctionSettings.SwitchSize"/>): 0 for the game's, -1 for a name that is no railway switch.</summary>
+        public static int SwitchSizeOf(string size)
+        {
+            if (string.IsNullOrEmpty(size) || size == "auto") return 0;
+            for (int i = 0; i < RailSwitches.Sizes.Length; i++)
+            {
+                if (!RailSwitches.Sizes[i].Tram && RailSwitches.Sizes[i].Name == size) return i + 1;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// The shapes of a switch cell (#1147): a line straight through the centre and a branch leaving it at every
+        /// angle from <paramref name="step"/> to the most a switch allows (<see cref="RailBends.SwitchDegrees"/>), as
+        /// the gaps between the main line's east arm, the branch and the main line's west arm: θ, 180 − θ, 180.
+        /// </summary>
+        public static List<int[]> SwitchAngles(int step)
+        {
+            var list = new List<int[]>();
+            for (int a = step; a <= (int)RailBends.SwitchDegrees; a += step) list.Add(new[] { a, 180 - a, 180 });
+            return list;
+        }
+
+        static string FullSwitch(string kind)
+        {
+            if (!TryParseSwitch(kind, out string main, out string branch, out string size)) return kind;
+            return SwitchMark + Full(main) + "," + Full(branch) + (size == "auto" ? "" : "#" + size);
+        }
+
+        static string SwitchShortKind(string kind)
+        {
+            TryParseSwitch(kind, out string main, out string branch, out string size);
+            static string Short(string id) => (id.StartsWith("core.", StringComparison.Ordinal) ? id.Substring(5) : id).Replace(':', '_').Replace('+', '_');
+            return "switch_" + Short(main) + (branch != main ? "_to_" + Short(branch) : "") + "_" + size.Replace(':', '-');
+        }
+
+        /// <summary>
+        /// How far a switch cell's lines reach from the centre, metres: room for the switch the cell asks for, or the
+        /// main line's own for its speed, inside the junction (it takes up to 45 % of an arm), and some track beyond.
+        /// </summary>
+        static float SwitchReach(string kind)
+        {
+            if (!TryParseSwitch(kind, out string main, out _, out string size)) return ArmLength;
+            int chosen = SwitchSizeOf(size);
+            RailCrossSection rail = RailSections.RailOf(Section(main, out _));
+            if (chosen <= 0 && rail != null) chosen = RailSwitches.ForLine(rail.Kind, rail.SpeedLimit);
+            SwitchSize? switchSize = RailSwitches.Of((byte)math.max(0, chosen));
+            return switchSize == null ? ArmLength : math.max(ArmLength, switchSize.Value.Length / 0.45f + 30f);
+        }
+
+        /// <summary>
+        /// A switch cell (#1147): the main line straight through the centre as one piece, as a player draws it, then the
+        /// branch from the centre out at the cell's angle, which splits it there; then the switch size asked for, set on
+        /// the junction as its page sets it. A quadruple-track line with a double-track branch puts six tracks beyond it.
+        /// </summary>
+        static bool QueueSwitch(Cell cell, TerraformContext context)
+        {
+            if (!TryParseSwitch(cell.Kind, out string main, out string branch, out string size))
+            {
+                Debug.LogWarning(LogPrefix + "not a switch kind " + cell.Kind);
+                return false;
+            }
+
+            CrossSection mainSection = Section(main, out _), branchSection = Section(branch, out _);
+            int chosen = SwitchSizeOf(size);
+            if (mainSection == null || branchSection == null || RailSections.RailOf(mainSection) == null || RailSections.RailOf(branchSection) == null || chosen < 0)
+            {
+                Debug.LogWarning(LogPrefix + "no railway kind or switch size in " + cell.Kind);
+                return false;
+            }
+
+            float reach = cell.Reach > 0f ? cell.Reach : ArmLength;
+            float3 from = cell.Centre - new float3(reach, 0f, 0f), to = cell.Centre + new float3(reach, 0f, 0f);
+            from.y = MapSession.GroundHeight(from.x, from.z);
+            to.y = MapSession.GroundHeight(to.x, to.z);
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(from, to), context, mainSection));
+
+            float a = math.radians(cell.Gaps[0]);
+            float3 end = cell.Centre + new float3(math.cos(a), 0f, math.sin(a)) * reach;
+            end.y = MapSession.GroundHeight(end.x, end.z);
+            Queue(cell, new BuildRoadCommand(Bezier3.Line(cell.Centre, end), context, branchSection));
+
+            if (chosen > 0)
+            {
+                JunctionSettings settings = JunctionSettings.Auto;
+                settings.SwitchSize = (byte)chosen;
+                CommandQueue.EnqueueFromRules(new SetJunctionCommand(cell.Centre, settings));
+            }
+
             return true;
         }
 

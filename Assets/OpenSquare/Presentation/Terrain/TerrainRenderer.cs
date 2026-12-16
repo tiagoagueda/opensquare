@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using Unity.Mathematics;
@@ -131,6 +132,7 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             m_Map = null;
+            m_Changed.Clear();
             foreach (Chunk chunk in m_Chunks.Values)
             {
                 DestroyChunk(chunk);
@@ -220,24 +222,89 @@ namespace OpenSquare.Presentation.Terrain
             Destroy(m_WaterMaterial);
         }
 
-        void HandleTerrainChanged(float4 area)
+        /// <summary>The areas changed since the chunks over them were last thrown away (issue #1100).</summary>
+        readonly List<float4> m_Changed = new List<float4>();
+        readonly HashSet<ChunkKey> m_EvictSet = new HashSet<ChunkKey>();
+        float m_NextHeldRedraw;
+
+        /// <summary>While a city import's streets are coming, the ground under them is drawn again at most this often, seconds (issue #1100).</summary>
+        const float HeldRedrawSeconds = 2f;
+
+        /// <summary>The changes the chunks were thrown away for since this started (issue #1100: for the network audit), and the chunks.</summary>
+        public long ChangesApplied { get; private set; }
+        public long ChunksThrownAway { get; private set; }
+
+        // Noted, not acted on: a city import grades thousands of streets a second, each one a change, and each one
+        // looked through every cached chunk (issue #1100). The chunks are thrown away once a frame, before drawing.
+        void HandleTerrainChanged(float4 area) => m_Changed.Add(area);
+
+        /// <summary>
+        /// Throws away every chunk, at any level, that overlaps a change since the last frame: found level by
+        /// level from the change's extent (<see cref="GridSpan"/>), or by looking through the cached chunks when
+        /// that is fewer. While a city import's streets are still coming, at most every <see cref="HeldRedrawSeconds"/>,
+        /// so ground its batches keep grading is drawn again once in that time, not once a street.
+        /// </summary>
+        void ApplyChanges()
         {
-            // Throw away every chunk, at any level, that overlaps the change.
-            m_Evict.Clear();
-            foreach (KeyValuePair<ChunkKey, Chunk> pair in m_Chunks)
+            if (m_Changed.Count == 0) return;
+            if (Time.unscaledTime < m_NextHeldRedraw && ImportHolding()) return;
+            m_NextHeldRedraw = Time.unscaledTime + HeldRedrawSeconds;
+
+            m_EvictSet.Clear();
+            int top = m_Map.LevelCount - 1;
+            float2 origin = m_Map.Definition.Min;
+            foreach (float4 area in m_Changed)
             {
-                float4 b = ChunkBounds(pair.Key);
-                if (b.x <= area.z && b.z >= area.x && b.y <= area.w && b.w >= area.y)
+                if (m_Chunks.Count == 0) break;
+                for (int level = top; level >= -m_FineLevels; level--)
                 {
-                    m_Evict.Add(pair.Key);
+                    float size = ChunkCells * LevelSpacing(level);
+                    if (!GridSpan.Of(origin.x, size, ChunksX(level), area.x, area.z, out int x0, out int x1)) continue;
+                    if (!GridSpan.Of(origin.y, size, ChunksZ(level), area.y, area.w, out int z0, out int z1)) continue;
+                    if ((long)(x1 - x0 + 1) * (z1 - z0 + 1) > m_Chunks.Count)
+                    {
+                        // A change wider than the cache: look through the cache instead.
+                        foreach (ChunkKey key in m_Chunks.Keys)
+                        {
+                            if (key.Level == level && Overlaps(key, area)) m_EvictSet.Add(key);
+                        }
+
+                        continue;
+                    }
+
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            var key = new ChunkKey(level, x, z);
+                            if (m_Chunks.ContainsKey(key) && Overlaps(key, area)) m_EvictSet.Add(key);
+                        }
+                    }
                 }
             }
 
-            foreach (ChunkKey key in m_Evict)
+            ChangesApplied += m_Changed.Count;
+            m_Changed.Clear();
+            foreach (ChunkKey key in m_EvictSet)
             {
                 DestroyChunk(m_Chunks[key]);
                 m_Chunks.Remove(key);
             }
+
+            ChunksThrownAway += m_EvictSet.Count;
+            m_EvictSet.Clear();
+        }
+
+        bool Overlaps(ChunkKey key, float4 area)
+        {
+            float4 b = ChunkBounds(key);
+            return b.x <= area.z && b.z >= area.x && b.y <= area.w && b.w >= area.y;
+        }
+
+        static bool ImportHolding()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            return world != null && world.IsCreated && OpenSquare.Simulation.Roads.RoadImport.Holding(world.EntityManager);
         }
 
         void LateUpdate()
@@ -249,6 +316,7 @@ namespace OpenSquare.Presentation.Terrain
                 return;
             }
 
+            ApplyChanges();
             Shader.SetGlobalFloat(TideLevelId, TideClock.SeaLevelNow(m_Map.Definition));
             SelectChunks(camera.transform.position);
             BuildMissing();

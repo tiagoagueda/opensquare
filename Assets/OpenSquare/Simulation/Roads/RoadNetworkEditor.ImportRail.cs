@@ -89,15 +89,14 @@ namespace OpenSquare.Simulation.Roads
             NetworkInput input = LaneNetworkSystem.ReadInput(em, out Entity[] segments, out Entity[] nodeEntities);
             var touched = new HashSet<Entity>();
             int laid = 0;
-            var any = new[] { LaneRule.Connect(LaneRule.Any, LaneRule.Any, LaneRule.Any, LaneRule.Any) };
             for (int i = 0; i < nodes.Count; i++)
             {
                 Entity node = nodes[i];
                 int n = System.Array.IndexOf(nodeEntities, node);
                 if (n < 0) continue;
                 List<LaneRule> had = input.Nodes[n].Junction?.LaneRules;
-                List<Core.Roads.Osm.TrackLink> possible = TrackLinksAt(input, n, any);
-                List<Core.Roads.Osm.TrackLink> game = TrackLinksAt(input, n, had);
+                List<Core.Roads.Osm.TrackLink> possible = Core.Roads.Osm.ImportTrackLinks.At(input, n, Core.Roads.Osm.ImportTrackLinks.Every(input, n));
+                List<Core.Roads.Osm.TrackLink> game = Core.Roads.Osm.ImportTrackLinks.At(input, n, had);
                 List<LaneRule> added = Core.Roads.Osm.ImportCrossovers.Rules(possible, game, flags[i]);
                 if (added.Count == 0) continue;
                 var rules = new List<LaneRule>();
@@ -117,40 +116,6 @@ namespace OpenSquare.Simulation.Roads
 
             if (touched.Count > 0) Touch(em, touched); // the junction shapes again: room for the diagonals
             return laid;
-        }
-
-        /// <summary>
-        /// The railway track turns the lane network would lay at a node with these lane rules (issue
-        /// #1116), each with where its tracks lie across the line, metres right of the train's travel,
-        /// by <paramref name="input"/>'s segment indices.
-        /// </summary>
-        static List<Core.Roads.Osm.TrackLink> TrackLinksAt(NetworkInput input, int node, IReadOnlyList<LaneRule> rules)
-        {
-            var links = new List<Core.Roads.Osm.TrackLink>();
-            NetworkInput local = LaneNetworkBuilder.JunctionOnly(input, node, rules, out int[] map);
-            LaneNetwork network = LaneNetworkBuilder.Build(local);
-            if (network.Junctions == null || network.Junctions.Length == 0) return links;
-            NetJunction junction = network.Junctions[0];
-            float3 centre = local.Nodes[0].Position;
-            for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
-            {
-                NetTurn turn = network.Turns[t];
-                NetLane from = network.Lanes[turn.From], to = network.Lanes[turn.To];
-                if (from.Type != LaneType.Rail || to.Type != LaneType.Rail || from.Segment == to.Segment) continue;
-                float2 d0 = math.normalizesafe(turn.Curve.Direction(0f).xz), d1 = math.normalizesafe(turn.Curve.Direction(1f).xz);
-                links.Add(new Core.Roads.Osm.TrackLink
-                {
-                    FromSegment = map[from.Segment],
-                    FromLane = from.Index,
-                    ToSegment = map[to.Segment],
-                    ToLane = to.Index,
-                    FromLateral = math.dot(turn.Curve.A.xz - centre.xz, new float2(d0.y, -d0.x)),
-                    ToLateral = math.dot(turn.Curve.D.xz - centre.xz, new float2(d1.y, -d1.x)),
-                    Travel = new System.Numerics.Vector2(d0.x, d0.y),
-                });
-            }
-
-            return links;
         }
 
         /// <summary>

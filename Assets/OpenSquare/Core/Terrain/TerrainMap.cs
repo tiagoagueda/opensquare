@@ -564,13 +564,20 @@ namespace OpenSquare.Core.Terrain
 
             m_DeltaTouched.Clear();
 
+            // Where a city import's grading goes once the ground is written (issue #1100: the views told of each street's change were the suspect).
+            long clock = OpenSquare.Core.Roads.ImportPhases.Start();
             Detail.Commit();
+            OpenSquare.Core.Roads.ImportPhases.Stop("commit: detail layer", clock);
             DeltaRevision++;
             float grow = Definition.CellSize;
             Changes.Record(DeltaRevision, new ChangedArea(changedArea.x - grow, changedArea.y - grow, changedArea.z + grow, changedArea.w + grow));
             // Play-time water over changed ground is worked out again (its own notice redraws it).
+            clock = OpenSquare.Core.Roads.ImportPhases.Start();
             m_PlayWater?.GroundChanged(changedArea.x, changedArea.y, changedArea.z, changedArea.w);
+            OpenSquare.Core.Roads.ImportPhases.Stop("commit: play-time water", clock);
+            clock = OpenSquare.Core.Roads.ImportPhases.Start();
             Changed?.Invoke(changedArea);
+            OpenSquare.Core.Roads.ImportPhases.Stop("commit: views told of the change", clock);
         }
 
         /// <summary>The non-empty layer-1 tiles, for saving.</summary>
