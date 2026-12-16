@@ -139,6 +139,8 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.37f, 0.33f, 0.30f)),",
                 @"CityMaterials.Lit(new Color(0.56f, 0.52f, 0.45f)),",
                 @"CityMaterials.Lit(new Color(0.46f, 0.36f, 0.26f)),",
+                @"CityMaterials.Lit(new Color(0.60f, 0.56f, 0.52f)),",
+                @"CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),",
                 @"static readonly Color AsphaltColor = new Color(0.22f, 0.22f, 0.24f);",
                 @"static readonly Color SnowColor = new Color(0.86f, 0.88f, 0.92f);",
             }),

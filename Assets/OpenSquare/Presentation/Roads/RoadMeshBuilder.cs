@@ -30,6 +30,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Carriageways and other low strips not laid in asphalt (submesh 0): concrete, setts, gravel, dirt.</summary>
         public const int ConcreteSubMesh = 6, SettsSubMesh = 7, GravelSubMesh = 8, DirtSubMesh = 9;
 
+        /// <summary>Block pavers and calçada, each with a pattern of its own (#1134); after the yellow markings (10).</summary>
+        public const int PaversSubMesh = 11, CalcadaSubMesh = 12;
+
         /// <summary>Top of the rails above the strip they lie on, and how wide a rail head is drawn, metres.</summary>
         const float RailHeight = 0.16f, RailHalfWidth = 0.05f;
 
@@ -54,6 +57,7 @@ namespace OpenSquare.Presentation.Roads
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
             new List<int>(), // 10: yellow markings (RoadMeshBuilder.Markings.cs)
+            new List<int>(), new List<int>(), // 11, 12: block pavers and calçada (#1134)
         };
 
         /// <summary>While true, points carry their own heights (a viaduct deck) instead of being laid on the ground.</summary>
@@ -69,6 +73,7 @@ namespace OpenSquare.Presentation.Roads
             m_Uvs.Clear();
             m_PatternAlong = new float2(0f, 1f);
             ForkWarps.Clear();
+            m_PlateKind = NoPlate;
             foreach (List<int> list in m_Triangles)
             {
                 list.Clear();
@@ -151,8 +156,8 @@ namespace OpenSquare.Presentation.Roads
             {
                 LaneSpec lane = section.Lanes[k];
                 edges[k] = section.LaneEdges(k);
-                // Ballast lies low, like the carriageway: no kerbs between a railway's strips.
-                raised[k] = IsRaised(lane.Type) && lane.Surface != Surface.Ballast;
+                // Ballast lies low, like the carriageway: no kerbs between a railway's strips, nor in a tram corridor (#1134).
+                raised[k] = IsRaisedStrip(section, k);
                 // Raised strips are pavement behind kerbs; low ones (carriageway, shoulders, track) show their surface.
                 subMesh[k] = raised[k] ? PavementSubMesh : SurfaceSubMesh(lane.Surface);
             }
@@ -210,17 +215,23 @@ namespace OpenSquare.Presentation.Roads
                     AddGuidewayTrack(centre, length, middle, look);
                     continue;
                 }
-                if (type == LaneType.Rail)
+                Surface surface = section.Lanes[k].Surface;
+                TramRailBed bed = type == LaneType.Rail ? TramRailBed.Sleepers : RailBedOf(surface);
+                if (bed == TramRailBed.Sleepers)
                 {
+                    // A tram's sleepers are as long as its gauge needs, a railway's full length.
+                    float sleeperHalf = type == LaneType.Rail ? SleeperLength * 0.5f : math.min(SleeperLength, gauge + 1.15f) * 0.5f;
                     for (float d = SleeperSpacing * 0.5f; d < length; d += SleeperSpacing)
                     {
-                        AddOffsetStrip(centre, (d - SleeperHalfDepth) / length, (d + SleeperHalfDepth) / length, middle, SleeperLength * 0.5f,
+                        AddOffsetStrip(centre, (d - SleeperHalfDepth) / length, (d + SleeperHalfDepth) / length, middle, sleeperHalf,
                             AsphaltY + 0.06f, PavementSubMesh);
                     }
                 }
 
-                // In the street the rails lie flush with the paving; on ballast or grass they stand on their sleepers.
-                float railTop = AsphaltY + (section.Lanes[k].Surface == Surface.Asphalt || section.Lanes[k].Surface == Surface.Setts ? 0.01f : RailHeight);
+                // In the street the rails lie flush with the paving, in grass their heads show, on ballast they stand on their sleepers (#1134).
+                float railTop = type == LaneType.Rail
+                    ? AsphaltY + (surface == Surface.Asphalt || surface == Surface.Setts ? 0.01f : RailHeight)
+                    : AsphaltY + RailTopOver(bed);
                 foreach (float side in new[] { -0.5f, 0.5f })
                 {
                     AddOffsetStrip(centre, 0f, 1f, middle + side * gauge, RailHalfWidth, railTop, RailSubMesh, length);
@@ -267,6 +278,60 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>What the last junction built was surfaced with: its plate's submesh, or one of these.</summary>
+        int m_PlateKind = NoPlate;
+        const int NoPlate = -1, CarriedThrough = -2;
+
+        /// <summary>
+        /// Whether a tram turn through the last junction built gets a band of its
+        /// corridor's surface under its rails (#1134), and in which submesh: where
+        /// the plate is of another surface. A junction its roads are carried
+        /// through (a bend) has the corridor already. Where roads cross the
+        /// tracks (<paramref name="roadsCross"/>), grass and ballast stop at the
+        /// crossing and the road's surface carries on, so cars can cross.
+        /// </summary>
+        public bool TramBand(Surface corridor, bool roadsCross, out int subMesh)
+        {
+            subMesh = SurfaceSubMesh(corridor);
+            if (m_PlateKind == CarriedThrough || m_PlateKind == subMesh)
+            {
+                return false;
+            }
+
+            return !roadsCross || SurfaceInfo.Of(corridor).Drivable;
+        }
+
+        /// <summary>
+        /// The tram corridor's surface along a turn through a junction (#1134), as
+        /// wide as the track's bed and a little proud of the plate, as a level
+        /// crossing's panels are, so the rails over it lie flush in it. Call after
+        /// <see cref="AddJunction(float3, List{JunctionArm}, bool)"/> and before the rails;
+        /// nothing where <see cref="TramBand"/> says none is needed.
+        /// </summary>
+        public void AddTramBand(in Bezier3 curve, float gaugeMetres, Surface corridor, bool roadsCross, bool deck)
+        {
+            if (!TramBand(corridor, roadsCross, out int subMesh))
+            {
+                return;
+            }
+
+            bool onDeck = m_OnDeck;
+            m_OnDeck = deck;
+            try
+            {
+                float length = math.max(0.1f, curve.Length());
+                PatternAlong(curve.D - curve.A);
+                AddOffsetStrip(curve, 0f, 1f, 0f, TramBandHalfWidth(gaugeMetres), AsphaltY + CrossingPanelLift, subMesh, length);
+            }
+            finally
+            {
+                m_OnDeck = onDeck;
+            }
+        }
+
+        /// <summary>Half the width of a tram track's bed through a junction, metres: about half its strip's 3.2 m at standard gauge.</summary>
+        public static float TramBandHalfWidth(float gaugeMetres) => gaugeMetres * 0.5f + 0.85f;
+
         void AddRailsThrough(in Bezier3 curve, float length, float gaugeMetres, bool onBallast, bool crossing)
         {
             if (onBallast)
@@ -306,14 +371,58 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>How a tram's rails lie in the surface of their strip (#1134).</summary>
+        public enum TramRailBed : byte
+        {
+            /// <summary>Grooved rails flush with the paving: setts, asphalt, concrete, pavers, calçada.</summary>
+            Flush,
+            /// <summary>In grass, the rail heads showing a little above it.</summary>
+            Grass,
+            /// <summary>On sleepers in ballast (or gravel and dirt), the rails standing on them.</summary>
+            Sleepers,
+        }
+
+        /// <summary>How tram rails lie in a strip of this surface.</summary>
+        public static TramRailBed RailBedOf(Surface surface) => surface switch
+        {
+            Surface.Grass => TramRailBed.Grass,
+            Surface.Ballast or Surface.Gravel or Surface.Dirt => TramRailBed.Sleepers,
+            _ => TramRailBed.Flush,
+        };
+
+        /// <summary>How far the top of a tram's rails stands above its strip, metres: flush, the heads showing in grass, or on sleepers.</summary>
+        public static float RailTopOver(TramRailBed bed) => bed switch
+        {
+            TramRailBed.Flush => 0.01f,
+            TramRailBed.Grass => GrassRailHeads,
+            _ => RailHeight,
+        };
+
+        /// <summary>How far a tram's rail heads stand out of the grass, metres.</summary>
+        const float GrassRailHeads = 0.05f;
+
         /// <summary>
-        /// The submesh a low strip of this surface is drawn in. Pavers count as
-        /// concrete and calçada as setts: a small palette, close enough from above.
+        /// Whether strip <paramref name="k"/> of a road sits on a kerb above the
+        /// carriageway: pavements, verges and medians, but not ballast, and not
+        /// a strip between two tram tracks, which is part of the track's bed,
+        /// paved as the corridor is (#1134).
+        /// </summary>
+        public static bool IsRaisedStrip(CrossSection section, int k)
+        {
+            LaneSpec lane = section.Lanes[k];
+            return IsRaised(lane.Type) && lane.Surface != Surface.Ballast && !section.InTramCorridor(k);
+        }
+
+        /// <summary>
+        /// The submesh a low strip of this surface is drawn in. Block pavers and
+        /// calçada each have their own pattern (#1134).
         /// </summary>
         public static int SurfaceSubMesh(Surface surface) => surface switch
         {
-            Surface.Concrete or Surface.Pavers => ConcreteSubMesh,
-            Surface.Setts or Surface.Calcada => SettsSubMesh,
+            Surface.Concrete => ConcreteSubMesh,
+            Surface.Pavers => PaversSubMesh,
+            Surface.Calcada => CalcadaSubMesh,
+            Surface.Setts => SettsSubMesh,
             Surface.Gravel => GravelSubMesh,
             Surface.Dirt => DirtSubMesh,
             Surface.Grass => GrassSubMesh,
@@ -359,7 +468,7 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>
         /// The surface of a junction's plate where roads of different surfaces meet:
-        /// the best-made of them (asphalt, then concrete, setts, gravel, dirt), as
+        /// the best-made of them (asphalt, then concrete, pavers, setts, calçada, gravel, dirt), as
         /// the bigger road is paved through the junction. Track arms do not count,
         /// nor paths with no carriageway (their paving is the pavement's, #1128).
         /// </summary>
@@ -384,10 +493,12 @@ namespace OpenSquare.Presentation.Roads
         {
             AsphaltSubMesh => 0,
             ConcreteSubMesh => 1,
-            SettsSubMesh => 2,
-            GravelSubMesh => 3,
-            DirtSubMesh => 4,
-            _ => 5,
+            PaversSubMesh => 2,
+            SettsSubMesh => 3,
+            CalcadaSubMesh => 4,
+            GravelSubMesh => 5,
+            DirtSubMesh => 6,
+            _ => 7,
         };
 
         /// <summary>Strips that sit on a kerb above the carriageway.</summary>
@@ -537,8 +648,10 @@ namespace OpenSquare.Presentation.Roads
             }
 
             // A bend of one road, or a road over track on the level: its strips run on through the node (#1130, #1141).
+            m_PlateKind = NoPlate;
             if (TryCarryThrough(arms, level))
             {
+                m_PlateKind = CarriedThrough;
                 return;
             }
 
@@ -551,6 +664,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             // The ballast shoulders continue through a track joint as well as the rails: only the ballast, no kerbed corners.
+            m_PlateKind = BallastSubMesh;
             List<float3> ring = Ring(arms, a => a.Outer, level);
             for (int i = 0; i < ring.Count; i++)
             {
