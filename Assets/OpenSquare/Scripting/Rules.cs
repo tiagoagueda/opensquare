@@ -99,6 +99,7 @@ namespace OpenSquare.Scripting
             Core.Zoning.ZoneCatalog.Set(ruleset?.Zones, ruleset?.Construction);
             Core.Roads.RoadEngineering.Set(ruleset == null ? null : RoadLimitsOf(ruleset));
             Core.Roads.RoadSpeedRules.Current = ruleset == null ? null : RoadSpeedRulesOf(ruleset);
+            Core.Roads.LampRules.Current = ruleset == null ? null : LampRulesOf(ruleset); // issue #1146
             Core.Transport.BusStopRules.Current = ruleset == null ? null : BusStopRulesOf(ruleset); // issue #824
             Core.Traffic.LorryRules.Current = ruleset == null ? null : LorryRulesOf(ruleset);
             Core.Traffic.MotorcycleRules.Set(ruleset?.Traffic?.MotorcycleSharePermille ?? 0, ruleset?.Traffic?.MotorcycleSharesByCountry, ruleset?.Country); // issue #926
@@ -167,6 +168,18 @@ namespace OpenSquare.Scripting
             RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
             return rule == null ? ((int, int)?)null : (rule.BusLaneSpeedLimitKmh, rule.TramSpeedLimitKmh);
         });
+
+        /// <summary>
+        /// The street lamps new roads get per kind of road (issue #1146), from the ruleset's road classes that
+        /// name a <c>game_class</c> and say <c>lamps</c> (the first such class wins; kinds none names keep the
+        /// game's default), and how far from a junction an automatic road is lit.
+        /// </summary>
+        public static Core.Roads.LampRules LampRulesOf(Ruleset ruleset) => Core.Roads.LampRules.From(roadClass =>
+        {
+            string wanted = roadClass.ToString();
+            RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => c.Lamps.HasValue && string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
+            return rule?.Lamps;
+        }, ruleset.Traffic?.LampJunctionReachMetres ?? Core.Roads.LampRules.DefaultJunctionReach);
 
         /// <summary>
         /// Where buses may stop per kind of road (issue #824), from the ruleset's road classes that
@@ -374,6 +387,7 @@ namespace OpenSquare.Scripting
             Core.Zoning.ZoneCatalog.Clear();
             Core.Roads.RoadEngineering.Reset();
             Core.Roads.RoadSpeedRules.Current = null;
+            Core.Roads.LampRules.Current = null;
             Core.Transport.BusStopRules.Current = null;
             Core.Traffic.LorryRules.Current = null;
             Core.Traffic.MotorcycleRules.Clear();

@@ -8,7 +8,10 @@ something that needs the network. This page lists every such request
 ## Nothing at start
 
 Starting the game, the menu, and a new city on an invented map make no
-network connection. Unity's own services are off in the project:
+network connection, with one exception that the player can switch off: a
+release build asks for the latest version at most once a day (see
+[The update check](#the-update-check) below). Unity's own services are off in
+the project:
 
 - **Hardware statistics** (Player settings, "submit hardware statistics",
   `submitAnalytics` in `ProjectSettings/ProjectSettings.asset`): off.
@@ -39,6 +42,37 @@ issue #1010), and nothing that names the player.
 | Joins or hosts a multiplayer game | the other players, or the server the player names; a LAN game is announced on the local network only | the player's name, the build, the packages in use, the game's commands | none |
 | Sends a report (Credits, **Report an issue**; pause menu, **Report a problem**) | the report relay (`ReportServer`) | the title, the description, the contact if given, the build, the system and graphics card, and, if ticked, the start and end of the game's log with the home folder hidden | `ReportServer` |
 | Opens a link (source code, donations) | the system's browser | the address | none |
+| Presses **Upgrade** on the new-version card | the release server again, then the downloads host (GitHub by default) | the two requests for the release's checksum file and archive, with nothing else | `UpdateServer`, `UpdateDownloads` |
 
 Map data and search answers are cached, so the same place asks again only
 when the cache has expired ([MAPS.md](MAPS.md), "Map services").
+
+## The update check
+
+A release build of the game asks, at start and at most once a day, whether a
+newer version is out (issue #869, [UPDATES.md](UPDATES.md)). Exactly this is
+sent:
+
+- **One HTTPS GET** to the release server: by default
+  `https://source.tiagoagueda.com/api/v1/repos/tiagoagueda/opensquare/releases/latest`
+  (setting `UpdateServer`, **Settings > General > New versions**).
+- **The User-Agent every request carries**, `OpenSquare/<build version>
+  (+<project address>)`. Nothing else: no player id, no system details, no
+  cookie, no list of packages, no city. The server sees the player's IP
+  address, as any web server does.
+
+The answer is kept in the settings file (the latest version, the first lines
+of its notes and its page), so the next launches do not ask again that day.
+A failed or slow request (8 seconds) is silent and sends nothing more.
+
+It is **on by default in release builds** and switched off with **Check for
+new versions** in **Settings > General**. Development builds never ask, nor
+does any scripted or batch launch (`-os` switches, `-batchmode`), so CI and
+screenshot runs make no request. Nothing is downloaded until the player
+presses **Upgrade**.
+
+## Counted on this machine only
+
+- **Minutes of play**, for the support heart on the main menu (issue #863):
+  the minutes a city has been open, kept as one number in the settings file
+  (`PlayMinutes`) and never sent anywhere.

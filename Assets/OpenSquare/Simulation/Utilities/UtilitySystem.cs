@@ -87,7 +87,9 @@ namespace OpenSquare.Simulation.Utilities
                     continue;
                 }
 
-                long watts = RoadCostRules.Current.LampWattsAlong(seg.Length);
+                // Automatic lamps (#1146) stand only along the stretches they light.
+                float litMetres = section.LampsAuto ? seg.Length * StreetLighting.LitShare(em, segment) : seg.Length;
+                long watts = RoadCostRules.Current.LampWattsAlong(litMetres);
                 if (watts <= 0)
                 {
                     continue;

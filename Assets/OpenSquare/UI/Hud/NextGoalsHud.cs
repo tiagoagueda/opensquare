@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rules;
@@ -67,8 +69,11 @@ namespace OpenSquare.UI
     /// (<see cref="NextGoals"/>), each dismissable, the card too. It steps
     /// aside for a tutorial and for the selected card. In any game, above the
     /// suggestions, the player's party's open promises as goals with progress
-    /// bars (issue #657). Reads only; never changes the simulation and is not
-    /// saved.
+    /// bars (issue #657). In a career game, at the top, the next step with a
+    /// bar of residents (issue #647); in a game with state challenges, the
+    /// offers with a tick and a cross and those under way with a bar (issue
+    /// #651). A step reached or a challenge met gets the celebration banner.
+    /// Reads only; never changes the simulation and is not saved.
     /// </summary>
     public sealed class NextGoalsHud : MonoBehaviour
     {
@@ -85,6 +90,9 @@ namespace OpenSquare.UI
         bool m_Closed;
         bool m_PromisesClosed;
         bool m_ObjectivesClosed;
+        bool m_ChallengesClosed;
+        int m_SeenMet = -1;
+        int m_SeenSteps = -1;
         bool m_IdeasWanted;
         int m_OpenPromises;
         int m_Objectives;
@@ -173,6 +181,10 @@ namespace OpenSquare.UI
             long now = 0;
             List<ObjectiveLine> objectives = m_Objectives > 0 ? ReadObjectives(world.EntityManager, out now) : new List<ObjectiveLine>();
             List<NextGoal> goals = m_IdeasWanted ? NextGoals.Suggest(Read(world.EntityManager), m_Dismissed) : new List<NextGoal>();
+            CareerLine? career = ReadCareer(world.EntityManager);
+            ChallengeBook book = ChallengeSystem.On() ? ChallengeBookState.Find(world.EntityManager) : null;
+            Celebrate(book, career);
+            List<ChallengeEntry> challenges = m_ChallengesClosed || book == null ? new List<ChallengeEntry>() : Shown(book);
 
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
             PoliticsWorld politics = PoliticsSession.Current;
@@ -180,6 +192,8 @@ namespace OpenSquare.UI
 
             // Built again only when what it says changes, so a button is not replaced under the pointer.
             var says = new List<string>(goals.ConvertAll(g => g.Id + " " + g.Text));
+            if (career.HasValue) says.Add(career.Value.Says);
+            foreach (ChallengeEntry c in challenges) says.Add(ChallengeViews.Says(book, c));
             foreach (ObjectiveLine o in objectives) says.Add(o.Id + " " + o.State + " " + ObjectiveCard.DaysLeft(o, now, GameCalendar.MsPerDay));
             foreach (Promise p in promises)
             {
@@ -191,7 +205,9 @@ namespace OpenSquare.UI
             if (shown == m_Shown) return;
             m_Shown = shown;
             m_Root.Clear();
+            if (career.HasValue) BuildCareer(career.Value);
             if (objectives.Count > 0) BuildObjectives(objectives, now);
+            if (challenges.Count > 0) BuildChallenges(book, challenges);
             if (promises.Count > 0) BuildPromises(politics, promises);
             if (goals.Count > 0) Build(goals);
         }
@@ -334,6 +350,172 @@ namespace OpenSquare.UI
                 }, "os-quiet"));
                 m_Root.Add(row);
             }
+        }
+
+        // ---------- Career (issue #647) ----------
+
+        /// <summary>The next career step, as the card's top row shows it.</summary>
+        struct CareerLine
+        {
+            public CareerMilestone Step;
+            public long Residents;
+
+            /// <summary>Steps reached whose tools are open: a new one is celebrated.</summary>
+            public int Opened;
+
+            public string Says => "career " + Step.Name + " " + Residents + " " + Opened;
+        }
+
+        /// <summary>The next step in a career game, or null outside one (or past the last step, with nothing to celebrate).</summary>
+        static CareerLine? ReadCareer(EntityManager em)
+        {
+            if (!RulesStateAccess.TryGet(em, out _) || RulesStateAccess.State(em).Mode != UnlockMode.CareerUnlocks) return null;
+            long residents = (long)Stat("population", 0);
+            int opened = 0;
+            while (opened < CareerMilestones.All.Count && StepOpen(em, CareerMilestones.All[opened])) opened++;
+            CareerMilestone? next = CareerMilestones.Next(residents);
+            if (next == null) return opened > 0 ? new CareerLine { Step = CareerMilestones.All[CareerMilestones.All.Count - 1], Residents = residents, Opened = opened } : (CareerLine?)null;
+            return new CareerLine { Step = next.Value, Residents = residents, Opened = opened };
+        }
+
+        static bool StepOpen(EntityManager em, CareerMilestone step)
+        {
+            foreach (string feature in step.Features)
+            {
+                if (RulesStateAccess.IsLockedByScenario(em, feature)) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>A picture for a feature a step opens (a Lucide name).</summary>
+        static string FeaturePicture(string feature)
+        {
+            switch (feature)
+            {
+                case "service.fire": return "flame";
+                case "service.police": return "shield";
+                case "service.health": return "heart-pulse";
+                case "service.education_primary": return "backpack";
+                case "service.education_secondary": return "graduation-cap";
+                case "service.parks": return "trees";
+                case "transport.bus": return "bus";
+                case "transport.tram": return "tram-front";
+                case "transport.rail": return "train-front";
+                case "transport.metro": return "train-front-tunnel";
+                case "transport.ferry": return "ship";
+                case "transport.port": return "container";
+                case "transport.airport": return "plane-takeoff";
+                case "transport.parking": return "square-parking";
+                case "utility.gas": return "fuel";
+                case "utility.telecom": return "radio-tower";
+                case "utility.heating": return "heater";
+                case "tool.terraform": return "mountain";
+                default: return feature.StartsWith("policy.", System.StringComparison.Ordinal) ? "scroll-text" : "sparkles";
+            }
+        }
+
+        static string[] Pictures(CareerMilestone step)
+        {
+            var pictures = new string[step.Features.Length];
+            for (int i = 0; i < pictures.Length; i++) pictures[i] = FeaturePicture(step.Features[i]);
+            return pictures;
+        }
+
+        /// <summary>The next step's picture and a bar of residents; its name, the count and what it opens on mouse-over.</summary>
+        void BuildCareer(CareerLine line)
+        {
+            CareerMilestone step = line.Step;
+            bool last = line.Residents >= step.Population;
+            var box = Ui.Box("os-col", "os-promise-goal", "os-career-row");
+            var row = Ui.Box("os-row", "os-goals-row");
+            row.Add(new Icon(IconKind.Building).Classes("os-icon-sm", "os-lead-sm"));
+            var pictures = Ui.Box("os-row", "os-grow");
+            foreach (string p in Pictures(step)) pictures.Add(new Icon(p).Classes("os-icon-sm", "os-dim"));
+            row.Add(pictures);
+            box.Add(row);
+            var track = Ui.Box("os-politics-bar", "os-promise-bar");
+            var fill = Ui.Box("os-politics-bar-fill", last ? "os-politics-good" : "os-politics-mid");
+            fill.style.width = Length.Percent(step.Population <= 0 ? 100f : Mathf.Clamp01(line.Residents / (float)step.Population) * 100f);
+            track.Add(fill);
+            box.Add(track);
+            box.tooltip = last
+                ? Translations.T("{0}: the last step, reached", Translations.T(step.Name))
+                : Translations.T("Next step, {0}: {1} / {2} residents", Translations.T(step.Name), DisplayUnits.Count(line.Residents), DisplayUnits.Count(step.Population))
+                  + "\n" + Translations.T("It opens new services, transport and policies.");
+            m_Root.Add(box);
+        }
+
+        // ---------- State challenges (issue #651) ----------
+
+        /// <summary>The offers (two at most) and those under way (three at most), in the book's order.</summary>
+        static List<ChallengeEntry> Shown(ChallengeBook book)
+        {
+            var shown = new List<ChallengeEntry>();
+            int offers = 0, running = 0;
+            foreach (ChallengeEntry e in book.Open)
+            {
+                if (e.State == ChallengeState.Offered && offers++ < ChallengeBook.MaxOffers) shown.Add(e);
+            }
+
+            foreach (ChallengeEntry e in book.Open)
+            {
+                if (e.State == ChallengeState.Accepted && running++ < ChallengeBook.MaxAccepted) shown.Add(e);
+            }
+
+            return shown;
+        }
+
+        void BuildChallenges(ChallengeBook book, List<ChallengeEntry> challenges)
+        {
+            var header = Ui.Box("os-row");
+            header.Add(new Icon(IconKind.Grant).Classes("os-lead-sm"));
+            header.Add(Ui.Text("State challenges", "os-goals-title", "os-grow"));
+            header.Add(Ui.IconButton(IconKind.Close, "Hide the challenges here (the budget's grants keep them)", () => m_ChallengesClosed = true, "os-quiet"));
+            m_Root.Add(header);
+            foreach (ChallengeEntry e in challenges) m_Root.Add(ChallengeViews.Row(book, e));
+        }
+
+        /// <summary>The banner for a career step reached or a challenge met since the card last looked (not for what a loaded game had already).</summary>
+        void Celebrate(ChallengeBook book, CareerLine? career)
+        {
+            int met = book?.MetCount ?? -1;
+            if (book != null && m_SeenMet >= 0 && met > m_SeenMet)
+            {
+                IReadOnlyList<ChallengeEntry> history = book.History;
+                int fresh = met - m_SeenMet;
+                for (int i = history.Count - 1; i >= 0 && fresh > 0; i--)
+                {
+                    if (history[i].State != ChallengeState.Met) continue;
+                    fresh--;
+                    ChallengeRule rule = ChallengeViews.RuleOf(history[i].Id);
+                    CelebrationHud.Announce(new CelebrationHud.Banner
+                    {
+                        Icon = rule?.Picture ?? "trophy",
+                        Kicker = Translations.T("State challenge met"),
+                        Title = ChallengeViews.Words(history[i].Id),
+                        Text = Translations.T("{0} from the state, paid in full.", MunicipalBudget.Money(history[i].RewardCents)),
+                    });
+                }
+            }
+
+            m_SeenMet = met;
+
+            int steps = career?.Opened ?? -1;
+            if (career.HasValue && m_SeenSteps >= 0 && steps > m_SeenSteps)
+            {
+                CareerMilestone step = CareerMilestones.All[steps - 1];
+                CelebrationHud.Announce(new CelebrationHud.Banner
+                {
+                    Icon = "building",
+                    Kicker = Translations.T("New step"),
+                    Title = Translations.T(step.Name),
+                    Text = Translations.T("{0} residents: new tools are open.", DisplayUnits.Count(step.Population)),
+                    Pictures = Pictures(step),
+                });
+            }
+
+            m_SeenSteps = steps;
         }
 
         static double Stat(string name, double otherwise) => RuleStats.Has(name) ? RuleStats.ReadForScript(name) : otherwise;

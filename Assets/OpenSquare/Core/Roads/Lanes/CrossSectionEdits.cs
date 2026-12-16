@@ -669,11 +669,19 @@ namespace OpenSquare.Core.Roads.Lanes
             return copy;
         }
 
-        /// <summary>The road with its street lamps on (lit, as every new road is) or off (issue #435).</summary>
+        /// <summary>The road with its street lamps on the whole way or off (issue #435).</summary>
         public static CrossSection WithStreetLights(this CrossSection section, bool on)
         {
             CrossSection copy = section.Clone();
             copy.Unlit = !on;
+            return copy;
+        }
+
+        /// <summary>The road with its street lamps the whole way, none, or automatic (issue #1146).</summary>
+        public static CrossSection WithLamps(this CrossSection section, LampChoice lamps)
+        {
+            CrossSection copy = section.Clone();
+            copy.Lamps = lamps;
             return copy;
         }
 

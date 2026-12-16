@@ -34,13 +34,16 @@ namespace OpenSquare.Simulation.Transport
     /// version 13 the train each freight yard sends out, when the player chose one
     /// (<see cref="FreightYardTrain"/>, issue #919; older yards send the container train);
     /// version 14 the gauge and power the player set for a freight yard
-    /// (<see cref="FreightYardTrack"/>, issue #919; older yards take the track nearest them).
+    /// (<see cref="FreightYardTrack"/>, issue #919; older yards take the track nearest them);
+    /// version 15 the park-and-ride ticket price in the player's fares
+    /// (<see cref="Core.Transit.FarePolicy.ParkAndRideTicketCents"/>, issue #720;
+    /// older games keep the ruleset's).
     /// </summary>
     [SaveSection]
     public sealed class TransportSaveSection : SaveSection
     {
         public override string Id => "transport.facilities";
-        public override int Version => 14;
+        public override int Version => 15;
 
         /// <summary>After the roads and utilities they stand beside.</summary>
         public override int Order => 160;
@@ -186,6 +189,9 @@ namespace OpenSquare.Simulation.Transport
             {
                 w.Out.Write(fares.Zones.Rings[i]);
             }
+
+            // Version 15 (issue #720).
+            w.Out.Write(fares.ParkAndRideTicketCents);
         }
 
         static void ReadFares(SaveReader r)
@@ -210,6 +216,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             fares.Zones = rings > 0 ? zones : null;
+            // Version 15 (issue #720): the park-and-ride ticket; older games keep the ruleset's.
+            fares.ParkAndRideTicketCents = r.Version >= 15 ? r.In.ReadInt64() : Core.Transit.FarePolicy.RulesetTicket;
             FareState.Set(r.EntityManager, fares);
         }
 

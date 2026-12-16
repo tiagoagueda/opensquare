@@ -3,6 +3,10 @@
 # saint or a feature. Invented pairings of common names, no one in particular.
 culture = "pt"
 
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{given} {family}", "{given} {family} {family2}", "{given} {family} {family2}"]
+spouses_keep_names = true
+
 [patterns]
 person = ["{given_m} {family}", "{given_f} {family}", "{given_m} {family} {family2}", "{given_f} {family} {family2}", "{given_m} {family} {family2}"]
 firm = ["{family} & {family2}, Lda.", "{trade} {family}", "{trade} {of}", "Irmãos {family}", "{family} & Filhos", "{trade} {saint}"]

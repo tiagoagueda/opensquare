@@ -38,6 +38,61 @@ namespace OpenSquare.Core.Transit
         public double VehicleHours;
         public long FaresCents;
 
+        // ---------------------------------------------------------------- per leg (#674)
+
+        /// <summary>Most legs a line's statistics keep (a hostile save is refused, not believed).</summary>
+        public const int MaxLegs = 10_000;
+
+        /// <summary>
+        /// The stops the leg figures were counted over (<see cref="LegLayouts.Key"/>); 0 before any.
+        /// A line whose stops change starts its legs again, so a figure never lands on the wrong leg.
+        /// </summary>
+        public int LegLayout { get; private set; }
+
+        /// <summary>
+        /// Per leg, from the stop of that index in the round to the next: riders aboard as the
+        /// vehicles left the stop, summed over the day (riders as simulated: times
+        /// <see cref="TransitStatsBook.TripsPerRider"/> for real trips); the calls; the calls that
+        /// left above comfort load; those left behind because it was full; and the highest load
+        /// leaving, with the comfort places it was measured against. Empty until a call is counted.
+        /// </summary>
+        public int[] LegRiders = Array.Empty<int>();
+        public int[] LegCalls = Array.Empty<int>();
+        public int[] LegCrowded = Array.Empty<int>();
+        public int[] LegLeftBehind = Array.Empty<int>();
+        public int[] LegPeakLoad = Array.Empty<int>();
+        public int[] LegPeakComfort = Array.Empty<int>();
+
+        /// <summary>How many legs are counted (0 before any call).</summary>
+        public int LegCount => LegRiders.Length;
+
+        /// <summary>
+        /// Makes the leg figures fit a round of <paramref name="legs"/> stops laid out as
+        /// <paramref name="layout"/>: kept when they already do, started again (empty) when not.
+        /// False when the request is out of range.
+        /// </summary>
+        public bool FitLegs(int layout, int legs)
+        {
+            if (legs <= 0 || legs > MaxLegs)
+            {
+                return false;
+            }
+
+            if (layout == LegLayout && legs == LegRiders.Length)
+            {
+                return true;
+            }
+
+            LegLayout = layout;
+            LegRiders = new int[legs];
+            LegCalls = new int[legs];
+            LegCrowded = new int[legs];
+            LegLeftBehind = new int[legs];
+            LegPeakLoad = new int[legs];
+            LegPeakComfort = new int[legs];
+            return true;
+        }
+
         public int TotalBoardings => Sum(Boardings);
         public int TotalDenied => Sum(Denied);
 
@@ -89,6 +144,46 @@ namespace OpenSquare.Core.Transit
             double s = 0;
             foreach (double x in a) s += x;
             return s;
+        }
+    }
+
+    /// <summary>
+    /// The key of a round's stops in order (#674), so a line's figures per leg are
+    /// started again when its stops change: a hash of the stops' keys and their
+    /// count, never 0. The same on every machine.
+    /// </summary>
+    public static class LegLayouts
+    {
+        public const int Seed = unchecked((int)2166136261);
+
+        /// <summary>The key so far with one more stop.</summary>
+        public static int Add(int hash, long stopKey)
+        {
+            unchecked
+            {
+                hash = (hash ^ (int)stopKey) * 16777619;
+                hash = (hash ^ (int)(stopKey >> 32)) * 16777619;
+                return hash;
+            }
+        }
+
+        /// <summary>The key once every stop is added: the count mixed in, never 0.</summary>
+        public static int Finish(int hash, int stops)
+        {
+            unchecked
+            {
+                hash = (hash ^ stops) * 16777619;
+                return hash == 0 ? 1 : hash;
+            }
+        }
+
+        /// <summary>The key of a round of stops.</summary>
+        public static int Key(IReadOnlyList<long> stops)
+        {
+            int hash = Seed;
+            int n = stops?.Count ?? 0;
+            for (int i = 0; i < n; i++) hash = Add(hash, stops[i]);
+            return Finish(hash, n);
         }
     }
 
@@ -227,10 +322,49 @@ namespace OpenSquare.Core.Transit
             s.PassengerKm[hour] += call.Load * km;
         }
 
+        /// <summary>
+        /// Records a call on the leg it starts (#674): the load leaving stop <paramref name="leg"/> of a
+        /// round of <paramref name="legs"/> stops laid out as <paramref name="layout"/>. A late call
+        /// (those who came while the vehicle stood at a terminus, boarding as it leaves) adds its
+        /// boarders and those left behind to the call already counted, not a call of its own.
+        /// Nothing in the simulation reads these figures.
+        /// </summary>
+        public void RecordLeg(int line, int layout, int legs, int leg, in StopCall call, int comfortCapacity, bool late = false)
+        {
+            if (leg < 0 || leg >= legs)
+            {
+                return;
+            }
+
+            LineDayStats s = Line(line);
+            if (!s.FitLegs(layout, legs))
+            {
+                return;
+            }
+
+            s.LegLeftBehind[leg] += call.Denied;
+            if (late)
+            {
+                s.LegRiders[leg] += call.Boarded;
+            }
+            else
+            {
+                s.LegRiders[leg] += call.Load;
+                s.LegCalls[leg]++;
+                if (call.Load > comfortCapacity) s.LegCrowded[leg]++;
+            }
+
+            if (call.Load > s.LegPeakLoad[leg])
+            {
+                s.LegPeakLoad[leg] = call.Load;
+                s.LegPeakComfort[leg] = comfortCapacity;
+            }
+        }
+
         // ---------------------------------------------------------------- saved games (#567)
 
-        /// <summary>The layout of <see cref="Write"/>.</summary>
-        public const byte SaveFormat = 1;
+        /// <summary>The layout of <see cref="Write"/>: 2 adds each line's figures per leg (#674); 1 is still read.</summary>
+        public const byte SaveFormat = 2;
 
         /// <summary>Most lines a saved book may hold (a hostile save is refused, not believed).</summary>
         public const int MaxSavedLines = 100_000;
@@ -267,7 +401,7 @@ namespace OpenSquare.Core.Transit
         public void Read(System.IO.BinaryReader r)
         {
             byte format = r.ReadByte();
-            if (format != SaveFormat)
+            if (format < 1 || format > SaveFormat)
             {
                 throw new System.IO.InvalidDataException($"Transit statistics of format {format}, newer than this game.");
             }
@@ -277,8 +411,8 @@ namespace OpenSquare.Core.Transit
             TripsPerRider = Math.Max(1, r.ReadInt32());
             Modes = ReadModes(r);
             ModesYesterday = ReadModes(r);
-            ReadLines(r, m_Today);
-            ReadLines(r, m_Yesterday);
+            ReadLines(r, m_Today, format);
+            ReadLines(r, m_Yesterday, format);
         }
 
         // The mode split's figures in their saved order; new ones go at the end.
@@ -328,10 +462,23 @@ namespace OpenSquare.Core.Transit
                 w.Write(s.VehicleKm);
                 w.Write(s.VehicleHours);
                 w.Write(s.FaresCents);
+
+                // Format 2 (#674): the stops the legs were counted over, how many, then each leg's figures.
+                w.Write(s.LegLayout);
+                w.Write(s.LegCount);
+                for (int leg = 0; leg < s.LegCount; leg++)
+                {
+                    w.Write(s.LegRiders[leg]);
+                    w.Write(s.LegCalls[leg]);
+                    w.Write(s.LegCrowded[leg]);
+                    w.Write(s.LegLeftBehind[leg]);
+                    w.Write(s.LegPeakLoad[leg]);
+                    w.Write(s.LegPeakComfort[leg]);
+                }
             }
         }
 
-        static void ReadLines(System.IO.BinaryReader r, SortedDictionary<int, LineDayStats> into)
+        static void ReadLines(System.IO.BinaryReader r, SortedDictionary<int, LineDayStats> into, byte format)
         {
             int count = r.ReadInt32();
             if (count < 0 || count > MaxSavedLines) throw new System.IO.InvalidDataException("Transit statistics with too many lines.");
@@ -352,6 +499,27 @@ namespace OpenSquare.Core.Transit
                 s.VehicleKm = r.ReadDouble();
                 s.VehicleHours = r.ReadDouble();
                 s.FaresCents = r.ReadInt64();
+                if (format >= 2)
+                {
+                    // An older save has no legs: they start empty and fill after a day.
+                    int layout = r.ReadInt32();
+                    int legs = r.ReadInt32();
+                    if (legs < 0 || legs > LineDayStats.MaxLegs) throw new System.IO.InvalidDataException("Transit statistics with too many legs.");
+                    if (legs > 0)
+                    {
+                        s.FitLegs(layout, legs);
+                        for (int leg = 0; leg < legs; leg++)
+                        {
+                            s.LegRiders[leg] = r.ReadInt32();
+                            s.LegCalls[leg] = r.ReadInt32();
+                            s.LegCrowded[leg] = r.ReadInt32();
+                            s.LegLeftBehind[leg] = r.ReadInt32();
+                            s.LegPeakLoad[leg] = r.ReadInt32();
+                            s.LegPeakComfort[leg] = r.ReadInt32();
+                        }
+                    }
+                }
+
                 into[line] = s;
             }
         }

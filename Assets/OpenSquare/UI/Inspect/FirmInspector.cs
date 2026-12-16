@@ -194,7 +194,9 @@ namespace OpenSquare.UI
         static void Money(EconomyWorld economy, Firm f, InspectView view)
         {
             view.Section(IconKind.Money, Translations.T("Accounts"));
-            Accounts(Translations.T("Last month"), f.LastMonth, view);
+            // Last month's profit has its why glyph (#664): what came in and went out, and what held it back.
+            Accounts(Translations.T("Last month"), f.LastMonth, view)
+                .Add(WhyCard.Glyph(() => Core.Explain.WhyBuilders.Profit(f.LastMonth, ProfitCauses(economy, f)), HudSlot.Selected));
             Accounts(Translations.T("This month so far"), f.ThisMonth, view);
             view.Row(IconKind.Savings, f.Cash < 0 ? Translations.T("Debt: {0}", DisplayUnits.Money(-f.Cash / 100.0)) : Translations.T("Cash: {0}", DisplayUnits.Money(f.Cash / 100.0)),
                 null, f.Cash < 0 ? FactTone.Bad : FactTone.Normal);
@@ -216,15 +218,32 @@ namespace OpenSquare.UI
             }
         }
 
-        static void Accounts(string when, in FirmAccounts a, InspectView view)
+        static VisualElement Accounts(string when, in FirmAccounts a, InspectView view)
         {
             long profit = a.Profit;
-            view.Row(profit < 0 ? IconKind.Expense : IconKind.Income,
+            return view.Row(profit < 0 ? IconKind.Expense : IconKind.Income,
                 profit < 0 ? Translations.T("{0}: {1} loss", when, DisplayUnits.Money(-profit / 100.0)) : Translations.T("{0}: {1} profit", when, DisplayUnits.Money(profit / 100.0)),
                 Translations.T("Sales {0}, exports {1}\nInputs {2}, freight {3}, wages {4}, rent {5}, taxes {6}",
                     DisplayUnits.Money(a.Sales / 100.0), DisplayUnits.Money(a.Exports / 100.0), DisplayUnits.Money(a.Inputs / 100.0), DisplayUnits.Money(a.Freight / 100.0),
                     DisplayUnits.Money(a.Wages / 100.0), DisplayUnits.Money(a.Rent / 100.0), DisplayUnits.Money(a.Taxes / 100.0)),
                 FirmFacts.ProfitTone(profit));
+        }
+
+        /// <summary>What held the firm back, worst first, for its profit's why card (<see cref="FirmFacts.ProfitCauses"/>).</summary>
+        static List<string> ProfitCauses(EconomyWorld economy, Firm f)
+        {
+            if (economy == null || f.State != FirmState.Active) return new List<string>();
+            SiteServices services = economy.Services.Utilities.TryGetServices(f.SiteId, out SiteServices found) ? found : SiteServices.All;
+            bool inputsShort = false;
+            if (f.Workers > 0 && f.Industry.Kind != IndustryKind.Retail)
+            {
+                foreach (GoodRate r in f.Industry.Inputs)
+                {
+                    if (!economy.Catalog.Goods[r.Good].IsService && f.Stock[r.Good] < r.MuPerWorkerDay * f.Workers) inputsShort = true;
+                }
+            }
+
+            return FirmFacts.ProfitCauses(f.WorkPermille, FirmFacts.Holdbacks(f.Industry, services), f.Workers, f.TargetWorkers, inputsShort, f.IdleMonths);
         }
 
         // ---- Goods ----

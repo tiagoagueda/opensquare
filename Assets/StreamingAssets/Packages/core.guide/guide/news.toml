@@ -1,0 +1,17 @@
+# Guide page: News and notifications (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Grouped notifications and snoozing', 'Pausing', 'The Manage rail'
+title = "News and notifications"
+summary = "The timeline of what happens, sorted by how urgent it is."
+keywords = ["news", "notifications", "timeline", "alerts", "advisors", "urgent", "snooze", "run until", "ticker"]
+panels = ["notifications"]
+related = ["next-goals", "city-problems"]
+picture = "bell"
+
+[[section]]
+title = "The tabs"
+text = "Open **News** from the rail. The tabs are **Urgent**, **Advisors**, **News** and **All**, with filters by importance and by area under the header. Notices that say the same thing are grouped as one alert with a count, such as x12."
+
+[[section]]
+title = "Go to the next thing"
+text = "The button beside the speed buttons runs the game at its fastest speed until something worth your attention happens, then pauses. Advisors you have muted do not stop it."

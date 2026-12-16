@@ -1,16 +1,22 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSquare.Commands;
+using OpenSquare.Commands.Net;
+using OpenSquare.Core.Achievements;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Networks;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Tutorials;
 using OpenSquare.Core.Utilities;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Cameras;
+using OpenSquare.Presentation.Tools;
 using OpenSquare.Scripting;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -19,24 +25,157 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// Which tutorial the next city starts with, and the one being played.
-    /// Set by the new-game page (<see cref="Next"/>); the city's
-    /// <see cref="TutorialHud"/> takes it. Local to this computer: a tutorial
-    /// never changes the simulation and is not saved with the city; the
-    /// player's progress is in <see cref="TutorialProfile"/>.
+    /// Set by the new-game page (<see cref="Next"/>), or in a running city by
+    /// the pause menu and the guide's lesson button (<see cref="StartHere"/>);
+    /// the city's <see cref="TutorialHud"/> takes it. Local to this computer:
+    /// a tutorial never changes the simulation. A save keeps the city's run in
+    /// a local-only section (<see cref="TutorialSaveSection"/>); the player's
+    /// progress is in <see cref="TutorialProfile"/>.
     /// </summary>
     public static class TutorialSession
     {
+        static Tutorial s_StartHere;
+        static TutorialCatalog s_Installed;
+        static HashSet<string> s_Commands;
+
         /// <summary>The tutorial the next city opened from the new-game page plays; null for none.</summary>
         public static Tutorial Next { get; set; }
 
-        /// <summary>The tutorial being played in the city; null when none is.</summary>
+        /// <summary>The tutorial being played in the city (ended ones too, for Resume); null when none is.</summary>
         public static TutorialRun Active { get; internal set; }
+
+        /// <summary>The run the save being opened kept (<see cref="TutorialSaveSection"/>), until the city's card takes it up.</summary>
+        public static TutorialSaveState Saved { get; internal set; }
+
+        /// <summary>True while a city's tutorial card is up (so <see cref="StartHere"/> has somewhere to go).</summary>
+        public static bool InCity { get; internal set; }
+
+        /// <summary>
+        /// Starts <paramref name="tutorial"/> in the running city, from its
+        /// first step: the pause menu's Tutorials and a guide page's "Play the
+        /// lesson" (#643). A tutorial already running ends (its progress
+        /// stays in the profile). Does nothing outside a city.
+        /// </summary>
+        public static void StartHere(Tutorial tutorial)
+        {
+            if (tutorial != null && InCity)
+            {
+                s_StartHere = tutorial;
+            }
+        }
+
+        internal static Tutorial TakeStartHere()
+        {
+            Tutorial t = s_StartHere;
+            s_StartHere = null;
+            return t;
+        }
+
+        /// <summary>True when the city's tutorial was ended and can be taken up again where it stopped.</summary>
+        public static bool CanResume => Active != null && Active.Abandoned && !Active.Finished;
+
+        /// <summary>Takes the city's ended tutorial up again at its step (the pause menu's Resume).</summary>
+        public static void Resume()
+        {
+            if (CanResume)
+            {
+                Active.Resume();
+            }
+        }
+
+        /// <summary>
+        /// The installed tutorials and lessons, read once a city (the guide
+        /// finds a panel's lesson here: <c>Installed.LessonFor(panelId)</c>).
+        /// Broken files are in <see cref="InstalledErrors"/>.
+        /// </summary>
+        public static TutorialCatalog Installed
+        {
+            get
+            {
+                if (s_Installed == null)
+                {
+                    InstalledErrors.Clear();
+                    s_Installed = TutorialsPage.Installed(InstalledErrors);
+                }
+
+                return s_Installed;
+            }
+        }
+
+        /// <summary>What was wrong reading <see cref="Installed"/>.</summary>
+        public static List<string> InstalledErrors { get; } = new List<string>();
+
+        /// <summary>Reads the installed tutorials again when <see cref="Installed"/> is next asked for (a new city).</summary>
+        public static void Forget() => s_Installed = null;
+
+        /// <summary>True when the game has a command of this type name (a step's <c>command</c>; the wire schema lists them).</summary>
+        public static bool IsCommand(string typeName)
+        {
+            if (s_Commands == null)
+            {
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                try
+                {
+                    foreach (Type t in CommandCodec.Schema.CommandTypes) names.Add(t.Name);
+                }
+                catch (Exception e)
+                {
+                    // Without the list, any well-formed name is taken.
+                    Debug.LogWarning("OpenSquare: could not list the commands for tutorials: " + e.Message);
+                    return true;
+                }
+
+                s_Commands = names;
+            }
+
+            return typeName != null && s_Commands.Contains(typeName);
+        }
+
+        /// <summary>A statistic for a step's condition or a lesson's needs: the city now, or null when nothing measures it.</summary>
+        public static double? ReadStat(string name)
+        {
+            switch (name)
+            {
+                case TutorialStats.PoweredBuildings:
+                    return UtilityStatus.Power.Ok;
+                case TutorialStats.WateredBuildings:
+                    return UtilityStatus.Water.Ok;
+            }
+
+            return RuleStats.Has(name) ? RuleStats.ReadForScript(name) : (double?)null;
+        }
+
+        /// <summary>
+        /// Why <paramref name="tutorial"/> cannot start in this city yet (its
+        /// <see cref="Tutorial.Needs"/>), in the player's language; null when
+        /// it can, or outside a city.
+        /// </summary>
+        public static string Refusal(Tutorial tutorial)
+        {
+            if (!InCity) return null;
+            Comparison? unmet = TutorialNeeds.Unmet(tutorial, ReadStat);
+            if (unmet == null) return null;
+            Comparison c = unmet.Value;
+            long value = (long)Math.Ceiling(c.Value);
+            if (c.Stat == "population" && (c.Op == ComparisonOp.AtLeast || c.Op == ComparisonOp.Above))
+            {
+                return Translations.T("Needs a town of {0} people or more.", c.Op == ComparisonOp.Above ? value + 1 : value);
+            }
+
+            return Translations.T("Not yet: this lesson needs {0}.", c.ToString());
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             Next = null;
             Active = null;
+            Saved = null;
+            InCity = false;
+            s_StartHere = null;
+            s_Installed = null;
+            s_Commands = null;
+            InstalledErrors.Clear();
         }
     }
 
@@ -46,26 +185,34 @@ namespace OpenSquare.UI
     /// <see cref="HudSlot.Tutorial"/>, the one place the tutorial, the
     /// scenario's objectives and the next goals share. The step's picture,
     /// title and text, a dot for each step, Next on the steps the player
-    /// reads, Skip and Restart as pictures with their words on mouse-over,
-    /// its close button to end it, and the HUD controls the step names lit up (<see cref="HudRegistry.Highlight"/>). It counts
-    /// what the player does from the applied commands
-    /// (<see cref="CommandQueue.History"/>) and checks the step's condition
-    /// twice a second against those counts and the city's statistics. Reads
-    /// only; never changes the simulation. See docs/TUTORIALS.md.
+    /// reads, the bulb that shows the step's hint when asked (#642), Skip and
+    /// Restart as pictures with their words on mouse-over, its close button
+    /// to end it, and the HUD controls the step names lit up
+    /// (<see cref="HudRegistry.Highlight"/>, and any element by name with
+    /// <c>#name</c>). A step that names a place gets a pointer on the map
+    /// (<see cref="TutorialPointer"/>). It counts what the local player does
+    /// from the applied commands (<see cref="CommandQueue.History"/>) and
+    /// checks the step twice a second against those counts, the open panels
+    /// and the city's statistics. Reads only; never changes the simulation.
+    /// See docs/TUTORIALS.md.
     /// </summary>
     public sealed class TutorialHud : MonoBehaviour
     {
         const float CheckEverySeconds = 0.5f;
+        const float FindNamesEverySeconds = 0.5f;
         public const string PanelId = "tutorial";
 
         PanelFrame m_Frame;
         VisualElement m_Root;
         VisualElement m_Dots;
         Label m_Text;
+        Label m_HintText;
         VisualElement m_Waiting;
         Button m_Next;
         Button m_Skip;
         Button m_Restart;
+        Button m_Hint;
+        bool m_HintShown;
         bool m_Hiding;
         bool m_Moved;
         int m_MovedStep = -1;
@@ -76,6 +223,16 @@ namespace OpenSquare.UI
         bool m_Dirty = true;
         bool m_Closed;
         readonly List<VisualElement> m_LitPanels = new List<VisualElement>();
+
+        // The step a pointer and the hint were set up for, and the elements lit by name (#name), found again now and then.
+        TutorialRun m_BegunRun;
+        int m_BegunStep = -1;
+        TutorialPointer m_Pointer;
+        readonly List<VisualElement> m_Named = new List<VisualElement>();
+        float m_NextFindNames;
+
+        // The middle and heading of the last road the local player built in this tutorial (for "last-road" and "zone-here").
+        (TutorialPoint middle, float dirX, float dirZ)? m_LastRoad;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -112,6 +269,9 @@ namespace OpenSquare.UI
             m_Frame.Body.Add(m_Dots);
             m_Text = Ui.Raw(string.Empty, "os-tutorial-text");
             m_Frame.Body.Add(m_Text);
+            m_HintText = Ui.Raw(string.Empty, "os-note", "os-tutorial-hint");
+            m_HintText.SetShown(false);
+            m_Frame.Body.Add(m_HintText);
 
             m_Waiting = new Icon("hourglass").Classes("os-icon-sm", "os-faint");
             Ui.LocaliseTooltip(m_Waiting, "This step moves on by itself once it is done.");
@@ -119,15 +279,31 @@ namespace OpenSquare.UI
             m_Next.name = "tutorial.next"; // for scripted runs (-osuiscript)
             m_Skip = Ui.IconButton(IconKind.Next, "Skip step", () => m_Run?.Next(), "os-quiet");
             m_Restart = Ui.IconButton(IconKind.Restore, "Restart", () => m_Run?.Restart(), "os-quiet");
-            m_Frame.Body.Add(Ui.Box("os-row", "os-tutorial-buttons").With(m_Restart, m_Waiting, Ui.Box("os-grow"), m_Skip, m_Next));
+            // Hints come only when asked (the maintainer's decision on #642): the bulb shows the step's hint, a second press hides it.
+            m_Hint = Ui.IconButton(IconKind.None, "Hint", ToggleHint, "os-quiet");
+            m_Hint.Q<Icon>().GlyphName = "lightbulb";
+            m_Hint.name = "tutorial.hint";
+            m_Frame.Body.Add(Ui.Box("os-row", "os-tutorial-buttons").With(m_Restart, m_Waiting, m_Hint, Ui.Box("os-grow"), m_Skip, m_Next));
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = m_Root });
 
+            m_Pointer = new TutorialPointer(FlyTo);
+            HudRegistry.Register(new HudPanel { Id = TutorialPointer.PanelId, Root = m_Pointer.Layer });
+
+            TutorialSession.InCity = true;
+            TutorialSession.Forget(); // packages may have changed since the last city
             if (TutorialSession.Next != null)
             {
                 Begin(new TutorialRun(TutorialSession.Next));
                 TutorialSession.Next = null;
             }
+            else if (TutorialSession.Saved != null)
+            {
+                // The tutorial the save kept, at its step and counts; another player's, or one no longer installed, is dropped.
+                TutorialRun run = TutorialSession.Saved.ToRun(TutorialSession.Installed, GovernanceSession.LocalPlayer);
+                if (run != null) Begin(run);
+            }
 
+            TutorialSession.Saved = null;
             Translations.Changed += MarkDirty;
         }
 
@@ -145,17 +321,30 @@ namespace OpenSquare.UI
                 TutorialSession.Active = null;
             }
 
+            TutorialSession.InCity = false;
+            TutorialSession.TakeStartHere();
             HudRegistry.Highlight = null;
+            Unlight();
         }
 
         void MarkDirty() => m_Dirty = true;
 
         void Begin(TutorialRun run)
         {
+            if (m_Run != null)
+            {
+                // Starting one ends the one running; its progress stays in the profile.
+                if (m_Run.Running) m_Run.Abandon();
+                m_Run.Changed -= OnChanged;
+            }
+
             m_Run = run;
-            m_Closed = false;
+            m_Closed = run.Abandoned;
+            m_BegunRun = null;
+            m_BegunStep = -1;
+            m_LastRoad = null;
             TutorialSession.Active = run;
-            // What the player did before the tutorial began does not count.
+            // What the player did before the tutorial began (or before the save was loaded) does not count.
             m_HistoryCursor = CommandQueue.History.Count;
             run.Changed += OnChanged;
             HudRegistry.Highlight = IsLit;
@@ -165,6 +354,16 @@ namespace OpenSquare.UI
         void OnChanged(TutorialRun run)
         {
             m_Dirty = true;
+            if (run.Running)
+            {
+                m_Closed = false; // Restart or Resume brings the card back
+            }
+
+            if (run.StepIndex == 0 && run.Running && run.Counts.Count == 0)
+            {
+                m_LastRoad = null; // restarted
+            }
+
             TutorialProfile profile = TutorialProfile.Local;
             profile.Record(run, DateTime.UtcNow);
             try
@@ -201,7 +400,18 @@ namespace OpenSquare.UI
 
         void Update()
         {
-            if (m_Root == null || m_Run == null)
+            if (m_Root == null)
+            {
+                return;
+            }
+
+            Tutorial here = TutorialSession.TakeStartHere();
+            if (here != null)
+            {
+                Begin(new TutorialRun(here));
+            }
+
+            if (m_Run == null)
             {
                 return;
             }
@@ -217,11 +427,27 @@ namespace OpenSquare.UI
                     }
                 }
 
+                string open = m_Run.Current?.Open;
+                if (open != null && IsOpen(open))
+                {
+                    m_Run.PanelOpen(open);
+                }
+
                 if (Time.unscaledTime >= m_NextCheck)
                 {
                     m_NextCheck = Time.unscaledTime + CheckEverySeconds;
-                    m_Run.Check(ReadStat);
+                    m_Run.Check(TutorialSession.ReadStat);
                 }
+            }
+
+            if (m_Run.Running && !m_Closed && (m_BegunRun != m_Run || m_BegunStep != m_Run.StepIndex))
+            {
+                StepBegins();
+            }
+            else if (!m_Run.Running || m_Closed)
+            {
+                m_BegunStep = -1;
+                m_Pointer.Show(null);
             }
 
             LightPanels();
@@ -230,11 +456,57 @@ namespace OpenSquare.UI
                 KeepClearOfLit();
             }
 
+            m_Pointer.Update(Camera.main, m_Run.Running && !m_Closed && !PhotoModeControls.IsOpen);
+
             if (m_Dirty)
             {
                 m_Dirty = false;
                 Refresh();
             }
+        }
+
+        /// <summary>
+        /// A step begins (or the card comes back on it): the hint is put
+        /// away, the place it names is found once (so the pointer does not
+        /// wander), and the camera flies there if the step asks and no tool is
+        /// in hand.
+        /// </summary>
+        void StepBegins()
+        {
+            m_BegunRun = m_Run;
+            m_BegunStep = m_Run.StepIndex;
+            m_HintShown = false;
+            m_Named.Clear();
+            m_NextFindNames = 0f;
+            m_Dirty = true;
+
+            TutorialStep step = m_Run.Current;
+            float3? at = null;
+            if (step?.Place != null && MapSession.HasMap)
+            {
+                RtsCameraController camera = FindAnyObjectByType<RtsCameraController>();
+                float3 focus = camera != null ? camera.CurrentView.Focus : float3.zero;
+                var facts = new TutorialPlaceFinder(World.DefaultGameObjectInjectionWorld, new TutorialPoint(focus.x, focus.z), m_LastRoad);
+                TutorialPoint? point = TutorialPlaces.Resolve(step.Place, facts);
+                if (point.HasValue)
+                {
+                    at = new float3(point.Value.X, MapSession.GroundHeight(point.Value.X, point.Value.Z), point.Value.Z);
+                }
+            }
+
+            m_Pointer.Show(at);
+            if (at.HasValue && step.Camera && !ToolCoordinator.ToolInHand)
+            {
+                FlyTo(at.Value);
+            }
+        }
+
+        static void FlyTo(float3 at) => FindAnyObjectByType<RtsCameraController>()?.JumpTo(at);
+
+        void ToggleHint()
+        {
+            m_HintShown = !m_HintShown;
+            m_Dirty = true;
         }
 
         void Refresh()
@@ -261,7 +533,9 @@ namespace OpenSquare.UI
             {
                 m_Frame.SetTitle(IconKind.Graduate, Translations.T(m_Run.Tutorial.Name));
                 ShowDots(total, total);
-                m_Text.text = Translations.T("Tutorial finished. Carry on with your city, or start another tutorial from the main menu.");
+                m_Text.text = Translations.T("Tutorial finished. Carry on with your city, or start another from Tutorials in the pause menu.");
+                m_HintText.SetShown(false);
+                m_Hint.SetShown(false);
                 m_Waiting.SetShown(false);
                 m_Next.SetShown(false);
                 m_Skip.SetShown(false);
@@ -272,9 +546,18 @@ namespace OpenSquare.UI
             TutorialStep step = m_Run.Current;
             string package = m_Run.Tutorial.PackageId; // its own translations first (#821)
             m_Frame.SetTitle(IconKind.Graduate, Translations.TP(package, string.IsNullOrEmpty(step.Title) ? m_Run.Tutorial.Name : step.Title));
+            // The step's own pictogram, else the tutorial's (#642).
+            string icon = !string.IsNullOrEmpty(step.Icon) && GlyphPictures.Has(step.Icon) ? step.Icon
+                : m_Run.Tutorial.Icon != Tutorial.DefaultIcon && GlyphPictures.Has(m_Run.Tutorial.Icon) ? m_Run.Tutorial.Icon : null;
+            m_Frame.SetIcon(icon);
             ShowDots(m_Run.StepIndex, total);
             m_Dots.tooltip = Translations.T("{0} of {1}", m_Run.StepIndex + 1, total);
             m_Text.text = Translations.TP(package, step.Text);
+            bool hasHint = !string.IsNullOrEmpty(step.Hint);
+            m_Hint.SetShown(hasHint);
+            m_Hint.SetSelected(hasHint && m_HintShown);
+            m_HintText.text = hasHint ? Translations.TP(package, step.Hint) : string.Empty;
+            m_HintText.SetShown(hasHint && m_HintShown);
             m_Waiting.SetShown(!step.Manual);
             m_Next.SetShown(step.Manual);
             m_Skip.SetShown(!step.Manual);
@@ -339,8 +622,67 @@ namespace OpenSquare.UI
             }
         }
 
-        /// <summary>Lights the panels the step names (the toolbar's buttons are lit by the HUD).</summary>
+        /// <summary>
+        /// Lights the panels the step names (the toolbar's buttons are lit by
+        /// the HUD), and any element named with <c>#name</c> (a tab
+        /// <c>#economy.budget/treasury</c>, a button <c>#pause.resume</c>) or a
+        /// status bar figure (<c>status.money</c>, <c>status.date</c>); those
+        /// are looked for twice a second, as panels build their contents when
+        /// opened.
+        /// </summary>
         void LightPanels()
+        {
+            Unlight();
+            bool on = m_Run.Running && !m_Closed;
+            foreach (HudPanel panel in HudRegistry.Panels)
+            {
+                if (on && panel.Root != null && panel.Id != PanelId && IsLit(panel.Id))
+                {
+                    panel.Root.AddToClassList("os-highlight");
+                    m_LitPanels.Add(panel.Root);
+                }
+            }
+
+            TutorialStep step = on ? m_Run.Current : null;
+            if (step == null || !step.Highlight.Any(h => ElementName(h) != null) || m_Root.panel == null)
+            {
+                return;
+            }
+
+            if (Time.unscaledTime >= m_NextFindNames)
+            {
+                m_NextFindNames = Time.unscaledTime + FindNamesEverySeconds;
+                m_Named.Clear();
+                foreach (string h in step.Highlight)
+                {
+                    string name = ElementName(h);
+                    if (name != null)
+                    {
+                        FindNamed(name, m_Named);
+                    }
+                }
+            }
+
+            foreach (VisualElement e in m_Named)
+            {
+                e.AddToClassList("os-highlight");
+                m_LitPanels.Add(e);
+            }
+        }
+
+        /// <summary>
+        /// The element name a highlight entry lights: <c>#name</c>, or a
+        /// status bar figure by its name (<c>status.money</c>, <c>status.date</c>,
+        /// which are not HUD panels); null for a HUD id.
+        /// </summary>
+        static string ElementName(string highlight)
+        {
+            if (string.IsNullOrEmpty(highlight)) return null;
+            if (highlight[0] == '#') return highlight.Length > 1 ? highlight.Substring(1) : null;
+            return highlight.StartsWith("status.", StringComparison.Ordinal) && !highlight.EndsWith("*", StringComparison.Ordinal) ? highlight : null;
+        }
+
+        void Unlight()
         {
             foreach (VisualElement lit in m_LitPanels)
             {
@@ -348,17 +690,79 @@ namespace OpenSquare.UI
             }
 
             m_LitPanels.Clear();
-            foreach (HudPanel panel in HudRegistry.Panels)
-            {
-                if (panel.Root != null && panel.Id != PanelId && IsLit(panel.Id))
-                {
-                    panel.Root.AddToClassList("os-highlight");
-                    m_LitPanels.Add(panel.Root);
-                }
-            }
         }
 
-        /// <summary>Counts what the player did, from the commands applied since the last frame.</summary>
+        /// <summary>The elements named <paramref name="name"/> in the HUD's document and the modal layer's.</summary>
+        void FindNamed(string name, List<VisualElement> into)
+        {
+            VisualElement hud = m_Root.panel?.visualTree;
+            VisualElement modal = HudLayout.ModalRoot()?.panel?.visualTree;
+            if (hud != null) hud.Query<VisualElement>(name: name).ForEach(into.Add);
+            if (modal != null && modal != hud) modal.Query<VisualElement>(name: name).ForEach(into.Add);
+        }
+
+        /// <summary>
+        /// True when what a step's <c>open</c> names is on screen: a HUD panel
+        /// by id, a tab by its name (<c>economy.budget/treasury</c>: the tab
+        /// shown in its tab view), or a map mode's legend (<c>power.legend</c>:
+        /// that map mode on).
+        /// </summary>
+        bool IsOpen(string id)
+        {
+            foreach (HudPanel panel in HudRegistry.Panels)
+            {
+                if (panel.Id == id && panel.Root != null && Showing(panel.Root))
+                {
+                    return true;
+                }
+            }
+
+            if (id.IndexOf('/') > 0 && m_Root.panel != null)
+            {
+                VisualElement header = m_Root.panel.visualTree.Q<VisualElement>(name: id);
+                TabView view = header?.GetFirstAncestorOfType<TabView>();
+                if (view?.activeTab != null && view.activeTab.tabHeader == header && Showing(header))
+                {
+                    return true;
+                }
+            }
+
+            const string legend = ".legend";
+            if (id.EndsWith(legend, StringComparison.Ordinal))
+            {
+                string lens = id.Substring(0, id.Length - legend.Length);
+                foreach (HudOverlay overlay in HudRegistry.Overlays)
+                {
+                    if (overlay.Id == lens && overlay.IsShown())
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>True when an element and every element holding it are shown, in a panel.</summary>
+        static bool Showing(VisualElement e)
+        {
+            if (e.panel == null)
+            {
+                return false;
+            }
+
+            for (VisualElement v = e; v != null; v = v.parent)
+            {
+                if (v.ClassListContains("os-hidden") || v.resolvedStyle.display == DisplayStyle.None)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Counts what the local player did, from the commands applied since the last frame.</summary>
         void CountCommands()
         {
             IReadOnlyList<CommandQueue.Entry> history = CommandQueue.History;
@@ -372,12 +776,17 @@ namespace OpenSquare.UI
             for (m_HistoryCursor = System.Math.Max(m_HistoryCursor, CommandQueue.HistoryStart); m_HistoryCursor < history.Count; m_HistoryCursor++)
             {
                 CommandQueue.Entry entry = history[m_HistoryCursor];
-                if (entry.Issuer == GovernanceActors.Rules)
+                // Only this player's: not the rules', the AI's, nor another player's in a shared game (#642).
+                if (!TutorialCommands.Counts(entry.Issuer, GovernanceSession.LocalPlayer))
                 {
                     continue;
                 }
 
                 Count(entry.Command);
+                if (!TutorialCommands.Refused(entry.Command))
+                {
+                    m_Run.CommandApplied(entry.Command.GetType().Name);
+                }
             }
         }
 
@@ -390,6 +799,9 @@ namespace OpenSquare.UI
                     {
                         m_Run.Count(TutorialStats.RoadsBuilt);
                         CountRoadLines(road.Section?.Modules);
+                        float3 middle = road.Curve.Position(0.5f);
+                        float3 heading = road.Curve.Direction(0.5f);
+                        m_LastRoad = (new TutorialPoint(middle.x, middle.z), heading.x, heading.z);
                     }
 
                     break;
@@ -445,20 +857,6 @@ namespace OpenSquare.UI
         {
             if (kind == UtilityKind.Power) m_Run.Count(power);
             else if (kind == UtilityKind.Water) m_Run.Count(water);
-        }
-
-        /// <summary>A statistic for a step's condition: the city now, or null when nothing measures it.</summary>
-        static double? ReadStat(string name)
-        {
-            switch (name)
-            {
-                case TutorialStats.PoweredBuildings:
-                    return UtilityStatus.Power.Ok;
-                case TutorialStats.WateredBuildings:
-                    return UtilityStatus.Water.Ok;
-            }
-
-            return RuleStats.Has(name) ? RuleStats.ReadForScript(name) : (double?)null;
         }
     }
 }

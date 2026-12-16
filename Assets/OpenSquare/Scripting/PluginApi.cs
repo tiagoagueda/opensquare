@@ -181,6 +181,7 @@ namespace OpenSquare.Scripting
             Register("fees", _ => PluginQueries.Fees(EconomySession.Current?.Budget));
             Register("loans", _ => PluginQueries.Loans(EconomySession.Current?.Budget));
             Register("policies", _ => PluginQueries.Policies(PolicySession.Book));
+            Register("career", _ => CareerSystem.Query(RulesQueries.IsUnlocked));
             Register("actor", q => PluginQueries.Actor(GovernanceSession.GovernmentOf(q.Sandbox.Actor), q.Sandbox.Actor));
             Register("permissions", q => q.Sandbox.Actor == GovernanceActors.Rules
                 ? Permissions.Builtin.Cast<object>().ToList()

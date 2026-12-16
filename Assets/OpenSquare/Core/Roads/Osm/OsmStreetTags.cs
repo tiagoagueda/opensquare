@@ -114,6 +114,13 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>A railway crossover (OSM <c>service=crossover</c>, issue #1116): laid as a link between two lines, or as a crossover inside one formation.</summary>
         public bool Crossover;
 
+        /// <summary>
+        /// Its street lamps from OSM's <c>lit</c> (issue #1146): <c>yes</c>, <c>24/7</c>, <c>sunset-sunrise</c> and
+        /// opening hours lit the whole way, <c>no</c> and <c>disused</c> dark, <c>automatic</c> and <c>limited</c>
+        /// automatic; null where the way does not say, so the road gets its kind's default.
+        /// </summary>
+        public LampChoice? Lit;
+
         public float TotalWidth
         {
             get
@@ -177,6 +184,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (Tram) text.Append(" +tram");
+            if (Lit.HasValue) text.Append(" lit:").Append(Lit.Value);
             return text.ToString();
         }
     }
@@ -286,6 +294,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Viaduct = Tag(tags, "bridge") == "viaduct",
                 Tunnel = IsSet(Tag(tags, "tunnel")) && Tag(tags, "tunnel") != "building_passage",
                 Movable = MovableOf(Tag(tags, "bridge"), Tag(tags, "bridge:movable")),
+                Lit = LitOf(Tag(tags, "lit")), // #1146
             };
             if (int.TryParse(Tag(tags, "layer"), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
             {
@@ -311,6 +320,27 @@ namespace OpenSquare.Core.Roads.Osm
                            Tag(tags, "railway:embedded") == "tram";
             profile.PlacementOffset = PlacementOffset(Tag(tags, "placement") ?? Tag(tags, "placement:forward"), profile);
             return profile;
+        }
+
+        /// <summary>
+        /// The street lamps OSM's <c>lit</c> gives (issue #1146): lit, dark or automatic, or null where the tag is
+        /// missing or says nothing this game reads. Opening hours (<c>Mo-Su 18:00-01:00</c>) are lit at night: lit.
+        /// </summary>
+        public static LampChoice? LitOf(string lit)
+        {
+            if (string.IsNullOrWhiteSpace(lit)) return null;
+            string value = lit.Trim().ToLowerInvariant();
+            switch (value)
+            {
+                case "yes": case "24/7": case "sunset-sunrise": case "dusk-dawn": case "interval":
+                    return LampChoice.Lit;
+                case "no": case "disused":
+                    return LampChoice.Dark;
+                case "automatic": case "limited":
+                    return LampChoice.Auto;
+            }
+
+            return value.IndexOf(':') > 0 && value.IndexOfAny("0123456789".ToCharArray()) >= 0 ? LampChoice.Lit : (LampChoice?)null;
         }
 
         // ---------------------------------------------------------------- paths

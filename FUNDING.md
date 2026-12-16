@@ -26,8 +26,21 @@ code are in the game, on the Credits page.
 
 ## Where the money goes
 
-Both go to the project's maintainer (`tiagoagueda`). Buy Me a Coffee and the
-Bitcoin network take their own fees.
+Both go to the project's maintainer (`tiagoagueda`), who pays the project's
+costs from them:
+
+- **Servers:** the code and issue server, the report relay, the website's
+  domain and backups.
+- **Translation hosting:** the Weblate server the translators work on.
+- **Store fees, later:** if the game goes on a store, its fees.
+- **Time:** what is left keeps the maintainer working on the game.
+
+Buy Me a Coffee and the Bitcoin network take their own fees. Nothing in the
+game is behind a donation: it is free and stays free, with no ads and nothing
+to buy. The game mentions this page once per version, with a small heart on
+its main menu after half an hour of play, and never during play.
+
+**Thank you.** Every gift, of any size, keeps the project going.
 
 Other ways to help, which cost nothing, are in
 [CONTRIBUTING.md](CONTRIBUTING.md#other-ways-to-help).

@@ -1,0 +1,55 @@
+# The steps of a career game: what opens as the town grows (issue #647).
+#
+# One [table] per step, named by its id. Steps are read in rising order of
+# residents, whatever order they are written in.
+#   name        what the step is called (English; it is translated)
+#   population  residents the town needs
+#   features    what opens: service.*, transport.*, utility.*, tool.* and
+#               policy.<group> (a policy's category: traffic, parking, ...)
+#   reward_bp   the state's one-off grant, in basis points of the ruleset's
+#               starting cash (10 000 is the whole of it); 0 or missing pays nothing
+#   picture     a picture id for the goal card and the banner (optional)
+# A feature opens at one step only. Everything a step lists is locked when
+# the game starts, so a feature no step lists is open from the start.
+
+[village]
+name = "Village"
+population = 300
+reward_bp = 100
+features = ["service.fire", "transport.bus"]
+
+[small-town]
+name = "Small town"
+population = 1000
+reward_bp = 200
+features = ["service.police", "service.health", "service.education_primary", "service.parks"]
+
+[town]
+name = "Town"
+population = 3000
+reward_bp = 300
+features = ["service.education_secondary", "service.deathcare", "transport.tram", "transport.parking", "transport.cable_car", "policy.traffic", "policy.parking"]
+
+[large-town]
+name = "Large town"
+population = 8000
+reward_bp = 500
+features = ["transport.rail", "utility.gas", "utility.telecom", "utility.heating", "transport.ferry", "policy.taxes", "policy.incentives"]
+
+[city]
+name = "City"
+population = 20000
+reward_bp = 800
+features = ["tool.terraform", "transport.port", "policy.transport", "policy.general"]
+
+[big-city]
+name = "Big city"
+population = 50000
+reward_bp = 1200
+features = ["transport.metro", "transport.monorail"]
+
+[metropolis]
+name = "Metropolis"
+population = 100000
+reward_bp = 2000
+features = ["transport.airport"]

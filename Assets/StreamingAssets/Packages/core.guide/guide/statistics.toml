@@ -1,0 +1,17 @@
+# Guide page: Statistics (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Statistics window'
+title = "Statistics"
+summary = "Charts of the city by area: population, budget, economy, traffic, utilities and services."
+keywords = ["statistics", "charts", "population", "budget", "economy", "traffic", "utilities", "services", "before and after", "history"]
+panels = ["statistics"]
+related = ["finances", "traffic-and-gridlock", "services-and-coverage"]
+picture = "chart-column"
+
+[[section]]
+title = "The tabs"
+text = "Open **Statistics** from the rail. Each tab covers one area. **Population** has residents, jobs, births, deaths, moves and ages. **Budget** has income, spending and the balance month by month. **Economy** has firms and jobs. **Traffic** has trips by mode, speed against the limit, and how trips ended. **Utilities** has the share of demand met. **Services** has emergency response times and waste. **Before and after** compares a day with and without your changes."
+
+[[section]]
+title = "Reading charts"
+text = "Charts redraw every couple of seconds while open. Events such as a disaster or an election are marked on them, so you can see what moved a line. Traffic and utility history is kept per machine, so in a shared game your charts may differ a little."

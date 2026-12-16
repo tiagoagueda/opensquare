@@ -313,7 +313,7 @@ namespace OpenSquare.Tests
                 "population", "households", "jobs", "buildings", "homes", "unemployment_rate", "money", "debt",
                 "monthly_income", "approval", "power_supplied", "water_supplied", "sewage_collected", "sewage_treated",
                 "road_length_m", "transit_lines", "bus_lines", "tram_lines", "metro_lines", "rail_lines", "ferry_lines",
-                "districts", "player_is_mayor", "mayor_terms", "promises_kept",
+                "districts", "player_is_mayor", "mayor_terms", "promises_kept", "challenges_met",
             };
             Assert.That(catalog.All.SelectMany(a => a.Condition.Stats).Where(s => !known.Contains(s)), Is.Empty);
 

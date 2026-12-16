@@ -51,6 +51,7 @@ namespace OpenSquare.UI
         public PeoplePanel()
         {
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Residents, "Residents");
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-people");
             m_Frame.Tools.Add(Ui.IconButton(IconKind.Eye, "Look inside a household (again for the next one)", () => HouseholdInspector.OpenNext(), "os-frame-button"));
             VisualElement body = m_Frame.Body;

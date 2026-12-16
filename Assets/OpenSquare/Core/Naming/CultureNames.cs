@@ -19,6 +19,23 @@ namespace OpenSquare.Core.Naming
         public string Culture { get; private set; } = string.Empty;
 
         readonly Dictionary<string, CityNameStyle> m_Kinds = new Dictionary<string, CityNameStyle>(StringComparer.Ordinal);
+        Dictionary<string, string[]> m_Parts = new Dictionary<string, string[]>(StringComparer.Ordinal);
+
+        /// <summary>The parts a resident's name is built from: <c>family</c>, <c>family2</c>, <c>given</c>, <c>given_m</c>, <c>given_f</c> (issue #758).</summary>
+        public const string FamilyPart = "family", Family2Part = "family2", GivenPart = "given", GivenMalePart = "given_m", GivenFemalePart = "given_f";
+
+        /// <summary>
+        /// The patterns a resident's name is put together by, over <c>{given}</c>,
+        /// <c>{family}</c> and <c>{family2}</c> ("{family} {given}" puts the family
+        /// name first); empty when the file has none, and its <c>person</c> patterns are used.
+        /// </summary>
+        public string[] PersonOrder { get; private set; } = Array.Empty<string>();
+
+        /// <summary>Whether a partner keeps their own family name instead of taking the household's.</summary>
+        public bool SpousesKeepNames { get; private set; }
+
+        /// <summary>One list of the file's [parts]; null when there is none by that name.</summary>
+        public string[] Part(string name) => m_Parts.TryGetValue(name ?? string.Empty, out string[] list) ? list : null;
 
         /// <summary>The kinds the file names patterns for.</summary>
         public IEnumerable<string> Kinds => m_Kinds.Keys;
@@ -54,11 +71,30 @@ namespace OpenSquare.Core.Naming
 
             Dictionary<string, string[]> parts = CityNameStyle.Parts(root, out string bad);
             if (bad != null) return Fail(bad);
+            style.m_Parts = parts;
             string[] taken = Array.Empty<string>();
             if (root.TryGetValue("taken", out object t))
             {
                 if (!(CityNameStyle.Strings(t) is string[] list)) return Fail("'taken' must be a list of names");
                 taken = list;
+            }
+
+            if (root.TryGetValue("spouses_keep_names", out object keep))
+            {
+                if (!(keep is bool keepNames)) return Fail("'spouses_keep_names' must be true or false");
+                style.SpousesKeepNames = keepNames;
+            }
+
+            if (root.TryGetValue("person_order", out object order))
+            {
+                if (!(CityNameStyle.Strings(order) is string[] orders) || orders.Length == 0)
+                {
+                    return Fail("'person_order' must be a list of texts such as \"{given} {family}\"");
+                }
+
+                string why = CheckPersonOrder(orders, parts);
+                if (why != null) return Fail(why);
+                style.PersonOrder = orders;
             }
 
             if (!(root.TryGetValue("patterns", out object p) && p is Dictionary<string, object> kinds))
@@ -85,6 +121,36 @@ namespace OpenSquare.Core.Naming
 
             if (style.m_Kinds.Count == 0) return Fail("[patterns] must have at least one kind");
             return style;
+        }
+
+        /// <summary>Why the <c>person_order</c> patterns cannot build a name from the file's parts; null when they can.</summary>
+        static string CheckPersonOrder(string[] orders, Dictionary<string, string[]> parts)
+        {
+            bool sexes = parts.ContainsKey(GivenMalePart) && parts.ContainsKey(GivenFemalePart);
+            if (!parts.ContainsKey(FamilyPart)) return "'person_order' needs a [parts] list 'family'";
+            if (!parts.ContainsKey(GivenPart) && !sexes) return "'person_order' needs a [parts] list 'given', or 'given_m' and 'given_f'";
+            foreach (string pattern in orders)
+            {
+                int at = 0;
+                bool given = false;
+                while (true)
+                {
+                    int open = pattern.IndexOf('{', at);
+                    if (open < 0) break;
+                    int close = pattern.IndexOf('}', open + 1);
+                    if (close < 0) return $"person_order '{pattern}' has an unclosed '{{'";
+                    string name = pattern.Substring(open + 1, close - open - 1);
+                    if (name == GivenPart) given = true;
+                    else if (name == FamilyPart) { }
+                    else if (name == Family2Part && parts.ContainsKey(Family2Part)) { }
+                    else return $"person_order '{pattern}' may only name {{given}}, {{family}} and {{family2}} (with a 'family2' list); it names '{name}'";
+                    at = close + 1;
+                }
+
+                if (!given) return $"person_order '{pattern}' must name {{given}}";
+            }
+
+            return null;
         }
     }
 

@@ -19,14 +19,15 @@ namespace OpenSquare.Simulation.Roads
     /// whether its street lamps are off (older saves load every road lit); per segment (version 9, #585) the left kerb's own
     /// parking layout when the two kerbs differ (older saves have one layout per road); per node (version 10, #1147) the size of
     /// railway switch the player chose (older saves: the game's); per segment (version 11, #1139, #1150) the centre line the player chose
-    /// and whether its third-rail track has a return rail (older saves: the rules' line, no return rail). Kept apart from core.roads so each can change on its own;
+    /// and whether its third-rail track has a return rail (older saves: the rules' line, no return rail); per segment (version 12, #1146) its
+    /// street lamps as lit, dark or automatic, in the byte that held "lamps off" (older saves: lit or dark, as they were). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 11;
+        public override int Version => 12;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -121,7 +122,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                     if (info.Overhead != OverheadWires.None || info.TrackGaugeMm != 0 || !info.Kerb.Equals(default(KerbParking)) ||
-                        info.NoiseWalls != NoiseWallSides.None || info.Unlit || info.KerbPerSide ||
+                        info.NoiseWalls != NoiseWallSides.None || info.Lamps != LampChoice.Lit || info.KerbPerSide ||
                         info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail)
                     {
                         wired.Add(segment);
@@ -139,7 +140,8 @@ namespace OpenSquare.Simulation.Roads
                 WriteKerb(w, info.Kerb);
                 w.Out.Write((byte)info.NoiseWalls);
                 w.Out.Write(info.NoiseWallHeight);
-                w.Out.Write(info.Unlit);
+                // Version 8 (#435) wrote "lamps off" as a bool here; version 12 (#1146) the choice, 0 lit and 1 dark as before, 2 automatic.
+                w.Out.Write((byte)info.Lamps);
                 // Version 9 (#585): the left kerb's own layout, when the two differ.
                 w.Out.Write(info.KerbPerSide);
                 if (info.KerbPerSide)
@@ -274,8 +276,9 @@ namespace OpenSquare.Simulation.Roads
                     wallHeight = r.In.ReadSingle();
                 }
 
-                // Version 8 (#435): street lamps turned off; older saves have every road lit.
-                bool unlit = r.Version >= 8 && r.In.ReadBoolean();
+                // Version 8 (#435): street lamps turned off; older saves have every road lit. Version 12 (#1146): lit, dark or automatic.
+                LampChoice lamps = r.Version >= 12 ? LampChoices.Known(r.In.ReadByte())
+                    : r.Version >= 8 && r.In.ReadBoolean() ? LampChoice.Dark : LampChoice.Lit;
 
                 // Version 9 (#585): the left kerb's own layout; older saves have one layout per road.
                 bool perSide = r.Version >= 9 && r.In.ReadBoolean();
@@ -300,7 +303,7 @@ namespace OpenSquare.Simulation.Roads
                     info.TrackGaugeMm = gauge;
                     info.NoiseWalls = walls;
                     info.NoiseWallHeight = wallHeight;
-                    info.Unlit = unlit;
+                    info.Lamps = lamps;
                     info.CentreLine = centreLine;
                     info.ReturnRail = returnRail && (wires & OverheadWires.ThirdRail) != 0;
                     em.SetComponentData(segment, info);

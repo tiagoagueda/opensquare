@@ -110,6 +110,7 @@ namespace OpenSquare.UI
         {
             // The shared frame in the manage slot (issue #456); its id is the tool's, so Esc closes it.
             s_Frame = new PanelFrame("city.options", HudSlot.Manage, IconKind.Settings, "Disasters and ruins");
+            s_Frame.SetHelp();
             s_Frame.Root.AddToClassList("os-city-options");
             s_Panel = s_Frame.Root;
             VisualElement body = s_Frame.Body;

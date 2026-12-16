@@ -1,0 +1,46 @@
+# Lesson: bus lines (issue #643). Played in the city the player is in; see
+# docs/design/LEARNING.md and docs/TUTORIALS.md for the keys. The text is the
+# same in every region: it names no fares, units or operators.
+# Facts: docs/TRANSIT.md "The lines panel", "Timetables by time of day";
+# docs/NEEDS.md "Lines"; UI/Hud/LinesPanel.cs (tooltips quoted).
+name = "Bus lines"
+description = "Draw a bus line, give it vehicles and a timetable, and read how it is used."
+icon = "bus-front"
+order = 10
+lesson = true
+panel = "transport.lines.panel"
+needs = "population >= 50"
+
+[before]
+title = "What a line needs"
+text = "A bus line runs from a depot and calls at stops, so it needs a bus depot and at least two bus stops on a street. Open Buses on the dock and place them if you have not. The tool lists what a type needs before you place it. Press Next when they stand."
+highlight = ["transport.bus.depot", "transport.bus.stop"]
+
+[draw]
+title = "Draw the line"
+text = "Pick the bus line tool. Click a depot, then the stops in the order the bus should call, then press Enter. The line gets a colour and a number."
+highlight = "transport.bus.line"
+command = "AddBusLineCommand"
+
+[lines-panel]
+title = "Lines and timetables"
+text = "Open Lines and timetables (key B). Each line has a chip in its colour. Pick yours to see its vehicles, timetable, stops and figures."
+highlight = "transport.lines.panel"
+tool = "transport.lines.panel"
+
+[vehicles]
+title = "Vehicles"
+text = "Use the plus and minus under Vehicles on the line. The panel says how many the timetable needs at peak. With fewer, vehicles come less often. More vehicles cost more to run."
+highlight = "transport.lines.panel"
+command = "SetBusLineBusesCommand"
+
+[timetable]
+title = "Timetable"
+text = "Pick a timetable preset, such as urban or suburban, or move the periods of the day. Weekdays, Saturdays and Sundays each have their own. A shorter wait draws more riders and costs more."
+highlight = "transport.lines.panel"
+command = "SetBusLineTimetableCommand"
+
+[riders]
+title = "Read how it is used"
+text = "Turn on the Transit lines map mode from the overlays button to see the lines on the map. The line's card shows yesterday's riders (today's so far on the first day), how full the vehicles ran, the average wait, people left behind, and the share of the costs the fares cover. Amber means the fares cover less than a quarter. Press Next to finish."
+highlight = "overlays"

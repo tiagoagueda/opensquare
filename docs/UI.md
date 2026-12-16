@@ -1041,6 +1041,48 @@ camera's own follow button and the citizen cam reach the same vehicles,
 people and buildings through `UI/Camera/CityCameraTargets.cs` (see
 docs/CAMERA.md).
 
+### Why cards
+
+A figure that can be explained has a small **why glyph** (an "i") beside it
+(#664; [design/SEEING_WHY.md](design/SEEING_WHY.md)). A click opens a **why
+card**: one bar per part, its picture first, green to the right where it
+adds and red to the left where it takes away, longest first. Small parts
+fold into "other"; names and amounts are on mouse-over. A part with a fix
+has a door: a click opens the lens or panel that changes it (high rents lead
+to the zoning lens, long commutes to the traffic lens). A second click on
+the glyph, Esc or the close button shuts the card.
+
+| Figure | Where its glyph sits | Parts |
+| --- | --- | --- |
+| Approval of the mayor | status bar | Undecided 50 %, then the average household's mood by its eight topics, trust, how close it stands to the mayor's party, the news and projects near home |
+| Demand | status bar (the use in most demand), zoning legend (one per use) | Households who would move in or space firms did not find, room for job seekers, the homeless, empty homes for moves, taxes, less what stands empty, is being built or was started today |
+| Land value | land value legend (where the camera looks) | An ordinary plot, then every factor (`LandValueExplanation`) |
+| A budget category | treasury key (a click on its swatch) | This month's ledger lines in it, by the rule's own name |
+| A firm's profit | firm card, last month | Sales and exports, less inputs, freight, wages, rent and taxes; the worst thing holding it back as the note |
+| Satisfaction | household card, its thought and its satisfaction row | The neutral 50, then work, rent against income, debt, quality of life, commute, health and a place of worship |
+
+The card opens across from its figure, so the figure stays in view: from
+the selected card (left) it opens in the Manage slot, and from the status
+bar, a manager or a legend it opens on the left (`WhyCard.Open(parts,
+from)`, two frames `why.left` and `why.right`).
+
+The parts come from the very formulas the simulation runs, split so they
+cannot drift: `HouseholdRules.SatisfactionPartsOf` (the score is their
+clamped sum), `Electorate.ApprovalOf` (what `UpdateApproval` adds),
+`DevelopmentDemand.Parts(use)`. `WhyTests` and `WhySatisfactionTests` check
+the split against copies of the old formulas. `Core/Explain/WhyBuilders.cs`
+turns them into `WhyParts` (Unity-free); `UI/Explain/WhyCard.cs` draws them.
+Presentation only: nothing is sent or saved.
+
+**Cost.** Parts are built only while a card is open, every two seconds.
+Approval's walk over the electorate (about 1 ms for 100 000 households) is
+kept until the next game day; the rest is constant work.
+
+**Adding one.** Give the figure a `Func<WhyParts>` and put
+`WhyCard.Glyph(parts, slot)` beside it, never inside a button that is a door
+of its own. Name each part in English with `Translations.Mark`, or with
+`AddPlainPart` when the name is already in the player's language.
+
 ### The card by the cursor
 
 While a tool is in hand, a small card follows the cursor (`CursorPriceTag.cs`,
@@ -2341,6 +2383,16 @@ objectives**, else the sandbox's **next goals**.
   `PanelFrame`: graduate-cap picture, the step's title, a dot for each step,
   the text, then Restart, Skip and Next. Words are on mouse-over ("3 of 13",
   Skip, Restart). The frame's cross ends the tutorial.
+- A step may have its own pictogram (`icon`), and a **hint**: a bulb
+  between Restart and Skip, shown only on steps that have one. The hint
+  appears under the text when the bulb is pressed, never by itself, and
+  goes away with the next step (#642).
+- A step that names a **place** puts a pointer on the map
+  (`TutorialPointer`, a HUD panel `tutorial.pointer` under the panels, so
+  photo mode hides it): a gold ring on the ground with an arrow bobbing over
+  it (still with reduced motion), or, while the place is off screen, an
+  arrow in a disc at the screen's edge pointing its way. A click on either
+  flies the camera there ("Show me" on mouse-over).
 - The step's lit controls (`.os-highlight`, from `HudRegistry.Highlight`)
   are found by their ids, so they follow the dock and the rail. Every 0.25
   s the card looks whether a lit element lies under it and, if so, moves to
@@ -2402,6 +2454,45 @@ The next population to reach ("Reach 500 residents": 100, 500, 1 000,
 buildings. A service category the loaded packages do not have is never asked
 for. Not covered: weighing each city's ruleset (what its residents expect), and
 suggestions about traffic or the budget (the advisors warn about those).
+
+**Career step and state challenges on the card** (issues #647, #651). In a
+career game (`UnlockMode.CareerUnlocks`) the card's first row is the next
+career step: a building pictogram, the pictures of what the step opens and a
+bar of residents against the step's population, its name and figures in the
+tooltip. Below it, when challenges run (the new-game page's **State
+challenges** switch, saved in `core.game` v7; off by default in scenarios),
+come up to two offers and up to three accepted challenges
+(`ChallengeViews.Row`): the goal's picture, its words, the reward, a tick and
+a cross on an offer (the tick greyed out with the reason when it cannot be
+taken), a progress bar on one under way. The tick and cross send
+`AcceptChallengeCommand` and `DeclineChallengeCommand`; the header's cross
+hides the challenges until the city is opened again. The budget panel lists
+the same rows under the grants, with the last six settled (met, missed,
+declined or lapsed); a paid challenge's grant line reads "Challenge met: ...".
+
+A step opened or a challenge met raises a banner on the celebration layer
+(`CelebrationHud.Announce`, the achievement banner's place and sound): the
+step's name and the pictures of what it opened, or the challenge's words and
+the reward paid. The card reads the saved book and the rules state every five
+seconds and changes nothing; see [RULESETS.md](RULESETS.md) for how a ruleset
+defines challenges.
+
+## The guide
+
+The game guide ([GUIDE.md](GUIDE.md)) is a `PanelFrame` named `guide` in the
+left `Selected` slot, so the manager panel it explains stays on the right; a
+selected card steps aside as a pinned one does. Its header has back, forward
+and contents; a search box sits above the page. A page leads with its picture
+and title, then **Play the lesson** (a primary button with a graduation cap,
+only when a lesson explains the panel), the summary, each section and "See
+also". Words are the point of a guide, so it is the one panel that reads like
+a settings page; the pictures lead, and the figures sit in a small table.
+
+Panels get their "?" from `PanelFrame.SetHelp()` (an `IconKind.Help` button
+named `<panel id>/help` before the pin; hidden while no page explains the
+panel). Map mode legends add the same button beside Hide. The tool search lists
+pages in a "Guide" group. Text is plain labels: a package's page can never add
+a tag.
 
 ## Settings and accessibility
 
@@ -2667,7 +2758,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `expect-evacuations n` | Exactly n evacuation orders are in force (0: all lifted) |
 | `expect-permits resource n` | Exactly n environmental permits for the resource are granted |
 | `expect-firms industry n` | At least n firms of the industry (e.g. `quarry`) are open with workers |
-| `shot file.png` | A screenshot, of the screen's size (the player's window; in batch mode, the run's `-screen-width` and `-screen-height`, drawn offscreen) |
+| `shot file.png` | A screenshot, of the screen's size (the player's window; in batch mode, the run's `-screen-width` and `-screen-height`, drawn offscreen). Also writes `file.texts.txt`, the texts on screen and the tooltips of shown elements, for the Weblate screenshots (TRANSLATING.md) |
 | `notify importance area text` | Post a notice to the timeline, as the console's `notify` does: `notify warning finance The budget is heading for zero`. A warning or critical one is a toast; the area (`finance`, `planning`, `transport`, `utilities`, `services`, `politics`, `environment`, `citizens`, `general`) names the advisor |
 | `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
@@ -2972,24 +3063,44 @@ ruleset and queues the command that locks the scenario's features; the
 objectives are posted to the timeline. Unlocks and objective results arrive
 as notifications from the rules commands.
 
+#### Scenario pictures
+
+The scenarios are a row of picture tiles (issue #652): the scenario's
+`picture`, or the layout of its generated map, or an icon. The name, the
+region, how long it takes at 4× and the objectives (optional ones marked)
+are on mouse-over, not on the tile. Clicking a tile selects it (a light
+border) and shows its card below the row, with the description, the
+ruleset, the start and the pace. The pictures are read once when the page
+opens and kept until the game quits. See "A scenario's card" in
+[RULESETS.md](RULESETS.md).
+
 #### Career
 
 A **Career** game (issue #647) starts with the basics open (roads, zoning,
 power, water, sewers and rubbish) and locks the rest with the same features
 scenarios lock (`UnlockMode.CareerUnlocks`, `RulesStateAccess.IsUnlocked`).
-The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
+The milestones are data: `core.rules/career/career.toml`, named by the
+`career` key of the package's manifest ([RULESETS.md](RULESETS.md) "A career
+table"). Village (300
 residents) opens fire and buses; Small town (1 000) police, health, primary
-schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks and
-cable cars; Large town (8 000) rail, gas, telecom, heating and ferries; City
-(20 000) terraforming and ports; Big city (50 000) metro and monorails;
-Metropolis (100 000) airports. The placement commands check these too, not only
-the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs. Once a day `CareerSystem` reads the residents and
-queues a `CareerMilestoneCommand` for each milestone reached, which opens its
-features and posts one notice. Nothing is saved but the rules state. Career
+schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks, cable
+cars and the traffic and parking policies; Large town (8 000) rail, gas, telecom, heating, ferries and the tax and
+incentive policies; City (20 000) terraforming, ports and the transport and other policies; Big city (50 000) metro and monorails;
+Metropolis (100 000) airports. Each step also sends the state's one-off grant, a share
+of the ruleset's starting cash that grows with the step (1 % at Village, 20 % at Metropolis).
+The placement commands check these too, not only
+the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs; so does
+enacting a locked policy (`EnactPolicyCommand`). Repealing a policy is never locked, and a
+policy already in force stays in force. A locked tile in the dock, the tool search and the
+policies panel says "Opens at Town: 3 000 residents" on mouse-over
+(`FeatureGate.CareerReason`, through `GameAchievements.WhyLocked`). Once a day `CareerSystem` reads the residents and
+queues a `CareerMilestoneCommand` (carrying the step's id) for each milestone reached, which opens its
+features, books the grant as `grant:career_<id>` and posts one notice. Nothing is saved but the rules state, so
+an old career save keeps what it had open and shows the new policy groups as open. Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
-Not covered: the unlock reason on a locked tile (it reads a scenario's
-rules), a ruleset or mod choosing its own milestones, and a progress line for
-the next milestone.
+Scripts read the steps with `game.query("career")` ([PLUGINS.md](PLUGINS.md)).
+Not covered here: the progress row and the celebration banner on the goal
+card, which belong to the goal card's own work.
 
 #### Scenario debrief
 
@@ -3233,3 +3344,23 @@ tiles cached for a week, search only on Enter (at most one a second), and the
 OpenStreetMap attribution on the map. That is within their usage policies
 for light use; both addresses are settings, to point at other servers for
 heavy use.
+
+## The main menu's corner: new versions and support
+
+Beside the version line at the foot of the main menu's sidebar
+(`UpdateNotice`, issues #869 and #863), two icons may show, each with its
+name on mouse-over:
+
+- **An up arrow** when a newer version is out. A click opens a small card
+  with the version, the first lines of its notes and icon buttons: Upgrade
+  (or the release page, with the reason when this copy cannot replace
+  itself), Later, Skip this version. During a download the card shows the
+  megabytes so far and a stop button; when ready, Restart now and Cancel.
+  What it does underneath: [UPDATES.md](UPDATES.md).
+- **A heart in a hand**, once per version, after 30 minutes with a city open
+  (counted on this machine, [PRIVACY.md](PRIVACY.md)). Its tooltip: "Enjoying
+  OpenSquare? Support it. Free, and it stays free." A click opens the Credits
+  page's Support tab; the small "x" hides it. Never during play, never a
+  pop-up or a sound.
+
+A line above them says how the last upgrade went, when there was one.

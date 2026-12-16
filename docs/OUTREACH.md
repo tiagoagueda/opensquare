@@ -105,7 +105,7 @@ are planned and open to contributors.
 
 **Alpha.** Many systems are first versions. Expect rough edges, missing art
 and bugs, and saves that may not carry over to later versions. The first
-builds are for Windows; Linux is planned next.
+builds are for Windows (zip) and Linux (tar.gz); macOS is not yet available.
 
 OpenSquare is not affiliated with Cities: Skylines or any other city-building
 game.
@@ -155,7 +155,7 @@ the game and is still being tested.
   repository. The format is documented and in the open.
 - **The open-source and Linux crowd.** MIT licence, developed in the open,
   with public issues and plans; built on open data (OpenStreetMap,
-  Copernicus). Windows builds first; Linux builds are planned next.
+  Copernicus). Linux builds are published beside the Windows ones.
 - **Simulation and urbanism fans.** Real ground and real water, land-use
   plans, consent for contested projects, local elections, public transport
   from real timetables, and households that choose where to live and how to
@@ -199,14 +199,17 @@ is fixed first.
 
 ### Which systems does it run on?
 
-Windows (64-bit) for the first alpha. Linux builds are planned next; macOS
-later.
+Windows (64-bit) and Linux (64-bit, tar.gz) for the first alpha. macOS is
+not yet available.
 
 ### Where does donated money go?
 
-To the project's maintainer, to keep the work going. Buy Me a Coffee and the
-Bitcoin network take their own fees. The game is free and stays free either
-way; there are no ads and nothing to buy in it.
+To the project's maintainer, who pays the project's costs from it: the
+servers (code, reports, website), the Weblate server for translations, store
+fees later, and time to work on the game. Buy Me a Coffee and the Bitcoin
+network take their own fees. The game is free and stays free either way;
+there are no ads, nothing to buy, and nothing behind a donation. Thank you to
+everyone who gives.
 
 ### How can I help without coding?
 
@@ -254,7 +257,7 @@ Use this text, unchanged, wherever the game is presented:
 | Status | Alpha |
 | Price | Free |
 | Licence | MIT (code); third-party content under its own licences |
-| Platforms | Windows (64-bit); Linux planned |
+| Platforms | Windows (64-bit) and Linux (64-bit); macOS not yet |
 | Engine | Unity 6, with DOTS for the simulation |
 | Languages | English; more on Weblate (Portuguese so far) |
 | Multiplayer | Yes, no server needed; early |

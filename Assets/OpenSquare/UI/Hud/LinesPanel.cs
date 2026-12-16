@@ -94,6 +94,7 @@ namespace OpenSquare.UI
         {
             // A frame in the Manage slot (#456, #457): the line chips under its header, the tools beside the pin and close.
             m_Frame = new PanelFrame("transport.lines.panel", HudSlot.Manage, IconKind.BusLine, "Lines and timetables", scroll: false);
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-lines");
             m_Frame.SetRoleNote("transport.lines.panel");
             m_Frame.Closed += () => m_Open = false;
@@ -138,6 +139,7 @@ namespace OpenSquare.UI
             key.Root.SetShown(false);
             HudRegistry.Register(new HudPanel { Id = "transit.lines.key", Root = key.Root });
             key.Root.schedule.Execute(() => key.Root.SetShown(LineMapView.Shown)).Every(250);
+            RidershipKey(key);
             HudRegistry.Register(new HudTool
             {
                 Id = "transport.lines.panel", Group = "Buses", Order = 41, Name = Translations.Mark("Lines and timetables"), Icon = IconKind.Calendar, Key = "B",
@@ -1049,6 +1051,7 @@ namespace OpenSquare.UI
             }
 
             PlaceMapStops();
+            UpdateLegTip();
 
             Mouse mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame)
@@ -1070,6 +1073,180 @@ namespace OpenSquare.UI
             if (LineMapView.Pick(ground, out NamedLineKind pickedKind, out int picked))
             {
                 ShowLine(pickedKind, picked); // any kind of line (issue #829)
+            }
+        }
+
+        // ---------- The ridership map (#674) ----------
+
+        /// <summary>
+        /// The lines lens's Ridership row (#674): picked, each line is drawn leg by leg as
+        /// wide as its riders a day, amber where vehicles ran over comfort load, red where
+        /// riders were left behind; the key then shows those two colours and the busiest leg.
+        /// </summary>
+        static void RidershipKey(MapLegend key)
+        {
+            void Entries()
+            {
+                var entries = new List<MapLegend.Entry>
+                {
+                    new MapLegend.Entry
+                    {
+                        Colour = UiColours.Tone(UiTone.Accent), Name = Translations.T("Ridership"), Id = "transit-lines-ridership",
+                        IsPicked = () => LineMapView.Ridership,
+                        Pick = () =>
+                        {
+                            LineMapView.Ridership = !LineMapView.Ridership;
+                            Entries();
+                        },
+                    },
+                };
+                if (LineMapView.Ridership)
+                {
+                    entries.Add(new MapLegend.Entry { Colour = UiColours.Tone(UiTone.Warn), Name = Translations.T("Over comfort load") });
+                    entries.Add(new MapLegend.Entry { Colour = UiColours.Tone(UiTone.Bad), Name = Translations.T("Riders left behind") });
+                }
+
+                key.SetEntries(entries);
+            }
+
+            Entries();
+            key.Root.schedule.Execute(() => key.SetNote(RidershipNote())).Every(1000);
+        }
+
+        /// <summary>Under the key while the ridership map is on: what the widest leg stands for, and whether some lines are still counting.</summary>
+        static string RidershipNote()
+        {
+            if (!LineMapView.Ridership)
+            {
+                return null;
+            }
+
+            string note = Translations.T("Width: riders a day. Busiest leg: {0}.", DisplayUnits.Count(LineMapView.BusiestLeg));
+            if (LineMapView.Lines.Any(l => l.Legs.Count > 0 && l.CountingSinceChange))
+            {
+                note += " " + Translations.T("Lines whose stops changed are counting since the change.");
+            }
+
+            return note;
+        }
+
+        /// <summary>The ridership map's mouse-over: the leg under the pointer and its figures (#674).</summary>
+        Label m_LegTip;
+        Vector2 m_LegTipPointer = new Vector2(-1f, -1f);
+
+        void UpdateLegTip()
+        {
+            Mouse mouse = Mouse.current;
+            if (!LineMapView.Ridership || mouse == null || m_MapLayer.panel == null)
+            {
+                m_LegTip?.SetShown(false);
+                return;
+            }
+
+            Vector2 screen = mouse.position.ReadValue();
+            if ((screen - m_LegTipPointer).sqrMagnitude < 4f)
+            {
+                return;
+            }
+
+            m_LegTipPointer = screen;
+            if (ToolCoordinator.IsOverPanel(screen) || !GroundAt(screen, out float3 ground) || !LineMapView.PickLeg(ground, out LineMapView.DrawnLine line, out LineMapView.DrawnLeg leg))
+            {
+                m_LegTip?.SetShown(false);
+                return;
+            }
+
+            if (m_LegTip == null)
+            {
+                m_LegTip = Ui.Raw(string.Empty, "os-panel", "os-note");
+                m_LegTip.pickingMode = PickingMode.Ignore;
+                m_LegTip.enableRichText = false;
+                m_LegTip.style.position = Position.Absolute;
+            }
+
+            if (m_LegTip.parent != m_MapLayer)
+            {
+                m_MapLayer.Add(m_LegTip);
+            }
+
+            m_LegTip.text = LegTip(line, leg);
+            Vector2 at = RuntimePanelUtils.ScreenToPanel(m_MapLayer.panel, new Vector2(screen.x, Screen.height - screen.y));
+            Vector2 local = m_MapLayer.WorldToLocal(at);
+            m_LegTip.style.left = local.x + 18f;
+            m_LegTip.style.top = local.y + 18f;
+            m_LegTip.SetShown(true);
+            m_LegTip.BringToFront();
+        }
+
+        /// <summary>A leg in words: the line, the two stops, riders a day, the busiest load against comfort places, crowded calls and those left behind.</summary>
+        static string LegTip(LineMapView.DrawnLine line, LineMapView.DrawnLeg leg)
+        {
+            LegRidership f = leg.Figures;
+            string head = Translations.T("{0}: stop {1} to stop {2}", LineLabels.Of(MapBadge(line), line.Name),
+                leg.FromStop > 0 ? leg.FromStop.ToString(Translations.Culture) : "?", leg.ToStop > 0 ? leg.ToStop.ToString(Translations.Culture) : "?");
+            if (!line.HasFigures)
+            {
+                return head + "\n" + Translations.T("No riders counted yet");
+            }
+
+            string body = Translations.T("{0} riders a day; busiest load {1} of {2} comfortable places; {3} of {4} calls crowded; {5} left behind",
+                DisplayUnits.Count(f.Riders), DisplayUnits.Count(f.PeakLoad), DisplayUnits.Count(f.PeakComfort),
+                DisplayUnits.Count(f.Crowded), DisplayUnits.Count(f.Calls), DisplayUnits.Count(f.LeftBehind));
+            return line.CountingSinceChange
+                ? head + "\n" + body + "\n" + Translations.T("Counting since the stops changed (today so far)")
+                : head + "\n" + body;
+        }
+
+        /// <summary>
+        /// Under the line's day (#674): one bar per leg in stop order, as high as its riders
+        /// against the line's busiest leg, amber where vehicles ran over comfort load, red
+        /// where riders were left behind; the same picture as the ridership map.
+        /// </summary>
+        void AddLegStrip(BusService service, LineDayStats day, bool yesterday)
+        {
+            BusService.Line running = service?.LineByNumber(m_Selected);
+            if (running == null || running.Round.Count < 2)
+            {
+                return;
+            }
+
+            int layout = BusService.LegLayoutOf(running);
+            int scale = service.Book.TripsPerRider;
+            LegRidership[] legs = Ridership.Legs(day, layout, scale);
+            bool sinceChange = false;
+            if (legs == null && yesterday && service.Book.Today.TryGetValue(m_Selected, out LineDayStats today))
+            {
+                legs = Ridership.Legs(today, layout, scale);
+                sinceChange = true;
+            }
+
+            if (legs == null)
+            {
+                return;
+            }
+
+            long busiest = 1;
+            foreach (LegRidership leg in legs) busiest = Math.Max(busiest, leg.Riders);
+            var strip = Ui.Box("os-spark");
+            for (int i = 0; i < legs.Length; i++)
+            {
+                LegRidership leg = legs[i];
+                var bar = Ui.Box("os-spark-bar");
+                bar.style.height = Length.Percent(Math.Max(2f, 100f * leg.Riders / busiest));
+                int step = Ridership.Step(leg.Crowding);
+                if (step >= 3) bar.style.backgroundColor = UiColours.Tone(UiTone.Bad);
+                else if (step >= 1) bar.style.backgroundColor = UiColours.Tone(UiTone.Warn);
+                bar.tooltip = Translations.T("Leg {0}: {1} riders a day; busiest load {2} of {3} comfortable places; {4} of {5} calls crowded; {6} left behind",
+                    (i + 1).ToString(Translations.Culture), DisplayUnits.Count(leg.Riders), DisplayUnits.Count(leg.PeakLoad), DisplayUnits.Count(leg.PeakComfort),
+                    DisplayUnits.Count(leg.Crowded), DisplayUnits.Count(leg.Calls), DisplayUnits.Count(leg.LeftBehind));
+                strip.Add(bar);
+            }
+
+            Ui.LocaliseTooltip(strip, "Riders leg by leg, in stop order");
+            m_Stats.Add(strip);
+            if (sinceChange)
+            {
+                m_Stats.Add(Ui.Text("Counting since the stops changed (today so far)", "os-note"));
             }
         }
 
@@ -1347,6 +1524,7 @@ namespace OpenSquare.UI
 
             Ui.LocaliseTooltip(spark, "Load hour by hour");
             m_Stats.Add(spark);
+            AddLegStrip(service, day, yesterday);
         }
 
         static VisualElement Tile(VisualElement parent, IconKind icon, string text, [Localised] string tooltip)

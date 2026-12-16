@@ -51,6 +51,7 @@ namespace OpenSquare.UI
             if (s_Frame == null)
             {
                 s_Frame = new PanelFrame("district_compare", HudSlot.Manage, IconKind.District, "Compare districts");
+                s_Frame.SetHelp("districts.compare");
                 s_Frame.Root.AddToClassList("os-compare-frame");
                 s_Frame.Root.schedule.Execute(() => { if (s_Frame.IsOpen) Fill(); }).Every(RefreshMs);
             }

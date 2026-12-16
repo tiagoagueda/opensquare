@@ -71,6 +71,8 @@ namespace OpenSquare.Commands
                     return Sections(track.Edits, track.Context, builtTick, now);
                 case SetPieceFeatureCommand feature when feature.Edits != null && feature.Edits.Count > 0:
                     return Sections(feature.Edits, feature.Context, builtTick, now);
+                case SetLampChoiceCommand lamps when lamps.Edits != null && lamps.Edits.Count > 0:
+                    return Sections(lamps.Edits, lamps.Context, builtTick, now); // #1146
                 default:
                     return null;
             }
@@ -383,7 +385,7 @@ namespace OpenSquare.Commands
 
         /// <summary>Whether a stretch is still as the edit left it: its strips, wires, lines under it, noise walls and preset.</summary>
         internal static bool SameBuilt(CrossSection a, CrossSection b) =>
-            LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Unlit == b.Unlit && a.Id == b.Id;
+            LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Lamps == b.Lamps && a.Id == b.Id;
 
         static bool SameModules(CrossSection a, CrossSection b)
         {

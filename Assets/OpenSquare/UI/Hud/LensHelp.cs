@@ -29,6 +29,7 @@ namespace OpenSquare.UI
             ["districts"] = Translations.Mark("To use: give a district its own policies where one place needs different rules from the rest."),
             ["fire-risk"] = Translations.Mark("To improve: cover the area with fire stations, and break up woods and dense blocks with roads or open ground."),
             ["flood-depth"] = Translations.Mark("To improve: build flood walls or levees, add storm drains against rain, and keep new buildings off low ground."),
+            ["harvest"] = Translations.Mark("To improve: water dry fields, rest worn ones and fell ready woods; keep fishing light where stock is low, or make a reserve."),
             ["geology"] = Translations.Mark("To use: the ground stays as it is, so choose where to build and how deep to dig by what lies there."),
             ["heat"] = Translations.Mark("To improve: plant trees and add parks or water among the buildings that run hot."),
             ["height-limits"] = Translations.Mark("To use: build lower under these limits, or put tall buildings outside them."),

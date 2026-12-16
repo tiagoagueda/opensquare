@@ -76,6 +76,8 @@ return {
   -- The hierarchy: Presidente da Câmara and vereadores with pelouros,
   -- freguesias, CIM, CCDR and the Governo (governance/portugal.lua here).
   governance = "portugal",
+  -- The challenges the state offers (issue #651, docs/RULESETS.md "Challenges").
+  challenges = "challenges/portugal.lua",
 
   -- Elections ------------------------------------------------------------
   -- Autárquicas every four years (last held 12 October 2025), on a Sunday

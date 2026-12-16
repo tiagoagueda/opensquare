@@ -59,6 +59,23 @@ namespace OpenSquare.UI
             panel.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
             panel.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
             panel.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
+            if (!GameSession.IsScenarioEditor)
+            {
+                // Tutorials and lessons played in this city (#642, #643).
+                Button tutorials = Ui.Button("Tutorials", ShowTutorials, "os-menu-item");
+                tutorials.name = "pause.tutorials";
+                panel.Add(tutorials);
+            }
+
+            // The game guide's contents and search (#673; GuideHud is the guide's).
+            Button guide = Ui.Button("Guide", () =>
+            {
+                SetPauseMenu(false);
+                GuideHud.Open(null);
+            }, "os-menu-item");
+            guide.name = "pause.guide";
+            panel.Add(guide);
+
             if (GameSession.IsScenarioEditor)
             {
                 panel.Add(Ui.Button("Export scenario", ShowExportScenario, "os-menu-item"));
@@ -340,6 +357,30 @@ namespace OpenSquare.UI
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-wide");
             panel.Add(LoadPage.Build());
+            panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu, "os-primary")));
+            m_PauseMenu.Add(panel);
+        }
+
+        /// <summary>
+        /// The pause menu's Tutorials page (issue #642): the main menu's list,
+        /// played here. Start here begins one in this city and closes the menu;
+        /// Resume takes up the city's ended tutorial.
+        /// </summary>
+        void ShowTutorials()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-wide");
+            panel.Add(TutorialsPage.Build(tutorial =>
+            {
+                if (tutorial != null) TutorialSession.StartHere(tutorial);
+                SetPauseMenu(false);
+            }, inCity: true));
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu, "os-primary")));
             m_PauseMenu.Add(panel);
         }

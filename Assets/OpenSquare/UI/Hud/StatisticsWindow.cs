@@ -94,6 +94,7 @@ namespace OpenSquare.UI
             m_Root = Ui.CreateDocument(gameObject, HudLayers.Windows);
             // A frame in the Manage slot (#456, #457): the frame has the header, the pin and close; the tabs keep their own scrolling pages.
             m_Frame = new PanelFrame("statistics", HudSlot.Manage, IconKind.Statistics, "Statistics", scroll: false);
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-stats-panel");
             m_Frame.Closed += () => m_Open = false;
             m_Root.Add(m_Frame.Root);

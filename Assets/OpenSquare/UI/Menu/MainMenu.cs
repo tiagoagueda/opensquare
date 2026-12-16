@@ -48,6 +48,7 @@ namespace OpenSquare.UI
         NewGamePage m_NewGamePage;
         string m_PendingScenario;
         string m_PendingTutorial;
+        CreditsPage.Tab? m_CreditsTab;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -78,6 +79,9 @@ namespace OpenSquare.UI
         void Awake()
         {
             GameSpeed.Paused = true;
+            // #869: a downloaded and checked upgrade is applied now: the helper takes over and the game closes.
+            if (UpdateNotice.AtStart()) return;
+            UpdateNotice.CheckInBackground(); // #869: at most once a day, release builds only, never in scripted launches
             GitContentPanel.UpdateOnLoad(); // #405: pull content installed from git, in the background
             RepositoryPanel.CheckOnLoad(); // #362: look for updates in the repositories, in the background (never installs)
             m_Root = Ui.CreateDocument(gameObject);
@@ -185,6 +189,8 @@ namespace OpenSquare.UI
             AddNav(sidebar, Page.Credits, "Credits");
             sidebar.Add(Ui.Box("os-grow"));
             sidebar.Add(Ui.Button("Quit", GameFlow.Quit, "os-nav", "os-quiet"));
+            // #869 and #863: the new-version arrow and the support heart, beside the version line.
+            sidebar.Add(UpdateNotice.Build(ShowSupport));
             // The build's version and short commit (#1008); release or dev and Unity's version on mouse-over, so the line fits the sidebar.
             Label version = Ui.Raw($"v{Core.BuildInfo.Version} ({Core.BuildInfo.ShortCommit}) · MIT", "os-version"); // i18n-ignore: version and licence names
             version.tooltip = $"{Core.BuildInfo.Describe()} · Unity {Application.unityVersion}"; // i18n-ignore: version names
@@ -359,9 +365,18 @@ namespace OpenSquare.UI
                         "support" => CreditsPage.Tab.Support,
                         _ => null,
                     };
+                    if (m_CreditsTab != null) creditsTab = m_CreditsTab;
+                    m_CreditsTab = null;
                     m_Content.Add(CreditsPage.Build(creditsTab));
                     break;
             }
+        }
+
+        /// <summary>The support heart's click (#863): the Credits page on its Support tab.</summary>
+        void ShowSupport()
+        {
+            m_CreditsTab = CreditsPage.Tab.Support;
+            Show(Page.Credits);
         }
 
         void Update()

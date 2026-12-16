@@ -1023,6 +1023,34 @@ once the state grants it (`MunicipalBudget.AwardGrant`, line
 granted is paid as `cofunding:state_works`. A negative balance pays overdraft
 interest. The unlimited-money cheat never charges the balance.
 
+### Challenges
+
+A few times a year the state or region offers the city a goal with a reward
+(issue #651): "Every child within reach of a primary school", "All sewage
+collected and treated", "Commutes under 25 minutes on average". It shows on
+the goal card, bottom left, with its picture, a tick to accept and a cross
+to decline; the words, the reward and the deadline are on mouse-over. The
+budget panel's Grants section lists the offers too, those under way with
+their progress, and those settled. Accepting or declining is the finance
+office's (`finance.grants`), like applying for a grant.
+
+An accepted challenge runs from the day it is accepted. Met by its
+deadline, it pays its whole reward at once (`grant:challenge_<id>`), with a
+short banner. Missed, it goes quietly, with a notice, and costs nothing; it
+may be offered again after a few years. An offer not answered in three
+months lapses. At most two offers are open and three challenges under way;
+a challenge met is not offered again. "Within reach" means served by a
+building of the service with a place free, as the services' coverage map
+says, not a number of minutes.
+
+The challenges are the ruleset's ([RULESETS.md](RULESETS.md)
+"Challenges"): the default rules offer nine, France and Portugal eight each,
+named after their state programmes. They are on in sandbox and career games,
+off in scenarios unless the scenario asks for them, and the new game's
+Advanced settings can turn them off ("State challenges"). Cheats do not turn
+them off; with unlimited money the reward is paid and ignored, as
+everything else is.
+
 The tags a finished project reports (`ProjectTags`), and so what a grant's
 `requires` can name:
 

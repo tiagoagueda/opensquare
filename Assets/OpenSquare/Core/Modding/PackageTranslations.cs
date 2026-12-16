@@ -73,6 +73,12 @@ namespace OpenSquare.Core.Modding
             "summary", "hint", "caption", "objective", "notice", "subtitle", "button",
         };
 
+        /// <summary>
+        /// Keys that are text in a package's TOML files only: a guide page's figure values
+        /// (<c>value = "a tenth"</c>, issue #673). In Lua <c>value</c> is a number or an id.
+        /// </summary>
+        public static readonly IReadOnlyCollection<string> TomlTextKeys = new HashSet<string>(StringComparer.Ordinal) { "value" };
+
         // ---------- Reading ----------
 
         /// <summary>
@@ -289,7 +295,7 @@ namespace OpenSquare.Core.Modding
                             Walk(item, path.Length == 0 ? kv.Key : path + "." + kv.Key);
                         }
                     }
-                    else if (kv.Value is string s && TextKeys.Contains(kv.Key))
+                    else if (kv.Value is string s && (TextKeys.Contains(kv.Key) || TomlTextKeys.Contains(kv.Key)))
                     {
                         int line = FindLine(lines, lineIndex, kv.Key, s);
                         AddText(found, s, file, line, path.Length == 0 ? kv.Key : $"{kv.Key} of [{path}]");

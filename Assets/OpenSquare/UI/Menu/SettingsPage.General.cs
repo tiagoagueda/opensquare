@@ -149,6 +149,42 @@ namespace OpenSquare.UI
             });
             scroll.Add(Ui.Field("OpenStreetMap data (Overpass)", overpass));
             scroll.Add(Ui.Text("Used only to pick and build a real place for a new game. Public servers allow light use; point these at your own servers for heavy use. A wrong address goes back to the default.", "os-note"));
+
+            BuildUpdates(scroll, settings);
+        }
+
+        /// <summary>
+        /// The update check (#869, docs/UPDATES.md): the switch, exactly what
+        /// a check sends, and the two server addresses. A development build
+        /// never checks, so its switch is shown off and greyed.
+        /// </summary>
+        static void BuildUpdates(VisualElement scroll, UserSettings settings)
+        {
+            scroll.Add(Ui.Text("NEW VERSIONS", "os-h3"));
+            bool release = Core.BuildInfo.IsRelease;
+            Toggle check = Check(() => release && settings.CheckForUpdates, v => settings.CheckForUpdates = v);
+            check.name = "check-for-updates";
+            check.SetEnabled(release);
+            if (!release) check.tooltip = Translations.T("Development builds never check.");
+            scroll.Add(Ui.Field("Check for new versions", check));
+            scroll.Add(Ui.Text("At most once a day, at start, the game asks the release server for the latest version: one ordinary request, with the game's version and nothing about you or your cities. An upgrade is downloaded only when you ask, and checked before anything is replaced.", "os-note"));
+            var server = ServerField(settings.UpdateServer);
+            server.RegisterValueChangedCallback(e =>
+            {
+                settings.UpdateServer = Core.Updates.ReleaseFiles.CleanServer(e.newValue);
+                server.SetValueWithoutNotify(settings.UpdateServer);
+                settings.Save();
+            });
+            scroll.Add(Ui.Field("Release server", server));
+            var downloads = ServerField(settings.UpdateDownloads);
+            downloads.RegisterValueChangedCallback(e =>
+            {
+                settings.UpdateDownloads = Core.Updates.ReleaseFiles.CleanDownloads(e.newValue);
+                downloads.SetValueWithoutNotify(settings.UpdateDownloads);
+                settings.Save();
+            });
+            scroll.Add(Ui.Field("Downloads", downloads));
+            scroll.Add(Ui.Text("Addresses must start with https. A wrong address goes back to the default.", "os-note"));
         }
 
         /// <summary>

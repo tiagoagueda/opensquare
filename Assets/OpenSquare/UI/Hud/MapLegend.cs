@@ -45,6 +45,16 @@ namespace OpenSquare.UI
             Ui.LocaliseTooltip(title, englishName);
             header.Add(title);
             header.Add(Ui.Text(englishName, "os-legend-title", "os-grow"));
+            if (lens != null)
+            {
+                // The "?" opens the guide page of the map mode (a page lists the lens id under panels, #673); hidden while there is none.
+                string helpPage = lens;
+                Button guide = Ui.IconButton(IconKind.Help, "Guide: how this works", () => GuideHud.OpenForPanel(helpPage), "os-quiet");
+                guide.SetShown(false);
+                header.RegisterCallback<GeometryChangedEvent>(_ => guide.SetShown(GuideHud.HasPageFor(helpPage)));
+                header.Add(guide);
+            }
+
             header.Add(Ui.IconButton(IconKind.Close, "Hide", close, "os-quiet"));
             Root.Add(header);
 

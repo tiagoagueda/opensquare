@@ -1,0 +1,31 @@
+# Guide page: Taxes and fees (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/ECONOMY.md 'Municipal budget' (the table of tax bases)
+#   - docs/design/LAND.md 'Who builds: demand' (tax pressure)
+#   - UI/Economy/EconomyPanels.cs
+title = "Taxes and fees"
+summary = "What each tax is charged on, who sets it, and what it does to growth."
+keywords = ["taxes", "tax rate", "property tax", "income tax", "business tax", "sales tax", "tourist tax", "fees", "waste fee", "municipal share", "state"]
+panels = []
+related = ["finances", "demand-and-zoning", "approval-and-elections"]
+picture = "percent"
+
+[[section]]
+title = "What is taxed"
+text = "The ruleset lists the taxes of your region. A tax may be charged on the assessed value of homes or of business premises, on residents' wages, on firms' profits, on each sale, or on hotel rooms let to guests from outside. Fees, such as for waste collection, are charged on each household a month."
+
+[[section]]
+title = "Who sets them"
+text = "Each tax has a range the ruleset allows, and you move it with its minus and plus. Who must approve a change is the ruleset's: the mayor may decide alone, or the assembly must vote and the change becomes a proposal. A tax set by the state is shown and cannot be changed. Only its municipal share reaches your budget."
+
+[[section.figures]]
+label = "Who approves tax changes here"
+value = "{rule:tax_approver}"
+
+[[section]]
+title = "What taxes do"
+text = "Higher taxes bring in more money but draw fewer households and less business. Each side feels a tax pressure, which is the rate against the ruleset's own, taken as neutral. Tax at twice the neutral rate or more makes demand a fifth lower. Voters, too, count taxes among the eight topics they judge you on."
+
+[[section]]
+title = "Learn by doing"
+text = "The lesson on the budget has you change a tax."

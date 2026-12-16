@@ -915,6 +915,7 @@ namespace OpenSquare.UI
             side.Add(Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
                 () => m_Setup.ClimateChange, v => m_Setup.ClimateChange = v));
             side.Add(Ui.Text("When on, the climate warms over the decades: hotter, drier summers and heavier storms.", "os-note"));
+            BuildChallengeChoice(side);
 
             side.Add(Ui.Text("RULES", "os-h3"));
             List<(string id, string name)> rulesets = s_Listings.Get("rulesets", m_PackagesStamp, FindRulesets);
@@ -1001,6 +1002,19 @@ namespace OpenSquare.UI
                 ShowCityName(); // a scenario's ruleset names in its own country's style
             };
             m_ModeChanged();
+        }
+
+        // ---------- State challenges (issue #651) ----------
+
+        /// <summary>The "State challenges" row of the advanced settings: on by default; a scenario has them only if it asks.</summary>
+        void BuildChallengeChoice(VisualElement side)
+        {
+            side.Add(Ui.Text("STATE CHALLENGES", "os-h3"));
+            VisualElement choice = Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
+                () => m_Setup.Challenges, v => m_Setup.Challenges = v);
+            choice.name = "newgame.challenges"; // for scripted runs (#619)
+            side.Add(choice);
+            side.Add(Ui.Text("The state offers goals with a reward, a few times a year, on the goal card. A scenario has them only if it asks for them.", "os-note"));
         }
 
         // ---------- The mode cards (issue #644) ----------
@@ -1216,7 +1230,12 @@ namespace OpenSquare.UI
 
         ScenarioInfo SelectedScenario => m_Scenarios.FirstOrDefault(s => s.FullId == m_Setup.ScenarioId);
 
-        /// <summary>Cards for the installed scenarios; the selected one shows its objectives.</summary>
+        /// <summary>
+        /// The installed scenarios as picture tiles (#652): each scenario's own
+        /// picture, else its map's layout; the name, region, length and goals on
+        /// mouse-over. Under the tiles, the chosen one's description, facts and
+        /// objectives.
+        /// </summary>
         void BuildScenarioList(VisualElement panel)
         {
             if (m_Scenarios.Count == 0)
@@ -1225,78 +1244,172 @@ namespace OpenSquare.UI
                 return;
             }
 
-            var cards = new List<(ScenarioInfo, VisualElement, VisualElement)>();
+            var tiles = Ui.Box("os-scenario-tiles");
+            panel.Add(tiles);
+            var details = new List<(ScenarioInfo, VisualElement, VisualElement)>();
             foreach (ScenarioInfo info in m_Scenarios)
             {
                 ScenarioInfo s = info;
-                var card = Ui.Box("os-list-item", "os-col");
-                card.AddToClassList("os-stretch");
-                card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Name), "os-list-item-title")); // its own translations first (#821)
-                if (!string.IsNullOrEmpty(s.Description))
-                {
-                    card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Description), "os-note"));
-                }
-
-                var facts = Ui.Box("os-row");
-                facts.AddToClassList("os-wrap-items");
-                if (s.StartCalendarMs.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Calendar, GameDates.Day(s.StartCalendarMs.Value)));
-                }
-
-                if (s.StartMoneyCents.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Money, DisplayUnits.Money(s.StartMoneyCents.Value / 100.0)));
-                }
-
-                facts.Add(Fact(IconKind.Politics, s.RulesetId));
-                if (s.Pace.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Pace, GameFlow.PaceName(s.Pace.Value)));
-                }
-
-                if (s.ConstructionSpeed.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Building, Translations.T("Construction: {0}", GameFlow.ConstructionSpeedName(s.ConstructionSpeed.Value))));
-                }
-
-                if (s.HasMap)
-                {
-                    facts.Add(Fact(s.HasCity ? IconKind.Building : IconKind.Mountain,
-                        s.HasCity ? Translations.T("Own map and city") : Translations.T("Own map")));
-                }
-                card.Add(facts);
-
-                var objectives = Ui.Box("os-col");
-                foreach ((string text, bool optional) in s.Objectives)
-                {
-                    var row = Ui.Box("os-row");
-                    row.Add(new Icon(optional ? IconKind.Info : IconKind.Notable).Classes("os-icon-sm", "os-lead"));
-                    Label label = Ui.Raw(Translations.TP(s.PackageId, text), "os-note");
-                    label.AddToClassList("os-shrink");
-                    row.Add(label);
-                    objectives.Add(row);
-                }
-
-                card.Add(objectives);
-                card.RegisterCallback<ClickEvent>(_ =>
+                var tile = Ui.Box("os-scenario-tile");
+                tile.name = "scenario-" + s.FullId.Replace('/', '-');
+                tile.tooltip = ScenarioTooltip(s);
+                var picture = Ui.Box("os-scenario-picture");
+                picture.pickingMode = PickingMode.Ignore;
+                Texture2D texture = ScenarioPicture(s);
+                if (texture != null) picture.style.backgroundImage = new StyleBackground(texture);
+                else picture.Add(new Icon(s.HasCity ? IconKind.Building : IconKind.Mountain).Classes("os-icon"));
+                tile.Add(picture);
+                tile.RegisterCallback<ClickEvent>(_ =>
                 {
                     m_Setup.ScenarioId = s.FullId;
                     m_ModeChanged?.Invoke();
                 });
-                cards.Add((s, card, objectives));
+                tiles.Add(tile);
+
+                VisualElement card = ScenarioDetails(s);
                 panel.Add(card);
+                details.Add((s, tile, card));
             }
 
             m_RefreshScenarioList = () =>
             {
-                foreach ((ScenarioInfo s, VisualElement card, VisualElement objectives) in cards)
+                foreach ((ScenarioInfo s, VisualElement tile, VisualElement card) in details)
                 {
                     bool selected = s.FullId == m_Setup.ScenarioId;
-                    card.SetSelected(selected);
-                    objectives.SetShown(selected);
+                    tile.SetSelected(selected);
+                    card.SetShown(selected);
                 }
             };
+        }
+
+        /// <summary>A scenario's tile on mouse-over: its name, region and length, then its goals (the optional ones marked).</summary>
+        static string ScenarioTooltip(ScenarioInfo s)
+        {
+            var lines = new List<string> { Translations.TP(s.PackageId, s.Name) };
+            var facts = new List<string>();
+            if (!string.IsNullOrEmpty(s.Region)) facts.Add(Translations.TP(s.PackageId, s.Region));
+            if (s.Hours is double hours)
+            {
+                facts.Add(hours < 1
+                    ? Translations.T("about half an hour at {0}×", Core.Rules.ScenarioLength.CardSpeed)
+                    : Translations.N((int)hours, "about {0} hour at {1}×", "about {0} hours at {1}×", (int)hours, Core.Rules.ScenarioLength.CardSpeed));
+            }
+
+            if (facts.Count > 0) lines.Add(string.Join(" · ", facts));
+            foreach ((string text, bool optional) in s.Objectives)
+            {
+                string goal = Translations.TP(s.PackageId, text);
+                lines.Add(optional ? Translations.T("◦ {0} (optional)", goal) : Translations.T("• {0}", goal));
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>The chosen scenario's card under the tiles: name, description, start, rules and objectives.</summary>
+        static VisualElement ScenarioDetails(ScenarioInfo s)
+        {
+            var card = Ui.Box("os-list-item", "os-col");
+            card.AddToClassList("os-stretch");
+            card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Name), "os-list-item-title")); // its own translations first (#821)
+            if (!string.IsNullOrEmpty(s.Description))
+            {
+                card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Description), "os-note"));
+            }
+
+            var facts = Ui.Box("os-row");
+            facts.AddToClassList("os-wrap-items");
+            if (s.StartCalendarMs.HasValue)
+            {
+                facts.Add(Fact(IconKind.Calendar, GameDates.Day(s.StartCalendarMs.Value)));
+            }
+
+            if (s.StartMoneyCents.HasValue)
+            {
+                facts.Add(Fact(IconKind.Money, DisplayUnits.Money(s.StartMoneyCents.Value / 100.0)));
+            }
+
+            facts.Add(Fact(IconKind.Politics, s.RulesetId));
+            if (s.Pace.HasValue)
+            {
+                facts.Add(Fact(IconKind.Pace, GameFlow.PaceName(s.Pace.Value)));
+            }
+
+            if (s.ConstructionSpeed.HasValue)
+            {
+                facts.Add(Fact(IconKind.Building, Translations.T("Construction: {0}", GameFlow.ConstructionSpeedName(s.ConstructionSpeed.Value))));
+            }
+
+            if (s.HasMap)
+            {
+                facts.Add(Fact(s.HasCity ? IconKind.Building : IconKind.Mountain,
+                    s.HasCity ? Translations.T("Own map and city") : Translations.T("Own map")));
+            }
+
+            card.Add(facts);
+            foreach ((string text, bool optional) in s.Objectives)
+            {
+                var row = Ui.Box("os-row");
+                row.Add(new Icon(optional ? IconKind.Info : IconKind.Notable).Classes("os-icon-sm", "os-lead"));
+                Label label = Ui.Raw(Translations.TP(s.PackageId, text), "os-note");
+                label.AddToClassList("os-shrink");
+                row.Add(label);
+                card.Add(row);
+            }
+
+            return card;
+        }
+
+        /// <summary>Pictures of the scenarios, by full id and what they were made from; kept while the game runs, as few as the scenarios.</summary>
+        static readonly Dictionary<string, Texture2D> s_ScenarioPictures = new Dictionary<string, Texture2D>();
+
+        /// <summary>
+        /// A scenario's picture: its own PNG, else a picture of its map's
+        /// layout (a generated map's sides, water and mountains), else null.
+        /// </summary>
+        static Texture2D ScenarioPicture(ScenarioInfo s)
+        {
+            string key = s.FullId + "|" + (s.Picture?.Length ?? 0) + "|" + (s.MapDescription?.Length ?? 0);
+            if (s_ScenarioPictures.TryGetValue(key, out Texture2D cached) && cached != null) return cached;
+            Texture2D texture = null;
+            if (s.Picture != null)
+            {
+                texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "Scenario " + s.FullId, wrapMode = TextureWrapMode.Clamp };
+                if (!texture.LoadImage(s.Picture, true))
+                {
+                    DropPicture(texture);
+                    texture = null;
+                }
+            }
+
+            if (texture == null && MapLayoutOf(s.MapDescription) is ProceduralSettings settings)
+            {
+                texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(settings, 64));
+            }
+
+            if (texture != null) s_ScenarioPictures[key] = texture;
+            return texture;
+        }
+
+        [Serializable]
+        sealed class MapJsonLayout
+        {
+            public string Source;
+            public ProceduralSettings Procedural;
+        }
+
+        /// <summary>A generated map's settings from its <c>map.json</c> text, or null for any other map or bad text.</summary>
+        static ProceduralSettings? MapLayoutOf(string mapJson)
+        {
+            if (string.IsNullOrEmpty(mapJson)) return null;
+            try
+            {
+                MapJsonLayout map = JsonUtility.FromJson<MapJsonLayout>(mapJson);
+                return map != null && map.Source == "procedural" ? map.Procedural : (ProceduralSettings?)null;
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
         }
 
         static VisualElement Fact(IconKind icon, string text)

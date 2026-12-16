@@ -35,7 +35,7 @@ $version = ((Get-Content 'ProjectSettings\ProjectVersion.txt' | Where-Object { $
 $editor = $env:UNITY_EDITOR
 if (-not $editor) { $editor = "C:\Program Files\Unity\Hub\Editor\$version\Editor\Unity.exe" }
 if (-not (Test-Path $editor)) {
-    Write-Error "Unity $version not found at $editor. Install it from Unity Hub or set UNITY_EDITOR."
+    Write-Host "Unity $version not found at $editor. Install it from Unity Hub or set UNITY_EDITOR."
     exit 69
 }
 

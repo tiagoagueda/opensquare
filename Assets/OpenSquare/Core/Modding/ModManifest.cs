@@ -51,7 +51,8 @@ namespace OpenSquare.Core.Modding
     /// A package defines achievements in TOML files listed under
     /// <c>achievements = ["achievements/city.toml"]</c> (docs/ACHIEVEMENTS.md),
     /// and tutorials, one per file, under <c>tutorials = ["tutorials/first-town.toml"]</c>
-    /// (docs/TUTORIALS.md).
+    /// (docs/TUTORIALS.md), and game guide pages, one per file, under <c>guide = ["guide/budget.toml"]</c>
+    /// (docs/GUIDE.md).
     /// </summary>
     public sealed class ModManifest
     {
@@ -100,6 +101,10 @@ namespace OpenSquare.Core.Modding
         public IReadOnlyList<string> Achievements => m_Achievements;
         /// <summary>TOML tutorial files inside the package (paths relative to its root), one tutorial each. See docs/TUTORIALS.md.</summary>
         public IReadOnlyList<string> Tutorials => m_Tutorials;
+        /// <summary>TOML career files inside the package (paths relative to its root): the steps of a career game. See docs/RULESETS.md ("Features").</summary>
+        public IReadOnlyList<string> Career => m_Career;
+        /// <summary>TOML game guide page files inside the package (paths relative to its root), one page each. See docs/GUIDE.md.</summary>
+        public IReadOnlyList<string> Guide => m_Guide;
         /// <summary>General Lua plugin files inside the package (paths relative to its root), run in load order. See docs/MODDING.md ("Plugins").</summary>
         public IReadOnlyList<string> Plugins => m_Plugins;
         /// <summary>TOML road and railway preset files inside the package (paths relative to its root). See docs/MODDING.md ("Road and rail presets").</summary>
@@ -135,6 +140,8 @@ namespace OpenSquare.Core.Modding
         readonly List<string> m_Policies = new List<string>();
         readonly List<string> m_Achievements = new List<string>();
         readonly List<string> m_Tutorials = new List<string>();
+        readonly List<string> m_Career = new List<string>();
+        readonly List<string> m_Guide = new List<string>();
         readonly List<string> m_Plugins = new List<string>();
         readonly List<string> m_Roads = new List<string>();
         readonly List<string> m_Assemblies = new List<string>();
@@ -291,6 +298,22 @@ namespace OpenSquare.Core.Modding
                 foreach (string path in StringList(m.Id, "tutorials", tutorials))
                 {
                     m.m_Tutorials.Add(ModPaths.Normalise(path));
+                }
+            }
+
+            if (toml.TryGetValue("career", out object career))
+            {
+                foreach (string path in StringList(m.Id, "career", career))
+                {
+                    m.m_Career.Add(ModPaths.Normalise(path));
+                }
+            }
+
+            if (toml.TryGetValue("guide", out object guide))
+            {
+                foreach (string path in StringList(m.Id, "guide", guide))
+                {
+                    m.m_Guide.Add(ModPaths.Normalise(path));
                 }
             }
 

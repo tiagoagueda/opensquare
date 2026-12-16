@@ -67,6 +67,30 @@ namespace OpenSquare.Core.Politics
         public int Stance => (int)PMath.Clamp(Views + Town + Street, -10_000, 10_000);
     }
 
+    /// <summary>
+    /// A household's approval of the mayor in its parts (<see cref="Electorate.ApprovalOf"/>,
+    /// issue #664): undecided (5 000) plus mood, trust in the mayor's party, how
+    /// close the household stands to it, the news it heard and projects near
+    /// its home. <see cref="Approval"/> is the clamped sum, exactly as before the split.
+    /// </summary>
+    public struct ApprovalParts
+    {
+        /// <summary>Where every household starts: undecided.</summary>
+        public const int Undecided = 5_000;
+
+        public int Mood;
+        public int Trust;
+        public int Closeness;
+        public int News;
+        public int Local;
+
+        /// <summary>Undecided plus every part, before the clamp.</summary>
+        public int Sum => Undecided + Mood + Trust + Closeness + News + Local;
+
+        /// <summary>Approval, 0 to 10 000; above 5 000 approves.</summary>
+        public int Approval => PMath.Clamp(Sum, 0, 10_000);
+    }
+
     public static class PollThemes
     {
         public const int Count = 4;
@@ -284,30 +308,40 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>
+        /// A household's approval of the mayor in its parts (issue #664): what
+        /// <see cref="UpdateApproval"/> adds for it, term by term, so the why
+        /// card reads the very numbers approval is made of.
+        /// </summary>
+        public static ApprovalParts ApprovalOf(HouseholdOpinion o, in VoterHousehold v, PoliticsWorld world)
+        {
+            Party mayor = world.MayorParty;
+            // A typical household (mood 6 000, standing 150 from the mayor) is undecided.
+            var parts = new ApprovalParts { Mood = (o.MoodBp - 6_000) * 3 / 2 };
+            if (mayor != null)
+            {
+                parts.Trust = (mayor.TrustBp - 5_000) / 2;
+                parts.Closeness = (150 - o.Ideology.DistanceTo(mayor.Ideology)) * 12;
+                parts.News = world.News.EffectOn(mayor.Id, v.Home, world.Day);
+            }
+
+            parts.Local = world.LocalProjectEffect(o, v);
+            return parts;
+        }
+
+        /// <summary>
         /// Sums the day's approval of the mayor: mood, trust in the mayor's
         /// party, how close the household stands to it, the news it heard and
         /// projects near its home.
         /// </summary>
         public void UpdateApproval(PoliticsWorld world)
         {
-            Party mayor = world.MayorParty;
             long approving = 0, total = 0;
             var topicSum = new long[Topics.Count];
             for (int i = 0; i < m_Opinions.Count; i++)
             {
                 HouseholdOpinion o = m_Opinions[i];
                 VoterHousehold v = m_Voters[i];
-                // A typical household (mood 6 000, standing 150 from the mayor) is undecided.
-                int approval = 5_000 + (o.MoodBp - 6_000) * 3 / 2;
-                if (mayor != null)
-                {
-                    approval += (mayor.TrustBp - 5_000) / 2;
-                    approval += (150 - o.Ideology.DistanceTo(mayor.Ideology)) * 12;
-                    approval += world.News.EffectOn(mayor.Id, v.Home, world.Day);
-                }
-
-                approval += world.LocalProjectEffect(o, v);
-                o.ApprovalBp = PMath.Clamp(approval, 0, 10_000);
+                o.ApprovalBp = ApprovalOf(o, v, world).Approval;
 
                 int e = Math.Max(0, v.Electors);
                 total += e;

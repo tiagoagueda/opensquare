@@ -212,6 +212,39 @@ namespace OpenSquare.UI
         /// <summary>The report relay that files "Report an issue" without an account (issue #834, Tools/report-relay).</summary>
         public string ReportServer = "https://report.tiagoagueda.com";
 
+        // The update check and self-upgrade (issue #869, docs/UPDATES.md), and the support heart (issue #863).
+        /// <summary>Ask, at most once a day, whether a newer version is out. Only release builds ever ask (docs/PRIVACY.md, "The update check").</summary>
+        public bool CheckForUpdates = true;
+
+        /// <summary>Where the latest release is asked for: Forgejo's (or GitHub's) <c>releases/latest</c>, https only.</summary>
+        public string UpdateServer = Core.Updates.ReleaseFiles.DefaultServer;
+
+        /// <summary>Where a release's files are downloaded from: <c>&lt;this&gt;/v&lt;version&gt;/&lt;file&gt;</c>, https only.</summary>
+        public string UpdateDownloads = Core.Updates.ReleaseFiles.DefaultDownloads;
+
+        /// <summary>When the last check got an answer, in Unix seconds; 0 for never.</summary>
+        public long UpdateLastCheckUnix;
+
+        /// <summary>The latest release that answer named, its first lines of notes and its page: the menu shows them without asking again.</summary>
+        public string UpdateLatestVersion = string.Empty;
+        public string UpdateLatestNotes = string.Empty;
+        public string UpdateLatestPage = string.Empty;
+
+        /// <summary>"Skip this version": the notice stays quiet until a newer one is out.</summary>
+        public string UpdateSkippedVersion = string.Empty;
+
+        /// <summary>"Later": the notice stays quiet until then, in Unix seconds.</summary>
+        public long UpdateRemindAfterUnix;
+
+        /// <summary>Minutes a city has been open, counted on this machine only, for the support heart (<see cref="Core.Licences.SupportHint"/>).</summary>
+        public int PlayMinutes;
+
+        /// <summary>The version the support heart was last shown for; it shows once per version.</summary>
+        public string SupportHintVersion = string.Empty;
+
+        /// <summary>The most characters of release notes kept in the settings.</summary>
+        public const int MaxCachedNotes = 800;
+
         /// <summary>The choices of the last new game, offered again.</summary>
         public GameSetup LastSetup = GameSetup.ForNewGame();
 
@@ -369,6 +402,15 @@ namespace OpenSquare.UI
             settings.Palette = ColourPalettes.Clean(settings.Palette);
             settings.TextSize = ColourPalettes.Clean(settings.TextSize);
             if (!Enum.IsDefined(typeof(MusicSource), settings.MusicSource)) settings.MusicSource = MusicSource.Game;
+            // #869: the update fields are read back as carefully as an answer from the network: an edited file is a file like any other.
+            settings.UpdateServer = Core.Updates.ReleaseFiles.CleanServer(settings.UpdateServer);
+            settings.UpdateDownloads = Core.Updates.ReleaseFiles.CleanDownloads(settings.UpdateDownloads);
+            settings.UpdateLatestVersion = Core.Updates.ReleaseVersion.Parse(settings.UpdateLatestVersion)?.Text ?? string.Empty;
+            settings.UpdateSkippedVersion = Core.Updates.ReleaseVersion.Parse(settings.UpdateSkippedVersion)?.Text ?? string.Empty;
+            settings.UpdateLatestNotes = Core.Updates.ReleaseInfo.Plain(settings.UpdateLatestNotes, MaxCachedNotes, singleLine: false);
+            settings.UpdateLatestPage = Core.Updates.ReleaseInfo.SameHostHttps(settings.UpdateLatestPage, settings.UpdateServer) ?? string.Empty;
+            settings.SupportHintVersion ??= string.Empty;
+            if (settings.PlayMinutes < 0) settings.PlayMinutes = 0;
             // -osmods (#983): the packages a scripted launch names, in place of the last setup's, so the menu's
             // new game and the host's lobby offer them too. Fresh, so never written back.
             string[] asked = LaunchPackages();

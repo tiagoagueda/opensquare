@@ -563,5 +563,20 @@
 .os-root .unity-button.os-choice { flex-direction: row; align-items: center; padding-left: 14px; }
 .os-root .unity-button.os-choice > .os-icon { width: 20px; height: 20px; margin-right: 12px; }
 
+/* The new-game screen's scenarios as pictures (#652): names and goals on mouse-over */
+.os-scenario-tiles { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; margin-bottom: 6px; }
+.os-scenario-tile { width: 150px; height: 94px; margin: 3px; padding: 3px; border-radius: 8px; border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.os-scenario-tile:hover { border-color: var(--os-accent-dark); }
+.os-scenario-tile.os-selected { border-color: var(--os-on); background-color: var(--os-on-dark); }
+.os-scenario-picture {
+    flex-grow: 1;
+    border-radius: 6px;
+    background-color: var(--os-panel-3);
+    align-items: center;
+    justify-content: center;
+    -unity-background-scale-mode: scale-and-crop;
+}
+.os-scenario-picture > .os-icon { width: 32px; height: 32px; color: var(--os-faint); }
+
 /* The HUD's rules are in Hud.uss and the in-game panels' in Panels.uss, loaded after this sheet
    in that order (Ui.Styles), so a later rule still wins as it did in one sheet. */

@@ -649,6 +649,30 @@
 .os-tutorial-dot.os-now { background-color: var(--os-accent); }
 .os-tutorial-text { white-space: normal; margin-top: 6px; margin-bottom: 6px; }
 .os-tutorial-buttons { margin-top: 8px; align-items: center; }
+/* #642: the step's hint, shown when the bulb is pressed; the pointer on the map (TutorialPointer): a ring on
+   the ground with an arrow over it, or an arrow at the screen's edge while the place is off screen. */
+.os-tutorial-hint { white-space: normal; margin-bottom: 6px; }
+.os-tutorial-ring {
+    width: 64px;
+    height: 32px;
+    border-radius: 32px;
+    border-width: 3px;
+    border-color: var(--os-accent);
+}
+.os-tutorial-arrow, .os-tutorial-edge {
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    -unity-background-image-tint-color: var(--os-accent);
+    color: var(--os-accent);
+}
+.os-tutorial-edge {
+    border-radius: 16px;
+    border-width: 2px;
+    border-color: var(--os-accent);
+    background-color: var(--os-panel);
+}
 /* M12 E: scenario objectives in the same card (NextGoalsHud): met ones dim, missed ones in the warning colour. */
 .os-objective-met .os-goals-text { color: var(--os-dim); }
 .os-objective-failed .os-goals-text { color: var(--os-danger); }
@@ -876,3 +900,34 @@
 .os-tr-key { flex-shrink: 0; }
 .os-tr-swatch { width: 10px; height: 10px; flex-shrink: 0; }
 .os-root .os-tr-key > .os-icon.os-icon-sm { width: 18px; height: 18px; flex-shrink: 0; }
+/* The game guide (#673): a page's words are a wrapping row of labels, so bold and links sit in the line. */
+.os-guide-search { margin-bottom: 6px; }
+.os-guide-head { margin-bottom: 4px; }
+.os-guide-head > .os-icon { margin-right: 8px; }
+.os-guide-lesson { margin-top: 4px; margin-bottom: 8px; padding: 6px 10px; align-self: flex-start; }
+.os-guide-lesson > .os-row > .os-icon { margin-right: 6px; }
+.os-guide-paragraph { align-items: flex-start; margin-bottom: 6px; }
+.os-guide-word { margin: 0 4px 0 0; padding: 0; white-space: nowrap; color: var(--os-text); }
+.os-guide-glued { margin-left: -4px; }
+.os-guide-bold { -unity-font-style: bold; }
+.os-guide-link { color: var(--os-accent); }
+.os-guide-link:hover { color: var(--os-accent-hover); }
+.os-guide-figure { padding: 2px 6px; border-bottom-width: 1px; border-color: var(--os-line); }
+.os-guide-value { -unity-font-style: bold; margin-left: 8px; white-space: normal; flex-shrink: 1; }
+.os-guide-related { margin: 0 4px 4px 0; }
+/* Why cards (#664): a bar a part, red to the left of the middle where it takes away, green to the right where it adds. */
+.os-why-card { width: 300px; }
+.os-why-row { align-items: center; margin-bottom: 3px; }
+.os-why-track { flex-grow: 1; height: 10px; margin-left: 4px; margin-right: 4px; border-left-width: 0; }
+.os-why-half { flex-grow: 1; flex-basis: 0; height: 10px; flex-direction: row; }
+.os-why-minus { flex-direction: row-reverse; border-right-width: 1px; border-right-color: var(--os-line); }
+.os-why-fill { height: 10px; }
+.os-why-fill-pos { background-color: var(--os-on); }
+.os-why-fill-neg { background-color: var(--os-danger); }
+.os-why-door { opacity: 0.6; }
+.os-why-note { margin-top: 6px; }
+.os-root .os-why-glyph { width: 18px; height: 18px; min-width: 18px; padding: 1px; margin-left: 2px; opacity: 0.75; }
+.os-root .os-why-glyph:hover { opacity: 1; }
+.os-why-uses { flex-wrap: wrap; margin-top: 4px; }
+.os-why-use { align-items: center; margin-right: 8px; }
+.os-thought { -unity-font-style: italic; }

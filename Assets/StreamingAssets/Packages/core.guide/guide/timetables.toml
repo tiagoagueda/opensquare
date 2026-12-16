@@ -1,0 +1,22 @@
+# Guide page: Timetables (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/TRANSIT.md 'Timetables by time of day', 'The shared model'
+#   - UI/Hud/LinesPanel.cs (the presets' tooltips)
+title = "Timetables"
+summary = "Headways, periods of the day, and how many vehicles a timetable needs."
+keywords = ["timetable", "headway", "frequency", "peak", "period", "weekday", "saturday", "sunday", "holiday", "preset", "vehicles needed", "layover"]
+panels = []
+related = ["transit-lines", "fares"]
+picture = "calendar"
+
+[[section]]
+title = "Periods and headways"
+text = "A timetable is a list of periods of the day, each with a headway, the time between vehicles. Weekdays, Saturdays and Sundays each have one, and public holidays run the Sunday timetable. A period is at least 30 minutes long."
+
+[[section]]
+title = "Presets"
+text = "Frequent runs every 5 minutes at peak, 8 between and 15 in the evening. Urban, the standard, runs every 8 at peak, 12 between and 20 in the evening. Suburban runs every 15 at peak and 30 otherwise, and hourly on Sundays. Rural runs hourly on weekdays and every two hours on Saturdays, with none on Sundays. Day and night runs every 10 minutes by day and every 30 at night, round the clock."
+
+[[section]]
+title = "Vehicles"
+text = "A line needs enough vehicles to make its headway: the length of one round, with rests at the ends, divided by the headway, rounded up. With fewer, the headway stretches, and the panel warns you. Budget cuts to the transport department also stretch headways, in proportion."

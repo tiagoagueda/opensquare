@@ -20,6 +20,7 @@
     <Compile Include="$(OsDir)Core\BuildInfo.cs" />
     <Compile Include="$(OsDir)Core\Achievements\**\*.cs" />
     <Compile Include="$(OsDir)Core\Tutorials\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Guide\**\*.cs" />
     <Compile Include="$(OsDir)Core\Advisors\**\*.cs" />
     <Compile Include="$(OsDir)Core\Chronicle\**\*.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationKinds.cs" />
@@ -56,6 +57,9 @@
     <Compile Include="$(OsDir)Core\Networks\NetworkRuns.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCostRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\StreetLightMap.cs" />
+    <!-- Street lamps lit, dark or automatic, and where an automatic road is lit (#1146). -->
+    <Compile Include="$(OsDir)Core\Roads\StreetLamps.cs" />
+    <Compile Include="$(OsDir)Core\Roads\LampCoverage.cs" />
     <Compile Include="$(OsDir)Core\Roads\FurnitureSiting.cs" />
     <!-- Drawing speed (#1124): still instances sorted into map chunks, wires built once per road edit, frame times. -->
     <Compile Include="$(OsDir)Core\Rendering\*.cs" />
@@ -191,6 +195,7 @@
     <Compile Include="$(OsDir)Core\Traffic\AccidentHistory.cs" />
     <Compile Include="$(OsDir)Core\Traffic\ApproachWaits.cs" />
     <Compile Include="$(OsDir)Core\Traffic\WaitHistory.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\RouteTrace.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GeoTiff.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GridSpacing.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealMapLayers.cs" />
@@ -255,12 +260,16 @@
     <Compile Include="$(OsDir)Core\Reports\**\*.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioEnd.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioDraft.cs" />
+    <Compile Include="$(OsDir)Core\Rules\ScenarioLength.cs" />
+    <Compile Include="$(OsDir)Core\Rules\BridgeLock.cs" />
+    <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />
     <Compile Include="$(OsDir)Core\Naming\**\*.cs" />
+    <Compile Remove="$(OsDir)Core\Naming\ResidentNames.cs" /> <!-- the Unity-side facade over Sex and HouseholdRole; the book is what Pure tests -->
     <Compile Include="$(OsDir)Core\Regions\**\*.cs" />
     <Compile Include="$(OsDir)Core\Roads\SpeedSignStyles.cs" />
     <Compile Include="$(OsDir)UI\Common\ChartMaths.cs" />
@@ -273,6 +282,7 @@
     <Compile Include="$(OsDir)UI\Hud\NextGoals.cs" />
     <Compile Include="$(OsDir)UI\Hud\ObjectiveCard.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudSearch.cs" />
+    <Compile Include="$(OsDir)UI\Guide\GuideSearch.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudEntryData.cs" />
     <Compile Include="$(OsDir)UI\Hud\HudFavourites.cs" />
     <Compile Include="$(OsDir)Core\Terrain\SlopeRun.cs" />
@@ -308,6 +318,14 @@
     <Compile Include="$(OsDir)Core\Terrain\TerrainChanges.cs" />
     <Compile Include="$(OsDir)Core\Terrain\GroundWatch.cs" />
     <Compile Include="$(OsDir)Core\Pins\MapPins.cs" />
+    <!-- Why cards and residents' thoughts (#664, #680). -->
+    <Compile Include="$(OsDir)Core\Explain\**\*.cs" />
+    <Compile Include="$(OsDir)Core\People\SatisfactionParts.cs" />
+    <Compile Include="$(OsDir)Core\People\Thoughts.cs" />
+    <!-- The update check and self-upgrade (#869). -->
+    <Compile Include="$(OsDir)Core\Updates\**\*.cs" />
+    <Compile Include="$(OsDir)Core\Goals\ServedShares.cs" />
+    <Compile Include="$(OsDir)Core\Goals\Challenges.cs" />
   </ItemGroup>
 
   <ItemGroup>

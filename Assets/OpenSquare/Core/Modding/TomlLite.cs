@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace OpenSquare.Core.Modding
@@ -8,8 +9,9 @@ namespace OpenSquare.Core.Modding
     /// <summary>
     /// A small TOML reader, enough for mod manifests: comments, bare and quoted
     /// keys, basic and literal strings, integers, floats, booleans, arrays
-    /// (across lines too) and one level of [tables]. Dotted keys, dates, inline
-    /// tables and arrays of tables are not supported and are reported as errors.
+    /// (across lines too) and one level of [tables]. Dotted keys, dates and inline
+    /// tables are not supported and are reported as errors; arrays of tables are, one level
+    /// deep: <c>[[section]]</c>, then <c>[[section.figures]]</c> under the last section (#673).
     ///
     /// Tables come back as <see cref="Dictionary{TKey,TValue}"/> of string to
     /// object, arrays as <see cref="List{T}"/> of object, integers as long,
@@ -49,7 +51,23 @@ namespace OpenSquare.Core.Modding
                     reader.Advance();
                     if (reader.Peek == '[')
                     {
-                        throw reader.Error("arrays of tables are not supported");
+                        // [[name]] and [[name.child]] (the guide's sections and their figures, #673): one level of each.
+                        reader.Advance();
+                        reader.SkipSpaces();
+                        string first = reader.ReadKey(dotEnds: true);
+                        string second = null;
+                        if (reader.Peek == '.')
+                        {
+                            reader.Advance();
+                            second = reader.ReadKey();
+                        }
+
+                        reader.SkipSpaces();
+                        reader.Expect(']');
+                        reader.Expect(']');
+                        reader.EndOfLine();
+                        current = OpenArrayTable(reader, root, first, second);
+                        continue;
                     }
 
                     reader.SkipSpaces();
@@ -82,6 +100,52 @@ namespace OpenSquare.Core.Modding
             }
 
             return root;
+        }
+
+        // [[first]] adds a table to the list at root[first]; [[first.second]] adds one to the list
+        // `second` of the last table of `first` (or of the table [first]). Returns the new table.
+        static Dictionary<string, object> OpenArrayTable(Reader reader, Dictionary<string, object> root, string first, string second)
+        {
+            var added = new Dictionary<string, object>(StringComparer.Ordinal);
+            Dictionary<string, object> owner = root;
+            string key = first;
+            if (second != null)
+            {
+                if (!root.TryGetValue(first, out object parent))
+                {
+                    throw reader.Error($"[[{first}.{second}]] needs [[{first}]] or [{first}] before it");
+                }
+
+                if (parent is Dictionary<string, object> table)
+                {
+                    owner = table;
+                }
+                else if (parent is List<object> list && list.Count > 0 && list[list.Count - 1] is Dictionary<string, object> last)
+                {
+                    owner = last;
+                }
+                else
+                {
+                    throw reader.Error($"[[{first}.{second}]] needs [[{first}]] or [{first}] before it");
+                }
+
+                key = second;
+            }
+
+            if (!owner.TryGetValue(key, out object existing))
+            {
+                owner[key] = new List<object> { added };
+            }
+            else if (existing is List<object> items && items.All(i => i is Dictionary<string, object>))
+            {
+                items.Add(added);
+            }
+            else
+            {
+                throw reader.Error($"'{key}' is already defined as something other than a list of tables");
+            }
+
+            return added;
         }
 
         sealed class Reader
@@ -173,7 +237,7 @@ namespace OpenSquare.Core.Modding
                 Advance();
             }
 
-            public string ReadKey()
+            public string ReadKey(bool dotEnds = false)
             {
                 if (Peek == '"')
                 {
@@ -196,7 +260,7 @@ namespace OpenSquare.Core.Modding
                     throw Error("expected a key");
                 }
 
-                if (Peek == '.')
+                if (Peek == '.' && !dotEnds)
                 {
                     throw Error("dotted keys are not supported; quote the key");
                 }

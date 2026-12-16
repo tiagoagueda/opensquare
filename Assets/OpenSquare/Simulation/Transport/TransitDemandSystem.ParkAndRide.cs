@@ -30,7 +30,10 @@ namespace OpenSquare.Simulation.Transport
     /// for its stay and rides on as a <see cref="Rider"/> from the stop, the
     /// drive counted as its way to the stop; on the way home it rides back to
     /// the site and drives or cycles home from there. Meanwhile the vehicle is
-    /// not at hand for the person's other trips. The drive itself is not a
+    /// not at hand for the person's other trips. Where the fares sell a
+    /// park-and-ride ticket (<see cref="ParkAndRideTicket"/>, issue #720) and
+    /// it is cheaper, the trip buys it instead: one price for the parking and
+    /// the rides out and back, paid on the way out. The drive itself is not a
     /// traffic agent yet (see the design note's "Not yet").
     /// </summary>
     public sealed partial class TransitDemandSystem
@@ -50,6 +53,7 @@ namespace OpenSquare.Simulation.Transport
         bool m_PrOn, m_PrRoutesNow;
         ParkAndRideOption m_PrCarOption, m_PrBikeOption;
         long m_PrCarFare, m_PrBikeFare;
+        ParkAndRideTicketQuote m_PrCarTicket;
 
         /// <summary>The park-and-ride sites and the vehicles left at them (saved).</summary>
         public ParkAndRideSites ParkAndRide { get; } = new ParkAndRideSites();
@@ -192,6 +196,7 @@ namespace OpenSquare.Simulation.Transport
         {
             m_PrCarOption = m_PrBikeOption = default;
             m_PrCarFare = m_PrBikeFare = 0;
+            m_PrCarTicket = default;
             if (ParkAndRide.Holds(t.PersonId, out ParkAndRideHolding held))
             {
                 if (held.Kind == ParkAndRideKind.Car) o.CarAvailable = false;
@@ -212,9 +217,13 @@ namespace OpenSquare.Simulation.Transport
                 if (m_PrCarOption.Ok)
                 {
                     m_PrCarFare = fares.FareFor(m_PrCarOption.Journey, group, commute, graph);
+                    // The park-and-ride ticket, where sold and cheaper (issue #720); the ride back is taken to cost what the ride out does.
+                    m_PrCarTicket = ParkAndRideTicket.Quote(fares, m_PrCarOption.Site, m_PrCarOption.FeeCents, m_PrCarFare, m_PrCarFare);
                     o.ParkAndRideAvailable = true;
-                    o.ParkAndRideGeneralisedSeconds = m_PrCarOption.GeneralisedSeconds;
-                    o.ParkAndRideFareCents = m_PrCarFare;
+                    o.ParkAndRideGeneralisedSeconds = m_PrCarTicket.Ticket
+                        ? ParkAndRideTicket.WithoutFee(m_PrCarOption.GeneralisedSeconds, m_PrCarOption.FeeCents, costs)
+                        : m_PrCarOption.GeneralisedSeconds;
+                    o.ParkAndRideFareCents = m_PrCarTicket.ChoiceFareCents;
                 }
             }
 
@@ -234,6 +243,8 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// A trip that chose park-and-ride or bike-and-ride: leaves the vehicle
         /// at the site, pays its fee, rides on. Returns false for other modes.
+        /// With a park-and-ride ticket it pays the ticket once: its parking
+        /// share as the fee, the rest as the fare (issue #720).
         /// </summary>
         bool GoParkAndRide(in TripRequest t, TripMode mode, int weight, long day, BusService buses, List<IPeopleMover> movers, in SimClock clock, DynamicBuffer<TripOutcome> inbox)
         {
@@ -245,7 +256,8 @@ namespace OpenSquare.Simulation.Transport
             bool car = mode == TripMode.ParkAndRide;
             ParkAndRideOption option = car ? m_PrCarOption : m_PrBikeOption;
             long fare = car ? m_PrCarFare : m_PrBikeFare;
-            if (!option.Ok || !ParkAndRide.Take(t.PersonId, option.Site, weight, day))
+            ParkAndRideTicketQuote ticket = car ? m_PrCarTicket : default;
+            if (!option.Ok || !ParkAndRide.Take(t.PersonId, option.Site, weight, day, ticket.Ticket))
             {
                 // Not to be had after all: the vehicle alone, the whole way.
                 TripRequest alone = t;
@@ -254,7 +266,7 @@ namespace OpenSquare.Simulation.Transport
                 return true;
             }
 
-            long fee = option.FeeCents * weight;
+            long fee = (ticket.Ticket ? ticket.ParkingShareCents : option.FeeCents) * weight;
             if (fee > 0)
             {
                 ParkAndRide.Stats.FeesCents += fee;
@@ -262,6 +274,11 @@ namespace OpenSquare.Simulation.Transport
                 {
                     EconomySession.Current?.Budget?.Receive("fee:parking", fee);
                 }
+            }
+
+            if (ticket.Ticket)
+            {
+                fare = ticket.FareShareCents;
             }
 
             RideCombined(t, option.Journey, fare, option.Seconds, 0f, weight, buses, movers, clock, inbox);
@@ -297,8 +314,9 @@ namespace OpenSquare.Simulation.Transport
 
             ParkAndRide.Stats.Returns += weight;
             long fare = 0;
-            if (back.Journey != null)
+            if (back.Journey != null && !held.Ticket)
             {
+                // With a park-and-ride ticket the ride back is paid already (issue #720).
                 (int age, bool student) = AgeOf(members, t.Household, t.PersonId, (int)day);
                 bool commute = t.From.Kind == PlaceKind.Work || t.From.Kind == PlaceKind.School;
                 fare = fares.FareFor(back.Journey, fares.GroupOf(age, student), commute, graph);

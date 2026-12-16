@@ -4,6 +4,10 @@
 # particular.
 culture = "us"
 
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
 [patterns]
 person = ["{given} {family}", "{given} {middle} {family}", "{given} {family}", "{given} {family}"]
 firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} & Sons {trade}", "{place} {trade} Co.", "{adjective} {place} {trade}"]

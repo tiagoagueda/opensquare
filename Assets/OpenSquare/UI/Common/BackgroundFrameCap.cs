@@ -7,8 +7,9 @@ namespace OpenSquare.UI
     /// <see cref="FramesPerSecond"/> frames a second (issue #1013): it keeps
     /// running (<c>runInBackground</c>) but stops heating a laptop the
     /// player has switched away from. Back in front, the frame cap and
-    /// vertical sync are as they were. Not in the editor, a batch run, or a
-    /// multiplayer session, where every machine must keep up with the ticks.
+    /// vertical sync are as they were. Not in the editor, a batch run, a
+    /// multiplayer session, where every machine must keep up with the ticks,
+    /// or while the scenario town builder runs (#652), left in the background.
     /// </summary>
     public sealed class BackgroundFrameCap : MonoBehaviour
     {
@@ -29,7 +30,7 @@ namespace OpenSquare.UI
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused && !m_Capped && !OpenSquare.Commands.Multiplayer.MultiplayerRuntime.InSession)
+            if (!focused && !m_Capped && !OpenSquare.Commands.Multiplayer.MultiplayerRuntime.InSession && !ScenarioTownBuilder.Busy)
             {
                 m_FrameRate = Application.targetFrameRate;
                 m_VSync = QualitySettings.vSyncCount;

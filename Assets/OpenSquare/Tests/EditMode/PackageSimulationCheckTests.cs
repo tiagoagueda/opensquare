@@ -147,7 +147,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ACSharpPluginRunsWhenAskedAndItsFailuresCount()
         {
-            if (!TrustedPlugins.Supported) Assert.Ignore("this build cannot load C#");
+            Assume.That(TrustedPlugins.Supported, "this build (IL2CPP) cannot load C# plugins");
             CheckedTrustedPlugin.Armed = true;
             CheckedTrustedPlugin.AddFailingSystem = true;
             using ModPackage p = CSharpPackage("a.csharp");
@@ -165,7 +165,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ACSharpPluginThatFailsToStartFailsTheCheck()
         {
-            if (!TrustedPlugins.Supported) Assert.Ignore("this build cannot load C#");
+            Assume.That(TrustedPlugins.Supported, "this build (IL2CPP) cannot load C# plugins");
             CheckedTrustedPlugin.Armed = true;
             CheckedTrustedPlugin.FailOnLoad = "cannot start the C# plugin";
             using ModPackage p = CSharpPackage("a.csharpfail");

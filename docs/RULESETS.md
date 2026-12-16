@@ -530,6 +530,7 @@ transit = {
     monthly_pass = 40.00,       -- 0: no pass
     child_max_age = 12, senior_min_age = 65,
     child_discount = 1.0, student_discount = 0.25, senior_discount = 0.5,
+    park_and_ride = 0,          -- a park-and-ride ticket: parking and the rides there and back (0: none); a new game's price, set later in the fares panel (TRANSIT.md)
   },
   mode_choice = {
     value_of_time = 10.00,      -- euros an hour
@@ -875,6 +876,16 @@ with at least that many driving lanes one way: the leftmost where traffic
 keeps right (Portugal's `autoestrada` and France's `autoroute`: 3). Routes and
 lane changes for lorries then leave that lane alone (issue #166, see
 design/TRAFFIC.md, "Lorries").
+`lamps` (`"lit"`, `"auto"` or `"dark"`) gives new roads of that kind their
+street lamps (issue #1146): lit the whole way, automatic (lit through towns,
+near junctions and in tunnels, dark across open country) or none. Left out,
+the game's default: automatic for `rural`, `trunk` and `motorway`, lit for
+streets, avenues and paths. A country that lights its whole motorways says
+`lamps = "lit"` on its motorway class. The traffic table's
+`lamp_junction_reach` (metres, 0 to 500, default 60) is how far from a
+junction an automatic road is lit. Roads already built keep their lamps when
+the ruleset changes; the road tool's lamp row has a one-click action that
+gives every road its kind's lamps ([ROADS.md](ROADS.md), "Automatic street lamps").
 
 ### Bridges
 
@@ -1192,6 +1203,87 @@ used (its card says "Own map"):
 Code: `Scenario.MapPath`/`CityPath`, `ScenarioContent` (finding and
 unpacking them), `ScenarioPackage.TryParseReference`.
 
+### A scenario's card
+
+Three more keys shape how a scenario is offered on the new-game screen
+(issue #652). All are optional:
+
+```lua
+  picture = "pictures/river-town.png",  -- a PNG in the scenario's own package
+  region = "Azores",                    -- a word or two: where or what kind of place
+  challenges = false,                   -- whether the state's challenges (#651) come
+```
+
+- `picture` is the card's tile: a `.png` in the scenario's own package
+  (another package's, or another kind of file, stops the scenario
+  loading). A missing file is not an error: the tile then shows the
+  layout of the scenario's generated map, or an icon. Keep it small (a
+  640 by 360 screenshot is plenty; over 4 MB is not read).
+- `region` (at most 40 characters) is shown under the name in the tile's
+  tooltip. The game is played everywhere: name a region, or a kind of
+  place ("Railway towns"), never "Europe" for all of it.
+- `challenges` is read and kept (`Scenario.Challenges`) for the state's
+  challenges; nothing else uses it yet.
+
+The card's length is not written in the file: it is worked out from the
+start, the latest `by` of its objectives and its `pace`, at 4× speed
+(`ScenarioLength`), rounded to whole hours (halves below one), so it cannot
+go stale when the objectives change. A scenario with no deadline shows no
+length. The scenario editor's draft does not keep these three keys yet:
+add them to the exported file by hand.
+
+### The shipped scenarios' towns
+
+`core.scenarios` ships five short scenarios (#652), each on its own map
+with a starting town: Congested town, After the flood, Rail town, The
+island and Mill town. The towns are not drawn by hand: a scripted builder
+lays them, so that they can be made again after a change to the game.
+The plans (map layout and seed, ruleset, grid, residents, the twist) are
+data in `Core/Setup/ScenarioTowns.cs`; the builder is
+`UI/ScenarioTownBuilder.cs`, run from the player or the editor's player
+with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
+
+1. generates the map (8 km square) into `<out>/maps/<id>/`;
+2. starts a scenario-editor game on it under the scenario's ruleset (so
+   building is free and the town can be filled in at once), at the
+   scenarios' pace (a quarter an hour), and lays the road to the outside,
+   the street grid, the services, the zones and plots. Each grid's blocks
+   are a block for each service by the middle, the centre, shops beside it,
+   workshops in a far corner, and homes: dense nearest the middle (the
+   plan's `DenseShare` of the home blocks), houses round the edge
+   (`ScenarioTowns.Blocks`);
+3. puts buildings up from the middle out, in batches: each batch's sites
+   are moved on until they are finished, then the town is filled, until it
+   has its plan's residents and 4 % more for the first month's moves. The
+   plots left over stay zoned and empty for the game to grow on. The
+   zones must hold more than the plan: a test checks each town's room
+   (`ScenarioTowns.Capacity`) against it;
+4. plays the twist (the river flood the week before; the works pulled
+   down the month before, right after the town is built), then runs the
+   month to the scenario's start, 1 January 2026, flat out: each frame
+   runs ticks for half a second, so the calendar goes as fast as the
+   machine can take it. Nothing pauses it: an alert the settings pause for
+   is logged and the game runs on;
+5. writes the card's picture to `<out>/pictures/<id>.png` and the city to
+   `<out>/cities/<id>.ossave`, the map's folder left out of the save (the
+   scenario opens the map from its own package).
+
+The town grows to about the planned residents; the log says how many it
+has, and its calendar every 15 days with the real minutes taken, and
+warns when it is more than 15 % off, or when the save is over 6 MB. A town
+that takes longer than `-osscenariotownminutes` (90 by default), or whose
+calendar stops for three minutes, fails with exit code 2 and says where
+it stopped. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
+`Assets/StreamingAssets/Packages/core.scenarios/` and let the editor make
+their `.meta` files.
+
+The island's town has no bridge to the mainland: its scenario locks
+`tool.bridge` until the town has 8 000 people. While `tool.bridge` is
+locked no road, street or track may be drawn over water: the road tool
+says so before the click and the command refuses (`BridgeLock`,
+`BuildRoadCommand.BridgeRefusal`). Tunnels under water are refused too
+while it is locked, for the check is on the line, not its height.
+
 ### Exporting from the scenario editor
 
 In the scenario editor the pause menu has **Export scenario** (or the
@@ -1282,6 +1374,40 @@ Feature ids name what a scenario can lock: `service.<service id>`
 `policy.<id>` and `tool.<id>` (`tool.terraform`). Systems check them with
 `RulesStateAccess.IsUnlocked`.
 
+`tool.bridge` (#652) is roads, streets and tracks over water: locked, no
+line may cross water (see "The shipped scenarios' towns" above).
+
+A career game locks policies by group: `policy.<category>` is the feature of
+every policy whose category is that word (`policy.traffic`, `policy.parking`,
+`policy.taxes`, `policy.transport`, `policy.general`). A scenario can still lock
+one policy by its own id, `policy.speed_limit`. Only enacting is locked:
+repealing is not, and a policy already in force stays in force. A category no
+step lists is open from the start.
+
+#### A career table
+
+A career game's steps are a TOML file that a package names with the `career`
+key of its manifest (`career = ["career/career.toml"]`). The last package in
+load order that names one decides, so a region's package can replace the
+default in `core.rules`; the built-in table is used when none does or the
+file is broken (the problem is logged). One `[table]` per step, named by its
+id (lower-case letters, digits, `-` and `_`, up to 48 long):
+
+| Key | Meaning |
+| --- | --- |
+| `name` | What the step is called (English, translated) |
+| `population` | Residents the town needs |
+| `features` | What opens: feature ids as above. A feature opens at one step only |
+| `reward_bp` | The state's one-off grant, in basis points of the ruleset's starting cash (10 000 is all of it); optional |
+| `picture` | A picture id for the goal card and the banner; optional |
+
+Steps are read in rising order of residents, whatever order they are written
+in, and two steps may not need the same number. Everything the steps list is
+locked when a career game starts. The command that opens a step carries its
+id, not its place in the table, so a table that is reordered cannot open the
+wrong step. The grant is booked as `grant:career_<id>` in the Grants income
+line. `game.query("career")` lists the steps for plugins.
+
 ## What scripts can call
 
 | Function | What it does |
@@ -1317,6 +1443,7 @@ Feature ids name what a scenario can lock: `service.<service id>`
 | `zone` | `at` (a place), `radius` (1 to 1000 m), `zone` (a zone id of the ruleset, or `"none"`) | Paints a zone, or removes zoning, where the land-use plan allows it |
 | `place_service_building` | `service` (a service type id or an asset's full id), `at` (a place), optional `yaw` (degrees, -360 to 360) | Places a service building as the service tool does; a contested one goes to politics first (from the rules it is already approved) |
 | `demolish_building` | `at` (a place) | Starts pulling down the building or site standing there; a protected historic building goes to a vote |
+| `trigger_disaster` | `kind` (a disaster's id, such as `"flood.river"`), optional `at` (a place), `severity` (0 to 1; the disaster's own draw when left out), `radius` (metres, up to 100 000) | Sets off a disaster now, even with disasters switched off. Rulesets and scenarios only, never plugins; an unknown kind is refused when it applies |
 
 A command with bad arguments stops the script with a message saying what
 is wrong. From rulesets and scenarios these changes are the rules' own: no vote,
@@ -1357,10 +1484,54 @@ offices like the player's, and `unlock` is not available
 | `water_supplied` | fraction | Share of drinking water demand met |
 | `sewage_collected` | fraction | Share of wastewater the sewers carry away |
 | `sewage_treated` | fraction | Share of collected sewage treated rather than spilled |
+| `served_primary_school` | fraction | Share of primary pupils whose home a primary school serves, with a place free |
+| `served_secondary_school` | fraction | Share of secondary pupils whose home a secondary school serves, with a place free |
+| `served_health` | fraction | Share of residents whose home a health centre or clinic serves |
+| `served_fire` | fraction | Share of residents whose home a fire station serves |
+| `served_police` | fraction | Share of residents whose home a police building serves |
+| `commute_minutes` | minutes | Average one-way commute of the households that commute |
+| `damaged_buildings` | buildings | Buildings damaged by a disaster or a flood and not yet repaired |
+| `abandoned_buildings` | buildings | Finished buildings left empty to rot |
+| `challenges_met` | challenges | State challenges met in this game (see "Challenges") |
+
+The `served_` shares come from the services' monthly assignment: "served"
+means within reach of a building of that service with a place free, not a
+number of minutes. They are 0 while there is nobody to serve. They are
+saved, so a loaded game reads what the saved game read.
 
 A statistic no system provides yet reads 0, and `game.has_stat` says
 false. Naming a statistic that does not exist is an error, so typos show
 up when the file loads.
+
+### Challenges
+
+The goals the state offers the city (issue #651; for players,
+[ECONOMY.md](ECONOMY.md) "Challenges"). A ruleset lists them under
+`challenges`, either inline or as the path of a Lua file in the same
+package that returns the list; the game's rulesets keep theirs in
+`challenges/` (`core.rules/challenges/default.lua` is commented). Each
+entry:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | snake_case, unique in the list, at most 48 characters |
+| `name` | What it asks, in English (translated in game) |
+| `picture` | The icon on the goal card (a Lucide name; `trophy` when left out) |
+| `at_least`, `at_most` | The goal: statistics (see "Statistics") and their targets, in scripts' units; every part must hold. At least one part |
+| `offer_when` | When the state offers it, in the achievements' condition language (`"population >= 1500 and served_primary_school < 0.8"`); always when left out |
+| `deadline_months` | Months to meet it, from the day it is accepted (default 48) |
+| `reward` | What it pays when met, all at once, in the ruleset's money (more than 0) |
+| `cooldown_years` | Years before it may be offered again after it is declined, missed or left unanswered (default 3) |
+
+On the first day of each month the game settles accepted challenges that
+are met (paid as `grant:challenge_<id>`) or past their deadline (they cost
+nothing), lets an offer unanswered for three months lapse, and offers at
+most one new one, at least three months after the last: the first in the
+list, starting at the month number's place in it, whose `offer_when` holds,
+whose goal is not met already, that is not cooling down and was never met.
+At most two offers are open, and three accepted. A statistic the condition
+names that nothing provides makes it false. A bad entry (an unknown
+statistic, no goal, no reward, an id twice) stops the ruleset loading.
 
 ## For the game's own systems (C#)
 

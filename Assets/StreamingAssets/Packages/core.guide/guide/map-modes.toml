@@ -1,0 +1,22 @@
+# Guide page: Map modes and their legends (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Map modes and their legends'
+#   - UI/Hud/LensHelp.cs
+title = "Map modes and their legends"
+summary = "How to read a map mode, and the line at the foot of each legend."
+keywords = ["map mode", "overlay", "lens", "legend", "colours", "to improve"]
+panels = ["accessibility", "walkability", "wellbeing", "crime", "geology", "resources", "resource-amounts", "soil", "wind", "river-flow", "fire-risk", "flood-depth", "landslide", "territory", "protected", "underground", "phone-coverage"]
+related = ["power-and-water", "pollution-and-noise", "services-and-coverage"]
+picture = "layers"
+
+[[section]]
+title = "Turn one on"
+text = "Press the overlays button to pick a map mode. The map is tinted or drawn with the thing you chose, and a legend opens with a row for each colour. Some legends also give a note, such as the value where the camera looks."
+
+[[section]]
+title = "To improve"
+text = "Every legend ends with one line on how to improve what it shows, or how to use it. Start there when a map shows a bad colour."
+
+[[section]]
+title = "Reading"
+text = "Pale and strong colours mean less and more. A map mode only reads the city and never changes it. It costs nothing while it is off."

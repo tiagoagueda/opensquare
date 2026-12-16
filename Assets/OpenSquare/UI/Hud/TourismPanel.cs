@@ -42,6 +42,7 @@ namespace OpenSquare.UI
         {
             s_Frame?.Dispose();
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Ticket, "Tourism");
+            frame.SetHelp();
             s_Frame = frame;
             frame.Root.schedule.Execute(() =>
             {

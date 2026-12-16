@@ -80,6 +80,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
 - **Tutorials**: one TOML file per tutorial, listed under
   `tutorials = ["tutorials/first-town.toml"]`: its steps, what each lights
   up on the HUD and when it is done. See [TUTORIALS.md](TUTORIALS.md).
+- **Career**: one TOML file listed under `career = ["career/career.toml"]`,
+  the steps of a career game: what opens at how many residents, and the
+  state's grant for each. See [RULESETS.md](RULESETS.md) ("A career table").
+- **Guide pages**: one TOML file per page of the in-game guide, listed under
+  `guide = ["guide/budget.toml"]`: a title, short sections, figures, and the
+  panel it explains. See [GUIDE.md](GUIDE.md).
 - **Translations**: every text a package shows is written in **English** in
   its content; other languages are optional gettext PO files in `languages/`
   (`languages/pt-PT.po`), and `languages/en.po` may only correct the English
@@ -1326,9 +1332,25 @@ place = ["Sakuragi", "Matsubara"]
   person, a real firm or a name that is a slur. A culture with grammatical agreement (gender, case)
   keeps the agreeing words in separate lists, as the Portuguese file does for given names.
 - **Display only:** names never reach the simulation or a save by themselves.
-  `CultureNameCatalog.Current.Generate(culture, kind, seed, key, inUse)` gives a name; nothing in the
-  game's screens asks for one yet, so a kit's culture is ready for the first place that names a person,
-  firm or district. Names are cleaned as street names are and cut to 40 characters.
+  `CultureNameCatalog.Current.Generate(culture, kind, seed, key, inUse)` gives a name for a district or
+  a firm. Names are cleaned as street names are and cut to 40 characters.
+- **Residents (issue #758):** the cards name households, people and firms through `ResidentNames`
+  (`Household(householdId)`, `Person(householdId, personId, sex, role)`, `Firm(firmId, industryId)`).
+  A name is a hash of the world seed and the persistent id, so it is the same on every machine and
+  after a reload, and nothing is saved. Only the culture of the region kit of the home's country is
+  used, with no mix of other cultures; a country with no culture of its own gets the neutral names.
+  A file opts in with three more keys, written before `[patterns]`:
+
+```toml
+person_order = ["{family} {given}"]   # "{given} {family}" for given name first; {family2} for a second family name
+spouses_keep_names = true             # a partner draws their own family name; false: they take the household's
+# [parts] needs family, and given or given_m and given_f (the sex picks the list)
+```
+
+  Children and the head of a household take the household's family name; a lodger always draws their
+  own. A file without `person_order` keeps its `person` patterns, and every resident is then named whole.
+  People's names may repeat, as in real cities. Firm names do not avoid each other, so that a name never
+  depends on the order the cards were opened in.
 - **Shipped cultures** (`core.names`): neutral, Portugal (`pt`), the United States (`us`) and Japan
   (`ja`, in Latin letters, family name first).
 

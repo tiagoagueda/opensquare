@@ -146,6 +146,30 @@ namespace OpenSquare.Commands
 
         public static BuildRoadCommand Straight(float3 from, float3 to) => new BuildRoadCommand(Bezier3.Line(from, to));
 
+        /// <summary>
+        /// Why a road or track along <paramref name="curve"/> may not be built
+        /// because it would cross water while the scenario keeps bridges locked
+        /// (<see cref="Core.Rules.Features.Bridge"/>, #652; English, marked for
+        /// translation), or null. Never in the scenario editor or for the rules'
+        /// own roads (<paramref name="editor"/>). The road tool asks it before the click.
+        /// </summary>
+        public static string BridgeRefusal(EntityManager em, in Bezier3 curve, bool editor)
+        {
+            if (!MapSession.HasMap || Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Bridge, editor) == null)
+            {
+                return null;
+            }
+
+            TerrainMap map = MapSession.Current;
+            Bezier3 line = curve;
+            bool wet = Core.Rules.BridgeLock.CrossesWater(t =>
+            {
+                float3 p = line.Position((float)t);
+                return (p.x, p.z);
+            }, line.Length(), (x, z) => map.IsWater(new float2((float)x, (float)z)));
+            return wet ? Translations.Mark("Bridges over water are not unlocked yet in this scenario.") : null;
+        }
+
         public static BuildRoadCommand Curved(float3 from, float3 control, float3 to) =>
             new BuildRoadCommand(Bezier3.FromQuadratic(from, control, to));
 
@@ -154,6 +178,13 @@ namespace OpenSquare.Commands
             if (!OnMap(Curve))
             {
                 Reason = Translations.Mark("The road runs off the map.");   // issue #1076
+                return;
+            }
+
+            // A scenario may keep bridges over water locked (#652, the island): no line may cross water then.
+            if (BridgeRefusal(entityManager, Curve, Context == TerraformContext.ScenarioEditor) is string bridge)
+            {
+                Reason = bridge;
                 return;
             }
 

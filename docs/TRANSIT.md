@@ -1694,6 +1694,8 @@ set over them, in the lines panel's fares view (the ticket button):
 - the single ticket and the monthly pass (`FarePolicy`; €0 to €20 and €0 to
   €300; both 0 make transit free, a price on a free ruleset makes it flat);
   concessions, transfer time and distance fares stay the ruleset's;
+- the **park-and-ride ticket** (€0 to €50 in steps of €0.50; 0 sells none;
+  see "Park-and-ride ticket" below), on the row with the car park picture;
 - **fare zones** (`FareZones`): up to 8 rings round a centre, at least 200 m
   apart, evenly spaced in the panel; a stop is in the ring it stands in, and
   everything beyond the last ring is the outermost zone. Each ticket costs
@@ -1715,6 +1717,44 @@ They live on the transport networks singleton (`FareSettings`,
 load with the ruleset's fares and no zones. `transit` in the console shows
 the fares in force.
 
+### Park-and-ride ticket (issue #720)
+
+A **park-and-ride ticket** is one price for leaving the car at a
+park-and-ride car park for the day and riding on to the destination and back.
+The ruleset's `transit.fares.park_and_ride` (in euros) is the price a new game
+starts with; 0, the default, sells none, so games on a ruleset without it play
+exactly as before. Whoever sets the fares sets it in the lines panel's fares
+view with the other prices (`FarePolicy.ParkAndRideTicketCents`, carried by
+`SetTransitFaresCommand` and through politics as any fare change); "back to
+the ruleset's prices" brings back the ruleset's ticket. Code:
+`Core/Routing/ParkAndRideTicket.cs` (`ParkAndRideTicket`,
+`FareRules.ParkAndRideTicketCents`); tests: `Tests/EditMode/ParkAndRideTicketTests.cs`
+and `ParkAndRideFaresTests.cs`.
+
+- **Where.** Only at car parks the city runs (`Municipal`) that are
+  park-and-ride sites (within 300 m of a stop, see "Park-and-ride and
+  bike-and-ride" in docs/design/ROUTING.md). A private car park keeps its own
+  price; bike racks are free anyway.
+- **Who buys it.** A driver whose best park-and-ride trip leaves the car
+  there buys the ticket when it costs less than the car park's fee for the
+  stay plus the fare out and the fare back, each at the driver's own
+  concession or monthly pass (the way back is taken to cost what the way out
+  does). The price is the same for everyone. Otherwise they pay each part on
+  its own, as before.
+- **Mode choice** sees what the trip out really costs: with the ticket, the
+  route without the car park's fee and, as its fare, the ticket less the
+  fare back it saves (never below 0). A cheaper ticket draws more drivers to
+  park and ride; a ticket nobody would buy changes nothing.
+- **Money, booked once**, on the way out: of the price, the car park's own
+  fee for the stay (at most the price) is the parking share, paid to the
+  budget as parking fees (`fee:parking`) where those go today; the rest is
+  fare income of the first line ridden. The ride back is then free.
+- **Saved** in `transport.park-and-ride` version 2: whether each car left was
+  left with a ticket, and how many trips bought one. Older saves load with no
+  tickets. The price the player set is saved with the fares in
+  `transport.facilities` version 15; older games, and fare proposals saved
+  before it, keep the ruleset's.
+
 ### Sampling: why one rider in 24
 
 Vehicles move on the movement clock, at real speeds and real headways. People
@@ -1735,6 +1775,51 @@ back to the people model, which feeds commute satisfaction.
 
 Riders who wait longer than `max_wait_minutes` give up (reported as not
 arrived); so do riders of a line that is closed or rerouted.
+
+### Ridership (issue #674)
+
+The Transit lines key has a **Ridership** row. Picked, each bus,
+trolleybus, coach, tram, metro and train line is drawn leg by leg, stop to
+stop, as wide as the riders on that leg in a day (real trips, scaled as the
+statistics are; by the square root, the busiest leg on the map widest). Its
+colour goes from the line's own colour, through amber where vehicles left
+above comfort load (half the calls crowded is full amber), to red where
+riders were left behind by a full vehicle (one rider in twenty is full red).
+The key then shows the two colours and the busiest leg's riders. Resting the
+pointer on a leg shows the line, the two stops (their numbers in the line's
+stop list), riders a day, the busiest load against the comfortable places,
+crowded calls and those left behind. A click opens the line, as before.
+Lines sharing a street are drawn side by side, in number order, with or
+without the ridership map (`SharedStreets`), where before they lay on top of
+each other.
+
+The lines panel's day block ends with the same picture: one bar per leg in
+stop order, as high as its riders against the line's busiest leg, amber or
+red as on the map, the figures in each bar's tooltip.
+
+The figures are yesterday's. A line whose stops changed since (or a new
+line) shows today's so far, and the key, the tooltip and the panel say it is
+counting since the change. Ferries, monorails, cable cars, funiculars and
+helicopter shuttles keep their own figures and are drawn at one width.
+
+Underneath: `TransitStatsBook.RecordLeg`, called with each stop call by
+`BusService` with the stop's place in the round, adds per leg the load
+leaving the stop (`LineDayStats.LegRiders`), the calls, the calls above
+comfort load, those left behind and the highest load leaving with its
+comfort places. A late call (riders boarding at a terminus as the vehicle
+leaves) adds its boarders to the leg, not a call. The legs are counted over
+a key of the round's stops (`LegLayouts`, `BusService.LegLayoutOf`): a line
+whose stops change starts its legs again. Nothing in the simulation reads
+them. Saved with the day's statistics (format 2; older saves start with no
+legs and fill after a day). The arithmetic (`Ridership`, `LegRidership`,
+`SharedStreets`) is in `Core/Transit/LineMap.cs`; the drawing in
+`Presentation/Transport/LineMapView.cs` is rebuilt when the lens opens or
+closes, on a new day, and every 30 seconds while a line is counting today's
+figures, and reuses the planned paths. Cost: one array add per stop call;
+about 24 bytes per leg in memory and saves.
+
+Not yet: ferries, monorails, cable cars, funiculars and helicopter shuttles
+by leg (they wait for #434); where a stop's riders come from.
 
 ## Supply and demand statistics
 

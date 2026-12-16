@@ -399,6 +399,18 @@ namespace OpenSquare.Core.Setup
         /// </summary>
         public bool ImportExistingCity;
 
+        /// <summary>
+        /// State challenges (issue #651, docs/ECONOMY.md "Challenges"): the
+        /// state offers goals with a reward. On by default; a scenario has them
+        /// only when it says so (<see cref="ChallengesRun"/>). Saved from
+        /// version 7 of <c>core.game</c>; older saves have them unless they are
+        /// scenarios.
+        /// </summary>
+        public bool Challenges = true;
+
+        /// <summary>Whether challenges are offered in this game: the setting, and in a scenario only when the scenario asks for them. Cheats do not turn them off.</summary>
+        public bool ChallengesRun(bool scenarioAsks) => Challenges && (Mode != GameMode.Scenario || scenarioAsks);
+
         /// <summary>Seed every random stream of the game derives from.</summary>
         public uint Seed = DefaultSeed;
 

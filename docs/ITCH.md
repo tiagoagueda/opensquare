@@ -18,7 +18,7 @@ maintainer: nothing here makes or holds them.
 | Genre | Simulation |
 | Tags | city-builder, simulation, open-source, strategy, management, sandbox |
 | Pricing | "No payments", with a suggested amount the maintainer chooses (the page then asks for a donation on the download screen; the game stays free) |
-| Platforms | Windows. Linux when the release has a Linux build. |
+| Platforms | Windows (zip) and Linux (tar.gz). macOS not yet. |
 | Licence | MIT, said in the description |
 | Cover | A banner or screenshot from the brand kit (`Branding/Banners/`), at the size itch.io asks for |
 | Screenshots | The set of `Tools/showcase/`, the 1920 by 1080 pictures, in the order of their ids |
@@ -39,13 +39,13 @@ OpenSquare is a free, open-source city builder, developed in the open under the 
 
 **Open to change.** Buildings, vehicles, roads, rules, scenarios and Lua plugins all come as packages, and a community package loads exactly as the game's own content.
 
-**Alpha.** Many systems are first versions. Expect rough edges, missing art and bugs, and saves that may not carry over to later versions. The first builds are for Windows; Linux is planned next. Tell us what you find: the game has a report form in its menu.
+**Alpha.** Many systems are first versions. Expect rough edges, missing art and bugs, and saves that may not carry over to later versions. Builds are for Windows (zip) and Linux (tar.gz); macOS is not yet available. Tell us what you find: the game has a report form in its menu.
 
 The game is free, and the code, the issues and the roadmap are public.
 
 - Website: https://tiagoagueda.github.io/opensquare/
 - Source code: https://github.com/tiagoagueda/opensquare
-- Support the project: Buy Me a Coffee and Bitcoin, in FUNDING.md of the source code
+- Support the project: Buy Me a Coffee and Bitcoin, in FUNDING.md of the source code. Nothing in the game is behind a donation. Thank you.
 
 OpenSquare is not affiliated with Cities: Skylines or any other city-building game.
 ```

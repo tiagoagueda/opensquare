@@ -50,6 +50,8 @@ namespace OpenSquare.UI
             {
                 s_Legend = new MapLegend(IconKind.LandValue, "Land value", () => Show(false), lens: "landvalue");
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, Label, rows: 5, hiddenName: Translations.T("No road near: not building land")));
+                // The why glyph (#664): where the camera looks, every factor as a bar.
+                s_Legend.AddBelow(WhyCard.Glyph(WhereTheCameraLooks, HudSlot.Lens));
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
                 s_Legend.Root.SetShown(false);
             }
@@ -114,6 +116,14 @@ namespace OpenSquare.UI
                 + "\n" + FactorLines(why);
         }
 
+        /// <summary>Land value where the camera looks, in its parts, for the why card; null with no building land there.</summary>
+        static Core.Explain.WhyParts WhereTheCameraLooks()
+        {
+            NumberLayer layer = Layer;
+            if (layer == null || layer.IsEmpty) return null;
+            return Core.Explain.WhyBuilders.LandValueOf(Why(ViewCentre()));
+        }
+
         /// <summary>Half the side of the area the legend explains (issue #750), metres.</summary>
         const float AreaHalfMetres = 100f;
 
@@ -153,23 +163,8 @@ namespace OpenSquare.UI
         public static string FactorText(LandValueFactor factor) => Translations.T("{0}: {1}", FactorName(factor),
             (factor.Permille > 0 ? "+" : "−") + DisplayUnits.Permille(math.abs(factor.Permille)));
 
-        static string FactorName(LandValueFactor factor) => factor.Kind switch
-        {
-            LandValueFactorKind.Access => factor.Permille >= 0 ? Translations.T("Daily needs within a walk") : Translations.T("Few daily needs within a walk"),
-            LandValueFactorKind.Services => Translations.T("Services and leisure nearby"),
-            LandValueFactorKind.Parks => Translations.T("Parks and nature nearby"),
-            LandValueFactorKind.Water => Translations.T("Water nearby"),
-            LandValueFactorKind.View => Translations.T("A view from higher ground"),
-            LandValueFactorKind.Trees => Translations.T("Tree cover"),
-            LandValueFactorKind.Noise => Translations.T("Noise"),
-            LandValueFactorKind.Air => Translations.T("Air pollution"),
-            LandValueFactorKind.Crime => Translations.T("Crime"),
-            LandValueFactorKind.Sewage => Translations.T("Sewage and floods"),
-            LandValueFactorKind.Waste => Translations.T("Uncollected waste"),
-            LandValueFactorKind.WasteFacility => Translations.T("A waste facility nearby"),
-            LandValueFactorKind.Hazard => Translations.T("A tanker terminal's safety distance"),
-            _ => factor.Permille >= 0 ? Translations.T("The city is short of space") : Translations.T("Space stands empty in the city"),
-        };
+        /// <summary>A factor's name, the why card's own (#664), in the player's language.</summary>
+        static string FactorName(LandValueFactor factor) => Translations.T(Core.Explain.WhyBuilders.FactorName(factor));
 
         /// <summary>Where the camera looks on the ground.</summary>
         static float2 ViewCentre()

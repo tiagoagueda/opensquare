@@ -2,8 +2,10 @@
 
 Tutorials are data in packages: a list of steps, each with text to read,
 the HUD controls to light up and a condition that says when it is done.
-They are played in a new city, kept for the player across games, and
-never change the simulation. The code is in `Assets/OpenSquare/Core/Tutorials/`
+They are played in a new city or the one on screen, kept for the player
+across games and in the city's saves, and never change the simulation.
+**Lessons** are short tutorials on one system (bus lines, utilities, the
+budget, politics, disasters, #643). The code is in `Assets/OpenSquare/Core/Tutorials/`
 (Unity-free, tested in .NET by `TutorialTests`), the in-game card in
 `UI/Tutorials/TutorialHud.cs` and the list in the main menu
 (`UI/Menu/TutorialsPage.cs`).
@@ -16,6 +18,17 @@ never change the simulation. The code is in `Assets/OpenSquare/Core/Tutorials/`
   (quick, needs no download); pick a map and press Start.
 - **Quick start** on the main menu opens a new town with the first tutorial
   on ([UI.md](UI.md) "Quick start").
+- **Main menu › Tutorials** lists the lessons too, under **Lessons**; they
+  start a new town like the tutorials (a lesson's `needs` is not checked
+  there).
+- **Pause menu › Tutorials** (#642) shows the same list for the city on
+  screen: **Start here** plays one in this city from its first step (one
+  already running ends; its progress stays). A lesson the city is not ready
+  for (`needs`) is greyed, with the reason under its name and on
+  mouse-over. When this city's tutorial was ended, a **Resume** row at the
+  top takes it up at the step it stopped on. A guide page's "Play the
+  lesson" starts a lesson the same way (`TutorialSession.StartHere`). The
+  scenario editor has no Tutorials item.
 - **New game** has a **Tutorial** choice (None by default) above the
   mode cards, so any new city, on any map, can start with one. The scenario
   editor does not offer it.
@@ -28,13 +41,21 @@ never change the simulation. The code is in `Assets/OpenSquare/Core/Tutorials/`
     themselves once done (an hourglass says so on mouse-over);
   - **Restart** (from the second step on): back to the first step, the
     counts at zero; the city is left as it is;
+  - **Hint** (a bulb), on a step that has one: the hint shows under the
+    text when pressed, and only then (hints never appear by themselves);
   - the card's cross, which ends the tutorial; once finished the card says
     so, with Restart and the cross to close it.
+  The card's picture is the step's own `icon` when it has one.
+  A step with a `place` puts a pointer on the map: a gold ring with an arrow
+  over it, or an arrow at the screen's edge while the place is off screen.
+  Clicking it flies the camera there; with `camera = true` the camera flies
+  there by itself as the step begins, unless a tool is in hand.
   The card never covers what the step lights up: if a lit tile, option or
   panel lies under it, it moves to the top left for that step.
 
-A tutorial runs in the city it was started with. Leaving the city ends it
-(its progress stays in the profile); loading a save does not bring it back.
+A tutorial runs in the city it was started in. Leaving the city ends it
+(its progress stays in the profile). A save keeps it: loading the city
+brings the card back at the same step with the same counts (see "Saves").
 
 ## Format
 
@@ -69,13 +90,47 @@ tool = "road.straight"                   # done once this toolbar tool is on
 text = "Lay three streets."
 highlight = ["road.straight", "road.curved"]
 condition = "roads_built >= 3"           # done once this holds
+place = "start"                          # a pointer on the map (see "Places")
+camera = true                            # fly there as the step begins
+hint = "Start at the end of the road out." # shown only when the bulb is pressed
+icon = "construction"                    # the step's own pictogram
+```
+
+A lesson adds three keys at the top, and its steps may wait for a panel or
+a command:
+
+```toml
+name = "The budget"
+lesson = true                            # listed under Lessons; may start in a running city
+panel = "economy.budget"                 # the guide page of this panel offers it
+needs = "population >= 300"              # greyed in a city until this holds (not checked from the main menu)
+
+[open]
+text = "Open the budget."
+tool = "economy.budget"                  # a manager panel's dock button is a tool
+open = "utility-key-Power"               # or: done once this HUD panel, tab name or legend is open
+
+[shares]
+text = "Move a share."
+command = "SetBudgetSharesCommand"       # done once your command of this type is applied, not refused
+highlight = "#economy.budget/budget"     # any element by its name
 ```
 
 - Ids (file names and step names) are lower-case letters, digits, `-` and
   `_`, at most 64 characters. The full id the profile records is
   `package/id` (`core.tutorials/first-town`).
-- A step with a `tool` and a `condition` needs both. A step with neither
-  waits for **Next**.
+- A step needs every one it has of `tool`, `open`, `command` and
+  `condition`. A step with none of them waits for **Next**.
+- `open` names a HUD panel by id (`transit.lines.key`,
+  `utility-key-Water`), a tab by its name (`economy.budget/treasury`: done
+  when that tab shows), or `<map mode>.legend` (`power.legend`: done when
+  that map mode is on).
+- `command` is a command's type name (`AddBusLineCommand`), checked against
+  the game's commands when the file is read, so a typo is reported. Only the
+  local player's commands count. A command with a `Reason` set was refused
+  and does not count; one without a `Reason` counts once applied. Two steps
+  on the same command need two such commands, so a player ahead passes both.
+- `hint`, like `text`, is translated.
 - `name`, `description`, `title` and `text` are English and go through the
   translations like other package text (a package's own `languages/*.po`
   can translate them).
@@ -94,6 +149,8 @@ condition = "roads_built >= 3"           # done once this holds
 | a submenu option id: `road.preset.avenue` | that option |
 | a panel id: `politics`, `transit.lines`, `inspect` | that panel |
 | `overlays`, `speed` | the overlay (map modes) button, the game speed button |
+| `#` and an element's name: `#economy.budget/treasury`, `#politics.tab.policies`, `#pause.resume` | that element, wherever it is (tabs are named `owner/tab`, buttons have script names) |
+| `status.money`, `status.date` and the other status bar names | that figure on the status bar |
 | an id ending in `*`: `power.*` | every id it begins |
 | `zone:` and a zone group: `zone:residential`, `zone:commercial` | the zoning tools of the ruleset's zones in that group, whatever the ruleset calls them |
 
@@ -134,6 +191,26 @@ passes every step already done at once.
 A statistic nothing measures never satisfies a comparison, so a step on
 it waits for Skip.
 
+### Places
+
+`place` points at a place on the map, found once when the step begins (so
+the pointer does not wander), by `TutorialPlaces` (Unity-free, tested) from
+the city's facts (`UI/Tutorials/TutorialPlaceFinder.cs`):
+
+| Place | Where |
+|---|---|
+| `[x, z]` | metres from the map's centre (x east, z north) |
+| `start` | where the road to the outside ends in town (its grid and water connections); the map's centre on a map without one |
+| `river` | the point of the map's rivers, canals and streams nearest `start` |
+| `last-road` | the middle of the last road the player built in this tutorial |
+| `zone-here` | 20 m beside that road, on a side with no zone yet |
+| `power-in`, `water-in` | the grid or water connection to the outside nearest the map's centre |
+| `unpowered`, `dry` | the finished building with no electricity, or no water, nearest the camera (as the problem icons find it) |
+
+A place the city does not have (no river on this map, no road built yet)
+shows no pointer, and the step works all the same. Unknown names are
+reported when the file is read.
+
 ## The player's progress
 
 Kept in `tutorials.toml` in the game's persistent data folder, beside
@@ -153,8 +230,15 @@ A tutorial once finished stays finished, even when played again and ended
 early. The Tutorials page shows "Not started", "Reached step 5 of 13",
 "Ended at step 5 of 13" or "Finished".
 
-Saves need nothing: a tutorial never changes the simulation, and the panel
-and its counts are local to this computer.
+## Saves
+
+A save keeps the city's tutorial in the local-only section `tutorial.run`
+([SAVES.md](SAVES.md)): its full id, step, counts, whether it was ended,
+and the player who saved. Loading brings the card back at that step, with
+the history of commands counted from the load on. A tutorial no longer
+installed, one with fewer steps now, or another player's (a joiner of a
+shared game) is dropped quietly. A finished tutorial is not kept. The
+section is one machine's own, so the multiplayer hash leaves it out.
 
 ## The game's own
 
@@ -172,12 +256,6 @@ checking power and water reach buildings (the overlays), a population of
 
 ## Still to do
 
-- Tutorials on other subjects (budget, public transport, services) and a
-  tutorial map made for them (now the player picks any map).
-- Pointing at things that are not HUD ids: the top bar's money and date,
-  places on the map (an arrow to "build here"), a step that moves the
-  camera.
-- Resuming a tutorial in a saved city (progress is kept, but a load starts
-  without the panel) and starting one from the pause menu in a running city.
-- Showing the step's own pictogram, and hints that come after a while
-  stuck on a step.
+- A tutorial map made for the tutorials (now the player picks any map).
+- Highlighting areas (a block of cells to zone) rather than a point, and
+  camera tours between steps.

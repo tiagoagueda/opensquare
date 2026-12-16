@@ -1,0 +1,18 @@
+# Guide page: People (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - UI/Hud/PeoplePanel.cs (the doc comment)
+#   - docs/PEOPLE.md
+title = "People"
+summary = "Residents: what they do, how they live, their ages, health and income."
+keywords = ["people", "population", "residents", "age pyramid", "births", "deaths", "migration", "education", "health", "income", "households"]
+panels = ["people"]
+related = ["statistics", "inspect"]
+picture = "users"
+
+[[section]]
+title = "Open it"
+text = "Click the residents count on the top bar, or press H. The panel uses pictures and numbers, and each name shows on mouse-over."
+
+[[section]]
+title = "What it shows"
+text = "What people do, births, deaths and moves this month, education and skills, health, religion, income, the age pyramid and the last two years. For the history of any of these, use [Statistics](statistics)."

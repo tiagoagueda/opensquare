@@ -333,7 +333,14 @@ namespace OpenSquare.Simulation
                 }
             }
 
-            int maxTicks = MaxTicksPerFramePerSpeed * GameSpeed.Multiplier + m_ExtraThisFrame;
+            // A tool running the simulation flat out (never a multiplayer game): ticks until the frame's time is used.
+            bool flatOut = Core.Calendar.FrameTickBudget.FlatOut && !GameSpeed.Paused && SimTickGate.BeforeTick == null;
+            if (flatOut && m_Accumulated < SimConstants.TickSeconds)
+            {
+                m_Accumulated = SimConstants.TickSeconds;
+            }
+
+            int maxTicks = flatOut ? int.MaxValue : MaxTicksPerFramePerSpeed * GameSpeed.Multiplier + m_ExtraThisFrame;
             // Asked before the multiplayer gate: a tick the gate has granted must run.
             double spent = (System.Diagnostics.Stopwatch.GetTimestamp() - m_FrameStarted) / (double)System.Diagnostics.Stopwatch.Frequency;
             bool frameFull = m_TicksThisFrame >= maxTicks || !Core.Calendar.FrameTickBudget.MayRunAnother(m_TicksThisFrame, spent);

@@ -12,6 +12,9 @@ namespace OpenSquare.I18n
     /// osi18n: the string tools.
     ///   extract           write Assets/StreamingAssets/Languages/opensquare.pot from the code
     ///   check             fail on hard-coded text and a stale template; warn about broken language files
+    ///   lint-notes [--write-baseline]
+    ///                     list texts that want a translator note and have none, and notes whose
+    ///                     max-length the English already breaks; fails on a new one (#870)
     ///   audit             also list word-like literals that are neither translated nor clearly technical
     ///   update CODE [--name "Native name"]
     ///                     create or refresh Assets/StreamingAssets/Languages/CODE.po from the template
@@ -55,11 +58,13 @@ namespace OpenSquare.I18n
                     return 0;
                 case "check":
                     return Check(root, Console.Out);
+                case "lint-notes":
+                    return LintNotes(root, list.Contains("--write-baseline"), Console.Out);
                 case "update" when list.Count >= 2:
                     string name = TakeOption(list, "--name");
                     return Update(root, list[1], name);
                 default:
-                    Console.WriteLine("osi18n extract | check | update CODE [--name \"Native name\"]   (docs/TRANSLATING.md)");
+                    Console.WriteLine("osi18n extract | check | lint-notes [--write-baseline] | update CODE [--name \"Native name\"]   (docs/TRANSLATING.md)");
                     return command == "help" ? 0 : 2;
             }
         }
@@ -189,6 +194,44 @@ namespace OpenSquare.I18n
             }
 
             output.WriteLine(problems.Count == 0 ? "No string problems." : $"{problems.Count} string problem(s). See docs/UI.md (Text) and docs/TRANSLATING.md.");
+            return problems.Count == 0 ? 0 : 1;
+        }
+
+        public static string BaselineFile(string root) => Path.Combine(root, NoteLint.BaselinePath.Replace('/', Path.DirectorySeparatorChar));
+
+        /// <summary>The note problems the tests fail on: new texts without a note, and texts longer than their limit (see <see cref="NoteLint"/>).</summary>
+        public static List<string> NoteProblems(string root) =>
+            NoteLint.Problems(Template.Build(Scan(root).Texts), NoteLint.ReadBaseline(BaselineFile(root)));
+
+        /// <summary>lint-notes: the count of texts with no note, how many the baseline excuses, and the rest in full.</summary>
+        public static int LintNotes(string root, bool writeBaseline, TextWriter output)
+        {
+            PoFile template = Template.Build(Scan(root).Texts);
+            List<string> missing = NoteLint.Missing(template);
+            string baselinePath = BaselineFile(root);
+            if (writeBaseline)
+            {
+                NoteLint.WriteBaseline(baselinePath, missing);
+                output.WriteLine($"{missing.Count} texts without a note written to {Relative(root, baselinePath)}");
+                return 0;
+            }
+
+            HashSet<string> baseline = NoteLint.ReadBaseline(baselinePath);
+            int noted = template.Messages.Count(m => !m.IsHeader && m.ExtractedComments.Count > 0);
+            output.WriteLine($"{template.Messages.Count} texts, {noted} with a note; {missing.Count} short or placeholder texts have none ({missing.Count(baseline.Contains)} in the baseline).");
+            int stale = baseline.Count - missing.Count(baseline.Contains);
+            if (stale > 0)
+            {
+                output.WriteLine($"{stale} baseline line(s) no longer need to be there: run  lint-notes --write-baseline  to shrink it.");
+            }
+
+            List<string> problems = NoteLint.Problems(template, baseline);
+            foreach (string p in problems)
+            {
+                output.WriteLine(p);
+            }
+
+            output.WriteLine(problems.Count == 0 ? "No new texts without a note." : $"{problems.Count} note problem(s). See docs/TRANSLATING.md, \"Notes for translators\".");
             return problems.Count == 0 ? 0 : 1;
         }
 

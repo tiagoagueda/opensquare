@@ -26,7 +26,7 @@ namespace OpenSquare.Scripting
     /// owners (utilities, rail, roads), the road code (traffic) and land-use
     /// classes (zoning). Main thread only.
     /// </summary>
-    public sealed class Ruleset : IDisposable
+    public sealed partial class Ruleset : IDisposable
     {
         /// <summary>Package id + "/" + ruleset id, unique across packages.</summary>
         public string FullId { get; private set; }
@@ -210,7 +210,18 @@ namespace OpenSquare.Scripting
         public static Ruleset Load(ModPackage package, string path, in SimClock clock)
         {
             GovernanceCatalog.LoadPackage(package);
-            return FromSource(package.Id, package.ReadText(path), path, clock);
+            Ruleset ruleset = FromSource(package.Id, package.ReadText(path), path, clock);
+            try
+            {
+                ruleset.LoadChallengeFile(package, clock); // issue #651: challenges may live in a file of their own
+            }
+            catch
+            {
+                ruleset.Dispose();
+                throw;
+            }
+
+            return ruleset;
         }
 
         public static Ruleset FromSource(string packageId, string source, string chunkName, in SimClock clock)
@@ -274,6 +285,7 @@ namespace OpenSquare.Scripting
                 r.PublicHolidays = ReadPublicHolidays(reader);
                 r.Disasters = ReadDisasters(reader);
                 r.Earthquakes = ReadEarthquakes(reader);
+                r.ReadChallenges(reader); // issue #651 (RulesetChallenges.cs)
                 r.m_TaxDue = reader.Function("tax_due");
                 r.m_Hooks = new CalendarHooks(reader);
                 return r;
@@ -705,6 +717,7 @@ namespace OpenSquare.Scripting
                 EmergencySignalPreemption = t.Bool("emergency_signal_preemption", true),
                 TransitSignalPriority = t.Bool("transit_signal_priority", true), // #430
                 TramPriority = t.Bool("tram_priority", true),
+                LampJunctionReachMetres = (int)t.Integer("lamp_junction_reach", (long)Core.Roads.LampRules.DefaultJunctionReach, 0, (long)Core.Roads.LampRules.MaxJunctionReach), // #1146
                 MinDrivingAge = (int)t.Integer("min_driving_age", 18, 14, 25),
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
@@ -770,6 +783,8 @@ namespace OpenSquare.Scripting
                 rc.BusStops = c.Bool("bus_stops", !string.Equals(rc.GameClass, "motorway", StringComparison.OrdinalIgnoreCase));
                 rc.HeavySpeedLimitKmh = (int)c.Integer("heavy_speed_limit", rc.SpeedLimitKmh, 5, rc.SpeedLimitKmh);
                 rc.LorryOffsideBanFrom = (int)c.Integer("lorry_offside_ban_from", 0, 0, 8);
+                // Street lamps on new roads of the class (issue #1146); left out, the game's default for its kind.
+                rc.Lamps = c.Has("lamps") ? c.Enum<Core.Roads.LampChoice>("lamps") : (Core.Roads.LampChoice?)null;
                 // Limits for bus lanes and tram track on roads of the class (issue #923); 0, the default, is the road's.
                 rc.BusLaneSpeedLimitKmh = (int)c.Integer("bus_lane_speed_limit", 0, 0, 200);
                 rc.TramSpeedLimitKmh = (int)c.Integer("tram_speed_limit", 0, 0, 200);
@@ -1134,6 +1149,7 @@ namespace OpenSquare.Scripting
                     ChildDiscountBp = (int)f.Fixed("child_discount", 10_000, d.ChildDiscountBp, 0, 10_000),
                     StudentDiscountBp = (int)f.Fixed("student_discount", 10_000, d.StudentDiscountBp, 0, 10_000),
                     SeniorDiscountBp = (int)f.Fixed("senior_discount", 10_000, d.SeniorDiscountBp, 0, 10_000),
+                    ParkAndRideTicketCents = f.Fixed("park_and_ride", 100, d.ParkAndRideTicketCents, 0, MaxCents),
                 };
             }
 

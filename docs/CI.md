@@ -563,6 +563,12 @@ items 3 and 4):
    publishes it; then makes the Forgejo release. Both carry the SHA-256 of
    each file. Run again, it updates the
    releases and replaces the zip.
+   Last of the uploads is `OpenSquare-<version>-SHA256SUMS.txt`, one
+   `<sha-256>  <file>` line per archive (sha256sum's format): the game's
+   self-upgrade checks a download against it and against the notes' lines,
+   and refuses a release that lacks either ([UPDATES.md](UPDATES.md), issue
+   #869). Do not rename the archives or reword the notes' "SHA-256 of" lines
+   without changing `Core/Updates/ReleaseFiles.cs` and `ReleaseInfo.cs`.
 
 `OPENSQUARE_RELEASE=1` marks a public release build: `PlayerBuild.IsReleaseBuild`
 is true, and build steps that must leave something out of public releases
@@ -603,8 +609,8 @@ throwaway tag:
    run and start **Actions > Release** by hand on the tag with "Dry run"
    unticked and **"Prerelease" ticked**, so `releases/latest` does not move.
 2. Check both pages: the GitHub release on the mirror (the zip downloads,
-   its SHA-256 matches the notes) and the Forgejo release (same notes, the
-   link reaches the zip on GitHub).
+   its SHA-256 matches the notes and `OpenSquare-<version>-SHA256SUMS.txt`)
+   and the Forgejo release (same notes, the link reaches the zip on GitHub).
 3. Delete both releases and the tag on both servers: on Forgejo
    (**Releases**, then the tag, then `git push origin :refs/tags/<tag>`) and
    on GitHub (the release, then the tag), and note the date here.

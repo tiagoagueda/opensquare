@@ -257,6 +257,19 @@ namespace OpenSquare.Simulation.People
         /// <summary>The real trips a traffic agent stands for: its household trip's weight, else 1 (the phones travelling, #578).</summary>
         public int WeightOf(int agent) => m_OnTheWay.TryGetValue(agent, out Journey j) ? System.Math.Max(1, (int)j.Trip.Weight) : 1;
 
+        /// <summary>The trip a traffic agent makes when it is a household's (route tracing, #666): where from, where to, why and its weight. Read only.</summary>
+        public bool TryTrip(int agent, out TripRequest trip)
+        {
+            if (m_OnTheWay.TryGetValue(agent, out Journey j))
+            {
+                trip = j.Trip;
+                return true;
+            }
+
+            trip = default;
+            return false;
+        }
+
         /// <summary>Who a traffic agent carries when it is a household's trip (issue #580: the people of a crash or a stall in flood water): its household and traveller.</summary>
         public bool TryTravellerOf(int agent, out Unity.Entities.Entity household, out ulong personId)
         {

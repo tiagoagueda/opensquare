@@ -117,6 +117,7 @@ namespace OpenSquare.UI
             RoadPieceFacts.District(view, at);
 
             if (arms.Count > 1) FillApproaches(em, node, at, view);
+            if (arms.Count > 1) RoadInspector.FillTrace(view, Instance, target, junction: true);   // where its traffic comes from and goes, and how it turns (#666)
             if (arms.Count > 2) FillTramTurns(em, node, view);
 
             view.Section(IconKind.Road, Translations.T("Roads"));
