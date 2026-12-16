@@ -227,6 +227,36 @@ namespace OpenSquare.UI
         };
 
         /// <summary>The flight corridors the player drew (#425), as segments for the overlay.</summary>
+        /// <summary>Every monorail's switches (#1145) as marks on the map: a bar along each switch or crossover, a ring for each loop.</summary>
+        static List<(float2 a, float2 b)> MonorailSwitchMarks(EntityManager em)
+        {
+            var segments = new List<(float2, float2)>();
+            foreach ((Entity e, MonorailLine line) in MonorailEditor.Lines(em))
+            {
+                MonorailType type = MonorailCatalog.Type(line.TypeId);
+                if (type == null) continue;
+                foreach (MonorailSwitch w in MonorailEditor.Built(em, e).Switches(type))
+                {
+                    var at = new float2(w.X, w.Z);
+                    var forward = new float2(math.sin(w.Yaw), math.cos(w.Yaw));
+                    if (w.Kind == MonorailSwitchKind.Loop)
+                    {
+                        for (int k = 0; k < 12; k++)
+                        {
+                            float a0 = k * math.PI / 6f, a1 = (k + 1) * math.PI / 6f;
+                            segments.Add((at + new float2(math.cos(a0), math.sin(a0)) * type.LoopRadiusM, at + new float2(math.cos(a1), math.sin(a1)) * type.LoopRadiusM));
+                        }
+
+                        continue;
+                    }
+
+                    segments.Add((at - forward * (type.SwitchLengthM * 0.5f), at + forward * (type.SwitchLengthM * 0.5f)));
+                }
+            }
+
+            return segments;
+        }
+
         static List<(float2 a, float2 b)> CorridorSegments(EntityManager em)
         {
             var segments = new List<(float2, float2)>();
@@ -332,18 +362,27 @@ namespace OpenSquare.UI
             Id = "transport." + typeId,
             Bends = true,
             HalfWidth = 1.5f,
-            Instructions = Translations.Mark("Click the stations in order; Shift-click for a bend that is not a station. Enter builds the line; right click takes a point back."),
+            Instructions = Translations.Mark("Click the stations in order; Shift-click for a bend that is not a station. Start on another monorail's station or beam to branch from it. Enter builds the line; right click takes a point back."),
             Check = (em, points, stops) =>
             {
                 MonorailType type = MonorailCatalog.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of monorail is not in the loaded content."), null);
                 string reason = MonorailEditor.Check(em, type, points, stops, Editor, out MonorailLayout layout);
                 if (reason != null) return (reason, null);
-                double cycle = Monorails.CycleSeconds(type, layout.SectionMetres);
-                int trains = Monorails.DefaultTrains(type, cycle);
+                int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
+                if (layout.Shared > 0)
+                {
+                    // A branch (#1145): what it shares, and its switches.
+                    layout.CountSwitches(type, out int switches, out int _);
+                    return (null, Translations.T("Branches from monorail {0}: {1} of its own beam, {2} switches, {3} stations, {4} trains, {5}.", layout.Host,
+                        DisplayUnits.Length(layout.OwnBeamMetres), switches, layout.Stations, trains, Money(layout.BuildCents(type, trains))));
+                }
+
                 return (null, Translations.T("{0} of beam, {1} stations, {2} trains, {3}.", DisplayUnits.Length(layout.BeamMetres), layout.Stations, trains,
                     Money(layout.BuildCents(type, trains))));
             },
+            // The switches, crossovers and loops already built: where a branch may and may not start.
+            Overlay = (em, _) => MonorailSwitchMarks(em),
             Make = (points, stops) => new AddMonorailLineCommand(typeId, points, stops),
             // More than the city has: asked of the state's national transport programme (#887).
             Ask = (em, points, stops) =>
@@ -352,7 +391,7 @@ namespace OpenSquare.UI
                 if (type == null || !AsksTheState) return null;
                 MonorailLayout layout = MonorailEditor.Plan(em, type, points, stops);
                 if (!layout.Ok) return null;
-                long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, 0));
+                long cents = layout.BuildCents(type, MonorailEditor.TrainsFor(em, type, layout, 0));
                 if (CityAffords(cents)) return null;
                 float3[] at = points.ToArray();
                 bool[] stations = stops?.ToArray();
