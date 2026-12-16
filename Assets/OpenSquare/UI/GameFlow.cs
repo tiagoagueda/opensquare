@@ -290,6 +290,9 @@ namespace OpenSquare.UI
             if (scenarioOwnMap) setup.CityName = startingCity?.Header.CityName ?? string.Empty;
             if (scenario && !string.IsNullOrEmpty(Scenarios.Current?.CityName)) setup.CityName = Scenarios.Current.CityName;
 
+            // Railways are built to the gauges of the ruleset's country, else the map's (#1151), the same on every machine.
+            setup.RailCountry = Core.Rail.RailRules.RegionCountry(Rules.Current?.Country, map?.Territory?.Country);
+
             Rules.SetGodMode(setup.Has(Cheats.GodModeGovernment));
             GameSetup.Current = setup.Clone();
             GameSetup.Current.Achievements = GameAchievements.ForNewGame(editor); // what the player's achievements unlock

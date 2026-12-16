@@ -68,11 +68,71 @@ namespace OpenSquare.Core.Rail
             return id != null && s_Registered.ContainsKey(id) && !s_BuiltInIds.Contains(id);
         }
 
-        /// <summary>A copy of a preset as composed (right-hand running), or null if no preset has that id.</summary>
+        /// <summary>
+        /// A copy of a preset as composed (right-hand running), or null if no preset has that id. Besides
+        /// the presets offered (<see cref="Ids"/>), the built-in formations of the lines the map import lays
+        /// in a gauge the rules name but do not offer the kind (#1151: a 750 mm line, 1520 mm track on a
+        /// map outside its region), so such track keeps its preset.
+        /// </summary>
         public static RailCrossSection Get(string id)
         {
             Refresh();
-            return id != null && s_Registered.TryGetValue(id, out RailCrossSection s) ? s.Clone() : null;
+            if (id == null) return null;
+            if (s_Registered.TryGetValue(id, out RailCrossSection s)) return s.Clone();
+            return id.StartsWith(Prefix, StringComparison.Ordinal) && Unoffered().TryGetValue(id, out s) ? s.Clone() : null;
+        }
+
+        static Dictionary<string, RailCrossSection> s_Unoffered;
+        static RailRules s_UnofferedFrom;
+
+        /// <summary>
+        /// The built-in formations, for the rules in force, of the kinds the map import lays (light rail,
+        /// metro, commuter, main line, high speed) in every named gauge and known dual pair they are not
+        /// offered in; made on the first id looked for that is not offered, once for each set of rules.
+        /// </summary>
+        static Dictionary<string, RailCrossSection> Unoffered()
+        {
+            RailRules rules = RailRules.Current;
+            if (s_Unoffered != null && ReferenceEquals(s_UnofferedFrom, rules)) return s_Unoffered;
+            var made = new Dictionary<string, RailCrossSection>();
+            var named = new List<int>();
+            foreach ((_, int g) in rules.Gauges) named.Add(g);
+            foreach (RailKind kind in new[] { RailKind.LightRail, RailKind.Metro, RailKind.Commuter, RailKind.Heavy, RailKind.HighSpeed })
+            {
+                RailKindRules k = rules.Kind(kind);
+                if (k.OtherGauges != null && k.OtherGauges.Length == 0) continue;   // a kind built to its own gauge only
+                List<(int gauge, int second)> offered = GaugeOptions(kind, rules);
+                var options = new List<(int, int)>();
+                foreach (int g in named)
+                {
+                    if (!offered.Contains((g, 0))) options.Add((g, 0));
+                }
+
+                foreach ((int first, int second) pair in rules.AllDualGauges())
+                {
+                    if (!offered.Contains(pair) && named.Contains(pair.first) && named.Contains(pair.second)) options.Add(pair);
+                }
+
+                int maxTracks = Math.Max(1, Math.Min(4, k.MaxTracks));
+                for (int tracks = 1; tracks <= maxTracks; tracks++)
+                {
+                    foreach (Electrification e in (Electrification[])Enum.GetValues(typeof(Electrification)))
+                    {
+                        if (!Allowed(kind, e, rules)) continue;
+                        foreach (PowerSystem power in k.SystemsFor(e))
+                        {
+                            foreach ((int gauge, int second) in options)
+                            {
+                                RailCrossSection section = Compose(kind, tracks, e, rules, gauge, second, power);
+                                if (!s_Registered.ContainsKey(section.Id)) made[section.Id] = section;
+                            }
+                        }
+                    }
+                }
+            }
+
+            s_UnofferedFrom = rules;
+            return s_Unoffered = made;
         }
 
         /// <summary>A copy of a preset laid out for the running side its kind keeps to in a game with these sides.</summary>
@@ -114,6 +174,7 @@ namespace OpenSquare.Core.Rail
             s_Order.Clear();
             s_BuiltInIds.Clear();
             s_BuiltFrom = null;
+            s_Unoffered = null;
             Refresh();
         }
 

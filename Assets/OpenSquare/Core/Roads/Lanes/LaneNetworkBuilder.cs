@@ -546,9 +546,10 @@ namespace OpenSquare.Core.Roads.Lanes
                                 continue;
                             }
 
-                            // Railway track of one gauge never runs into another, except through a gauge changer.
+                            // Railway track of one gauge never runs into another, except through a gauge changer
+                            // or into one of its family (#1151: 1520 mm into 1524 mm).
                             if (from.Type == LaneType.Rail && to.Type == LaneType.Rail && !from.GaugeChanger && !to.GaugeChanger &&
-                                Transit.Traction.TrackGauge(from.GaugeMm) != Transit.Traction.TrackGauge(to.GaugeMm))
+                                !Transit.Traction.GaugeFits(from.GaugeMm, to.GaugeMm))
                             {
                                 continue;
                             }

@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Modding;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
+using OpenSquare.Scripting;
+using Unity.Entities;
+using UnityEngine;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The world's rail gauges in the rulesets (#1151): core.rules' names, families, loading gauges and
+    /// regions, hostile region tables refused, and the game's rail country in saves. Unity only (Lua, Entities).
+    /// </summary>
+    public class RailGaugeRulesetTests
+    {
+        GameSetup m_Setup;
+
+        static SimClock Clock() => SimClock.Create(42, GameCalendar.ToMilliseconds(2026, 1, 1, 6));
+
+        static Ruleset LoadShipped(string packageId)
+        {
+            using ModPackage package = ModPackage.Open(Path.Combine(Application.streamingAssetsPath, "Packages", packageId));
+            return Ruleset.Load(package, package.Manifest.Rulesets[0], Clock());
+        }
+
+        static RailRules Read(string rail) => Rules.RailRulesOf(Ruleset.FromSource("a.mod", "return { id = 'x', rail = { " + rail + " } }", "r.lua", Clock()));
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_Setup = GameSetup.Current;
+            GameSetup.Current = new GameSetup();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            GameSetup.Current = m_Setup;
+            RailRules.Current = null;
+            RailPresets.ResetToBuiltIn();
+        }
+
+        [Test]
+        public void CoreRulesNamesTheGaugesAndBuildsEachRegionToItsOwn()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            RailRules rules = Rules.RailRulesOf(core);
+            Assert.That(rules.GaugeName(1520), Is.EqualTo("russian"));
+            Assert.That(rules.GaugeName(1672), Is.EqualTo("iberian-old"));
+            Assert.That(rules.GaugeName(762), Is.EqualTo("762mm"));
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(RailRules.Default().GaugesOf(RailKind.Heavy)), "as the code's defaults");
+            Assert.That(rules.GaugesWork(1520, 1524) && rules.GaugesWork(1668, 1672) && rules.GaugesWork(1445, 1435), Is.True);
+            Assert.That(rules.GaugesWork(1676, 1668), Is.False);
+            Assert.That(rules.LoadingGaugeOf(1676).Height, Is.EqualTo(4.27).Within(1e-9));
+
+            (string country, RailKind kind, int mm)[] cases =
+            {
+                ("RU", RailKind.Heavy, 1520), ("RU", RailKind.Metro, 1520), ("UA", RailKind.Commuter, 1520), ("LT", RailKind.Heavy, 1520),
+                ("FI", RailKind.Heavy, 1524), ("FI", RailKind.Metro, 1524), ("FI", RailKind.LightRail, 1000),
+                ("IE", RailKind.Heavy, 1600), ("BR", RailKind.Metro, 1600),
+                ("IN", RailKind.Heavy, 1676), ("AR", RailKind.Commuter, 1676), ("IN", RailKind.Metro, 1435),
+                ("ES", RailKind.Heavy, 1668), ("ES", RailKind.HighSpeed, 1435),
+                ("FR", RailKind.Heavy, 1435), ("JP", RailKind.Heavy, 1435),
+            };
+            foreach ((string country, RailKind kind, int mm) in cases)
+            {
+                Assert.That(rules.ForCountry(country).Kind(kind).GaugeMm, Is.EqualTo(mm), $"{country} {kind}");
+            }
+
+            Assert.That(rules.ForCountry("PL").DualGauges, Has.Member((1520, 1435)), "the Polish border");
+            Assert.That(rules.ForCountry("BR").DualGauges, Has.Member((1600, 1000)));
+            Assert.That(rules.ForCountry("ES").DualGauges, Has.Member((1668, 1000)));
+            Assert.That(rules.ForCountry("ES").GaugesOf(RailKind.Metro), Has.Member(1672), "Barcelona's line 1");
+        }
+
+        [Test]
+        public void PortugalKeepsItsGaugesAndNamesTheOthers()
+        {
+            using Ruleset pt = LoadShipped("core.rules-portugal");
+            RailRules rules = Rules.RailRulesOf(pt);
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1668, 1000, 1067, 1435 }));
+            Assert.That(rules.TryParseGauge("russian", out int mm) && mm == 1520, Is.True);
+        }
+
+        [TestCase("regions = { r = { heavy = 'russian' } }", "a region needs its countries")]
+        [TestCase("regions = { r = { countries = { 'R U' } } }", "a bad code")]
+        [TestCase("regions = { r = { countries = { '<script>' } } }", "markup")]
+        [TestCase("regions = { a = { countries = { 'RU' } }, b = { countries = { 'ru' } } }", "a country in two regions")]
+        [TestCase("regions = { r = { countries = { 'RU' }, heavy = 'gold' } }", "an unknown gauge")]
+        [TestCase("regions = { r = { countries = { 'RU' }, heavy = 99999 } }", "a gauge out of range")]
+        [TestCase("regions = { r = { countries = { 'RU' }, monorail = 'russian' } }", "an unknown kind")]
+        [TestCase("regions = { r = { countries = { 'RU' }, dual_gauge = { 'russian' } } }", "half a pair")]
+        [TestCase("regions = 'RU'", "not a table")]
+        [TestCase("gauge_families = { 'russian' }", "a family of one")]
+        [TestCase("gauge_families = { 'russian+finnish', 'finnish+standard' }", "a gauge in two families")]
+        [TestCase("offered_gauges = { 'gold' }", "an unknown offered gauge")]
+        [TestCase("loading_gauges = { russian = { width = 50, height = 5 } }", "a body 50 m wide")]
+        [TestCase("loading_gauges = { russian = { width = 3 } }", "no height")]
+        public void ABadGaugeTableIsRefused(string rail, string why)
+        {
+            Assert.Throws<ScriptException>(() => Read(rail), why);
+        }
+
+        [Test]
+        public void ARulesetAddsARegion()
+        {
+            RailRules rules = Read("regions = { ghana = { countries = { 'gh' }, heavy = 'cape', commuter = 1067, offered = { 'standard' } } }");
+            Assert.That(rules.ForCountry("GH").Kind(RailKind.Heavy).GaugeMm, Is.EqualTo(1067));
+            Assert.That(rules.ForCountry("GH").Kind(RailKind.Commuter).GaugeMm, Is.EqualTo(1067));
+            Assert.That(rules.ForCountry("GH").GaugesOf(RailKind.Heavy), Has.Member(1435));
+        }
+
+        /// <summary>The game's rail country is saved with its setup (version 8); an older save has none and keeps the rules' gauges.</summary>
+        [Test]
+        public void TheRailCountryIsSavedAndOlderSavesHaveNone()
+        {
+            using var world = new World("Rail country test");
+            GameSetup.Current = new GameSetup { RailCountry = "RU" };
+            var sections = new SaveSection[] { new GameSaveSection() };
+            List<SaveChunk> chunks = WorldSaver.Capture(world.EntityManager, sections, new List<string>());
+            GameSetup.Current = new GameSetup();
+            WorldSaver.Restore(world.EntityManager, chunks, sections, new List<string>());
+            Assert.That(GameSetup.Current.RailCountry, Is.EqualTo("RU"));
+
+            // Version 7 ended before the country (here three bytes: its length and "RU").
+            int at = chunks.FindIndex(c => c.Id == sections[0].Id);
+            SaveChunk game = chunks[at];
+            byte[] old = new byte[game.Data.Length - 3];
+            System.Array.Copy(game.Data, old, old.Length);
+            var older = new List<SaveChunk>(chunks);
+            older[at] = new SaveChunk(game.Id, 7, old);
+            WorldSaver.Restore(world.EntityManager, older, sections, new List<string>());
+            Assert.That(GameSetup.Current.RailCountry, Is.Empty);
+        }
+    }
+}

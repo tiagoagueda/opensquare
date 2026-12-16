@@ -393,6 +393,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SessionPackagesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GrantTagsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RailPresetTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailGaugeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadPresetFileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SingleTrackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MovingBlockTests.cs" />

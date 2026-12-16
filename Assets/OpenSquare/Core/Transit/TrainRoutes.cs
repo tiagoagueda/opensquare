@@ -62,13 +62,16 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Whether a train of these gauges fits a track: either gauge matches,
-        /// and a gauge changer takes only trains that have two.
+        /// or is of the same family (#1151: 1524 mm trains on 1520 mm track,
+        /// <see cref="RailRules.GaugesWork"/>), and a gauge changer takes only
+        /// trains that have two.
         /// </summary>
         public static bool GaugeFits(int gaugeMm, int secondGaugeMm, int trackGaugeMm, bool gaugeChanger)
         {
             if (gaugeChanger) return secondGaugeMm > 0;
             int track = Traction.TrackGauge(trackGaugeMm);
-            return track == Traction.TrackGauge(gaugeMm) || (secondGaugeMm > 0 && track == secondGaugeMm);
+            RailRules rules = RailRules.Current;
+            return rules.GaugesWork(Traction.TrackGauge(gaugeMm), track) || (secondGaugeMm > 0 && rules.GaugesWork(secondGaugeMm, track));
         }
 
         /// <summary>

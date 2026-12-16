@@ -9,7 +9,8 @@ namespace OpenSquare.Core.Rail
     /// map made from a real place can lay its lines with their real kind,
     /// gauge and power: <c>railway</c>, <c>usage</c>, <c>highspeed</c>,
     /// <c>railway:traffic_mode</c>, <c>tracks</c>, <c>electrified</c>,
-    /// <c>voltage</c>, <c>frequency</c>, <c>gauge</c> and <c>maxspeed</c>.
+    /// <c>voltage</c>, <c>frequency</c>, <c>gauge</c> (one gauge, or two for
+    /// dual gauge, "1435;1668"; #1151) and <c>maxspeed</c>.
     /// OSM usually draws each track as its own way, so <c>tracks</c> is 1
     /// unless tagged; the importer merges parallel ways.
     /// </summary>
@@ -77,6 +78,8 @@ namespace OpenSquare.Core.Rail
                 }
             }
 
+            (gauge, second) = Gauges(kind, gauge, second, rules);
+
             RailCrossSection section = RailPresets.Compose(kind, tracks, e, rules, gauge, second, power);
             if (tags.TryGetValue("maxspeed", out string ms) && TryMaxSpeed(ms, out float speed))
             {
@@ -84,6 +87,28 @@ namespace OpenSquare.Core.Rail
             }
 
             return section;
+        }
+
+        /// <summary>
+        /// The gauges a way is laid to from its <c>gauge</c> tag (#1151), as the rules name them so its
+        /// preset is found: a gauge the rules do not name as a gauge of its family they do (Madrid's
+        /// 1445 mm metro as standard gauge, <see cref="RailRules.ImportGauge"/>); a dual pair in the
+        /// rules' order ("1435;1668" as iberian+standard). 0 keeps the kind's own.
+        /// </summary>
+        public static (int gauge, int second) Gauges(RailKind kind, int gauge, int second, RailRules rules)
+        {
+            if (gauge <= 0) return (0, 0);
+            gauge = rules.ImportGauge(kind, gauge);
+            if (second <= 0) return (gauge, 0);
+            second = rules.ImportGauge(kind, second);
+            if (second == gauge) return (gauge, 0);
+            List<(int first, int second)> pairs = rules.AllDualGauges();
+            if (!pairs.Contains((gauge, second)) && pairs.Contains((second, gauge)))
+            {
+                (gauge, second) = (second, gauge);
+            }
+
+            return (gauge, second);
         }
 
         static bool TryKind(IReadOnlyDictionary<string, string> tags, out RailKind kind)

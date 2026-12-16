@@ -214,7 +214,10 @@ system" below), and takes the first whose train fits every platform and
 reaches every stop; when none does, the reason given is that of the vehicle
 that got furthest along the line (`LineRefusal`), not the first one tried: a
 train of another gauge that cannot even leave the depot says nothing of where
-the track is cut. A surface station is also refused, at the cursor, when a
+the track is cut. Trains with no gauge of their own are tried in every gauge
+the kind's track is laid to (#619); a standard-gauge train is also tried on new
+bogies in a broad gauge whose loading gauge its body fits (#1151: the Russian
+and Indian ones), as its id with `@1520` or `@1676`. A surface station is also refused, at the cursor, when a
 street crosses its platform on the level: no track lies in a level crossing,
 so no train could stand there (`StationRules.StreetCrossesPlatform`; not in the
 editor, and not for a street on a bridge or in a tunnel above or below it).
@@ -942,8 +945,10 @@ two wired streets just carries the wires across.
 **Gauge.** A road's track is standard gauge (1435 mm) unless the road says
 otherwise (`road gauge metre` or `road gauge <mm>` before building or
 upgrading it; saved with the road). A tram only uses track of its own
-gauge: the metre-gauge hill tram cannot run on standard track, nor a
-standard tram on metre track. A line whose stops have no track of the
+gauge, or of its family (#1151: 1520 and 1524 mm, 1668 and 1672 mm, 1432,
+1435 and 1445 mm, as the ruleset's `gauge_families` say): the metre-gauge hill
+tram cannot run on standard track, nor a standard tram on metre track. Trains
+match gauges the same way, and track of one gauge runs on into its family's. A line whose stops have no track of the
 right gauge beside them does not run.
 
 **Slopes.** Each lane knows its steepest slope over 20 m; a tram only uses
@@ -1988,7 +1993,10 @@ The Tracks menu has a button per kind of line (two tracks, wired where the
 kind may be), the tram tracks, the rack systems and the gauge changer. With
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
-third rail), power system, and gauge (the dual pairs among them). A row
+third rail), power system, and gauge (the dual pairs among them). The
+gauges are the kind's own and those of the game's region (#1151: a game in
+Russia builds to 1520 mm and offers standard gauge and 1524 mm too; see
+RULESETS.md, "Railways"). A row
 shows only what the ruleset gives the kind (`RailPicker.With`,
 `Core/Rail/RailPresetChoice.cs`: every choice is a built preset), so a
 country's ruleset decides the choices; an unwired line has no power row,

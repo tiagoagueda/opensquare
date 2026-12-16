@@ -663,8 +663,19 @@ The Portuguese ruleset gives Programa de Apoio a Edifícios Mais Sustentáveis
 
 ```lua
 rail = {
-  gauges = { metre = 1000, cape = 1067, standard = 1435, iberian = 1668 },   -- the gauges presets come in (mm); cape: Japan's narrow gauge (#568)
+  gauges = { metre = 1000, cape = 1067, standard = 1435, russian = 1520, iberian = 1668, ["762mm"] = 762 },   -- every gauge by name (mm), for ids and the console
+  offered_gauges = { "metre", "cape", "standard", "iberian" },   -- what kinds with no other_gauges are offered; left out, every one in gauges
   dual_gauge = { "iberian+standard" },             -- gauges that can share a track (a third rail)
+  gauge_families = { "russian+finnish", "standard+1432+1445" },   -- gauges whose trains run on each other's track (#1151)
+  loading_gauges = { russian = { width = 3.75, height = 5.3 } },  -- metres: the widest and tallest body on a family's lines
+  regions = {                    -- where railways are built to another gauge (#1151)
+    indian = {
+      countries = { "IN", "AR" },                  -- ISO 3166 codes, each in one region only
+      heavy = "indian", commuter = "indian",       -- each kind named is built to this gauge there
+      offered = { "standard" },                    -- ... and also offered in these, besides the gauge it had
+      dual_gauge = { "indian+standard" },          -- pairs offered there besides dual_gauge's
+    },
+  },
   dual_gauge_premium = 1.5,      -- dual-gauge track costs 150 % more to build and keep
   dual_gauge_max_speed = 160,    -- km/h
   third_rail_max_speed = 160,    -- km/h; kinds faster than this get no third-rail presets
@@ -728,6 +739,23 @@ systems are written as voltage and frequency (`"25kV 50Hz"`, `"15kV
 16.7Hz"`) or DC (`"3kV DC"`, `"1.5kV DC"`, `"750V DC"`). Every key is
 optional; left out, the game's European defaults apply (standard gauge
 everywhere; see `RailRules.Default`). Owners come from `networks.rail`.
+`gauges` names every gauge a preset id, the console or `other_gauges` may
+use (core.rules names metre, cape, standard, russian 1520, finnish 1524,
+irish 1600, iberian 1668, iberian-old 1672, indian 1676, and the narrow
+gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
+`914mm`). Only `offered_gauges` and a kind's `other_gauges` become presets in
+the track menu; a line the map import finds in another named gauge is still
+built to it. Trains run on track of their gauge or of its family in
+`gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
+and 1445 mm); 1676 mm is its own. `regions`: a game takes the region of its
+ruleset's `country`, else of its map's country, when it starts, and keeps it
+in its save (a save from before has none). There each kind the region names
+is built to its gauge, still offered in the gauge it had and in the region's
+`offered`. core.rules has regions for the 1520 mm countries, Poland,
+Finland, Ireland, Brazil, Australia, the 1676 mm countries and Spain. A
+train of standard gauge is also offered in the gauge of a family with a
+`loading_gauges` entry its body fits (new bogies, as for Russian and Indian
+lines); narrow-gauge trains stay on their own gauge.
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's
 package manifest (an ISO 3166 code such as `"US"`, or a region key such as
