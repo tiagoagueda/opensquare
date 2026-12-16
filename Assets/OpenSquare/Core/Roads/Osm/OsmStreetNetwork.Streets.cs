@@ -429,7 +429,15 @@ namespace OpenSquare.Core.Roads.Osm
 
         static bool Pairable(OsmStreetProfile a, OsmStreetProfile b) =>
             a.Class == b.Class && a.Level == b.Level && a.Bridge == b.Bridge && a.Tunnel == b.Tunnel &&
-            string.Equals(a.Name ?? string.Empty, b.Name ?? string.Empty, StringComparison.Ordinal);
+            (NameFree(a.Class) || string.Equals(a.Name ?? string.Empty, b.Name ?? string.Empty, StringComparison.Ordinal));
+
+        /// <summary>
+        /// Motorways and trunk roads pair whatever their names (issue #1108): OSM names each carriageway of a
+        /// motorway after its own stretch (one after the bridge it is about to cross, the other after the
+        /// motorway it has just left), so a pair a few metres apart went unmerged and overlapped. Two such
+        /// roads side by side running opposite ways are one road; town streets still need one name.
+        /// </summary>
+        static bool NameFree(RoadClass c) => c == RoadClass.Motorway || c == RoadClass.Trunk;
 
         /// <summary>
         /// Whether two one-way lines run opposite ways side by side: most of
