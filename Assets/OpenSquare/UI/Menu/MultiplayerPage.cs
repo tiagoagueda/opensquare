@@ -134,6 +134,7 @@ namespace OpenSquare.UI
             var lockNote = Ui.Raw(LockNote(s_HostLock), "os-note");
             host.Add(Ui.Segmented(new List<(HostLock, string)>
             {
+                // TRANSLATORS: a choice on the Host card: the game's password is a code of pictures the game draws.
                 (HostLock.Pictures, "Picture code"),
                 (HostLock.Password, "Password"),
                 (HostLock.Network, "This network only"),
@@ -507,6 +508,7 @@ namespace OpenSquare.UI
 
             if (s_JoinCode.Count < SessionCode.Length)
             {
+                // TRANSLATORS: why joining waits; {0} is how many pictures are still to click (1 to 7).
                 return Translations.N(SessionCode.Length - s_JoinCode.Count, "The picture code needs {0} more picture.", "The picture code needs {0} more pictures.");
             }
 
@@ -516,6 +518,7 @@ namespace OpenSquare.UI
 
         static string LockNote(HostLock how) => how switch
         {
+            // TRANSLATORS: under the Host card's choices; {0} is the number of pictures in a picture code (8).
             HostLock.Pictures => Translations.T("The game draws {0} pictures; pass them on to the players who join.", SessionCode.Length),
             HostLock.Password => Translations.T("Players who join give this password."),
             _ => Translations.T("No password: only players on this network can join."),
