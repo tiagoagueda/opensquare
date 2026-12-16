@@ -173,7 +173,7 @@ namespace OpenSquare.Presentation.Roads
                 int i = n - 1 - k;
                 LaneSpec lin = inSection.Lanes[i], lout = outSection.Lanes[k];
                 float2 e = inSection.LaneEdges(i);
-                bool rin = IsRaised(lin.Type) && lin.Surface != Surface.Ballast, rout = IsRaised(lout.Type) && lout.Surface != Surface.Ballast;
+                bool rin = IsRaisedStrip(inSection, i), rout = IsRaisedStrip(outSection, k);
                 m_KindsIn.Add((int)lin.Type);
                 m_KindsOut.Add((int)lout.Type);
                 m_RaisedIn.Add(rin);
@@ -240,7 +240,7 @@ namespace OpenSquare.Presentation.Roads
                 LaneSpec lane = section.Lanes[i];
                 float2 e = section.LaneEdges(i);
                 if (reversed) e = new float2(-e.y, -e.x);
-                bool raised = IsRaised(lane.Type) && lane.Surface != Surface.Ballast;
+                bool raised = IsRaisedStrip(section, i);
                 bool joins = !raised && groups.Count > 0 && !groups[groups.Count - 1].Raised;
                 if (!joins)
                 {
