@@ -790,7 +790,7 @@ def ponte(m):
 # The axis, midway between the two carriageways of OSM ways 10073105 and 22286596, in the
 # bridge's own axes (metres; +Z towards Almada): straight from Pilar 7, then curving
 # north-east up the side of the Alcantara valley. The railway's ways (26739898, 22281159,
-# 1161702514/5) keep under it to the end.
+# 1161702514/5) keep under it until they curve off for Campolide (VIADUCT_RAIL_LEAVES).
 VIADUCT_ID = "ponte-25-de-abril-viaduto-norte"
 VIADUCT_AXIS = [(0.0, -1198.0), (0.0, -1276.0), (-2.0, -1350.0), (-9.7, -1426.5), (-24.0, -1502.0),
                 (-44.6, -1576.0), (-71.0, -1645.0), (-100.0, -1715.5), (-136.5, -1780.0), (-171.0, -1847.5),
@@ -877,6 +877,23 @@ def viaduct_column(at, s, t, half_along, half_across):
     return (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, (max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2
 
 
+# Where the railway leaves the road's axis (#1105): it runs under the motorway from Pilar 7, then
+# curves off to the east for Campolide on a viaduct of its own while the road goes on to land on the
+# hillside. The point is the node of OSM way 1161702515 (the railway's bridge) where it leaves the
+# axis, as the #1098 import audit of 13 Dec 2026 placed it: (-12,-93) on its map "Ponte 25 Norte 500"
+# (centred 38.7085,-9.1780), within a metre of the axis; the way's next node, (23,-29), is 21 m off it.
+VIADUCT_RAIL_LEAVES = (38.7076646, -9.1781382)
+
+
+@functools.cache
+def viaduct_rail_end():
+    """The distance from Pilar 7 at which the railway leaves the road's axis: the axis point nearest
+    VIADUCT_RAIL_LEAVES, to the metre."""
+    length, at, _ = viaduct_road()
+    x, z = bridge_point(*VIADUCT_RAIL_LEAVES)
+    return min(range(math.floor(length) + 1), key=lambda s: math.hypot(at(s)[0] - x, at(s)[1] - z)) * 1.0
+
+
 @functools.cache
 def viaduct_piers():
     """The distances from Pilar 7 at which the viaduct's piers stand. Each street under it
@@ -959,6 +976,7 @@ def viaduto_norte(m):
     cuts = [length * k / steps for k in range(steps + 1)]
     gauge = 1.668 + 0.07
     tt = v["truss_t"]
+    rail_end = viaduct_rail_end()
     for s0, s1 in zip(cuts, cuts[1:]):
         # The motorway: a concrete box girder with a wide deck slab, parapets, the
         # guardrail between the carriageways, edge lines.
@@ -971,7 +989,11 @@ def viaduto_norte(m):
                 ribbon("paint_white", s0, s1, s * edge - 0.08, s * edge + 0.08, 0.0, 0.02)
         ribbon("paint_silver", s0, s1, -0.3, 0.3, 0.0, 0.35)
         ribbon("paint_silver", s0, s1, -0.12, 0.12, 0.35, 0.8)
-        # The railway: a red Warren truss slung under the deck, its tracks and catenary.
+        # The railway, as far as it runs under the road: a red Warren truss slung under the deck,
+        # its tracks and catenary.
+        if s0 >= rail_end:
+            continue
+        s1 = min(s1, rail_end)
         for s in (-1, 1):
             ribbon("bridge_red", s0, s1, s * tt - 0.5, s * tt + 0.5, top_dy - 1.0, top_dy)
             ribbon("bridge_red", s0, s1, s * tt - 0.5, s * tt + 0.5, bottom_dy, bottom_dy + 1.0)
@@ -983,7 +1005,7 @@ def viaduto_norte(m):
             for h in (5.5, 6.6):
                 ribbon("iron", s0, s1, track - 0.03, track + 0.03, rail_dy + h, rail_dy + h + 0.06)
     for track in (-2.1, 2.1):                         # the sleepers under both tracks (#988)
-        sleepers(m, lambda s_, a, track=track: p(s_, track + a, rail_dy + 0.02), 0.0, length)
+        sleepers(m, lambda s_, a, track=track: p(s_, track + a, rail_dy + 0.02), 0.0, rail_end)
 
     for lane in (4.05, 7.5):
         for s in (-1, 1):
@@ -992,8 +1014,8 @@ def viaduto_norte(m):
                 ribbon("paint_white", d, d + 4.5, s * lane - 0.08, s * lane + 0.08, 0.0, 0.02)
                 d += 12.0
 
-    panels = max(1, round(length / v["panel"]))
-    nodes = [length * k / panels for k in range(panels + 1)]
+    panels = max(1, round(rail_end / v["panel"]))
+    nodes = [rail_end * k / panels for k in range(panels + 1)]
     for i, s_ in enumerate(nodes):
         for s in (-1, 1):
             m.beam("bridge_red", p(s_, s * tt, bottom_dy + 1.0), p(s_, s * tt, top_dy - 1.0), 0.4)
@@ -1003,7 +1025,7 @@ def viaduto_norte(m):
         if i % 2 == 0:
             ribbon("bridge_red", s_ - 0.35, s_ + 0.35, -tt, tt, bottom_dy, bottom_dy + 0.8)
     d = 25.0
-    while d < length:
+    while d < rail_end:
         for s in (-1, 1):
             m.beam("paint_grey", p(d, s * 5.9, rail_dy), p(d, s * 5.9, rail_dy + 6.9), 0.22)
         m.beam("paint_grey", p(d, -5.9, rail_dy + 6.9), p(d, 5.9, rail_dy + 6.9), 0.22)
@@ -1162,14 +1184,14 @@ def viaduct_tables():
         return model(x, yr(s) + dy, z)
 
     # Points every 75 m or so along the curve (the Bezier pieces through them keep within a few
-    # centimetres of the drawn axis). The railway ends 15 m before the road lands on the hillside
-    # (it carries on to Campolide on a viaduct of its own), so its end and the road's are apart.
-    # Under the road there it would be some 9 m inside the hillside: the game cuts a deck's end
-    # back to where its line meets the map's terrain (StructureDeck.TrimToGround), so on a real
-    # map of Lisbon the railway ends at the ground, for a cutting or tunnel built on from it.
+    # centimetres of the drawn axis). The railway ends where it leaves the road's axis for
+    # Campolide (viaduct_rail_end), some 80 m before the road lands on the hillside, so its end
+    # and the road's are apart, and the railway OSM draws on from there joins it. Where its end
+    # is under the ground, the game cuts a deck's end back to where its line meets the map's
+    # terrain (StructureDeck.TrimToGround), for a cutting or tunnel built on from it.
     n = round(length / 75.0)
     road = [on_axis(length * k / n, 0.0) for k in range(n + 1)]
-    rail_end = length - 15.0
+    rail_end = viaduct_rail_end()
     rail = [on_axis(rail_end * k / n, -RAIL_UNDER_ROAD) for k in range(n + 1)]
     text = deck_table("motorway", road, **MOTORWAY) + "\n" + deck_table("railway", rail, **LINHA_DO_SUL)
 

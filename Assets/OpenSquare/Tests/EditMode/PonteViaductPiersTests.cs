@@ -10,10 +10,12 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// The 25 de Abril Bridge's north viaduct stands its piers clear of the
-    /// streets that pass under it (#1112). The streets are the ways the #1098
-    /// import audit refused for the viaduct's piers, on its map "Ponte 25 Norte
-    /// 500 Sul" (500 m across, centred 38.70401,-9.1780), from end to end in
-    /// that map's metres as the audit gives them.
+    /// streets that pass under it (#1112), and its railway ends where the real
+    /// one leaves it (#1105). The streets are the ways the #1098 import audit
+    /// refused for the viaduct's piers, on its map "Ponte 25 Norte 500 Sul"
+    /// (500 m across, centred 38.70401,-9.1780), from end to end in that map's
+    /// metres as the audit gives them; the railway's node is from its map
+    /// "Ponte 25 Norte 500" (centred 38.7085,-9.1780).
     /// </summary>
     public class PonteViaductPiersTests
     {
@@ -39,13 +41,19 @@ namespace OpenSquare.Tests
             return null;
         }
 
-        /// <summary>The viaduct's solids placed on the audit's map, as the game places them.</summary>
-        static List<ClearanceSolid> Solids()
+        static AssetDefinition Viaduct()
         {
             using ModPackage package = ModPackage.Open(PackageFolder(Pack));
             var errors = new List<string>();
             AssetDefinition viaduct = AssetDefinition.ReadAll(package, errors).Single(a => a.Id == Viaduto);
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            return viaduct;
+        }
+
+        /// <summary>The viaduct's solids placed on the audit's map, as the game places them.</summary>
+        static List<ClearanceSolid> Solids()
+        {
+            AssetDefinition viaduct = Viaduct();
             (double x, double z) = viaduct.Location.ToMap(CentreLatitude, CentreLongitude);
             double heading = viaduct.Location.MapHeading(CentreLatitude, CentreLongitude);
             var solids = new List<ClearanceSolid>();
@@ -103,6 +111,23 @@ namespace OpenSquare.Tests
             {
                 Assert.That(FirstHit(solids, (-165, -120 + shift), (-125, -61 + shift), 10, 6.25), Is.GreaterThanOrEqualTo(0), $"moved {shift} m");
             }
+        }
+
+        [Test]
+        public void TheRailwayEndsWhereTheRealOneLeavesTheRoadForCampolide()
+        {
+            // OSM's railway (way 1161702515) runs under the motorway and leaves its axis at the node the
+            // audit put at (-12,-93), curving off east to (23,-29), 21 m from the axis, while the road goes
+            // on 80 m to land on the hillside. The deck's railway ends at that node, so the railway OSM
+            // draws on from there is joined to it, and is well short of the road's end.
+            AssetDefinition viaduct = Viaduct();
+            (double x, double z) = viaduct.Location.ToMap(38.7085, CentreLongitude);
+            double heading = viaduct.Location.MapHeading(38.7085, CentreLongitude);
+            List<(double X, double Y, double Z)> rail = viaduct.Decks.Single(d => d.Name == "railway").Place(x, z, heading, 0);
+            List<(double X, double Y, double Z)> road = viaduct.Decks.Single(d => d.Name == "motorway").Place(x, z, heading, 0);
+            (double X, double Y, double Z) end = rail[rail.Count - 1], landing = road[road.Count - 1];
+            Assert.That(Math.Sqrt((end.X + 12) * (end.X + 12) + (end.Z + 93) * (end.Z + 93)), Is.LessThan(2.0), $"ends at ({end.X:0.0}, {end.Z:0.0})");
+            Assert.That(Math.Sqrt((end.X - landing.X) * (end.X - landing.X) + (end.Z - landing.Z) * (end.Z - landing.Z)), Is.GreaterThan(70));
         }
     }
 }
