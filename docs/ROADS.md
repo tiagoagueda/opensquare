@@ -53,21 +53,27 @@ sit on the same axis, positive to the right, with a depth.
 | Buffer, Median, Planting | Kerbs, raised medians, tree verges |
 | LightRail | Tram track in the road |
 
-Surfaces: asphalt, concrete, setts, calçada, gravel, dirt, pavers, grass.
+Surfaces: asphalt, concrete, setts, calçada, gravel, dirt, pavers, grass, ballast.
 `SurfaceInfo.Of` gives speed factor, dry and wet grip, noise, wear, build and
 upkeep cost per square metre.
 
 Carriageways, shoulders and other low strips are drawn in their surface's
-colour: asphalt dark grey, concrete (and pavers) a pale cool grey, lighter
-than the warm pavement grey behind the kerbs, setts (and
-calçada) a warm grey-brown laid as stones (#592: rows of setts about 27 by
+colour: asphalt dark grey, concrete a pale cool grey, lighter
+than the warm pavement grey behind the kerbs, setts a warm grey-brown laid as
+stones (#592: rows of setts about 27 by
 20 cm across the road in a running bond, each a little lighter or darker, with
-darker joints; `SettsPattern`, a tile laid along each road), gravel and dirt in
+darker joints; `SettsPattern`, a tile laid along each road), block pavers a
+warmer grey laid as 20 by 10 cm blocks in a running bond with thin joints,
+calçada pale limestone cubes about 5 cm across, each a little out of line,
+with a wave of dark basalt cubes through them (#1134; `PavingPatterns`, tiles
+made in code like the setts'), gravel and dirt in
 their tones, grass and ballast as before (`RoadMeshBuilder.SurfaceSubMesh`, one
 submesh and material each).
-Raised strips behind kerbs (sidewalks, verges, medians) stay pavement grey. A
+Raised strips behind kerbs (sidewalks, verges, medians) stay pavement grey,
+except a strip between two tram tracks, which lies low as part of the
+track's bed, in the corridor's surface. A
 junction's plate takes the best-made surface of the roads meeting there
-(asphalt, then concrete, setts, gravel, dirt), so a gravel lane joining an
+(asphalt, then concrete, pavers, setts, calçada, gravel, dirt), so a gravel lane joining an
 asphalt road meets an asphalt junction; where only gravel roads meet, it is
 gravel. Snow whitens a carriageway in its own surface's colour (see
 [SKY.md](SKY.md), "Snow on the roads"). The developer switch `-ossurfacedemo`
@@ -113,8 +119,39 @@ a surface that suits it, a direction only when it runs one way),
 traffic beside it), `MoveLane(index, by)` and `Tidy()` (takes down wires with
 nothing under them, pulls utility lines back inside a narrowed road). Also `WithBusLanes(side, on)`
 (converts the kerbmost general lane when there are two or more that way,
-else adds one), `WithSidewalkWidth(m)`, `WithTramTracks(on)` (setts track in
-the middle, catenary added) and `WithOverhead(wires, on)`.
+else adds one), `WithSidewalkWidth(m)`, `WithTramTracks(on, surface)` (track in
+the middle, in setts unless another surface is given, catenary added),
+`WithTramSurface(surface)` and `WithOverhead(wires, on)`.
+
+**The tram corridor's surface** (#1134). A street's tram corridor is the run
+of strips from its first tram track to its last: both tracks and any median,
+planting or buffer between them (`CrossSectionEdits.TramCorridor`). Buffers
+outside the outer tracks are not part of it, and where traffic lanes run
+between two tracks each track is its own. One choice paves it all:
+grass, setts, asphalt, concrete, block pavers, calçada or ballast
+(`LaneStripChoices.TramSurfaces`, `WithTramSurface`). It is offered:
+
+- in the Roads menu, a row of seven pictures shown when the road in hand has
+  tram tracks (names on mouse-over), beside the tram gauge;
+- in the lane editor, above the strips, for new roads and on a built road's
+  **Lanes** page, where **This stretch** or **Whole street** and the rebuild
+  price apply as for any change (`SetCrossSectionCommand`);
+- for one track at a time, a tram strip's own surface row offers the same
+  seven;
+- on the console, `road tram grass` (or another surface).
+
+Tram tracks added as a supplement are laid in the surface last chosen in the
+Roads menu (setts until one is). The rails lie flush in setts, asphalt,
+concrete, pavers and calçada, show their heads 5 cm above grass, and stand on
+sleepers in ballast (`RoadMeshBuilder.RailBedOf`). The price and upkeep follow
+the surface per square metre (`SurfaceInfo`, as for every strip): grass is the
+cheapest to lay, setts the dearest. Where a tram turn crosses a junction whose
+plate is of another surface, a band of the corridor's surface as wide as the
+track's bed runs under its rails (`RoadMeshBuilder.AddTramBand`); where roads
+cross the tracks, grass and ballast stop at the junction and the road's
+surface carries on, so cars can cross. Only trams use tram track: buses
+sharing it on a hard surface is not modelled yet. Nothing new is saved: the
+surface is each strip's own.
 
 **Lane editor** (issue #159, `UI/Hud/LaneEditorHud.cs`): the lane
 pictogram in the roads menu's street row opens a frame in the Selected slot
@@ -162,7 +199,8 @@ fibre, low voltage (400 V), medium voltage (15 kV), sewer (300 mm), storm drain
 (400 mm) and district heating (200 mm), at their own depth and offset; on it
 kerb parking, cycle lanes, bus lanes, wide (4.5 m) or narrow (1.5 m)
 pavements, trees, tram tracks and trolleybus wires. `RoadSupplements.Apply`,
-`Toggle`, `Has`, `Of(section)`.
+`Toggle`, `Has`, `Of(section)`; tram tracks take the corridor's surface
+(`Apply(section, TramTracks, on, surface)`, #1134).
 
 **Kerbside parking** (`CrossSection.Kerb`, `KerbParking` in Core/Transport)
 applies to every parking strip of a road, unless each kerb has its own (#585,
@@ -1154,7 +1192,8 @@ the pavement's height; where only tram track on grass meets, it is grass,
 with the edging carried round its outside, and a bend of it carries its
 grass and edging through like a road's. A road crossing tram track of its
 own lights its signals' two red lamps, flashing in turn, while a tram is
-within 45 m of the crossing (#1141, `CrossingBarriers.TramNear`).
+within 45 m of the crossing (#1141, `CrossingBarriers.TramNear`). Tram tracks
+in a street cross its junctions in their corridor's surface (#1134, above).
 
 ## Street grid
 
@@ -2599,9 +2638,13 @@ state road is not refused for want of permission.
 - `-osjunctionkinds`: kinds split by `;`. A road or rail preset id (the
   `core.` prefix may be left out); `line:<type>` for a utility line type on
   its own; `<road>+<Supplement>` for a road carrying a supplement (a water
-  main, tram tracks, trolleybus wires). Shorthands: `all` (the built-in
+  main, tram tracks, trolleybus wires); `<road>+TramTracks:<Surface>` for
+  its tram corridor in `Grass`, `Setts`, `Asphalt`, `Concrete`, `Pavers`,
+  `Calcada` or `Ballast` (tracks are laid where it has none, #1134).
+  Shorthands: `all` (the built-in
   roads, the default), `rail` (every rail preset), `lines` (every utility
-  line type) and `supplements@<road>` (every supplement on that road).
+  line type), `supplements@<road>` (every supplement on that road) and
+  `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
 - `switch:<main>[,<branch>][#<size>]`: a railway switch (#1147). The main
   line runs straight through the centre as one piece, and the branch (the
   main line's kind when not given) leaves it from the centre at every angle
