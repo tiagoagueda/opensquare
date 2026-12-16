@@ -416,5 +416,63 @@ namespace OpenSquare.Tests
             Assert.That(line.Points.Length, Is.EqualTo(251).Within(2), "a point every 12 m, as before");
             for (int i = 1; i < line.Points.Length; i++) Assert.That(line.Points[i].x, Is.GreaterThan(line.Points[i - 1].x));
         }
+
+        [Test]
+        public void AStreamIsCutAtTheMapEdgeAndNotDrawnIntoTheVoid()
+        {
+            MapDefinition d = Map();
+            string stream = Way(d, "<tag k=\"waterway\" v=\"stream\"/>", new float2(-1500f, 0f), new float2(3000f, 0f));
+            WaterFeatures features = Load(d, Osm(stream));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(1));
+            WaterLine line = features.Lines[0];
+            foreach (float2 p in line.Points)
+            {
+                Assert.That(p.x, Is.GreaterThanOrEqualTo(d.Min.x - 1.5f).And.LessThanOrEqualTo(d.Max.x + 1.5f), "no point past the map");
+            }
+
+            Assert.That(line.Surface.Length, Is.EqualTo(line.Points.Length));
+        }
+
+        [Test]
+        public void AStreamThatLeavesAndComesBackIsSplitNotDrawnAcrossTheOutside()
+        {
+            MapDefinition d = Map();
+            float edge = d.Max.x;
+            string stream = Way(d, "<tag k=\"waterway\" v=\"stream\"/>",
+                new float2(edge - 100f, 0f), new float2(edge + 300f, 0f), new float2(edge + 300f, 200f), new float2(edge - 100f, 200f));
+            WaterFeatures features = Load(d, Osm(stream));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(2), "one piece for each time it is inside the map");
+            foreach (WaterLine line in features.Lines)
+            {
+                foreach (float2 p in line.Points) Assert.That(p.x, Is.LessThanOrEqualTo(edge + 1.5f));
+            }
+        }
+
+        [Test]
+        public void AStreamEntirelyOffTheMapIsDropped()
+        {
+            MapDefinition d = Map();
+            string stream = Way(d, "<tag k=\"waterway\" v=\"stream\"/>", new float2(d.Max.x + 500f, 0f), new float2(d.Max.x + 900f, 100f));
+            WaterFeatures features = Load(d, Osm(stream));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void APondOnAHillsideIsLevelAtItsLowestRimAndNotAboveTheGroundBelow()
+        {
+            MapDefinition d = Map();
+            // 40 m across on ground that falls 1 m per 100 m towards +X: the downhill rim is 0.4 m below the uphill one.
+            string pond = Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(-20f, -20f), new float2(20f, -20f), new float2(20f, 20f), new float2(-20f, 20f), new float2(-20f, -20f));
+            WaterFeatures features = Load(d, Osm(pond));
+
+            Assert.That(features.Areas.Count, Is.EqualTo(1));
+            float lowestGround = new Slope().HeightAt(d, new float2(20f, 0f));
+            Assert.That(features.Areas[0].Surface, Is.LessThanOrEqualTo(lowestGround + 0.001f), "level with the downhill rim");
+            Assert.That(features.Areas[0].Surface, Is.GreaterThan(lowestGround - 0.5f));
+        }
     }
 }
