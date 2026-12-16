@@ -8,6 +8,11 @@
 # one car model a car, cars_per_train of them, its line_livery material in the
 # line's colour; the station with its platforms at the cars' floor; the pier
 # built with the running surface beam_height_m above its foot.
+# Beam switches (issue #1145): switch_cents and switch_upkeep_year_cents for
+# one switch (a terminus crossover and a branch's junction are two each),
+# switch_throw_seconds to throw it, switch_length_m of moving beam and
+# switch_speed_ms through it; a suspended line turns round a loop of
+# loop_radius_m at each end instead of a crossover.
 
 catalog = "monorails"
 
@@ -47,6 +52,11 @@ train_cents = 1_200_000_000
 upkeep_per_metre_year_cents = 50_000
 station_upkeep_year_cents = 80_000_000
 energy_kwh_per_train_km = 8.0
+switch_cents = 300_000_000
+switch_upkeep_year_cents = 6_000_000
+switch_throw_seconds = 20.0
+switch_length_m = 25.0
+switch_speed_ms = 7.0
 
 ["monorail.suspended"]
 name = "Suspended monorail"
@@ -86,3 +96,9 @@ upkeep_per_metre_year_cents = 45_000
 station_upkeep_year_cents = 60_000_000
 energy_kwh_per_train_km = 5.0
 crew_per_train = 1
+switch_cents = 150_000_000
+switch_upkeep_year_cents = 4_000_000
+switch_throw_seconds = 12.0
+switch_length_m = 15.0
+switch_speed_ms = 5.5
+loop_radius_m = 15.0

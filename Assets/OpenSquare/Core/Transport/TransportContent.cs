@@ -551,6 +551,7 @@ namespace OpenSquare.Core.Transport
                 {
                     Positive(p, ("car_places", t.CarPlaces), ("cars_per_train", t.CarsPerTrain), ("car_length_m", t.CarLengthM), ("top_speed_ms", t.TopSpeedMs),
                         ("acceleration_ms2", t.AccelerationMs2), ("max_span_m", t.MaxSpanM));
+                    Positive(p, ("switch_length_m", t.SwitchLengthM), ("switch_speed_ms", t.SwitchSpeedMs), ("loop_radius_m", t.LoopRadiusM));   // #1145
                     if (t.MaxStations < 2) p.Add("'max_stations' must be at least 2");
                     OpeningHours(p, t.OpenMinute, t.CloseMinute);
                 }),

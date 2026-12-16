@@ -175,11 +175,13 @@ namespace OpenSquare.Tests
         {
             MonorailType type = Straddle;
             MonorailLayout layout = Plan(Flat, S(0f, 0f), S(0f, 1000f), S(0f, 2000f));
+            // A crossover (two switches) beside each terminus (#1145).
             long expected = (long)Math.Round(layout.BeamMetres) * type.BeamCentsPerMetre + layout.Piers * type.PierCents
-                + (long)Math.Round(layout.PierMetres) * type.PierCentsPerMetre + 3 * type.StationCents + 4 * type.TrainCents;
+                + (long)Math.Round(layout.PierMetres) * type.PierCentsPerMetre + 3 * type.StationCents + 4 * type.SwitchCents + 4 * type.TrainCents;
             Assert.That(layout.BuildCents(type, 4), Is.EqualTo(expected));
             Assert.That(layout.BuildCents(type, 5) - layout.BuildCents(type, 4), Is.EqualTo(type.TrainCents));
-            Assert.That(layout.UpkeepYearCents(type), Is.EqualTo((long)Math.Round(layout.BeamMetres) * type.UpkeepPerMetreYearCents + 3 * type.StationUpkeepYearCents));
+            Assert.That(layout.UpkeepYearCents(type), Is.EqualTo((long)Math.Round(layout.BeamMetres) * type.UpkeepPerMetreYearCents + 3 * type.StationUpkeepYearCents
+                + 4 * type.SwitchUpkeepYearCents));
 
             // EUR 40 to 120 million a kilometre with its stations, as built monorails cost.
             double perKm = layout.BuildCents(type, 0) / 100.0 / (layout.BeamMetres / 1000.0);
@@ -211,11 +213,12 @@ namespace OpenSquare.Tests
             Assert.That(Monorails.DistanceAt(type, 2000f, 0), Is.EqualTo(0));
             Assert.That(Monorails.DistanceAt(type, 2000f, Monorails.TripSeconds(type, 2000f)), Is.EqualTo(2000));
 
-            // 3 sections, 2 stations on the way and the turn back at each end.
+            // 3 sections, 2 stations on the way and the turn back at each end, over its crossover (#1145).
             var sections = new[] { 800f, 1000f, 1200f };
             double cycle = Monorails.CycleSeconds(type, sections);
             double trips = Monorails.TripSeconds(type, 800f) + Monorails.TripSeconds(type, 1000f) + Monorails.TripSeconds(type, 1200f);
-            Assert.That(cycle, Is.EqualTo(2 * trips + 4 * type.DwellSeconds + 2 * type.TurnbackSeconds).Within(1e-6));
+            Assert.That(cycle, Is.EqualTo(2 * trips + 4 * type.DwellSeconds + 2 * MonorailJunctions.TerminusSeconds(type)).Within(1e-6));
+            Assert.That(MonorailJunctions.TerminusSeconds(type), Is.GreaterThan(type.TurnbackSeconds + type.SwitchThrowSeconds));
         }
 
         [Test]
