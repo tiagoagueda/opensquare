@@ -67,7 +67,10 @@ curving north-east; the motorway on a concrete deck and, since 1999, the
 railway beneath it in a red Warren truss between twin concrete columns
 (street views from Rua Primeiro de Maio). The road leaves the bridge at its
 level and fall and lands at 47.5 m, the GLO-30 level of the motorway for
-400 m beyond the viaduct's end. Its piers' spacing is an estimate.
+400 m beyond the viaduct's end. Its piers' spacing is an estimate, about 70 m,
+with a longer span where each street the map importer found under it passes
+(Rua Primeiro de Maio, Rua Leão de Oliveira; VIADUCT_UNDERPASSES), so the
+street falls between two piers (#1112).
 
 The next six are Lisbon's and Porto's best-known monuments (#897), drawn in
 the bridge's real-world axes (+X a right angle clockwise from +Z) and, where
@@ -214,6 +217,7 @@ the same bytes on every run.
 
 import argparse
 import bisect
+import functools
 import importlib
 import math
 import os
@@ -838,6 +842,83 @@ PONTE_LOCATION = dict(latitude=38.6894977, longitude=-9.1770581, heading_deg=170
 VIADUCT_LAT, VIADUCT_LON = offset_location(PONTE_LOCATION, *viaduct_origin())
 
 
+def bridge_point(lat, lon):
+    """The point (x, z) in the bridge's axes of a latitude and longitude: offset_location the other way."""
+    h = math.radians(PONTE_LOCATION["heading_deg"])
+    north = (lat - PONTE_LOCATION["latitude"]) * 111320.0
+    east = (lon - PONTE_LOCATION["longitude"]) * 111320.0 * math.cos(math.radians(lat))
+    return east * math.cos(h) - north * math.sin(h), east * math.sin(h) + north * math.cos(h)
+
+
+# Streets that pass under the viaduct, where no pier may stand (#1112). The repository holds no
+# surveyed pier places (no OSM bridge:support or pier nodes, no extract of the place), so the piers
+# keep the estimated spacing (VIADUCT["span"]) except where these streets pass. Each is the straight
+# line between its OSM way's ends as the #1098 import audit of 13 Dec 2026 placed them (map "Ponte 25
+# Norte 500 Sul", centred 38.70401,-9.1780; the two ways it refused for the piers, from (-165,-120) to
+# (-125,-61) and from (-90,220) to (-75,179) in that map's metres), carried 10 m on past each end (both
+# streets go on), and the half width the game imports a street of its kind at (OSM secondary: two
+# 3.25 m lanes and 3 m pavements; residential: two 3 m lanes and 2 m pavements) with 0.75 m to spare.
+# (OSM way, name, (latitude, longitude) of each end, half width in metres.)
+VIADUCT_UNDERPASSES = [
+    (1387133090, "Rua Primeiro de Maio", (38.702932, -9.1798993), (38.703462, -9.1794389), 7.0),
+    (35593496, "Rua Leão de Oliveira", (38.7059863, -9.179036), (38.705618, -9.1788634), 5.75),
+]
+
+
+def viaduct_column(at, s, t, half_along, half_across):
+    """The box (x, z, half_x, half_z) in the bridge's axes round a column s metres from Pilar 7 and t
+    across the axis, half_along by half_across: its four corners' bounds, as [clearance] gives it."""
+    xs, zs = [], []
+    for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1)):
+        x, z, dx, dz = at(s + ds * half_along)
+        across = t + dt * half_across
+        xs.append(x - across * dz)
+        zs.append(z + across * dx)
+    return (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, (max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2
+
+
+@functools.cache
+def viaduct_piers():
+    """The distances from Pilar 7 at which the viaduct's piers stand. Each street under it
+    (VIADUCT_UNDERPASSES) needs a stretch with no pier, where neither column's box (3 m each way along
+    the axis, 2 m across, as viaduto_norte draws its foot), widened by the street's half width as the
+    game does, takes in any point of the street: one span crosses that stretch whole, with a pier at
+    each end, and the rest of the viaduct is shared out evenly in spans of about VIADUCT["span"]."""
+    v = VIADUCT
+    length, at, _ = viaduct_road()
+    stretches = []
+    for _, _, a, c, half in VIADUCT_UNDERPASSES:
+        (ax, az), (cx, cz) = bridge_point(*a), bridge_point(*c)
+        run = math.hypot(cx - ax, cz - az)
+        ux, uz = (cx - ax) / run, (cz - az) / run
+        ax, az, cx, cz = ax - 10.0 * ux, az - 10.0 * uz, cx + 10.0 * ux, cz + 10.0 * uz
+        n = math.ceil((run + 20.0) / 0.5)
+        street = [(ax + (cx - ax) * k / n, az + (cz - az) * k / n) for k in range(n + 1)]
+        blocked = []
+        for i in range(math.floor(length / 0.5) + 1):
+            s = i * 0.5
+            for side in (-1, 1):
+                bx, bz, hx, hz = viaduct_column(at, s, side * v["column_t"], 3.0, 2.0)
+                if any(abs(x - bx) <= hx + half and abs(z - bz) <= hz + half for x, z in street):
+                    blocked.append(s)
+                    break
+        if blocked:
+            stretches.append((max(0.0, min(blocked) - 1.0), min(length, max(blocked) + 1.0)))
+    stretches.sort()
+    merged = []
+    for a, c in stretches:
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], c))
+        else:
+            merged.append((a, c))
+    ends = [0.0] + [s for st in merged for s in st] + [length]
+    piers = []
+    for a, c in zip(ends[0::2], ends[1::2]):
+        n = max(1, round((c - a) / v["span"]))
+        piers += [a + (c - a) * k / n for k in range(n + 1)]
+    return sorted({round(s, 2) for s in piers if 0.0 < s < length})
+
+
 def viaduto_norte(m):
     v, b = VIADUCT, BRIDGE
     lights = LIGHTS.setdefault(VIADUCT_ID, [])
@@ -930,10 +1011,8 @@ def viaduto_norte(m):
 
     # Piers: twin concrete columns, tapering as they rise, either side of the railway truss
     # to under the deck slab, with a cross beam that carries the truss.
-    spans = max(2, round(length / v["span"]))
     ct = v["column_t"]
-    for k in range(1, spans):
-        sp = length * k / spans
+    for sp in viaduct_piers():
         for s in (-1, 1):
             base = [p(sp + ds * 3.0, s * ct + dt * 2.0, -6.0, True) for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
             head = [p(sp + ds * 2.4, s * ct + dt * 1.5, yr(sp) - 1.0, True) for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
@@ -1098,8 +1177,7 @@ def viaduct_tables():
     # whole pier, 23 m across, took in the 15 m between its columns, where streets pass under
     # the viaduct: the cross beam that joins the columns is up under the railway truss, part of
     # the deck. Each column's box is the one round its foot (3 m each way along the axis, 2 m
-    # across, where viaduto_norte draws it), in the model's axes. The piers' places along the
-    # axis are still the estimate (VIADUCT["span"]), not surveyed ones.
+    # across, where viaduto_norte draws it), in the model's axes, at viaduct_piers()'s places.
     def box(s, half_along, half_across, top):
         x, z, dx, dz = at(s)
         hx = abs(dz) * half_across + abs(dx) * half_along
@@ -1108,19 +1186,12 @@ def viaduct_tables():
         return (mx, mz, hx, hz, top)
 
     def column(s, t, half_along, half_across, top):
-        corners = []
-        for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1)):
-            x, z, dx, dz = at(s + ds * half_along)
-            across = t + dt * half_across
-            mx, _, mz = model(x - across * dz, 0.0, z + across * dx)
-            corners.append((mx, mz))
-        xs, zs = [c[0] for c in corners], [c[1] for c in corners]
-        return ((min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, (max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2, top)
+        x, z, hx, hz = viaduct_column(at, s, t, half_along, half_across)
+        mx, _, mz = model(x, 0.0, z)
+        return (mx, mz, hx, hz, top)
 
-    spans = max(2, round(length / v["span"]))
     solids = []
-    for k in range(1, spans):
-        sp = length * k / spans
+    for sp in viaduct_piers():
         for side in (-1, 1):
             solids.append(column(sp, side * v["column_t"], 3.0, 2.0, yr(sp) - 1.0))
     solids.append(box(length, 3.0, 13.0, yr(length) - 0.6))
