@@ -583,7 +583,8 @@ namespace OpenSquare.Tests.EditMode
         /// </summary>
         (int exit, string install) RunLinuxHelper(string newPlayer)
         {
-            Assume.That(File.Exists("/bin/sh") && Path.DirectorySeparatorChar == '/', "needs a POSIX shell");
+            // Ignore, not Assume: Unity's command line fails a run with an inconclusive test.
+            if (!File.Exists("/bin/sh") || Path.DirectorySeparatorChar != '/') Assert.Ignore("needs a POSIX shell");
             string install = Path.Combine(m_Root, "linux game");
             string stage = SelfUpgrade.StageOf(install);
             Directory.CreateDirectory(Path.Combine(install, "OpenSquare_Data"));
