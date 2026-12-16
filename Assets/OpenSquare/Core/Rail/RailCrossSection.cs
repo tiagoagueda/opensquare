@@ -183,6 +183,13 @@ namespace OpenSquare.Core.Rail
         /// <summary>Never with third rail, nor where the kind's rules forbid it (<see cref="RailKindRules.LevelCrossings"/>: metro, high speed, maglev, vacuum tube).</summary>
         public bool AllowsLevelCrossings => Electrification != Electrification.ThirdRail && RailRules.Current.LevelCrossings(Kind);
 
+        /// <summary>
+        /// Whether a footpath may cross it on the level (#1150): where a road may, and on third-rail track
+        /// where the region's rules allow foot crossings (<see cref="RailKindRules.ThirdRailFootCrossings"/>),
+        /// the conductor rail gapped across the path.
+        /// </summary>
+        public bool AllowsFootCrossings => AllowsLevelCrossings || (Electrification == Electrification.ThirdRail && RailRules.Current.ThirdRailFootCrossings(Kind));
+
         /// <summary>Offset of each track centre from the formation's centre line, left to right (negative is left).</summary>
         public List<float> TrackOffsets()
         {

@@ -180,6 +180,30 @@ namespace OpenSquare.Core.Rail
             return Math.Max(LeastHalfGap, switchLength * SwitchGapShare);
         }
 
+        /// <summary>
+        /// The gap each side of a footpath crossing the track (#1150), metres from where the track meets the
+        /// crossing: room for the end ramp to drop the rail before the path, so nobody steps near a live rail.
+        /// </summary>
+        public const float FootCrossingHalfGap = 1.5f;
+
+        /// <summary>
+        /// The gap at a node, metres each side of it (#1150), told by what meets there:
+        /// <paramref name="railSegments"/> railway segments and <paramref name="otherSegments"/> others.
+        /// Where the line runs straight on (two railway segments, <paramref name="runsOn"/>) and every other
+        /// segment is a footpath crossing it (<paramref name="othersAreFootways"/>), the short gap of a foot
+        /// crossing; anything else as <see cref="HalfGapAt(int, bool, float)"/> has it, by every segment
+        /// there, and the switch's length where it has one.
+        /// </summary>
+        public static float HalfGapAt(int railSegments, int otherSegments, bool runsOn, bool othersAreFootways, float switchLength)
+        {
+            if (otherSegments > 0 && othersAreFootways && railSegments == 2 && runsOn)
+            {
+                return FootCrossingHalfGap;
+            }
+
+            return HalfGapAt(railSegments + otherSegments, runsOn, switchLength);
+        }
+
         /// <summary>The jumper cable's section (half width, height) and how far it lies above the ballast, metres.</summary>
         public const float JumperHalfWidth = 0.03f, JumperHeight = 0.05f, JumperAboveBallast = 0.04f;
 

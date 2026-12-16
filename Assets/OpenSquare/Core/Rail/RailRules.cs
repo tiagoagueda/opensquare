@@ -107,6 +107,14 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public bool ReturnRail;
 
+        /// <summary>
+        /// Whether a footpath may cross its third-rail track on the level (#1150), the conductor rail gapped
+        /// where the path crosses, as on many of Britain's third-rail lines. Roads never may. Off by default;
+        /// a region's ruleset turns it on (<c>foot_crossings</c>). Track of a kind that allows no level
+        /// crossings at all (<see cref="LevelCrossings"/>) has none either way.
+        /// </summary>
+        public bool ThirdRailFootCrossings;
+
         /// <summary>Most tracks side by side its presets come with (1 to 4).</summary>
         public int MaxTracks = 4;
 
@@ -392,6 +400,9 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>Whether a kind's track may cross roads on the level (<see cref="RailKindRules.LevelCrossings"/>); a kind the rules do not know may.</summary>
         public bool LevelCrossings(RailKind kind) => !m_Kinds.TryGetValue(kind, out RailKindRules k) || k.LevelCrossings;
+
+        /// <summary>Whether a footpath may cross a kind's third-rail track on the level (<see cref="RailKindRules.ThirdRailFootCrossings"/>, #1150).</summary>
+        public bool ThirdRailFootCrossings(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules k) && k.LevelCrossings && k.ThirdRailFootCrossings;
 
         /// <summary>Whether a kind's trains call only at stations with airlocks (<see cref="RailKindRules.Airlocks"/>).</summary>
         public bool NeedsAirlocks(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules k) && k.Airlocks;

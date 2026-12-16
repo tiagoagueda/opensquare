@@ -271,15 +271,18 @@ track tool warns when a junction on third-rail track would leave a longer gap
 (a long high-speed switch). Open third-rail track is fenced each side, just
 inside the section's edge, short of junction nodes; none in a tunnel or on a
 viaduct, whose walls and parapets do that. Level crossings are refused on
-third-rail track. A **fourth rail**, the return rail of four-rail systems such
+third-rail track. A footpath may cross it on the level only where the
+region's rules allow it (`foot_crossings` in the kind's `rail` table, off by
+default, as on Britain's third-rail lines; never on metro or other kinds with
+no level crossings); there the conductor rail stops 1.5 m short of the path
+on each side, ramped, with a jumper beneath it. A **fourth rail**, the return rail of four-rail systems such
 as the London Underground's, lies on insulators midway between the running
 rails of each track, its top 38 mm above theirs, with no cover board; it is
 gapped and ramped at junctions as the conductor rail is. It is a choice on the
 track (`CrossSection.ReturnRail`, `RailCrossSection.ReturnRail`), off by
 default: a ruleset turns it on for a kind's third-rail presets (`return_rail`
 in the kind's `rail` table, docs/RULESETS.md), and the lane editor has a switch
-for it on third-rail track. Not drawn yet: gaps for footpath crossings (rail
-sections have no walkway lanes).
+for it on third-rail track.
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -1953,7 +1956,8 @@ common pass over or under each other, but some carry no `layer`,
 a railway, the road editor joins where they cross, as the road tool does.
 A motorway or its ramp and anything, a motorway or expressway (a divided
 trunk road) and a railway or tram street, or a high-speed, metro or
-third-rail line and a road, may not meet on the level: the lesser of the
+third-rail line and a road (but not a footpath across third rail where
+the region allows foot crossings), may not meet on the level: the lesser of the
 two (the railway or the motorway is kept; between equals, a road dips
 under a railway) dips under the other. Its stretch around the crossing,
 up to 120 m each way or to its junction, is split off and sunk one level:
@@ -2014,7 +2018,15 @@ running on as one) and at every crossover (`FindSwitches`). The railway
 download asks for OSM's switch nodes (`railway=switch`, of any
 `railway:switch` kind) and its stations and halts (`railway=station|halt`)
 with the ways (`RailStatements`, `NoteRailNode`); files cached before
-have none.
+have none. Where a switch node says which side its diverging road leaves to
+(`railway:turnout_side`, looking from the blade tips), the other branch is
+the straight road: OSM often draws it with a kink of a few degrees, so the
+import lays the toe and that branch on one line at the node (halfway
+between the two), and a train going straight through keeps the line's
+speed (#1147, `OsmStreetNetwork.Turnouts.cs`, `ImportTurnouts`). Only a
+plain switch (three ways at the node, both branches within 60 degrees of
+straight on, the straight one within 12) is laid so; a curved switch keeps
+its curve.
 
 **Running lines through stations** (#1116). OSM gives a line one speed
 along its length, so a main line's 160 km/h ran through every station and
@@ -2472,6 +2484,17 @@ state road is not refused for want of permission.
   main, tram tracks, trolleybus wires). Shorthands: `all` (the built-in
   roads, the default), `rail` (every rail preset), `lines` (every utility
   line type) and `supplements@<road>` (every supplement on that road).
+- `switch:<main>[,<branch>][#<size>]`: a railway switch (#1147). The main
+  line runs straight through the centre as one piece, and the branch (the
+  main line's kind when not given) leaves it from the centre at every angle
+  from the step to 30 degrees, the most a switch allows, so it splits the
+  main line there as a player's would. `#<size>` sets the junction's switch
+  as its page does (`1:9` … `1:65`; `auto`, the game's for the line's
+  speed, when not given; `all` gives a row for every railway size). The
+  lines reach far enough for the switch's length. A quadruple-track line
+  (`switch:rail.high-speed-quad-…`) shows the switches on four tracks, and
+  one with a double-track branch (`switch:rail.high-speed-quad-…,rail.heavy-double-…`)
+  six tracks beyond the switch.
 - `tunnel:<kind>`: the arms come down in the tunnel slope mode from the
   ground at their ends to a node a few metres deeper than the kind's tunnel
   starts, so each arm has a tunnel mouth; with 3 arms or more the junction
@@ -2488,7 +2511,8 @@ state road is not refused for want of permission.
   one piece end to end, so the second splits the first, as when a player
   draws it. A road and a railway make a level crossing, a footpath and a
   railway a path crossing between gates, and lines that may not cross on the level (high
-  speed, metro, third rail) are refused, and so is a motorway or an
+  speed, metro, third rail; a footpath across third rail where the region
+  allows foot crossings is built) are refused, and so is a motorway or an
   expressway (a trunk road with a median) on a railway or tram track: those
   pass over or under, always. With `tunnel:` on one side, that
   side is built first under the centre and the other passes over it: an
