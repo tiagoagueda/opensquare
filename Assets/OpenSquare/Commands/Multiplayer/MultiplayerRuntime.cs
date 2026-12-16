@@ -33,8 +33,11 @@ namespace OpenSquare.Commands.Multiplayer
         /// <summary>Who this machine is, with its mod set filled in (MultiplayerContent.Fill); null: name only.</summary>
         public LocalIdentity Identity;
 
-        /// <summary>The game's password (#1058): joiners must prove it. Empty: see <see cref="OpenOnLocalNetwork"/>.</summary>
+        /// <summary>The game's password (#1058): joiners must prove it. Empty: see <see cref="OpenOnLocalNetwork"/>. A picture code given as text (its names or emoji) counts as that code (<see cref="SessionCode.Normalise"/>).</summary>
         public string Password = "";
+
+        /// <summary>The game's password is a picture code the game draws now (#1165), whatever <see cref="Password"/> says.</summary>
+        public bool PictureCode;
 
         /// <summary>The host chose a game without a password: it then takes players from its local network only (#1058). Hosting with neither is refused.</summary>
         public bool OpenOnLocalNetwork;
@@ -64,7 +67,7 @@ namespace OpenSquare.Commands.Multiplayer
         public int ReturningPlayer = LockstepSession.NoPlayer;
         public byte[] Token;
 
-        /// <summary>The game's password, when it has one (#1058).</summary>
+        /// <summary>The game's password, when it has one (#1058): typed, or a picture code in any form <see cref="SessionCode.TryParse"/> reads (#1165).</summary>
         public string Password = "";
 
         /// <summary>A dedicated server's admin secret, to be seated as its mayor (#1058).</summary>
@@ -234,7 +237,10 @@ namespace OpenSquare.Commands.Multiplayer
                 return problem;
             }
 
-            string password = LockstepSession.CleanSecret(options.Password);
+            // A picture code (#1165): drawn here, or given as text; either way its canonical form is the password.
+            string password = options.PictureCode
+                ? SessionCode.ToPassword(SessionCode.Draw())
+                : LockstepSession.CleanSecret(SessionCode.Normalise(options.Password, SessionCode.ShownName));
             string admin = LockstepSession.CleanSecret(options.AdminSecret);
             if (password.Length == 0 && !options.OpenOnLocalNetwork)
             {
@@ -276,7 +282,7 @@ namespace OpenSquare.Commands.Multiplayer
             Begin();
             GovernanceSession.LocalPlayer = Session.LocalPlayer;
             Debug.Log(LogPrefix + $"hosting a {(options.Dedicated ? "dedicated server" : settings.Kind == SessionKind.Mesh ? "serverless" : "server")} game on port {ListenPort} as player {Session.LocalPlayer}"
-                + (password.Length > 0 ? ", with a password" : ", without a password: players from the local network only")
+                + (options.PictureCode ? ", with a picture code" : password.Length > 0 ? ", with a password" : ", without a password: players from the local network only")
                 + (options.Dedicated && admin.Length > 0 ? ", with an admin secret" : "")
                 + (options.Dedicated && Session.NewPlayersPerAddress != LockstepSession.MaxNewPlayersPerAddress
                     ? ", " + Session.NewPlayersPerAddress.ToString(CultureInfo.InvariantCulture) + " new players a minute per address" : ""));
@@ -310,7 +316,7 @@ namespace OpenSquare.Commands.Multiplayer
             }
 
             LocalIdentity me = Identity(options.PlayerName, options.Identity);
-            me.Password = LockstepSession.CleanSecret(options.Password);
+            me.Password = LockstepSession.CleanSecret(SessionCode.Normalise(options.Password, SessionCode.ShownName));
             me.AdminSecret = LockstepSession.CleanSecret(options.AdminSecret);
             s_Password = me.Password;
             Session = LockstepSession.Join(options.Address, me, new TcpNetDialer(), listener, options.ReturningPlayer, options.Token);

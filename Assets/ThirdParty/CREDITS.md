@@ -7,10 +7,12 @@ owners.
 
 Every art, audio or font file not made for this project is listed here with its
 author, source and license. Allowed licenses: CC0, CC BY (with attribution here).
-No Asset Store content.
+One exception, decided for #1165: the Noto Emoji images of the picture code,
+under the Apache License 2.0. No Asset Store content.
 
 | File or folder | Author | Source | License |
 | --- | --- | --- | --- |
+| `Assets/StreamingAssets/SessionCode/pictures.png` (256 Noto Emoji images, scaled to 64 pixels and put in one atlas by `Tools/sessioncode/build_pictures.py`: the multiplayer picture code, #1165) | Google LLC and the Noto Emoji contributors | https://github.com/googlefonts/noto-emoji at commit 41e31b110b4eb929dffb410264694a06205b7ad7 | Apache-2.0, text in `NotoEmoji/LICENSE.txt` |
 
 ## Sounds and music
 
