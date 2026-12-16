@@ -26,8 +26,20 @@ namespace OpenSquare.UI
         static SessionKind s_Kind = SessionKind.Mesh;
         static bool s_Announce = true;
         static string s_HostPassword = "";
-        static bool s_OpenLocal;
         static string s_JoinPassword = "";
+
+        /// <summary>How a hosted game keeps strangers out (#1058, #1165): a picture code by default.</summary>
+        enum HostLock
+        {
+            Pictures,
+            Password,
+            Network,
+        }
+
+        static HostLock s_HostLock = HostLock.Pictures;
+
+        /// <summary>The picture code a joiner clicked so far (#1165).</summary>
+        static readonly List<int> s_JoinCode = new List<int>();
 
         public static VisualElement Build(Action refresh)
         {
@@ -52,10 +64,18 @@ namespace OpenSquare.UI
                         : Translations.T("Players join at this machine's address and port {0} (TCP); from other networks the port must be forwarded on its router, or use a VPN.", MultiplayerRuntime.ListenPort), "os-note"));
                 }
 
-                // The password to pass on to friends (#1058).
-                page.Add(Ui.Raw(s.HasPassword
-                    ? Translations.T("Password: {0}", s.Password)
-                    : Translations.T("No password: only players on this network can join."), "os-note"));
+                // The password to pass on to friends (#1058): a picture code as its pictures (#1165).
+                if (SessionCode.TryFromPassword(s.Password, out int[] code))
+                {
+                    page.Add(Ui.Text("Picture code: pass it on to the players who join.", "os-note"));
+                    page.Add(SessionCodeView.Row(code));
+                }
+                else
+                {
+                    page.Add(Ui.Raw(s.HasPassword
+                        ? Translations.T("Password: {0}", s.Password)
+                        : Translations.T("No password: only players on this network can join."), "os-note"));
+                }
 
                 // The game key (#1069): the same on every machine when nobody is in between.
                 if (s.GameKeyFingerprint.Length > 0)
@@ -80,7 +100,14 @@ namespace OpenSquare.UI
             page.Add(Ui.Field("Your name", name).Classes("os-mt-m"));
             var joinPassword = new TextField { value = s_JoinPassword, maxLength = LockstepSession.MaxPasswordChars, isPasswordField = true };
             joinPassword.RegisterValueChangedCallback(e => s_JoinPassword = e.newValue);
+            Ui.LocaliseTooltip(joinPassword, "A typed password, or a picture code pasted as words or emoji.");
             page.Add(Ui.Field("Game password, to join", joinPassword));
+
+            // Or the game's picture code, clicked (#1165).
+            var codeField = Ui.Box("os-col", "os-mt-s");
+            codeField.Add(Ui.Text("Picture code, to join", "os-note"));
+            codeField.Add(SessionCodeView.Picker(s_JoinCode, null));
+            page.Add(codeField);
 
             // Hosting.
             var host = Ui.Box("os-card", "os-col", "os-mt-m");
@@ -100,13 +127,25 @@ namespace OpenSquare.UI
             port.RegisterValueChangedCallback(e => s_Port = e.newValue);
             host.Add(Ui.Field("Port", port));
 
-            // A password, or a game open to this network only (#1058).
+            // A picture code the game draws, a typed password, or a game open to this network only (#1058, #1165).
             var hostPassword = new TextField { value = s_HostPassword, maxLength = LockstepSession.MaxPasswordChars };
             hostPassword.RegisterValueChangedCallback(e => s_HostPassword = e.newValue);
-            host.Add(Ui.Field("Password", hostPassword));
-            var openLocal = Ui.Checkbox("No password: only players on this network", value: s_OpenLocal);
-            openLocal.RegisterValueChangedCallback(e => s_OpenLocal = e.newValue);
-            host.Add(openLocal);
+            VisualElement passwordField = Ui.Field("Password", hostPassword);
+            var lockNote = Ui.Raw(LockNote(s_HostLock), "os-note");
+            host.Add(Ui.Segmented(new List<(HostLock, string)>
+            {
+                (HostLock.Pictures, "Picture code"),
+                (HostLock.Password, "Password"),
+                (HostLock.Network, "This network only"),
+            }, () => s_HostLock, v =>
+            {
+                s_HostLock = v;
+                lockNote.text = LockNote(v);
+                passwordField.SetShown(v == HostLock.Password);
+            }));
+            passwordField.SetShown(s_HostLock == HostLock.Password);
+            host.Add(passwordField);
+            host.Add(lockNote);
             var announce = Ui.Checkbox("Show the game to players on this network", value: s_Announce);
             announce.RegisterValueChangedCallback(e => s_Announce = e.newValue);
             host.Add(announce);
@@ -118,7 +157,13 @@ namespace OpenSquare.UI
                     return;
                 }
 
-                string problem = MultiplayerFlow.Host(new MultiplayerHostOptions { Kind = s_Kind, Port = p, PlayerName = s_Name, Password = s_HostPassword, OpenOnLocalNetwork = s_OpenLocal }, s_Announce);
+                string problem = MultiplayerFlow.Host(new MultiplayerHostOptions
+                {
+                    Kind = s_Kind, Port = p, PlayerName = s_Name,
+                    PictureCode = s_HostLock == HostLock.Pictures,
+                    Password = s_HostLock == HostLock.Password ? s_HostPassword : "",
+                    OpenOnLocalNetwork = s_HostLock == HostLock.Network,
+                }, s_Announce);
                 if (problem != null)
                 {
                     status.text = problem;
@@ -140,7 +185,7 @@ namespace OpenSquare.UI
             Browse(page, lanList, lanNote, address =>
             {
                 s_Address = address;
-                string problem = MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = address, PlayerName = s_Name, Password = s_JoinPassword });
+                string problem = JoinPassword(out string password) ?? MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = address, PlayerName = s_Name, Password = password });
                 if (problem != null)
                 {
                     status.text = problem;
@@ -159,7 +204,7 @@ namespace OpenSquare.UI
             join.Add(Ui.Field("Address", address));
             join.Add(Ui.Button("Join", () =>
             {
-                string problem = MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = s_Address, PlayerName = s_Name, Password = s_JoinPassword });
+                string problem = JoinPassword(out string password) ?? MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = s_Address, PlayerName = s_Name, Password = password });
                 if (problem != null)
                 {
                     status.text = problem;
@@ -445,6 +490,36 @@ namespace OpenSquare.UI
 
         /// <summary>Text from the network, shown as plain text: no markup.</summary>
         static string Clean(string s) => (s ?? string.Empty).Replace('<', '‹').Replace('>', '›');
+
+        /// <summary>
+        /// The password to join with (#1165): the clicked picture code when it
+        /// is whole, else what was typed (a picture code pasted as text counts
+        /// as that code, MultiplayerRuntime.Join). Null, or why not: a code
+        /// clicked only in part.
+        /// </summary>
+        static string JoinPassword(out string password)
+        {
+            password = s_JoinPassword;
+            if (s_JoinCode.Count == 0)
+            {
+                return null;
+            }
+
+            if (s_JoinCode.Count < SessionCode.Length)
+            {
+                return Translations.N(SessionCode.Length - s_JoinCode.Count, "The picture code needs {0} more picture.", "The picture code needs {0} more pictures.");
+            }
+
+            password = SessionCode.ToPassword(s_JoinCode);
+            return null;
+        }
+
+        static string LockNote(HostLock how) => how switch
+        {
+            HostLock.Pictures => Translations.T("The game draws {0} pictures; pass them on to the players who join.", SessionCode.Length),
+            HostLock.Password => Translations.T("Players who join give this password."),
+            _ => Translations.T("No password: only players on this network can join."),
+        };
 
         static string KindNote(SessionKind kind) => kind == SessionKind.Mesh
             ? Translations.T("No server: every player connects to every other, so each must be reachable at their address. Best for a few friends, up to about 8. The game goes on when its creator leaves.")

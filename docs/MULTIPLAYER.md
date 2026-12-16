@@ -157,9 +157,31 @@ Multiplayer page and the "Could not connect" notice say so in short.
 
 ## Who may join
 
-Decision (#1058): **a password chosen by the host, or a game open to the
-local network only.**
+Decision (#1058, #1165): **a picture code the game draws, a password chosen
+by the host, or a game open to the local network only.** The Host card's
+choice is "Picture code" (the default), "Password" or "This network only".
 
+- **A picture code** (#1165). The host's game draws 8 pictures from a set
+  of 256 with the system's cryptographic generator (`SessionCode.Draw`,
+  `RandomNumberGenerator`): 64 bits, which holds against guessing offline
+  at today's 100,000 rounds. The pictures are Noto Emoji images (Apache
+  2.0) the game ships as one atlas (`StreamingAssets/SessionCode/pictures.png`,
+  built from `SessionCode`'s table by `Tools/sessioncode/build_pictures.py`),
+  the same on every system; each has a short name, translated, shown on
+  mouse-over, so a code can be read aloud. The set has no look-alikes, skin
+  tones, flags, or pictures that are rude or belong to one culture. The code
+  is the game's password: its canonical form (`pictures:` and the eight
+  indices in hex, `SessionCode.ToPassword`) is what the proofs are keyed
+  on, so nothing on the wire changes. The host and every player who joined
+  see the pictures on the Multiplayer page, with a button that copies them
+  as words. A joiner clicks them in order in "Picture code, to join" (a grid
+  of the 256, with a button to take the last back), or pastes the code into
+  "Game password, to join" as names (English or the shown language, any
+  case and spacing) or emoji (`SessionCode.TryParse`); `-ospassword` takes
+  the same. Text that reads as a code counts as that code on the host and
+  the joiner alike (`SessionCode.Normalise`). The length and the set's size
+  are `SessionCode.Length` and `SessionCode.SetSize`: with a
+  password-authenticated key exchange (#1164) a shorter code would do.
 - **A password.** The host may give the game a password (the Host card's
   Password, `-ospassword WORD`; at most 128 characters, spaces around it
   dropped). A joiner gives it in "Game password, to join" (or
@@ -178,7 +200,7 @@ local network only.**
   only from loopback, private, link-local and shared (100.64.0.0/10, used by
   VPNs like Tailscale and NetBird) addresses (`NetAddress.IsLocalNetwork`);
   anyone else is refused with `NotLocal`. The host must choose that on
-  purpose (the Host card's "No password: only players on this network");
+  purpose (the Host card's "This network only");
   hosting with neither is refused. From the command line, `-oshost` and
   `-osserver` without `-ospassword` host such a game.
 - **A dedicated server's admin secret** (`-osadmin SECRET`, needed with a
