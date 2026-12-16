@@ -2484,6 +2484,17 @@ state road is not refused for want of permission.
   main, tram tracks, trolleybus wires). Shorthands: `all` (the built-in
   roads, the default), `rail` (every rail preset), `lines` (every utility
   line type) and `supplements@<road>` (every supplement on that road).
+- `switch:<main>[,<branch>][#<size>]`: a railway switch (#1147). The main
+  line runs straight through the centre as one piece, and the branch (the
+  main line's kind when not given) leaves it from the centre at every angle
+  from the step to 30 degrees, the most a switch allows, so it splits the
+  main line there as a player's would. `#<size>` sets the junction's switch
+  as its page does (`1:9` … `1:65`; `auto`, the game's for the line's
+  speed, when not given; `all` gives a row for every railway size). The
+  lines reach far enough for the switch's length. A quadruple-track line
+  (`switch:rail.high-speed-quad-…`) shows the switches on four tracks, and
+  one with a double-track branch (`switch:rail.high-speed-quad-…,rail.heavy-double-…`)
+  six tracks beyond the switch.
 - `tunnel:<kind>`: the arms come down in the tunnel slope mode from the
   ground at their ends to a node a few metres deeper than the kind's tunnel
   starts, so each arm has a tunnel mouth; with 3 arms or more the junction

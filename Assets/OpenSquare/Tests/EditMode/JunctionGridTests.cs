@@ -47,5 +47,36 @@ namespace OpenSquare.Tests
             Assert.That(crossings[crossings.Count - 1], Is.EqualTo(new[] { 90, 90, 90, 90 }));
             Assert.That(crossings.All(c => c.Sum() == 360 && c[0] + c[1] == 180), Is.True);
         }
+
+        [Test]
+        public void SwitchCells_BranchAtEveryAngleASwitchAllows()
+        {
+            List<int[]> angles = JunctionGrid.SwitchAngles(5);
+            Assert.That(angles.Count, Is.EqualTo(6), "5 to 30 degrees");
+            Assert.That(angles[0], Is.EqualTo(new[] { 5, 175, 180 }));
+            Assert.That(angles[angles.Count - 1], Is.EqualTo(new[] { 30, 150, 180 }));
+            Assert.That(angles.All(a => a.Sum() == 360 && a[2] == 180), Is.True, "the main line runs straight through");
+            Assert.That(JunctionGrid.SwitchAngles(45), Is.Empty);
+        }
+
+        [Test]
+        public void SwitchCells_ReadTheirLinesAndSize()
+        {
+            Assert.That(JunctionGrid.TryParseSwitch("switch:rail.quad,rail.double#1:12", out string main, out string branch, out string size), Is.True);
+            Assert.That((main, branch, size), Is.EqualTo(("rail.quad", "rail.double", "1:12")));
+            Assert.That(JunctionGrid.TryParseSwitch("switch:rail.quad", out main, out branch, out size), Is.True);
+            Assert.That((main, branch, size), Is.EqualTo(("rail.quad", "rail.quad", "auto")), "the branch is the main line's kind; the game's size");
+            Assert.That(JunctionGrid.TryParseSwitch("rail.quad", out _, out _, out _), Is.False);
+
+            Assert.That(JunctionGrid.SwitchSizeOf("auto"), Is.EqualTo(0));
+            Assert.That(JunctionGrid.SwitchSizeOf("1:9"), Is.GreaterThan(0));
+            Assert.That(JunctionGrid.SwitchSizeOf("R25"), Is.EqualTo(-1), "a tram switch is not a railway's");
+            Assert.That(JunctionGrid.SwitchSizeOf("1:3"), Is.EqualTo(-1));
+
+            List<string> every = JunctionGrid.ExpandSwitch("switch:rail.quad,rail.double#all");
+            Assert.That(every.Count, Is.EqualTo(OpenSquare.Core.Rail.RailSwitches.Sizes.Count(z => !z.Tram)));
+            Assert.That(every.Contains("switch:rail.quad,rail.double#1:65"), Is.True, "the longest");
+            Assert.That(JunctionGrid.ExpandSwitch("switch:rail.quad"), Is.EqualTo(new[] { "switch:rail.quad" }));
+        }
     }
 }
