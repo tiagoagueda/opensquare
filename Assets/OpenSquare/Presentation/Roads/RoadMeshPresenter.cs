@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
@@ -15,34 +16,31 @@ using UnityEngine;
 namespace OpenSquare.Presentation.Roads
 {
     /// <summary>
-    /// Keeps one mesh per road segment and per junction in step with the road
+    /// Keeps a mesh per road segment and per junction in step with the road
     /// graph. Only meshes whose segment or node revision changed are rebuilt.
+    /// They are drawn by chunk (issue #1124): the roads of each 256 m square of
+    /// the map are put together into one mesh with one renderer, again only when
+    /// one of them changed, so a big map has a few thousand renderers instead of
+    /// one per segment and junction (about 27,000 on the 78 km motorway map).
     /// Reads simulation data, never writes it.
     /// </summary>
     public sealed class RoadMeshPresenter : MonoBehaviour
     {
         sealed class View
         {
-            public GameObject GameObject;
-            public Mesh Mesh;
-            public MeshRenderer Renderer;
+            /// <summary>Its mesh, as arrays: put together with its chunk's (<see cref="m_Book"/>).</summary>
+            public readonly RoadMeshPiece Piece = new RoadMeshPiece();
             public uint Revision;
             public bool Seen;
 
             /// <summary>The turn pockets it was drawn with (#563), so a segment is drawn again when the lanes give it new ones.</summary>
             public int Pockets;
 
-            /// <summary>The submesh (and material index) of its carriageway's surface, which snow whitens.</summary>
-            public int Carriageway;
+            /// <summary>The submesh (and material index) of its carriageway's surface, which snow whitens; -1 for a junction.</summary>
+            public int Carriageway = -1;
 
-            /// <summary>
-            /// The submeshes its mesh holds (issue #1124: only those it uses, <see cref="RoadMeshBuilder.ToCompactMesh"/>),
-            /// as a mask of <see cref="RoadMeshBuilder"/>'s submesh indices; -1 before it is first drawn.
-            /// </summary>
-            public int Mask = -1;
-
-            /// <summary>Where <see cref="Carriageway"/> is among the submeshes it holds, -1 when it has none.</summary>
-            public int CarriagewaySlot = -1;
+            /// <summary>The snow on its carriageway, a step of <see cref="SnowSteps"/>: 0 for none.</summary>
+            public int Snow;
 
             /// <summary>A junction's stamp of the lanes it was drawn with (<see cref="JunctionDrawStamp"/>), so it is drawn again only when they changed.</summary>
             public ulong Lanes;
@@ -60,10 +58,18 @@ namespace OpenSquare.Presentation.Roads
         EntityQuery m_NodeQuery;
         uint m_BuiltVersion;
         Material[] m_Materials;
-        Transform m_SegmentRoot;
-        Transform m_NodeRoot;
+        Transform m_ChunkRoot;
 
         public int SegmentViewCount => m_Segments.Count;
+
+        /// <summary>Junctions drawn (issue #1124: for the network audit).</summary>
+        public int NodeViewCount => m_Nodes.Count;
+
+        /// <summary>The renderers the roads are drawn with: one a chunk (issue #1124).</summary>
+        public int ChunkCount => m_Chunks.Count;
+
+        /// <summary>The chunks put together again since this started (issue #1124: for the network audit).</summary>
+        public long ChunksBuilt { get; private set; }
 
         public static Material[] CreateRoadMaterials() => WithSettsPattern(new[]
         {
@@ -117,10 +123,8 @@ namespace OpenSquare.Presentation.Roads
         void Awake()
         {
             m_Materials = CreateRoadMaterials();
-            m_SegmentRoot = new GameObject("Road Segments").transform;
-            m_SegmentRoot.SetParent(transform, false);
-            m_NodeRoot = new GameObject("Road Junctions").transform;
-            m_NodeRoot.SetParent(transform, false);
+            m_ChunkRoot = new GameObject("Road Chunks").transform;
+            m_ChunkRoot.SetParent(transform, false);
         }
 
         TerrainMap m_DrapedOn;
@@ -138,8 +142,8 @@ namespace OpenSquare.Presentation.Roads
                 if (view.Revision == 0) continue;
                 if (known)
                 {
-                    if (view.Renderer == null) continue;
-                    Bounds b = view.Renderer.bounds;
+                    if (view.Piece.Empty) continue;
+                    Bounds b = view.Piece.Bounds;
                     if (!TerrainChanges.AnyMeets(m_Changed, b.min.x, b.min.z, b.max.x, b.max.z)) continue;
                 }
 
@@ -206,6 +210,7 @@ namespace OpenSquare.Presentation.Roads
             if (!m_NetworkQuery.TryGetSingleton(out RoadNetwork network) || network.Version == m_BuiltVersion)
             {
                 TintSnow(false);
+                BuildChunks(holding);
                 return;
             }
 
@@ -214,6 +219,7 @@ namespace OpenSquare.Presentation.Roads
             SyncSegments(em);
             SyncNodes(em);
             TintSnow(true);
+            BuildChunks(holding);
         }
 
         // ------------------------------------------------------------ snow on the roads
@@ -221,17 +227,16 @@ namespace OpenSquare.Presentation.Roads
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color AsphaltColor = new Color(0.22f, 0.22f, 0.24f);
         static readonly Color SnowColor = new Color(0.86f, 0.88f, 0.92f);
-        MaterialPropertyBlock m_NoTint;
         readonly HashSet<Entity> m_Snowy = new HashSet<Entity>();
         readonly List<Entity> m_Thawed = new List<Entity>();
-        MaterialPropertyBlock m_SnowBlock;
         uint m_SnowRevision;
 
         /// <summary>
         /// Whitens the carriageway (its surface's submesh) of each road with snow on it
-        /// (<see cref="RoadSnowSession"/>), ploughed roads staying dark, with a
-        /// property block on that one submesh; only when the snow changed or the
-        /// meshes were rebuilt. Junctions are not tinted.
+        /// (<see cref="RoadSnowSession"/>), ploughed roads staying dark, in steps of cover
+        /// (<see cref="SnowSteps"/>): a road whose step changed has its chunk put together
+        /// again with that step's material; only when the snow changed or the meshes were
+        /// rebuilt. Junctions are not whitened.
         /// </summary>
         void TintSnow(bool force)
         {
@@ -242,42 +247,55 @@ namespace OpenSquare.Presentation.Roads
             }
 
             m_SnowRevision = revision;
-            m_SnowBlock ??= new MaterialPropertyBlock();
-
             m_Thawed.Clear();
             foreach (Entity e in m_Snowy)
             {
-                if (RoadSnowSession.CoverOf(e) <= 0.02f)
+                if (RoadSnowSession.CoverOf(e) <= SnowSteps.Bare)
                 {
                     m_Thawed.Add(e);
                 }
             }
 
-            m_SnowBlock.Clear();
             foreach (Entity e in m_Thawed)
             {
                 m_Snowy.Remove(e);
-                if (m_Segments.TryGetValue(e, out View view) && view.Renderer != null && view.CarriagewaySlot >= 0)
-                {
-                    view.Renderer.SetPropertyBlock(m_SnowBlock, view.CarriagewaySlot);
-                }
+                if (m_Segments.TryGetValue(e, out View view)) SetSnow(view, 0);
             }
 
             foreach (KeyValuePair<Entity, RoadSnowCell> kv in RoadSnowSession.Cells)
             {
-                float cover = RoadSnow.Cover(kv.Value);
-                if (cover <= 0.02f || !m_Segments.TryGetValue(kv.Key, out View view) || view.Renderer == null || view.CarriagewaySlot < 0)
+                int step = SnowSteps.Of(RoadSnow.Cover(kv.Value));
+                if (step == 0 || !m_Segments.TryGetValue(kv.Key, out View view))
                 {
                     continue;
                 }
 
-                // On the carriageway's own surface: gravel, setts and earth roads whiten too, not only asphalt (#589).
-                Material surface = view.Carriageway < m_Materials.Length ? m_Materials[view.Carriageway] : null;
-                Color bare = surface != null && surface.HasProperty(BaseColorId) ? surface.GetColor(BaseColorId) : AsphaltColor;
-                m_SnowBlock.SetColor(BaseColorId, Color.Lerp(bare, SnowColor, 0.85f * cover));
-                view.Renderer.SetPropertyBlock(m_SnowBlock, view.CarriagewaySlot);
+                SetSnow(view, step);
                 m_Snowy.Add(kv.Key);
             }
+        }
+
+        void SetSnow(View view, int step)
+        {
+            if (view.Snow == step) return;
+            view.Snow = step;
+            if (view.Carriageway >= 0) m_Book.Touch(view);
+        }
+
+        readonly Dictionary<int, Material> m_SnowMaterials = new Dictionary<int, Material>();
+
+        /// <summary>A surface's material with a step of snow on it (<see cref="SnowSteps"/>), made once.</summary>
+        Material SnowMaterial(int surface, int step)
+        {
+            int key = surface * 16 + step;
+            if (m_SnowMaterials.TryGetValue(key, out Material material)) return material;
+            // On the carriageway's own surface: gravel, setts and earth roads whiten too, not only asphalt (#589).
+            Material bare = surface >= 0 && surface < m_Materials.Length ? m_Materials[surface] : m_Materials[0];
+            Color colour = bare != null && bare.HasProperty(BaseColorId) ? bare.GetColor(BaseColorId) : AsphaltColor;
+            material = new Material(bare) { name = bare.name + " snow " + step };
+            material.SetColor(BaseColorId, Color.Lerp(colour, SnowColor, 0.85f * SnowSteps.Cover(step)));
+            m_SnowMaterials.Add(key, material);
+            return material;
         }
 
         void SyncSegments(EntityManager em)
@@ -293,7 +311,7 @@ namespace OpenSquare.Presentation.Roads
             CollectPockets(em);
             for (int i = 0; i < entities.Length; i++)
             {
-                View view = GetOrCreate(m_Segments, entities[i], m_SegmentRoot, "Segment");
+                View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
                 int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
@@ -325,7 +343,7 @@ namespace OpenSquare.Presentation.Roads
                     // A landmark's deck (#591): the landmark's model is the bridge, so nothing of the road is drawn.
                     m_Builder.Pockets.Clear();
                     m_Builder.DeckGaps.Clear();
-                    Apply(view, m_Snowy.Contains(entities[i]));
+                    Apply(view);
                     view.Revision = math.max(1u, s.Revision);
                     continue;
                 }
@@ -372,7 +390,7 @@ namespace OpenSquare.Presentation.Roads
 
                 m_Builder.Pockets.Clear();
                 m_Builder.DeckGaps.Clear();
-                Apply(view, m_Snowy.Contains(entities[i]));
+                Apply(view);
                 view.Revision = math.max(1u, s.Revision);
             }
 
@@ -491,7 +509,7 @@ namespace OpenSquare.Presentation.Roads
             bool newLanes = RefreshJunctions(em);
             for (int i = 0; i < entities.Length; i++)
             {
-                View view = GetOrCreate(m_Nodes, entities[i], m_NodeRoot, "Junction");
+                View view = GetOrCreate(m_Nodes, entities[i]);
                 view.Seen = true;
                 ulong lanes = view.Lanes;
                 if (newLanes || view.Revision == 0 || view.Revision != nodes[i].Revision)
@@ -626,65 +644,38 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        readonly List<int> m_Used = new List<int>();
-        readonly Dictionary<int, Material[]> m_MaterialSets = new Dictionary<int, Material[]>();
-
         /// <summary>
-        /// Writes the builder's mesh into the view with only the submeshes it uses, and gives its renderer
-        /// only their materials (issue #1124). Where a <paramref name="snowy"/> carriageway's submesh moved, its
-        /// snow tint is taken off the old one (<see cref="TintSnow"/> puts it on the new one after the rebuild).
+        /// Keeps what the builder made as the view's piece, and puts the view in the chunk of its middle
+        /// (issue #1124), which is marked to be put together again; a view that draws nothing leaves its chunk.
         /// </summary>
-        void Apply(View view, bool snowy = false)
+        void Apply(View view)
         {
-            m_Builder.ToCompactMesh(view.Mesh, m_Used);
-            int mask = RoadMeshBuilder.MaskOf(m_Used);
-            int slot = m_Used.IndexOf(view.Carriageway);
-            if (snowy && view.Renderer != null && view.Mask >= 0 && view.CarriagewaySlot >= 0 && (mask != view.Mask || slot != view.CarriagewaySlot))
+            m_Builder.ToPiece(view.Piece);
+            if (view.Piece.Empty)
             {
-                m_NoTint ??= new MaterialPropertyBlock();
-                view.Renderer.SetPropertyBlock(m_NoTint, view.CarriagewaySlot);
+                m_Book.Remove(view);
+                return;
             }
 
-            if (mask != view.Mask && view.Renderer != null)
-            {
-                if (!m_MaterialSets.TryGetValue(mask, out Material[] materials))
-                {
-                    materials = new Material[m_Used.Count];
-                    for (int k = 0; k < m_Used.Count; k++) materials[k] = m_Used[k] < m_Materials.Length ? m_Materials[m_Used[k]] : m_Materials[0];
-                    m_MaterialSets[mask] = materials;
-                }
-
-                view.Renderer.sharedMaterials = materials;
-            }
-
-            view.Mask = mask;
-            view.CarriagewaySlot = slot;
+            Vector3 centre = view.Piece.Bounds.center;
+            m_Book.Place(view, centre.x, centre.z);
         }
 
-        View GetOrCreate(Dictionary<Entity, View> views, Entity entity, Transform parent, string label)
+        static View GetOrCreate(Dictionary<Entity, View> views, Entity entity)
         {
             if (views.TryGetValue(entity, out View view))
             {
                 return view;
             }
 
-            var go = new GameObject($"{label} {entity.Index}");
-            go.transform.SetParent(parent, false);
-            var mesh = new Mesh { name = go.name };
-            mesh.MarkDynamic();
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = m_Materials; // until Apply gives it only the ones its mesh uses
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            view = new View { GameObject = go, Mesh = mesh, Renderer = renderer };
+            view = new View();
             views.Add(entity, view);
             return view;
         }
 
         static readonly List<Entity> s_Remove = new List<Entity>();
 
-        static void RemoveUnseen(Dictionary<Entity, View> views)
+        void RemoveUnseen(Dictionary<Entity, View> views)
         {
             s_Remove.Clear();
             foreach (KeyValuePair<Entity, View> pair in views)
@@ -697,30 +688,161 @@ namespace OpenSquare.Presentation.Roads
 
             foreach (Entity entity in s_Remove)
             {
-                Destroy(views[entity].GameObject);
-                Destroy(views[entity].Mesh);
+                m_Book.Remove(views[entity]);
                 views.Remove(entity);
             }
         }
 
-        void ClearAll()
+        // ------------------------------------------------------------ chunks (issue #1124)
+
+        /// <summary>One renderer drawing the roads of a square of the map.</summary>
+        sealed class Chunk
         {
-            foreach (View view in m_Segments.Values)
-            {
-                Destroy(view.GameObject);
-                Destroy(view.Mesh);
-            }
-
-            foreach (View view in m_Nodes.Values)
-            {
-                Destroy(view.GameObject);
-                Destroy(view.Mesh);
-            }
-
-            m_Segments.Clear();
-            m_Nodes.Clear();
+            public GameObject GameObject;
+            public Mesh Mesh;
+            public MeshRenderer Renderer;
         }
 
-        void OnDestroy() => ClearAll();
+        /// <summary>While a city import's streets are coming, its chunks are put together at most this often, seconds (issue #1100).</summary>
+        const float HeldChunkSeconds = 1f;
+
+        readonly MeshChunkBook<View> m_Book = new MeshChunkBook<View>();
+        readonly Dictionary<long, Chunk> m_Chunks = new Dictionary<long, Chunk>();
+        readonly List<long> m_DirtyChunks = new List<long>();
+        float m_NextHeldChunks;
+
+        // Reused while a chunk is put together.
+        readonly List<Vector3> m_ChunkVertices = new List<Vector3>();
+        readonly List<Vector3> m_ChunkNormals = new List<Vector3>();
+        readonly List<Vector2> m_ChunkUvs = new List<Vector2>();
+        readonly Dictionary<int, List<int>> m_Parts = new Dictionary<int, List<int>>();
+        readonly List<int> m_PartKeys = new List<int>();
+
+        /// <summary>
+        /// Puts together again the chunks whose roads changed: at once, or while a city import's streets are
+        /// still coming (<paramref name="holding"/>) at most once every <see cref="HeldChunkSeconds"/>, so a
+        /// chunk its batches keep adding to is put together once a second, not once a batch.
+        /// </summary>
+        void BuildChunks(bool holding)
+        {
+            if (m_Book.DirtyCount == 0) return;
+            if (holding && Time.unscaledTime < m_NextHeldChunks) return;
+            m_NextHeldChunks = Time.unscaledTime + HeldChunkSeconds;
+            m_Book.TakeDirty(m_DirtyChunks);
+            foreach (long key in m_DirtyChunks) BuildChunk(key);
+        }
+
+        /// <summary>
+        /// One chunk's roads as one mesh: a submesh for each material they use, the carriageways under snow
+        /// in their step's part. Members in the order they came in, so it is put together the same each time.
+        /// </summary>
+        void BuildChunk(long key)
+        {
+            IReadOnlyList<View> members = m_Book.Members(key);
+            m_Chunks.TryGetValue(key, out Chunk chunk);
+            if (members.Count == 0)
+            {
+                if (chunk != null)
+                {
+                    DestroyChunk(chunk);
+                    m_Chunks.Remove(key);
+                }
+
+                return;
+            }
+
+            if (chunk == null)
+            {
+                MeshChunkBook<View>.Unpack(key, out int cx, out int cz);
+                var go = new GameObject($"Roads {cx},{cz}");
+                go.transform.SetParent(m_ChunkRoot, false);
+                var mesh = new Mesh { name = go.name };
+                mesh.MarkDynamic();
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                chunk = new Chunk { GameObject = go, Mesh = mesh, Renderer = renderer };
+                m_Chunks.Add(key, chunk);
+            }
+
+            m_ChunkVertices.Clear();
+            m_ChunkNormals.Clear();
+            m_ChunkUvs.Clear();
+            foreach (List<int> part in m_Parts.Values) part.Clear();
+            for (int m = 0; m < members.Count; m++)
+            {
+                RoadMeshPiece piece = members[m].Piece;
+                int first = m_ChunkVertices.Count;
+                m_ChunkVertices.AddRange(piece.Vertices);
+                m_ChunkNormals.AddRange(piece.Normals);
+                m_ChunkUvs.AddRange(piece.Uvs);
+                for (int k = 0; k < piece.SubMeshes.Length; k++)
+                {
+                    int surface = piece.SubMeshes[k];
+                    int step = members[m].Snow > 0 && surface == members[m].Carriageway ? members[m].Snow : 0;
+                    int partKey = surface * 16 + step;
+                    if (!m_Parts.TryGetValue(partKey, out List<int> part)) m_Parts[partKey] = part = new List<int>();
+                    int[] triangles = piece.Triangles[k];
+                    for (int t = 0; t < triangles.Length; t++) part.Add(first + triangles[t]);
+                }
+            }
+
+            m_PartKeys.Clear();
+            foreach (KeyValuePair<int, List<int>> pair in m_Parts)
+            {
+                if (pair.Value.Count > 0) m_PartKeys.Add(pair.Key);
+            }
+
+            m_PartKeys.Sort();
+            Mesh chunkMesh = chunk.Mesh;
+            chunkMesh.Clear();
+            chunkMesh.indexFormat = m_ChunkVertices.Count > 65000
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
+            chunkMesh.SetVertices(m_ChunkVertices);
+            chunkMesh.SetNormals(m_ChunkNormals);
+            chunkMesh.SetUVs(0, m_ChunkUvs);
+            chunkMesh.subMeshCount = math.max(1, m_PartKeys.Count);
+            var materials = new Material[math.max(1, m_PartKeys.Count)];
+            materials[0] = m_Materials[0];
+            for (int p = 0; p < m_PartKeys.Count; p++)
+            {
+                int partKey = m_PartKeys[p];
+                int surface = partKey / 16, step = partKey % 16;
+                chunkMesh.SetTriangles(m_Parts[partKey], p, calculateBounds: false);
+                materials[p] = step > 0 ? SnowMaterial(surface, step) : surface < m_Materials.Length ? m_Materials[surface] : m_Materials[0];
+            }
+
+            chunkMesh.RecalculateBounds();
+            chunk.Renderer.sharedMaterials = materials;
+            ChunksBuilt++;
+        }
+
+        static void DestroyChunk(Chunk chunk)
+        {
+            Destroy(chunk.GameObject);
+            Destroy(chunk.Mesh);
+        }
+
+        void ClearAll()
+        {
+            foreach (Chunk chunk in m_Chunks.Values)
+            {
+                DestroyChunk(chunk);
+            }
+
+            m_Chunks.Clear();
+            m_Book.Clear();
+            m_Segments.Clear();
+            m_Nodes.Clear();
+            m_Snowy.Clear();
+        }
+
+        void OnDestroy()
+        {
+            ClearAll();
+            foreach (Material material in m_SnowMaterials.Values) Destroy(material);
+            m_SnowMaterials.Clear();
+        }
     }
 }
