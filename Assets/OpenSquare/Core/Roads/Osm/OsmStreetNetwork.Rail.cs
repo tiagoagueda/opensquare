@@ -627,6 +627,7 @@ namespace OpenSquare.Core.Roads.Osm
             if (railway == "switch")
             {
                 m_Switches.Add(node);
+                NoteTurnoutSide(node, tags);   // which way the diverging road leaves (#1147, OsmStreetNetwork.Turnouts.cs)
                 return;
             }
 

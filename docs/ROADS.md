@@ -2018,7 +2018,15 @@ running on as one) and at every crossover (`FindSwitches`). The railway
 download asks for OSM's switch nodes (`railway=switch`, of any
 `railway:switch` kind) and its stations and halts (`railway=station|halt`)
 with the ways (`RailStatements`, `NoteRailNode`); files cached before
-have none.
+have none. Where a switch node says which side its diverging road leaves to
+(`railway:turnout_side`, looking from the blade tips), the other branch is
+the straight road: OSM often draws it with a kink of a few degrees, so the
+import lays the toe and that branch on one line at the node (halfway
+between the two), and a train going straight through keeps the line's
+speed (#1147, `OsmStreetNetwork.Turnouts.cs`, `ImportTurnouts`). Only a
+plain switch (three ways at the node, both branches within 60 degrees of
+straight on, the straight one within 12) is laid so; a curved switch keeps
+its curve.
 
 **Running lines through stations** (#1116). OSM gives a line one speed
 along its length, so a main line's 160 km/h ran through every station and

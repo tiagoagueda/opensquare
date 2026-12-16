@@ -93,6 +93,7 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Streets.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Crossings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Overlaps.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Turnouts.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportCrossovers.cs" />
     <Compile Include="$(OsDir)Core\Networks\Parallel\**\*.cs" />

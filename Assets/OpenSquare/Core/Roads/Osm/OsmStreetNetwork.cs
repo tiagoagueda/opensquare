@@ -714,6 +714,8 @@ namespace OpenSquare.Core.Roads.Osm
                 Fit(final[e], e, nodeLevels, tracksAt, switches);
             }
 
+            StraightenTurnouts(final, Root);   // the straight road of a switch OSM gives a side for (#1147, OsmStreetNetwork.Turnouts.cs)
+
             Lap("curves");
 
             // Lifted and sunk streets first, so the streets crossing them pass under or over; then
