@@ -209,6 +209,28 @@ namespace OpenSquare.Core.Net
             }
         }
 
+        /// <summary>
+        /// What a mesh joiner actually sends in its PeerHello (protocol 7,
+        /// #1090): the <see cref="LinkProof"/> for that peer, bound to the
+        /// connection's <paramref name="binding"/> as the password proofs are.
+        /// The peer works out the same from the link proof the coordinator
+        /// announced and its own end of the connection, so a PeerHello heard
+        /// or passed on by a machine in between is no use on any other
+        /// connection.
+        /// </summary>
+        public static byte[] BoundLinkProof(byte[] linkProof, byte[] binding)
+        {
+            using (var h = new HMACSHA256(linkProof ?? Array.Empty<byte>()))
+            {
+                byte[] p = Encoding.UTF8.GetBytes("OpenSquare peer");
+                binding = binding ?? Array.Empty<byte>();
+                var all = new byte[p.Length + 1 + binding.Length];
+                Buffer.BlockCopy(p, 0, all, 0, p.Length);
+                Buffer.BlockCopy(binding, 0, all, p.Length + 1, binding.Length);
+                return h.ComputeHash(all);
+            }
+        }
+
         static byte[] NewNonce()
         {
             var b = new byte[ChallengeMessage.NonceBytes];

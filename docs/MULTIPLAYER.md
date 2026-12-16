@@ -194,7 +194,11 @@ local network only.**
   coordinate, useless to make one. Each mesh peer gets from the coordinator
   its own proof of a joiner (`LinkProof`: an HMAC of its number keyed by the
   joiner's token), which the joiner shows in its PeerHello; a peer takes it
-  once.
+  once. From protocol 7 (#1090) the PeerHello carries it bound to that
+  connection, like the password proof: an HMAC of the connection's binding
+  keyed by the link proof (`LockstepSession.BoundLinkProof`). The joiner
+  sends its PeerHello once the link's key exchange is over, and a PeerHello
+  heard and passed on over another connection is refused.
 - **Guessing offline costs work** (protocol 6, #1079). Whoever a joiner
   dials sees its proof and the challenge, and could try passwords against
   them without any more network. So the proofs are not keyed by the
@@ -266,7 +270,9 @@ local network only.**
 - **Loopback** (`LoopbackNetwork`): in-memory hosts by name, for tests. A
   link is alive until closed, cut (`Cut(a, b)`, a network split) or its host
   killed (`Kill(host)`, a dead process); a host whose game merely stops
-  polling stays alive, as over TCP.
+  polling stays alive, as over TCP. Both ends of a loopback connection
+  share a channel binding of their own, so proofs bound to a connection are
+  checked in tests too.
 - **Heartbeats** are session messages: a Ping every `HeartbeatMs` (1 s) on
   every connection, answered by a Pong (round-trip time for the UI).
 
@@ -320,9 +326,7 @@ is simply closed.
   77DE"); on the host it is its own. Players who compare it (by voice, in a
   chat elsewhere) and see the same know nobody is in between.
 
-**Limits.** A mesh joiner's PeerHello to the other peers still carries a
-link proof that is not bound to that connection: on a game without a
-password, someone in between on the local network could pass it on. The
+**Limits.** The
 key of a game lasts as long as its listener; nothing is remembered between
 games. A password is still open to guessing offline by whoever a joiner
 dials, but each guess now costs 100,000 hashes ("Who may join"). Someone on the path can still cut a connection, or
@@ -369,7 +373,7 @@ the in-memory network does the same for tests (`ABusyMeshPeerIsWaitedForNotDropp
 
 Every message is one frame: a kind byte (`NetMessageKind`) and a
 little-endian body, sealed on TCP ("Encryption"). `NetCodec.ProtocolVersion`
-(6) is in the key exchange and in Hello; peers of different versions refuse
+(7) is in the key exchange and in Hello; peers of different versions refuse
 each other there. Reading checks every bound
 (`NetLimits`): names 96 bytes, texts 512, a command 512 KiB, 1024 commands and
 768 KiB of commands per message, a save chunk 256 KiB, a save 512 MiB, 16
@@ -387,7 +391,7 @@ paths: commands, lobby data, mod digests and saves are opaque bytes here.
 | Welcome | coordinator, joiner | player number, its new rejoin token, the coordinator's password proof (empty without a password), session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
 | Refused | coordinator, joiner | reason (`NetRefusal`), text |
 | Redirect | mesh peer, joiner | the coordinator's address |
-| PeerHello | mesh joiner, peer (and back) | player, link proof (empty on the way back), listen port |
+| PeerHello | mesh joiner, peer (and back) | player, link proof bound to the connection (empty on the way back), listen port |
 | Admitted | coordinator, mesh peers | a joiner's number, name, address, link proof for this peer, rejoin check |
 | Linked, Ready | joiner, coordinator | (none) |
 | Lobby | anyone | opaque lobby bytes (the sender is set from the connection): the lobby's messages, and the chat's ("Chat") |

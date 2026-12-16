@@ -401,7 +401,8 @@ namespace OpenSquare.Core.Net
     /// A mesh peer opening its link to another peer, after the coordinator
     /// admitted it: <see cref="Proof"/> is the link proof for that one peer
     /// (<see cref="LockstepSession.LinkProof"/>), never the rejoin token
-    /// (#1049). The peer's answer carries no proof.
+    /// (#1049), bound to this connection (<see cref="LockstepSession.BoundLinkProof"/>,
+    /// protocol 7, #1090). The peer's answer carries no proof.
     /// </summary>
     public sealed class PeerHelloMessage : NetMessage
     {
@@ -892,7 +893,7 @@ namespace OpenSquare.Core.Net
     public static class NetCodec
     {
         /// <summary>Bump when any message changes; peers of different versions refuse each other at Hello.</summary>
-        public const int ProtocolVersion = 6; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069); 6: proofs keyed by the password stretched with PBKDF2, a password flag in SessionInfo (#1079)
+        public const int ProtocolVersion = 7; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069); 6: proofs keyed by the password stretched with PBKDF2, a password flag in SessionInfo (#1079); 7: the PeerHello's link proof bound to the connection (#1090)
 
         /// <summary>Turns beyond this are refused (about 29 000 years at 100 ms).</summary>
         public const long MaxTurn = 1L << 42;

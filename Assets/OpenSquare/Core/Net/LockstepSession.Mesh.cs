@@ -747,9 +747,42 @@ namespace OpenSquare.Core.Net
 
                 Link l = AddLink(m_Dialer.Dial(p.Address), LinkKind.Player);
                 l.Player = p.Player;
-                l.Send(new PeerHelloMessage { Player = LocalPlayer, Proof = LinkProof(m_Token, p.Player), ListenPort = m_Listener.Port });
+                l.PeerHelloDue = true;
+                SendPeerHelloWhenBound(l);
             }
         }
+
+        /// <summary>
+        /// A mesh joiner's PeerHello on a link it dialled, once the link's key
+        /// exchange is over (#1090): its proof is bound to the connection
+        /// (<see cref="BoundLinkProof"/>), and the binding exists only then.
+        /// Polled until it goes; a link with no encryption (the in-memory
+        /// network of tests without bindings) sends it at once.
+        /// </summary>
+        void SendPeerHelloWhenBound(Link l)
+        {
+            if (!l.PeerHelloDue || l.Closed)
+            {
+                return;
+            }
+
+            byte[] binding = Array.Empty<byte>();
+            if (l.Conn is ISecureNetConnection secure)
+            {
+                binding = secure.ChannelBinding;
+                if (binding == null)
+                {
+                    return; // the key exchange is under way
+                }
+            }
+
+            l.PeerHelloDue = false;
+            l.Send(new PeerHelloMessage { Player = LocalPlayer, Proof = BoundLinkProof(LinkProof(m_Token, l.Player), binding), ListenPort = m_Listener?.Port ?? 0 });
+        }
+
+        /// <summary>Whether <paramref name="ph"/>, on <paramref name="l"/>, shows the proof the coordinator announced for its player, bound to this very connection (#1049, #1090).</summary>
+        static bool PeerProofMatches(Link l, RosterEntry r, PeerHelloMessage ph) =>
+            r.LinkProof != null && r.LinkProof.Length > 0 && SameBytes(BoundLinkProof(r.LinkProof, BindingOf(l)), ph.Proof);
 
         /// <summary>Peer ports below this are refused (#1069 F57): the well-known services' ports, never a game's.</summary>
         internal const int MinPeerPort = 1024;
@@ -839,8 +872,8 @@ namespace OpenSquare.Core.Net
                 throw new NetProtocolException("a second hello");
             }
 
-            // A proof that does not match what the coordinator announced: refused at once (#1053).
-            if (m_Roster.TryGetValue(ph.Player, out RosterEntry r) && r.LinkProof != null && r.LinkProof.Length > 0 && !SameBytes(r.LinkProof, ph.Proof))
+            // A proof that does not match what the coordinator announced, on this connection: refused at once (#1053, #1090).
+            if (m_Roster.TryGetValue(ph.Player, out RosterEntry r) && r.LinkProof != null && r.LinkProof.Length > 0 && !PeerProofMatches(l, r, ph))
             {
                 Refuse(l, NetRefusal.BadRejoin, "not admitted by the coordinator");
                 return;
@@ -857,7 +890,7 @@ namespace OpenSquare.Core.Net
         void TryAcceptPeer(Link l)
         {
             PeerHelloMessage ph = l.WaitingPeerHello;
-            if (ph == null || !m_Roster.TryGetValue(ph.Player, out RosterEntry r) || r.LinkProof == null || r.LinkProof.Length == 0 || !SameBytes(r.LinkProof, ph.Proof)
+            if (ph == null || !m_Roster.TryGetValue(ph.Player, out RosterEntry r) || !PeerProofMatches(l, r, ph)
                 || IsActiveMember(ph.Player) && LinkOf(ph.Player) is Link live && IsAlive(live))
             {
                 return;

@@ -162,6 +162,12 @@ namespace OpenSquare.Tests
             Assert.That(LockstepSession.PasswordProof("pw", nonce, one), Is.Not.EqualTo(LockstepSession.PasswordProof("pw", nonce, two)));
             Assert.That(LockstepSession.AdminProof("pw", nonce, one), Is.Not.EqualTo(LockstepSession.AdminProof("pw", nonce, two)));
             Assert.That(LockstepSession.HostProof("pw", nonce, one), Is.Not.EqualTo(LockstepSession.PasswordProof("pw", nonce, one)), "the host's proof is not the joiner's");
+
+            // A mesh joiner's PeerHello too (#1090).
+            byte[] link = LockstepSession.LinkProof(new byte[] { 9, 9 }, 3);
+            Assert.That(LockstepSession.BoundLinkProof(link, one), Is.Not.EqualTo(LockstepSession.BoundLinkProof(link, two)));
+            Assert.That(LockstepSession.BoundLinkProof(link, one), Is.Not.EqualTo(link), "never the link proof itself");
+            Assert.That(LockstepSession.BoundLinkProof(link, one), Is.EqualTo(LockstepSession.BoundLinkProof(link, (byte[])one.Clone())), "both ends work out the same");
         }
 
         // ---------------------------------------------------------------- frames on the wire

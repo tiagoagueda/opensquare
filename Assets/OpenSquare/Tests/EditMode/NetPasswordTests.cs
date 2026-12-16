@@ -85,7 +85,8 @@ namespace OpenSquare.Tests
         [Test]
         public void ProtocolSixIsNotSpokenWithFive()
         {
-            Assert.That(NetCodec.ProtocolVersion, Is.EqualTo(6));
+            // 7 since the PeerHello's proof is bound to its connection (#1090).
+            Assert.That(NetCodec.ProtocolVersion, Is.EqualTo(7));
         }
 
         [Test]
