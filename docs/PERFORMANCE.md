@@ -376,6 +376,32 @@ same. Not measured in a player yet; what fills the rest of the frame
 during an import is still to find (the terrain's redraw of graded ground
 is the first suspect).
 
+**The terrain's redraw during an import (bug wave 2).** Each street's
+grading tells the terrain renderer its ground changed, and the renderer
+looked through every cached chunk (up to 2 000) for each street, throwing
+away those under it, so the ground near the camera was built again in
+every frame of the import. Now a change is only noted; once a frame,
+before drawing, the chunks under the changes are found level by level from
+each change's extent (`GridSpan`), or by looking through the cache when
+that is fewer, and thrown away. While a city import's streets are still
+coming, that happens at most every 2 s (`TerrainRenderer.HeldRedrawSeconds`),
+so ground the batches keep grading is drawn again once in that time; the
+roads' chunks likewise at most once a second. An ordinary edit redraws in
+the same frame as before.
+
+**Measuring the build phase in the player.** The network audit turns on
+the import's step timings (`ImportPhases`) for the import it waits for,
+and writes to `summary.txt`, after the frame time, "Import's build phase in
+the player": the frames, their mean and worst, the street batches' share
+of the time, each presenter's main-thread time a frame during the import,
+the terrain changes redrawn and chunks thrown away, the road chunks put
+together, and the import's 40 longest steps. The ground's commit is split
+into "commit: detail layer", "commit: play-time water" and "commit: views
+told of the change" (the renderers and other views that follow the
+ground). A low street share with a large presenters' share points at
+drawing; a large "views told" points at what follows each street's
+grading.
+
 **Retries after a refusal.** A piece the editor refuses was planned again
 as straight pieces along its OSM points, whatever it was refused for.
 Now that is skipped where the line's shape cannot change the answer (too
@@ -457,10 +483,8 @@ Also in #1124:
 
 Still to measure in the game: the frame time of the paused motorway map
 (the audit's summary now gives it) and of the 6-kind junction grid of
-#1122. Not changed: each road segment and junction is still its own
-GameObject (merging them by chunk would change how snow whitens a single
-road), and the props drawn through `AssetModels` were already chunked
-(#555).
+#1122. The props drawn through `AssetModels` were already chunked (#555);
+the roads are drawn by chunk since bug wave 2 (below).
 
 **Traffic signals (#1124, medium wave).** Read from the code, the likeliest
 cause of the 2 s frame: the lane builder counts a junction of three or more
@@ -485,12 +509,36 @@ Also from that reading:
   time), buildings, props, utilities and street names, and a line for the
   rest of the frame: what Unity's own culling and drawing, the interface and
   the views not timed take. A large rest points at the renderers (each road
-  segment and junction is still its own GameObject: about 27 000 on the
+  segment and junction was then its own GameObject: about 27 000 on the
   motorway map), not at our scripts.
 
 Suspected but not proven: the 27 000 road renderers themselves, culled and
 sorted by Unity every frame. The audit's "rest of the frame" line tells
 whether they matter.
+
+**Roads drawn by chunk (#1124, bug wave 2).** The roads are no longer one
+renderer a segment and a junction. Each keeps its mesh as plain arrays
+(`RoadMeshPiece`), and the roads of each 256 m square of the map, by the
+middle of their mesh, are put together into one mesh with one renderer and
+a submesh for each material used (`Core/Rendering/MeshChunkBook.cs`,
+`RoadMeshPresenter`). Only the chunks whose roads changed are put together
+again, in the same frame for an ordinary edit; while a city import's
+streets are still coming, at most once a second. On the motorway map that
+is roughly 3 000 to 5 000 renderers (1 029 km of road over 256 m squares)
+instead of about 27 000, each with about as many submeshes as a road had:
+several times fewer draws for Unity to cull, sort and submit. Snow now
+whitens a road in eight steps of cover (`SnowSteps`): a snowy road's
+carriageway goes in its chunk's part for its step, drawn with that step's
+material, so the chunk is put together again only when a road's step
+changes. Not measured in a player yet. A road edit in a dense city now
+puts together the whole 256 m chunk it is in (a few hundred thousand
+vertices at most), not only the road.
+
+The audit's frame section now also gives Unity's own counts a frame
+(batches, set-pass calls, draw calls, vertices: a development player counts
+them, a release player may not), the mesh renderers in the scene and those
+drawn, the roads' segments, junctions and chunks, and the terrain's chunks
+drawn, kept and waiting.
 
 ### Ground changes and buildings (issues #1028 and #1029)
 
