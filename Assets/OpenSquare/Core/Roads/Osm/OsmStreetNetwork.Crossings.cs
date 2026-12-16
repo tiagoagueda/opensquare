@@ -141,7 +141,9 @@ namespace OpenSquare.Core.Roads.Osm
             if ((a.Rail == null && a.Class == RoadClass.Motorway) || (b.Rail == null && b.Class == RoadClass.Motorway)) return true;
             if ((a.Rail == null) == (b.Rail == null)) return false;
             OsmStreetProfile rail = a.Rail != null ? a : b, road = a.Rail != null ? b : a;
-            return !rail.Rail.AllowsLevelCrossings || Expressway(road);
+            // A footpath may cross third-rail track where the region's rules allow it (#1150).
+            bool foot = road.Class == RoadClass.Footway && (road.Highway == "footway" || road.Highway == "path" || road.Highway == "pedestrian");
+            return !(foot ? rail.Rail.AllowsFootCrossings : rail.Rail.AllowsLevelCrossings) || Expressway(road);
         }
 
         /// <summary>A trunk road that is divided (a median) or one carriageway of a divided one (one-way).</summary>

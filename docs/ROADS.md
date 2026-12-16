@@ -271,15 +271,18 @@ track tool warns when a junction on third-rail track would leave a longer gap
 (a long high-speed switch). Open third-rail track is fenced each side, just
 inside the section's edge, short of junction nodes; none in a tunnel or on a
 viaduct, whose walls and parapets do that. Level crossings are refused on
-third-rail track. A **fourth rail**, the return rail of four-rail systems such
+third-rail track. A footpath may cross it on the level only where the
+region's rules allow it (`foot_crossings` in the kind's `rail` table, off by
+default, as on Britain's third-rail lines; never on metro or other kinds with
+no level crossings); there the conductor rail stops 1.5 m short of the path
+on each side, ramped, with a jumper beneath it. A **fourth rail**, the return rail of four-rail systems such
 as the London Underground's, lies on insulators midway between the running
 rails of each track, its top 38 mm above theirs, with no cover board; it is
 gapped and ramped at junctions as the conductor rail is. It is a choice on the
 track (`CrossSection.ReturnRail`, `RailCrossSection.ReturnRail`), off by
 default: a ruleset turns it on for a kind's third-rail presets (`return_rail`
 in the kind's `rail` table, docs/RULESETS.md), and the lane editor has a switch
-for it on third-rail track. Not drawn yet: gaps for footpath crossings (rail
-sections have no walkway lanes).
+for it on third-rail track.
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -1953,7 +1956,8 @@ common pass over or under each other, but some carry no `layer`,
 a railway, the road editor joins where they cross, as the road tool does.
 A motorway or its ramp and anything, a motorway or expressway (a divided
 trunk road) and a railway or tram street, or a high-speed, metro or
-third-rail line and a road, may not meet on the level: the lesser of the
+third-rail line and a road (but not a footpath across third rail where
+the region allows foot crossings), may not meet on the level: the lesser of the
 two (the railway or the motorway is kept; between equals, a road dips
 under a railway) dips under the other. Its stretch around the crossing,
 up to 120 m each way or to its junction, is split off and sunk one level:
@@ -2488,7 +2492,8 @@ state road is not refused for want of permission.
   one piece end to end, so the second splits the first, as when a player
   draws it. A road and a railway make a level crossing, a footpath and a
   railway a path crossing between gates, and lines that may not cross on the level (high
-  speed, metro, third rail) are refused, and so is a motorway or an
+  speed, metro, third rail; a footpath across third rail where the region
+  allows foot crossings is built) are refused, and so is a motorway or an
   expressway (a trunk road with a median) on a railway or tram track: those
   pass over or under, always. With `tunnel:` on one side, that
   side is built first under the centre and the other passes over it: an

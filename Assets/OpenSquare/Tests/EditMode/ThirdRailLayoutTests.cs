@@ -155,5 +155,57 @@ namespace OpenSquare.Tests
             Assert.IsFalse(ThirdRailLayout.GapTooLong(metro), "a metro switch's gap fits a short train");
             Assert.IsTrue(ThirdRailLayout.GapTooLong(fast), "a long high-speed switch's gap does not");
         }
+
+        [Test]
+        public void AFootCrossingGapsTheRailOnlyALittle()
+        {
+            // Two segments of one line and the two halves of a footpath across it (#1150).
+            float foot = ThirdRailLayout.HalfGapAt(2, 2, true, true, 0f);
+            Assert.AreEqual(ThirdRailLayout.FootCrossingHalfGap, foot);
+            Assert.Less(foot, ThirdRailLayout.JunctionHalfGap);
+            Assert.IsFalse(ThirdRailLayout.GapTooLong(2f * foot + 2.4f), "a path's gap never leaves a train without power");
+
+            // The rail still runs up to it, ramped.
+            var pieces = ThirdRailLayout.Pieces(100f, foot, 0f);
+            Assert.AreEqual(1, pieces.Count);
+            Assert.AreEqual(foot, pieces[0].From, 1e-4f);
+            Assert.IsTrue(pieces[0].RampAtFrom);
+        }
+
+        [Test]
+        public void ARoadOrABranchAtTheNodeKeepsTheJunctionGap()
+        {
+            Assert.AreEqual(ThirdRailLayout.JunctionHalfGap, ThirdRailLayout.HalfGapAt(2, 2, true, false, 0f), "not a footpath");
+            Assert.AreEqual(ThirdRailLayout.JunctionHalfGap, ThirdRailLayout.HalfGapAt(3, 2, false, true, 0f), "a junction with a path across it");
+            Assert.AreEqual(ThirdRailLayout.HalfGapAt(3, false, 95f), ThirdRailLayout.HalfGapAt(3, 0, false, true, 95f), "a switch, as before");
+            Assert.AreEqual(0f, ThirdRailLayout.HalfGapAt(2, 0, true, true, 0f), "a plain joint");
+            Assert.AreEqual(0f, ThirdRailLayout.HalfGapAt(1, 0, false, true, 0f), "the end of the line");
+        }
+
+        [Test]
+        public void FootCrossingsOverThirdRailAreTheRegionsToAllow()
+        {
+            RailRules was = RailRules.Current;
+            try
+            {
+                RailRules rules = RailRules.Default();
+                RailRules.Current = rules;
+                RailCrossSection commuter = RailPresets.Compose(RailKind.Commuter, 2, Electrification.ThirdRail, rules);
+                RailCrossSection metro = RailPresets.Compose(RailKind.Metro, 2, Electrification.ThirdRail, rules);
+                RailCrossSection wired = RailPresets.Compose(RailKind.Commuter, 2, Electrification.Overhead, rules);
+                Assert.IsFalse(commuter.AllowsFootCrossings, "off by default");
+                Assert.IsTrue(wired.AllowsFootCrossings, "track a road may cross, a path may too");
+
+                rules.Kind(RailKind.Commuter).ThirdRailFootCrossings = true;
+                rules.Kind(RailKind.Metro).ThirdRailFootCrossings = true;
+                Assert.IsTrue(commuter.AllowsFootCrossings, "the region's rules turn it on");
+                Assert.IsFalse(commuter.AllowsLevelCrossings, "roads still never cross third rail");
+                Assert.IsFalse(metro.AllowsFootCrossings, "a metro has no level crossings of any kind");
+            }
+            finally
+            {
+                RailRules.Current = was;
+            }
+        }
     }
 }

@@ -116,5 +116,26 @@ namespace OpenSquare.Tests
             Assert.That(RailSections.LevelCrossingForbidden(street, Railway(RailKind.Metro, Electrification.None)), Is.True, "metros, as before");
             Assert.That(RailSections.GradeSeparatedRoadForbids(street, Railway(RailKind.Metro, Electrification.None)), Is.False, "the reason stays the railway's");
         }
+
+        [Test]
+        public void AFootpathCrossesThirdRailOnlyWhereTheRegionAllowsIt()
+        {
+            // #1150: the conductor rail is gapped where a path crosses; roads never cross it.
+            var footpath = new CrossSection("test.footpath", "Footpath", RoadClass.Footway, 1.7f, new[]
+            {
+                new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 1.2f), new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 1.2f),
+            });
+            CrossSection street = Road("test.street", RoadClass.Local);
+            CrossSection third = Railway(RailKind.Commuter, Electrification.ThirdRail);
+            Assert.That(RailSections.IsFootway(footpath), Is.True);
+            Assert.That(RailSections.IsFootway(street), Is.False);
+            Assert.That(RailSections.LevelCrossingForbidden(footpath, third), Is.True, "off by default");
+
+            RailRules.Current.Kind(RailKind.Commuter).ThirdRailFootCrossings = true;
+            Assert.That(RailSections.LevelCrossingForbidden(footpath, third), Is.False, "the region's rules allow it");
+            Assert.That(RailSections.LevelCrossingForbidden(third, footpath), Is.False);
+            Assert.That(RailSections.LevelCrossingForbidden(street, third), Is.True, "a road still may not");
+            Assert.That(RailSections.LevelCrossingForbidden(footpath, Railway(RailKind.Metro, Electrification.ThirdRail)), Is.True, "nor a path a metro");
+        }
     }
 }

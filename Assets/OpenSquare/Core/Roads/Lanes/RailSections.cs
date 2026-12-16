@@ -44,15 +44,37 @@ namespace OpenSquare.Core.Roads.Lanes
         /// metro or a third-rail line crossing a road or tram track
         /// (<see cref="RailCrossSection.AllowsLevelCrossings"/>), or a motorway or
         /// expressway (<see cref="GradeSeparatedRoadForbids"/>) crossing a railway
-        /// or tram track. They must pass over or under each other instead.
+        /// or tram track. They must pass over or under each other instead. A
+        /// footpath (<see cref="IsFootway"/>) crosses third-rail track where the
+        /// region's rules allow foot crossings (<see cref="RailCrossSection.AllowsFootCrossings"/>, #1150).
         /// </summary>
         public static bool LevelCrossingForbidden(CrossSection a, CrossSection b)
         {
             if (a == null || b == null) return false;
             if (GradeSeparatedRoadForbids(a, b)) return true;
             if (a.Network == b.Network) return false;
-            RailCrossSection rail = RailOf(a.Network == TrackNetwork.Rail ? a : b.Network == TrackNetwork.Rail ? b : null);
-            return rail != null && !rail.AllowsLevelCrossings;
+            CrossSection railSection = a.Network == TrackNetwork.Rail ? a : b.Network == TrackNetwork.Rail ? b : null;
+            RailCrossSection rail = RailOf(railSection);
+            if (rail == null) return false;
+            return IsFootway(railSection == a ? b : a) ? !rail.AllowsFootCrossings : !rail.AllowsLevelCrossings;
+        }
+
+        /// <summary>
+        /// A path for people on foot only (#1150): a road section with somewhere to walk and nothing that
+        /// moves on wheels (no traffic, bus, cycle or parking lane, no track).
+        /// </summary>
+        public static bool IsFootway(CrossSection section)
+        {
+            if (section == null || section.Network != TrackNetwork.Road) return false;
+            bool walk = false;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                LaneType type = section.Lanes[i].Type;
+                if (type.IsForMovingVehicles() || type == LaneType.Parking) return false;
+                walk |= type.IsWalkable();
+            }
+
+            return walk;
         }
 
         /// <summary>

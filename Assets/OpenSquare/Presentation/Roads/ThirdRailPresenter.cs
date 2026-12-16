@@ -101,10 +101,14 @@ namespace OpenSquare.Presentation.Roads
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             var sections = new CrossSection[entities.Length];
             var powered = new HashSet<Entity>();
+            var nodes = new Nodes { Railway = new HashSet<Entity>(), Footways = new HashSet<Entity>() };
             for (int i = 0; i < entities.Length; i++)
             {
                 CrossSection s = SegmentCrossSection.Read(em, entities[i]);
-                if (s != null && s.Network == TrackNetwork.Rail && (s.Overhead & OverheadWires.ThirdRail) != 0)
+                if (s == null) continue;
+                if (s.Network == TrackNetwork.Rail) nodes.Railway.Add(entities[i]);
+                else if (RailSections.IsFootway(s)) nodes.Footways.Add(entities[i]); // a path across the track gaps the rail only a little (#1150)
+                if (s.Network == TrackNetwork.Rail && (s.Overhead & OverheadWires.ThirdRail) != 0)
                 {
                     sections[i] = s;
                     powered.Add(entities[i]);
@@ -114,8 +118,8 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < entities.Length; i++)
             {
                 if (sections[i] == null) continue;
-                float gapStart = HalfGap(em, segments[i].Start, entities[i], powered, switches);
-                float gapEnd = HalfGap(em, segments[i].End, entities[i], powered, switches);
+                float gapStart = HalfGap(em, segments[i].Start, entities[i], powered, switches, nodes);
+                float gapEnd = HalfGap(em, segments[i].End, entities[i], powered, switches, nodes);
                 AddSegment(sections[i], segments[i].TrimmedCurve, gapStart, gapEnd);
                 AddFence(sections[i], segments[i], UndergroundTunnels.TunnelFrom(em, entities[i]), gapStart, gapEnd);
             }
@@ -142,20 +146,40 @@ namespace OpenSquare.Presentation.Roads
             return longest;
         }
 
-        /// <summary>The gap at one end of a segment: none where the track runs straight on into other third-rail track, or ends; the switch's size where it has one.</summary>
-        static float HalfGap(EntityManager em, Entity node, Entity segment, HashSet<Entity> powered, Dictionary<Entity, float> switches)
+        /// <summary>Which segments are railway and which footpaths, for telling a junction from a foot crossing (#1150).</summary>
+        struct Nodes
+        {
+            public HashSet<Entity> Railway, Footways;
+        }
+
+        /// <summary>
+        /// The gap at one end of a segment: none where the track runs straight on into other third-rail track, or ends;
+        /// a short one where only footpaths cross it there (#1150); the switch's size where it has one.
+        /// </summary>
+        static float HalfGap(EntityManager em, Entity node, Entity segment, HashSet<Entity> powered, Dictionary<Entity, float> switches, in Nodes kinds)
         {
             if (node == Entity.Null || !em.HasBuffer<NodeSegment>(node)) return 0f;
             DynamicBuffer<NodeSegment> at = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
-            bool runsOn = false;
-            if (at.Length == 2)
+            int railway = 0, others = 0;
+            bool footways = true;
+            Entity next = Entity.Null;
+            for (int k = 0; k < at.Length; k++)
             {
-                Entity other = at[0].Segment == segment ? at[1].Segment : at[0].Segment;
-                runsOn = other != segment && powered.Contains(other);
+                Entity s = at[k].Segment;
+                if (kinds.Railway.Contains(s))
+                {
+                    railway++;
+                    if (s != segment) next = s;
+                    continue;
+                }
+
+                others++;
+                footways &= kinds.Footways.Contains(s);
             }
 
+            bool runsOn = railway == 2 && next != Entity.Null && powered.Contains(next);
             switches.TryGetValue(node, out float switchLength);
-            return ThirdRailLayout.HalfGapAt(at.Length, runsOn, switchLength);
+            return ThirdRailLayout.HalfGapAt(railway, others, runsOn, footways, switchLength);
         }
 
         void AddSegment(CrossSection section, in Bezier3 curve, float gapStart, float gapEnd)
