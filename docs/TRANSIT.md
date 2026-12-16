@@ -1956,6 +1956,21 @@ Where railway track meets at a node, the lane network
   turning loop where their track ends (#193), or at a dead end. A tram's
   straight run through a junction keeps its line's speed; a tram turning
   keeps the junction's.
+- **Wrong-line running** (#1116, `LaneNetworkBuilder.WrongLine.cs`). A lane
+  rule that joins two tracks running opposite ways (an imported crossover on
+  a double-track line, or one laid with the lane connector) takes a train
+  onto the other track against its way, or brings it back. That track may
+  then be run both ways (`NetLane.WrongLine`): from the crossover along the
+  line through each node where the line simply runs on (two arms, as many
+  tracks, the track in the same place), up to 2 km
+  (`LaneNetworkBuilder.WrongLineReachMetres`), until the line branches, ends,
+  or the track beyond runs the train's way. A train runs it only straight on
+  along its own track: the end of the stretch gets no crossover or switch of
+  its own. Its traffic gets a lane each way, as a single track's, so its
+  block is held by one train whichever way it runs (no moving block there),
+  and a train goes onto it only when its way leads there: a platform on that
+  track, or to turn back. Not yet: a cost for running against the way where
+  both tracks would do, and the signals drawn for it.
 - Each turn keeps its own speed (`NetTurn.SpeedLimit`), its switch
   (`NetTurn.SwitchSize`, `RailSwitches.Sizes` index + 1) and whether it takes
   the diverging road (`NetTurn.Diverging`).
