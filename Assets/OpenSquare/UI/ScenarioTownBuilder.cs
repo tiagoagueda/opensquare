@@ -44,11 +44,15 @@ namespace OpenSquare.UI
     /// the plan and the map's seed, so running it again after the save format
     /// or the simulation changed makes the same town. Copy the folder's
     /// contents into <c>core.scenarios</c>. <c>-osscenariotownquit</c> quits
-    /// when done (exit code 0, or 2 when it failed).
+    /// when done (exit code 0, or 2 when it failed). The simulation runs flat
+    /// out at the scenarios' pace (<see cref="FrameTickBudget.FlatOutSeconds"/>,
+    /// <see cref="ScenarioTowns.Pace"/>), never paused by an alert, and a town
+    /// that takes longer than <c>-osscenariotownminutes</c> (90 by default),
+    /// or whose calendar stops, fails.
     /// </summary>
     public sealed class ScenarioTownBuilder : MonoBehaviour
     {
-        public const string Flag = "-osscenariotown", OutFlag = "-osscenariotownout", QuitFlag = "-osscenariotownquit";
+        public const string Flag = "-osscenariotown", OutFlag = "-osscenariotownout", QuitFlag = "-osscenariotownquit", MinutesFlag = "-osscenariotownminutes";
         const string LogPrefix = "OpenSquare: scenario town: ";
 
         /// <summary>How far from the river a grid's near edge stays, metres: room for the bank and the bridge's ramp.</summary>
@@ -57,9 +61,16 @@ namespace OpenSquare.UI
         /// <summary>The picture's hour of the day, in photo mode's light.</summary>
         const float PictureHour = 11f;
 
+        /// <summary>Real time a frame spends on ticks while the town runs: the picture is drawn about twice a second.</summary>
+        const double FlatOutSeconds = 0.5;
+
+        /// <summary>Most rounds of moving the building sites on before the builder gives up on finishing them.</summary>
+        const int FinishRounds = 8;
+
         ScenarioTownPlan m_Plan;
         string m_Out;
         bool m_Failed;
+        ScenarioTownWatch m_Watch;
 
         /// <summary>Whether a town is being built: true from the start until it is written or has failed.</summary>
         public static bool Busy { get; private set; }
@@ -90,30 +101,64 @@ namespace OpenSquare.UI
         IEnumerator Start()
         {
             Application.runInBackground = true;
-            while (!GameFlow.InMenu) yield return null;
-            for (int f = 0; f < 10; f++) yield return null;
+            m_Watch = new ScenarioTownWatch(Time.realtimeSinceStartupAsDouble, ScenarioTownWatch.LimitMinutes(DevCommandLine.Value(MinutesFlag)));
 
-            IEnumerator steps = Build();
-            while (true)
+            // The steps, nested ones run here rather than by Unity, so that the time limit is checked every frame whatever runs.
+            var steps = new Stack<IEnumerator>();
+            steps.Push(Build());
+            while (steps.Count > 0 && !m_Failed)
             {
+                if (m_Watch.OverTime(Time.realtimeSinceStartupAsDouble))
+                {
+                    Fail($"gave up after {m_Watch.Minutes(Time.realtimeSinceStartupAsDouble):0} minutes ({MinutesFlag} gives more): " +
+                         $"the calendar is at {When()}, {Population()} residents");
+                    break;
+                }
+
                 bool more;
                 try
                 {
-                    more = steps.MoveNext();
+                    more = steps.Peek().MoveNext();
                 }
                 catch (Exception e)
                 {
                     Debug.LogException(e);
                     Fail("stopped: " + e.Message);
-                    more = false;
+                    break;
                 }
 
-                if (!more) break;
-                yield return steps.Current;
+                if (!more)
+                {
+                    steps.Pop();
+                    continue;
+                }
+
+                object current = steps.Peek().Current;
+                if (current is IEnumerator nested && !(current is CustomYieldInstruction))
+                {
+                    steps.Push(nested);
+                    continue;
+                }
+
+                yield return current;
             }
 
+            // A step left half-way (a failure, the time limit) runs its finally blocks: photo mode closed, the camera given back.
+            while (steps.Count > 0)
+            {
+                try
+                {
+                    (steps.Pop() as IDisposable)?.Dispose();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
+            }
+
+            FrameTickBudget.FlatOutSeconds = 0;
             Busy = false;
-            Debug.Log(LogPrefix + (m_Failed ? "failed" : $"done: {m_Plan.Id} in {m_Out}"));
+            Debug.Log(LogPrefix + (m_Failed ? "failed" : $"done: {m_Plan.Id} in {m_Out} after {m_Watch.Minutes(Time.realtimeSinceStartupAsDouble):0.0} minutes"));
             if (DevCommandLine.Has(QuitFlag))
             {
                 if (m_Failed) Application.Quit(2);
@@ -130,6 +175,8 @@ namespace OpenSquare.UI
         IEnumerator Build()
         {
             ScenarioTownPlan plan = m_Plan;
+            while (!GameFlow.InMenu) yield return null;
+            for (int f = 0; f < 10; f++) yield return null;
 
             // ---- The map: a generator and its seed, in the package's own folder ----
             string mapFolder = Path.Combine(m_Out, plan.MapPath.Replace('/', Path.DirectorySeparatorChar));
@@ -153,7 +200,7 @@ namespace OpenSquare.UI
             setup.Seed = plan.Seed;
             setup.StartCalendarMs = GameCalendar.ToMilliseconds(plan.BuildYear, plan.BuildMonth, 1, 6);
             setup.StartMoneyCents = plan.MoneyCents;
-            setup.Pace = CalendarPace.MonthPerHour;
+            setup.Pace = ScenarioTowns.Pace;
             setup.Disasters = DisasterSetting.Off;
             var errors = new List<string>();
             if (!GameFlow.StartGame(setup, map, mapName, errors, mapFolder, editor: true))
@@ -175,6 +222,8 @@ namespace OpenSquare.UI
                 GameSetup.Current.CityName = Core.Naming.CityNameCatalog.Current.Generate(Core.Naming.CityNameCatalog.RulesetCountry, plan.Seed);
             }
 
+            // No alert (a bankruptcy warning, an election, a disaster warning) pauses the builder's game: nobody is there to press Space.
+            AutoPause.Choices = null;
             GameSpeed.Set(false, 1);
             EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
             map = MapSession.Current;
@@ -226,24 +275,29 @@ namespace OpenSquare.UI
             foreach (ISimCommand command in layout.Zones()) CommandQueue.Enqueue(command);
             yield return Settle();
 
-            // ---- The buildings, finished, and their people ----
+            // ---- The buildings, finished, and their people: from the middle out, until the town has its plan's residents ----
             PlotLayout plots = PlotService.Get(em, map);
-            int placed = 0;
-            if (plots != null)
+            List<float2> order = plots == null ? new List<float2>() : layout.BuildOrder(plots, PlotService.OccupiedCount);
+            int target = ScenarioTowns.FillTarget(plan);
+            int placed = 0, residents = 0;
+            for (int batch = ScenarioTowns.NextBatch(target, 0, 0, order.Count); batch > 0;
+                 batch = ScenarioTowns.NextBatch(target, residents, placed, order.Count - placed))
             {
-                for (int i = PlotService.OccupiedCount; i < plots.Plots.Count; i++)
-                {
-                    CommandQueue.Enqueue(new PlaceBuildingCommand(plots.Plots[i].Area.Centre));
-                    placed++;
-                }
+                for (int i = placed; i < placed + batch; i++) CommandQueue.Enqueue(new PlaceBuildingCommand(order[i]));
+                placed += batch;
+                yield return Settle();
+                yield return FinishSites(em);
+                foreach ((float3 centre, float radius) in layout.Areas()) CommandQueue.Enqueue(new FillBuildingsCommand(centre, radius));
+                yield return Settle();
+                residents = Population();
+                Debug.Log(LogPrefix + $"{placed} of {order.Count} plots built; {residents} residents (filling to {target})");
             }
 
-            yield return Settle();
-            CommandQueue.Enqueue(new AdvanceConstructionCommand(730));
-            yield return Settle();
-            foreach ((float3 centre, float radius) in layout.Areas()) CommandQueue.Enqueue(new FillBuildingsCommand(centre, radius));
-            yield return Settle();
-            Debug.Log(LogPrefix + $"{placed} buildings placed; {Population()} residents after filling them (the plan wants {plan.Residents})");
+            Debug.Log(LogPrefix + $"{placed} buildings placed; {Population()} residents after filling them (the plan wants {plan.Residents}); {Homes(em)} homes");
+            if (placed == order.Count && residents < plan.Residents * 0.85)
+            {
+                Debug.LogWarning(LogPrefix + $"every plot is built and the town holds only {residents} residents: give it more blocks or denser ones in ScenarioTowns");
+            }
 
             // ---- The town runs to the twist, then to the scenario's first day ----
             long saveMs = GameCalendar.ToMilliseconds(plan.SaveYear, plan.SaveMonth, 1, 6);
@@ -257,9 +311,9 @@ namespace OpenSquare.UI
 
             yield return RunTo(saveMs);
             GameSpeed.Set(true, 1);
-            int residents = Population();
+            residents = Population();
             Debug.Log(LogPrefix + $"{residents} residents on the scenario's first day (the plan wants {plan.Residents})");
-            if (residents < plan.Residents * 0.85 || residents > plan.Residents * 1.15)
+            if (ScenarioTowns.OffPlan(residents, plan.Residents))
             {
                 Debug.LogWarning(LogPrefix + $"{residents} residents is more than 15 % off the plan's {plan.Residents}: change the blocks in ScenarioTowns and build again");
             }
@@ -281,24 +335,119 @@ namespace OpenSquare.UI
             for (int f = 0; f < 20; f++) yield return null;
         }
 
-        /// <summary>Runs the simulation at the fastest speed until the calendar reaches <paramref name="calendarMs"/>.</summary>
-        static IEnumerator RunTo(long calendarMs)
+        /// <summary>
+        /// Finishes every building site: moves them on a random two years at a
+        /// time (<see cref="AdvanceConstructionCommand"/>, three at once, so the
+        /// sites keep different ages) until each is past its end, and waits for
+        /// the construction system to hand them over (it looks once a second).
+        /// A tall block waits months for its permit and takes a year or more
+        /// to build; one move of up to two years left most of them unfinished
+        /// and empty (#652).
+        /// </summary>
+        IEnumerator FinishSites(EntityManager em)
         {
-            GameSpeed.Set(false, GameSpeed.Fastest);
-            long logged = 0;
-            while (Now() < calendarMs)
+            for (int round = 0; round < FinishRounds; round++)
             {
-                if (Now() - logged > 15 * GameCalendar.MsPerDay)
+                (int sites, int due) = Sites(em);
+                if (sites == 0) yield break;
+                if (sites > due)
                 {
-                    logged = Now();
-                    Debug.Log(LogPrefix + $"{GameCalendar.ToDate(logged)}: {Population()} residents");
+                    for (int k = 0; k < 3; k++) CommandQueue.Enqueue(new AdvanceConstructionCommand(730));
+                    yield return Settle();
                 }
 
-                yield return null;
+                // At 1x a second of game time is about a second; give the check a few.
+                double since = Time.realtimeSinceStartupAsDouble;
+                while (Sites(em).due > 0 && Time.realtimeSinceStartupAsDouble - since < 20.0) yield return null;
+            }
+
+            int left = Sites(em).sites;
+            if (left > 0) Debug.LogWarning(LogPrefix + $"{left} building sites still unfinished after {FinishRounds} rounds");
+        }
+
+        /// <summary>The building sites, and those of them past their end, waiting for the construction system.</summary>
+        static (int sites, int due) Sites(EntityManager em)
+        {
+            long now = Now();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>(), ComponentType.ReadOnly<UnderConstruction>());
+            using var sites = query.ToComponentDataArray<UnderConstruction>(Unity.Collections.Allocator.Temp);
+            int due = 0;
+            foreach (UnderConstruction site in sites)
+            {
+                if (site.EndMs <= now) due++;
+            }
+
+            return (sites.Length, due);
+        }
+
+        /// <summary>Homes in the finished buildings, for the log.</summary>
+        static int Homes(EntityManager em)
+        {
+            using EntityQuery query = em.CreateEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<Building>() },
+                None = new[] { ComponentType.ReadOnly<UnderConstruction>(), ComponentType.ReadOnly<UnderDemolition>() },
+            });
+            using var buildings = query.ToComponentDataArray<Building>(Unity.Collections.Allocator.Temp);
+            int homes = 0;
+            foreach (Building b in buildings) homes += b.Homes;
+            return homes;
+        }
+
+        /// <summary>
+        /// Runs the simulation flat out (<see cref="FrameTickBudget.FlatOutSeconds"/>:
+        /// as many ticks as the machine can, the picture drawn twice a second)
+        /// until the calendar reaches <paramref name="calendarMs"/>. Nothing
+        /// may pause it: whatever does (an alert the settings pause for) is
+        /// logged and the game runs on. A calendar that stops moving fails the
+        /// town (<see cref="ScenarioTownWatch.Stalled"/>).
+        /// </summary>
+        IEnumerator RunTo(long calendarMs)
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            FrameTickBudget.FlatOutSeconds = FlatOutSeconds;
+            GameSpeed.Set(false, GameSpeed.Fastest);
+            m_Watch.Restart();
+            long logged = 0;
+            int pauses = 0;
+            double started = Time.realtimeSinceStartupAsDouble;
+            long from = Now();
+            try
+            {
+                while (Now() < calendarMs)
+                {
+                    if (GameSpeed.Paused)
+                    {
+                        if (pauses++ < 5) Debug.LogWarning(LogPrefix + $"the game paused at {When()} ({AutoPause.Reason ?? "no reason given"}): running on");
+                        GameSpeed.Set(false, GameSpeed.Fastest);
+                    }
+
+                    if (m_Watch.Stalled(Time.realtimeSinceStartupAsDouble, Now(), GameSpeed.Paused))
+                    {
+                        Fail($"the calendar has not moved from {When()} for {m_Watch.StallSeconds:0} s; {Population()} residents");
+                        yield break;
+                    }
+
+                    if (Now() - logged > 15 * GameCalendar.MsPerDay)
+                    {
+                        logged = Now();
+                        double minutes = (Time.realtimeSinceStartupAsDouble - started) / 60.0;
+                        Debug.Log(LogPrefix + $"{GameCalendar.ToDate(logged)}: {Population()} residents ({minutes:0.0} min; {Days(Now() - from, minutes):0.0} days a minute)");
+                    }
+
+                    yield return null;
+                }
+            }
+            finally
+            {
+                FrameTickBudget.FlatOutSeconds = 0;
             }
 
             GameSpeed.Set(false, 1);
         }
+
+        static double Days(long ms, double minutes) => minutes <= 0 ? 0 : ms / (double)GameCalendar.MsPerDay / minutes;
 
         static long Now()
         {
@@ -306,6 +455,13 @@ namespace OpenSquare.UI
             if (world == null) return long.MaxValue;
             using EntityQuery query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             return query.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : long.MaxValue;
+        }
+
+        /// <summary>The calendar's date and time now, for the log.</summary>
+        static string When()
+        {
+            long now = Now();
+            return now == long.MaxValue ? "no city" : GameCalendar.ToDate(now).ToString();
         }
 
         static int Population() => (int)Math.Round(RuleStats.ReadForScript("population"));
@@ -485,7 +641,8 @@ namespace OpenSquare.UI
             /// <summary>A radius that holds the whole town, metres.</summary>
             public float Radius;
 
-            readonly HashSet<(int, int)> m_ServiceBlocks = new HashSet<(int, int)>();
+            /// <summary>What each block of the main grid and the second is for (<see cref="ScenarioTowns.Blocks"/>).</summary>
+            readonly TownBlock[,] m_MainBlocks, m_SecondBlocks;
 
             public TownLayout(ScenarioTownPlan plan, TerrainMap map, float3 anchor)
             {
@@ -528,11 +685,8 @@ namespace OpenSquare.UI
                 float extent = halfMain * math.SQRT2;
                 if (plan.SecondColumns > 0) extent = math.max(extent, math.distance(Centre.xz, SecondCentre.xz) + plan.SecondColumns * plan.SecondBlockSize * 0.75f);
                 Radius = math.max(300f, extent);
-                foreach ((int dc, int dr) in new[] { (-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1) })
-                {
-                    int c = plan.Columns / 2 + dc, r = plan.Rows / 2 + dr;
-                    if (c >= 0 && r >= 0 && c < plan.Columns && r < plan.Rows) m_ServiceBlocks.Add((c, r));
-                }
+                m_MainBlocks = ScenarioTowns.Blocks(plan, true);
+                m_SecondBlocks = ScenarioTowns.Blocks(plan, false);
             }
 
             StreetGrid Main => new StreetGrid(Centre.x, Centre.z, Angle, m_Plan.Columns, m_Plan.Rows, m_Plan.BlockSize);
@@ -575,7 +729,15 @@ namespace OpenSquare.UI
                     wanted.Add(("fire.station", "fire"));
                 }
 
-                var blocks = m_ServiceBlocks.OrderBy(b => b.Item1).ThenBy(b => b.Item2).ToList();
+                var blocks = new List<(int, int)>();
+                for (int c = 0; c < m_Plan.Columns; c++)
+                {
+                    for (int r = 0; r < m_Plan.Rows; r++)
+                    {
+                        if (m_MainBlocks[c, r] == TownBlock.Service) blocks.Add((c, r));
+                    }
+                }
+
                 for (int i = 0; i < wanted.Count && i < blocks.Count; i++)
                 {
                     ServiceType type = ServiceRegistry.Current.Types.FirstOrDefault(t => t.Id == wanted[i].id)
@@ -590,7 +752,7 @@ namespace OpenSquare.UI
                 }
             }
 
-            /// <summary>The land-use plan and the zones: the centre mixed, blocks around it dense or houses, a corner for workshops, and the works.</summary>
+            /// <summary>The land-use plan and the zones, block by block as <see cref="ScenarioTowns.Blocks"/> has them: the centre mixed, dense homes round it, houses round the edge, shops, a corner for workshops, and the works.</summary>
             public IEnumerable<ISimCommand> Zones()
             {
                 Ruleset rules = Rules.Current;
@@ -608,12 +770,21 @@ namespace OpenSquare.UI
                     bool isWorks = !main && m_Plan.Twist == TownTwist.ClosedWorks;
                     yield return new ChangeLandUsePlanCommand(new float2(grid.CentreX, grid.CentreZ), half,
                         isWorks ? LandUse.IndustrialHeavy : LandUse.Residential, PlanAuthority.ScenarioEditor, true);
+                    TownBlock[,] kinds = main ? m_MainBlocks : m_SecondBlocks;
                     for (int c = 0; c < grid.Columns; c++)
                     {
                         for (int r = 0; r < grid.Rows; r++)
                         {
-                            if (main && m_ServiceBlocks.Contains((c, r))) continue;
-                            string zone = isWorks ? works : ZoneFor(grid, c, r, dense, houses, centre, shops, workshops);
+                            string zone = kinds[c, r] switch
+                            {
+                                TownBlock.Service => null,
+                                TownBlock.Works => works,
+                                TownBlock.Centre => centre ?? dense ?? houses,
+                                TownBlock.Shops => shops ?? centre ?? dense,
+                                TownBlock.Workshops => workshops ?? houses ?? dense,
+                                TownBlock.Dense => dense ?? houses,
+                                _ => houses ?? dense,
+                            };
                             if (zone == null) continue;
                             float2 at = BlockCentre(grid, c, r);
                             LandUse use = UseOf(rules, zone);
@@ -639,6 +810,33 @@ namespace OpenSquare.UI
                 }
             }
 
+            /// <summary>
+            /// The free plots' middles in the order the builder puts buildings
+            /// up: the works first (they must stand to close), then every
+            /// grid's plots from its middle out, the grids side by side, so
+            /// that a town that reaches its plan early leaves its edge zoned
+            /// and empty for the game to grow.
+            /// </summary>
+            public List<float2> BuildOrder(PlotLayout plots, int firstFree)
+            {
+                var order = new List<(bool works, float reach, float2 at)>();
+                var grids = Grids().Select(g => g.grid).ToList();
+                for (int i = firstFree; i < plots.Plots.Count; i++)
+                {
+                    float2 at = plots.Plots[i].Area.Centre;
+                    float reach = float.MaxValue;
+                    foreach (StreetGrid g in grids)
+                    {
+                        float half = math.max(g.Columns * g.BlockSize, g.Rows * g.BlockDepth) * 0.5f;
+                        reach = math.min(reach, math.distance(at, new float2(g.CentreX, g.CentreZ)) / math.max(1f, half));
+                    }
+
+                    order.Add((InWorks(at), reach, at));
+                }
+
+                return order.OrderByDescending(o => o.works).ThenBy(o => o.reach).ThenBy(o => o.at.x).ThenBy(o => o.at.y).Select(o => o.at).ToList();
+            }
+
             /// <summary>Whether a point lies in the works (<see cref="TownTwist.ClosedWorks"/>).</summary>
             public bool InWorks(float2 p)
             {
@@ -651,17 +849,6 @@ namespace OpenSquare.UI
             {
                 yield return (Main, true);
                 if (m_Plan.SecondColumns > 0) yield return (Second, false);
-            }
-
-            /// <summary>The kind of block: the centre mixed, shops beside it, a far corner for workshops (not in the rail town's hamlet), dense homes inside, houses round the edge.</summary>
-            string ZoneFor(StreetGrid grid, int c, int r, string dense, string houses, string centre, string shops, string workshops)
-            {
-                int mc = grid.Columns / 2, mr = grid.Rows / 2;
-                if (c == mc && r == mr) return centre ?? dense ?? houses;
-                if (c == mc + 1 && r == mr + 1) return shops ?? centre ?? dense;
-                if (workshops != null && grid.Columns >= 3 && c == grid.Columns - 1 && r == 0) return workshops;
-                double ring = Math.Max(Math.Abs(c - mc) / Math.Max(1.0, grid.Columns / 2.0), Math.Abs(r - mr) / Math.Max(1.0, grid.Rows / 2.0));
-                return ring < m_Plan.DenseShare ? dense ?? houses : houses ?? dense;
             }
 
             static float2 BlockCentre(in StreetGrid grid, int c, int r)

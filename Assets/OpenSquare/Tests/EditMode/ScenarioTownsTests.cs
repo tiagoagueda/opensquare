@@ -93,6 +93,142 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryTownZonesRoomForMoreThanItsPlan()
+        {
+            // The builder stops putting buildings up at the plan, so the zoned town must hold more than that.
+            foreach (ScenarioTownPlan plan in ScenarioTowns.All)
+            {
+                double capacity = ScenarioTowns.Capacity(plan);
+                Assert.That(capacity, Is.GreaterThanOrEqualTo(plan.Residents * 1.2), $"{plan.Id}: {capacity:0} residents of room for {plan.Residents}");
+                Assert.That(ScenarioTowns.FillTarget(plan), Is.GreaterThan(plan.Residents).And.LessThan(plan.Residents * 1.15), plan.Id);
+            }
+        }
+
+        [Test]
+        public void TheFloodsValleyTownHasDenseHomesAgain()
+        {
+            // The first build zoned no dense block: the inner ring went to services and the centre, the rest to houses (716 residents of 4 000).
+            ScenarioTownPlan flood = ScenarioTowns.Find("after-the-flood");
+            Assert.That(ScenarioTowns.Count(flood, TownBlock.Dense), Is.GreaterThan(ScenarioTowns.Count(flood, TownBlock.Houses)));
+            var old = new ScenarioTownPlan { Id = "old", RulesetId = flood.RulesetId, Columns = 6, Rows = 5, BlockSize = 100f, DenseShare = 0.4 };
+            Assert.That(ScenarioTowns.Count(old, TownBlock.Dense), Is.EqualTo(9), "DenseShare is now a share of the home blocks");
+            Assert.That(ScenarioTowns.Capacity(old), Is.LessThan(4000 * 0.85), "the old plan could never hold 4 000");
+        }
+
+        [Test]
+        public void BlocksGiveEachServiceOneAndDenseHomesTheMiddle()
+        {
+            foreach (ScenarioTownPlan plan in ScenarioTowns.All)
+            {
+                TownBlock[,] main = ScenarioTowns.Blocks(plan, true);
+                Assert.That(main.GetLength(0), Is.EqualTo(plan.Columns), plan.Id);
+                Assert.That(main.GetLength(1), Is.EqualTo(plan.Rows), plan.Id);
+                Assert.That(ScenarioTowns.Count(plan, TownBlock.Service), Is.EqualTo(plan.ServiceCount), plan.Id + ": one block a service, none spare");
+                Assert.That(ScenarioTowns.Count(plan, TownBlock.Centre), Is.EqualTo(plan.SecondColumns > 0 && plan.Twist != TownTwist.ClosedWorks ? 2 : 1), plan.Id);
+                Assert.That(main[plan.Columns / 2, plan.Rows / 2], Is.EqualTo(TownBlock.Centre), plan.Id);
+                Assert.That(ScenarioTowns.Count(plan, TownBlock.Works), Is.EqualTo(plan.Twist == TownTwist.ClosedWorks ? plan.SecondColumns * plan.SecondRows : 0), plan.Id);
+
+                // No houses block is nearer the middle than a dense one.
+                double Ring(int c, int r) => System.Math.Max(System.Math.Abs(c - plan.Columns / 2) / System.Math.Max(1.0, plan.Columns / 2.0),
+                    System.Math.Abs(r - plan.Rows / 2) / System.Math.Max(1.0, plan.Rows / 2.0));
+                double farthestDense = -1, nearestHouses = double.MaxValue;
+                for (int c = 0; c < plan.Columns; c++)
+                {
+                    for (int r = 0; r < plan.Rows; r++)
+                    {
+                        if (main[c, r] == TownBlock.Dense) farthestDense = System.Math.Max(farthestDense, Ring(c, r));
+                        if (main[c, r] == TownBlock.Houses) nearestHouses = System.Math.Min(nearestHouses, Ring(c, r));
+                    }
+                }
+
+                Assert.That(farthestDense, Is.LessThanOrEqualTo(nearestHouses), plan.Id);
+            }
+
+            ScenarioTownPlan rail = ScenarioTowns.Find("rail-town");
+            Assert.That(ScenarioTowns.Count(rail, TownBlock.Dense), Is.Zero, "the rail town is a hamlet of houses");
+            Assert.That(ScenarioTowns.Blocks(rail, false).Length, Is.Zero, "and has one grid");
+        }
+
+        [Test]
+        public void TheBuilderPutsUpBuildingsInBatchesThatCloseOnThePlan()
+        {
+            Assert.That(ScenarioTowns.NextBatch(6240, 0, 0, 500), Is.EqualTo(ScenarioTowns.FirstBatch), "the first batch, before anyone is counted");
+            Assert.That(ScenarioTowns.NextBatch(6240, 0, 0, 10), Is.EqualTo(10), "never more than are left");
+            // 24 plots held 1 200: 100 plots would reach 6 240; three quarters of that.
+            Assert.That(ScenarioTowns.NextBatch(6240, 1200, 24, 400), Is.EqualTo(76));
+            Assert.That(ScenarioTowns.NextBatch(6240, 6000, 120, 400), Is.EqualTo(ScenarioTowns.MinBatch), "a few more near the end");
+            Assert.That(ScenarioTowns.NextBatch(6240, 100, 24, 400), Is.EqualTo(ScenarioTowns.MaxBatch), "houses: as many as are allowed at once");
+            Assert.That(ScenarioTowns.NextBatch(6240, 6240, 130, 400), Is.Zero, "the plan is reached");
+            Assert.That(ScenarioTowns.NextBatch(6240, 3000, 300, 0), Is.Zero, "no plot is left");
+
+            Assert.That(ScenarioTowns.OffPlan(5100, 6000), Is.False);
+            Assert.That(ScenarioTowns.OffPlan(5099, 6000), Is.True);
+            Assert.That(ScenarioTowns.OffPlan(6900, 6000), Is.False);
+            Assert.That(ScenarioTowns.OffPlan(6901, 6000), Is.True);
+            Assert.That(ScenarioTowns.OffPlan(2015, 6000), Is.True, "the first congested town");
+        }
+
+        [Test]
+        public void ATownThatTakesTooLongOrWhoseCalendarStopsFails()
+        {
+            var watch = new ScenarioTownWatch(100.0, limitMinutes: 10, stallSeconds: 60);
+            Assert.That(watch.OverTime(100.0 + 599), Is.False);
+            Assert.That(watch.OverTime(100.0 + 601), Is.True);
+            Assert.That(watch.Minutes(100.0 + 300), Is.EqualTo(5.0));
+
+            // The calendar moves, then stops: a minute of running time without it moving is a stall.
+            Assert.That(watch.Stalled(200, 1000, paused: false), Is.False);
+            Assert.That(watch.Stalled(230, 2000, paused: false), Is.False);
+            Assert.That(watch.Stalled(280, 2000, paused: false), Is.False);
+            Assert.That(watch.Stalled(291, 2000, paused: false), Is.True, "after-the-flood sat on one day for three hours");
+
+            // Paused time does not count; a new run starts the count again.
+            watch.Restart();
+            Assert.That(watch.Stalled(300, 2000, paused: false), Is.False);
+            Assert.That(watch.Stalled(500, 2000, paused: true), Is.False);
+            Assert.That(watch.Stalled(550, 2000, paused: false), Is.False);
+            Assert.That(watch.Stalled(561, 2000, paused: false), Is.True);
+
+            Assert.That(ScenarioTownWatch.LimitMinutes("45"), Is.EqualTo(45));
+            Assert.That(ScenarioTownWatch.LimitMinutes("2.5"), Is.EqualTo(2.5));
+            Assert.That(ScenarioTownWatch.LimitMinutes(null), Is.EqualTo(ScenarioTownWatch.DefaultLimitMinutes));
+            Assert.That(ScenarioTownWatch.LimitMinutes("0"), Is.EqualTo(ScenarioTownWatch.DefaultLimitMinutes));
+            Assert.That(ScenarioTownWatch.LimitMinutes("soon"), Is.EqualTo(ScenarioTownWatch.DefaultLimitMinutes));
+        }
+
+        [Test]
+        public void FlatOutFramesRunTicksForTheirWholeTime()
+        {
+            try
+            {
+                FrameTickBudget.FlatOutSeconds = 0.5;
+                Assert.That(FrameTickBudget.MayRunAnother(0, 2.0), Is.True, "at least one tick a frame");
+                Assert.That(FrameTickBudget.MayRunAnother(500, 0.4), Is.True, "far past the game's own budget");
+                Assert.That(FrameTickBudget.MayRunAnother(1, 0.5), Is.False);
+            }
+            finally
+            {
+                FrameTickBudget.FlatOutSeconds = 0;
+            }
+
+            Assert.That(FrameTickBudget.FlatOut, Is.False);
+            Assert.That(FrameTickBudget.MayRunAnother(FrameTickBudget.GuaranteedTicks, FrameTickBudget.Seconds * 2), Is.False, "the game's own pace again");
+        }
+
+        [Test]
+        public void TheTownsAreBuiltAtTheScenariosPace()
+        {
+            Assert.That(ScenarioTowns.Pace, Is.EqualTo(CalendarPace.QuarterPerHour));
+            foreach (ScenarioTownPlan plan in ScenarioTowns.All)
+            {
+                long build = GameCalendar.ToMilliseconds(plan.BuildYear, plan.BuildMonth, 1, 6);
+                long save = GameCalendar.ToMilliseconds(plan.SaveYear, plan.SaveMonth, 1, 6);
+                Assert.That(save - build, Is.GreaterThanOrEqualTo(plan.TwistDaysBefore * GameCalendar.MsPerDay), plan.Id + ": the twist comes after the town is built");
+                Assert.That(save - build, Is.LessThanOrEqualTo(31 * GameCalendar.MsPerDay), plan.Id + ": a month to settle, no more");
+            }
+        }
+
+        [Test]
         public void ALineIsOverWaterIfAnyPointOfItIs()
         {
             // A strait 10 m wide between x = 50 and x = 60, a line from x = 0 to x = 100.

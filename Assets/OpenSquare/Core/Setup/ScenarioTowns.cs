@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using OpenSquare.Core.Calendar;
 
 namespace OpenSquare.Core.Setup
 {
@@ -25,6 +26,31 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>The big works by the town, pulled down the month before the save (Mill town).</summary>
         ClosedWorks,
+    }
+
+    /// <summary>What one block of a starting town's grid is for (<see cref="ScenarioTowns.Blocks"/>).</summary>
+    public enum TownBlock : byte
+    {
+        /// <summary>Houses: the ruleset's least dense homes.</summary>
+        Houses,
+
+        /// <summary>Dense homes: the ruleset's densest homes.</summary>
+        Dense,
+
+        /// <summary>A service building (a school, the clinic, police, fire), kept free of zones.</summary>
+        Service,
+
+        /// <summary>The town centre: the mixed zone, else shops.</summary>
+        Centre,
+
+        /// <summary>Shops and offices beside the centre.</summary>
+        Shops,
+
+        /// <summary>Workshops in a far corner: the cleanest industry.</summary>
+        Workshops,
+
+        /// <summary>The big works (<see cref="TownTwist.ClosedWorks"/>): the dirtiest industry.</summary>
+        Works,
     }
 
     /// <summary>
@@ -63,19 +89,32 @@ namespace OpenSquare.Core.Setup
         public int SecondColumns, SecondRows;
         public float SecondBlockSize = 110f;
 
-        /// <summary>Share of the main grid zoned for dense homes rather than houses, 0 to 1.</summary>
+        /// <summary>
+        /// Share of each grid's home blocks (those not taken by services, the
+        /// centre, shops or workshops) zoned for dense homes rather than
+        /// houses, 0 to 1: the blocks nearest the grid's middle
+        /// (<see cref="ScenarioTowns.Blocks"/>).
+        /// </summary>
         public double DenseShare = 0.5;
 
         /// <summary>Whether the town has a secondary school and a fire station as well as the basics (a primary school, a clinic, police).</summary>
         public bool FullServices = true;
+
+        /// <summary>The service buildings the town gets, each on a block of its own by the main grid's middle.</summary>
+        public int ServiceCount => FullServices ? 5 : 3;
 
         public TownTwist Twist;
 
         /// <summary>Money the municipality has when the scenario starts, cents.</summary>
         public long MoneyCents;
 
-        /// <summary>The day the builder starts on (the town is built then) and the day it saves on: the scenario's start.</summary>
-        public int BuildYear = 2025, BuildMonth = 11, SaveYear = 2026, SaveMonth = 1;
+        /// <summary>
+        /// The day the builder starts on (the town is built then) and the day
+        /// it saves on: the scenario's start. A month between them lets the
+        /// town settle (people find work, some move away) at a cost of 37 200
+        /// ticks at the scenarios' pace (<see cref="ScenarioTowns.Pace"/>).
+        /// </summary>
+        public int BuildYear = 2025, BuildMonth = 12, SaveYear = 2026, SaveMonth = 1;
 
         /// <summary>Days before the save that the twist happens (the flood, the works closing): 0 for none.</summary>
         public int TwistDaysBefore;
@@ -102,35 +141,35 @@ namespace OpenSquare.Core.Setup
             {
                 Id = "congested-town", MapName = "Congested town", RulesetId = "core.rules/default", Seed = 652_101,
                 Layout = "rlsl,land,0.35,40,0", Residents = 6000, Columns = 5, Rows = 5, SecondColumns = 4, SecondRows = 4,
-                DenseShare = 0.6, Twist = TownTwist.OneBridge, MoneyCents = 400_000_000,
+                DenseShare = 0.7, Twist = TownTwist.OneBridge, MoneyCents = 400_000_000,
             },
             // A river valley between two ranges; 4 000 residents, the low town flooded the week before.
             new ScenarioTownPlan
             {
                 Id = "after-the-flood", MapName = "After the flood", RulesetId = "core.rules-france/france", Seed = 652_201,
-                Layout = "mrmr,land,0.5,30,350", Residents = 4000, Columns = 6, Rows = 5, BlockSize = 100f,
-                DenseShare = 0.4, Twist = TownTwist.Flood, TwistDaysBefore = 7, MoneyCents = 250_000_000,
+                Layout = "mrmr,land,0.5,30,350", Residents = 4000, Columns = 7, Rows = 6, BlockSize = 100f,
+                DenseShare = 0.8, Twist = TownTwist.Flood, TwistDaysBefore = 7, MoneyCents = 250_000_000,
             },
             // A flat plain crossed by a main line; a halt and 300 residents.
             new ScenarioTownPlan
             {
                 Id = "rail-town", MapName = "Rail town", RulesetId = "core.rules/default", Seed = 652_301,
-                Layout = "llll,land,0.2,6,0", Residents = 300, Columns = 2, Rows = 2, BlockSize = 90f,
+                Layout = "llll,land,0.2,6,0", Residents = 300, Columns = 4, Rows = 4, BlockSize = 90f,
                 DenseShare = 0, FullServices = false, Twist = TownTwist.MainLine, MoneyCents = 150_000_000,
             },
             // An island; 1 500 residents on it, the road to the outside on the mainland's headland across the strait.
             new ScenarioTownPlan
             {
                 Id = "the-island", MapName = "The island", RulesetId = "core.rules-portugal/portugal", Seed = 652_401,
-                Layout = "ssss,land,0.35,25,0", Residents = 1500, Columns = 3, Rows = 3, BlockSize = 100f,
-                DenseShare = 0.3, FullServices = false, Twist = TownTwist.Island, MoneyCents = 120_000_000,
+                Layout = "ssss,land,0.35,25,0", Residents = 1500, Columns = 5, Rows = 4, BlockSize = 100f,
+                DenseShare = 0.75, FullServices = false, Twist = TownTwist.Island, MoneyCents = 120_000_000,
             },
             // A river town of 8 000 whose big works closed last month.
             new ScenarioTownPlan
             {
                 Id = "mill-town", MapName = "Mill town", RulesetId = "core.rules/default", Seed = 652_501,
-                Layout = "lrls,land,0.3,50,0", Residents = 8000, Columns = 6, Rows = 6, SecondColumns = 3, SecondRows = 2, SecondBlockSize = 150f,
-                DenseShare = 0.6, Twist = TownTwist.ClosedWorks, TwistDaysBefore = 31, MoneyCents = 200_000_000,
+                Layout = "lrls,land,0.3,50,0", Residents = 8000, Columns = 7, Rows = 6, SecondColumns = 3, SecondRows = 2, SecondBlockSize = 150f,
+                DenseShare = 0.75, Twist = TownTwist.ClosedWorks, TwistDaysBefore = 31, MoneyCents = 200_000_000,
             },
         };
 
@@ -144,6 +183,159 @@ namespace OpenSquare.Core.Setup
 
             return null;
         }
+
+        /// <summary>The pace the towns are built and run at: the scenarios' own ("quarter" in every one), three times fewer ticks a day than a new game's month an hour.</summary>
+        public const CalendarPace Pace = CalendarPace.QuarterPerHour;
+
+        /// <summary>Where the service blocks go, from the main grid's middle block, in the order the services take them.</summary>
+        static readonly (int dc, int dr)[] ServiceSpots = { (-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1) };
+
+        /// <summary>
+        /// What each block of a grid is for, indexed [column, row]: on the main
+        /// grid a block for each service by the middle, the middle itself the
+        /// centre, shops beside it, workshops in a far corner; the home blocks
+        /// left are dense nearest the middle (<see cref="ScenarioTownPlan.DenseShare"/>
+        /// of them) and houses round the edge. The works' grid
+        /// (<see cref="TownTwist.ClosedWorks"/>) is all works. Empty when the
+        /// plan has no such grid.
+        /// </summary>
+        public static TownBlock[,] Blocks(ScenarioTownPlan plan, bool main)
+        {
+            if (plan == null) throw new ArgumentNullException(nameof(plan));
+            int columns = main ? plan.Columns : plan.SecondColumns, rows = main ? plan.Rows : plan.SecondRows;
+            var blocks = new TownBlock[Math.Max(0, columns), Math.Max(0, rows)];
+            if (columns <= 0 || rows <= 0) return blocks;
+            if (!main && plan.Twist == TownTwist.ClosedWorks)
+            {
+                for (int c = 0; c < columns; c++)
+                for (int r = 0; r < rows; r++) blocks[c, r] = TownBlock.Works;
+                return blocks;
+            }
+
+            int mc = columns / 2, mr = rows / 2;
+            bool Free(int c, int r) => c >= 0 && r >= 0 && c < columns && r < rows && blocks[c, r] == TownBlock.Houses;
+            if (main)
+            {
+                int services = 0;
+                foreach ((int dc, int dr) in ServiceSpots)
+                {
+                    if (services == plan.ServiceCount) break;
+                    if (!Free(mc + dc, mr + dr)) continue;
+                    blocks[mc + dc, mr + dr] = TownBlock.Service;
+                    services++;
+                }
+            }
+
+            if (Free(mc, mr)) blocks[mc, mr] = TownBlock.Centre;
+            if (Free(mc + 1, mr + 1)) blocks[mc + 1, mr + 1] = TownBlock.Shops;
+            if (columns >= 3 && Free(columns - 1, 0)) blocks[columns - 1, 0] = TownBlock.Workshops;
+
+            // The home blocks, nearest the middle first: the first DenseShare of them dense.
+            var homes = new List<(double ring, double distance, int c, int r)>();
+            for (int c = 0; c < columns; c++)
+            {
+                for (int r = 0; r < rows; r++)
+                {
+                    if (blocks[c, r] != TownBlock.Houses) continue;
+                    double u = Math.Abs(c - mc) / Math.Max(1.0, columns / 2.0), v = Math.Abs(r - mr) / Math.Max(1.0, rows / 2.0);
+                    homes.Add((Math.Max(u, v), u * u + v * v, c, r));
+                }
+            }
+
+            homes.Sort((a, b) => a.ring != b.ring ? a.ring.CompareTo(b.ring)
+                : a.distance != b.distance ? a.distance.CompareTo(b.distance)
+                : a.c != b.c ? a.c.CompareTo(b.c) : a.r.CompareTo(b.r));
+            int dense = (int)Math.Round(Math.Clamp(plan.DenseShare, 0.0, 1.0) * homes.Count, MidpointRounding.AwayFromZero);
+            for (int i = 0; i < dense; i++) blocks[homes[i].c, homes[i].r] = TownBlock.Dense;
+            return blocks;
+        }
+
+        /// <summary>How many blocks of a kind the town has, both grids.</summary>
+        public static int Count(ScenarioTownPlan plan, TownBlock kind)
+        {
+            int n = 0;
+            foreach (bool main in new[] { true, false })
+            {
+                foreach (TownBlock b in Blocks(plan, main))
+                {
+                    if (b == kind) n++;
+                }
+            }
+
+            return n;
+        }
+
+        /// <summary>
+        /// Residents a 100 m block of each kind holds once every building on
+        /// it is finished and filled, under a ruleset: kept low on purpose,
+        /// for it only has to show that the zoned town can hold its plan (the
+        /// builder puts buildings up from the middle out and stops when the
+        /// plan is reached, <see cref="NextBatch"/>). Worked out from the
+        /// zones' rules and calibrated on the towns built on 16 December 2026:
+        /// about 14 plots line a 100 m block of 10 to 20 m frontages; a house
+        /// (a floor area of 300 m² or less, BuildingGenerator) is one home, a
+        /// flat is 85 m², and a filled home holds about 2.4 people. The
+        /// default ruleset's apartment blocks (60 m, floor area ratio 3) are
+        /// 6 or 7 plots of 30 flats or so; France's UB and Portugal's
+        /// habitacional (15 to 16 m, ratio 1.6 to 1.8) about 14 plots of 6
+        /// flats; the mixed centres 4 flats a plot.
+        /// </summary>
+        public static int BlockResidents(string rulesetId, TownBlock kind)
+        {
+            bool france = rulesetId != null && rulesetId.StartsWith("core.rules-france/", StringComparison.Ordinal);
+            bool portugal = rulesetId != null && rulesetId.StartsWith("core.rules-portugal/", StringComparison.Ordinal);
+            return kind switch
+            {
+                TownBlock.Houses => 30,
+                TownBlock.Dense => france ? 170 : portugal ? 160 : 400,
+                TownBlock.Centre => 140,
+                TownBlock.Shops => france ? 0 : 10,
+                _ => 0,
+            };
+        }
+
+        /// <summary>The residents the zoned town holds with every plot built and filled, by <see cref="BlockResidents"/>, blocks scaled by their size.</summary>
+        public static double Capacity(ScenarioTownPlan plan)
+        {
+            double total = 0;
+            foreach (bool main in new[] { true, false })
+            {
+                double scale = (main ? plan.BlockSize : plan.SecondBlockSize) / 100.0;
+                foreach (TownBlock b in Blocks(plan, main)) total += BlockResidents(plan.RulesetId, b) * scale;
+            }
+
+            return total;
+        }
+
+        /// <summary>The share over the plan the builder fills to: a settling town loses a few residents in its first month (7 % over two in the first runs).</summary>
+        public const double FillHeadroom = 1.04;
+
+        /// <summary>The residents the builder fills the town to before it runs the month to the save.</summary>
+        public static int FillTarget(ScenarioTownPlan plan) => (int)Math.Ceiling(plan.Residents * FillHeadroom);
+
+        /// <summary>Plots the builder puts up before it first counts people, and the fewest and most it puts up at once after that.</summary>
+        public const int FirstBatch = 24, MinBatch = 4, MaxBatch = 80;
+
+        /// <summary>
+        /// How many more plots to build and fill, nearest the middle first,
+        /// for a town that has <paramref name="residents"/> in the
+        /// <paramref name="placed"/> plots built so far: none once it reaches
+        /// <paramref name="target"/> or no plot is left, else what the people
+        /// a plot has held so far say is three quarters of the way there
+        /// (so the last batch overshoots little), within
+        /// <see cref="MinBatch"/> and <see cref="MaxBatch"/>.
+        /// </summary>
+        public static int NextBatch(int target, int residents, int placed, int left)
+        {
+            if (left <= 0 || residents >= target) return 0;
+            if (placed <= 0 || residents <= 0) return Math.Min(left, FirstBatch);
+            double perPlot = residents / (double)placed;
+            double wanted = Math.Ceiling((target - residents) / perPlot * 0.75);
+            return Math.Min(left, (int)Math.Clamp(wanted, MinBatch, MaxBatch));
+        }
+
+        /// <summary>Whether a town's residents are more than 15 % off its plan.</summary>
+        public static bool OffPlan(int residents, int planned) => residents * 100L < planned * 85L || residents * 100L > planned * 115L;
 
         /// <summary>
         /// A save's <c>core.map</c> chunk with the folder its map was opened
@@ -175,6 +367,65 @@ namespace OpenSquare.Core.Setup
             }
 
             return output.ToArray();
+        }
+    }
+
+    /// <summary>
+    /// The builder's clocks (#652): a run of <c>-osscenariotown</c> gives up
+    /// after <see cref="LimitSeconds"/> of real time, and a run to a day
+    /// gives up when the calendar has not moved for <see cref="StallSeconds"/>
+    /// of real time while the game was meant to run. Both end the run with
+    /// exit code 2 and a line in the log instead of a player left waiting.
+    /// </summary>
+    public sealed class ScenarioTownWatch
+    {
+        /// <summary>Most minutes a town may take, unless <c>-osscenariotownminutes</c> says otherwise: about three times what the biggest town should take.</summary>
+        public const double DefaultLimitMinutes = 90;
+
+        /// <summary>Real seconds without the calendar moving, while running, that count as stuck.</summary>
+        public const double DefaultStallSeconds = 180;
+
+        public readonly double StartedSeconds, LimitSeconds, StallSeconds;
+
+        double m_LastMove = double.NaN;
+        long m_LastCalendar;
+
+        public ScenarioTownWatch(double startedSeconds, double limitMinutes = DefaultLimitMinutes, double stallSeconds = DefaultStallSeconds)
+        {
+            StartedSeconds = startedSeconds;
+            LimitSeconds = (limitMinutes > 0 ? limitMinutes : DefaultLimitMinutes) * 60.0;
+            StallSeconds = stallSeconds;
+        }
+
+        /// <summary>The limit in minutes from the switch's value: a positive number, else the default.</summary>
+        public static double LimitMinutes(string value) =>
+            double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double m) && m > 0
+                ? m : DefaultLimitMinutes;
+
+        /// <summary>Real minutes since the run began.</summary>
+        public double Minutes(double nowSeconds) => (nowSeconds - StartedSeconds) / 60.0;
+
+        /// <summary>Whether the run has had all its time.</summary>
+        public bool OverTime(double nowSeconds) => nowSeconds - StartedSeconds > LimitSeconds;
+
+        /// <summary>Starts watching the calendar afresh (a new run to a day).</summary>
+        public void Restart() => m_LastMove = double.NaN;
+
+        /// <summary>
+        /// Whether the calendar, now at <paramref name="calendarMs"/>, has not
+        /// moved for <see cref="StallSeconds"/> of real time. Time while the
+        /// game is <paramref name="paused"/> does not count.
+        /// </summary>
+        public bool Stalled(double nowSeconds, long calendarMs, bool paused)
+        {
+            if (double.IsNaN(m_LastMove) || calendarMs != m_LastCalendar || paused)
+            {
+                m_LastMove = nowSeconds;
+                m_LastCalendar = calendarMs;
+                return false;
+            }
+
+            return nowSeconds - m_LastMove > StallSeconds;
         }
     }
 }

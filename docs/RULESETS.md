@@ -1244,19 +1244,35 @@ with `-osscenariotown <id>` ([COMMANDS.md](COMMANDS.md)). It
 
 1. generates the map (8 km square) into `<out>/maps/<id>/`;
 2. starts a scenario-editor game on it under the scenario's ruleset (so
-   building is free and the town can be filled in at once), lays the road
-   to the outside, the street grid, the services, the zones and plots, and
-   fills the plots with buildings;
-3. plays the twist (the river flood the week before; the works pulled
-   down the month before), then runs to the scenario's start, 1 January
-   2026, at the fastest speed;
-4. writes the card's picture to `<out>/pictures/<id>.png` and the city to
+   building is free and the town can be filled in at once), at the
+   scenarios' pace (a quarter an hour), and lays the road to the outside,
+   the street grid, the services, the zones and plots. Each grid's blocks
+   are a block for each service by the middle, the centre, shops beside it,
+   workshops in a far corner, and homes: dense nearest the middle (the
+   plan's `DenseShare` of the home blocks), houses round the edge
+   (`ScenarioTowns.Blocks`);
+3. puts buildings up from the middle out, in batches: each batch's sites
+   are moved on until they are finished, then the town is filled, until it
+   has its plan's residents and 4 % more for the first month's moves. The
+   plots left over stay zoned and empty for the game to grow on. The
+   zones must hold more than the plan: a test checks each town's room
+   (`ScenarioTowns.Capacity`) against it;
+4. plays the twist (the river flood the week before; the works pulled
+   down the month before, right after the town is built), then runs the
+   month to the scenario's start, 1 January 2026, flat out: each frame
+   runs ticks for half a second, so the calendar goes as fast as the
+   machine can take it. Nothing pauses it: an alert the settings pause for
+   is logged and the game runs on;
+5. writes the card's picture to `<out>/pictures/<id>.png` and the city to
    `<out>/cities/<id>.ossave`, the map's folder left out of the save (the
    scenario opens the map from its own package).
 
 The town grows to about the planned residents; the log says how many it
-has and warns when it is more than 15 % off, or when the save is over
-5 MB. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
+has, and its calendar every 15 days with the real minutes taken, and
+warns when it is more than 15 % off, or when the save is over 5 MB. A town
+that takes longer than `-osscenariotownminutes` (90 by default), or whose
+calendar stops for three minutes, fails with exit code 2 and says where
+it stopped. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
 `Assets/StreamingAssets/Packages/core.scenarios/` and let the editor make
 their `.meta` files.
 
