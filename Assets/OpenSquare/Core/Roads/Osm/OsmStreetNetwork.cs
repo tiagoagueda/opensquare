@@ -495,6 +495,8 @@ namespace OpenSquare.Core.Roads.Osm
             Lap("junctions beside streets");
             FollowMovedJunctions(ways, positions, unmoved);   // OsmStreetNetwork.Junctions.cs
             Lap("streets follow moved junctions");
+            KeepApart(ways, positions);   // streets beside each other (#1115), OsmStreetNetwork.Apart.cs
+            Lap("streets side by side");
 
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;

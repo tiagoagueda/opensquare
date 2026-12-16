@@ -181,5 +181,112 @@ namespace OpenSquare.Tests
             Vector2 d1 = Vector2.Normalize(track[1].A == at ? track[1].D - at : track[1].A - at);
             Assert.That(Vector2.Dot(d0, d1), Is.LessThan(-0.99f));
         }
+
+        // ---------------------------------------------------------------- #1115: streets side by side
+
+        /// <summary>
+        /// The least distance from the points of a way's lines (as the curves are fitted to them, away from its
+        /// ends) to another way's line, metres.
+        /// </summary>
+        static float LeastGap(OsmStreetNetwork n, long way, long other, float skipEnds)
+        {
+            Vector2[] line = n.Pieces.Where(p => p.WayId == other).SelectMany(p => p.Points).ToArray();
+            OsmStreetPiece[] pieces = n.Pieces.Where(p => p.WayId == way).ToArray();
+            float least = float.MaxValue;
+            foreach (Vector2 at in pieces.SelectMany(p => p.Points))
+            {
+                if (pieces.Any(q => Vector2.Distance(at, q.EdgeStart) < skipEnds || Vector2.Distance(at, q.EdgeEnd) < skipEnds)) continue;
+                for (int m = 1; m < line.Length; m++) least = Math.Min(least, OsmStreetNetwork.DistanceToSegment(at, line[m - 1], line[m]));
+            }
+
+            return least;
+        }
+
+        [Test]
+        public void AServiceRoadBesideAnAvenueIsMovedClearOfIt()
+        {
+            // Avenida 24 de Julho: a two-way service road runs 4 m from the avenue for 200 m, OSM drawing it as
+            // one straight line, and leaves it at a junction. Built where OSM drew it, the two surfaces lay over
+            // each other. It moves aside until their edges are half a metre apart; the avenue stays put.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, 0), [2] = new Vector2(300, 0),
+                [3] = new Vector2(-300, 30), [4] = new Vector2(-200, 4), [5] = new Vector2(0, 4), [6] = new Vector2(100, 30),
+            };
+            OsmStreetProfile avenue = Street("highway", "primary", "lanes", "4");
+            OsmStreetProfile service = Street("highway", "service", "lanes", "2");
+            OsmStreetNetwork n = Network(positions,
+                (50L, avenue, new long[] { 1, 2 }),
+                (51L, service, new long[] { 3, 4, 5, 6 }));
+            float need = (avenue.TotalWidth + service.TotalWidth) * 0.5f + OsmStreetNetwork.ApartGap;
+            Assert.That(n.PushedApart, Is.GreaterThan(0));
+            Assert.That(n.Pieces.Where(p => p.WayId == 50).All(p => Math.Abs(p.A.Y) < 0.01f && Math.Abs(p.D.Y) < 0.01f), Is.True, "the avenue stays where it was");
+            Assert.That(LeastGap(n, 51, 50, 60f), Is.GreaterThan(need - 0.6f), "its edge clear of the avenue's");
+        }
+
+        [Test]
+        public void TwoLocalStreetsTouchingSideBySideAreKeptApart()
+        {
+            // The hillside west of the bridge: two local streets run touching side by side for 300 m. The
+            // narrower one moves aside; the wider one stays where OSM drew it.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-200, 0), [2] = new Vector2(200, 0),
+                [3] = new Vector2(-200, 50), [4] = new Vector2(-150, 5), [5] = new Vector2(150, 5), [6] = new Vector2(200, 50),
+            };
+            OsmStreetProfile wide = Street("highway", "residential", "lanes", "2", "sidewalk", "both");
+            OsmStreetProfile narrow = Street("highway", "residential", "oneway", "yes", "lanes", "1", "sidewalk", "no");
+            Assert.That(narrow.TotalWidth, Is.LessThan(wide.TotalWidth));
+            OsmStreetNetwork n = Network(positions,
+                (60L, narrow, new long[] { 3, 4, 5, 6 }),
+                (61L, wide, new long[] { 1, 2 }));
+            float need = (wide.TotalWidth + narrow.TotalWidth) * 0.5f + OsmStreetNetwork.ApartGap;
+            Assert.That(n.Pieces.Where(p => p.WayId == 61).All(p => Math.Abs(p.A.Y) < 0.01f && Math.Abs(p.D.Y) < 0.01f), Is.True);
+            Assert.That(LeastGap(n, 60, 61, 60f), Is.GreaterThan(need - 0.6f));
+        }
+
+        [Test]
+        public void AFootpathBesideARailwayIsNeverMovedOntoTheTrack()
+        {
+            // A footpath squeezed between a trunk road and a railway: moved off the road, it would go onto the
+            // track. It moves no nearer the track than it was, and the track stays where it was.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, 0), [2] = new Vector2(300, 0),           // the trunk road
+                [3] = new Vector2(-300, 14), [4] = new Vector2(300, 14),         // the railway
+                [5] = new Vector2(-250, 40), [6] = new Vector2(-150, 8), [7] = new Vector2(150, 8), [8] = new Vector2(250, 40),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (70L, Street("highway", "trunk", "lanes", "4"), new long[] { 1, 2 }),
+                (71L, Railway(), new long[] { 3, 4 }),
+                (72L, Street("highway", "pedestrian"), new long[] { 5, 6, 7, 8 }));
+            Assert.That(n.Pieces.Where(p => p.WayId == 71).All(p => Math.Abs(p.A.Y - 14f) < 0.01f && Math.Abs(p.D.Y - 14f) < 0.01f), Is.True, "the track stays");
+            float toTrack = n.Pieces.Where(p => p.WayId == 72).SelectMany(p => p.Points)
+                .Where(at => Math.Abs(at.X) <= 151f).Min(at => Math.Abs(14f - at.Y));
+            Assert.That(toTrack, Is.GreaterThanOrEqualTo(6f - 0.01f), "no nearer the track than OSM drew it");
+        }
+
+        [Test]
+        public void TheSameStreetsGiveTheSamePointsInAnyOrder()
+        {
+            // Lockstep: the moves depend only on the data, not on the order the ways come in.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, 0), [2] = new Vector2(300, 0),
+                [3] = new Vector2(-300, 30), [4] = new Vector2(-200, 4), [5] = new Vector2(0, 4), [6] = new Vector2(100, 30),
+                [7] = new Vector2(-300, -30), [8] = new Vector2(-100, -5), [9] = new Vector2(100, -5), [10] = new Vector2(300, -30),
+            };
+            var ways = new (long, OsmStreetProfile, long[])[]
+            {
+                (50L, Street("highway", "primary", "lanes", "4"), new long[] { 1, 2 }),
+                (51L, Street("highway", "service"), new long[] { 3, 4, 5, 6 }),
+                (52L, Street("highway", "residential"), new long[] { 7, 8, 9, 10 }),
+            };
+            OsmStreetNetwork a = Network(positions, ways);
+            OsmStreetNetwork b = Network(positions, ways.Reverse().ToArray());
+            string Points(OsmStreetNetwork n) => string.Join(";", n.Pieces.OrderBy(p => p.WayId).ThenBy(p => p.Index)
+                .Select(p => FormattableString.Invariant($"{p.WayId}:{p.A.X:0.###},{p.A.Y:0.###},{p.D.X:0.###},{p.D.Y:0.###}")));
+            Assert.That(Points(b), Is.EqualTo(Points(a)));
+        }
     }
 }
