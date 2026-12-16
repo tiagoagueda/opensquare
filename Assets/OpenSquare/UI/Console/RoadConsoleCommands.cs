@@ -30,7 +30,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "road",
-                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed] | bores [auto|one|twin] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here]]",
+                Usage = "[list | cost [metres] | <preset> | parking|bikes|sidewalks|median|narrow on|off | <supplement> on|off | parking parallel|angled|perpendicular | bays disabled|ev|loading|taxi|police|ambulance <per 100 m> | charger ac|ac22|dc|dc150 | surface <lane> <surface> | tram <surface> | utility <kind> on|off | gauge standard|metre|<mm> | speed <km/h> | slope [terrain|adapt|elevated|tunnel] | bridge [auto|viaduct|girder|arch|cable|suspension|bascule|swing|lift] | height [<m>] | dig [auto|cut|tbm|blast|immersed] | bores [auto|one|twin] | services [road|own|utilities|energy|all] | roundabout [compact|single|two-lane|turbo|signalised] [here]]",
                 Help = "Chooses and composes the cross-section the road tool builds, how it meets the ground (slope), the bridge type of elevated roads, and how high new road ends stand; roundabout picks the roundabout size, or places one where the camera looks (here). cost prices it (default 100 m) and shows the network's upkeep. Supplements: water, gas, fibre, lv, mv, sewer, storm, heating, bus, wide, narrow-pavements, trees, tram, trolleybus. Without arguments, shows it.",
                 Run = Road,
             });
@@ -207,6 +207,10 @@ namespace OpenSquare.UI
                 case "surface" when args.Length > 2 &&
                     Enum.TryParse(args[1], true, out LaneType laneType) && Enum.TryParse(args[2], true, out Surface surface):
                     next = current.SetSurface(laneType, surface);
+                    break;
+                case "tram" when !on.HasValue && args.Length > 1 && Enum.TryParse(args[1], true, out Surface tramSurface) &&
+                    Enum.IsDefined(typeof(Surface), tramSurface):
+                    next = RoadSupplements.PaveTramCorridor(current, tramSurface); // the whole corridor, or tracks laid in it (#1134)
                     break;
                 case "utility" when args.Length > 2 && Enum.TryParse(args[1], true, out UtilityKind kind):
                     bool lay = args[2].ToLowerInvariant() is "on" or "yes" or "1";

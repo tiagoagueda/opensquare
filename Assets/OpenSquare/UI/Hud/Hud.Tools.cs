@@ -29,6 +29,9 @@ namespace OpenSquare.UI
     /// <summary>The tools the HUD registers: roads and their presets, tracks, transport and the built-in toolbar groups. Part of <see cref="Hud"/>.</summary>
     public sealed partial class Hud
     {
+        /// <summary>The tram corridor's surface last chosen in the Roads menu (#1134): tram tracks added as a supplement are laid in it.</summary>
+        static Surface s_TramSurface = Surface.Setts;
+
         /// <summary>A road's or track's building price a kilometre on open ground (#600); earthworks, bridges and tunnels come on top.</summary>
         internal static HudPrice RoadPrice(CrossSection section) =>
             section == null ? HudPrice.None : HudPrice.PerKm(RoadCosts.Build(section, 1000.0).Total);
@@ -53,7 +56,7 @@ namespace OpenSquare.UI
                 "roundabout" => mode == RoadTool.Mode.Roundabout,
                 "grid" => mode == RoadTool.Mode.Grid,
                 "speedzone" => mode == RoadTool.Mode.SpeedZone,
-                "underground" or "street" or "lamps" or "speed" or "parking" or "chargers" or "tram-gauge" => section,
+                "underground" or "street" or "lamps" or "speed" or "parking" or "chargers" or "tram-gauge" or "tram-surface" => section,
                 _ => true,
             };
         }
@@ -287,7 +290,7 @@ namespace OpenSquare.UI
                     IsSelected = () => RoadSupplements.Has(RoadTool.Section, supplement),
                     Select = () =>
                     {
-                        CrossSection next = RoadSupplements.Toggle(RoadTool.Section, supplement);
+                        CrossSection next = RoadSupplements.Toggle(RoadTool.Section, supplement, s_TramSurface); // tram tracks in the last corridor surface chosen (#1134)
                         if (next.Validate().Count == 0) RoadTool.Section = next;
                         if (road.CurrentMode is RoadTool.Mode.None or RoadTool.Mode.Bulldoze or RoadTool.Mode.Junction) road.SetMode(RoadTool.Mode.StraightRoad);
                     },
@@ -383,6 +386,25 @@ namespace OpenSquare.UI
                         Shown = () => RoadSupplements.HasTramLines(RoadTool.Section) && RoadRowShown("tram-gauge", road.CurrentMode, RoadTool.Vertical, DeckInHand()),
                         IsSelected = () => RoadSupplements.HasTramLines(RoadTool.Section) && RoadSupplements.TramGaugeMm(RoadTool.Section) == gauge,
                         Select = () => RoadTool.Section = RoadSupplements.WithTramGauge(RoadTool.Section, gauge),
+                    });
+                }
+
+                // What the tram corridor of the chosen street is paved with (#1134): both tracks and the strip between them; only with tram lines in it.
+                for (int i = 0; i < LaneStripChoices.TramSurfaces.Length; i++)
+                {
+                    Surface surface = LaneStripChoices.TramSurfaces[i];
+                    HudRegistry.Register(new HudMenuOption
+                    {
+                        Id = "road.tram-surface." + surface.ToString().ToLowerInvariant(), Group = "Roads", Row = "tram-surface", Order = 620 + i,
+                        Name = LaneStripChoices.TramSurfaceName(surface), LucideIcon = LaneStripChoices.SurfaceIcon(surface),
+                        Shown = () => RoadSupplements.HasTramLines(RoadTool.Section) && RoadRowShown("tram-surface", road.CurrentMode, RoadTool.Vertical, DeckInHand()),
+                        IsSelected = () => RoadSupplements.HasTramLines(RoadTool.Section) && RoadTool.Section.TramSurface() == surface,
+                        Select = () =>
+                        {
+                            s_TramSurface = surface;
+                            CrossSection next = RoadTool.Section.WithTramSurface(surface);
+                            if (next.Validate().Count == 0) RoadTool.Section = next;
+                        },
                     });
                 }
 

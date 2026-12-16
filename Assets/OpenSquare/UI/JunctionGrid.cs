@@ -305,6 +305,12 @@ namespace OpenSquare.UI
                     string road = Full(part.Substring("supplements@".Length));
                     foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
                 }
+                else if (part.StartsWith("tramsurfaces@", StringComparison.Ordinal))
+                {
+                    // The road with its tram corridor in each surface the road tool offers (#1134).
+                    string road = Full(part.Substring("tramsurfaces@".Length));
+                    foreach (Surface surface in LaneStripChoices.TramSurfaces) kinds.Add(road + "+TramTracks:" + surface);
+                }
                 else if (part.Contains('@')) kinds.Add(Side(part.Substring(0, part.IndexOf('@'))) + part.Substring(part.IndexOf('@')));
                 else if (part.Contains('*')) kinds.Add(string.Join("*", part.Split('*').Select(side => Side(side.Trim()))));
                 else kinds.Add(part.StartsWith("line:", StringComparison.Ordinal) ? part : Side(part));
@@ -459,8 +465,9 @@ namespace OpenSquare.UI
             CrossSection section = RoadPresets.Get(parts[0]);
             for (int i = 1; section != null && i < parts.Length; i++)
             {
-                if (!Enum.TryParse(parts[i], out RoadSupplement supplement)) return null;
-                section = RoadSupplements.Apply(section, supplement, true);
+                // TramTracks:Grass gives the kind's tram corridor a surface (#1134).
+                if (!RoadSupplements.TryParseSpec(parts[i], out RoadSupplement supplement, out Surface? tramSurface)) return null;
+                section = RoadSupplements.ApplySpec(section, supplement, tramSurface);
                 buried |= supplement <= RoadSupplement.DistrictHeating || supplement == RoadSupplement.Telephone || supplement == RoadSupplement.CableTv;
             }
 
