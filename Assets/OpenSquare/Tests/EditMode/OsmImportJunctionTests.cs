@@ -472,11 +472,12 @@ namespace OpenSquare.Tests
             Assert.That(n.Pieces.Where(p => p.WayId == 1).Any(p => p.Turnout), Is.False, "300 m: no turnout");
         }
 
-        static TrackLink Link(int fromSeg, int fromLane, int toSeg, int toLane, float from, float to, float travelX) =>
+        static TrackLink Link(int fromSeg, int fromLane, int toSeg, int toLane, float from, float to, float travelX,
+            bool fromAgainst = false, bool toAgainst = false) =>
             new TrackLink
             {
                 FromSegment = fromSeg, FromLane = fromLane, ToSegment = toSeg, ToLane = toLane, FromLateral = from, ToLateral = to,
-                Travel = new Vector2(travelX, 0f),
+                Travel = new Vector2(travelX, 0f), FromAgainst = fromAgainst, ToAgainst = toAgainst,
             };
 
         [Test]
@@ -503,9 +504,43 @@ namespace OpenSquare.Tests
             Assert.That(rules, Has.Member(LaneRule.Connect(1, 1, 0, 0)), "the same diagonal the other way");
             Assert.That(ImportCrossovers.Rules(possible, possible, flags), Is.Empty, "nothing the junction already has");
             Assert.That(ImportCrossovers.Rules(possible, game, OsmStreetControl.None), Is.Empty, "no crossover, no rule");
+        }
 
-            // Two tracks running opposite ways: no train may step across and run on, so nothing is laid.
-            Assert.That(ImportCrossovers.Rules(game, game, flags), Is.Empty);
+        [Test]
+        public void ACrossoverBetweenTracksRunningOppositeWaysTakesTrainsOntoTheWrongLine()
+        {
+            // Two tracks along x through a node, segment 0 to the west, 1 to the east, trains keeping right: lane 1
+            // (y = -2.25) runs east, lane 0 (y = +2.25) west. Every link a train could take, marked where it runs a
+            // track against its way (decided 15 Dec 2026: signalled wrong-line running, #1116).
+            var possible = new List<TrackLink>
+            {
+                Link(0, 1, 1, 1, 2.25f, 2.25f, 1f), Link(0, 1, 1, 0, 2.25f, -2.25f, 1f, toAgainst: true),
+                Link(0, 0, 1, 0, -2.25f, -2.25f, 1f, true, true), Link(0, 0, 1, 1, -2.25f, 2.25f, 1f, fromAgainst: true),
+                Link(1, 0, 0, 0, 2.25f, 2.25f, -1f), Link(1, 0, 0, 1, 2.25f, -2.25f, -1f, toAgainst: true),
+                Link(1, 1, 0, 1, -2.25f, -2.25f, -1f, true, true), Link(1, 1, 0, 0, -2.25f, 2.25f, -1f, fromAgainst: true),
+            };
+            List<TrackLink> game = possible.Where(l => !l.FromAgainst && !l.ToAgainst).ToList();
+
+            // From the eastbound track west of the node to the westbound one east of it: its switches face the trains,
+            // which leave their own track for the other, run against its way.
+            OsmStreetControl facing = ImportCrossovers.Describe(Vector2.Zero, new Vector2(1f, 0f), new Vector2(-20f, -2.25f), new Vector2(20f, 2.25f));
+            Assert.That(ImportCrossovers.Rules(possible, game, facing),
+                Is.EqualTo(new List<LaneRule> { LaneRule.Connect(0, 1, 1, 0), LaneRule.Connect(1, 0, 0, 1) }));
+
+            // The other diagonal trails: it brings a train back to its own track from running the other against its way.
+            OsmStreetControl trailing = ImportCrossovers.Describe(Vector2.Zero, new Vector2(1f, 0f), new Vector2(-20f, 2.25f), new Vector2(20f, -2.25f));
+            Assert.That(ImportCrossovers.Rules(possible, game, trailing),
+                Is.EqualTo(new List<LaneRule> { LaneRule.Connect(0, 0, 1, 1), LaneRule.Connect(1, 1, 0, 0) }));
+
+            // Never a train against the way on both tracks: with both tracks running east, that is the crossover taken backwards.
+            var sameWay = new List<TrackLink>
+            {
+                Link(0, 0, 1, 0, -2.25f, -2.25f, 1f), Link(0, 0, 1, 1, -2.25f, 2.25f, 1f), Link(0, 1, 1, 1, 2.25f, 2.25f, 1f), Link(0, 1, 1, 0, 2.25f, -2.25f, 1f),
+                Link(1, 1, 0, 1, -2.25f, -2.25f, -1f, true, true), Link(1, 1, 0, 0, -2.25f, 2.25f, -1f, true, true),
+                Link(1, 0, 0, 0, 2.25f, 2.25f, -1f, true, true), Link(1, 0, 0, 1, 2.25f, -2.25f, -1f, true, true),
+            };
+            Assert.That(ImportCrossovers.Rules(sameWay, sameWay.Where(l => l.FromLateral == l.ToLateral).ToList(), trailing),
+                Is.EqualTo(new List<LaneRule> { LaneRule.Connect(0, 0, 1, 1) }), "eastwards only");
         }
 
         [Test]

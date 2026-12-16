@@ -129,6 +129,14 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Railway track: the power system of its wire or conductor rail, from its rail preset (#932); none for anything else.</summary>
         public Rail.PowerSystem Power;
 
+        /// <summary>
+        /// Railway track run one way that trains may also run the other way, under signals
+        /// (wrong-line running, #1116): from a crossover between tracks that run opposite ways,
+        /// along the track it joins as far as the line runs on (<see cref="LaneNetworkBuilder.WrongLineTracks"/>).
+        /// Its traffic gets a lane each way, as a two-way track's.
+        /// </summary>
+        public bool WrongLine;
+
         /// <summary>Centre of the lane in travel direction, between the junctions (trimmed).</summary>
         public Bezier3 Curve;
 

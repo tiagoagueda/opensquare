@@ -2058,8 +2058,15 @@ drawn, sized and taken at its diverging speed as any switch; the junction
 is cut back for it, √(6 × spacing × switch radius) along the line, half
 each side (`RailSwitches.CrossoverLength`, `RoadNetworkEditor.CrossoverRoomAt`),
 so a commuter line's 1:12 between tracks 4.5 m apart takes about 116 m.
-Where the two tracks run opposite ways (an ordinary double-track line), no
-train may step across and run on, so nothing is laid there yet. A crossover between two lines that were not
+Where the two tracks run opposite ways (an ordinary double-track line), the
+crossover is laid the same way, and a train through it runs on along the
+other track against its way: signalled wrong-line running (decided 15 Dec
+2026). Where its switches face the trains, it takes them off their own
+track onto the other; where they trail, it brings back a train that ran the
+other track against its way (one that reversed at a platform beyond it).
+`ImportCrossovers.Rules` finds the diagonal among every way a train could
+take through the node (`ImportTrackLinks`), and never lays one a train would
+run against the way on both tracks. A crossover between two lines that were not
 folded together stays a short piece of track between them.
 
 Not yet: a line whose tracks part and rejoin is

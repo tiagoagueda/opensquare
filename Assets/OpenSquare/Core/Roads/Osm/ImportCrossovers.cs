@@ -19,6 +19,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>The train's heading through the node, on the ground (x, z), unit length.</summary>
         public Vector2 Travel;
+
+        /// <summary>The train runs the track it arrives on, or the one it leaves on, against that track's way (wrong-line running, #1116).</summary>
+        public bool FromAgainst, ToAgainst;
     }
 
     /// <summary>
@@ -28,7 +31,12 @@ namespace OpenSquare.Core.Roads.Osm
     /// steps (left or right of its travel) and where the diagonal lies across the formation (on the
     /// line's middle, or off it to one side). At the node the import then joins, for each track a
     /// train can arrive on, the track beside it on that side, where the tracks run so that a train
-    /// may (<see cref="Rules"/>): one diagonal, not both (a scissors). The lane network lays it as an
+    /// may (<see cref="Rules"/>): one diagonal, not both (a scissors). Between tracks that run opposite
+    /// ways (most double-track crossovers) a train through it runs one of them against its way:
+    /// signalled wrong-line running (decided 15 Dec 2026). Where the diagonal's switches face the
+    /// trains, it takes them off their track onto the other against its way; where they trail, it
+    /// brings a train back from running against its way (one that reversed at a stop beyond it). The
+    /// lane network lets trains run that track the other way (<c>LaneNetworkBuilder.WrongLineTracks</c>). The lane network lays it as an
     /// S from one track to the other, through a facing switch where it leaves the first track and a
     /// trailing one where it joins the second, each drawn and sized as any switch (#1147), and gives
     /// the node room for it (<c>RailSwitches.CrossoverLength</c>). Free of Unity.
@@ -91,9 +99,10 @@ namespace OpenSquare.Core.Roads.Osm
         /// The connections that lay the crossover a node's <paramref name="flags"/> describe
         /// (<see cref="Describe"/>): for each track a train can arrive on, the link to the nearest
         /// track beyond the node on the side its train steps to, where the diagonal lies, that the
-        /// junction does not have yet (<paramref name="game"/>). In the order of the links, so every
-        /// machine adds the same rules. Empty with no crossover, or where no train can step across
-        /// (two tracks run opposite ways: a train on one may not run on along the other).
+        /// junction does not have yet (<paramref name="game"/>). Between tracks that run opposite ways
+        /// a train runs one of the two against its way (wrong-line running); never both (that is a
+        /// crossover between tracks that run the same way, taken backwards). In the order of the
+        /// links, so every machine adds the same rules. Empty with no crossover.
         /// </summary>
         public static List<LaneRule> Rules(IReadOnlyList<TrackLink> possible, IReadOnlyList<TrackLink> game, OsmStreetControl flags)
         {
@@ -106,7 +115,7 @@ namespace OpenSquare.Core.Roads.Osm
             for (int i = 0; i < possible.Count; i++)
             {
                 TrackLink link = possible[i];
-                if (link.FromSegment == link.ToSegment || Has(game, link)) continue;
+                if (link.FromSegment == link.ToSegment || (link.FromAgainst && link.ToAgainst) || Has(game, link)) continue;
                 float step = link.ToLateral - link.FromLateral;
                 if (Math.Abs(step) < LeastStep || step < 0f != left) continue;
                 float middle = (link.FromLateral + link.ToLateral) * 0.5f;
