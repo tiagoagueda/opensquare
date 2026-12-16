@@ -7033,6 +7033,1286 @@ msgstr ""
 msgid "That office serves a district; choose one."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "dog"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cat"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "mouse"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "rabbit"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "fox"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bear"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "panda"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "koala"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tiger"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "lion"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cow"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pig"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "frog"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "monkey"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "chicken"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "penguin"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "duck"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "eagle"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "owl"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bat"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "wolf"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "horse"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "unicorn"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bee"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "snail"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "butterfly"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "ladybird"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "ant"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "spider"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "scorpion"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "turtle"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "snake"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "lizard"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "dinosaur"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "octopus"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "crab"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "whale"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "dolphin"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "shark"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "fish"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pufferfish"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "camel"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "elephant"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "giraffe"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "zebra"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "rhino"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "hippo"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "kangaroo"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "hedgehog"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sloth"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "otter"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "skunk"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "flamingo"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "peacock"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "parrot"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "crocodile"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "goat"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sheep"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "deer"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "seal"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "worm"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "jellyfish"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "microbe"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cactus"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "palm"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tree"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sunflower"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tulip"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "rose"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "mushroom"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "clover"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sun"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "star"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cloud"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "snowflake"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "lightning"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "fire"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "drop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "wave"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "volcano"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "mountain"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "umbrella"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "comet"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tornado"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "snowman"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "planet"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "rock"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "log"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "feather"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "shell"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "coral"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "apple"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pear"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "banana"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "grapes"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "lemon"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "orange"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "watermelon"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "strawberry"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cherries"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pineapple"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "coconut"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "kiwi"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "avocado"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tomato"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "carrot"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "corn"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "chilli"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cucumber"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "broccoli"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "onion"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "potato"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "peanut"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bread"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "croissant"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pretzel"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pancakes"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cheese"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "egg"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "burger"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "fries"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pizza"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sandwich"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "popcorn"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "doughnut"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cookie"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cake"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pie"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "chocolate"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "lollipop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "honey"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "milk"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "coffee"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "teapot"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "car"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bus"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "locomotive"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bicycle"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "scooter"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "motorbike"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tractor"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "truck"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "ambulance"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "plane"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "helicopter"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "rocket"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "ship"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sailboat"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "canoe"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "anchor"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "skateboard"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "parachute"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "balloon"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "kite"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "ufo"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "hammer"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "wrench"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "screwdriver"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "saw"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "axe"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "ladder"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "magnet"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "scissors"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "ruler"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pencil"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "brush"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "key"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "lock"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bell"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bulb"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "candle"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "torch"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "battery"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "plug"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "magnifier"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "telescope"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "microscope"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "compass"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "clock"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "hourglass"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "thermometer"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "glasses"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "hat"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "crown"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "gem"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "shoe"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sock"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "shirt"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "dress"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "jeans"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "backpack"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "briefcase"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "gift"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "trophy"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "medal"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "dice"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "puzzle"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "teddy"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "football"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "basketball"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tennis"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "target"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "guitar"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "trumpet"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "drum"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "piano"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "microphone"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "headphones"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "radio"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "television"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "camera"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "projector"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "mobile"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "telephone"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "laptop"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "keyboard"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "gamepad"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "robot"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "book"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "newspaper"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "envelope"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "mailbox"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "glove"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "paperclip"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "pin"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "basket"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bucket"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "broom"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "soap"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "toothbrush"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bath"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bed"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "chair"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "door"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "window"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "sofa"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "house"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "castle"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "tent"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "factory"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "fountain"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "carousel"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "stadium"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "chain"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "gear"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "bolt"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "toolbox"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "yarn"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "abacus"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "scales"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "stethoscope"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "coin"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "wand"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "brick"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "cutlery"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Net/SessionCode.cs
+msgctxt "session code picture"
+msgid "heart"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Networks/Parallel/ParallelTemplate.cs
 msgid "Cycle track with a row of trees"
 msgstr ""
@@ -9120,6 +10400,34 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/JunctionPresets.cs
 msgid "A compact roundabout: traffic keeps moving, slowly and safely. Best where roads of the same size meet."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Tram tracks in grass: cheap and quiet, the rail heads showing"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Tram tracks in setts (cobbles), the rails flush"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Tram tracks in asphalt, the rails flush"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Tram tracks in concrete, the rails flush: hard-wearing"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Tram tracks in block pavers, the rails flush"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Tram tracks in Portuguese pavement, the rails flush"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Tram tracks on ballast, the rails on sleepers"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
@@ -11239,12 +12547,48 @@ msgstr ""
 msgid "A road line or tram calls only at bus stops."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Transit/Monorails.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
-msgid "Unknown monorail type."
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs
+msgid "There is no room for a switch here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs
+msgid "A suspended line turns its trains round a loop past its last station: start the new line on its beam instead."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs
+msgid "A switch cannot stand at a station's platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs
+msgid "The beam curves too tightly here for a switch."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs
+msgid "Another switch is too close."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs Assets/OpenSquare/Core/Transit/Monorails.cs
+msgid "A bend is too tight for the monorail: move the points further apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs Assets/OpenSquare/Core/Transit/Monorails.cs
+msgid "The line turns back on itself."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
 msgid "A monorail needs at least two stations."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Monorails.cs Assets/OpenSquare/Core/Transit/Ropeways.cs
+msgid "Two stations are too close together."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Monorails.cs Assets/OpenSquare/Core/Transit/Ropeways.cs
+msgid "Two stations are too far apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Monorails.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
+msgid "Unknown monorail type."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
@@ -11264,19 +12608,7 @@ msgid "A station must stand on a straight stretch of beam."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
-msgid "The line turns back on itself."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/Monorails.cs
-msgid "A bend is too tight for the monorail: move the points further apart."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/Monorails.cs Assets/OpenSquare/Core/Transit/Ropeways.cs
-msgid "Two stations are too close together."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/Monorails.cs Assets/OpenSquare/Core/Transit/Ropeways.cs
-msgid "Two stations are too far apart."
+msgid "The new line cannot leave the beam here: the ground ahead rises too steeply."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
@@ -15957,6 +17289,10 @@ msgstr ""
 msgid "Another funicular is in the way."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
+msgid "A monorail can only start on another of its own kind."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/RopewayEditor.cs
 msgid "A station cannot stand in water."
 msgstr ""
@@ -15975,6 +17311,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
 msgid "Buildings are in the way of the beam."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
+msgid "Buildings are in the way of the turning loop."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
+msgid "The shared beams have no room for another line's trains: run fewer trains on the other line first."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs
+msgid "Another monorail runs on this one's beams: take that line down first."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/MonorailSystem.cs
@@ -26778,6 +28126,18 @@ msgstr ""
 msgid "{0} stations, {1} of beam, {2} trains, one every {3} s, {4} people an hour each way."
 msgstr ""
 
+#. a monorail line's beam switches and the loops its trains turn round at the ends; {0} and {1} counts.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Monorails.cs
+#, csharp-format
+msgid "{0} switches, {1} turning loops."
+msgstr ""
+
+#. as above; {2} other monorail lines such as "M2, M3", {3} a count of trains.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Monorails.cs
+#, csharp-format
+msgid "{0} switches, {1} turning loops; shares beams with {2}, {3} trains an hour through the junctions at most."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Monorails.cs
 msgid "Trains"
 msgstr ""
@@ -28475,11 +29835,17 @@ msgid "The funicular is open."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-msgid "Click the stations in order; Shift-click for a bend that is not a station. Enter builds the line; right click takes a point back."
+msgid "Click the stations in order; Shift-click for a bend that is not a station. Start on another monorail's station or beam to branch from it. Enter builds the line; right click takes a point back."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "This kind of monorail is not in the loaded content."
+msgstr ""
+
+#. a monorail line starting on another; {0} the other line's number, {1} a length such as "1.2 km", {2} to {4} counts, {5} a price.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, csharp-format
+msgid "Branches from monorail {0}: {1} of its own beam, {2} switches, {3} stations, {4} trains, {5}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -36578,6 +37944,10 @@ msgid "Players join at this machine's address and port {0} (TCP); from other net
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "Picture code: pass it on to the players who join."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 #, csharp-format
 msgid "Password: {0}"
 msgstr ""
@@ -36604,7 +37974,15 @@ msgid "Your name"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "A typed password, or a picture code pasted as words or emoji."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "Game password, to join"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "Picture code, to join"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
@@ -36627,8 +38005,13 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
+#. a choice on the Host card: the game's password is a code of pictures the game draws.
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
-msgid "No password: only players on this network"
+msgid "Picture code"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "This network only"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
@@ -36764,6 +38147,24 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
 msgid "serverless"
+msgstr ""
+
+#. why joining waits; {0} is how many pictures are still to click (1 to 7).
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+#, csharp-format
+msgid "The picture code needs {0} more picture."
+msgid_plural "The picture code needs {0} more pictures."
+msgstr[0] ""
+msgstr[1] ""
+
+#. under the Host card's choices; {0} is the number of pictures in a picture code (8).
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+#, csharp-format
+msgid "The game draws {0} pictures; pass them on to the players who join."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
+msgid "Players who join give this password."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/MultiplayerPage.cs
@@ -37576,6 +38977,18 @@ msgstr ""
 #: Assets/OpenSquare/UI/Menu/RepositoryPanel.cs
 #, csharp-format
 msgid "Something went wrong with a repository: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SessionCodeView.cs
+msgid "Copy the picture code as words"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SessionCodeView.cs
+msgid "Take the last picture back"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SessionCodeView.cs
+msgid "Show or hide the pictures to click"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Accessibility.cs
