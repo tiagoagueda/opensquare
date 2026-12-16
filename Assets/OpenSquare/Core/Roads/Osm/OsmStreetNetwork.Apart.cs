@@ -63,6 +63,14 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             float widest = 0f;
+            var boxes = new List<(Vector2 Min, Vector2 Max)>();
+            var nodeSets = new Dictionary<int, HashSet<long>>();
+            HashSet<long> NodesOf(int j)
+            {
+                if (!nodeSets.TryGetValue(j, out HashSet<long> set)) nodeSets[j] = set = new HashSet<long>(lines[j].Way.Nodes);
+                return set;
+            }
+
             foreach (Way way in ways)
             {
                 OsmStreetProfile p = way.Profile;
@@ -80,6 +88,7 @@ namespace OpenSquare.Core.Roads.Osm
                 if ((max.X - min.X) * (max.Y - min.Y) > 4096f * 200f * 200f) continue;   // kilometres across: left alone
                 grid.Add(lines.Count, min.X, min.Y, max.X, max.Y);
                 lines.Add((way, line, half, MergeRank(p)));
+                boxes.Add((min, max));
                 widest = Math.Max(widest, half);
             }
 
@@ -88,6 +97,8 @@ namespace OpenSquare.Core.Roads.Osm
             var blocked = new HashSet<long>();
             var inserts = new List<(Way Way, int After, long Id, Vector2 At)>();
             var nearby = new List<int>();
+            var majors = new List<int>();
+            var near = new Dictionary<int, (int From, int To)>();   // the pieces of each that come near enough
             for (int i = 0; i < lines.Count; i++)
             {
                 (Way minor, Vector2[] line, float half, int rank) = lines[i];
@@ -96,20 +107,71 @@ namespace OpenSquare.Core.Roads.Osm
                 Box(line, out Vector2 min, out Vector2 max);
                 grid.Query(min.X - reach, min.Y - reach, max.X + reach, max.Y + reach, nearby);
                 nearby.Sort();
-                if (nearby.Count < 2) continue;
+
+                // The streets and railways that outrank it near enough to touch it: most streets have none.
+                majors.Clear();
+                near.Clear();
+                foreach (int j in nearby)
+                {
+                    if (j == i) continue;
+                    (Way major, Vector2[] _, float otherHalf, int otherRank) = lines[j];
+                    if (major.Id == minor.Id || !Outranks(otherRank, otherHalf, major, rank, half, minor)) continue;
+                    float grow = half + otherHalf + ApartGap;
+                    (Vector2 bmin, Vector2 bmax) = boxes[j];
+                    if (bmin.X - grow > max.X || bmax.X + grow < min.X || bmin.Y - grow > max.Y || bmax.Y + grow < min.Y) continue;
+                    // Only its pieces near this street's box are searched: a long avenue has hundreds.
+                    Vector2[] otherLine = lines[j].Line;
+                    int from = -1, to = -1;
+                    for (int k = 1; k < otherLine.Length; k++)
+                    {
+                        Vector2 a = otherLine[k - 1], b = otherLine[k];
+                        if (Math.Min(a.X, b.X) - grow > max.X || Math.Max(a.X, b.X) + grow < min.X || Math.Min(a.Y, b.Y) - grow > max.Y || Math.Max(a.Y, b.Y) + grow < min.Y) continue;
+                        if (from < 0) from = k;
+                        to = k;
+                    }
+
+                    if (from < 0) continue;
+                    majors.Add(j);
+                    near[j] = (from, to);
+                }
+
+                if (majors.Count == 0) continue;
+
+                // Where it shares a node with each of them (forks), found once.
+                var shared = new Dictionary<int, List<Vector2>>();
+                bool NearFork(int j, Vector2 p, float within)
+                {
+                    if (!shared.TryGetValue(j, out List<Vector2> at))
+                    {
+                        shared[j] = at = new List<Vector2>();
+                        HashSet<long> other = NodesOf(j);
+                        foreach (long n in minor.Nodes)
+                        {
+                            if (other.Contains(n) && positions.TryGetValue(n, out Vector2 q)) at.Add(q);
+                        }
+                    }
+
+                    foreach (Vector2 q in at)
+                    {
+                        if (Vector2.DistanceSquared(q, p) < within * within) return true;
+                    }
+
+                    return false;
+                }
 
                 // How far a point of this street at p, running along, moves off the streets beside it; false when
                 // streets on both sides push it opposite ways.
                 bool Push(Vector2 p, Vector2 along, long node, out Vector2 push)
                 {
                     push = Vector2.Zero;
-                    foreach (int j in nearby)
+                    foreach (int j in majors)
                     {
-                        if (j == i) continue;
-                        (Way major, Vector2[] other, float otherHalf, int otherRank) = lines[j];
-                        if (major.Id == minor.Id || !Outranks(otherRank, otherHalf, major, rank, half, minor) || (node != 0 && major.Nodes.Contains(node))) continue;
+                        (Way _, Vector2[] other, float otherHalf, int _) = lines[j];
                         float need = half + otherHalf + ApartGap;
-                        Vector2 q = NearestOnLine(p, other, out Vector2 direction);
+                        (Vector2 bmin, Vector2 bmax) = boxes[j];
+                        if (p.X < bmin.X - need || p.X > bmax.X + need || p.Y < bmin.Y - need || p.Y > bmax.Y + need) continue;
+                        if (node != 0 && NodesOf(j).Contains(node)) continue;
+                        Vector2 q = NearestOnLine(p, other, near[j], out Vector2 direction);
                         float d = Vector2.Distance(p, q);
                         if (d > 1e-3f && Math.Abs(Vector2.Dot((p - q) / d, direction)) > 0.5f) continue;   // past its end, not beside it
 
@@ -118,7 +180,7 @@ namespace OpenSquare.Core.Roads.Osm
                             (Vector2.DistanceSquared(q, other[0]) < 1e-4f || Vector2.DistanceSquared(q, other[other.Length - 1]) < 1e-4f)) continue;
                         if (d >= need || d < TwinReach || need - d > ApartMost) continue;
                         if (Math.Abs(Vector2.Dot(along, direction)) < ApartCosine) continue;
-                        if (NearShared(minor, major, p, 2f * need, positions)) continue;
+                        if (NearFork(j, p, 2f * need)) continue;
                         Vector2 off = (p - q) / d * (need - d);
                         if (push != Vector2.Zero && Vector2.Dot(push, off) < 0f) return false;   // between two: left alone
                         if (off.LengthSquared() > push.LengthSquared()) push = off;
@@ -130,16 +192,14 @@ namespace OpenSquare.Core.Roads.Osm
                     // the streets on the far side as well, a street squeezed between two was left lying over both.)
                     bool Room(Vector2 to)
                     {
-                        foreach (int j in nearby)
+                        foreach (int j in majors)
                         {
-                            if (j == i) continue;
                             (Way other, Vector2[] otherLine, float otherHalf, int _) = lines[j];
-                            if (other.Id == minor.Id || (node != 0 && other.Nodes.Contains(node))) continue;
-                            if (other.Profile.Rail == null) continue;
+                            if (other.Profile.Rail == null || (node != 0 && NodesOf(j).Contains(node))) continue;
                             float need = half + otherHalf + ApartGap;
-                            float now = Vector2.Distance(p, NearestOnLine(p, otherLine, out _));
-                            float then = Vector2.Distance(to, NearestOnLine(to, otherLine, out _));
-                            if (then < need - 0.01f && then < now && !NearShared(minor, other, p, 2f * need, positions)) return false;
+                            float now = Vector2.Distance(p, NearestOnLine(p, otherLine, near[j], out _));
+                            float then = Vector2.Distance(to, NearestOnLine(to, otherLine, near[j], out _));
+                            if (then < need - 0.01f && then < now && !NearFork(j, p, 2f * need)) return false;
                         }
 
                         return true;
@@ -254,24 +314,13 @@ namespace OpenSquare.Core.Roads.Osm
             return major.Id < minor.Id;
         }
 
-        /// <summary>Whether a node the two ways share lies within <paramref name="reach"/> of <paramref name="p"/>.</summary>
-        static bool NearShared(Way a, Way b, Vector2 p, float reach, Dictionary<long, Vector2> positions)
+        /// <summary>The nearest point of a line's pieces <paramref name="pieces"/> (by their end point's index), and the line's direction there (ties: the earlier piece).</summary>
+        static Vector2 NearestOnLine(Vector2 p, Vector2[] line, (int From, int To) pieces, out Vector2 direction)
         {
-            foreach (long n in a.Nodes)
-            {
-                if (b.Nodes.Contains(n) && positions.TryGetValue(n, out Vector2 at) && Vector2.DistanceSquared(at, p) < reach * reach) return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>The nearest point of a line, and the line's direction there (ties: the earlier piece).</summary>
-        static Vector2 NearestOnLine(Vector2 p, Vector2[] line, out Vector2 direction)
-        {
-            Vector2 best = line[0];
+            Vector2 best = line[pieces.From - 1];
             direction = Vector2.UnitX;
             float bestSq = float.MaxValue;
-            for (int i = 1; i < line.Length; i++)
+            for (int i = pieces.From; i <= pieces.To; i++)
             {
                 Vector2 ab = line[i] - line[i - 1];
                 float lengthSq = ab.LengthSquared();
