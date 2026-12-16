@@ -594,7 +594,20 @@ namespace OpenSquare.Core.Roads.Lanes
         /// a one-way road), with the overhead wire; or takes it out. A shared turn
         /// lane makes way for the track; a median stays between the two tracks.
         /// </summary>
-        public static CrossSection WithTramTracks(this CrossSection section, bool on)
+        public static CrossSection WithTramTracks(this CrossSection section, bool on) => section.WithTramTracks(on, Surface.Setts);
+
+        /// <summary>
+        /// As <see cref="WithTramTracks(CrossSection, bool)"/>, the tracks laid in
+        /// <paramref name="surface"/> (#1134: the corridor's surface the player
+        /// chose, setts when none was), the strip between them too.
+        /// </summary>
+        public static CrossSection WithTramTracks(this CrossSection section, bool on, Surface surface)
+        {
+            CrossSection laid = section.LayTramTracks(on);
+            return on && laid.Has(LaneType.LightRail) ? laid.WithTramSurface(surface) : laid;
+        }
+
+        static CrossSection LayTramTracks(this CrossSection section, bool on)
         {
             CrossSection copy = section.Clone();
             copy.Lanes.RemoveAll(l => l.Type == LaneType.LightRail);
@@ -650,6 +663,96 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             copy.Overhead |= OverheadWires.TramCatenary;
+            return copy;
+        }
+
+        /// <summary>
+        /// The tram corridor (#1134): the run of strips from the first tram track
+        /// to the last, both tracks and every strip between them where nothing
+        /// drives (a median, planting or a buffer). Strips outside the outer
+        /// tracks are not part of it. False when the road has no tram track, or
+        /// when something other than track and such strips lies between them
+        /// (traffic lanes between two tracks: each track then is its own).
+        /// </summary>
+        public static bool TramCorridor(this CrossSection section, out int first, out int last)
+        {
+            first = -1;
+            last = -1;
+            if (section == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (section.Lanes[i].Type != LaneType.LightRail) continue;
+                if (first < 0) first = i;
+                last = i;
+            }
+
+            if (first < 0)
+            {
+                return false;
+            }
+
+            for (int i = first; i <= last; i++)
+            {
+                if (!InCorridor(section.Lanes[i].Type))
+                {
+                    first = last = -1;
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Whether the strip at <paramref name="index"/> is part of the road's tram corridor (<see cref="TramCorridor"/>).</summary>
+        public static bool InTramCorridor(this CrossSection section, int index) =>
+            section.TramCorridor(out int first, out int last) && index >= first && index <= last;
+
+        /// <summary>Whether a strip of this type can be part of a tram corridor: track, or a strip nothing drives on.</summary>
+        static bool InCorridor(LaneType type) =>
+            type == LaneType.LightRail || type == LaneType.Median || type == LaneType.Planting || type == LaneType.Buffer;
+
+        /// <summary>
+        /// What the tram corridor is paved with: the surface of its first track
+        /// (null when the road has no tram track). The corridor's choice of the
+        /// road tool and the lane editor shows it lit.
+        /// </summary>
+        public static Surface? TramSurface(this CrossSection section)
+        {
+            if (section == null) return null;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (section.Lanes[i].Type == LaneType.LightRail) return section.Lanes[i].Surface;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Paves the whole tram corridor with <paramref name="surface"/> (#1134):
+        /// every tram track of the road, and the strips between two of them.
+        /// Where the tracks are apart (traffic lanes between them), each track
+        /// is paved and nothing else. Unchanged without tram track.
+        /// </summary>
+        public static CrossSection WithTramSurface(this CrossSection section, Surface surface)
+        {
+            CrossSection copy = section.Clone();
+            bool corridor = copy.TramCorridor(out int first, out int last);
+            for (int i = 0; i < copy.Lanes.Count; i++)
+            {
+                LaneSpec lane = copy.Lanes[i];
+                if (lane.Type != LaneType.LightRail && !(corridor && i > first && i < last))
+                {
+                    continue;
+                }
+
+                lane.Surface = surface;
+                copy.Lanes[i] = lane;
+            }
+
             return copy;
         }
 
