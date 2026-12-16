@@ -374,6 +374,7 @@ namespace OpenSquare.UI
                 {
                     // A branch (#1145): what it shares, and its switches.
                     layout.CountSwitches(type, out int switches, out int _);
+                    // TRANSLATORS: a monorail line starting on another; {0} the other line's number, {1} a length such as "1.2 km", {2} to {4} counts, {5} a price.
                     return (null, Translations.T("Branches from monorail {0}: {1} of its own beam, {2} switches, {3} stations, {4} trains, {5}.", layout.Host,
                         DisplayUnits.Length(layout.OwnBeamMetres), switches, layout.Stations, trains, Money(layout.BuildCents(type, trains))));
                 }

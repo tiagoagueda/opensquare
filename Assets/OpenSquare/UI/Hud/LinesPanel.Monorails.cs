@@ -129,7 +129,9 @@ namespace OpenSquare.UI
                 var shared = new List<string>();
                 foreach ((Entity _, MonorailLine other) in MonorailEditor.Family(em, number)) shared.Add("M" + other.Number.ToString(Translations.Culture));
                 m_Detail.Add(Ui.Raw(shared.Count == 0
+                    // TRANSLATORS: a monorail line's beam switches and the loops its trains turn round at the ends; {0} and {1} counts.
                     ? Translations.T("{0} switches, {1} turning loops.", switches, loops)
+                    // TRANSLATORS: as above; {2} other monorail lines such as "M2, M3", {3} a count of trains.
                     : Translations.T("{0} switches, {1} turning loops; shares beams with {2}, {3} trains an hour through the junctions at most.", switches, loops,
                         string.Join(", ", shared), (int)MonorailJunctions.JunctionTrainsPerHour(type)), "os-note"));
 
