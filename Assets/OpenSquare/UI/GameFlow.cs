@@ -982,6 +982,7 @@ namespace OpenSquare.UI
             }
 
             DefaultWorldInitialization.Initialize("Default World", false);
+            OpenSquare.Presentation.Rendering.EntitiesGraphicsOff.TakeOut(World.DefaultGameObjectInjectionWorld);   // without graphics (#1173)
         }
     }
 }

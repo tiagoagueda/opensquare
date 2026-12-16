@@ -11,28 +11,23 @@ namespace OpenSquare.Tests
     /// the world, so collecting unused assets no longer throws in the package's roots handler (issue #1173). With
     /// graphics it is left alone.
     /// </summary>
-    public class EntitiesGraphicsOffGuardTests
+    public class EntitiesGraphicsOffTests
     {
         [Test]
         public void TheDisabledSystemIsTakenOutAndAssetsAreCollectedWithoutAnException()
         {
-            var world = new World("Entities Graphics guard test");
+            var world = new World("Entities Graphics off test");
             try
             {
-                var init = world.GetOrCreateSystemManaged<InitializationSystemGroup>();
                 var presentation = world.GetOrCreateSystemManaged<PresentationSystemGroup>();
                 presentation.AddSystemToUpdateList(world.GetOrCreateSystemManaged<EntitiesGraphicsSystem>());
-                init.AddSystemToUpdateList(world.GetOrCreateSystemManaged<EntitiesGraphicsOffGuard>());
+                presentation.Update();
 
-                for (int frame = 0; frame < 3; frame++)
-                {
-                    init.Update();
-                    presentation.Update();
-                }
-
-                bool kept = world.GetExistingSystemManaged<EntitiesGraphicsSystem>() != null;
-                Assert.That(kept, Is.EqualTo(EntitiesGraphicsSystem.EntitiesGraphicsEnabled),
-                    "the system stays only where Entities Graphics runs");
+                bool off = !EntitiesGraphicsSystem.EntitiesGraphicsEnabled;
+                Assert.That(EntitiesGraphicsOff.TakeOut(world), Is.EqualTo(off), "taken out only where Entities Graphics cannot run");
+                Assert.That(world.GetExistingSystemManaged<EntitiesGraphicsSystem>() == null, Is.EqualTo(off));
+                presentation.Update();   // the group no longer updates a destroyed system
+                Assert.That(EntitiesGraphicsOff.TakeOut(world), Is.False, "nothing left to take out");
 
                 // The roots handler scans every world; with the disabled system gone this no longer throws.
                 EditorUtility.UnloadUnusedAssetsImmediate();
