@@ -76,6 +76,7 @@ namespace OpenSquare.UI
 
             // Before the city scene opens and its import begins: keep each refused piece and the OSM pieces.
             CityImport.KeepForAudit = true;
+            TimeImportSteps(); // where the import's time goes (#1100)
             var go = new GameObject("NetworkAudit");
             DontDestroyOnLoad(go);
             go.AddComponent<NetworkAudit>().m_Folder = Path.GetFullPath(folder);
@@ -204,8 +205,10 @@ namespace OpenSquare.UI
 
             Debug.Log(LogPrefix + "waiting for the city import");
             float nextLog = 0f;
+            BeginImportTimes();
             while (CityImport.Active)
             {
+                ImportFrame();
                 // The import waits while the game is paused (the menu, a dialog): keep time running.
                 if (GameSpeed.Paused) GameSpeed.Paused = false;
                 float waited = Time.realtimeSinceStartup - since;
@@ -224,12 +227,14 @@ namespace OpenSquare.UI
                 if (waited > limit)
                 {
                     Debug.LogWarning(LogPrefix + $"the import is still running after {limit / 60f:0} min (-osnetauditwait): auditing what stands");
+                    EndImportTimes();
                     yield break;
                 }
 
                 yield return null;
             }
 
+            EndImportTimes();
             Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture, "import done after {0:0.0} min", (Time.realtimeSinceStartup - since) / 60f));
         }
 
@@ -356,6 +361,7 @@ namespace OpenSquare.UI
                 m_Total.Elapsed.TotalMinutes, Time.realtimeSinceStartup / 60f));
             text.AppendLine("Memory: " + Memory() + string.Format(CultureInfo.InvariantCulture, "; managed peak seen {0:0} MB", m_PeakManaged / 1048576.0));
             text.Append(m_Frames);
+            text.Append(m_ImportTimes);
             text.AppendLine();
             text.AppendLine("Timings:");
             foreach ((string phase, double seconds) in m_Timings)
