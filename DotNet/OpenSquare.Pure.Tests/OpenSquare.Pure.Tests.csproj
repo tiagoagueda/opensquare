@@ -136,6 +136,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\MovableBridgeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UkLandmarksMoreTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PonteViaductPiersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SpainLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FranceLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ReleaseHoldTests.cs" />
