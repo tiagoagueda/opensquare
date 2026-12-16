@@ -474,6 +474,7 @@ See [MULTIPLAYER.md](MULTIPLAYER.md), "Running a game".
 | `-osnoannounce` | A host does not show its game on the local network (shown by default) |
 | `-ospassword WORD` | The game's password: hosting sets it, joining gives it. A game hosted without one takes players from its local network only (see MULTIPLAYER.md, "Who may join") |
 | `-osadmin SECRET` | A dedicated server's admin secret (needed with `-ospassword`), and a joiner's: only a player who gives it is seated as mayor |
+| `-osperaddress N` | A dedicated server's new players a minute from one address (default 4, 1 to 64): raise it for a group joining from behind one public address (see MULTIPLAYER.md, "Who may join") |
 | `-osnetlog` | Also write each state-hash line to Player.log (otherwise they are only kept for the desync report, #1024) |
 
 ## Asset editor

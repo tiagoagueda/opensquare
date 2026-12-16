@@ -217,9 +217,10 @@ local network only.**
   (`MaxNewPlayersPerAddress`) and may give 5 wrong passwords, admin secrets
   or rejoin tokens a minute (`MaxBadProofsPerAddress`); past either it is
   refused with `TooMany` until the minute is over (#1058, #1059). A group
-  behind one public address joining a rented server may hit the 4: the
-  limit is unchanged until a dedicated server has shown it needs a
-  setting (#1079).
+  behind one public address joining a rented server may hit the 4, so a
+  dedicated server may raise it with `-osperaddress N`, 1 to 64
+  (`LockstepSession.NewPlayersPerAddress`, #1079). It counts only on the
+  server: nothing on the wire changes.
 - **Password mark.** A game with a password says so before anyone tries:
   the LAN list shows "password needed" and the probe answer
   (`SessionInfo`, "Content before joining") carries the flag, which the
@@ -695,8 +696,9 @@ session's number from Host or Welcome, and goes back to 0 at the end.
   plan|file` (a dedicated server's seating plan, "Lobby"), `-osannounce` (a
   dedicated server shows itself on the local network), `-osnoannounce` (a
   host does not), `-ospassword WORD` (the game's password, hosting or
-  joining) and `-osadmin SECRET` (a dedicated server's admin secret, and a
-  joiner's; "Who may join"). When the game comes from these switches, the host starts
+  joining), `-osadmin SECRET` (a dedicated server's admin secret, and a
+  joiner's; "Who may join") and `-osperaddress N` (a dedicated server's new
+  players a minute from one address, default 4; "Who may join"). When the game comes from these switches, the host starts
   its lobby itself (`LobbyController.StartGame`); a dedicated server retries
   each second until its lobby may start (with a plan that names a mayor,
   once that mayor is seated).

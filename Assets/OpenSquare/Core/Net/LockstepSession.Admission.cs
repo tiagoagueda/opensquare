@@ -18,8 +18,11 @@ namespace OpenSquare.Core.Net
         /// <summary>A password or admin secret is at most this long (characters); longer ones are cut.</summary>
         public const int MaxPasswordChars = 128;
 
-        /// <summary>New player numbers one address may get in <see cref="AddressWindowMs"/> (#1059).</summary>
-        internal const int MaxNewPlayersPerAddress = 4;
+        /// <summary>New player numbers one address may get in <see cref="AddressWindowMs"/> by default (#1059); a dedicated server may raise it (<see cref="NewPlayersPerAddress"/>, #1079).</summary>
+        public const int MaxNewPlayersPerAddress = 4;
+
+        /// <summary>The most <see cref="NewPlayersPerAddress"/> may be set to (#1079).</summary>
+        public const int MostNewPlayersPerAddress = 64;
 
         /// <summary>Wrong passwords or admin secrets one address may give in <see cref="AddressWindowMs"/> before it is refused for a while (#1058).</summary>
         internal const int MaxBadProofsPerAddress = 5;
@@ -49,6 +52,23 @@ namespace OpenSquare.Core.Net
         string m_HostKeyFingerprint;
 
         readonly Dictionary<string, List<long>> m_NewPlayersByAddress = new Dictionary<string, List<long>>();
+        int m_NewPlayersPerAddress = MaxNewPlayersPerAddress;
+
+        /// <summary>
+        /// New player numbers one address may get a minute on this machine
+        /// when it admits (#1079): <see cref="MaxNewPlayersPerAddress"/> unless
+        /// a dedicated server raised it (-osperaddress), for a group behind one
+        /// public address. Kept within 1 to <see cref="MostNewPlayersPerAddress"/>.
+        /// Local to this machine: it changes nothing anyone else runs.
+        /// </summary>
+        public int NewPlayersPerAddress
+        {
+            get => m_NewPlayersPerAddress;
+            set => m_NewPlayersPerAddress = ClampNewPlayersPerAddress(value);
+        }
+
+        /// <summary><paramref name="n"/> kept within 1 to <see cref="MostNewPlayersPerAddress"/>.</summary>
+        public static int ClampNewPlayersPerAddress(int n) => Math.Max(1, Math.Min(MostNewPlayersPerAddress, n));
         readonly Dictionary<string, List<long>> m_BadProofsByAddress = new Dictionary<string, List<long>>();
 
         /// <summary>The game has a password (#1058); false: it is open to the local network only.</summary>
@@ -478,7 +498,7 @@ namespace OpenSquare.Core.Net
                     return;
                 }
 
-                if (CountRecent(m_NewPlayersByAddress, address) >= MaxNewPlayersPerAddress)
+                if (CountRecent(m_NewPlayersByAddress, address) >= m_NewPlayersPerAddress)
                 {
                     Refuse(l, NetRefusal.TooMany, "too many new players from this address; try again in a minute");
                     return;

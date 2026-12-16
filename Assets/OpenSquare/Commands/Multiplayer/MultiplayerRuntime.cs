@@ -41,6 +41,13 @@ namespace OpenSquare.Commands.Multiplayer
 
         /// <summary>A dedicated server's admin secret (-osadmin, #1058): only a player who gives it is seated as mayor. Required with a password.</summary>
         public string AdminSecret = "";
+
+        /// <summary>
+        /// A dedicated server's new player numbers per address a minute
+        /// (-osperaddress, #1079): raise it for a group joining from behind
+        /// one public address. Ignored when the host plays.
+        /// </summary>
+        public int NewPlayersPerAddress = LockstepSession.MaxNewPlayersPerAddress;
     }
 
     /// <summary>How to join a game (the Join dialog, -osjoin).</summary>
@@ -260,13 +267,19 @@ namespace OpenSquare.Commands.Multiplayer
             me.AdminSecret = options.Dedicated ? admin : "";
             s_Password = password;
             Session = LockstepSession.Create(settings, me, listener, !options.Dedicated);
+            if (options.Dedicated)
+            {
+                Session.NewPlayersPerAddress = options.NewPlayersPerAddress;
+            }
             ListenPort = listener.Port;
             s_Created = true;
             Begin();
             GovernanceSession.LocalPlayer = Session.LocalPlayer;
             Debug.Log(LogPrefix + $"hosting a {(options.Dedicated ? "dedicated server" : settings.Kind == SessionKind.Mesh ? "serverless" : "server")} game on port {ListenPort} as player {Session.LocalPlayer}"
                 + (password.Length > 0 ? ", with a password" : ", without a password: players from the local network only")
-                + (options.Dedicated && admin.Length > 0 ? ", with an admin secret" : ""));
+                + (options.Dedicated && admin.Length > 0 ? ", with an admin secret" : "")
+                + (options.Dedicated && Session.NewPlayersPerAddress != LockstepSession.MaxNewPlayersPerAddress
+                    ? ", " + Session.NewPlayersPerAddress.ToString(CultureInfo.InvariantCulture) + " new players a minute per address" : ""));
             OpenLobbyScreen(true);
             return null;
         }
