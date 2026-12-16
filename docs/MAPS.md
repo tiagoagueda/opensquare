@@ -1024,6 +1024,17 @@ with the ground dipped under them. A line is cut at the map's edge, so no ribbon
 segments binned per tile, so Lisbon's 3,080 lines and 3,675 areas import in
 under two minutes.
 
+Ponds (still water no wider than 120 m) keep their outline and level in
+`water/ponds.bin` (`WaterPonds`, issue #1117) and are drawn to that outline by
+`WaterPondRenderer`, level at the pond's own water level, not as squares of the
+8 m grid. The grid still holds the pond's water for boats, building and
+floods; `TerrainRenderer` only leaves those samples out of its own water mesh,
+and draws them again if a flood stands over the pond. A pond under 16 m2 is
+not drawn: it is less than about 4 m across, too small to see from a city
+camera. An island in a pond is not cut out of the picture; the ground stands
+above the water there. A map imported before this has no `ponds.bin` and keeps
+the grid's squares until it is imported again.
+
 Roads cannot be built on water until there are bridges.
 
 ```

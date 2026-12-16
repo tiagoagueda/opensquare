@@ -411,13 +411,47 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 // A pond on a hillside is level at its lowest rim, so it never stands above the ground below it (#1117);
                 // a big lake keeps the low percentile, which ignores a few pits and the odd tree in a surface model.
-                bool small = !area.Flowing && math.max(area.Bounds.z - area.Bounds.x, area.Bounds.w - area.Bounds.y) < SmallAreaExtent;
+                bool small = IsPond(area);
                 area.Surface = math.max(sea, small ? LowestRim(elevation, map, area) : Percentile(elevation, map, area, 0.2f));
             }
         }
 
         /// <summary>An area no wider than this, metres, is a pond: level at its lowest rim.</summary>
-        public const float SmallAreaExtent = 120f;
+        public const float SmallAreaExtent = WaterPonds.MaxExtent;
+
+        /// <summary>True for a water area that is a pond: still, and no wider than <see cref="SmallAreaExtent"/>.</summary>
+        public static bool IsPond(WaterArea area) =>
+            !area.Flowing && math.max(area.Bounds.z - area.Bounds.x, area.Bounds.w - area.Bounds.y) < SmallAreaExtent;
+
+        /// <summary>
+        /// The ponds with their outlines and levels (call after <see cref="ComputeLevels"/>), to be kept with the map
+        /// and drawn to their outline instead of as squares of the water grid (issue #1117).
+        /// </summary>
+        public List<WaterPond> Ponds()
+        {
+            var ponds = new List<WaterPond>();
+            foreach (WaterArea area in Areas)
+            {
+                if (!IsPond(area)) continue;
+                var pond = new WaterPond { Surface = area.Surface };
+                foreach (float2[] ring in area.Rings)
+                {
+                    var xz = new float[ring.Length * 2];
+                    for (int i = 0; i < ring.Length; i++)
+                    {
+                        xz[2 * i] = ring[i].x;
+                        xz[2 * i + 1] = ring[i].y;
+                    }
+
+                    pond.Rings.Add(xz);
+                }
+
+                pond.UpdateBounds();
+                ponds.Add(pond);
+            }
+
+            return ponds;
+        }
 
         /// <summary>The lowest ground under the outline of an area, and under a sparse sample of its inside.</summary>
         static float LowestRim(IElevation elevation, in MapDefinition map, WaterArea area)
