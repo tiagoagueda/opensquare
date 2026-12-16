@@ -67,8 +67,10 @@ namespace OpenSquare.UI.Economy
         FinanceTab m_FinanceTab = FinanceTab.Budget;
         VisualElement m_EconomyPage;
         EconomyTab m_EconomyTab = EconomyTab.Firms;
-        readonly TreasuryView m_Treasury = new TreasuryView();
-        readonly ConcessionsView m_Concessions = new ConcessionsView();
+        // Made in Start, not here: their constructors build UI elements, which Unity
+        // refuses while it constructs the MonoBehaviour.
+        TreasuryView m_Treasury;
+        ConcessionsView m_Concessions;
         VisualElement m_Body;
         Page m_Page;
         IVisualElementScheduledItem m_Refresh;
@@ -95,6 +97,8 @@ namespace OpenSquare.UI.Economy
 
         void Start()
         {
+            m_Treasury = new TreasuryView();
+            m_Concessions = new ConcessionsView();
             s_Instance = this;
             m_Root = Ui.CreateDocument(gameObject, 1);
             // The finances and the economy are frames in the Manage slot (#456, #457), each with its own id: the tool's.
