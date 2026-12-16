@@ -482,6 +482,8 @@ namespace OpenSquare.Core.Roads.Osm
             MergeParallelTracks(ways, positions, controls);   // crossovers marked in controls (#1116)
             Lap("parallel tracks");
 
+            Dictionary<long, Vector2> unmoved = WayNodePositions(ways, positions);   // streets follow moved junctions (#1108)
+
             // Dual carriageways into one divided street, and the streets trams run along (issue #566).
             MergeDualCarriageways(ways, positions);
             Lap("dual carriageways");
@@ -491,6 +493,8 @@ namespace OpenSquare.Core.Roads.Osm
             // A junction a metre off a street that passes it with no shared node is put on it (issue #1115, OsmStreetNetwork.Overlaps.cs).
             SnapNearJunctions(ways, positions);
             Lap("junctions beside streets");
+            FollowMovedJunctions(ways, positions, unmoved);   // OsmStreetNetwork.Junctions.cs
+            Lap("streets follow moved junctions");
 
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;
