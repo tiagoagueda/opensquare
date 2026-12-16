@@ -251,9 +251,11 @@ namespace OpenSquare.UI
 
         static PathToolSpec RemoveMonorail() => PickSpec("transport.monorail.remove", Translations.Mark("Click a monorail's beam or station to take the line down."),
             (em, p) => MonorailEditor.LineNear(em, p, 25f) is int n && n > 0
-                ? (Translations.T("Take down monorail {0}.", n), new RemoveMonorailLineCommand(n))
+                ? MonorailEditor.RemoveRefusal(em, n) is string refused
+                    ? (Translations.T(refused), (ISimCommand)null)   // another line starts on its beams (#1145): said before the click
+                    : (Translations.T("Take down monorail {0}.", n), new RemoveMonorailLineCommand(n))
                 : (null, null),
-            c => c is RemoveMonorailLineCommand r && r.Removed ? Translations.T("Removed.") : null);
+            c => c is RemoveMonorailLineCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
         /// <summary>How near a funicular's track a click must be to take it up, metres.</summary>
         const float FunicularPickMetres = 20f;
