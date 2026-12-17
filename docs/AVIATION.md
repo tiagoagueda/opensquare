@@ -229,14 +229,40 @@ phase, the place and speed on it and the time left parked are saved:
 | --- | --- | --- |
 | Approach | from the air route 1.5 km beyond the map's edge, at most 1 500 m above the runway, descending at 5 % (swinging out 3 km to the side when the route comes from ahead or abeam) to the final approach fix 6 km out, then straight down the 3° glide slope to the aiming point 300 m in | climb speed slowing to the approach speed |
 | Landing | the landing run, braking to taxiing speed | braking |
-| TaxiIn | off the runway to the apron's side, along the taxiway, lined up with the stand 40 m out | 10 m/s |
+| TaxiIn | off the runway to the apron's side (waiting there, clear of the runway, until the way to its stand is free), along the taxiway, lined up with the stand 40 m out | 10 m/s |
 | AtStand | parked for the turnaround | |
-| Pushback | tail first off the stand, the tail swung away from the way it will taxi | 1.5 m/s |
+| Pushback | tail first off the stand, the tail swung away from the way it will taxi, once its way to the holding point is free | 1.5 m/s |
 | TaxiOut | along the taxiway to the holding point 60 m beside the runway's end | 10 m/s |
-| Holding | waits until the runway is clear, 60 s after the last take-off, and no arrival is within 75 s of touching down | |
+| Holding | waits until the runway is clear (no plane on it, turning off it or crossing it), 60 s after the last take-off, and no arrival is within 75 s of touching down | |
 | LineUp | onto the runway and lined up on the centre line | 5 m/s |
 | TakeOffRoll | the take-off run to lift-off | the type's acceleration |
 | Climb | straight ahead 2.5 km at 8 %, then a turn (through a point 3 km to the side when the route lies behind) onto the air route, up to 1 500 m, gone 1.5 km beyond the map's edge | climb speed |
+
+**On the ground** (issue #955, `Core/Air/TaxiBlocks.cs`, tested by
+`TaxiBlocksTests`), planes keep clear of each other as trains do, by
+blocks: the taxiway in lengths of about 100 m, each stand's lead-in, and
+for each runway the runway itself, its exit and its holding point. A plane
+claims every block it passes within half its size and 20 m, and moves only
+on blocks it holds; it lets each go once its tail is clear. It claims its
+whole way at once, from where it waits to the next place it can wait:
+from its stand, the pushback, the taxiway to the holding point and the
+holding point; from the runway exit, the way to its stand. So a plane
+waits to push back while another taxies behind its stand, one departure
+at a time is on its way to or at the holding point, and two planes facing
+each other on the taxiway never meet: the second waits at its stand, or
+at the runway exit clear of the runway, until the first has passed. A
+plane waiting never holds a taxiway block, so the planes holding them are
+all moving and none waits on another for good. Landed planes waiting at
+the exit go first; planes ready to push back go in turn by number. A taxi
+route across a runway claims it too, and crosses only when no plane is on
+it and no arrival is within 75 s of touching down. A departure lines up
+only when the runway is clear of planes turning off or crossing it. The
+runway as shared ground (`AirTraffic.RunwayBlockOf`, a `RunwayBlock`) says
+whether it is clear and when it will be (`IsFree`, `FreeAt`: when the
+planes lining up, rolling, landing, turning off or crossing it are off it;
+never, while a landed plane waits on it for a taken exit). Nothing of this
+is saved: who holds what is worked out again each step from the planes'
+phase and place.
 
 Turns in the air are rounded at 1.2 km radius, on the ground at 30 m
 (`FlightPath.Rounded`). The runway takes one plane at a time (lining up,
@@ -289,8 +315,9 @@ counter.
 
 **Not yet.** One runway per airport is flown (the longest; the others are
 kept for later); no go-arounds (departures wait instead), no wake
-turbulence categories, holding stacks or crossing runways; planes taxi
-through each other on the ground; the approach does not avoid the balloons
+turbulence categories, holding stacks or crossing runways; on the ground
+one departure at a time taxis to the holding point (no queue there, so a
+busy airport sends out about 13 departures an hour); the approach does not avoid the balloons
 and airships (#222) or terrain; air routes are bearings, not the
 neighbours' airports (#223); no night curfew and no passengers boarding
 (the airport's capacity, #219, carries the economy); no air pollution from
