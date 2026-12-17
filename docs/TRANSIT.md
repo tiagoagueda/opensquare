@@ -2869,8 +2869,8 @@ vehicle the calendar offers, so vacuum tubes come only in games from 2045
 
 **Drawn** by the kind's look (`RailKindRules.Look`, `TrackLook`;
 `RoadMeshBuilder.Guideways.cs`): a maglev's track as a raised concrete
-beam with its stators along the top edges, a vacuum tube as a closed steel
-tube on saddles every 25 m, instead of rails on sleepers. **Airlocks:** a
+beam with its stators along the top edges, a vacuum tube as a round tube
+(#1179), instead of rails on sleepers. **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
@@ -2887,6 +2887,25 @@ vacuum tubes from 2045. The track menu greys a preset before its year
 ("Not built anywhere yet in this year"; the scenario editor offers all);
 the road editor itself does not refuse one laid by the console or a
 script. The vehicles' dates gate the lines as before.
+
+**The vacuum tube's look (#1179).** Each track is a round steel tube
+(`TubeProfile`, `RoadMeshBuilder.Tubes.cs`): 4.4 m across (`Radius` 2.2 m),
+2.05 m clear inside (`InnerRadius`, what vehicles are checked against: a
+container on a flat wagon fits), its centre 1.9 m over the running level
+where the vehicles stand (`CentreHeight`), the twin tubes the rules' track
+spacing apart (`Spacing`, 5 m, leaving 0.6 m between them). Smooth, 16
+sides; a ring stiffener about every 6 m, a seam along the top, and an
+expansion joint, a wider collar, about every 300 m. The glass tube
+(`RailCrossSection.Glazed`) is glass over its upper half, with the
+stiffeners carried over it as frames, so the pods are seen running on its
+floor; an ordinary tube hides them. A dead end is closed by a domed cap,
+not a buffer stop (`TrackEnds.EndPieceFor` gives none for a tube). Where
+one tube branches into two, a widened tube holds both from the switch's
+toe until the tubes part, its length set by the switch's curve
+(`TubeSwitch`, drawn by `RailSwitchPresenter`; about 300 m on a 10 km
+curve). The road meshes have no levels of detail, so the tube has one, kept
+cheap: its rings share their vertices and stand only at the stiffeners,
+about 16 vertices a metre of twin tube.
 
 
 ## Funiculars
