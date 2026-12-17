@@ -572,8 +572,12 @@ namespace OpenSquare.Core.Air
             return b < 0 ? b + 360 : b;
         }
 
-        /// <summary>The path of a plane's current phase; null while parked or holding (it stands still).</summary>
-        public static FlightPath PathFor(Aircraft a, Airfield f, FlightBounds bounds)
+        /// <summary>
+        /// The path of a plane's current phase; null while parked or holding
+        /// (it stands still). <paramref name="bayM"/>: the length of its
+        /// runway's holding bay, where the taxi-out path ends (issue #955, <see cref="TaxiBlocks.BayLength"/>).
+        /// </summary>
+        public static FlightPath PathFor(Aircraft a, Airfield f, FlightBounds bounds, double bayM = 0)
         {
             if (a == null || f == null || a.Type == null || a.Runway < 0 || a.Runway >= f.Runways.Count) return null;
             Runway r = f.Runways[a.Runway];
@@ -584,7 +588,7 @@ namespace OpenSquare.Core.Air
                 case FlightPhase.TaxiIn: return TaxiIn(f, r, a.FromA, a.Type, a.Stand);
                 case FlightPhase.Pushback: return Pushback(f, r, a.FromA, a.Type, a.Stand);
                 case FlightPhase.TaxiOut:
-                case FlightPhase.Holding: return TaxiOut(f, r, a.FromA, a.Type, a.Stand);
+                case FlightPhase.Holding: return TaxiOut(f, r, a.FromA, a.Type, a.Stand, bayM);
                 case FlightPhase.LineUp: return LineUp(f, r, a.FromA);
                 case FlightPhase.TakeOffRoll: return TakeOffRoll(r, a.FromA, a.Type);
                 case FlightPhase.Climb: return Climb(r, a.FromA, a.Type, a.RouteBearing, bounds);
@@ -764,13 +768,25 @@ namespace OpenSquare.Core.Air
             return FlightPath.Rounded(new[] { at, back, swung }, type.Length * 0.6, 3);
         }
 
-        /// <summary>From the end of the pushback along the taxiway to the holding point.</summary>
-        public static FlightPath TaxiOut(Airfield f, in Runway r, bool fromA, AircraftType type, int stand)
+        /// <summary>
+        /// From the end of the pushback along the taxiway to the holding point;
+        /// with a holding bay <paramref name="bayM"/> metres long, into the bay
+        /// at its far end and along it, beside the runway, to the holding point.
+        /// </summary>
+        public static FlightPath TaxiOut(Airfield f, in Runway r, bool fromA, AircraftType type, int stand, double bayM = 0)
         {
             FlightPath push = Pushback(f, r, fromA, type, stand);
             FlightPoint from = push != null ? push.End : f.Apron;
             var corners = new List<FlightPoint> { from };
-            Route(corners, from, HoldingPoint(f, r, fromA), f.Taxiway);
+            FlightPoint hold = HoldingPoint(f, r, fromA);
+            if (bayM > 0)
+            {
+                // Into the holding bay at its far end, then along it to the holding point (issue #955).
+                r.Direction(fromA, out double ux, out double uz);
+                Route(corners, from, hold.Moved(ux, uz, bayM), f.Taxiway);
+                corners.Add(hold);
+            }
+            else Route(corners, from, hold, f.Taxiway);
             return FlightPath.Rounded(corners, TaxiTurnRadiusM, 5);
         }
 
@@ -949,6 +965,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>An airport's taxiways, stands and runways as blocks (issue #955), or null before its first step.</summary>
         public TaxiBlocks TaxiBlocksOf(long airfieldId) => m_Taxi.TryGetValue(airfieldId, out TaxiBlocks b) ? b : null;
+
+        /// <summary>The length of the holding bay a plane's taxi-out path ends in (issue #955), 0 for none.</summary>
+        double BayM(Aircraft a) => m_Taxi.TryGetValue(a.AirfieldId, out TaxiBlocks b) ? b.BayLength(a.Runway) : 0;
 
         /// <summary>A runway as shared ground (issue #955): who is on it and when it is clear; null before the airport's first step.</summary>
         public RunwayBlock RunwayBlockOf(long airfieldId, int runway) => TaxiBlocksOf(airfieldId)?.Runway(runway);
@@ -1258,7 +1277,22 @@ namespace OpenSquare.Core.Air
             foreach (AirfieldState s in m_States.Values)
             {
                 Airfield f = m_Airfields[s.Id];
-                if (!m_Taxi.TryGetValue(s.Id, out TaxiBlocks blocks) || !ReferenceEquals(blocks.Airfield, f)) m_Taxi[s.Id] = blocks = new TaxiBlocks(f);
+                if (!m_Taxi.TryGetValue(s.Id, out TaxiBlocks blocks) || !ReferenceEquals(blocks.Airfield, f) || !ReferenceEquals(blocks.Types, m_TypeList))
+                {
+                    m_Taxi[s.Id] = blocks = new TaxiBlocks(f, m_TypeList);
+                    // The holding bays may have changed: the taxi-out paths that end in them are built again.
+                    foreach (Aircraft a in m_Aircraft)
+                    {
+                        if (a.AirfieldId == s.Id && (a.Phase == FlightPhase.TaxiOut || a.Phase == FlightPhase.Holding)) a.Path = null;
+                    }
+                }
+
+                // Every path in place first, as after a load as in a running game: the runway's clear time reads them.
+                foreach (Aircraft a in m_Aircraft)
+                {
+                    if (a.AirfieldId == s.Id && a.Path == null && a.Phase != FlightPhase.AtStand && a.Phase != FlightPhase.Stack) a.Path = PathOf(a, f);
+                }
+
                 blocks.Begin(m_Aircraft, IsShut(s.Id));
             }
         }
@@ -1306,7 +1340,7 @@ namespace OpenSquare.Core.Air
                     return true;
                 case FlightPhase.Holding:
                     if (!IsShut(a.AirfieldId) && MayLineUp(a)) Enter(a, FlightPhase.LineUp, false);
-                    else if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds); // after a load: back at the end of its taxi path
+                    else if (a.Path == null) a.Path = PathOf(a, f); // after a load: back at the end of its taxi path
                     return true;
                 case FlightPhase.Stack:
                     if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds);
@@ -1353,7 +1387,9 @@ namespace OpenSquare.Core.Air
                     if (a.Agent.Step(a.Path, seconds, FlightPlans.PushbackSpeed, 0, 0.3, 0.5)) Enter(a, FlightPhase.TaxiOut, false);
                     return true;
                 case FlightPhase.TaxiOut:
-                    if (a.Agent.Step(a.Path, seconds, FlightPlans.TaxiSpeed, 0, FlightPlans.TaxiAccel, FlightPlans.TaxiDecel))
+                    // Up the holding bay as its places come free (issue #955).
+                    double outLimit = m_Taxi[a.AirfieldId].TaxiOutLimit(a);
+                    if (TaxiBlocks.Step(ref a.Agent, a.Path, outLimit, seconds, FlightPlans.TaxiSpeed, FlightPlans.TaxiAccel, FlightPlans.TaxiDecel))
                     {
                         // It waits at the end of the taxi path, which it keeps to be drawn there.
                         a.Phase = FlightPhase.Holding;

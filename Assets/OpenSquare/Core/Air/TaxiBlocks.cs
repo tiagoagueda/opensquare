@@ -48,6 +48,14 @@ namespace OpenSquare.Core.Air
         /// <summary>How far past a block's <see cref="TaxiClaim.To"/> the plane lets it go (its tail is clear), metres.</summary>
         public double Release;
 
+        /// <summary>Leaving: the places of the holding bay it may wait at behind the holding point (0: none), how far apart they are, and the taxi-out path's length, metres.</summary>
+        public int BayPlaces;
+
+        public double Spacing, OutLength;
+
+        /// <summary>Leaving: how far along the taxi-out path bay place <paramref name="place"/> is (0: the holding point, its end).</summary>
+        public double PlaceAt(int place) => OutLength - place * Spacing;
+
         internal bool Fits(TaxiBlocks blocks, Aircraft a, bool outbound) =>
             ReferenceEquals(Blocks, blocks) && Outbound == outbound && FromA == a.FromA && Stand == a.Stand && Runway == a.Runway && ReferenceEquals(Type, a.Type);
     }
@@ -102,15 +110,20 @@ namespace OpenSquare.Core.Air
     /// through each other. The blocks: the parallel taxiway cut into lengths
     /// of about <see cref="BlockM"/>; each stand's lead-in (from the stand to
     /// the taxiway); and for each runway the runway itself (<see cref="RunwayBlock"/>),
-    /// its exit (where a landed plane waits clear of it) and its holding
-    /// point. A plane claims every block it comes near (within
+    /// its exit (where a landed plane waits clear of it), its holding point
+    /// and the places of its holding bay behind it (<see cref="SizeBay"/>).
+    /// A plane claims every block it comes near (within
     /// <see cref="Reach"/> of its middle), and it moves only on blocks it holds.
     /// <para>
     /// No deadlock: a plane claims the whole way to its next waiting place at
-    /// once (from its stand: the pushback and the way to the holding point,
-    /// holding point included; from the runway exit: the way to its stand),
-    /// and it never waits while holding a taxiway block, so the taxiway is
-    /// only ever held by planes that are moving and will clear it. Two planes
+    /// once (from its stand: the pushback, the way to the holding bay and
+    /// its last place; from the runway exit: the way to its stand), and it
+    /// never waits while holding a taxiway block, so the taxiway is only ever
+    /// held by planes that are moving and will clear it. In the bay a
+    /// departure holds only its place and waits only for the place ahead,
+    /// and the one at the holding point only for the runway or an airspace
+    /// slot, none of which waits on a departure; the bay lines up first
+    /// come, first served. Two planes
     /// facing each other on one taxiway never meet: the second waits at its
     /// stand or at the runway exit until the first has passed. Landed planes
     /// waiting at the exit go first (they keep the runway clear); planes
@@ -148,6 +161,9 @@ namespace OpenSquare.Core.Air
         readonly long[] m_Pending;
         readonly int[] m_PendingId;
         readonly RunwayBlock[] m_Runways;
+        readonly int[] m_Base, m_Bay;
+        readonly double[] m_BaySpacing, m_BayLength;
+        readonly int[] m_RunwayOf;
         readonly List<Aircraft> m_Planes = new List<Aircraft>();
         readonly List<int> m_Group = new List<int>();
         readonly List<int> m_Near = new List<int>();
@@ -158,12 +174,19 @@ namespace OpenSquare.Core.Air
         /// <summary>How many blocks the taxiway is cut into (0 without a taxiway).</summary>
         public int TaxiwayBlocks { get; }
 
-        /// <summary>Every block: taxiway, then stands' lead-ins, then three for each runway.</summary>
+        /// <summary>Every block: taxiway, then stands' lead-ins, then for each runway the runway, its exit, its holding point and its bay's places.</summary>
         public int Count { get; }
 
-        public TaxiBlocks(Airfield airfield)
+        /// <summary>The plane types the bays were sized for (rebuilt when they change).</summary>
+        public IReadOnlyList<AircraftType> Types { get; }
+
+        /// <summary>The most places a holding bay has behind the holding point.</summary>
+        public const int MaxBayPlaces = 4;
+
+        public TaxiBlocks(Airfield airfield, IReadOnlyList<AircraftType> types = null)
         {
             Airfield = airfield ?? throw new ArgumentNullException(nameof(airfield));
+            Types = types;
             IReadOnlyList<FlightPoint> taxi = airfield.Taxiway;
             m_TaxiAt = new double[Math.Max(0, taxi.Count)];
             for (int i = 1; i < taxi.Count; i++) m_TaxiAt[i] = m_TaxiAt[i - 1] + taxi[i - 1].GroundDistanceTo(taxi[i]);
@@ -183,7 +206,23 @@ namespace OpenSquare.Core.Air
                 m_Lanes[k * 4 + 3] = to.Z;
             }
 
-            Count = TaxiwayBlocks + airfield.Stands.Count + 3 * airfield.Runways.Count;
+            int runways = airfield.Runways.Count;
+            m_Base = new int[runways];
+            m_Bay = new int[runways];
+            m_BaySpacing = new double[runways];
+            m_BayLength = new double[runways];
+            int next = TaxiwayBlocks + airfield.Stands.Count;
+            for (int r = 0; r < runways; r++)
+            {
+                SizeBay(r, types);
+                m_Base[r] = next;
+                next += 3 + m_Bay[r];
+            }
+
+            Count = next;
+            m_RunwayOf = new int[Count];
+            for (int i = 0; i < Count; i++) m_RunwayOf[i] = -1;
+            for (int r = 0; r < runways; r++) m_RunwayOf[m_Base[r]] = r;
             m_Holder = new int[Count];
             m_Pending = new long[Count];
             m_PendingId = new int[Count];
@@ -198,13 +237,92 @@ namespace OpenSquare.Core.Air
         public int StandBlock(int stand) => TaxiwayBlocks + stand;
 
         /// <summary>The block of a runway itself.</summary>
-        public int RunwayBlockIndex(int runway) => TaxiwayBlocks + Airfield.Stands.Count + 3 * runway;
+        public int RunwayBlockIndex(int runway) => m_Base[runway];
 
         /// <summary>A runway's exit: where a landed plane waits, clear of the runway, for the way to its stand.</summary>
         public int ExitBlock(int runway) => RunwayBlockIndex(runway) + 1;
 
         /// <summary>A runway's holding point: one departure waits there at a time.</summary>
         public int HoldBlock(int runway) => RunwayBlockIndex(runway) + 2;
+
+        /// <summary>A place of a runway's holding bay: 0 the holding point itself, 1 to <see cref="BayPlaces"/> the places behind it, in line.</summary>
+        public int PlaceBlock(int runway, int place) => place <= 0 ? HoldBlock(runway) : RunwayBlockIndex(runway) + 2 + Math.Min(place, m_Bay[runway]);
+
+        /// <summary>How many departures wait in a runway's holding bay behind the one at the holding point.</summary>
+        public int BayPlaces(int runway) => runway >= 0 && runway < m_Bay.Length ? m_Bay[runway] : 0;
+
+        /// <summary>How far apart the bay's places are, metres.</summary>
+        public double BaySpacing(int runway) => runway >= 0 && runway < m_BaySpacing.Length ? m_BaySpacing[runway] : 0;
+
+        /// <summary>
+        /// How long the bay's line is, from the holding point back to where
+        /// planes turn into it, metres (0: no bay); the taxi-out path ends
+        /// along it (<see cref="FlightPlans.TaxiOut"/>).
+        /// </summary>
+        public double BayLength(int runway) => runway >= 0 && runway < m_BayLength.Length ? m_BayLength[runway] : 0;
+
+        /// <summary>
+        /// Sizes a runway's holding bay: a line of places behind the holding
+        /// point, beside the runway and parallel to it. A place is as long as
+        /// the longest plane the airport takes on that runway and
+        /// <see cref="ClearanceM"/>; planes turn into the line a turn, half a
+        /// plane and a reach before its last place, so they have let go of the
+        /// taxiway by then. As many places as fit (at most <see cref="MaxBayPlaces"/>)
+        /// short of the nearest runway exit, and only where the line keeps a
+        /// reach clear of the taxiway, the stands and the other runways, either
+        /// way the runway is used; none where it cannot.
+        /// </summary>
+        void SizeBay(int r, IReadOnlyList<AircraftType> types)
+        {
+            Runway runway = Airfield.Runways[r];
+            double longest = 0, reach = 0, shortestRun = double.PositiveInfinity;
+            if (types != null)
+            {
+                foreach (AircraftType t in types)
+                {
+                    if (t == null || !t.Suits(runway) || !Airfield.Takes(t)) continue;
+                    longest = Math.Max(longest, t.Length);
+                    reach = Math.Max(reach, Reach(t));
+                    shortestRun = Math.Min(shortestRun, t.LandingRun);
+                }
+            }
+
+            if (!(longest > 0)) return;
+            double spacing = longest + ClearanceM;
+            double entry = FlightPlans.TaxiTurnRadiusM + longest * 0.5 + ClearanceM + reach;
+            double exit = Math.Min(FlightPlans.AimPointM + shortestRun, runway.Length - FlightPlans.RunwayMarginM);
+            double room = exit - FlightPlans.LineUpM - 2 * reach - entry;
+            int places = Math.Max(0, Math.Min(MaxBayPlaces, (int)Math.Floor(room / spacing)));
+            while (places > 0 && !(BayClear(r, true, places * spacing + entry, reach) && BayClear(r, false, places * spacing + entry, reach))) places--;
+            if (places == 0) return;
+            m_Bay[r] = places;
+            m_BaySpacing[r] = spacing;
+            m_BayLength[r] = places * spacing + entry;
+        }
+
+        /// <summary>Whether the bay's line of <paramref name="length"/> metres keeps <paramref name="reach"/> clear of the taxiway, the stands and the other runways.</summary>
+        bool BayClear(int r, bool fromA, double length, double reach)
+        {
+            Runway runway = Airfield.Runways[r];
+            runway.Direction(fromA, out double ux, out double uz);
+            FlightPoint hold = FlightPlans.HoldingPoint(Airfield, runway, fromA);
+            for (double d = 0; d <= length + 1e-9; d += SampleM)
+            {
+                FlightPoint p = hold.Moved(ux, uz, d);
+                if (TaxiwayBlocks > 0 && FlightPlans.Nearest(Airfield.Taxiway, p, out _, out _).GroundDistanceTo(p) <= reach) return false;
+                for (int k = 0; k < Airfield.Stands.Count; k++)
+                {
+                    if (LaneDistance(k, p) <= reach) return false;
+                }
+
+                for (int o = 0; o < Airfield.Runways.Count; o++)
+                {
+                    if (OnRunway(Airfield.Runways[o], p, reach)) return false;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>The runway <paramref name="runway"/> as shared ground; null for one the airport does not have.</summary>
         public RunwayBlock Runway(int runway) => runway >= 0 && runway < m_Runways.Length ? m_Runways[runway] : null;
@@ -251,7 +369,16 @@ namespace OpenSquare.Core.Air
                     foreach (TaxiClaim c in swept) route.PushBlocks.Add(c.Block);
                 }
 
-                Claim(FlightPlans.TaxiOut(Airfield, runway, a.FromA, a.Type, a.Stand), a.Type, -1, route.Claims, out _);
+                FlightPath taxiOut = FlightPlans.TaxiOut(Airfield, runway, a.FromA, a.Type, a.Stand, BayLength(a.Runway));
+                Claim(taxiOut, a.Type, -1, route.Claims, out _);
+                route.OutLength = taxiOut.Length;
+                route.Spacing = BaySpacing(a.Runway);
+                // Only places past where it has let go of every taxiway block: waiting there, it holds none.
+                double letGo = 0;
+                foreach (TaxiClaim c in route.Claims) letGo = Math.Max(letGo, c.To + route.Release);
+                int places = BayPlaces(a.Runway);
+                while (places > 0 && route.PlaceAt(places) < letGo) places--;
+                route.BayPlaces = places;
             }
             else
             {
@@ -400,8 +527,8 @@ namespace OpenSquare.Core.Air
                 switch (a.Phase)
                 {
                     case FlightPhase.AtStand:
-                        // Departures leave in turn: the first ready waits for the holding point, the others behind it.
-                        if (Ready(a, shut) && a.Runway >= 0 && a.Runway < Airfield.Runways.Count) Wait(HoldBlock(a.Runway), a);
+                        // Departures leave in turn: the first ready waits for the last place of the bay, the others behind it.
+                        if (Ready(a, shut) && a.Runway >= 0 && a.Runway < Airfield.Runways.Count) Wait(PlaceBlock(a.Runway, BayPlaces(a.Runway)), a);
                         break;
                     case FlightPhase.Pushback:
                         if ((route = RouteOf(a)) == null) break;
@@ -414,7 +541,11 @@ namespace OpenSquare.Core.Air
                             if (c.To + route.Release > d) Hold(c.Block, a);
                         }
 
-                        Hold(HoldBlock(a.Runway), a);
+                        for (int place = 0; place <= route.BayPlaces; place++)
+                        {
+                            if (BayHolds(route, place, d)) Hold(PlaceBlock(a.Runway, place), a);
+                        }
+
                         break;
                     case FlightPhase.Holding:
                         Hold(HoldBlock(a.Runway), a);
@@ -451,8 +582,21 @@ namespace OpenSquare.Core.Air
             m_Group.Clear();
             m_Group.AddRange(route.PushBlocks);
             foreach (TaxiClaim c in route.Claims) m_Group.Add(c.Block);
-            m_Group.Add(HoldBlock(a.Runway));
+            m_Group.Add(PlaceBlock(a.Runway, route.BayPlaces));
             return m_Group;
+        }
+
+        /// <summary>
+        /// Whether a plane taxiing out, <paramref name="d"/> metres along its
+        /// path, holds bay place <paramref name="place"/>: the last place from
+        /// its pushback until it reaches it, then each place it is within a
+        /// place's length of (two while it moves up from one to the next).
+        /// </summary>
+        static bool BayHolds(TaxiRoute route, int place, double d)
+        {
+            if (place == route.BayPlaces && d < route.PlaceAt(place)) return true;
+            if (route.BayPlaces == 0) return true;
+            return Math.Abs(d - route.PlaceAt(place)) < route.Spacing;
         }
 
         void Hold(int block, Aircraft a)
@@ -476,8 +620,8 @@ namespace OpenSquare.Core.Air
             int holder = m_Holder[block];
             if (holder != 0 && holder != a.Id) return false;
             if (m_PendingId[block] != 0 && m_PendingId[block] != a.Id && m_Pending[block] < Priority(a)) return false;
-            int rb = block - TaxiwayBlocks - Airfield.Stands.Count;
-            if (rb >= 0 && rb % 3 == 0 && holder != a.Id) return ClearToCross(rb / 3, a);
+            int runway = m_RunwayOf[block];
+            if (runway >= 0 && holder != a.Id) return ClearToCross(runway, a);
             return true;
         }
 
@@ -515,10 +659,30 @@ namespace OpenSquare.Core.Air
         public bool TryPushback(Aircraft a)
         {
             if (a.Runway < 0 || a.Runway >= Airfield.Runways.Count) return true;
-            if (!Free(HoldBlock(a.Runway), a)) return false; // not first in line, or the holding point is taken
+            if (!Free(PlaceBlock(a.Runway, BayPlaces(a.Runway)), a)) return false; // not first in line, or the bay is full
             TaxiRoute route = RouteOf(a);
             if (route == null) return true;
             return TryTake(OutboundGroup(route, a), a);
+        }
+
+        /// <summary>
+        /// How far along its taxi-out path a departure may go now, metres
+        /// (<see cref="double.PositiveInfinity"/>: to the holding point). In
+        /// the bay it moves up a place, or several, as the places ahead of it
+        /// come free; the bay is a line, so they line up first come, first
+        /// served.
+        /// </summary>
+        public double TaxiOutLimit(Aircraft a)
+        {
+            TaxiRoute route = RouteOf(a);
+            if (route == null || route.BayPlaces == 0) return double.PositiveInfinity;
+            double d = a.Agent.Distance;
+            // The place it is at or has been given: the nearest at or ahead of it, its reserved last place before it gets there.
+            int at = Math.Min(route.BayPlaces, (int)Math.Floor((route.OutLength - d) / route.Spacing + 1e-6));
+            int to = at;
+            while (to > 0 && Free(PlaceBlock(a.Runway, to - 1), a)) to--;
+            for (int place = to; place <= at; place++) m_Holder[PlaceBlock(a.Runway, place)] = a.Id;
+            return to == 0 ? double.PositiveInfinity : route.PlaceAt(to);
         }
 
         /// <summary>

@@ -27,7 +27,7 @@ namespace OpenSquare.Core.Air
         /// <summary>The path of a plane's phase; an approach or a climb at its height levels.</summary>
         FlightPath PathOf(Aircraft a, Airfield f)
         {
-            FlightPath raw = FlightPlans.PathFor(a, f, m_Bounds);
+            FlightPath raw = FlightPlans.PathFor(a, f, m_Bounds, BayM(a));
             if (raw == null || !a.Airborne || a.Type == null) return raw;
             AirspacePath p = Airspace.Find(AirspacePathKey.Of(a));
             return p == null ? raw : p.Levelled(raw, AirspaceBook.LiftOffR(a.Type));
