@@ -83,6 +83,8 @@ namespace OpenSquare.Presentation.Terrain
         readonly List<int> m_Indices = new List<int>();
         float[] m_Heights = new float[0];
         float[] m_Coarse = new float[0];
+        float[] m_FloorScratch;
+        System.Func<float, float, float> m_CoarseHeight;
 
         /// <summary>Levels below 0 down to 0.5 m, for this map's cell size.</summary>
         int m_FineLevels;
@@ -574,6 +576,9 @@ namespace OpenSquare.Presentation.Terrain
             // The detail layer on top, at every level, so shared vertices agree across levels.
             float2 corner = m_Map.Definition.Min + new float2(i0 - 1, j0 - 1) * spacing;
             float residual = TerrainDetailLevels.AddResiduals(m_Map.Detail, corner.x, corner.y, spacing, w, h, m_Heights);
+            // A chunk coarser than the detail under it never stands above a road graded into the ground (#1202).
+            m_CoarseHeight ??= (x, z) => m_Map.CoarseHeightAt(new float2(x, z));
+            residual += TerrainLevelFloor.Lower(m_Map.Detail, corner.x, corner.y, spacing, w, h, m_Heights, m_CoarseHeight, ref m_FloorScratch);
 
             m_Vertices.Clear();
             m_Normals.Clear();

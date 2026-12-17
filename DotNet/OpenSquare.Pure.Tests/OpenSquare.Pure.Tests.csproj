@@ -275,6 +275,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SlopedSiteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailLevelsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerrainLevelFloorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShoreDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ProtectedAreaRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NumberLayerTests.cs" />
@@ -555,8 +556,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportJunctionTests.cs" />
-    <Compile Include="$(OsDir)Tests\EditMode\OsmImportForkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportJoinTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OsmImportForkTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OsmImportSmoothJoinTests.cs" />
     <!-- Reversible lanes and roads taken in turns (#926). -->
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
@@ -648,6 +650,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FrameStatsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LearningContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeshChunkBookTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadStripShapeTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

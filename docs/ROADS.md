@@ -1136,6 +1136,13 @@ across the bend, and overhead wires run straight on with their masts spaced
 along the whole line. Trims saved before this keep their margin; the joint
 still draws whole, since the plate fills whatever the segments leave.
 
+A piece that bends tighter than it is wide (#1202: merged motorways 30 m
+wide on radii of 9 to 12 m) is drawn with each edge on the inside of the
+bend stopping at the bend's centre, so the inside closes up into a fan
+instead of folding back over the road (`RoadStripShape.InnerLimits`). A
+piece whose two junctions' trims meet or pass each other is not drawn: the
+junctions cover it (`RoadStripShape.Drawn`).
+
 A bend of one road is drawn with no plate at all (#1130): its strips run
 on through the node, each mitred where its two edges meet
 (`StripJoints`, `RoadMeshBuilder.Joints.cs`), so a divided road keeps its
@@ -2068,6 +2075,12 @@ down on one even grade to the crossing and up again beyond it, its ends
 on the ground. Crossings closer together than 240 m share one underpass.
 A crossing within 9 m of the lesser way's junction is left as it is, and
 counted (`CrossingsLeft`).
+
+Where two streets meet end to end and nothing else meets them (OSM splits a
+motorway where its lanes change, a bridge starts or a way ends), both ends
+are laid in the mean of their two directions, so the road runs on without a
+kink (#1208, `OsmStreetNetwork.SmoothJoins`); a railway, or a turn of more
+than 45 degrees, keeps its corner.
 
 Curves are held to the import's own limits (#1123, `ImportCurves`), not the
 road tool's. A street's radius is read over 40 m of road (the circle
