@@ -10,7 +10,8 @@ namespace OpenSquare.Core.Rail
     /// gauge and power: <c>railway</c>, <c>usage</c>, <c>highspeed</c>,
     /// <c>railway:traffic_mode</c>, <c>tracks</c>, <c>electrified</c>,
     /// <c>voltage</c>, <c>frequency</c>, <c>gauge</c> (one gauge, or two for
-    /// dual gauge, "1435;1668"; #1151) and <c>maxspeed</c>.
+    /// dual gauge, "1435;1668"; #1151), <c>maxspeed</c> and <c>rubber_tires</c>
+    /// (#1189: metro track equipped for rubber-tyred trains, as Paris's).
     /// OSM usually draws each track as its own way, so <c>tracks</c> is 1
     /// unless tagged; the importer merges parallel ways.
     /// </summary>
@@ -44,6 +45,11 @@ namespace OpenSquare.Core.Rail
                     _ => Electrification.None,
                 };
             }
+
+            // Rubber-tyred metro (#1189, OSM's de facto rubber_tires=yes): its guide bars carry the
+            // current, so it is third-rail track whatever electrified says (often left out on it).
+            bool rubber = kind == RailKind.Metro && tags.TryGetValue("rubber_tires", out string rt) && First(rt) == "yes";
+            if (rubber) e = Electrification.ThirdRail;
 
             PowerSystem power = default;
             if (e != Electrification.None)
@@ -80,7 +86,7 @@ namespace OpenSquare.Core.Rail
 
             (gauge, second) = Gauges(kind, gauge, second, rules);
 
-            RailCrossSection section = RailPresets.Compose(kind, tracks, e, rules, gauge, second, power);
+            RailCrossSection section = RailPresets.Compose(kind, tracks, e, rules, gauge, second, power, rubberTyred: rubber);
             if (tags.TryGetValue("maxspeed", out string ms) && TryMaxSpeed(ms, out float speed))
             {
                 section.SpeedLimit = e == Electrification.ThirdRail ? Math.Min(speed, rules.ThirdRailMaxSpeed) : speed;

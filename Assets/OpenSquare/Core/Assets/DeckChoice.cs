@@ -433,8 +433,8 @@ namespace OpenSquare.Core.Assets
             {
                 if (vehicle == null) continue;
                 int gauge = TrainRoutes.GaugeOf(vehicle, rules);
-                bool runs = TrainRoutes.CanRun(vehicle, gauge, kind, to.GaugeMm, wired, third, false, to.Power)
-                            || (to.SecondGaugeMm > 0 && TrainRoutes.CanRun(vehicle, gauge, kind, to.SecondGaugeMm, wired, third, false, to.Power));
+                bool runs = TrainRoutes.CanRun(vehicle, gauge, kind, to.GaugeMm, wired, third, false, to.Power, to.RubberTyred)
+                            || (to.SecondGaugeMm > 0 && TrainRoutes.CanRun(vehicle, gauge, kind, to.SecondGaugeMm, wired, third, false, to.Power, to.RubberTyred));
                 if (!runs) return false;
             }
 

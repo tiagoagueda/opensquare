@@ -275,6 +275,27 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static List<ThirdRailPiece> ReturnRailPieces(float length, float gapAtStart, float gapAtEnd) => Pieces(length, gapAtStart, gapAtEnd);
 
+        /// <summary>
+        /// Track for rubber-tyred trains (#1189), as on the Paris metro: a rolling track (piste) for the
+        /// tyres outside each running rail, its centre this far from the track's centre, metres (the
+        /// pistes about 1.98 m apart), and this wide; its top level with the rails', so the steel
+        /// safety wheels clear the rails until a tyre fails or the train crosses points.
+        /// </summary>
+        public const float PisteOffset = 0.99f, PisteWidth = 0.38f, PisteDepth = 0.12f;
+
+        /// <summary>
+        /// Its guide bars (#1189): one outside each piste on insulators, about 2.5 m apart, their middle
+        /// this far above the rails, metres. The train's horizontal guide wheels run against them and
+        /// its shoes draw the current from them, so they stand in for a conductor rail.
+        /// </summary>
+        public const float GuideBarOffset = 1.25f, GuideBarCentreAboveRunningRail = 0.25f, GuideBarWidth = 0.08f, GuideBarHeight = 0.16f;
+
+        /// <summary>The inner edge of a piste, from the track's centre, metres: it must lie beyond the running rail's head.</summary>
+        public static float PisteInnerEdge => PisteOffset - PisteWidth * 0.5f;
+
+        /// <summary>Where the pistes and guide bars lie along a segment (#1189): broken at junctions as a conductor rail is, the train crossing the points on its steel wheels.</summary>
+        public static List<ThirdRailPiece> RubberTyredPieces(float length, float gapAtStart, float gapAtEnd) => Pieces(length, gapAtStart, gapAtEnd);
+
         /// <summary>The conductor rail's centre height above the track's rail level (<see cref="TopAboveRunningRail"/> is its top), metres.</summary>
         public static float RailCentreHeight => TopAboveRunningRail - ConductorHeight * 0.5f;
 

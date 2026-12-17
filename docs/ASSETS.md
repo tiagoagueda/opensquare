@@ -273,6 +273,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
+# running_gear = "rubber_tyred"  # rail only: "steel" (default) or "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -361,7 +362,13 @@ The same keys serve every mode:
   locomotive may be `rack_only` and push its coaches (`pushes_uphill`,
   docs/TRANSIT.md, "Rack railways"). A locomotive (`end_cars = 1`) runs
   round its coaches at every terminus unless it works `push_pull`, with a
-  driving trailer at the far end (docs/TRANSIT.md, "Running round"). Only rail vehicles take these keys; a second gauge must differ from the first.
+  driving trailer at the far end (docs/TRANSIT.md, "Running round").
+  `running_gear` is `steel` unless it says `rubber_tyred` (#1189: the Paris,
+  Montreal, Mexico City, Santiago and Lausanne metros' trains); a
+  rubber-tyred train runs only on metro track equipped for rubber tyres,
+  pistes and guide bars beside the rails, while steel-wheeled trains run on
+  that track too (docs/TRANSIT.md, "Rubber-tyred metro"). Another word is
+  refused. Only rail vehicles take these keys; a second gauge must differ from the first.
 - **Water.** Acceleration and braking are tiny (a ferry's crash stop is
   about 0.1 m/s²); `turning_radius_m` is the turning circle; no axles.
 - **Air.** Acceleration is on the take-off run and braking on the landing
@@ -1557,7 +1564,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | --- | --- | --- |
 | `core.vehicles-portugal` | Iberian-gauge 25 kV suburban unit and double-deck commuter unit, a 1.5 kV DC riverside unit, diesel railcar, tilting intercity unit, locomotive and coaches; a standard-gauge high-speed train available from 2031 | Lisbon-style metro (third rail), Porto-style light metro, articulated tram; Lisbon's 900 mm two-axle and articulated trams (#568) |
 | `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV), dual-system (3 kV DC and 25 kV) locomotives for Iberian and standard gauge with their coaches | Metro (overhead), tram |
-| `core.vehicles-france` | Double-deck suburban unit, the six- and seven-car double-deck RER unit (#997) and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
+| `core.vehicles-france` | Double-deck suburban unit, the six- and seven-car double-deck RER unit (#997) and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros; every type of the Paris metro from 1900 to the MF 19 (#1189); 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
 | `core.vehicles-switzerland` | 15 kV 16.7 Hz double-deck commuter unit, locomotive and double-deck coaches, metre-gauge mountain unit (7 %), metre-gauge rack railcar (25 %), rack-only locomotive pushing two coaches (25 %) | Automated rubber-tyred metro, metre-gauge tram |
 | `core.vehicles-austria` | Metre-gauge rack-only diesel locomotive pushing two coaches (25 %), diesel rack railcar (25 %), for Abt rack track | none |
@@ -1845,6 +1852,73 @@ gives 300 t and 350 t) and wheelchair places (two by each cab's door), the
 wheels, the places of doors, windows, bogies and pantographs (from
 photographs), the coupler type, energy and prices. The older
 `fr-suburban-double-deck` stays as it was.
+
+**The Paris metro's rolling stock** (#1189, `fr-paris-*`): every type that
+has run on it, each available and discontinued by its real years, in its
+era's colours, with no operator's name or marks (an operator's livery
+belongs in a personal package, #920). The type names stay in names and
+descriptions.
+
+| Type | Train (end car id) | Years | Cars | Length | Running gear | Power |
+| --- | --- | --- | --- | --- | --- | --- |
+| Wooden train of 1900 | `fr-paris-1900` | 1900-1931 | 4 (motor car and three trailers) | 33.65 m | steel, two axles | 600 V |
+| Sprague-Thomson | `fr-paris-sprague` | 1908-1983 | 5 | 71.0 m | steel | 600 V, 750 V |
+| Nord-Sud | `fr-paris-nord-sud` | 1910-1983 | 5 | 68.0 m | steel | wire and third rail, 600 V, 750 V |
+| MA 51 | `fr-paris-ma51` | 1952-1994 | 3, articulated | 36.6 m | steel | 600 V, 750 V |
+| MP 51 | `fr-paris-mp51` | 1952-1956 | 1 | 15.4 m | rubber | 600 V |
+| MP 55 | `fr-paris-mp55` | 1956-1999 | 4 | 59.0 m | rubber | 600 V, 750 V |
+| MP 59 | `fr-paris-mp59` | 1963-2024 | 6 | 90.4 m | rubber | 600 V, 750 V |
+| MF 67 | `fr-paris-mf67` | 1967 on | 5 | 73.45 m | steel | 600 V, 750 V |
+| MF 67 "Zébulon" | `fr-paris-mf67-zebulon` | 1968-1975 | 5 | 73.45 m | steel | 600 V, 750 V |
+| MP 73 | `fr-paris-mp73` | 1974-2026 | 5 | 73.45 m | rubber | 750 V |
+| MF 77 | `fr-paris-mf77` | 1978 on | 5 | 77.44 m | steel | 750 V |
+| MF 88 | `fr-paris-mf88` | 1993-2026 | 3 | 46.5 m | steel | 750 V |
+| MP 89 CC | `fr-paris-mp89cc`, `fr-paris-mp89cc-5` | 1997 on (5 cars 2023) | 6 or 5 | 90.28 m, 75.4 m | rubber | 750 V |
+| MP 89 CA (driverless) | `fr-paris-mp89ca` | 1998 on | 6 | 90.28 m | rubber | 750 V |
+| MP 05 (driverless) | `fr-paris-mp05` | 2011 on | 6 | 90.28 m | rubber | 750 V |
+| MF 01 | `fr-paris-mf01` | 2008 on | 5 | 75.8 m | steel | 750 V |
+| MP 14 | `fr-paris-mp14-ca8`, `-ca6`, `-cc5` | 2020 on (6 cars 2022, 5 cars 2023) | 8, 6 or 5 | 120.3 m, 90.2 m, 75.2 m | rubber | 750 V |
+| MF 19 | `fr-paris-mf19-5`, `-4`, `fr-paris-mf19-long` | 2025 on (4 cars 2026, long cars 2027) | 5 or 4 | 76.0 m, 60.8 m, 77.4 m | steel | 750 V |
+
+All are standard gauge (1435 mm) and `line_kind = "metro"`, 2.40 m to
+2.47 m wide (the network's narrow loading gauge). The network was at 600 V
+until 1969 and at 750 V DC since, so stock that ran on both sides of 1969
+takes both (`power_systems`). The rubber-tyred types say
+`running_gear = "rubber_tyred"` and run only on track equipped for rubber
+tyres (TRANSIT.md, "Rubber-tyred metro"); the steel-wheeled types run on
+both. A rubber-tyred bogie is drawn with its tyres on the pistes, 1.98 m
+apart, steel safety wheels inside them on the rails, and horizontal guide
+wheels against the guide bars, whose inner faces are 2.42 m apart
+(`ThirdRailLayout.PisteOffset`, `GuideBarOffset`; the generator's
+`PM_PISTE` and `PM_BAR` must agree with them).
+
+Each train is an end car with the train's figures and its `formation` of
+middle cars (first-class cars in their own colours, as the era had them),
+the back half turned round; the middle cars carry no power or energy of
+their own, so the train's power and energy are the end cars'. The trains of
+1900 turned on loops at the termini, so one motor car leads
+(`end_cars = 1`); the MA 51 is articulated on shared bogies; the MP 51 is
+a single car. Doors are double-leaf sliding doors on both sides
+(`door+z`, `door-z`), each leaf sliding its own width, and only on the
+platform's side (TrafficPresenter's door side; #1192 for island
+platforms); the leaf is drawn outside the doorway's recess and the side's
+bands and windows each on its own layer, so nothing shows through when the
+doors are open or closed. Cab cars carry headlights and tail lights
+(`headlight+z`, `taillight+z`; three headlights on the MP 14 and MF 19), the
+Nord-Sud its pantograph for the wire.
+
+Sources: French and English Wikipedia's article on each type, Marc
+Dufour's "Principe du métro sur pneumatiques", French Wikipedia's "Métro sur
+pneumatiques" and "Ligne 14 du métro de Paris", and techno-science.net's pages
+on the M1 and the MP 89. Estimates (marked E in the
+generator): widths and heights where no source gives them, the oldest
+stock's doors and speeds, the MP 59, MP 73 and MP 89 cars' lengths (from the
+trains' lengths), the MF 19's cars (from the trains), the rubber-tyred
+track's sizes (pistes, guide bars, safety and guide wheels), seats and
+standing places per car, masses no source gives, energy and prices; the
+MF 67's train is 73.45 m against the sources' 75.40 m (its cars are drawn
+short); the Zébulon's and the Nord-Sud's last years. Left out: the BOA and
+MF 67 CX prototypes.
 
 ## The base game's city assets
 

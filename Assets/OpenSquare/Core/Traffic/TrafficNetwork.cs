@@ -238,6 +238,9 @@ namespace OpenSquare.Core.Traffic
         /// <summary>A gauge changer: only variable-gauge trains pass, changing from one of their gauges to the other.</summary>
         public bool GaugeChanger { get; internal set; }
 
+        /// <summary>Railway track equipped for rubber-tyred trains (#1189): rolling tracks and guide bars beside its rails.</summary>
+        public bool RubberTyred { get; internal set; }
+
         /// <summary>
         /// Railway track: the power system of its wire or conductor rail (#932: 25 kV 50 Hz,
         /// 1.5 kV DC...), from its rail preset; none when it has neither, or for a lane
@@ -1254,14 +1257,15 @@ namespace OpenSquare.Core.Traffic
             l.GaugeMm = gaugeMm;
         }
 
-        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, and whether it is a gauge changer.</summary>
-        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default)
+        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, and whether it is equipped for rubber-tyred trains (#1189).</summary>
+        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default, bool rubberTyred = false)
         {
             Lane l = m_Network.LaneList[lane];
             l.RailKind = railKind;
             l.ThirdRail = thirdRail;
             l.GaugeChanger = gaugeChanger;
             l.Power = power;
+            l.RubberTyred = rubberTyred;
         }
 
         /// <summary>

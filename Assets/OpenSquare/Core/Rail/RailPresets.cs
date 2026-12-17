@@ -16,6 +16,8 @@ namespace OpenSquare.Core.Rail
     /// such as "core.rail.heavy-double-overhead-25kv-50hz-iberian" or
     /// "core.rail.heavy-double-none-dual-iberian-standard". High speed has no
     /// third rail (it is limited to <see cref="RailRules.ThirdRailMaxSpeed"/>).
+    /// Third-rail metro also comes equipped for rubber-tyred trains (#1189), its
+    /// id ending "-rubber" (<see cref="RubberWord"/>).
     /// Packages may register more, like road presets. Written for right-hand
     /// running; <see cref="Get(string, TrafficSides)"/> mirrors for the kind's side.
     /// </summary>
@@ -125,6 +127,11 @@ namespace OpenSquare.Core.Rail
                             {
                                 RailCrossSection section = Compose(kind, tracks, e, rules, gauge, second, power);
                                 if (!s_Registered.ContainsKey(section.Id)) made[section.Id] = section;
+                                if (OffersRubberTyred(kind, e, rules, second))
+                                {
+                                    section = Compose(kind, tracks, e, rules, gauge, second, power, rubberTyred: true);
+                                    if (!s_Registered.ContainsKey(section.Id)) made[section.Id] = section;
+                                }
                             }
                         }
                     }
@@ -255,9 +262,24 @@ namespace OpenSquare.Core.Rail
         /// segment and a save and the same choices always give the same id. Ids
         /// that fit are as they always were.
         /// </summary>
-        public static string IdOf(RailKind kind, int tracks, Electrification e, PowerSystem power, string gauge, string rack = null) =>
+        public static string IdOf(RailKind kind, int tracks, Electrification e, PowerSystem power, string gauge, string rack = null, bool rubberTyred = false) =>
             Fit(Prefix + kind.IdPart() + "-" + TracksWord(tracks) + "-" + e.IdPart() + (e == Electrification.None ? string.Empty : "-" + power.IdPart) + "-" + gauge,
-                string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack);
+                (string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack) + (rubberTyred ? "-" + RubberWord : string.Empty));
+
+        /// <summary>
+        /// The word that ends the id of track equipped for rubber-tyred trains (#1189), and that
+        /// picks it in the rail tool's words ("metro double third rubber"); "steel" picks plain track.
+        /// Kept at the id's end like a rack system's key, so a cut id still says it.
+        /// </summary>
+        public const string RubberWord = "rubber";
+
+        /// <summary>
+        /// Whether the rules offer a kind's track with this electrification equipped for
+        /// rubber-tyred trains (#1189): third-rail metro, in a single gauge, as the guide bars
+        /// carry the current and the tyres' rolling tracks sit outside one pair of rails.
+        /// </summary>
+        public static bool OffersRubberTyred(RailKind kind, Electrification e, RailRules rules, int secondGaugeMm = 0) =>
+            kind == RailKind.Metro && e == Electrification.ThirdRail && secondGaugeMm == 0 && Allowed(kind, e, rules);
 
         /// <summary>
         /// <paramref name="id"/> and <paramref name="tail"/> together when they fit
@@ -345,6 +367,10 @@ namespace OpenSquare.Core.Rail
                                 }
 
                                 yield return Compose(kind, tracks, e, rules, gauge, second, power);
+                                if (OffersRubberTyred(kind, e, rules, second))
+                                {
+                                    yield return Compose(kind, tracks, e, rules, gauge, second, power, rubberTyred: true);
+                                }
                             }
                         }
                     }
@@ -379,11 +405,14 @@ namespace OpenSquare.Core.Rail
         /// run one each way; three put a reversible track between them; four
         /// are paired by direction, slow outside and fast inside, with an
         /// interspace for masts between the pairs when wired. Overhead wire
-        /// widens the cess for masts.
+        /// widens the cess for masts. <paramref name="rubberTyred"/> equips the
+        /// tracks for rubber-tyred trains (#1189) where the rules offer it
+        /// (<see cref="OffersRubberTyred"/>); elsewhere it is ignored.
         /// </summary>
         public static RailCrossSection Compose(RailKind kind, int tracks, Electrification e, RailRules rules, int gaugeMm = 0, int secondGaugeMm = 0, PowerSystem power = default,
-            RackSystemRules rack = null)
+            RackSystemRules rack = null, bool rubberTyred = false)
         {
+            rubberTyred = rubberTyred && OffersRubberTyred(kind, e, rules, secondGaugeMm);
             if (kind == RailKind.Rack && rack == null && rules.RackSystems.Count > 0)
             {
                 rack = rules.RackSystems[0];
@@ -460,10 +489,12 @@ namespace OpenSquare.Core.Rail
 
             float clearance = e == Electrification.Overhead ? k.OverheadClearance : k.Clearance;
             (string kindName, _, _) = NameParts(kind, tracks, e);
-            return new RailCrossSection(IdOf(kind, tracks, e, power, GaugeWord(gauge, secondGaugeMm, rules), rack?.Key), rack?.Name ?? kindName, kind, e, power, speed, clearance, strips)
+            return new RailCrossSection(IdOf(kind, tracks, e, power, GaugeWord(gauge, secondGaugeMm, rules), rack?.Key, rubberTyred), rack?.Name ?? kindName, kind, e, power, speed, clearance, strips)
             {
                 RackSystem = rack?.Key,
-                ReturnRail = e == Electrification.ThirdRail && k.ReturnRail, // #1150: the region's rules say
+                // #1150: the region's rules say; rubber-tyred track returns the current through its rails (#1189).
+                ReturnRail = e == Electrification.ThirdRail && k.ReturnRail && !rubberTyred,
+                RubberTyred = rubberTyred, // #1189
             };
         }
     }

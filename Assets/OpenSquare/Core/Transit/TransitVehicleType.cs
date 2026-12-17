@@ -109,6 +109,13 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public PowerSystem[] PowerSystems => Spec?.PowerSystems ?? Array.Empty<PowerSystem>();
 
+        /// <summary>
+        /// Trains: whether it runs on rubber tyres (its spec's <c>running_gear</c>,
+        /// issue #1189), so it keeps to track equipped for them (<see cref="TrainRoutes.CanRun"/>).
+        /// Read from the spec, as coupled units share it.
+        /// </summary>
+        public bool RubberTyred => Spec != null && Spec.RunningGear == RunningGear.RubberTyred;
+
         /// <summary>Trains: cars coupled together; <see cref="LengthMetres"/> is the whole train's, <see cref="CarMetres"/> one car's.</summary>
         public int Cars = 1;
 

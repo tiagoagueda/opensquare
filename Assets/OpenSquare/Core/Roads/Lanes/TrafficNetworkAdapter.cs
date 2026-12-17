@@ -96,7 +96,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     reverseLane[i] = builder.AddLane(kind, lane.ToJunction, lane.FromJunction, ToPolyline(lane.Curve.Reversed(), lane.Length),
                         speed, (long)(lane.Key | ReverseKeyBit));
                     builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.RailCatenary) != 0, lane.GaugeMm);
-                    builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power);
+                    builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
                 }
 
                 // Sidewalks run Start to End; vehicle lanes run in their travel direction. Both match From and To.
@@ -185,7 +185,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 if (kind == LaneKind.Rail)
                 {
-                    builder.SetRailway(trafficLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power);
+                    builder.SetRailway(trafficLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
                 }
                 roadLane.Add(i);
             }

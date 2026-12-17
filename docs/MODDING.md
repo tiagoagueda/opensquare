@@ -941,6 +941,7 @@ power = "25kV 50Hz"                 # when electrified (default: the ruleset's f
 speed = 60                          # line speed, km/h
 clearance = 4.8                     # metres above the rails
 strips = ["cess 3", "track both main 4 1000", "cess 3"]  # track <direction> <role> <width> <gauge>[+<second gauge>]
+# rubber_tyred = true              # optional, third-rail only: pistes and guide bars for rubber-tyred trains (#1189)
 ```
 
 Lane types: `driving`, `parking`, `sidewalk`, `shoulder`, `biking`, `bus`,

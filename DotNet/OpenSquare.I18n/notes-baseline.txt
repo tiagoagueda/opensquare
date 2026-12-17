@@ -21,7 +21,6 @@
 '{0}' is not a day: write it as year-month-day, such as 2026-01-01.
 '{0}' is not a driver the game knows ({1}).
 '{0}' is not a kind of line: bus, trolleybus, coach, tram, metro, commuter, intercity or high_speed.
-'{0}' is not a kind, number of tracks, electrification, power system, gauge or preset.
 '{0}' is not a number from bus fleet.
 '{0}' is not a number from bus list.
 '{0}' is not a number.

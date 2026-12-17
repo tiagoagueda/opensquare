@@ -610,9 +610,20 @@ namespace OpenSquare.Core.Roads
                 strips.Add(ReadStrip(strip));
             }
 
+            // Track for rubber-tyred trains (#1189): its guide bars are its conductor rails.
+            bool rubberTyred = false;
+            if (table.TryGetValue("rubber_tyred", out object rubber))
+            {
+                rubberTyred = rubber as bool? ?? throw new FormatException("rubber_tyred must be true or false");
+                if (rubberTyred && electrification != Electrification.ThirdRail)
+                {
+                    throw new FormatException("rubber_tyred track needs electrification = \"third-rail\": its guide bars carry the current");
+                }
+            }
+
             float clearance = table.ContainsKey("clearance") ? (float)Number(table, "clearance", true) : 0f;
             return new RailCrossSection(id, Text(table, "name", false) ?? id, kind, electrification, power,
-                (float)Number(table, "speed", true) * Kmh, clearance, strips);
+                (float)Number(table, "speed", true) * Kmh, clearance, strips) { RubberTyred = rubberTyred };
         }
 
         /// <summary>Reads "cess 4.5", "interspace 1.5" or "track forward main 4.5 1668" (a dual-gauge track "1668+1435").</summary>

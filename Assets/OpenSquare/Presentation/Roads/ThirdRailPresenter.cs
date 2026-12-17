@@ -23,7 +23,9 @@ namespace OpenSquare.Presentation.Roads
     /// the frog), the rail bent down into a ramp at each end of the gap so the
     /// shoe lifts on and off smoothly. Track with a return rail (four-rail
     /// systems) has a fourth rail midway between its running rails, gapped the
-    /// same way. Where the layout lies is
+    /// same way. Track for rubber-tyred trains (#1189) has instead a rolling
+    /// track for the tyres outside each running rail and a guide bar on
+    /// insulators outside that, both broken at junctions the same way. Where the layout lies is
     /// <see cref="ThirdRailLayout"/>; this only draws it. Display only; rebuilt
     /// when the roads or the ground change.
     /// </summary>
@@ -193,10 +195,24 @@ namespace OpenSquare.Presentation.Roads
             float3 chord = curve.D - curve.A;
             int fallback = chord.x > 0f || (chord.x == 0f && chord.z >= 0f) ? 1 : -1;
             float railOffset = ThirdRailLayout.RailOffset(section.TrackGaugeMm);
+            bool rubberTyred = RailSections.RailOf(section) is RailCrossSection rail && rail.RubberTyred;
             for (int lane = 0; lane < section.Lanes.Count; lane++)
             {
                 if (section.Lanes[lane].Type != LaneType.Rail) continue;
                 float centre = section.LaneOffset(lane);
+                if (rubberTyred)
+                {
+                    // Rubber-tyred track (#1189): pistes and guide bars both sides; the guide bars carry the current, so no conductor rail.
+                    foreach (ThirdRailPiece piece in ThirdRailLayout.RubberTyredPieces(length, gapStart, gapEnd))
+                    {
+                        for (int s = -1; s <= 1; s += 2) AddRubberTyred(curve, length, piece, centre, s);
+                    }
+
+                    int barSide = ThirdRailLayout.Side(centre, fallback);
+                    foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd)) AddJumper(curve, length, span, centre + barSide * ThirdRailLayout.GuideBarOffset);
+                    continue;
+                }
+
                 int side = ThirdRailLayout.Side(centre, fallback);
                 foreach (ThirdRailPiece piece in pieces) AddPiece(curve, length, piece, centre + side * railOffset, side);
                 foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd)) AddJumper(curve, length, span, centre + side * railOffset);
@@ -240,6 +256,45 @@ namespace OpenSquare.Presentation.Roads
                 float height = math.max(0.02f, math.min(ThirdRailLayout.InsulatorHeight, railBottom - p.y));
                 m_Builder.AddBoxAt(Insulator, p, railBottom - height, yaw,
                     new float3(ThirdRailLayout.InsulatorHalfWidth * 2f, height, ThirdRailLayout.InsulatorHalfWidth * 2f));
+            }
+        }
+
+        /// <summary>
+        /// One side of rubber-tyred track along one piece (#1189): the piste, a flat steel beam on the sleepers
+        /// with its top level with the rails', and the guide bar beyond it on insulators. Short boxes, as the
+        /// conductor rail's, but none ramped: the guide wheels leave the bar at its end.
+        /// </summary>
+        void AddRubberTyred(in Bezier3 curve, float length, in ThirdRailPiece piece, float centre, int side)
+        {
+            float piste = centre + side * ThirdRailLayout.PisteOffset, bar = centre + side * ThirdRailLayout.GuideBarOffset;
+            float barBottom = RunningRailTop + ThirdRailLayout.GuideBarCentreAboveRunningRail - ThirdRailLayout.GuideBarHeight * 0.5f;
+            float at = piece.From;
+            while (at < piece.To - 1e-3f)
+            {
+                float next = math.min(at + Step, piece.To);
+                float tm = (at + next) * 0.5f / length;
+                float3 p0 = Point(curve, at / length, piste), p1 = Point(curve, next / length, piste), pm = Point(curve, tm, piste);
+                float3 d = p1 - p0;
+                float run = math.length(d.xz);
+                if (run > 1e-3f)
+                {
+                    float yaw = math.atan2(d.x, d.z);
+                    m_Builder.AddBoxAt(Rail, pm, pm.y + RunningRailTop - ThirdRailLayout.PisteDepth, yaw, new float3(ThirdRailLayout.PisteWidth, ThirdRailLayout.PisteDepth, run + 0.02f));
+                    float3 b0 = Point(curve, at / length, bar), b1 = Point(curve, next / length, bar), bm = Point(curve, tm, bar);
+                    float3 bd = b1 - b0;
+                    m_Builder.AddBoxAt(Rail, bm, bm.y + barBottom, math.atan2(bd.x, bd.z),
+                        new float3(ThirdRailLayout.GuideBarWidth, ThirdRailLayout.GuideBarHeight, math.length(bd.xz) + 0.02f));
+                }
+
+                at = next;
+            }
+
+            foreach (float d in ThirdRailLayout.Insulators(piece))
+            {
+                float t = d / length;
+                float3 p = Point(curve, t, bar);
+                float yaw = math.atan2(curve.Direction(t).x, curve.Direction(t).z);
+                m_Builder.AddBoxAt(Insulator, p, p.y, yaw, new float3(ThirdRailLayout.InsulatorHalfWidth * 2f, barBottom, ThirdRailLayout.InsulatorHalfWidth * 2f));
             }
         }
 

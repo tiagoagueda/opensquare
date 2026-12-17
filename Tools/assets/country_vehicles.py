@@ -431,7 +431,7 @@ BASE = dict(
     price=1_000_000, life_y=35, life_km=6_000_000, residual=2, maint_km=0.5, maint_y=10_000, growth=2, mdbf=100_000, age_share=0.5,
     available=None, discontinued=None, side=None, mode="rail",
     cargo_t=0.0, cargo_m3=0.0, cargo_kind="", loading=0.0, system="",
-    formation=(), coupler="", tilt=0.0, articulated=False,
+    formation=(), coupler="", tilt=0.0, articulated=False, running_gear="",
 )
 
 
@@ -1668,6 +1668,7 @@ AC15 = "15kV 16.7Hz"
 DC3 = "3kV DC"
 DC15 = "1.5kV DC"
 DC750 = "750V DC"
+DC600 = "600V DC"
 
 # --- Portugal ---------------------------------------------------------------
 PT = "portugal"
@@ -1887,6 +1888,746 @@ city_bus(FR, "fr-city-bus", "City bus, France", "A 12 m low-floor city bus with 
          liv=dict(body="paint_white", lower="paint_teal"), available="1996")
 city_bus(FR, "fr-articulated-bus", "Battery articulated bus, France", "An 18 m battery-electric articulated bus for high-level bus lines, with four doors.",
          liv=dict(body="paint_white", lower="livery_purple"), L=18.0, articulated=True, available="2019")
+
+# --- The Paris metro, 1900 to today (#1189) -----------------------------------
+# Every kind of train the Paris metro has run with passengers, each drawn car
+# by car at its real size: the wooden cars of 1900, the Sprague-Thomson and
+# Nord-Sud cars, the articulated MA 51, the rubber-tyred MP 51, MP 55, MP 59,
+# MP 73, MP 89, MP 05 and MP 14, and the steel-wheeled MF 67, MF 77, MF 88,
+# MF 01 and MF 19. One car builder (pm_car) takes each family's body section
+# (clerestory, straight, bulged, faceted), its front, its doors, its running
+# gear and its livery; pm_train adds a type's end car, carrying the train's
+# figures and `formation`, and its middle cars. Figures and sources are in
+# docs/ASSETS.md ("Paris metro"); estimates are marked there and below.
+#
+# Standard gauge throughout. The rubber-tyred stock carries `running_gear =
+# "rubber_tyred"`: load tyres on rolling tracks outside the rails, steel
+# safety wheels inside them on the rails, and horizontal guide wheels at the
+# bogies' corners against the guide bars, which carry the 750 V current
+# (lateral shoes). The rolling tracks' and guide bars' places are estimates
+# (no public drawing): rolling tracks 1.98 m apart, centre to centre, their
+# top 30 mm over the rail; guide bars' faces 2.44 m apart, 0.3 m over the
+# rail. Tyres about 1.0 m across, safety wheels 0.86 m, guide wheels 0.44 m.
+# The network ran at 600 V DC until 1969 and at 750 V since: stock of both
+# eras names both. The Nord-Sud's trains took +600 V from a wire on one motor
+# car and -600 V from a third rail on the other until after 1930: here an
+# overhead-wire train with the third rail as its second source.
+#
+# Liveries are each type's colours as delivered, without the operator's marks
+# (Tiago, 17 December 2026). Doors are double-leaf and slide (door-z, door+z),
+# plug doors included, which the game slides like the others.
+
+MATERIALS.update({
+    "pm_teak": (0.40, 0.22, 0.11, 0.1, 0.55),        # varnished wood, 1900
+    "pm_green": (0.20, 0.40, 0.26, 0.2, 0.5),        # Sprague-Thomson second class
+    "pm_red": (0.58, 0.09, 0.08, 0.2, 0.45),         # Sprague-Thomson first class
+    "pm_ns_blue": (0.13, 0.48, 0.58, 0.2, 0.45),     # Nord-Sud second class
+    "pm_pearl": (0.78, 0.78, 0.74, 0.2, 0.45),       # Nord-Sud pearl grey
+    "pm_straw": (0.90, 0.78, 0.42, 0.2, 0.45),       # Nord-Sud first class
+    "pm_grey_blue": (0.52, 0.64, 0.74, 0.2, 0.45),   # MA 51, MF 67: light grey-blue
+    "pm_yellow": (0.95, 0.80, 0.22, 0.2, 0.45),      # first-class yellow
+    "pm_pale_yellow": (0.95, 0.88, 0.58, 0.2, 0.45),
+    "pm_sky": (0.48, 0.70, 0.88, 0.2, 0.45),         # MP 55 light blue; IDFM sky blue
+    "pm_royal": (0.08, 0.22, 0.58, 0.25, 0.4),       # royal blue, 1974 on
+    "pm_light_grey": (0.80, 0.81, 0.80, 0.2, 0.45),
+    "pm_jade": (0.0, 0.52, 0.44, 0.25, 0.4),         # jade green, 1990s
+    "pm_blue": (0.16, 0.34, 0.62, 0.2, 0.45),        # MP 51, MP 59 blue
+})
+
+STEEL_WHEEL, RUBBER_TYRED = "steel", "rubber_tyred"
+PM_PISTE = 0.99      # a rolling track's centre from the track's centre: ThirdRailLayout.PisteOffset
+PM_PISTE_TOP = 0.0   # its top level with the rail head (estimate; as the track draws it)
+PM_TYRE_R = 0.5
+PM_SAFETY_R = 0.43
+PM_BAR = 1.21        # a guide bar's inner face from the track's centre: ThirdRailLayout.GuideBarOffset less half GuideBarWidth
+PM_BAR_Y = 0.25      # the guide wheels' height over the rail (estimate; as the track draws the bars)
+PM_GUIDE_R = 0.22
+
+# The side's layers, inwards from the car's width (#1189): each at least 9 mm behind the one in front, so
+# nothing flickers at a distance, and the door leaves outermost, so they open over the windows and bands
+# beside the doorway rather than through them. Leaf glass 0, the leaf 6 mm, side windows and door stripes
+# 15 mm, the dark doorway 24 mm (bands stop short of it), bands and the window band 25 mm, the body 35 mm.
+PM_LEAF_GLASS, PM_LEAF, PM_GLASS, PM_BAND, PM_DOORWAY, PM_BODY = 0.0, 0.006, 0.015, 0.025, 0.024, 0.035
+
+
+def pm_side(m, mat, W, inset, y0, y1, z0, z1, depth=0.01):
+    """A panel on both sides, its face `inset` in from the car's width W."""
+    for sx in (-1, 1):
+        a, b = W / 2 - inset - depth, W / 2 - inset
+        m.box(mat, *sorted((sx * a, sx * b)), y0, y1, z0, z1)
+
+
+def pm_tyre_bogie(m, z, base, motor=True):
+    """A rubber-tyred bogie at z: on each axle two load tyres on the rolling
+    tracks and two steel safety wheels on the rails inside them, turning
+    together (wheel nodes); a horizontal guide wheel at each corner against
+    the guide bars, and a lateral shoe each side between the axles."""
+    y = PM_TYRE_R + PM_PISTE_TOP
+    m.box("paint_black", -0.62, 0.62, 0.42, 0.95, z - base / 2 - 0.35, z + base / 2 + 0.35)   # the frame between the tyres
+    for dz in (-base / 2, base / 2):
+        m.box("paint_grey", -0.8, 0.8, y - 0.08, y + 0.08, z + dz - 0.08, z + dz + 0.08)         # the axle, between the tyres
+        for sx in (-1, 1):
+            spin_wheel(m, "tyre", sx * PM_PISTE, y, z + dz, PM_TYRE_R, 0.3)
+            spin_wheel(m, "steel", sx * 0.7175, y, z + dz, PM_SAFETY_R, 0.1)
+    for sz in (-1, 1):
+        zc = z + sz * (base / 2 + 0.62)
+        m.box("paint_black", -PM_BAR + 0.3, PM_BAR - 0.3, PM_BAR_Y - 0.06, PM_BAR_Y + 0.06, zc - 0.1, zc + 0.1)  # the guide arm
+        for sx in (-1, 1):
+            m.tube("tyre", (sx * (PM_BAR - PM_GUIDE_R), PM_BAR_Y - 0.08, zc), (sx * (PM_BAR - PM_GUIDE_R), PM_BAR_Y + 0.08, zc),
+                   PM_GUIDE_R, PM_GUIDE_R, seg=10)
+    for sx in (-1, 1):  # the positive shoes on the guide bars' faces
+        m.box("paint_grey", *sorted((sx * (PM_BAR - 0.05), sx * (PM_BAR - 0.01))), PM_BAR_Y - 0.06, PM_BAR_Y + 0.06, z - 0.25, z + 0.25)
+    if motor:
+        m.box("paint_grey", -0.45, 0.45, 0.5, 0.9, z - 0.35, z + 0.35)
+
+
+def pm_steel_bogie(m, z, base, r, W, shoes=True):
+    """A steel-wheeled bogie at z with its third-rail shoes."""
+    bogie_at(m, z, STANDARD, r, base)
+    if shoes:
+        shoe(m, z, W, STANDARD)
+
+
+def pm_axle(m, z, r, W, shoes=True):
+    """A single axle under its own small frame (two-axle cars of 1900, the MF 88's steered wheelsets)."""
+    g = STANDARD / 1000.0
+    m.box("paint_black", -g / 2 + 0.12, g / 2 - 0.12, r - 0.1, r + 0.4, z - 0.55, z + 0.55)        # the frame between the wheels
+    for sx in (-1, 1):
+        m.box("paint_black", *sorted((sx * (g / 2 + 0.08), sx * (g / 2 + 0.22))), r - 0.15, r + 0.15, z - 0.2, z + 0.2)  # axle boxes
+    for sx in (-1, 1):
+        spin_wheel(m, "steel", sx * g / 2, r, z, r, 0.14)
+    if shoes:
+        x = min(W / 2 - 0.15, g / 2 + 0.55)
+        for sx in (-1, 1):
+            m.box("paint_black", sx * x - 0.12, sx * x + 0.12, 0.12, 0.28, z - 0.25, z + 0.25)
+
+
+def pm_section(m, sect, z0, z1, W, floor, H, liv):
+    """The body's sides and roof from z0 to z1, by its section, and the
+    equipment below the floor. Returns (y0, y1), the height between which the
+    side is upright at its full width (windows, doors and bands go there)."""
+    bw = W - 2 * PM_BODY
+    m.box(liv.get("under", "paint_black"), -bw / 2 + 0.25, bw / 2 - 0.25, max(0.42, floor - 0.5), floor, z0 + 0.4, z1 - 0.4)
+    body, roof = liv["body"], liv.get("roof", "paint_grey")
+    if sect == "clerestory":  # 1900 to the 1930s: a raised lantern along the roof, with its small windows
+        m.box(body, -bw / 2, bw / 2, floor - 0.15, H - 0.55, z0, z1)
+        m.taper(roof, bw + 0.06, bw - 0.5, H - 0.55, H - 0.32, z0 - 0.05, z1 + 0.05, z0, z1)
+        m.box(roof, -0.62, 0.62, H - 0.32, H - 0.04, z0 + 0.25, z1 - 0.25)
+        m.taper(roof, 1.36, 1.1, H - 0.04, H, z0 + 0.2, z1 - 0.2, z0 + 0.25, z1 - 0.25)
+        for sx in (-1, 1):
+            for k in range(int((z1 - z0 - 0.6) / 0.9)):
+                za = z0 + 0.4 + k * 0.9
+                m.box("glass", *sorted((sx * 0.6, sx * 0.635)), H - 0.27, H - 0.1, za, za + 0.6)
+        return floor - 0.15, H - 0.55
+    if sect == "bulged":  # the MF 77's barrel sides, widest at seated shoulder height
+        m.taper(body, bw - 0.12, bw, floor - 0.1, floor + 0.75, z0, z1, z0, z1)
+        m.box(body, -bw / 2, bw / 2, floor + 0.75, floor + 1.85, z0, z1)
+        m.taper(body, bw, bw - 0.3, floor + 1.85, H - 0.3, z0, z1, z0, z1)
+        m.taper(roof, bw - 0.3, bw - 0.9, H - 0.3, H, z0, z1, z0 + 0.05, z1 - 0.05)
+        return floor + 0.75, floor + 1.85
+    if sect == "faceted":  # MP 14 and MF 19: flat sides, flat upper sides leaning in, a flat roof
+        m.box(body, -bw / 2, bw / 2, floor - 0.1, floor + 1.75, z0, z1)
+        m.taper(body, bw, bw - 0.36, floor + 1.75, H - 0.22, z0, z1, z0, z1)
+        m.taper(roof, bw - 0.36, bw - 0.6, H - 0.22, H, z0, z1, z0 + 0.03, z1 - 0.03)
+        return floor - 0.1, floor + 1.75
+    # Straight sides and a rounded roof (rounder, `round`, for the 1950s and 1960s stock).
+    rise = 0.45 if sect == "round" else 0.32
+    m.box(body, -bw / 2, bw / 2, floor - 0.12, H - rise, z0, z1)
+    m.taper(roof, bw, bw - (0.95 if sect == "round" else 0.6), H - rise, H, z0, z1, z0 + 0.05, z1 - 0.05)
+    return floor - 0.12, H - rise
+
+
+def pm_lamp(m, kind, x, y, z, w=0.1, h=0.1):
+    """A lit lens at the front: a headlight (white) or a tail light (red), glowing by direction (#932)."""
+    name, mat = ("headlight+z", "light_head") if kind == "head" else ("taillight+z", "light_tail")
+    c = m.child(name, (x, y, z))
+    c.box(mat, -w, w, -h, h, -0.004, 0.006)
+
+
+def pm_front(m, style, zf, tip, W, floor, H, liv, *, cab=True, end=None):
+    """The front of an end car, from the body's end zf to its tip (+Z), by the
+    family's style, and the coupler's head out to `end` (the car's length). A
+    cab, or (cab False) the driverless trains' passenger window. Lamps:
+    headlights and tail lights (headlight+z, taillight+z)."""
+    end = tip + 0.15 if end is None else end
+    bw = W - 2 * PM_BODY
+    front = liv.get("front", liv["body"])
+    roof = liv.get("roof", "paint_grey")
+    waist = floor + 0.95
+    top = H - 0.35
+    if style in ("box1900", "sprague"):
+        # A flat end: windows each side of the end door, the coupler's head, lamps at the top corners.
+        m.box(front, -bw / 2, bw / 2, floor - 0.15, H - 0.55, zf, tip)
+        m.taper(roof, bw + 0.06, bw - 0.5, H - 0.55, H - 0.32, zf, tip + 0.05, zf, tip)
+        for x0, x1 in ((-bw / 2 + 0.15, -0.55), (0.55, bw / 2 - 0.15)):
+            m.box("glass", x0, x1, waist + 0.1, H - 0.95, tip - 0.01, tip + 0.012)
+        m.box("paint_black", -0.42, 0.42, floor - 0.05, H - 0.85, tip - 0.005, tip + 0.01)   # the end door, its window in front
+        m.box("glass", -0.3, 0.3, waist + 0.15, H - 1.0, tip, tip + 0.022)
+        for sx in (-1, 1):
+            pm_lamp(m, "head", sx * (bw / 2 - 0.25), H - 0.78, tip + 0.014, 0.08, 0.08)
+            pm_lamp(m, "tail", sx * (bw / 2 - 0.25), floor + 0.1, tip + 0.014, 0.06, 0.06)
+        m.box("paint_black", -0.2, 0.2, 0.75, 1.0, tip, end)
+        return
+    if style == "arzens":
+        # The MA 51's rounded nose (Paul Arzens): narrowing in plan and lowering at the roof, two round lamps low.
+        loft(m, front, zf, bw, floor - 0.3, waist, tip, bw - 0.7, floor - 0.2, waist)
+        loft(m, front, zf, bw, waist, top, tip - 0.05, bw - 0.7, waist, waist + 0.3)
+        loft(m, roof, zf - 0.6, bw - 0.6, top, H, zf, bw - 0.8, top, top + 0.05)
+        art_slope(m, "glass", zf, tip - 0.05, top, waist + 0.3, 0.15, 0.85, (bw - 1.0) / 2)
+        for sx in (-1, 1):
+            pm_lamp(m, "head", sx * 0.5, floor + 0.25, tip + 0.005, 0.11, 0.11)
+            pm_lamp(m, "tail", sx * 0.85, floor + 0.25, tip - 0.08, 0.06, 0.06)
+        m.box(liv.get("band", front), -bw / 2 + 0.4, bw / 2 - 0.4, waist - 0.25, waist - 0.12, tip - 0.06, tip - 0.02)
+        m.box("paint_black", -0.2, 0.2, 0.75, 1.0, tip, end)   # the Scharfenberg coupler, two elements coupled
+        return
+    if style in ("round50", "round60"):
+        # MP 51, MP 55, MP 59: a short front with rounded corners, two or three windows.
+        loft(m, front, zf, bw, floor - 0.12, H - 0.45, tip, bw - 0.4, floor - 0.05, H - 0.55)
+        loft(m, roof, zf, bw - 0.95, H - 0.45, H, tip - 0.1, bw - 1.2, H - 0.55, H - 0.2)
+        panes = ((-bw / 2 + 0.3, -0.1), (0.1, bw / 2 - 0.3)) if style == "round50" else \
+            ((-bw / 2 + 0.3, -0.42), (-0.3, 0.3), (0.42, bw / 2 - 0.3))
+        for x0, x1 in panes:
+            m.box("glass", x0, x1, waist + 0.15, H - 0.8, tip - 0.015, tip + 0.01)
+        m.box("paint_black", -0.55, 0.55, H - 0.75, H - 0.6, tip - 0.015, tip + 0.01)   # the destination box
+        for sx in (-1, 1):
+            pm_lamp(m, "head", sx * 0.55, floor + 0.2, tip + 0.012, 0.09, 0.09)
+            pm_lamp(m, "tail", sx * (bw / 2 - 0.35), floor + 0.2, tip + 0.012, 0.06, 0.06)
+        m.box("paint_black", -0.2, 0.2, 0.75, 1.0, tip, end)
+        return
+    if style == "angular":
+        # MF 67 and MP 73: a flat front leaning back a little above the waist, three windows, the end door in the middle.
+        # The upper front stands 0.12 m back from the lower; its windows 15 mm proud of it.
+        up = tip - 0.12
+        m.box(front, -bw / 2, bw / 2, floor - 0.12, waist, zf, tip)
+        loft(m, front, up, bw, waist, waist + 0.06, tip, bw, waist, waist + 0.005)   # the sill sloping back
+        m.box(front, -bw / 2, bw / 2, waist, H - 0.32, zf, up)
+        m.taper(roof, bw, bw - 0.6, H - 0.32, H, zf, up, zf, up - 0.05)
+        for x0, x1 in ((-bw / 2 + 0.15, -0.45), (-0.33, 0.33), (0.45, bw / 2 - 0.15)):
+            m.box("glass", x0, x1, waist + 0.14, H - 0.62, up - 0.01, up + 0.015)
+        m.box(liv.get("mask", "paint_black"), -0.42, 0.42, floor, waist - 0.02, tip - 0.005, tip + 0.012)   # the end door's lower half
+        m.box("paint_black", -0.55, 0.55, H - 0.58, H - 0.42, up - 0.01, up + 0.015)
+        for sx in (-1, 1):
+            pm_lamp(m, "head", sx * 0.7, floor + 0.3, tip + 0.012, 0.08, 0.08)
+            pm_lamp(m, "tail", sx * (bw / 2 - 0.25), floor + 0.3, tip + 0.012, 0.06, 0.06)
+        m.box("paint_black", -0.2, 0.2, 0.75, 1.0, tip, end)
+        return
+    if style in ("mf77", "mf88"):
+        # A lower front upright to the waist and a wide windscreen leaning back over it, lamp clusters at the corners.
+        m.box(front, -bw / 2, bw / 2, floor - 0.1, waist, zf, tip)
+        loft(m, liv.get("mask", "paint_black"), zf, bw, waist, top, tip, bw - 0.1, waist, waist + 0.05)
+        m.taper(roof, bw - 0.3, bw - 0.9, top, H, zf - 0.6, zf, zf - 0.6, zf - 0.1)
+        art_slope(m, "glass", zf, tip, top, waist + 0.05, 0.12, 0.92, bw / 2 - 0.2)
+        art_slope(m, "paint_black", zf, tip, top, waist + 0.05, 0.02, 0.1, 0.6)   # the destination display
+        for sx in (-1, 1):
+            m.box("paint_black", *sorted((sx * 0.55, sx * (bw / 2 - 0.12))), floor + 0.25, floor + 0.62, tip - 0.01, tip + 0.006)
+            pm_lamp(m, "head", sx * (bw / 2 - 0.35), floor + 0.44, tip + 0.012, 0.11, 0.08)
+            pm_lamp(m, "tail", sx * 0.6, floor + 0.44, tip + 0.012, 0.07, 0.07)
+        m.box("paint_black", -0.2, 0.2, 0.75, 1.0, tip, end)
+        return
+    if style in ("tallon", "mf01"):
+        # MP 89, MP 05 (Roger Tallon) and MF 01: a rounded nose raked back to the roof, under a dark mask with the windscreen.
+        # Driverless (cab False): the windscreen becomes the passengers' end window, down to the waist.
+        nose = tip - zf
+        mid = zf + nose * 0.45
+        lower = liv.get("front", liv["body"])
+        bulge = 0.25 if style == "mf01" else 0.4
+        loft(m, lower, zf, bw, floor - 0.25, waist, tip, bw - bulge, floor - 0.1, waist - 0.1)
+        loft(m, liv.get("mask", "paint_black"), zf, bw, waist, top, mid, bw - 0.2, waist - 0.05, top - 0.12)
+        loft(m, liv.get("mask", "paint_black"), mid, bw - 0.2, waist - 0.05, top - 0.12, tip, bw - bulge, waist - 0.1, waist)
+        m.taper(roof, bw, bw - 0.9, top, H, zf - 0.5, zf + 0.05, zf - 0.5, zf - 0.1)
+        art_slope(m, "glass", zf, mid, top, waist - 0.05, 0.08, 0.98, bw / 2 - (0.15 if not cab else 0.3))
+        art_slope(m, "glass", mid, tip, top - 0.12, waist - 0.1, 0.0, 0.7 if not cab else 0.4, bw / 2 - 0.25)
+        for sx in (-1, 1):
+            pm_lamp(m, "head", sx * (bw / 2 - 0.45), floor + 0.3, tip + 0.012, 0.13, 0.07)
+            pm_lamp(m, "tail", sx * 0.45, floor + 0.3, tip + 0.012, 0.08, 0.06)
+        m.box("paint_black", -0.2, 0.2, 0.75, 1.0, tip, end)
+        return
+    if style == "ledring":
+        # MP 14 and MF 19: an upright flat front, the windscreen framed by a lit ring; driverless, a passenger window.
+        m.box(front, -bw / 2, bw / 2, floor - 0.1, top, zf, tip)
+        m.taper(roof, bw - 0.36, bw - 0.6, top, H, zf - 0.2, tip - 0.1, zf - 0.2, tip - 0.2)
+        g0, g1 = (waist - 0.2 if not cab else waist + 0.05), top - 0.12
+        m.box("paint_black", -bw / 2 + 0.12, bw / 2 - 0.12, g0 - 0.08, g1 + 0.08, tip - 0.005, tip + 0.01)
+        m.box("glass", -bw / 2 + 0.22, bw / 2 - 0.22, g0, g1, tip, tip + 0.022)
+        ring = m.child("headlight+z", (0.0, (g0 + g1) / 2, tip + 0.03))
+        hw, hh = bw / 2 - 0.15, (g1 - g0) / 2 + 0.06
+        for a, b, c, d in ((-hw, hw, hh - 0.03, hh), (-hw, hw, -hh, -hh + 0.03), (-hw, -hw + 0.03, -hh, hh), (hw - 0.03, hw, -hh, hh)):
+            ring.box("light_head", a, b, c, d, -0.004, 0.006)
+        for sx in (-1, 1):
+            pm_lamp(m, "head", sx * (bw / 2 - 0.4), floor + 0.3, tip + 0.012, 0.12, 0.06)
+            pm_lamp(m, "tail", sx * 0.4, floor + 0.3, tip + 0.012, 0.08, 0.05)
+        m.box("paint_black", -0.2, 0.2, 0.75, 1.0, tip, end)
+        return
+    raise SystemExit(f"unknown Paris front {style}")
+
+
+def pm_door(m, sx, zc, width, y0, y1, W, leaf, glass_from):
+    """A double-leaf sliding door in the side at x = sx * W / 2 (sx -1 is the
+    right side, glTF): a dark doorway, and two leaves (door-z, door+z) that
+    the game slides apart along the body at stops, each by its own width: the
+    leaf in its colour, a window from `glass_from` (a fraction of its height)
+    to near its top, and a dark line where the leaves meet."""
+    x = W / 2
+    half = width / 2
+    h = (y1 - y0) / 2
+    # The doorway, dark, behind the bands; the leaves outermost, their glass in front of them.
+    m.box("paint_black", *sorted((sx * (x - PM_DOORWAY - 0.012), sx * (x - PM_DOORWAY))), y0, y1, zc - half, zc + half)
+    for sz, name in ((-1, "door-z"), (1, "door+z")):
+        c = m.child(name, (sx * x, (y0 + y1) / 2, zc + sz * half / 2))
+        c.box(leaf, *sorted((sx * -(PM_LEAF + 0.012), sx * -PM_LEAF)), -h, h, -half / 2 + 0.008, half / 2 - 0.008)
+        c.box("glass", *sorted((sx * -(PM_LEAF_GLASS + 0.012), sx * -PM_LEAF_GLASS)), -h + 2 * h * glass_from, h - 0.12,
+              -half / 2 + 0.09, half / 2 - 0.09)
+
+
+def pm_door_zs(n, a, b):
+    """n doors evenly along a car's saloon from a to b."""
+    return [a + (b - a) * (k + 0.5) / n for k in range(n)][::-1]
+
+
+def pm_car(m, t, car):
+    """One car of a Paris type t (its family figures), car its own: L, and
+    cab (an end car's front at +Z, its style t["front"]; driverless when
+    t["driverless"]), doors (per side), livery overrides, pantograph."""
+    L, W, H, floor = car["L"], t["W"], t["H"], t["floor"]
+    liv = dict(t["liv"], **car.get("liv", {}))
+    hl = L / 2
+    cab = car.get("cab", False)
+    nose = t.get("nose", 0.0) if cab else 0.0
+    zr = -hl + (0.12 if t.get("gangway") else 0.05)
+    zf = hl - nose - (0.18 if cab else (0.12 if t.get("gangway") else 0.05))
+    y0, y1 = pm_section(m, t["section"], zr, zf, W, floor, H, liv)
+    # Ends: the front, gangway bellows, or a flat end with its end door and the coupler.
+    if cab:
+        pm_front(m, t["front"], zf, hl - 0.18, W, floor, H, liv, cab=not t.get("driverless"), end=hl)
+    ends = [(zr, -1)] + ([] if cab else [(zf, 1)])
+    for z, sgn in ends:
+        if t.get("gangway"):
+            m.box("rubber", -0.95, 0.95, floor - 0.05, H - 0.55, *sorted((z, z + sgn * 0.12)))
+        else:
+            m.box("paint_black", -0.4, 0.4, floor, floor + 1.9, *sorted((z, z + sgn * 0.01)))
+            m.box("paint_black", -0.18, 0.18, 0.75, 1.0, *sorted((z, z + sgn * 0.05)))
+    # The saloon: doors evenly along it, windows between them, bands along the sides.
+    cab_len = t.get("cab_len", 1.4) if cab else 0.0
+    a, b = zr + 0.25, zf - cab_len - 0.25
+    dw = t["door_w"]
+    zs = car.get("door_zs") or pm_door_zs(car.get("doors", t["doors"]), a, b)
+    gaps = [(z - dw / 2 - 0.15, z + dw / 2 + 0.15) for z in zs]
+    door_spans = [(zr + 0.02, zf - 0.02)]   # the side between the doorways
+    for g0, g1 in ((z - dw / 2 - 0.02, z + dw / 2 + 0.02) for z in zs):
+        door_spans = [p for s0, s1 in door_spans for p in ((s0, min(s1, g0)), (max(s0, g1), s1)) if p[1] - p[0] > 0.05]
+    for mat, b0, b1 in liv.get("bands", ()):
+        if b1 <= y1 + 1e-6 and b0 >= y0 - 1e-6:
+            for s0, s1 in door_spans:
+                pm_side(m, mat, W, PM_BAND, b0, b1, s0, s1)
+    wy0, wy1 = t.get("win", (floor + 0.95, H - 0.85))
+    if liv.get("window_band"):  # a dark band along the windows, broken at the doors
+        spans = [(a, b + (cab_len if t.get("driverless") else 0))]
+        for g0, g1 in gaps:
+            spans = [p for s0, s1 in spans for p in ((s0, min(s1, g0)), (max(s0, g1), s1)) if p[1] - p[0] > 0.05]
+        for s0, s1 in spans:
+            pm_side(m, liv["window_band"], W, PM_BAND, wy0 - 0.08, wy1 + 0.08, s0, s1)
+    window_row(m, W - 2 * PM_GLASS, a, b + (cab_len if t.get("driverless") else 0), wy0, wy1, gaps, pane=t.get("pane", 1.3))
+    if cab and not t.get("driverless"):
+        pm_side(m, "glass", W, PM_GLASS, wy0, wy1, zf - cab_len + 0.25, zf - 0.25)   # the cab's side window
+        pm_side(m, "paint_black", W, PM_GLASS, floor, wy1, zf - cab_len + 0.05, zf - cab_len + 0.1)
+    dh = t.get("door_h", 1.9)
+    for z in zs:
+        for sx in (-1, 1):
+            pm_door(m, sx, z, dw, floor, floor + dh, W, liv.get("door", liv["body"]), t.get("door_glass", 0.45))
+            if liv.get("door_stripe"):  # IDFM: a sky-blue stripe up each side of the door
+                for e in (-1, 1):
+                    zc = z + e * (dw / 2 + 0.09)
+                    pm_side(m, liv["door_stripe"], W, PM_GLASS, y0 + 0.05, y1 - 0.05, zc - 0.05, zc + 0.05)
+    # Running gear.
+    gear = t["gear"]
+    pivots = car.get("pivots", t.get("pivots", L * 0.66))
+    if gear == "two_axle":
+        for z in (-pivots / 2, pivots / 2):
+            pm_axle(m, z, 0.45, W, shoes=car.get("motor", False))
+    elif gear == "mf88":
+        for z in (-pivots / 2, pivots / 2):
+            pm_axle(m, z, 0.42, W, shoes=car.get("motor", False))
+        if cab:
+            pm_axle(m, hl - 1.3, 0.42, W, shoes=False)   # the steered leading axle
+    elif gear == "jacobs":
+        # MA 51: half of a shared bogie under each inner end, a whole bogie under the nose.
+        for z, sgn in ((-hl, -1),) + (() if cab else ((hl, 1),)):
+            art_half_bogie(m, z, sgn, STANDARD, 0.45, 2.1)
+        if cab:
+            pm_steel_bogie(m, hl - 3.3, 2.1, 0.45, W, shoes=False)
+        m.box("paint_black", -1.05, -0.81, 0.12, 0.28, -1.0, 1.0)   # the third-rail shoes, one car in two
+    elif gear == RUBBER_TYRED:
+        for z in (-pivots / 2, pivots / 2):
+            pm_tyre_bogie(m, z, t.get("base", 2.0), motor=car.get("motor", False))
+    else:
+        for z in (-pivots / 2, pivots / 2):
+            pm_steel_bogie(m, z, t.get("base", 2.1), t.get("wheel_r", 0.44), W, shoes=car.get("motor", False) or cab)
+    # Roof equipment: the Nord-Sud's pantograph; air conditioning on the newest stock.
+    if car.get("pan") is not None:
+        hinged_pantograph(m, "pantograph", car["pan"], H, H + 0.45, 0.8, 0.1, 1.2)
+    if t.get("aircon"):
+        for z in (zr + 1.6, (zf - cab_len) - 1.6):
+            m.box("paint_grey", -0.75, 0.75, H - 0.22, H, z - 1.0, z + 1.0)   # within the height: the roof dips under it
+
+
+def pm_car_figures(t, car, passengers_t=0.075):
+    seats, standing, empty = car["seats"], car["standing"], car["empty"]
+    return dict(seats=seats, standing=standing, empty=empty, gross=round(empty + (seats + standing) * passengers_t, 1))
+
+
+def pm_train(prefix, name, description, t, *, cars, formation, ends, speed, power, available, discontinued=None,
+             kw, acc, per_km, price, end_cars=2, units=1, coupler="", second=None, extra_ends=(), mid=None):
+    """A Paris type: its end car(s), `prefix` (and `extra_ends`: other lengths,
+    each (id, name, description, formation, cars, kw, acc, per_km, available)),
+    carrying the train's figures and `formation`, and its middle cars, each
+    `<mid>-<key>` from `cars` (key: car spec; mid defaults to prefix, and
+    another type's middle cars are named by their whole id). ends: the end
+    car's spec. A type of one double-ended car has no formation."""
+    mid = mid or prefix
+    ids = lambda keys: tuple(k if k.startswith("fr-") else f"{mid}-{k}" for k in keys)
+    common = dict(gauge=STANDARD, power=tuple(power), kind="metro", boarding=1.0, step_free=False,
+                  brake=1.1, emergency=1.4, turn=40.0, life_y=40, life_km=4_000_000, mdbf=60_000, noise=82 if t["gear"] != RUBBER_TYRED else 76,
+                  running_gear=RUBBER_TYRED if t["gear"] == RUBBER_TYRED else "", articulated=t["gear"] == "jacobs",
+                  discontinued=discontinued, crew=0 if t.get("driverless") else 1)
+    energy = dict(primary="overhead_wire", secondary="third_rail", s_km=per_km, s_range=0, powertrain="dual_mode") if second == "nord-sud" \
+        else dict(primary="third_rail")
+    axles = 2 if t["gear"] in ("two_axle",) else 4
+
+    def end(eid, ename, edesc, eform, ecars, ekw, eacc, eper, eav):
+        add(FR, eid, ename, edesc, "metro", speed, lambda m: pm_car(m, t, dict(ends, cab=True)),
+            **dict(common, **pm_car_figures(t, ends), doors=ends.get("doors", t["doors"]), max_units=units, cars=ecars, end_cars=end_cars,
+                   formation=ids(eform), coupler=coupler, acc=eacc, power_kw=ekw, axles=ends.get("axles", axles),
+                   grade=4.0 if t["gear"] != RUBBER_TYRED else 7.0, per_km=eper, price=price[0], maint_km=0.8, maint_y=20_000,
+                   available=eav, **energy))
+
+    if not formation:
+        end_cars = 0
+    end(prefix, name, description, formation, len(formation) + end_cars if formation else 1, kw, acc, per_km, available)
+    for eid, ename, edesc, eform, ecars, ekw, eacc, eper, eav in extra_ends:
+        end(eid, ename, edesc, eform, ecars, ekw, eacc, eper, eav)
+    for key, spec in cars.items():
+        add(FR, f"{mid}-{key}", spec["name"], spec["description"], "metro", speed, lambda m, spec=spec: pm_car(m, t, spec),
+            **dict(common, **pm_car_figures(t, spec), doors=spec.get("doors", t["doors"]), max_units=units * 6, acc=0.0, power_kw=0.0,
+                   axles=spec.get("axles", axles), grade=0.0, price=price[1], maint_km=0.4, maint_y=10_000,
+                   available=available))  # the train's power and energy are its end cars' (as the RER's trailers)
+
+
+# The Paris types (#1189). Sources: French and English Wikipedia's article on
+# each type, Marc Dufour's "Principe du métro sur pneumatiques" and the others
+# named in docs/ASSETS.md. E: an estimate (width, height and floor where no
+# source gives them, the oldest stock's doors, seats per car, masses of cars
+# no source weighs, energy and prices).
+PM_V = [DC600, DC750]   # the network's 600 V until 1969, 750 V since: stock of both eras takes both
+
+# 1900: the first wooden cars (M1 family): a two-axle motor car with one cab
+# (8.15 m, 18.5 t, 45 places) and three two-axle trailers (E 8.5 m), brown
+# varnished wood, a clerestory roof; trains turned on the terminus loops, so
+# one motor car leads (end_cars 1). Width 2.40 E (the loading gauge), height
+# 3.3 E, doors two a side E 0.9 m, 40 km/h E.
+T1900 = dict(W=2.40, H=3.3, floor=0.95, section="clerestory", front="box1900", gear="two_axle", doors=2, door_w=0.9,
+             door_h=1.8, cab_len=1.6, pivots=4.0, pane=0.9, win=(1.85, 2.55),
+             liv=dict(body="pm_teak", front="pm_teak", roof="paint_grey", door="pm_teak", under="paint_black",
+                      bands=[("timber_dark", 0.95, 1.75)]))
+pm_train("fr-paris-1900", "Paris metro wooden train (1900)",
+         "The first trains of 1900: a two-axle wooden motor car with one cab and three two-axle trailers, 600 V from the third rail; "
+         "it leads its trailers round the terminus loops.", T1900,
+         cars={"trailer": dict(L=8.5, seats=20, standing=30, empty=8.0, name="Paris metro wooden trailer (1900)",
+                               description="A two-axle wooden trailer of the first trains of 1900, second class."),
+               "first": dict(L=8.5, seats=20, standing=25, empty=8.5, name="Paris metro wooden first-class trailer (1900)",
+                             description="The two-axle wooden first-class trailer in the middle of the first trains of 1900.",
+                             liv=dict(bands=[("pm_red", 0.95, 1.75)]))},
+         formation=["trailer", "first", "trailer"], end_cars=1,
+         ends=dict(L=8.15, seats=20, standing=25, empty=18.5, motor=True, axles=2),
+         speed=40, power=[DC600], available="1900", discontinued="1931", kw=125.0, acc=0.6, per_km=3.0,
+         price=(300_000, 80_000))
+
+# Sprague-Thomson, series 1000 of 1927 (the type ran 1908-1983): five steel
+# cars M-B-A-B-M of 14.20 m, a motor car at each end (four 128 kW motors,
+# 40 t, 32 seats and 82 standing) and trailers (E 19 t); first class red in
+# the middle, second class green; four double doors a side (E 1.1 m), a
+# clerestory roof, 70 km/h. Width 2.40 m (2.45 over the handles), height E
+# 3.42 m, floor E 1.05 m, bogies E 2.1 m and 9 m apart.
+TSPR = dict(W=2.40, H=3.42, floor=1.05, section="clerestory", front="sprague", gear="steel", doors=4, door_w=1.1,
+            door_h=1.85, cab_len=1.3, pivots=9.0, base=2.1, wheel_r=0.46, pane=0.85, win=(2.0, 2.7),
+            liv=dict(body="pm_green", front="pm_green", roof="paint_grey", door="pm_green", under="paint_black"))
+pm_train("fr-paris-sprague", "Sprague-Thomson metro train",
+         "The steel trains that ran every steel-wheeled line from 1908 to 1983: five cars, a motor car with a cab at each end and three "
+         "trailers, first class red in the middle, 600 V then 750 V from the third rail, 70 km/h.", TSPR,
+         cars={"b": dict(L=14.2, seats=36, standing=90, empty=19.0, name="Sprague-Thomson trailer",
+                         description="A green second-class trailer of a Sprague-Thomson train."),
+               "a": dict(L=14.2, seats=36, standing=80, empty=19.0, liv=dict(body="pm_red", door="pm_red"),
+                         name="Sprague-Thomson first-class trailer", description="The red first-class trailer in the middle of a Sprague-Thomson train.")},
+         formation=["b", "a", "b"], ends=dict(L=14.2, seats=32, standing=82, empty=40.0, motor=True),
+         speed=70, power=PM_V, available="1908", discontinued="1983", kw=1024.0, acc=0.8, per_km=10.0, price=(900_000, 400_000))
+
+# Nord-Sud (lines A and B, now 12 and 13), 1910: the Sprague-Thomson body of
+# 13.60 m with three doors a side, turquoise blue and pearl grey, first class
+# red and straw yellow; two motor cars (35.5 t, four 93 kW motors) and three
+# trailers. +600 V from a wire through a small pantograph on one motor car,
+# -600 V from a third rail on the other: here both motor cars carry the
+# pantograph and their shoes. Withdrawn with the last Sprague-Thomson stock (E).
+TNS = dict(TSPR, doors=3, door_w=1.1, pivots=8.6,
+           liv=dict(body="pm_ns_blue", front="pm_ns_blue", roof="paint_grey", door="pm_pearl", under="paint_black",
+                    bands=[("pm_pearl", 1.85, 2.85)]))
+pm_train("fr-paris-nord-sud", "Nord-Sud metro train (1910)",
+         "The Nord-Sud company's trains of 1910 for its own lines: five cars in blue and pearl grey, first class red and straw, "
+         "600 V from a wire through a pantograph and from a third rail, 750 V from the third rail after 1969.", TNS,
+         cars={"b": dict(L=13.6, seats=30, standing=80, empty=18.0, name="Nord-Sud trailer",
+                         description="A blue and pearl-grey second-class trailer of a Nord-Sud train."),
+               "a": dict(L=13.6, seats=30, standing=70, empty=18.0, liv=dict(body="pm_red", door="pm_straw", bands=[("pm_straw", 1.85, 2.85)]),
+                         name="Nord-Sud first-class trailer", description="The red and straw first-class trailer in the middle of a Nord-Sud train.")},
+         formation=["b", "a", "b"], ends=dict(L=13.6, seats=23, standing=70, empty=35.5, motor=True, pan=-3.5),
+         speed=70, power=PM_V, second="nord-sud", available="1910", discontinued="1983", kw=746.0, acc=0.8, per_km=9.0,
+         price=(850_000, 380_000))
+
+# MA 51 (1952-1994): an articulated element of three bodies, end cars of 13.3 m
+# with Paul Arzens's rounded nose and a short middle car of 10 m resting on
+# the end cars' inner bogies (four bogies 10 m apart, the inner two motored
+# and shared); four 1.20 m doors a side on an end car, three on the middle
+# car; 55 t; light grey-blue with two yellow bands, the middle car (first
+# class) pale yellow. Coupled in pairs, 73.2 m. Width 2.40 E, height 3.40 E.
+TMA = dict(W=2.40, H=3.40, floor=1.05, section="round", front="arzens", gear="jacobs", doors=4, door_w=1.2, nose=1.1,
+           cab_len=1.4, pane=1.2,
+           liv=dict(body="pm_grey_blue", front="pm_grey_blue", band="pm_yellow", roof="paint_grey", door="pm_grey_blue",
+                    bands=[("pm_yellow", 1.75, 1.88), ("pm_yellow", 2.82, 2.9)]))
+pm_train("fr-paris-ma51", "MA 51 articulated metro unit",
+         "An articulated element of three bodies on four bogies (1952-1994): two end cars with Paul Arzens's rounded nose and a short "
+         "first-class middle car; two run coupled, 73 m.", TMA,
+         cars={"middle": dict(L=10.0, doors=3, seats=10, standing=85, empty=13.0, axles=2, motor=True,
+                              liv=dict(body="pm_pale_yellow", door="pm_pale_yellow", bands=[("pm_grey_blue", 1.75, 1.88), ("pm_grey_blue", 2.82, 2.9)]),
+                              name="MA 51 middle car", description="The short first-class middle body of an MA 51 element, carried on the end cars' shared bogies.")},
+         formation=["middle"], ends=dict(L=13.3, seats=15, standing=125, empty=21.0, motor=True, axles=3),
+         speed=70, power=PM_V, available="1952", discontinued="1994", kw=600.0, acc=0.9, per_km=6.0, units=2, coupler="scharfenberg-ma51",
+         price=(800_000, 500_000))
+
+# MP 51 (1952-1956): the rubber-tyred prototype car on the shuttle track
+# between Porte des Lilas and Pré-Saint-Gervais: one car with a cab at each
+# end, 15.40 x 2.45 x 3.40 m, four 1.30 m doors a side, 20 t, two 96 kW motors.
+# Blue and cream (E), floor 1.15 m (E).
+TMP51 = dict(W=2.45, H=3.40, floor=1.15, section="round", front="round50", gear=RUBBER_TYRED, doors=4, door_w=1.3, nose=0.5,
+             pivots=9.6, pane=1.2,
+             liv=dict(body="pm_blue", front="pm_blue", roof="paint_grey", door="pm_blue", bands=[("livery_cream", 1.95, 2.93)]))
+pm_train("fr-paris-mp51", "MP 51 rubber-tyred prototype car",
+         "The first rubber-tyred metro car (1952-1956): one car with a cab at each end, four double doors a side, tried with passengers "
+         "on a shuttle line.", TMP51, cars={}, formation=[], ends=dict(L=15.4, seats=48, standing=130, empty=20.0, motor=True),
+         speed=60, power=[DC600], available="1952", discontinued="1956", kw=192.0, acc=1.0, per_km=2.5, price=(700_000, 0))
+
+# MP 55 (1956-1999, line 11): four cars M-N-AB-M, head cars 15.095 m and the
+# others 14.39 m; four 1.30 m doors a side opened by the passengers' latch;
+# 22.6 t (M), 21.8 t (N), 15.7 t (AB); four 66 kW motors on each motor car;
+# light blue with yellow stripes, the first-class car yellow with blue ones.
+# Width 2.40 E, height 3.45 E, floor 1.18 E.
+TMP55 = dict(W=2.40, H=3.45, floor=1.18, section="round", front="round50", gear=RUBBER_TYRED, doors=4, door_w=1.3, nose=0.45,
+             pivots=9.6, pane=1.2,
+             liv=dict(body="pm_sky", front="pm_sky", roof="paint_grey", door="pm_sky", bands=[("pm_yellow", 1.95, 2.05), ("pm_yellow", 2.88, 2.94)]))
+pm_train("fr-paris-mp55", "MP 55 rubber-tyred metro train",
+         "Line 11's rubber-tyred trains (1956-1999): four cars in light blue with yellow stripes, a yellow first-class car, "
+         "four double doors a side, 60 km/h.", TMP55,
+         cars={"n": dict(L=14.39, seats=24, standing=142, empty=21.8, motor=True, name="MP 55 motor car",
+                         description="An MP 55 motor car without a cab."),
+               "ab": dict(L=14.39, seats=24, standing=142, empty=15.7, name="MP 55 first-class trailer",
+                          liv=dict(body="pm_yellow", door="pm_yellow", bands=[("pm_sky", 1.95, 2.05), ("pm_sky", 2.88, 2.94)]),
+                          description="The yellow first-class trailer of an MP 55 train.")},
+         formation=["n", "ab"], ends=dict(L=15.095, seats=24, standing=135, empty=22.6, motor=True),
+         speed=60, power=PM_V, available="1956", discontinued="1999", kw=792.0, acc=1.2, per_km=7.0, price=(1_000_000, 700_000))
+
+# MP 59 (1963-2024, lines 1, 4, 11): six cars M-N-A-B-N-M, 90.39 m (here
+# 15.145 m end cars and 15.03 m others, E), 2.40 x 3.485 m, floor 1.18 m;
+# four doors a side (E 1.30 m); 1760 kW, 126.4 t; blue, first class cream.
+TMP59 = dict(TMP55, H=3.485, front="round60", liv=dict(body="pm_blue", front="pm_blue", roof="paint_grey", door="pm_blue",
+                                                         bands=[("paint_white", 1.95, 2.03)]))
+pm_train("fr-paris-mp59", "MP 59 rubber-tyred metro train",
+         "The rubber-tyred trains of lines 1, 4 and 11 (1963-2024): six cars in blue with a cream first-class car, four double doors a "
+         "side, 70 km/h.", TMP59,
+         cars={"n": dict(L=15.03, seats=24, standing=93, empty=22.5, motor=True, name="MP 59 motor car", description="An MP 59 motor car without a cab."),
+               "a": dict(L=15.03, seats=24, standing=90, empty=17.0, liv=dict(body="livery_cream", door="livery_cream"),
+                         name="MP 59 first-class trailer", description="The cream first-class trailer of an MP 59 train."),
+               "b": dict(L=15.03, seats=24, standing=93, empty=17.0, name="MP 59 trailer", description="A blue second-class trailer of an MP 59 train.")},
+         formation=["n", "a", "b", "n"], ends=dict(L=15.145, seats=24, standing=93, empty=23.5, motor=True),
+         speed=70, power=PM_V, available="1963", discontinued="2024", kw=1760.0, acc=1.2, per_km=12.0, price=(1_300_000, 900_000))
+
+# MF 67 (1967 to today, leaving by 2033): five cars M-B-NA-B-M, cab motor cars
+# 15.145 m, others 14.39 m (75.4 m), 2.40 x 3.35 m, floor E 1.05 m; four
+# 1.30 m doors a side; 26.5 t (M), 25 t (NA), E 18 t (B); 1080 kW; an
+# angular flat front; delivered light grey-blue, the first-class car with a
+# cream band. Zébulon (W2, 1968): the same in bare stainless steel.
+TMF67 = dict(W=2.40, H=3.35, floor=1.05, section="straight", front="angular", gear="steel", doors=4, door_w=1.3, nose=0.25,
+             pivots=10.0, base=2.1, wheel_r=0.44, pane=1.2,
+             liv=dict(body="pm_grey_blue", front="pm_grey_blue", roof="paint_grey", door="pm_grey_blue", mask="paint_black"))
+
+
+def pm_mf67(prefix, name, description, liv, first_liv, available, discontinued):
+    t = dict(TMF67, liv=liv)
+    pm_train(prefix, name, description, t,
+             cars={"b": dict(L=14.39, seats=24, standing=116, empty=18.0, name=name.replace("train", "trailer"),
+                             description="A second-class trailer of an " + name.replace(" train", "") + " train."),
+                   "na": dict(L=14.39, seats=24, standing=116, empty=25.0, motor=True, liv=first_liv,
+                              name=name.replace("train", "first-class motor car"),
+                              description="The motor car in the middle of an " + name.replace(" train", "") + " train, first class until 1991.")},
+             formation=["b", "na", "b"], ends=dict(L=15.145, seats=24, standing=110, empty=26.5, motor=True),
+             speed=70, power=PM_V, available=available, discontinued=discontinued, kw=1080.0, acc=1.0, per_km=10.0,
+             price=(1_400_000, 1_000_000))
+
+
+pm_mf67("fr-paris-mf67", "MF 67 metro train",
+        "The steel-wheeled trains of most lines from 1967: five cars with an angular front, four double doors a side, delivered in "
+        "light grey-blue; 70 km/h.", TMF67["liv"], dict(bands=[("livery_cream", 1.9, 2.05)]), "1967", None)
+pm_mf67("fr-paris-mf67-zebulon", "MF 67 Zébulon train",
+        "The MF 67 prototype train of 1968 in bare stainless steel, nicknamed Zébulon, that ran with passengers on lines 3, 7 and 9.",
+        dict(body="livery_stainless", front="livery_stainless", roof="livery_stainless", door="livery_stainless", mask="paint_black"),
+        {}, "1968", "1975")
+
+# MP 73 (1974-2026, lines 6 and 11): the MF 67's body and front on rubber
+# tyres, five cars M-N-A-B-M (E 15.145 and 14.39 m), 2.42 x 3.485 m, floor E
+# 1.18 m, four doors a side (E 1.30 m), ribbed tyres for line 6's viaducts;
+# 1320 kW; royal blue below and light grey above.
+TMP73 = dict(TMF67, W=2.42, H=3.485, floor=1.18, gear=RUBBER_TYRED, pivots=9.6, base=2.0,
+             liv=dict(body="pm_light_grey", front="pm_royal", roof="paint_grey", door="pm_royal", mask="paint_black",
+                      bands=[("pm_royal", 1.06, 2.05)]))
+pm_train("fr-paris-mp73", "MP 73 rubber-tyred metro train",
+         "Line 6's rubber-tyred trains (1974-2026), quiet on its viaducts: five cars, royal blue below and light grey above, four double "
+         "doors a side, 70 km/h.", TMP73,
+         cars={"n": dict(L=14.39, seats=24, standing=116, empty=25.0, motor=True, name="MP 73 motor car", description="An MP 73 motor car without a cab."),
+               "a": dict(L=14.39, seats=24, standing=110, empty=18.0, name="MP 73 first-class trailer",
+                         description="The middle trailer of an MP 73 train, first class until 1991."),
+               "b": dict(L=14.39, seats=24, standing=116, empty=18.0, name="MP 73 trailer", description="A second-class trailer of an MP 73 train.")},
+         formation=["n", "a", "b"], ends=dict(L=15.145, seats=24, standing=110, empty=26.0, motor=True),
+         speed=70, power=[DC750], available="1974", discontinued="2026", kw=1320.0, acc=1.3, per_km=10.0, price=(1_600_000, 1_100_000))
+
+# MF 77 (1978 to today): five cars M-B-NA-B-M, 15.47 and 15.50 m (77.41 m),
+# barrel sides 2.47 m at the shoulder, 3.46 m high, floor 1.045 m; three
+# 1.575 m plug doors a side; 29.5, 21.4 and 29 t; 1500 kW; royal blue and white.
+TMF77 = dict(W=2.47, H=3.46, floor=1.045, section="bulged", front="mf77", gear="steel", doors=3, door_w=1.575, nose=0.55,
+             pivots=10.0, base=2.2, wheel_r=0.43, pane=1.5, win=(1.95, 2.85), door_h=1.9,
+             liv=dict(body="paint_white", front="pm_royal", roof="paint_grey", door="pm_royal", mask="paint_black",
+                      bands=[("pm_royal", 1.8, 1.9)]))
+pm_train("fr-paris-mf77", "MF 77 metro train",
+         "The wide barrel-sided trains of lines 7, 8 and 13 from 1978: five cars in royal blue and white, three wide doors a side, "
+         "built for the suburban extensions.", TMF77,
+         cars={"b": dict(L=15.5, seats=52, standing=120, empty=21.4, name="MF 77 trailer", description="A trailer of an MF 77 train."),
+               "na": dict(L=15.5, seats=52, standing=120, empty=29.0, motor=True, name="MF 77 middle motor car",
+                          description="The motor car in the middle of an MF 77 train, first class until 1991.")},
+         formation=["b", "na", "b"], ends=dict(L=15.47, seats=45, standing=117, empty=29.5, motor=True),
+         speed=70, power=[DC750], available="1978", kw=1500.0, acc=1.0, per_km=11.0, price=(1_700_000, 1_200_000))
+
+# MF 88 (1993-2026, line 7 bis): three cars M-B-M of 15.50 m (46.44 m) with
+# gangways, on single steered axles 10.3 m apart and a leading axle at each
+# end instead of bogies; 2.44 m wide, floor 1.07 m, height E 3.46 m; three
+# 1.576 m plug doors a side; 27.1 and 20 t; 840 kW, held to 40 km/h; jade
+# green and white with a black front (E).
+TMF88 = dict(TMF77, W=2.44, floor=1.07, front="mf88", gear="mf88", gangway=True, pivots=10.3, door_w=1.576,
+             liv=dict(body="paint_white", front="paint_white", roof="paint_grey", door="pm_jade", mask="paint_black",
+                      bands=[("pm_jade", 1.82, 1.92)]))
+pm_train("fr-paris-mf88", "MF 88 metro train",
+         "Line 7 bis's three-car trains (1993-2026), open from end to end, on single steered axles instead of bogies; held to 40 km/h.", TMF88,
+         cars={"b": dict(L=15.5, seats=24, standing=118, empty=20.0, axles=2, name="MF 88 trailer", description="The middle trailer of an MF 88 train.")},
+         formation=["b"], ends=dict(L=15.5, seats=24, standing=118, empty=27.1, motor=True, axles=3),
+         speed=40, power=[DC750], available="1993", discontinued="2026", kw=840.0, acc=1.0, per_km=6.0, price=(2_200_000, 1_500_000))
+
+# MP 89 (1997 to today): aluminium cars open from end to end, Roger Tallon's
+# raked front; CC (with a driver) six cars S-N-N-N-N-S (90.28 m), five on
+# line 6 (75 m); CA (driverless, line 14 then 4) six cars, a passengers'
+# window at each end. 2.448 x 3.47 m, floor E 1.12 m, three 1.65 m doors a
+# side; end cars E 15.3 m and others E 14.92 m; 2000 kW. White with jade
+# green and a dark front (E: "the original livery").
+TMP89 = dict(W=2.448, H=3.47, floor=1.12, section="straight", front="tallon", gear=RUBBER_TYRED, doors=3, door_w=1.65, nose=1.1,
+             gangway=True, pivots=9.6, base=2.0, pane=1.6, win=(1.95, 2.85), door_h=1.905, cab_len=1.0,
+             liv=dict(body="paint_white", front="paint_white", roof="paint_grey", door="pm_jade", mask="paint_black",
+                      window_band="paint_black", bands=[("pm_jade", 1.1, 1.3)]))
+MP89_N = dict(L=14.92, seats=24, standing=96, empty=25.0, motor=True, name="MP 89 motor car",
+              description="A motor car of an MP 89 or MP 05 train, open at both ends to the next.")
+pm_train("fr-paris-mp89cc", "MP 89 CC rubber-tyred metro train, 6 cars",
+         "The rubber-tyred trains with drivers of lines 1 and 4 (1997 on): six aluminium cars open from end to end, Roger Tallon's "
+         "raked front, three wide doors a side, 70 km/h.", TMP89,
+         cars={"n": MP89_N}, formation=["n"] * 4, mid="fr-paris-mp89", ends=dict(L=15.3, seats=22, standing=98, empty=22.0),
+         speed=70, power=[DC750], available="1997", kw=2000.0, acc=1.3, per_km=14.0, price=(2_600_000, 2_000_000),
+         extra_ends=[("fr-paris-mp89cc-5", "MP 89 CC rubber-tyred metro train, 5 cars",
+                      "The MP 89 with a driver in five cars, as line 6 runs it since 2023: 75 m, three wide doors a side, 70 km/h.",
+                      ["n"] * 3, 5, 1600.0, 1.3, 12.0, "2023")])
+TMP89CA = dict(TMP89, driverless=True)
+pm_train("fr-paris-mp89ca", "MP 89 CA driverless rubber-tyred metro train",
+         "The driverless rubber-tyred trains that opened line 14 in 1998: six cars open from end to end, a window for the passengers at "
+         "each end, 80 km/h.", TMP89CA,
+         cars={}, formation=["fr-paris-mp89-n"] * 4, ends=dict(L=15.3, seats=22, standing=98, empty=23.0), speed=80, power=[DC750], available="1998",
+         kw=2000.0, acc=1.3, per_km=14.0, price=(2_900_000, 0))
+
+# MP 05 (2011 to today, lines 1, 14, 4): the MP 89 CA's successor, driverless,
+# six cars (90.28 m), 2.448 x 3.47 m, floor 1.12 m, three 1.65 m doors a side,
+# air conditioning on the roof, LED lamps; 143 t, 2000 kW, 80 km/h.
+TMP05 = dict(TMP89CA, aircon=True)
+pm_train("fr-paris-mp05", "MP 05 driverless rubber-tyred metro train",
+         "The driverless rubber-tyred trains that automated line 1 from 2011: six air-conditioned cars open from end to end, a window for "
+         "the passengers at each end, 80 km/h.", TMP05,
+         cars={"n": dict(MP89_N, empty=24.5, name="MP 05 motor car", description="A motor car of an MP 05 train, open at both ends to the next.")},
+         formation=["n"] * 4, ends=dict(L=15.3, seats=24, standing=92, empty=23.0), speed=80, power=[DC750], available="2011",
+         kw=2000.0, acc=1.3, per_km=14.0, price=(3_200_000, 2_400_000))
+
+# MF 01 (2008 to today, lines 2, 5, 9): five cars, trailer end cars of 15.70 m
+# with the cab and three motor cars of 14.80 m between them (75.8 m), open
+# from end to end; 2.40 x 3.444 m, floor 1.015 m; three plug doors a side (E
+# 1.60 m); bogies 2.0 m, wheels 830 mm; 1236 kW; white and grey with a jade
+# green front band (E).
+TMF01 = dict(W=2.40, H=3.444, floor=1.015, section="straight", front="mf01", gear="steel", doors=3, door_w=1.6, nose=1.0,
+             gangway=True, pivots=10.0, base=2.0, wheel_r=0.415, pane=1.5, win=(1.9, 2.8), cab_len=1.0, aircon=False,
+             liv=dict(body="paint_white", front="pm_jade", roof="paint_grey", door="paint_grey", mask="paint_black",
+                      window_band="paint_black", bands=[("paint_grey", 0.95, 1.25)]))
+pm_train("fr-paris-mf01", "MF 01 metro train",
+         "The steel-wheeled trains of lines 2, 5 and 9 from 2008: five cars open from end to end, longer trailer end cars with the cabs "
+         "and three motor cars, three wide doors a side, 70 km/h.", TMF01,
+         cars={"n": dict(L=14.8, seats=22, standing=92, empty=26.5, motor=True, name="MF 01 motor car",
+                         description="A motor car from the middle of an MF 01 train.")},
+         formation=["n"] * 3, ends=dict(L=15.7, seats=22, standing=92, empty=23.5),
+         speed=70, power=[DC750], available="2008", kw=1236.0, acc=1.1, per_km=10.0, price=(2_400_000, 1_900_000))
+
+# MP 14 (2020 on): cars of 15.04 m, open from end to end, faceted sides, an
+# upright front with a lit ring round the windscreen; 2.45 m wide, height and
+# floor E 3.47 and 1.12 m; three doors a side (E 1.65 m); trailer end cars, a
+# trailer in the middle of the eight-car train. CA8 (driverless, line 14,
+# 120 m), CA6 (line 4, 90 m), CC5 (with drivers, line 11, 75 m). White, a
+# silver band low down, sky-blue door stripes (the region's livery, no marks).
+TMP14 = dict(W=2.45, H=3.47, floor=1.12, section="faceted", front="ledring", gear=RUBBER_TYRED, doors=3, door_w=1.65, nose=0.35,
+             gangway=True, pivots=9.6, base=2.0, pane=1.6, win=(2.0, 2.8), door_h=1.905, cab_len=1.0, aircon=True, driverless=True,
+             liv=dict(body="paint_white", front="paint_white", roof="paint_grey", door="paint_white", door_stripe="pm_sky",
+                      window_band="paint_black", bands=[("paint_silver", 1.02, 1.32)]))
+MP14_CARS = {"n": dict(L=15.04, seats=23, standing=95, empty=26.0, motor=True, name="MP 14 motor car",
+                       description="A motor car of an MP 14 train, open at both ends to the next."),
+             "b": dict(L=15.04, seats=23, standing=95, empty=23.0, name="MP 14 trailer",
+                       description="The trailer in the middle of the eight-car MP 14 train.")}
+pm_train("fr-paris-mp14-ca8", "MP 14 driverless rubber-tyred metro train, 8 cars",
+         "Line 14's driverless trains from 2020: eight cars open from end to end, 120 m, faceted sides and a lit ring round the front "
+         "window, 80 km/h.", TMP14, cars=MP14_CARS, formation=["n", "n", "b", "n", "n", "n"], mid="fr-paris-mp14",
+         ends=dict(L=15.04, seats=23, standing=93, empty=24.0), speed=80, power=[DC750], available="2020", kw=2900.0, acc=1.3,
+         per_km=18.0, price=(3_500_000, 2_800_000),
+         extra_ends=[("fr-paris-mp14-ca6", "MP 14 driverless rubber-tyred metro train, 6 cars",
+                      "The MP 14 in six driverless cars, as line 4 runs it since 2022: 90 m, 80 km/h.", ["n"] * 4, 6, 2320.0, 1.3, 14.0, "2022")])
+pm_train("fr-paris-mp14-cc5", "MP 14 CC rubber-tyred metro train, 5 cars",
+         "The MP 14 with drivers in five cars, as line 11 runs it since 2023: 75 m, a cab behind the lit front, 80 km/h.",
+         dict(TMP14, driverless=False), cars={}, formation=["fr-paris-mp14-n"] * 3, ends=dict(L=15.04, seats=21, standing=91, empty=24.0),
+         speed=80, power=[DC750], available="2023", kw=1740.0, acc=1.3, per_km=11.0, price=(3_500_000, 0))
+
+# MF 19 (2025 on): the MP 14's steel-wheeled sibling: trailer end cars with
+# the cab and motor cars between, open from end to end, three plug doors a
+# side (E 1.60 m), 2.40 m wide, height and floor E 3.45 and 1.02 m. Four cars
+# of E 15.2 m (61 m, lines 3 bis and 7 bis), five of E 15.2 m (76 m, lines 3,
+# 10, 12) and five of E 15.48 m (77.4 m, lines 7, 8, 13). Power E.
+TMF19 = dict(TMP14, W=2.40, H=3.45, floor=1.02, gear="steel", door_w=1.6, driverless=False, base=2.0, wheel_r=0.415, pivots=10.0,
+             door_h=1.9, win=(1.9, 2.7))
+pm_train("fr-paris-mf19-5", "MF 19 metro train, 5 cars",
+         "The new steel-wheeled trains from 2025, line 10 first: five cars open from end to end, 76 m, faceted sides and a lit ring "
+         "round the front window, 70 km/h.", TMF19,
+         cars={"n": dict(L=15.2, seats=24, standing=94, empty=26.0, motor=True, name="MF 19 motor car",
+                         description="A motor car from the middle of an MF 19 train.")},
+         formation=["n"] * 3, mid="fr-paris-mf19", ends=dict(L=15.2, seats=24, standing=94, empty=24.0), speed=70, power=[DC750], available="2025",
+         kw=1400.0, acc=1.1, per_km=10.0, price=(2_800_000, 2_200_000),
+         extra_ends=[("fr-paris-mf19-4", "MF 19 metro train, 4 cars",
+                      "The MF 19 in four cars for the short lines 3 bis and 7 bis, from 2026: 61 m, 70 km/h.", ["n"] * 2, 4, 1000.0, 1.1, 8.0, "2026")])
+pm_train("fr-paris-mf19-long", "MF 19 metro train, 5 long cars",
+         "The MF 19 in its longer five-car form for lines 7, 8 and 13, from 2027: 77.4 m, 70 km/h.", TMF19,
+         cars={"n": dict(L=15.48, seats=24, standing=96, empty=26.5, motor=True, name="MF 19 long motor car",
+                         description="A motor car from the middle of a long MF 19 train.")},
+         formation=["n"] * 3, ends=dict(L=15.48, seats=24, standing=96, empty=24.5), speed=70, power=[DC750], available="2027",
+         kw=1400.0, acc=1.1, per_km=10.0, price=(2_800_000, 2_200_000))
+
 
 # --- Italy ------------------------------------------------------------------
 IT = "italy"
@@ -2918,6 +3659,8 @@ def vehicle_toml(v, lo, hi, parts=()):
             lines.append(f"tilt_max_deg = {fnum(f['tilt'])}")
         if f["articulated"]:
             lines.append("articulated = true")
+        if f["running_gear"]:
+            lines.append(f"running_gear = {quote(f['running_gear'])}")
         if f["rack_only"]:
             lines.append("rack_only = true")
         if f["pushes"]:

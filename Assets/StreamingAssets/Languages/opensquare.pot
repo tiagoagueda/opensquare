@@ -21444,7 +21444,7 @@ msgid "Lifting protection ({0}) within {1} m of {2}, {3}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it."
+msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -21456,9 +21456,10 @@ msgstr ""
 msgid "{0} presets"
 msgstr ""
 
+#. console error for the rail command when a word is not understood; {0} is the word typed. "Running gear" is steel wheels or rubber tyres.
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
 #, csharp-format
-msgid "'{0}' is not a kind, number of tracks, electrification, power system, gauge or preset."
+msgid "'{0}' is not a kind, number of tracks, electrification, power system, gauge, running gear or preset."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -21485,6 +21486,10 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs Assets/OpenSquare/UI/Inspect/FreightYardInspector.cs
 #, csharp-format
 msgid "{0} mm gauge"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
+msgid "for rubber-tyred trains"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -30428,6 +30433,14 @@ msgstr ""
 #: Assets/OpenSquare/UI/Hud/PropsHud.cs
 #, csharp-format
 msgid "{0} props and trees placed by hand, of {1} kinds."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Rubber-tyred: rolling tracks and guide bars beside the rails, for rubber-tyred trains; steel-wheeled trains run here too"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Steel rails only: rubber-tyred trains cannot run here"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
@@ -50248,6 +50261,526 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-open-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
 msgid "A four-axle open wagon with high sides, for scrap, timber and steel."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-1900.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900/asset.toml
+msgid "Paris metro wooden train (1900)"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-1900.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900/asset.toml
+msgid "The first trains of 1900: a two-axle wooden motor car with one cab and three two-axle trailers, 600 V from the third rail; it leads its trailers round the terminus loops."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-1900-first.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-first/asset.toml
+msgid "Paris metro wooden first-class trailer (1900)"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-1900-first.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-first/asset.toml
+msgid "The two-axle wooden first-class trailer in the middle of the first trains of 1900."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-1900-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-trailer/asset.toml
+msgid "Paris metro wooden trailer (1900)"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-1900-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-trailer/asset.toml
+msgid "A two-axle wooden trailer of the first trains of 1900, second class."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-ma51.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51/asset.toml
+msgid "MA 51 articulated metro unit"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-ma51.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51/asset.toml
+msgid "An articulated element of three bodies on four bogies (1952-1994): two end cars with Paul Arzens's rounded nose and a short first-class middle car; two run coupled, 73 m."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-ma51-middle.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51-middle/asset.toml
+msgid "MA 51 middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-ma51-middle.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51-middle/asset.toml
+msgid "The short first-class middle body of an MA 51 element, carried on the end cars' shared bogies."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf01.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01/asset.toml
+msgid "MF 01 metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf01.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01/asset.toml
+msgid "The steel-wheeled trains of lines 2, 5 and 9 from 2008: five cars open from end to end, longer trailer end cars with the cabs and three motor cars, three wide doors a side, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf01-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01-n/asset.toml
+msgid "MF 01 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf01-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01-n/asset.toml
+msgid "A motor car from the middle of an MF 01 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf19-4.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-4/asset.toml
+msgid "MF 19 metro train, 4 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf19-4.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-4/asset.toml
+msgid "The MF 19 in four cars for the short lines 3 bis and 7 bis, from 2026: 61 m, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf19-5.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-5/asset.toml
+msgid "MF 19 metro train, 5 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf19-5.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-5/asset.toml
+msgid "The new steel-wheeled trains from 2025, line 10 first: five cars open from end to end, 76 m, faceted sides and a lit ring round the front window, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf19-long.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long/asset.toml
+msgid "MF 19 metro train, 5 long cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf19-long.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long/asset.toml
+msgid "The MF 19 in its longer five-car form for lines 7, 8 and 13, from 2027: 77.4 m, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf19-long-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long-n/asset.toml
+msgid "MF 19 long motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf19-long-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long-n/asset.toml
+msgid "A motor car from the middle of a long MF 19 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf19-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-n/asset.toml
+msgid "MF 19 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf19-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-n/asset.toml
+msgid "A motor car from the middle of an MF 19 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf67.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67/asset.toml
+msgid "MF 67 metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf67.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67/asset.toml
+msgid "The steel-wheeled trains of most lines from 1967: five cars with an angular front, four double doors a side, delivered in light grey-blue; 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf67-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-b/asset.toml
+msgid "MF 67 metro trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf67-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-b/asset.toml
+msgid "A second-class trailer of an MF 67 metro train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf67-na.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-na/asset.toml
+msgid "MF 67 metro first-class motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf67-na.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-na/asset.toml
+msgid "The motor car in the middle of an MF 67 metro train, first class until 1991."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf67-zebulon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon/asset.toml
+msgid "MF 67 Zébulon train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf67-zebulon.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon/asset.toml
+msgid "The MF 67 prototype train of 1968 in bare stainless steel, nicknamed Zébulon, that ran with passengers on lines 3, 7 and 9."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf67-zebulon-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-b/asset.toml
+msgid "MF 67 Zébulon trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf67-zebulon-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-b/asset.toml
+msgid "A second-class trailer of an MF 67 Zébulon train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf67-zebulon-na.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-na/asset.toml
+msgid "MF 67 Zébulon first-class motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf67-zebulon-na.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-na/asset.toml
+msgid "The motor car in the middle of an MF 67 Zébulon train, first class until 1991."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf77.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77/asset.toml
+msgid "MF 77 metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf77.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77/asset.toml
+msgid "The wide barrel-sided trains of lines 7, 8 and 13 from 1978: five cars in royal blue and white, three wide doors a side, built for the suburban extensions."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf77-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-b/asset.toml
+msgid "MF 77 trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf77-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-b/asset.toml
+msgid "A trailer of an MF 77 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf77-na.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-na/asset.toml
+msgid "MF 77 middle motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf77-na.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-na/asset.toml
+msgid "The motor car in the middle of an MF 77 train, first class until 1991."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf88.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88/asset.toml
+msgid "MF 88 metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf88.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88/asset.toml
+msgid "Line 7 bis's three-car trains (1993-2026), open from end to end, on single steered axles instead of bogies; held to 40 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mf88-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88-b/asset.toml
+msgid "MF 88 trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mf88-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88-b/asset.toml
+msgid "The middle trailer of an MF 88 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp05.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05/asset.toml
+msgid "MP 05 driverless rubber-tyred metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp05.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05/asset.toml
+msgid "The driverless rubber-tyred trains that automated line 1 from 2011: six air-conditioned cars open from end to end, a window for the passengers at each end, 80 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp05-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05-n/asset.toml
+msgid "MP 05 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp05-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05-n/asset.toml
+msgid "A motor car of an MP 05 train, open at both ends to the next."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp14-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-b/asset.toml
+msgid "MP 14 trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp14-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-b/asset.toml
+msgid "The trailer in the middle of the eight-car MP 14 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp14-ca6.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca6/asset.toml
+msgid "MP 14 driverless rubber-tyred metro train, 6 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp14-ca6.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca6/asset.toml
+msgid "The MP 14 in six driverless cars, as line 4 runs it since 2022: 90 m, 80 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp14-ca8.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca8/asset.toml
+msgid "MP 14 driverless rubber-tyred metro train, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp14-ca8.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca8/asset.toml
+msgid "Line 14's driverless trains from 2020: eight cars open from end to end, 120 m, faceted sides and a lit ring round the front window, 80 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp14-cc5.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-cc5/asset.toml
+msgid "MP 14 CC rubber-tyred metro train, 5 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp14-cc5.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-cc5/asset.toml
+msgid "The MP 14 with drivers in five cars, as line 11 runs it since 2023: 75 m, a cab behind the lit front, 80 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp14-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-n/asset.toml
+msgid "MP 14 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp14-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-n/asset.toml
+msgid "A motor car of an MP 14 train, open at both ends to the next."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp51.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp51/asset.toml
+msgid "MP 51 rubber-tyred prototype car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp51.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp51/asset.toml
+msgid "The first rubber-tyred metro car (1952-1956): one car with a cab at each end, four double doors a side, tried with passengers on a shuttle line."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp55.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55/asset.toml
+msgid "MP 55 rubber-tyred metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp55.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55/asset.toml
+msgid "Line 11's rubber-tyred trains (1956-1999): four cars in light blue with yellow stripes, a yellow first-class car, four double doors a side, 60 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp55-ab.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-ab/asset.toml
+msgid "MP 55 first-class trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp55-ab.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-ab/asset.toml
+msgid "The yellow first-class trailer of an MP 55 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp55-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-n/asset.toml
+msgid "MP 55 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp55-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-n/asset.toml
+msgid "An MP 55 motor car without a cab."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp59.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59/asset.toml
+msgid "MP 59 rubber-tyred metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp59.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59/asset.toml
+msgid "The rubber-tyred trains of lines 1, 4 and 11 (1963-2024): six cars in blue with a cream first-class car, four double doors a side, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp59-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-a/asset.toml
+msgid "MP 59 first-class trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp59-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-a/asset.toml
+msgid "The cream first-class trailer of an MP 59 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp59-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-b/asset.toml
+msgid "MP 59 trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp59-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-b/asset.toml
+msgid "A blue second-class trailer of an MP 59 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp59-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-n/asset.toml
+msgid "MP 59 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp59-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-n/asset.toml
+msgid "An MP 59 motor car without a cab."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp73.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73/asset.toml
+msgid "MP 73 rubber-tyred metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp73.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73/asset.toml
+msgid "Line 6's rubber-tyred trains (1974-2026), quiet on its viaducts: five cars, royal blue below and light grey above, four double doors a side, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp73-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-a/asset.toml
+msgid "MP 73 first-class trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp73-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-a/asset.toml
+msgid "The middle trailer of an MP 73 train, first class until 1991."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp73-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-b/asset.toml
+msgid "MP 73 trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp73-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-b/asset.toml
+msgid "A second-class trailer of an MP 73 train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp73-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-n/asset.toml
+msgid "MP 73 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp73-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-n/asset.toml
+msgid "An MP 73 motor car without a cab."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp89-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89-n/asset.toml
+msgid "MP 89 motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp89-n.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89-n/asset.toml
+msgid "A motor car of an MP 89 or MP 05 train, open at both ends to the next."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp89ca.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89ca/asset.toml
+msgid "MP 89 CA driverless rubber-tyred metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp89ca.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89ca/asset.toml
+msgid "The driverless rubber-tyred trains that opened line 14 in 1998: six cars open from end to end, a window for the passengers at each end, 80 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp89cc.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc/asset.toml
+msgid "MP 89 CC rubber-tyred metro train, 6 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp89cc.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc/asset.toml
+msgid "The rubber-tyred trains with drivers of lines 1 and 4 (1997 on): six aluminium cars open from end to end, Roger Tallon's raked front, three wide doors a side, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-mp89cc-5.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc-5/asset.toml
+msgid "MP 89 CC rubber-tyred metro train, 5 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-mp89cc-5.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc-5/asset.toml
+msgid "The MP 89 with a driver in five cars, as line 6 runs it since 2023: 75 m, three wide doors a side, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-nord-sud.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud/asset.toml
+msgid "Nord-Sud metro train (1910)"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-nord-sud.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud/asset.toml
+msgid "The Nord-Sud company's trains of 1910 for its own lines: five cars in blue and pearl grey, first class red and straw, 600 V from a wire through a pantograph and from a third rail, 750 V from the third rail after 1969."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-nord-sud-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-a/asset.toml
+msgid "Nord-Sud first-class trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-nord-sud-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-a/asset.toml
+msgid "The red and straw first-class trailer in the middle of a Nord-Sud train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-nord-sud-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-b/asset.toml
+msgid "Nord-Sud trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-nord-sud-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-b/asset.toml
+msgid "A blue and pearl-grey second-class trailer of a Nord-Sud train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-sprague.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague/asset.toml
+msgid "Sprague-Thomson metro train"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-sprague.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague/asset.toml
+msgid "The steel trains that ran every steel-wheeled line from 1908 to 1983: five cars, a motor car with a cab at each end and three trailers, first class red in the middle, 600 V then 750 V from the third rail, 70 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-sprague-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-a/asset.toml
+msgid "Sprague-Thomson first-class trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-sprague-a.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-a/asset.toml
+msgid "The red first-class trailer in the middle of a Sprague-Thomson train."
+msgstr ""
+
+#. name of the asset core.vehicles-france/fr-paris-sprague-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-b/asset.toml
+msgid "Sprague-Thomson trailer"
+msgstr ""
+
+#. description of the asset core.vehicles-france/fr-paris-sprague-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-b/asset.toml
+msgid "A green second-class trailer of a Sprague-Thomson train."
 msgstr ""
 
 #. name of the asset core.vehicles-france/fr-regional-bimode.

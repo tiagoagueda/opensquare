@@ -59,6 +59,20 @@ namespace OpenSquare.Core.Assets
         DualMode,
     }
 
+    /// <summary>
+    /// What a rail vehicle runs on (issue #1189): steel wheels, or rubber tyres
+    /// on rolling tracks beside the rails, steered by guide bars, as on Paris
+    /// metro lines 1, 4, 6, 11 and 14 and in Montreal, Mexico City, Santiago and
+    /// Lausanne. A rubber-tyred train keeps to track equipped for it.
+    /// </summary>
+    public enum RunningGear
+    {
+        /// <summary>Steel wheels on steel rails: every train unless its file says otherwise.</summary>
+        Steel,
+        /// <summary>Rubber tyres on rolling tracks, with steel safety wheels for the rails at points and if a tyre fails.</summary>
+        RubberTyred,
+    }
+
     /// <summary>How a vehicle loses value with age.</summary>
     public enum DepreciationCurve
     {
@@ -188,6 +202,12 @@ namespace OpenSquare.Core.Assets
         /// runs round its coaches there (Transit.RunRound).
         /// </summary>
         public bool PushPull;
+        /// <summary>
+        /// Rail only: what it runs on, key <c>running_gear</c> (issue #1189):
+        /// "steel" (the default) or "rubber_tyred". A rubber-tyred train runs
+        /// only on track equipped for rubber tyres (TrainRoutes.CanRun).
+        /// </summary>
+        public RunningGear RunningGear;
 
         /// <summary>The words <c>line_kind</c> takes, as the line kinds read them.</summary>
         public static readonly string[] LineKindWords = { "tram", "light_rail", "metro", "commuter", "intercity", "high_speed", "rack", "maglev", "vacuum_tube" };
@@ -321,6 +341,7 @@ namespace OpenSquare.Core.Assets
         public static string SourceName(EnergySource s) => Snake(s.ToString());
         public static string PowertrainName(PowertrainKind p) => Snake(p.ToString());
         public static string DepreciationName(DepreciationCurve d) => Snake(d.ToString());
+        public static string RunningGearName(RunningGear g) => Snake(g.ToString());
         public static string UnitName(EnergyUnit u) => u switch
         {
             EnergyUnit.Litre => "l",
@@ -530,6 +551,12 @@ namespace OpenSquare.Core.Assets
                 s.PushPull = pushPull as bool? ?? throw new ModException($"{id}: \"push_pull\" must be true or false");
             }
 
+            string runningGear = str(vehicle, "running_gear");
+            if (runningGear != null)
+            {
+                s.RunningGear = ParseEnum<RunningGear>(id, "running_gear", runningGear);
+            }
+
             string lineKind = str(vehicle, "line_kind");
             if (lineKind != null)
             {
@@ -660,6 +687,7 @@ namespace OpenSquare.Core.Assets
             if (PushesUphill) w.Set("pushes_uphill", true);
             if (PushPull) w.Set("push_pull", true);
             if (Articulated) w.Set("articulated", true);
+            if (RunningGear != RunningGear.Steel) w.Set("running_gear", RunningGearName(RunningGear));
 
             w.Table("vehicle_performance");
             w.Set("acceleration_ms2", AccelerationMs2);
