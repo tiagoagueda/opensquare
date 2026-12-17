@@ -468,7 +468,7 @@ namespace OpenSquare.Core.Modding
             catch (Exception e) when (e is LibGit2SharpException || e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
             {
                 if (op.TooLarge) return GitResult.Failure(Translations.T("The repository is larger than {0} MB.", MaxBytes / (1024 * 1024)));
-                if (op.TimedOut) return GitResult.Failure(Translations.T("git took too long and was stopped."));
+                if (op.TimedOut || op.StopRequested) return GitResult.Failure(Translations.T("git took too long and was stopped."));
 
                 // libgit2 may report an older error of its own in place of the one the connection gave it.
                 return GitResult.Failure(Describe(op.ConnectionError != null ? new IOException(op.ConnectionError) : e, auth.Credential));
@@ -580,6 +580,18 @@ namespace OpenSquare.Core.Modding
 
             /// <summary>Why <see cref="HttpStream"/> failed, in its own words; null when it did not.</summary>
             public string ConnectionError { get; set; }
+
+            /// <summary>The stop was asked for (the time limit passed or the job was given up), whether or not a read saw it (#1190).</summary>
+            public bool StopRequested
+            {
+                get
+                {
+                    lock (m_Gate)
+                    {
+                        return !m_Ended && m_Stop.IsCancellationRequested;
+                    }
+                }
+            }
 
             /// <summary>The connection was closed by the stop: the operation took too long or was given up.</summary>
             public void MarkStopped() => Volatile.Write(ref m_TimedOut, true);
