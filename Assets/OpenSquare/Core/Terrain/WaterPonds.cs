@@ -201,6 +201,17 @@ namespace OpenSquare.Core.Terrain
             string path = Path.Combine(waterFolder, FileName);
             if (!File.Exists(path)) return ponds;
 
+            // Unity's Mono reports bad compressed data as a bare IOException where .NET says InvalidDataException:
+            // either way the file is not one this version can read.
+            try { return ReadFile(path, ponds); }
+            catch (IOException e)
+            {
+                throw new InvalidDataException($"{path} is not a water ponds file this version can read.", e);
+            }
+        }
+
+        static List<WaterPond> ReadFile(string path, List<WaterPond> ponds)
+        {
             using var reader = new BinaryReader(new DeflateStream(File.OpenRead(path), CompressionMode.Decompress));
             if (reader.ReadUInt32() != Magic || reader.ReadInt32() > Version)
             {

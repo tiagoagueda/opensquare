@@ -793,7 +793,7 @@ namespace OpenSquare.Tests
         [TestCase("return { id = 'x', taxes = { { id = 't', min_rate = 0.2, max_rate = 0.1 } } }", "min_rate")]
         [TestCase("return { id = 'x', rail = { monorail = { } } }", "unknown entry 'monorail'")]
         [TestCase("return { id = 'x', rail = { heavy = { overhead = { '25 bananas' } } } }", "power systems")]
-        [TestCase("return { id = 'x', rail = { heavy = { gauge = 'russian' } } }", "gauge name")]
+        [TestCase("return { id = 'x', rail = { heavy = { gauge = 'lunar' } } }", "gauge name")]
         [TestCase("return { id = 'x', rail = { metro = { other_gauges = { 'bosnian' } } } }", "other_gauges")]
         [TestCase("return { id = 'x', rail = { dual_gauge = { 'standard' } } }", "dual_gauge")]
         [TestCase("return { id = 'x', rail = { axle_loads = { australia = { tonnes = 30 } } } }", "needs 'tonnes' and 'countries'")]
