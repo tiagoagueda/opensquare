@@ -6,7 +6,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using OpenSquare.Commands;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Audit;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Rail;
@@ -17,6 +20,7 @@ using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
 using OpenSquare.Presentation.Underground;
 using OpenSquare.Simulation;
+using OpenSquare.Simulation.Economy;
 using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
@@ -57,6 +61,10 @@ namespace OpenSquare.UI
     /// at the top and D deep, <c>valley:W:D:R</c> one with a river R wide along its floor, crossed by a line kept at the
     /// ground's height, which becomes a bridge where it is high. <c>/&lt;bridge&gt;</c> asks for a bridge type (auto,
     /// viaduct, girder, arch, cable, suspension, bascule, swing, lift) on the span.
+    ///
+    /// <c>oil:&lt;type&gt;</c> (or <c>oil</c> for every type) lays oil pipelines as the arms. <c>-osjunctiontilt 0,3,6</c>
+    /// repeats every kind's shapes on ground tilted to each grade, falling towards +x. Utility line, oil and supplement
+    /// cells are checked for one network part through the node, and sewers and drains for a fall to an outfall (#1129).
     /// </summary>
     public sealed class JunctionGrid : MonoBehaviour
     {
@@ -108,8 +116,15 @@ namespace OpenSquare.UI
 
             /// <summary>Whether anything of it lies under the ground: it gets a picture in the x-ray view too.</summary>
             public bool Buried;
+
+            /// <summary>The grade its ground is tilted to, percent, falling towards +x (<c>-osjunctiontilt</c>); and how far either side of the centre the tilted ground reaches.</summary>
+            public int Grade;
+            public float TiltHalf;
+
+            /// <summary>Whether its name carries its grade: when <c>-osjunctiontilt</c> was given.</summary>
+            public bool NamedGrade;
             public int Arms => Gaps.Length;
-            public string Name => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1}-{2}", Index, ShortKind(Kind), string.Join("_", Gaps));
+            public string Name => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1}-{2}{3}", Index, ShortKind(Kind), string.Join("_", Gaps), NamedGrade ? "-g" + Grade : "");
         }
 
         /// <summary>One arm as queued: a road or rail piece, or a utility line.</summary>
@@ -117,12 +132,14 @@ namespace OpenSquare.UI
         {
             public BuildRoadCommand Road;
             public BuildUtilityLineCommand Line;
+            public BuildOilPipelineCommand Oil;
 
             /// <summary>A monorail, cable car or funicular: whether it was built and why not.</summary>
             public Func<bool> Built;
             public Func<string> Why;
-            public int Made => Road != null ? Road.SegmentsCreated : Line != null ? (Line.Built != Entity.Null ? 1 : 0) : Built() ? 1 : 0;
-            public string Reason => Line == null && Road == null ? Why()
+            public int Made => Road != null ? Road.SegmentsCreated : Line != null ? (Line.Built != Entity.Null ? 1 : 0)
+                : Oil != null ? (Oil.Built != null ? 1 : 0) : Built() ? 1 : 0;
+            public string Reason => Oil != null ? Oil.Reason : Line == null && Road == null ? Why()
                 : Road == null ? Line.Reason
                 : Road.Reason == null || Road.Problem == OpenSquare.Simulation.Roads.RoadPlan.Problem.None ? Road.Reason
                 : Road.Reason + " (" + Road.Problem + (Road.ProblemDetail != null ? ": " + Road.ProblemDetail : "") + ")";
@@ -196,6 +213,14 @@ namespace OpenSquare.UI
                 return null;
             }
 
+            // Tilted ground (#1129): each kind's shapes again at every grade asked for, falling towards +x.
+            List<int> tilts = JunctionGridChecks.ParseGrades(DevCommandLine.Value("-osjunctiontilt"), out string tiltWhy);
+            if (tilts == null)
+            {
+                Debug.LogError(LogPrefix + tiltWhy);
+                return null;
+            }
+
             List<string> kinds = Kinds();
             List<int[]> shapes = Shapes(arms, step), crossings = Crossings(step);
             List<int[]> skews = Crossings(step).Select(c => new[] { c[0] }).ToList();
@@ -204,6 +229,20 @@ namespace OpenSquare.UI
             List<int[]> switchAngles = SwitchAngles(step);
             List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? grades : Mover(kind) != null ? shapes
                 : IsSwitch(kind) ? switchAngles : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
+
+            // Bridges dig their own gaps and movers raise their own hills: those are built on level ground only, as are kinds too long to tilt.
+            var tiltHalf = new Dictionary<string, float>();
+            foreach (string kind in kinds) tiltHalf[kind] = TiltHalf(kind);
+            List<int> GradesOf(string kind)
+            {
+                if (tilts.All(g => g == 0) || tiltHalf[kind] > 0f) return tilts;
+                return new List<int> { 0 };
+            }
+
+            foreach (string kind in kinds.Where(k => tilts.Any(g => g > 0) && tiltHalf[k] <= 0f))
+            {
+                Debug.LogWarning(LogPrefix + $"{kind} is built on level ground only: bridges and movers shape their own ground, and arms longer than {SlopeRun.MaxHalfWidth:0} m are not tilted");
+            }
 
             // Tunnel arms run as far as the grade limit needs to get under the ground: the cells stand that much further apart.
             float spacing = CellSpacing;
@@ -243,42 +282,65 @@ namespace OpenSquare.UI
                 }
             }
 
+            // Tilted cells stand far enough apart for their cuttings and embankments, and along x (from column to
+            // column) for the round caps their slopes have past each end: a cell's uphill cap otherwise flattens the
+            // downhill arms of the cell before it to its own height.
+            int steepest = tilts.Max();
+            float pitch = spacing;
+            foreach (string kind in kinds)
+            {
+                float half = tiltHalf[kind];
+                if (half <= 0f || steepest == 0) continue;
+                float bank = math.min(Terraformer.MaxEmbankmentWidth, steepest / 100f * half / Terraformer.EmbankmentSlope);
+                spacing = math.max(spacing, JunctionGridChecks.TiltSpacing(half, bank, false));
+                pitch = math.max(pitch, JunctionGridChecks.TiltSpacing(half, bank, true));
+            }
+
+            pitch = math.max(pitch, spacing);
             MapDefinition map = MapSession.Current.Definition;
             // Each kind's shapes wrap onto rows of so many cells (-osjunctioncolumns): 432 shapes of 3 arms in one row would run 130 km.
             int most = kinds.Max(k => ShapesOf(k).Count);
             int columns = math.clamp(Number("-osjunctioncolumns", 36), 1, most);
-            int rows = kinds.Sum(k => (ShapesOf(k).Count + columns - 1) / columns);
-            Debug.Log(LogPrefix + $"{arms} arms, {step}° steps: {kinds.Sum(k => ShapesOf(k).Count)} cells of {kinds.Count} kinds, {spacing:0} m apart");
-            float width = columns * spacing, length = rows * spacing;
-            if (width > map.Width - spacing || length > map.Length - spacing)
+            int rows = kinds.Sum(k => GradesOf(k).Count * ((ShapesOf(k).Count + columns - 1) / columns));
+            float width = columns * pitch, length = rows * spacing;
+            Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
+                "{0} arms, {1}° steps, grades {2} %: {3} cells of {4} kinds, {5:0} m apart ({10:0} m along x), {6} × {7}: the map needs to be {8:0} × {9:0} m",
+                arms, step, string.Join(",", tilts), kinds.Sum(k => GradesOf(k).Count * ShapesOf(k).Count), kinds.Count, spacing, columns, rows,
+                width + pitch, length + spacing, pitch));
+            if (width > map.Width - pitch || length > map.Length - spacing)
             {
                 Debug.LogError(LogPrefix + string.Format(CultureInfo.InvariantCulture,
-                    "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap) or ask fewer kinds",
-                    width + spacing, length + spacing, map.Width, map.Length));
+                    "the grid needs {0:0} × {1:0} m and the map is {2:0} × {3:0} m: make it bigger (-osnewmap) or ask fewer kinds (-osjunctioncolumns)",
+                    width + pitch, length + spacing, map.Width, map.Length));
                 return null;
             }
 
-            float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + spacing * 0.5f;
+            float2 origin = (map.Min + map.Max) * 0.5f - new float2(width, length) * 0.5f + new float2(pitch, spacing) * 0.5f;
             var cells = new List<Cell>();
             int row = 0;
+            bool named = DevCommandLine.Has("-osjunctiontilt");
             foreach (string kind in kinds)
             {
                 List<int[]> its = ShapesOf(kind);
-                for (int i = 0; i < its.Count; i++)
+                foreach (int grade in GradesOf(kind))
                 {
-                    int r = row + i / columns, c = i % columns;
-                    float2 xz = origin + new float2(c, r) * spacing;
-                    bool underpass = kind.Contains('*') && kind.Split('*').Any(side => LevelOf(side, out _) != Level.Ground);
-                    cells.Add(new Cell
+                    for (int i = 0; i < its.Count; i++)
                     {
-                        Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
-                        Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
-                        Expected = kind.Contains('@') || Mover(kind) != null ? -1 : underpass ? 2 : its[i].Length,
-                        Reach = Mover(kind) != null ? MoverReach : IsSwitch(kind) ? SwitchReach(kind) : 0f,
-                    });
-                }
+                        int r = row + i / columns, c = i % columns;
+                        float2 xz = origin + new float2(c * pitch, r * spacing);
+                        bool underpass = kind.Contains('*') && kind.Split('*').Any(side => LevelOf(side, out _) != Level.Ground);
+                        cells.Add(new Cell
+                        {
+                            Index = cells.Count, Row = r, Column = c, Kind = kind, Gaps = its[i],
+                            Centre = new float3(xz.x, MapSession.GroundHeight(xz.x, xz.y), xz.y),
+                            Expected = kind.Contains('@') || Mover(kind) != null ? -1 : underpass ? 2 : its[i].Length,
+                            Reach = Mover(kind) != null ? MoverReach : IsSwitch(kind) ? SwitchReach(kind) : 0f,
+                            Grade = grade, TiltHalf = grade > 0 ? tiltHalf[kind] : 0f, NamedGrade = named,
+                        });
+                    }
 
-                row += (its.Count + columns - 1) / columns;
+                    row += (its.Count + columns - 1) / columns;
+                }
             }
 
             return cells;
@@ -297,6 +359,8 @@ namespace OpenSquare.UI
             {
                 if (Mover(part) != null) kinds.Add(part);
                 else if (part.StartsWith(SwitchMark, StringComparison.Ordinal)) kinds.AddRange(ExpandSwitch(part).Select(FullSwitch));
+                else if (part == "oil") kinds.AddRange(OilPipelines.Types.Select(t => OilMark + t.Id));
+                else if (IsOil(part)) kinds.Add(FullOil(part));
                 else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
@@ -480,6 +544,27 @@ namespace OpenSquare.UI
         {
             GameSpeed.Paused = false;
             var context = TerraformContext.ScenarioEditor;
+
+            // Tilted ground first (#1129), all of it, so every arm is drawn on the ground as it will stay.
+            int tilted = 0;
+            foreach (Cell cell in cells)
+            {
+                if (cell.Grade <= 0) continue;
+                QueueTilt(cell, context);
+                if (++tilted % 8 == 0)
+                {
+                    while (CommandQueue.PendingCount > 0) yield return null;
+                }
+            }
+
+            if (tilted > 0)
+            {
+                while (CommandQueue.PendingCount > 0) yield return null;
+                for (int f = 0; f < 10; f++) yield return null;
+                foreach (Cell cell in cells) cell.Centre.y = MapSession.GroundHeight(cell.Centre.x, cell.Centre.z);
+                Debug.Log(LogPrefix + $"tilted the ground of {tilted} cells");
+            }
+
             foreach (Cell cell in cells)
             {
                 if (Mover(cell.Kind) != null)
@@ -503,6 +588,10 @@ namespace OpenSquare.UI
                 else if (cell.Kind.Contains('*'))
                 {
                     if (!QueueCrossing(cell, context)) continue;
+                }
+                else if (IsOil(cell.Kind))
+                {
+                    if (!QueueOil(cell)) continue;
                 }
                 else
                 {
@@ -790,6 +879,94 @@ namespace OpenSquare.UI
             Queue(cell, new BuildRoadCommand(Bezier3.Line(p2, p3), context, section, RoadVerticalMode.ConstantSlopeElevated, null,
                 TunnelLayout.Auto, new RoadShape(BridgeStyle.Auto, RiverDeck, 0f)));
             return true;
+        }
+
+        // ---------- Oil pipelines and tilted ground (#1129) ----------
+
+        /// <summary>The mark of an oil pipeline cell's kind: <c>oil:&lt;type&gt;</c>, the type's <c>oil.</c> prefix optional.</summary>
+        const string OilMark = "oil:";
+
+        static bool IsOil(string kind) => kind.StartsWith(OilMark, StringComparison.Ordinal);
+
+        static string FullOil(string kind)
+        {
+            string type = kind.Substring(OilMark.Length);
+            return OilMark + (type.Contains('.') ? type : "oil." + type);
+        }
+
+        /// <summary>
+        /// An oil pipeline cell: one straight segment an arm from the centre out (every other one drawn towards it),
+        /// each joining the others' ends at the centre as a player's would (<see cref="OilPipelines.SnapM"/>).
+        /// </summary>
+        static bool QueueOil(Cell cell)
+        {
+            string type = cell.Kind.Substring(OilMark.Length);
+            if (OilPipelines.Type(type) == null)
+            {
+                Debug.LogWarning(LogPrefix + "no oil pipeline type " + type + ": " + string.Join(", ", OilPipelines.Types.Select(t => t.Id)));
+                return false;
+            }
+
+            float heading = 0f;
+            for (int k = 0; k < cell.Arms; k++)
+            {
+                float a = math.radians(heading);
+                float2 end = cell.Centre.xz + new float2(math.cos(a), math.sin(a)) * ArmLength;
+                var command = k % 2 == 0 ? new BuildOilPipelineCommand(type, cell.Centre.xz, end) : new BuildOilPipelineCommand(type, end, cell.Centre.xz);
+                cell.Commands.Add(new Arm { Oil = command });
+                CommandQueue.EnqueueFromRules(command);
+                heading += cell.Gaps[k];
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// How far either side of the centre a kind's cell is tilted, metres: past the ends of its arms. 0 for a kind
+        /// that is not tilted: a bridge (it digs its own gap), a mover (a funicular raises its own hill), or one whose
+        /// arms reach further than an even slope can be graded across.
+        /// </summary>
+        static float TiltHalf(string kind)
+        {
+            if (kind.Contains('@') || Mover(kind) != null) return 0f;
+            float reach = ArmLength;
+            if (IsSwitch(kind)) reach = SwitchReach(kind);
+            else
+            {
+                foreach (string side in kind.Split('*'))
+                {
+                    Level level = LevelOf(side, out string inner);
+                    if (level == Level.Ground) continue;
+                    CrossSection section = Section(inner, out _);
+                    if (section != null) reach = math.max(reach, Reach(section, level, out _, out _));
+                }
+            }
+
+            float half = reach + 10f;
+            return half <= SlopeRun.MaxHalfWidth ? half : 0f;
+        }
+
+        /// <summary>
+        /// Tilts a cell's ground to its grade, falling towards +x through the centre's height: the ground at the two
+        /// ends along x brought to the plane's height by flatten brushes (5 m a pass), then an even slope graded between
+        /// them as wide as the cell's arms reach, with its cuttings and embankments (<see cref="TerraformSlopeCommand"/>).
+        /// </summary>
+        static void QueueTilt(Cell cell, TerraformContext context)
+        {
+            float half = cell.TiltHalf, y = cell.Centre.y;
+            float2 up = cell.Centre.xz - new float2(half, 0f), down = cell.Centre.xz + new float2(half, 0f);
+            float upY = JunctionGridChecks.PlaneHeight(y, -half, cell.Grade), downY = JunctionGridChecks.PlaneHeight(y, half, cell.Grade);
+            int passes = (int)math.ceil(math.abs(upY - y) / Terraformer.MaxStepPerApplication) + 1;
+            for (int pass = 0; pass < passes; pass++)
+            {
+                foreach ((float2 at, float target) in new[] { (up, upY), (down, downY) })
+                {
+                    var brush = new TerraformBrush { Centre = at, Radius = 8f, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = target };
+                    CommandQueue.EnqueueFromRules(new TerraformCommand(brush, context));
+                }
+            }
+
+            CommandQueue.EnqueueFromRules(new TerraformSlopeCommand(up, down, half, context));
         }
 
         // ---------- Railway switches (#1147) ----------
@@ -1081,11 +1258,13 @@ namespace OpenSquare.UI
             EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
             List<(float3 position, int arms)> nodes = Nodes(em);
             nodes.AddRange(UtilityPoints(em));
+            nodes.AddRange(OilEnds());
             List<(float3 position, int ends)> unjoinedEnds = UnjoinedLaneEnds(em);
             List<(float3 position, bool lit)> lampSamples = LampSamples(em);
             var text = new StringBuilder();
-            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\trefused\troad_m\tlit_m");
-            int refusedCells = 0, wrongNodes = 0, unjoinedCells = 0;
+            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tgrade\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\tparts\tfall\tnetwork\trefused\troad_m\tlit_m");
+            int refusedCells = 0, wrongNodes = 0, unjoinedCells = 0, apartCells = 0, fallCells = 0, logged = 0;
+            var whole = new Dictionary<Cell, bool>();
             foreach (Cell cell in cells)
             {
                 int built = cell.Commands.Count(c => c.Made > 0);
@@ -1112,6 +1291,13 @@ namespace OpenSquare.UI
                 }
 
                 if (unjoined > 0) unjoinedCells++;
+                whole[cell] = refused.Length == 0 && unjoined == 0;
+
+                // The utility lines, oil pipelines and supplements (#1129): one network part through the node, and sewers and drains falling to an outfall.
+                (int parts, string fall, string why) = Network(em, cell);
+                if (parts > 1) apartCells++;
+                if (fall == "no") fallCells++;
+                if ((parts > 1 || fall == "no") && logged++ < 100) Debug.LogWarning(LogPrefix + $"unjoined: {cell.Name}: {why}");
 
                 // Street lamps (#1146): metres of road within the arms' reach, and how many of them are lit.
                 int roadSamples = 0, litSamples = 0;
@@ -1122,13 +1308,272 @@ namespace OpenSquare.UI
                     if (lit) litSamples++;
                 }
 
-                text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps),
-                    F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, unjoined, refused,
+                text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps), cell.Grade,
+                    F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, unjoined,
+                    parts < 0 ? "-" : parts.ToString(CultureInfo.InvariantCulture), fall, why.Length > 0 ? why : "-", refused,
                     F(roadSamples * StreetLightMap.SampleMetres), F(litSamples * StreetLightMap.SampleMetres)));
             }
 
             File.WriteAllText(Path.Combine(m_Folder, "cells.tsv"), text.ToString());
-            Debug.Log(LogPrefix + $"cells.tsv: {cells.Count} cells, {refusedCells} with an arm refused, {wrongNodes} whose centre node does not have its arms, {unjoinedCells} built but not joined (lanes end at the centre with no turn)");
+            Debug.Log(LogPrefix + $"cells.tsv: {cells.Count} cells, {refusedCells} with an arm refused, {wrongNodes} whose centre node does not have its arms, {unjoinedCells} built but not joined (lanes end at the centre with no turn), {apartCells} whose lines are not one network through the node (unjoined), {fallCells} whose sewers or drains do not fall to an outfall");
+            RailSummary(cells, whole);
+        }
+
+        /// <summary>
+        /// For each railway or switch kind (at each grade), the least angle between two arms of a cell built whole,
+        /// the greatest of a cell with an arm refused or not joined, and the rules' least curve radius for its speed (#1129).
+        /// </summary>
+        static void RailSummary(List<Cell> cells, Dictionary<Cell, bool> whole)
+        {
+            foreach (IGrouping<(string kind, int grade), Cell> group in cells.GroupBy(c => (c.Kind, c.Grade)))
+            {
+                string kind = group.Key.kind;
+                string line = null;
+                if (IsSwitch(kind)) TryParseSwitch(kind, out line, out _, out _);
+                else if (!kind.Contains('*') && !kind.Contains('@') && Mover(kind) == null && !IsOil(kind) && !kind.StartsWith("line:", StringComparison.Ordinal)) LevelOf(kind, out line);
+                RailCrossSection rail = line != null ? RailSections.RailOf(Section(line, out _)) : null;
+                if (rail == null) continue;
+                (int least, int most) = JunctionGridChecks.Angles(group.Select(c => (c.Gaps, whole[c])));
+                int gauge = rail.Strips.Where(t => t.IsTrack && t.GaugeMm > 0).Select(t => t.GaugeMm).FirstOrDefault();
+                float radius = RailRules.Current.MinCurveRadius(rail.Kind, rail.SpeedLimit, gauge);
+                Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
+                    "rail: {0} at {1} %: least angle built whole {2}, refused or unjoined up to {3}; the rules' least curve radius {4:0} m at {5:0} km/h",
+                    kind, group.Key.grade, least < 0 ? "none" : least + "°", most < 0 ? "none" : most + "°", radius, rail.SpeedLimit * 3.6f));
+            }
+        }
+
+        // ---------- Network parts (#1129) ----------
+
+        /// <summary>
+        /// A utility line, oil pipeline or supplement cell's network through its node: how many parts its arms make
+        /// (-1 for a kind with no network), whether a sewer or drain falls to an outfall (<c>ok</c>, <c>no</c>, or
+        /// <c>-</c>), and why not, as the utility graphs and the drainage solver see them.
+        /// </summary>
+        static (int parts, string fall, string why) Network(EntityManager em, Cell cell)
+        {
+            if (IsOil(cell.Kind)) return OilNetwork(cell);
+            if (cell.Kind.StartsWith("line:", StringComparison.Ordinal)) return LineNetwork(em, cell);
+            if (cell.Kind.Contains('*') || cell.Kind.Contains('@') || IsSwitch(cell.Kind) || Mover(cell.Kind) != null) return (-1, "-", "");
+            LevelOf(cell.Kind, out string inner);
+            string[] parts = inner.Split('+');
+            var supplements = new List<RoadSupplement>();
+            for (int i = 1; i < parts.Length; i++)
+            {
+                if (Enum.TryParse(parts[i], out RoadSupplement s) && RoadSupplements.Module(s).kind != UtilityKind.None) supplements.Add(s);
+            }
+
+            if (supplements.Count == 0) return (-1, "-", "");
+            int most = 0;
+            string fall = "-";
+            var why = new List<string>();
+            foreach (RoadSupplement s in supplements)
+            {
+                (int p, string f, string w) = SupplementNetwork(em, cell, s);
+                most = math.max(most, p);
+                if (f == "no" || (f == "ok" && fall == "-")) fall = f;
+                if (w.Length > 0) why.Add(supplements.Count > 1 ? s + ": " + w : w);
+            }
+
+            return (most, fall, string.Join("; ", why));
+        }
+
+        /// <summary>A key for a network node, as the utility graphs key theirs: an entity (a point or a junction), a rating where it matters, and which.</summary>
+        static long NodeKey(Entity e, int rating, bool junction) => ((long)e.Index << 24) | ((long)(rating & 0xFFFF) << 1) | (junction ? 1L : 0L);
+
+        static long Millimetres(float3 p) => (long)math.round(MapSession.GroundHeight(p.x, p.z) * 1000f);
+
+        /// <summary>The node a drawn line's end joins, as the utility system's graph builders find it: a road junction's (by voltage or gas pressure), else the point's own.</summary>
+        static long PointKey(EntityManager em, Entity point, in UtilityPoint p, LineType type)
+        {
+            bool gravity = UtilityCatalog.IsGravity(type.Kind);
+            int rating = gravity ? 0 : type.Kind == UtilityKind.Gas ? GasPressure.NodeKey(GasPressure.TierOf(type)) : p.Rating;
+            if (p.RoadNode != Entity.Null && em.Exists(p.RoadNode) && em.HasComponent<RoadNode>(p.RoadNode))
+            {
+                return NodeKey(p.RoadNode, type.Kind == UtilityKind.Power || type.Kind == UtilityKind.Gas ? rating : 0, true);
+            }
+
+            return NodeKey(point, rating, false);
+        }
+
+        static (int, string, string) LineNetwork(EntityManager em, Cell cell)
+        {
+            LineType type = UtilityCatalog.Line(cell.Kind.Substring(5));
+            if (type == null) return (-1, "-", "");
+            bool gravity = UtilityCatalog.IsGravity(type.Kind) && !type.RisingMain;
+            var links = new List<JoinLink>();
+            var atNode = new Dictionary<int, (float3 at, ushort rating)>();
+            for (int k = 0; k < cell.Commands.Count; k++)
+            {
+                Entity e = cell.Commands[k].Line?.Built ?? Entity.Null;
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<UtilityLine>(e)) continue;
+                UtilityLine l = em.GetComponentData<UtilityLine>(e);
+                if (!em.Exists(l.A) || !em.Exists(l.B) || !em.HasComponent<UtilityPoint>(l.A) || !em.HasComponent<UtilityPoint>(l.B)) continue;
+                UtilityPoint pa = em.GetComponentData<UtilityPoint>(l.A), pb = em.GetComponentData<UtilityPoint>(l.B);
+                links.Add(new JoinLink(k, PointKey(em, l.A, pa, type), PointKey(em, l.B, pb, type), Millimetres(pa.Position), Millimetres(pb.Position),
+                    type.Rating, (long)math.max(1f, l.Length)));
+                UtilityPoint near = math.distance(pa.Position.xz, cell.Centre.xz) <= math.distance(pb.Position.xz, cell.Centre.xz) ? pa : pb;
+                atNode[k] = (near.Position, near.Rating);
+            }
+
+            JoinReport report = JunctionGridChecks.Parts(links, cell.Commands.Count);
+            string why = JunctionGridChecks.WhyApart(report, false, k => atNode.TryGetValue(k, out var end)
+                ? string.Format(CultureInfo.InvariantCulture, "its end at a point {0:0.0} m from the node, rated {1}", math.distance(end.at.xz, cell.Centre.xz), end.rating)
+                : null);
+            string fall = "-";
+            if (gravity && links.Count > 0)
+            {
+                bool falls = JunctionGridChecks.Falls(links, Millimetres(cell.Centre), out string fallWhy);
+                fall = falls ? "ok" : "no";
+                if (!falls) why = why.Length > 0 ? why + "; " + fallWhy : fallWhy;
+            }
+
+            return (report.Parts, fall, why);
+        }
+
+        static (int, string, string) OilNetwork(Cell cell)
+        {
+            OilPipelines pipelines = OilPipelineSession.Current;
+            var links = new List<JoinLink>();
+            var atNode = new Dictionary<int, float>();
+            for (int k = 0; k < cell.Commands.Count; k++)
+            {
+                PipelineSegment segment = cell.Commands[k].Oil?.Built;
+                if (segment == null) continue;
+                // A network is the pipelines' own: segments sharing ends.
+                long key = pipelines.NetworkOf(segment.Id)?.Id ?? -segment.Id;
+                links.Add(new JoinLink(k, key, key));
+                float a = math.distance(new float2(segment.A.X, segment.A.Z), cell.Centre.xz), b = math.distance(new float2(segment.B.X, segment.B.Z), cell.Centre.xz);
+                atNode[k] = math.min(a, b);
+            }
+
+            JoinReport report = JunctionGridChecks.Parts(links, cell.Commands.Count);
+            string why = JunctionGridChecks.WhyApart(report, false, k => atNode.TryGetValue(k, out float d)
+                ? string.Format(CultureInfo.InvariantCulture, "a network of its own, its end {0:0.0} m from the node", d)
+                : null);
+            return (report.Parts, "-", why);
+        }
+
+        /// <summary>
+        /// A road cell's supplement through its node: each road at the centre junction that carries the supplement's
+        /// line (a power line of its voltage class) joins the junction's node, as the utility graphs join them; a road
+        /// there without it is a part of its own (the main stops at the junction).
+        /// </summary>
+        static (int, string, string) SupplementNetwork(EntityManager em, Cell cell, RoadSupplement supplement)
+        {
+            (UtilityKind kind, ushort rating) = RoadSupplements.Module(supplement);
+            Entity node = CentreNode(em, cell.Centre);
+            if (node == Entity.Null) return (0, "-", "no junction at the centre");
+            bool gravity = UtilityCatalog.IsGravity(kind);
+            float3 centre = em.GetComponentData<RoadNode>(node).Position;
+            DynamicBuffer<NodeSegment> at = em.GetBuffer<NodeSegment>(node, true);
+            var links = new List<JoinLink>();
+            var without = new List<int>();
+            var headings = new float[cell.Arms];
+            for (int k = 1; k < cell.Arms; k++) headings[k] = headings[k - 1] + cell.Gaps[k - 1];
+            var segments = new List<Entity>();
+            for (int i = 0; i < at.Length; i++) segments.Add(at[i].Segment);
+            foreach (Entity segment in segments)
+            {
+                if (!em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) continue;
+                RoadSegment seg = em.GetComponentData<RoadSegment>(segment);
+                Entity far = seg.Start == node ? seg.End : seg.Start;
+                if (!em.Exists(far) || !em.HasComponent<RoadNode>(far)) continue;
+                float3 farAt = em.GetComponentData<RoadNode>(far).Position;
+                int arm = NearestArm(headings, math.degrees(math.atan2(farAt.z - centre.z, farAt.x - centre.x)));
+                UndergroundModule? module = null;
+                if (em.HasBuffer<SegmentUndergroundModule>(segment))
+                {
+                    foreach (SegmentUndergroundModule m in em.GetBuffer<SegmentUndergroundModule>(segment, true))
+                    {
+                        if (m.Module.Kind == kind && (kind != UtilityKind.Power || (m.Module.Rating >= 10) == (rating >= 10)))
+                        {
+                            module = m.Module;
+                            break;
+                        }
+                    }
+                }
+
+                LineType type = module != null ? UtilityCatalog.ForModule(kind, module.Value.Rating) : null;
+                if (type == null)
+                {
+                    if (!without.Contains(arm)) without.Add(arm);
+                    continue;
+                }
+
+                // Keyed as the graph builders key a junction: power by voltage, gas by pressure, the rest shared.
+                int key = gravity ? 0 : kind == UtilityKind.Power ? module.Value.Rating : kind == UtilityKind.Gas ? GasPressure.NodeKey(GasPressure.TierOf(type)) : 0;
+                links.Add(new JoinLink(arm, NodeKey(node, key, true), NodeKey(far, key, true), Millimetres(centre), Millimetres(farAt), type.Rating, (long)math.max(1f, seg.Length)));
+            }
+
+            JoinReport report = JunctionGridChecks.Parts(links, cell.Arms);
+            without.RemoveAll(a => report.PartOfArm[a] >= 0);
+            var why = new List<string>();
+            string apart = JunctionGridChecks.WhyApart(report, false);
+            if (apart.Length > 0) why.Add(apart);
+            foreach (int arm in without.OrderBy(a => a)) why.Add($"arm {arm + 1}'s road carries no {supplement} through the junction");
+            string fall = "-";
+            if (gravity && links.Count > 0)
+            {
+                bool falls = JunctionGridChecks.Falls(links, Millimetres(centre), out string fallWhy);
+                fall = falls ? "ok" : "no";
+                if (!falls) why.Add(fallWhy);
+            }
+
+            return (report.Parts + without.Count, fall, string.Join("; ", why));
+        }
+
+        /// <summary>The road junction at a cell's centre with the most roads at it, or Entity.Null.</summary>
+        static Entity CentreNode(EntityManager em, float3 centre)
+        {
+            Entity best = Entity.Null;
+            int most = -1;
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>());
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                if (math.distance(em.GetComponentData<RoadNode>(e).Position.xz, centre.xz) >= 1f || !em.HasBuffer<NodeSegment>(e)) continue;
+                int arms = em.GetBuffer<NodeSegment>(e, true).Length;
+                if (arms > most)
+                {
+                    most = arms;
+                    best = e;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>The arm whose heading (degrees, x = cos, z = sin) is nearest <paramref name="heading"/>.</summary>
+        static int NearestArm(float[] headings, float heading)
+        {
+            int best = 0;
+            float least = float.MaxValue;
+            for (int k = 0; k < headings.Length; k++)
+            {
+                float d = math.abs(((heading - headings[k]) % 360f + 540f) % 360f - 180f);
+                if (d < least)
+                {
+                    least = d;
+                    best = k;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Every end of an oil pipeline with the number of segments at it, for the oil cells' node arms.</summary>
+        static List<(float3, int)> OilEnds()
+        {
+            var count = new Dictionary<MapPoint, int>();
+            foreach (PipelineSegment s in OilPipelineSession.Current.Segments)
+            {
+                count.TryGetValue(s.A, out int a);
+                count[s.A] = a + 1;
+                count.TryGetValue(s.B, out int b);
+                count[s.B] = b + 1;
+            }
+
+            return count.Select(p => (new float3(p.Key.X, 0f, p.Key.Z), p.Value)).ToList();
         }
 
         /// <summary>

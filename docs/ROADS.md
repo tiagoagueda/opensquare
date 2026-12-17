@@ -2720,19 +2720,76 @@ state road is not refused for want of permission.
   from the step to 60 %, one a cell), a funicular up the west side to a
   top station on the crest and a second from there down the east side.
   A funicular is straight from station to station today (#1144).
+- `oil:<type>` (#1129): oil pipelines as the arms, one straight segment
+  from the centre out to each arm's end (every other one drawn towards the
+  centre), joining at the centre as a player's do (ends within 25 m join).
+  The type is `oil.crude_300`, `oil.crude_600` or `oil.products_250`, the
+  `oil.` optional; `oil` alone is every type. Pipelines stand on saddles
+  above the ground, so they get no `xray`; at small angles the arms' far
+  ends lie within 25 m of each other and join there, so a cell is refused.
+- `-osjunctiontilt <grades>` (#1129): grades in percent split by commas
+  (0 to 30, e.g. `0,3,6,9,12,15`; level ground when not given). Every kind's
+  shapes are repeated for each grade, a block of rows a grade, on ground
+  tilted as a plane falling towards +x (the arm at 0° runs downhill, the arm
+  at 90° across the slope) through the centre's height: flatten brushes
+  bring the ground at the two ends along x to the plane, then an even slope
+  (`TerraformSlopeCommand`) is graded between them as wide as the arms
+  reach, before anything is built. Cells stand far enough apart for its
+  cuttings and embankments, and further along x for the round caps the
+  slope keeps past each end (the terraformer grades by the distance to the
+  line between the ends, so the flat strip runs on as wide again at each
+  end's height): closer, a cell's uphill cap raised the downhill arms of
+  the cell before it, and its sewers showed no fall. Bridges and movers shape their own ground and
+  are built on level ground only, as are kinds whose arms reach more than
+  400 m (a tunnel or viaduct of track): the log says which. Cell names end
+  in `-g<grade>` when the switch is given.
 - `-osjunctioncolumns n`: each kind's shapes wrap onto rows of so many
-  cells (36 by default). If the cells do not fit the map, the log says how
-  big a map they need.
+  cells (36 by default). The log says how many cells, how far apart, the
+  grid's columns and rows, and how big a map they need; if they do not fit
+  the map, it stops there.
 - `-osjunctionshots 0` takes no pictures; `-osjunctionquit` quits when done.
   With `-osnetaudit`, the network audit waits for the grid and runs after
   it.
 
 It writes `cells.tsv`, one cell a line: cell, row, column, kind, arms,
-gaps, x, z, the ground's range of height in the cell, whether it was built,
-the segments made, the arms at the centre node, the nodes near it, how
-many lane ends at the centre have no turn out of them (`unjoined`: built but
-not joined, counted and logged as a failure like a refused arm) and why
-any arm was refused. And `shots/NNNN-<kind>-<gaps>-<view>.png`, in photo
+gaps, `grade` (percent), x, z, the ground's range of height in the cell,
+whether it was built, the segments made, the arms at the centre node (road
+nodes, utility points and oil pipeline ends), the nodes near it, how many
+lane ends at the centre have no turn out of them (`unjoined`: built but not
+joined, counted and logged as a failure like a refused arm), `parts`,
+`fall`, `network` and why any arm was refused.
+
+The network check (#1129), for utility lines, oil pipelines and road
+supplements that are utility lines (water, gas, sewer, storm drain,
+district heating, low and medium voltage, fibre, telephone, cable TV):
+
+- `parts`: how many network parts the cell's built arms make, joined as the
+  utility system's graph builders join them (`UtilitySystem.Builder` and
+  `DrainBuilder`): line ends at the same point, or at the same road junction
+  at the same voltage (power) or pressure tier (gas); for oil, the
+  pipelines' own networks (segments sharing ends). For a supplement, each
+  road at the centre junction carrying it (a power line of its voltage
+  class) joins the junction's node, and a road there without it counts as
+  a part of its own: the main stops at the junction. 1 is joined; `-` for
+  a kind with no network. More than 1 is logged as `unjoined: <cell>:
+  <why>` (the first hundred) and counted as a failure.
+- `fall`, for sewers and storm drains (drawn or under the road): `ok` when
+  water put in at every arm's end and at the node reaches an outfall by the
+  drainage solver's own rules (`DrainageSolver`: least fall for the pipe's
+  size, at most 3 m deeper than usual along a chain); every arm end lower
+  than the node is taken as an outfall, or the lowest end when none is. `no`
+  is a failure, logged and counted; `-` for other kinds.
+- `network`: why the arms are not one part (an arm whose end is at a point
+  of its own so far from the node, its rating; a road arm that carries no
+  supplement through the junction) or do not fall (an arm's end that backs
+  up or has no way down, and how far above or below the node it lies).
+
+After the list, a `rail:` line for each railway kind and switch kind at
+each grade: the least angle between two arms of a cell built whole (no arm
+refused, no lane end unjoined), the greatest angle of a cell with an arm
+refused or unjoined, and the rules' least curve radius for the line's speed
+(`RailRules.MinCurveRadius`): where the turnouts and curves stop being
+refused. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
 buried line or a tunnel `xray` (the underground view), and for each tunnel
@@ -2749,7 +2806,19 @@ OpenSquare.exe -osnewmap 12000,9000,1,llll,land,0,0,0 -osjunctiongrid D:/grid/ar
   -osjunctionarms 2 -osjunctionstep 5 -osjunctionkinds all -osnetaudit D:/grid/arms2/audit -osnetauditquit
 ```
 
-`JunctionGrid.Shapes` is tested without Unity (`JunctionGridTests`).
+The other networks (#1129), each on a flat map with `-osjunctionquit`:
+
+```
+-osjunctiongrid D:/grid/lines -osjunctionkinds lines -osjunctionarms 2 -osjunctionstep 5
+-osjunctiongrid D:/grid/oil -osjunctionkinds oil -osjunctionarms 2 -osjunctionstep 5
+-osjunctiongrid D:/grid/rail -osjunctionkinds rail -osjunctionarms 3 -osjunctionstep 5
+-osjunctiongrid D:/grid/supp -osjunctionkinds "supplements@local-street;supplements@avenue;supplements@rural-road" -osjunctionarms 3 -osjunctionstep 5
+-osjunctiongrid D:/grid/tilt -osjunctionkinds "line:sewage.pipe_300;local-street+Sewer;local-street+StormDrain;rail" -osjunctiontilt 0,3,6,9,12,15 -osjunctionarms 3 -osjunctionstep 15
+```
+
+`JunctionGrid.Shapes` is tested without Unity (`JunctionGridTests`); the
+network parts, the fall, the grades and the least angles too
+(`JunctionGridChecks`, `JunctionGridChecksTests`).
 
 ## Road markings
 
