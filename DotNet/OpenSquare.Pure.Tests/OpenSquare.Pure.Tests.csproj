@@ -130,6 +130,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\WeatheringTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DamageMarksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetEditorTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GltfLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParserFuzzTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetEditorPlatformTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeDesignTests.cs" />
@@ -238,6 +239,7 @@
     <!-- The git client shipped with the game (#586): not in OpenSquare.Pure, so compiled here with its package. -->
     <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.cs" />
     <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.Local.cs" />
+    <Compile Include="$(OsDir)Core\Modding\LibGit2Runner.Http.cs" />
     <!-- M13 w2 B3: the player's own package, a git repository, and custom content's origin. -->
     <Compile Include="$(OsDir)Tests\EditMode\PlayerContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ContentOriginTests.cs" />
@@ -365,6 +367,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WhyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaysOutTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PoliticsLoadNoticeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyingTests.cs" />
@@ -676,12 +679,14 @@
     <!-- .NET only: the culture OPENSQUARE_TEST_CULTURE names (docs/CI.md, issue #525). -->
     <Compile Include="TestCulture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SwitchPartsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SleeperLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundWatchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UpdateCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SelfUpgradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioTownsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChallengeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BuildProblemTextTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

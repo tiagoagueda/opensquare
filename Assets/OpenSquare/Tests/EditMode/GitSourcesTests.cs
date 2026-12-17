@@ -97,6 +97,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATrailingLineBreakIsRefusedByEveryPattern()
+        {
+            // #1092: "$" also matches before a final line break; the patterns end in "\z", as ModManifest's do.
+            string commit = new string('a', 40);
+            Assert.That(GitAddress.IsValidCommit(commit), Is.True);
+            Assert.That(GitAddress.IsValidCommit(commit + "\n"), Is.False);
+            Assert.That(GitAddress.IsValidFolder("station-props"), Is.True);
+            Assert.That(GitAddress.IsValidFolder("station-props\n"), Is.False);
+            string fingerprint = new string('b', 64);
+            Assert.That(GitSource.IsValidFingerprint(fingerprint), Is.True);
+            Assert.That(GitSource.IsValidFingerprint(fingerprint + "\n"), Is.False);
+        }
+
+        [Test]
         public void PicksAFolderFromTheAddress()
         {
             Assert.That(GitAddress.FolderNameFor(Url, new string[0]), Is.EqualTo("station-props"));

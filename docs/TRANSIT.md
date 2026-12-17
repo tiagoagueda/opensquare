@@ -2097,6 +2097,20 @@ the line's own size, as before.
 - **Drawn.** `RailSwitchPresenter` draws each switch's blades (toe to heel),
   frog, check rails and point machine along its own length; which turns are
   switches is `TrackSwitches`, where the parts lie `SwitchParts` (Unity-free).
+- **Sleepers** (#1176, `Core/Rail/SleeperLayout.cs`). One look on plain
+  track, through junctions and switches and under buffer stops: the same
+  size, height, material and spacing everywhere. A sleeper is 0.26 m wide and
+  as long as the gauge needs (gauge + 1.165 m: 2.6 m on standard gauge,
+  about 2.17 m on metre gauge). Along each stretch of track, a segment or a
+  track through a junction, they lie evenly about 0.65 m apart, half a step
+  in from each end, so the spacing runs on across the node with no jump.
+  Through a junction each track is laid once (not once for each way), the
+  straight roads first. Where a switch's diverging road runs close beside
+  the straight one, the straight road's sleepers become long switch timbers,
+  square to it, under both tracks, until the two are a sleeper's length
+  apart; then the diverging road has its own. A crossover's diagonal takes
+  timbers from whichever track it is nearer. A track crossing another at
+  more than 30° stops its sleepers at the other's.
 - **Priced.** Track drawn off a line lays a switch per track; each costs three
   metres of the line's track per metre of switch (`RailSwitches.PriceCents`):
   about 200 000 for a commuter line's 1:9, several million for a high-speed
@@ -2170,8 +2184,13 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   for), its lamps over each track; a track left over keeps its post.
 - **Buffer stops** (#417, `Core/Rail/TrackEnds.cs`): every track end no
   railway turn joins gets one, one per track however many lanes run on it,
-  facing the trains, its buffers `TrackEnds.Clearance` (1 m) short of the
-  end. Track within 40 m of the map's edge leaves the map and gets none. The
+  facing the trains, its buffers `TrackEnds.Clearance` (4 m) short of the
+  end, so the whole stop, its frame behind the buffers too, stands on the
+  last metres of the track, on the track's own ballast, sleepers and rails:
+  the model brings none of its own (#1176). It is drawn for standard gauge
+  and stretched across the track to the lane's gauge
+  (`TrackEnds.EndPieceAcross`), so its frame, friction shoes and buffers
+  stand on the rails of metre, narrow and broad gauge too. Track within 40 m of the map's edge leaves the map and gets none. The
   piece drawn is the kind of railway's (`TrackEnds.EndPieceFor`): the friction
   buffer stop for every kind by default, metro included; a package or ruleset
   may set another, or none, with `TrackEnds.SetEndPiece`. Tram track on the

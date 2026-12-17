@@ -168,7 +168,7 @@ namespace OpenSquare.Commands
                                 () => RoadNetworkEditor.Plan(em, curve, section, Vertical, Context, Dig, Layout, Shape));
                             if (!plan.Valid)
                             {
-                                Reason = Translations.T("Strand {0}: the road cannot be built there ({1}).", p.Index + 1, plan.Issue.ToString());
+                                Reason = Translations.T("Strand {0}: {1}", p.Index + 1, RoadPlanText.Why(plan, section)); // the road tool's words (#1181)
                                 return;
                             }
 

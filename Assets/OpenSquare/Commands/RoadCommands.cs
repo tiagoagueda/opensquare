@@ -101,7 +101,7 @@ namespace OpenSquare.Commands
         /// <summary>What the road itself cost its owner (paving and supplements), in cents.</summary>
         public long CostCents { get; private set; }
 
-        /// <summary>Why it was not built, in English, or null.</summary>
+        /// <summary>Why it was not built, or null: marked English, or for a refused plan the translated sentence the road tool shows (#1181).</summary>
         public string Reason { get; private set; }
 
         /// <summary>The plan's problem when it was refused (<see cref="RoadNetworkEditor.LastRefusal"/>), else None.</summary>
@@ -214,7 +214,8 @@ namespace OpenSquare.Commands
             UndoPoints = UndoCapture.PointsOn(entityManager, created);
             if (SegmentsCreated == 0)
             {
-                Reason = Translations.Mark("The road cannot be built there.");   // issue #632
+                // The sentence the road tool shows for the problem, with the way's own noun (#1181; #632).
+                Reason = RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section);
                 Problem = RoadNetworkEditor.LastRefusal;
                 ProblemDetail = RoadNetworkEditor.LastRefusalDetail;
             }

@@ -126,6 +126,138 @@ namespace OpenSquare.Tests
             Assert.That(pond.OuterArea, Is.EqualTo(1600f).Within(0.5f));
         }
 
+        /// <summary>Area of the triangles (points are x, z pairs), checking each runs clockwise from above.</summary>
+        static float PointsArea(List<float> pts, List<int> t) => TriangleArea(pts.ToArray(), t);
+
+        static bool AnyTriangleHolds(List<float> pts, List<int> t, float x, float z)
+        {
+            for (int k = 0; k < t.Count; k += 3)
+            {
+                float[] px = new float[3], pz = new float[3];
+                for (int c = 0; c < 3; c++) { px[c] = pts[2 * t[k + c]]; pz[c] = pts[2 * t[k + c] + 1]; }
+                float d1 = (px[1] - px[0]) * (z - pz[0]) - (pz[1] - pz[0]) * (x - px[0]);
+                float d2 = (px[2] - px[1]) * (z - pz[1]) - (pz[2] - pz[1]) * (x - px[1]);
+                float d3 = (px[0] - px[2]) * (z - pz[2]) - (pz[0] - pz[2]) * (x - px[2]);
+                if ((d1 < 0f && d2 < 0f && d3 < 0f) || (d1 > 0f && d2 > 0f && d3 > 0f)) return true;
+            }
+
+            return false;
+        }
+
+        static WaterPond Island()
+        {
+            var pond = new WaterPond { Surface = 12f };
+            pond.Rings.Add(Square(0f, 0f, 40f));
+            pond.Rings.Add(Square(15f, 15f, 10f));
+            pond.UpdateBounds();
+            return pond;
+        }
+
+        [Test]
+        public void APondWithAnIslandDrawsNoTrianglesOverTheIsland()
+        {
+            WaterPond pond = Island();
+            var pts = new List<float>();
+            var t = new List<int>();
+            Assert.That(WaterPonds.Triangulate(pond, pts, t), Is.True);
+            Assert.That(PointsArea(pts, t), Is.EqualTo(1500f).Within(0.5f), "1600 less the island's 100");
+            foreach (float c in new[] { 16f, 20f, 24f }) Assert.That(AnyTriangleHolds(pts, t, c, 20f), Is.False, "island at " + c);
+            Assert.That(AnyTriangleHolds(pts, t, 5.3f, 7.1f), Is.True);
+            Assert.That(AnyTriangleHolds(pts, t, 35.3f, 20.7f), Is.True);
+            Assert.That(AnyTriangleHolds(pts, t, 20.7f, 35.3f), Is.True);
+        }
+
+        [Test]
+        public void TheGridMaskLeavesTheIslandDry()
+        {
+            // TerrainRenderer.MaskPonds asks Contains, and the grid fill is the same even-odd test.
+            WaterPond pond = Island();
+            Assert.That(pond.Contains(20f, 20f), Is.False);
+            Assert.That(pond.Contains(10f, 20f), Is.True);
+        }
+
+        [Test]
+        public void SeveralIslandsAndAnIslandInAnIslandAreAllCutOutOfTheWaterAndNothingElse()
+        {
+            var pond = new WaterPond { Surface = 3f };
+            pond.Rings.Add(Square(0f, 0f, 100f));
+            pond.Rings.Add(Square(10f, 10f, 20f));          // island A
+            pond.Rings.Add(Square(60f, 20f, 30f));          // island B
+            pond.Rings.Add(Square(68f, 28f, 14f));          // water again inside B
+            pond.Rings.Add(Square(70f, 70f, 10f));          // island C, listed last, clockwise
+            pond.Rings[4] = new[] { 70f, 70f, 70f, 80f, 80f, 80f, 80f, 70f };
+            pond.UpdateBounds();
+            var pts = new List<float>();
+            var t = new List<int>();
+            Assert.That(WaterPonds.Triangulate(pond, pts, t), Is.True);
+            Assert.That(PointsArea(pts, t), Is.EqualTo(10000f - 400f - 900f + 196f - 100f).Within(1f));
+            Assert.That(AnyTriangleHolds(pts, t, 20f, 20f), Is.False);
+            Assert.That(AnyTriangleHolds(pts, t, 62f, 40f), Is.False);
+            Assert.That(AnyTriangleHolds(pts, t, 75f, 75f), Is.False);
+            Assert.That(AnyTriangleHolds(pts, t, 75.3f, 35.7f), Is.True, "the water inside the second island's ring");
+            Assert.That(AnyTriangleHolds(pts, t, 50.3f, 50.7f), Is.True);
+            foreach (float x in new[] { 1.3f, 98.7f, 40.3f }) Assert.That(AnyTriangleHolds(pts, t, x, 95.2f), Is.True);
+        }
+
+        [Test]
+        public void AnIslandOnTheLeftOfAPondOfManyPointsIsStillCutOut()
+        {
+            var ring = new List<float>();
+            for (int i = 0; i < 300; i++)
+            {
+                double a = i * System.Math.PI * 2.0 / 300.0;
+                ring.Add((float)(50.0 + 40.0 * System.Math.Cos(a)));
+                ring.Add((float)(50.0 + 40.0 * System.Math.Sin(a)));
+            }
+
+            var pond = new WaterPond { Surface = 1f };
+            pond.Rings.Add(ring.ToArray());
+            pond.Rings.Add(Square(25f, 45f, 8f)); // near the left rim
+            pond.UpdateBounds();
+            var pts = new List<float>();
+            var t = new List<int>();
+            Assert.That(WaterPonds.Triangulate(pond, pts, t), Is.True);
+            Assert.That(AnyTriangleHolds(pts, t, 29f, 49f), Is.False);
+            Assert.That(PointsArea(pts, t), Is.EqualTo(System.Math.PI * 1600.0 - 64.0).Within(25.0));
+        }
+
+        [Test]
+        public void APondFileWrittenBeforeIslandsWereCutStillReadsAndItsInnerRingStaysAHole()
+        {
+            // The file format is unchanged (version 1): rings are kept in order and filled even-odd.
+            string folder = Path.Combine(Path.GetTempPath(), "ospond-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                using (var writer = new BinaryWriter(new System.IO.Compression.DeflateStream(File.Create(Path.Combine(folder, WaterPonds.FileName)), System.IO.Compression.CompressionLevel.Optimal)))
+                {
+                    writer.Write(0x5057534Fu);
+                    writer.Write(1);
+                    writer.Write(1);
+                    writer.Write(7.5f);
+                    writer.Write(2);
+                    foreach (float[] ring in new[] { Square(0f, 0f, 40f), Square(15f, 15f, 10f) })
+                    {
+                        writer.Write(ring.Length / 2);
+                        foreach (float v in ring) writer.Write(v);
+                    }
+                }
+
+                List<WaterPond> ponds = WaterPonds.Read(folder);
+                Assert.That(ponds.Count, Is.EqualTo(1));
+                Assert.That(ponds[0].Surface, Is.EqualTo(7.5f));
+                Assert.That(ponds[0].Contains(20f, 20f), Is.False);
+                var pts = new List<float>();
+                var t = new List<int>();
+                Assert.That(WaterPonds.Triangulate(ponds[0], pts, t), Is.True);
+                Assert.That(PointsArea(pts, t), Is.EqualTo(1500f).Within(0.5f));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
         [Test]
         public void ThePondsFileReadsBackWhatWasWrittenAndAnEmptyListLeavesNoFile()
         {

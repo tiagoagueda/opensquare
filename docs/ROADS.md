@@ -650,6 +650,14 @@ tool draws the plan (viaducts and piers in violet, refused roads in red) and
 shows its grade and price; `BuildRoad` refuses any road whose plan is not
 valid, so the preview and the build always agree.
 
+Why a road or track is refused is worded in one place (#1181,
+`Core/Roads/BuildProblemText`, Unity-free; `RoadPlanText` reads a plan into
+it): the road tool's hint, a refused `BuildRoadCommand`'s `Reason` (so a
+peer's build, a script, an undo or the timeline) and a parallel strand's
+reason give the same sentence, with the way's own word: road, street, path,
+railway, tram track or metro, from its cross-section. Track says "track"
+where a road says "road", and no reason shows an internal name.
+
 ## Bridges
 
 Elevated roads are carried on bridges designed from the road's profile by
@@ -2777,16 +2785,21 @@ them on the road.
   stops and the stop approaches of a priority junction; a give-way line (dashed,
   or sharks' teeth where the style has them) across each yielding approach, and
   across a roundabout's entries. Set back from the junction's edge, further
-  where a crossing lies there. A road coming up to a level crossing (railway or
+  where a crossing lies there: always behind the crossing's paint, with half a
+  metre clear (`CrossingPaint.LineBack`, #1175). A road coming up to a level crossing (railway or
   tram track of its own) has a stop line 3.2 m back, behind the barrier or the
   tram signal, where the style's `LevelCrossingStopLine` says (#1141). An arrow on each lane marked with turns
   (`NetLane.Turns`), 10 m back, on lanes of 14 m or more.
 - **Across a junction:** where two roads meet as one straight road and nothing stops either (a plain joint of two roads, or the two main roads of a priority junction), the centre and lane lines run on over the junction's surface (`JunctionThroughLines`), a line only where both roads have it in the same place and kind. The edge line of a road with no kerb runs on too, broken across the mouth of a side road (none in the United States' style: the style's `MouthEdge`). Lines against parking, shoulders and bike lanes stop at the junction. Not at signals, all-way stops and roundabouts, which have their own paint.
 - **Signs:** a give-way or stop sign stands beside each approach the rules tell to give way or stop (`PrioritySignPresenter`, models of `core.europe-signs`), on the side the traffic keeps to, 3 m back from the junction.
-- **Crossings:** each marked crossing (`TurnType.Crosswalk`) is drawn from its
-  turn's own curve: zebra bars across the carriageway, centred between the
-  kerbs. An unmarked one has no paint, or two dashed lines where the style says.
-  A kerb ramp drops the pavement to the road at each end of either.
+- **Crossings:** each marked crossing (`TurnType.Crosswalk`) is painted on a
+  straight line from kerb to kerb, square to the road it goes over, as far out
+  as the further of its two pavement ends (`CrossingPaint`, #1175): zebra bars
+  of equal width and equal gaps, parallel to the road, centred between the
+  kerbs. People walking keep the crossing's own gently bowed path; only the
+  paint is straight. An unmarked one has no paint, or two dashed lines where
+  the style says. A kerb ramp drops the pavement to the road at each end of
+  the line.
 
 White paint is the road material's marking submesh; yellow is submesh 10
 (`RoadMeshBuilder.YellowMarkingSubMesh`).

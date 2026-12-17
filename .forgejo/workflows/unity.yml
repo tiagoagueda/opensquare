@@ -326,7 +326,16 @@ jobs:
             exit 0
           }
           if (-not (Test-Path (Join-Path $managed 'OpenSquare.Scripting.dll'))) { "No player assemblies in $managed."; exit 1 }
-          dotnet build $project -c Release "-p:GameManaged=$managed" -nologo
+          # Restore first, on its own and three times at most: it fetches the
+          # netstandard2.1 reference pack from NuGet, and a network failure
+          # there is not a broken plugin API (run 927: api.nuget.org not found).
+          for ($try = 1; $try -le 3; $try++) {
+            dotnet restore $project "-p:GameManaged=$managed" -nologo
+            if (-not $LASTEXITCODE) { break }
+            if ($try -lt 3) { Start-Sleep -Seconds (20 * $try) }
+          }
+          if ($LASTEXITCODE) { "The C# plugin template's packages could not be restored on $env:COMPUTERNAME (NuGet unreachable?): the plugin API was not checked."; exit $LASTEXITCODE }
+          dotnet build $project -c Release "-p:GameManaged=$managed" --no-restore -nologo
           if ($LASTEXITCODE) { 'The C# plugin template no longer builds against this player: the plugin API changed under it.'; exit $LASTEXITCODE }
           'The C# plugin template builds against this player.'
       - name: Upload the build log

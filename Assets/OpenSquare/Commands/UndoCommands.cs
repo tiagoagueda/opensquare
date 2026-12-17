@@ -200,10 +200,10 @@ namespace OpenSquare.Commands
                 case UndoKind.Zoning:
                     if (MapSession.HasMap && Cells != null && Cells.Length > 0)
                     {
-                        // At most 64 cells, spread over the stroke, as a brush is checked at its centre and rim.
+                        // Every cell, not a sample (issue #1094): a stroke may not reach into a district its sender does not govern.
                         CategoryLayer zoning = MapSession.Current.Zoning;
-                        int step = System.Math.Max(1, Cells.Length / 64);
-                        for (int i = 0; i < Cells.Length; i += step) places.Add(zoning.CellPosition(0, Cells[i].x, Cells[i].y));
+                        places.Capacity = Cells.Length;
+                        foreach (int2 c in Cells) places.Add(zoning.CellPosition(0, c.x, c.y));
                     }
 
                     break;
@@ -245,7 +245,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            // What has no stamp is undone only with its sender's proof, once (issue #1070).
+            // What has no stamp is undone only with its sender's proof, once (issue #1070); zoning's cells are checked each besides (#1094).
             if (UndoLedger.NeedsProof(this) && !UndoLedger.Take(entityManager, Issuer, tick, this))
             {
                 Reason = UndoLedger.NotYours;
@@ -342,14 +342,35 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            CategoryLayer zoning = MapSession.Current.Zoning;
+            TerrainMap map = MapSession.Current;
+            CategoryLayer zoning = map.Zoning;
             var byValue = new SortedDictionary<byte, List<int2>>();
+            bool refused = false;
+            float2 refusedAt = default;
+            Core.Zoning.ZoneRules refusedZone = null;
             for (int i = 0; i < Cells.Length && i < Before.Length; i++)
             {
                 int2 c = Cells[i];
                 if (c.x < 0 || c.y < 0 || c.x >= zoning.CellsX(0) || c.y >= zoning.CellsZ(0) || zoning.Get(0, c.x, c.y) != After)
                 {
                     continue; // zoned again since: that stays
+                }
+
+                // Each cell as the zoning tools check it (issue #1094): a zone the rules know, the plan and
+                // protected areas allowing it there, and inside the city's boundary outside the scenario editor.
+                Core.Zoning.ZoneRules zone = Core.Zoning.ZoneCatalog.FromValue(Before[i]);
+                float2 at = zoning.CellPosition(0, c.x, c.y);
+                if ((Before[i] != Core.Zoning.ZoningMap.NotZoned && zone == null)
+                    || !Core.Zoning.ZoningMap.Allowed(map, zone, at) || !TerritoryLayer.MayPlan(map, at, Editor))
+                {
+                    if (!refused)
+                    {
+                        refused = true;
+                        refusedAt = at;
+                        refusedZone = zone;
+                    }
+
+                    continue;
                 }
 
                 if (!byValue.TryGetValue(Before[i], out List<int2> list))
@@ -363,6 +384,13 @@ namespace OpenSquare.Commands
             foreach (KeyValuePair<byte, List<int2>> group in byValue)
             {
                 Undone += zoning.SetCells(group.Value, group.Key);
+            }
+
+            if (Undone == 0 && refused)
+            {
+                Reason = !TerritoryLayer.MayPlan(map, refusedAt, Editor)
+                    ? Translations.Mark("Outside the city's boundary.")
+                    : Core.Zoning.ZoningMap.Refusal(map, refusedZone, refusedAt) ?? Translations.Mark("The rules have no such zone.");
             }
         }
 

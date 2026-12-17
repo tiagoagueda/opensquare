@@ -104,6 +104,13 @@ namespace OpenSquare.Core.Terrain
             if (index.Count < 3) return false;
             if (area < 0f) index.Reverse();
 
+            Clip(ring, index, triangles);
+            return true;
+        }
+
+        /// <summary>Clips a counter-clockwise run of point indices into triangles (clockwise from above), added to the list.</summary>
+        static void Clip(float[] ring, List<int> index, List<int> triangles)
+        {
             int guard = index.Count * index.Count + 8;
             while (index.Count > 3 && guard-- > 0)
             {
@@ -126,8 +133,200 @@ namespace OpenSquare.Core.Terrain
             }
 
             if (index.Count == 3) AddTriangle(ring, triangles, index[0], index[1], index[2]);
+        }
+
+        /// <summary>
+        /// Cuts a whole pond into triangles with its islands left out (issue #1117): the rings are filled even-odd,
+        /// so a ring inside the outline is a hole, a ring inside a hole is water again, and so on. Each hole is bridged
+        /// into the outline it lies in, and the joined outline is ear clipped. The points of the triangles are added
+        /// to <paramref name="points"/> as x, z pairs (a point at a bridge appears twice) and the triangles are
+        /// indices into those pairs, counted from the pairs already in the list. Each ring is thinned to
+        /// <see cref="MaxRingPoints"/>, so the work stays bounded. Returns false when no ring has an area.
+        /// </summary>
+        public static bool Triangulate(WaterPond pond, List<float> points, List<int> triangles)
+        {
+            if (pond == null || pond.Rings.Count == 0) return false;
+            var rings = new List<float[]>();
+            foreach (float[] raw in pond.Rings)
+            {
+                float[] thin = Thin(raw);
+                if (thin != null) rings.Add(thin);
+            }
+
+            int n = rings.Count;
+            if (n == 0) return false;
+
+            // How many other rings each ring lies in: even is an outline of water, odd is an island.
+            var depth = new int[n];
+            var parent = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                parent[i] = -1;
+                for (int j = 0; j < n; j++)
+                {
+                    if (i == j || !RingContains(rings[j], rings[i][0], rings[i][1])) continue;
+                    depth[i]++;
+                }
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                if ((depth[i] & 1) == 0) continue;
+                float best = float.MaxValue;
+                for (int j = 0; j < n; j++)
+                {
+                    if (depth[j] != depth[i] - 1 || !RingContains(rings[j], rings[i][0], rings[i][1])) continue;
+                    float area = Math.Abs(SignedArea(rings[j]));
+                    if (area < best) { best = area; parent[i] = j; }
+                }
+            }
+
+            bool any = false;
+            var combined = new List<float>();
+            var holes = new List<List<int>>();
+            for (int o = 0; o < n; o++)
+            {
+                if ((depth[o] & 1) != 0) continue;
+                combined.Clear();
+                holes.Clear();
+                var poly = new List<int>();
+                AddRing(rings[o], combined, poly, counterClockwise: true);
+                for (int h = 0; h < n; h++)
+                {
+                    if (parent[h] != o) continue;
+                    var hole = new List<int>();
+                    AddRing(rings[h], combined, hole, counterClockwise: false);
+                    holes.Add(hole);
+                }
+
+                float[] all = combined.ToArray();
+                // The rightmost hole first, as each bridge then cannot cross a hole still to come.
+                holes.Sort((a, b) => MaxX(all, b).CompareTo(MaxX(all, a)));
+                for (int h = 0; h < holes.Count; h++) Bridge(all, poly, holes[h], holes, h);
+
+                int before = triangles.Count, offset = points.Count / 2;
+                Clip(all, poly, triangles);
+                if (triangles.Count == before) continue;
+                for (int t = before; t < triangles.Count; t++) triangles[t] += offset;
+                points.AddRange(all);
+                any = true;
+            }
+
+            return any;
+        }
+
+        /// <summary>The ring without its closing point, thinned to the limit; null when it has no area.</summary>
+        static float[] Thin(float[] ring)
+        {
+            if (ring == null || ring.Length < 6) return null;
+            int count = ring.Length / 2;
+            if (ring[0] == ring[2 * count - 2] && ring[1] == ring[2 * count - 1]) count--;
+            if (count < 3 || Math.Abs(SignedArea(ring)) < 1e-4f) return null;
+            int stride = (count + MaxRingPoints - 1) / MaxRingPoints;
+            var thin = new List<float>();
+            for (int i = 0; i < count; i += stride)
+            {
+                thin.Add(ring[2 * i]);
+                thin.Add(ring[2 * i + 1]);
+            }
+
+            return thin.Count >= 6 ? thin.ToArray() : null;
+        }
+
+        /// <summary>Adds a ring's points, and their indices in the wanted direction (counter-clockwise or clockwise on an x-right, z-up plan).</summary>
+        static void AddRing(float[] ring, List<float> combined, List<int> index, bool counterClockwise)
+        {
+            int start = combined.Count / 2, count = ring.Length / 2;
+            combined.AddRange(ring);
+            for (int i = 0; i < count; i++) index.Add(start + i);
+            if ((SignedArea(ring) > 0f) != counterClockwise) index.Reverse();
+        }
+
+        static float MaxX(float[] all, List<int> hole)
+        {
+            float max = float.MinValue;
+            foreach (int i in hole) max = Math.Max(max, all[2 * i]);
+            return max;
+        }
+
+        /// <summary>True when the point is inside one ring (even-odd with that ring alone).</summary>
+        static bool RingContains(float[] ring, float x, float z)
+        {
+            bool inside = false;
+            int n = ring.Length / 2;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                float ax = ring[2 * i], az = ring[2 * i + 1], cx = ring[2 * j], cz = ring[2 * j + 1];
+                if ((az > z) != (cz > z) && x < (cx - ax) * (z - az) / (cz - az) + ax) inside = !inside;
+            }
+
+            return inside;
+        }
+
+        /// <summary>
+        /// Joins a hole (clockwise) into the outline (counter-clockwise) along a cut from the hole's rightmost point
+        /// to the nearest outline point it can see: no edge of the outline or of any hole not yet joined is crossed.
+        /// </summary>
+        static void Bridge(float[] all, List<int> poly, List<int> hole, List<List<int>> holes, int self)
+        {
+            int m = 0;
+            for (int i = 1; i < hole.Count; i++)
+            {
+                if (all[2 * hole[i]] > all[2 * hole[m]]) m = i;
+            }
+
+            int mi = hole[m];
+            float mx = all[2 * mi], mz = all[2 * mi + 1];
+            int best = -1, nearest = -1;
+            float bestD = float.MaxValue, nearestD = float.MaxValue;
+            for (int k = 0; k < poly.Count; k++)
+            {
+                int v = poly[k];
+                float dx = all[2 * v] - mx, dz = all[2 * v + 1] - mz;
+                float d = dx * dx + dz * dz;
+                if (d < nearestD) { nearestD = d; nearest = k; }
+                if (d >= bestD) continue;
+                if (CutIsClear(all, poly, holes, self, mx, mz, all[2 * v], all[2 * v + 1])) { bestD = d; best = k; }
+            }
+
+            // Nothing seen (a ring that crosses itself): join to the nearest point rather than leave the island filled.
+            int at = best >= 0 ? best : nearest;
+            if (at < 0) return;
+            var joined = new List<int>(hole.Count + 2);
+            for (int i = 0; i < hole.Count; i++) joined.Add(hole[(m + i) % hole.Count]);
+            joined.Add(mi);
+            joined.Add(poly[at]);
+            poly.InsertRange(at + 1, joined);
+        }
+
+        static bool CutIsClear(float[] all, List<int> poly, List<List<int>> holes, int self, float ax, float az, float bx, float bz)
+        {
+            if (Crosses(all, poly, ax, az, bx, bz)) return false;
+            for (int h = self; h < holes.Count; h++)
+            {
+                if (Crosses(all, holes[h], ax, az, bx, bz)) return false;
+            }
+
             return true;
         }
+
+        /// <summary>True when the segment a-b properly crosses an edge of the closed run of points (touching at an end does not count).</summary>
+        static bool Crosses(float[] all, List<int> run, float ax, float az, float bx, float bz)
+        {
+            int n = run.Count;
+            for (int i = 0, j = n - 1; i < n; j = i++)
+            {
+                float cx = all[2 * run[j]], cz = all[2 * run[j] + 1], dx = all[2 * run[i]], dz = all[2 * run[i] + 1];
+                if ((cx == ax && cz == az) || (cx == bx && cz == bz) || (dx == ax && dz == az) || (dx == bx && dz == bz)) continue;
+                float d1 = Side(ax, az, bx, bz, cx, cz), d2 = Side(ax, az, bx, bz, dx, dz);
+                float d3 = Side(cx, cz, dx, dz, ax, az), d4 = Side(cx, cz, dx, dz, bx, bz);
+                if (((d1 > 0f && d2 < 0f) || (d1 < 0f && d2 > 0f)) && ((d3 > 0f && d4 < 0f) || (d3 < 0f && d4 > 0f))) return true;
+            }
+
+            return false;
+        }
+
+        static float Side(float ax, float az, float bx, float bz, float px, float pz) => (bx - ax) * (pz - az) - (bz - az) * (px - ax);
 
         static void AddTriangle(float[] ring, List<int> triangles, int a, int b, int c)
         {

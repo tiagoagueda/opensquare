@@ -543,7 +543,7 @@ is a node.
 
 Since the game draws nothing of a deck, a model that carries railway track
 draws it whole: ballast, rails and sleepers (issue #988). Sleepers come from
-`Tools/assets/track_sleepers.py`, the game's own (2.6 m long, every 0.65 m,
+`Tools/assets/track_sleepers.py`, the game's own (`Core/Rail/SleeperLayout.cs`: 2.6 m long on standard gauge, every 0.65 m,
 a flat strip on the ballast, two triangles each); a track longer than 1.5 km
 in one model, and a depot's yard roads, get every other one, to keep the
 triangle count down. The landmark rail decks, the depots' yards, the tram
@@ -983,6 +983,16 @@ them, using the game's own materials (base colour, its texture, alpha
 cut-out), so a player build needs none of glTFast's shaders. They are drawn
 at their real size, never scaled, and GPU-instanced. Until a model has
 loaded, the game shows its stand-in (a generated building, a box).
+
+Before glTFast reads a model, the game checks what it would have to decode
+(`GltfLimits`, #1091), and a model past a limit keeps its stand-in. Each
+image's pixel size is read from its PNG or JPEG header: at most 8192 on a
+side, and 67 million pixels (one 8192 x 8192 image) for all of a model's
+images together. Every buffer must hold the bytes it says, every buffer
+view and accessor must lie inside what holds it, no accessor may have more
+than 33 million elements, and all accessors together may hold at most four
+times the model's own bytes plus 16 MB. Every model the game ships passes
+(`GltfLimitsTests`).
 
 **Zoning grows package buildings** (`PackBuildings`). When the zoning grows
 a building on a plot, it first looks for a model that fits:

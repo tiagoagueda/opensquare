@@ -62,8 +62,11 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Tracks side by side, both ways together, from which their signals hang from gantries.</summary>
         const int GantryFromTracks = 3;
 
-        /// <summary>The buffer stop's buffers stand this far, metres, before its model's origin towards the trains (its rails run 5 m either way).</summary>
-        const float BufferFaceFromOrigin = 0.68f;
+        /// <summary>
+        /// The buffer stop's buffers stand this far, metres, before its model's origin towards the trains;
+        /// its frame reaches as far behind it, short of the end of the track (Tools/assets/europe_railways.py, #1176).
+        /// </summary>
+        const float BufferFaceBeforeOrigin = 1.93f;
 
         static readonly Color Green = new(0.25f, 1f, 0.45f), Amber = new(1f, 0.72f, 0.15f), Red = new(1f, 0.15f, 0.12f);
 
@@ -508,7 +511,7 @@ namespace OpenSquare.Presentation.Traffic
                 for (; i < group.Count; i++) AddPost(signalKey, network.Lanes[group[i].lane], group[i].at, group[i].d);
             }
 
-            // Buffer stops at the open ends, their buffers just short of the end of the track.
+            // Buffer stops at the open ends, standing on the last metres of the track, on its sleepers (#1176).
             TerrainMap map = MapSession.Current;
             double halfW = map != null ? map.Definition.Width * 0.5 : 0, halfL = map != null ? map.Definition.Length * 0.5 : 0;
             List<TrackEnds.Stop> stops = TrackEnds.Find(ends, halfW, halfL);
@@ -519,8 +522,10 @@ namespace OpenSquare.Presentation.Traffic
                 uint key = piece != null ? catalog?.Find(piece)?.Key ?? 0 : 0;
                 if (key == 0) continue;
                 var d = new float3((float)stop.OutX, 0f, (float)stop.OutZ);
-                var at = new float3((float)stop.X, (float)stop.Y, (float)stop.Z) - d * (float)(TrackEnds.Clearance + BufferFaceFromOrigin);
-                m_Models.Add(key, (Vector3)at, FacingTrains(d));
+                var at = new float3((float)stop.X, (float)stop.Y, (float)stop.Z) - d * (float)(TrackEnds.Clearance - BufferFaceBeforeOrigin);
+                // Drawn for standard gauge: stretched across the track to stand on its own rails (#1176).
+                float across = (float)TrackEnds.EndPieceAcross(stop.Lane >= 0 && stop.Lane < network.Lanes.Count ? network.Lanes[stop.Lane].GaugeMm : 0);
+                m_Models.Add(key, Matrix4x4.TRS(at, Quaternion.Euler(0f, FacingTrains(d), 0f), new Vector3(1f, 1f, across)));
                 BufferStopCount++;
             }
 

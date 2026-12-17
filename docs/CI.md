@@ -371,8 +371,9 @@ How the Unity jobs work, and why:
   built against the player's `OpenSquare_Data\Managed` after the checks
   (issue #1014), so a change to the plugin API that breaks it turns the run
   red. It needs the .NET 10 SDK on the runner (`global.json` asks for it); on a runner without
-  one the step prints a warning and passes, so install it on both pegasus
-  and frigg.
+  one the step prints a warning and passes (both pegasus and frigg have it).
+  Its packages are restored first, up to three times; when NuGet cannot be
+  reached the step fails saying so, not that the plugin API changed.
 - **One job at a time:** each runner takes one job at a time, and a newer push
   to the same branch cancels the older run. The workflow's Unity and a manual
   Unity run on pegasus (`unity-ci`) can overlap; they use separate clones.

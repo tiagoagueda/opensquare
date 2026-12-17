@@ -986,13 +986,18 @@ proof (issue #1070). Every undo is proved from state every machine has:
   than `UndoBuildCommand.MaxStampAgeMs` on the calendar (`MaxTicks` at the
   fastest pace); only what was paid comes back, nothing when that is not
   known;
-- service buildings, zoning, network piece edits and an area bulldoze's
-  stops, walls and canals have no stamp, so as each build, edit or removal
+- service buildings, zoning, network piece edits, canal locks placed by hand
+  (issue #1094) and an area bulldoze's stops, walls and canals have no
+  stamp, so as each build, edit or removal
   applies, every machine notes a proof for its player (`UndoLedger`: the
   player, the tick and a fingerprint of the undo, or of what builds the
   removed thing again). The undo applies only when it matches a proof of its
   sender's, no older than `MaxTicks`, and uses it up. The proofs are saved
   (`commands.undo-proofs`), so a joiner holds the same ones.
+- a zoning undo, proof or not, puts back only the cells the zoning tools
+  would zone now (issue #1094): a zone the rules know, the land-use plan and
+  protected areas allowing it, inside the city's boundary; and every cell,
+  not a sample, counts for where it acts (a territorial office's district).
 
 So a modified client cannot undo what was never built, what another player
 built, or what was built long ago, nor ask for a refund it was never owed.

@@ -1036,6 +1036,9 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>The numbers behind <see cref="LastRefusal"/> in plain developer English ("grade 14.2 % over 10 %"), or null.</summary>
         public static string LastRefusalDetail { get; private set; }
 
+        /// <summary>The last <c>BuildRoad</c>'s refused plan, for the reason the player reads (#1181, <see cref="RoadPlanText"/>), or null.</summary>
+        public static RoadPlan LastRefusedPlan { get; private set; }
+
         static string RefusalDetail(RoadPlan plan)
         {
             System.IFormatProvider inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -1225,6 +1228,7 @@ namespace OpenSquare.Simulation.Roads
             structures = default;
             LastRefusal = RoadPlan.Problem.None;
             LastRefusalDetail = null;
+            LastRefusedPlan = null;
             section ??= DefaultCrossSection();
             var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
@@ -1235,6 +1239,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 LastRefusal = checkedPlan.Issue;
                 LastRefusalDetail = RefusalDetail(checkedPlan);
+                LastRefusedPlan = checkedPlan;
                 return 0;
             }
 

@@ -1,7 +1,8 @@
 """Sleepers under the rails a model draws itself (#988).
 
-Track the game lays (RoadMeshBuilder) has a sleeper every 0.65 m, 2.6 m
-long, drawn as a flat strip a little above the ballast. Track inside a
+Track the game lays (RoadMeshBuilder, SleeperLayout) has a sleeper every
+0.65 m, 2.6 m long on standard gauge, drawn as a flat strip a little above
+the ballast. Track inside a
 model (a landmark bridge's rail deck, a depot's roads) used to be two bare
 rails on a slab, which from the game's camera reads as two thin lines, not
 as track. These helpers draw the same sleepers under such rails: one flat
@@ -15,9 +16,9 @@ mirrors in X need nothing more.
 
 from lowpoly import _mean
 
-SPACING = 0.65          # RoadMeshBuilder.SleeperSpacing
-LENGTH = 2.6            # RoadMeshBuilder.SleeperLength
-DEPTH = 0.26            # 2 x RoadMeshBuilder.SleeperHalfDepth
+SPACING = 0.65          # SleeperLayout.Spacing (Assets/OpenSquare/Core/Rail/SleeperLayout.cs)
+LENGTH = 2.6            # SleeperLayout.LengthFor(1.435): standard gauge
+DEPTH = 0.26            # SleeperLayout.Depth
 MATERIAL = "concrete_light"
 LONG_TRACK = 1500.0     # a track longer than this in one model gets every other sleeper
 
