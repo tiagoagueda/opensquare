@@ -1192,6 +1192,8 @@ single-player game and in multiplayer (read from the copy that applied):
   tells the same text as the timeline entry.
 
 A tool that checks before it sends (a red preview) still says why in its hint.
+Where the tool and the command can both refuse, they share one wording (the
+road and track tool with `BuildRoadCommand`: `BuildProblemText`, #1181).
 A before and after replay says nothing. A cross-section change off a road, and a
 utility or mall removal that finds nothing, say so (#828). Not covered: many
 changes to a thing that is gone still do nothing without a reason.
