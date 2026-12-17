@@ -2907,6 +2907,30 @@ curve). The road meshes have no levels of detail, so the tube has one, kept
 cheap: its rings share their vertices and stand only at the stiffeners,
 about 16 vertices a metre of twin tube.
 
+**Pylons and parts along the tube** (#1179). The track tool starts a
+vacuum tube elevated, 7 m above the ground (`TubeLineParts.ToolElevation`;
+the slope mode becomes "Constant slope, elevated where high" unless it
+already elevates or tunnels), so the line is a viaduct: roads pass under it
+(the 4.5 m clearance plus the 1.5 m deck fit under 7 m) and the ground
+beneath stays free. The player can still lower it to the ground or into a
+tunnel with [ and ]; taking up other track gives back the height and mode
+from before. The tube has no deck and no track bed: on a viaduct twin tubes
+rest in saddles on shared pylons (a cross-head on one column, or a portal
+under a pair wider than 14 m), standing where the bridge designer leaves
+room for piers, about every 25 to 30 m, each reaching its own ground, so on
+tilted ground they grow and shrink while the tube keeps its grade. A span
+of another type (a girder over a wide road, an arch, cables) keeps its own
+structure with a slab under the tubes. Near the ground the tubes lie on a
+low concrete plinth; in a round bored tunnel the lining's ring stands out of
+the portal round each bore. Along the line, a vacuum pump station (a small
+house beside the line, joined to the tube by a pipe) about every 4 km and
+an emergency exit (an airlock door with a stair down from the pylons, or a
+ladder down from the plinth) about every km, never within 40 m of a
+junction or station. Nothing is placed by the player: the parts are in the
+price a metre. Where they go is `TubeLineParts` (Unity-free, tested in
+`TubeLinePartsTests`); `RoadMeshBuilder.TubeSupports.cs` draws them in the
+segment's mesh, batched with the road chunks as piers are.
+
 
 ## Funiculars
 
