@@ -38411,6 +38411,26 @@ msgid "A {0} grid: {1} million height samples, about {2} MB on disk."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "Call it {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "Builds this place as a new map called {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "{0} is already a map, not of this place."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, csharp-format
+msgid "{0} is already a map of another place."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Grid spacing"
 msgstr ""
 
