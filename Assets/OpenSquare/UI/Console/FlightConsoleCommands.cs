@@ -64,6 +64,10 @@ namespace OpenSquare.UI
                 case FlightPhase.Holding: return Translations.T("holding short of the runway");
                 case FlightPhase.LineUp: return Translations.T("lining up");
                 case FlightPhase.TakeOffRoll: return Translations.T("taking off");
+                // TRANSLATORS: what a plane is doing in the console's list of planes: circling in a holding pattern beyond the edge of the map, waiting its turn to land.
+                case FlightPhase.Stack: return Translations.T("holding off the map's edge");
+                // TRANSLATORS: what a plane is doing in the console's list of planes: aborting its landing and climbing away to try again (an aviation go-around).
+                case FlightPhase.GoAround: return Translations.T("going around");
                 default: return Translations.T("climbing out");
             }
         }

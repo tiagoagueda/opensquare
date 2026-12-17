@@ -258,6 +258,12 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Climbing out to its air route; gone at the map edge.</summary>
         Climb,
+
+        /// <summary>Waiting in a holding stack off the map's edge for its turn to land (issue #955, <see cref="Holding"/>).</summary>
+        Stack,
+
+        /// <summary>Climbing away on the missed-approach path, the runway not clear in time, to join the sequence again (issue #955, <see cref="GoAround"/>).</summary>
+        GoAround,
     }
 
     /// <summary>
@@ -401,6 +407,14 @@ namespace OpenSquare.Core.Air
         /// <summary>Seconds left parked (<see cref="FlightPhase.AtStand"/>).</summary>
         public double Wait;
 
+        /// <summary>In a holding stack (<see cref="FlightPhase.Stack"/>): its level, 0 the lowest, and its height now, metres above sea level (it moves between levels).</summary>
+        public int HoldLevel;
+
+        public double HoldHeight;
+
+        /// <summary>Going around (<see cref="FlightPhase.GoAround"/>): how far along its approach it was when it went around, metres.</summary>
+        public double Missed;
+
         /// <summary>Its type (not saved: looked up by <see cref="TypeKey"/>).</summary>
         public AircraftType Type { get; set; }
 
@@ -413,10 +427,10 @@ namespace OpenSquare.Core.Air
         /// <summary>On the runway: lining up, rolling for take-off or landing.</summary>
         public bool OnRunway => Phase == FlightPhase.LineUp || Phase == FlightPhase.TakeOffRoll || Phase == FlightPhase.Landing;
 
-        public bool Airborne => Phase == FlightPhase.Approach || Phase == FlightPhase.Climb;
+        public bool Airborne => Phase == FlightPhase.Approach || Phase == FlightPhase.Climb || Phase == FlightPhase.Stack || Phase == FlightPhase.GoAround;
 
-        /// <summary>Keeps its stand: from the start of the approach until pushed back.</summary>
-        public bool HoldsStand => Phase <= FlightPhase.Pushback;
+        /// <summary>Keeps its stand: from the start of the approach (or holding, or going around) until pushed back.</summary>
+        public bool HoldsStand => Phase <= FlightPhase.Pushback || Phase == FlightPhase.Stack || Phase == FlightPhase.GoAround;
 
         /// <summary>Where it is and which way its nose points: tail first while pushed back; parked at its stand.</summary>
         public FlightPose PoseOn(Airfield airfield)
@@ -434,9 +448,11 @@ namespace OpenSquare.Core.Air
             }
 
             FlightPose p = Agent.Pose(Path);
+            // In a stack the racetrack is flown at the plane's own level.
+            if (Phase == FlightPhase.Stack) return new FlightPose(p.X, HoldHeight, p.Z, p.Yaw, 0);
             if (Phase == FlightPhase.Pushback) return new FlightPose(p.X, p.Y, p.Z, p.Yaw + Math.PI, -p.Pitch);
             // On the ground the nose stays level; the wheels follow the taxiway's slope only.
-            return Phase == FlightPhase.Climb || Phase == FlightPhase.Approach ? p : new FlightPose(p.X, p.Y, p.Z, p.Yaw, 0);
+            return Airborne ? p : new FlightPose(p.X, p.Y, p.Z, p.Yaw, 0);
         }
 
         public override string ToString() => $"#{Id} {Type?.FullId ?? TypeKey.ToString()} {Phase} {Agent}";
@@ -572,6 +588,8 @@ namespace OpenSquare.Core.Air
                 case FlightPhase.LineUp: return LineUp(f, r, a.FromA);
                 case FlightPhase.TakeOffRoll: return TakeOffRoll(r, a.FromA, a.Type);
                 case FlightPhase.Climb: return Climb(r, a.FromA, a.Type, a.RouteBearing, bounds);
+                case FlightPhase.Stack: return Holding.Racetrack(r, a.RouteBearing, bounds);
+                case FlightPhase.GoAround: return GoAround.MissedApproach(f, r, a.FromA, a.RouteBearing, bounds, a.Missed);
                 default: return null;
             }
         }
@@ -651,7 +669,8 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>
-        /// From the air route at the map's edge to touchdown: descending onto
+        /// From the holding fix just beyond the map's edge (<see cref="Holding.Fix(FlightPoint, double)"/>,
+        /// where a stack's planes leave from) along the air route to touchdown: descending onto
         /// the final approach fix <see cref="FinalApproachM"/> before the runway
         /// (swinging out to the side first when the route comes from ahead or
         /// abeam), then straight down the <see cref="GlideSlopeDegrees"/> glide
@@ -683,6 +702,8 @@ namespace OpenSquare.Core.Air
                 double y = Math.Min(top, back[i - 1].Y + back[i - 1].GroundDistanceTo(back[i]) * DescentGradient);
                 back[i] = back[i].WithY(Math.Max(y, back[i - 1].Y));
             }
+
+            back.Add(Holding.Fix(entry, bearing).WithY(top));
 
             back.Reverse();
             back.Add(aim);
@@ -894,6 +915,17 @@ namespace OpenSquare.Core.Air
         /// <summary>Take-offs and landings so far.</summary>
         public long TakeOffs, Landings;
 
+        /// <summary>Go-arounds so far (issue #955).</summary>
+        public long GoArounds;
+
+        /// <summary>
+        /// What else keeps a runway (issue #955), or null: planes crossing it
+        /// on the ground. A landing plane goes around when the runway is not
+        /// clear by its touchdown, by this or by the planes on it. Not saved:
+        /// whoever sets it works it out from saved state.
+        /// </summary>
+        public IRunwayOccupancy RunwayOccupancy;
+
         /// <summary>
         /// Called as each plane touches down, or null: the airport's charges
         /// are booked then (issue #570, <see cref="AirportCharges"/>). Not saved:
@@ -930,7 +962,7 @@ namespace OpenSquare.Core.Air
             m_Taxi.Clear();
             Clock = 0;
             NextId = 1;
-            TakeOffs = Landings = 0;
+            TakeOffs = Landings = GoArounds = 0;
         }
 
         /// <summary>
@@ -1138,7 +1170,8 @@ namespace OpenSquare.Core.Air
             foreach (Aircraft a in m_Aircraft)
             {
                 if (a.AirfieldId != airfield || a.Runway != runway) continue;
-                if (a.Phase != FlightPhase.AtStand && a.Phase != FlightPhase.TaxiIn) return false;
+                // Planes in a stack take the runway's direction when they leave it.
+                if (a.Phase != FlightPhase.AtStand && a.Phase != FlightPhase.TaxiIn && a.Phase != FlightPhase.Stack) return false;
             }
 
             return true;
@@ -1173,9 +1206,19 @@ namespace OpenSquare.Core.Air
                 if (a.Path == null) continue;
                 // Sequenced by touchdown: routes differ in length, so planes are spaced where they land, not where they appear.
                 double touchdown = Clock + ApproachSeconds(a.Path.Length, type);
-                if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS)
+                if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS || Holding.AnyWaiting(m_Aircraft, f.Id, runway))
                 {
-                    s.NextArrival = Clock + (rs.LastArrival + FlightPlans.ArrivalSpacingS - touchdown) + 1;
+                    // No slot, or others already wait: it holds off the edge along its route (issue #955), if its stack has room.
+                    int level = Holding.NextLevel(m_Aircraft, a);
+                    if (level >= Holding.MaxLevels)
+                    {
+                        s.NextArrival = Clock + Math.Max(60, rs.LastArrival + FlightPlans.ArrivalSpacingS - touchdown + 1);
+                        return;
+                    }
+
+                    a.Path = Holding.Join(a, f.Runways[runway], level, m_Bounds, double.NaN);
+                    Add(a);
+                    s.NextArrival = Clock + interval * (0.6 + 0.8 * Draw(s));
                     return;
                 }
 
@@ -1261,6 +1304,10 @@ namespace OpenSquare.Core.Air
                     if (!IsShut(a.AirfieldId) && MayLineUp(a)) Enter(a, FlightPhase.LineUp, false);
                     else if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds); // after a load: back at the end of its taxi path
                     return true;
+                case FlightPhase.Stack:
+                    if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds);
+                    if (a.Path != null && Holding.Fly(a, f.Runways[a.Runway], seconds)) TryLeaveStack(a, f);
+                    return true;
             }
 
             if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds);
@@ -1268,6 +1315,14 @@ namespace OpenSquare.Core.Air
             switch (a.Phase)
             {
                 case FlightPhase.Approach:
+                    if (GoAround.Decide(a, Clock, RunwayClearAt(a)))
+                    {
+                        a.Missed = a.Agent.Distance;
+                        GoArounds++;
+                        Enter(a, FlightPhase.GoAround, true);
+                        return true;
+                    }
+
                     if (a.Agent.Step(a.Path, seconds, t.ClimbSpeed, t.ApproachSpeed, FlightPlans.AirAccel, FlightPlans.AirDecel))
                     {
                         Heard(a, false);
@@ -1317,9 +1372,54 @@ namespace OpenSquare.Core.Air
                     return true;
                 case FlightPhase.Climb:
                     return !a.Agent.Step(a.Path, seconds, t.ClimbSpeed, t.ClimbSpeed, FlightPlans.AirAccel, FlightPlans.AirDecel);
+                case FlightPhase.GoAround:
+                    // At the end of the missed approach it joins its stack on top, whatever its size, and waits its turn.
+                    if (a.Agent.Step(a.Path, seconds, t.ClimbSpeed, t.ClimbSpeed, FlightPlans.AirAccel, FlightPlans.AirDecel))
+                    {
+                        a.Path = Holding.Join(a, f.Runways[a.Runway], Holding.NextLevel(m_Aircraft, a), m_Bounds, a.Path.End.Y);
+                    }
+
+                    return true;
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// A plane in a stack at its fix: it leaves for the approach when it is
+        /// the lowest waiting (<see cref="Holding.MayLeave"/>), down at the
+        /// bottom level, and its touchdown keeps <see cref="FlightPlans.ArrivalSpacingS"/>
+        /// after the last; the planes above it then step down a level.
+        /// </summary>
+        void TryLeaveStack(Aircraft a, Airfield f)
+        {
+            if (!Holding.MayLeave(m_Aircraft, a, f.Runways[a.Runway])) return;
+            RunwayState rs = m_States[a.AirfieldId].Runways[a.Runway];
+            FlightPath approach = FlightPlans.Approach(f, f.Runways[a.Runway], rs.FromA, a.RouteBearing, m_Bounds);
+            double touchdown = Clock + ApproachSeconds(approach.Length, a.Type);
+            if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS) return;
+            rs.LastArrival = touchdown;
+            Holding.StepDown(m_Aircraft, a);
+            // The approach starts at the fix the racetrack starts at: it flies on from where it is.
+            a.FromA = rs.FromA;
+            a.Phase = FlightPhase.Approach;
+            a.HoldLevel = 0;
+            a.Path = approach;
+            a.Agent = new FlyingAgent(Math.Min(a.Agent.Distance, approach.Length), a.Agent.Speed);
+        }
+
+        /// <summary>When the runway of a landing plane is clear, movement clock seconds: after the planes on it and what <see cref="RunwayOccupancy"/> reports.</summary>
+        double RunwayClearAt(Aircraft landing)
+        {
+            double at = Clock;
+            foreach (Aircraft b in m_Aircraft)
+            {
+                if (b == landing || b.AirfieldId != landing.AirfieldId || b.Runway != landing.Runway || !b.OnRunway) continue;
+                at = Math.Max(at, Clock + GoAround.SecondsToClear(b));
+            }
+
+            if (RunwayOccupancy != null) at = Math.Max(at, RunwayOccupancy.ClearAt(landing.AirfieldId, landing.Runway, Clock));
+            return at;
         }
 
         /// <summary>Starts a phase at the start of its path (built now, so the plane is drawn on it at once).</summary>
@@ -1421,7 +1521,8 @@ namespace OpenSquare.Core.Air
         // ---------------------------------------------------------------- saving
 
         /// <summary>The layout <see cref="Write"/> writes (the save section's version).</summary>
-        public const int FormatVersion = 1;
+        /// <remarks>2 (issue #955): go-arounds so far, then each plane's holding level and height and where it went around, appended.</remarks>
+        public const int FormatVersion = 2;
 
         /// <summary>Writes the whole state: clock, counters, each airport's runways and every plane.</summary>
         public void Write(BinaryWriter w)
@@ -1464,6 +1565,15 @@ namespace OpenSquare.Core.Air
                 w.Write(a.Agent.Speed);
                 w.Write(a.Wait);
             }
+
+            // Version 2 (issue #955): holding stacks and go-arounds.
+            w.Write(GoArounds);
+            foreach (Aircraft a in m_Aircraft)
+            {
+                w.Write(a.HoldLevel);
+                w.Write(a.HoldHeight);
+                w.Write(a.Missed);
+            }
         }
 
         /// <summary>Puts back a state written by <see cref="Write"/> (layout <paramref name="version"/>). Types and paths come back on the next step.</summary>
@@ -1502,6 +1612,18 @@ namespace OpenSquare.Core.Air
                 a.Agent = new FlyingAgent(r.ReadDouble(), r.ReadDouble());
                 a.Wait = r.ReadDouble();
                 m_Aircraft.Add(a);
+            }
+
+            if (version >= 2)
+            {
+                // In the order written, before sorting.
+                GoArounds = r.ReadInt64();
+                foreach (Aircraft a in m_Aircraft)
+                {
+                    a.HoldLevel = r.ReadInt32();
+                    a.HoldHeight = r.ReadDouble();
+                    a.Missed = r.ReadDouble();
+                }
             }
 
             m_Aircraft.Sort((x, y) => x.Id.CompareTo(y.Id));
