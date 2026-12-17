@@ -543,7 +543,7 @@ is a node.
 
 Since the game draws nothing of a deck, a model that carries railway track
 draws it whole: ballast, rails and sleepers (issue #988). Sleepers come from
-`Tools/assets/track_sleepers.py`, the game's own (2.6 m long, every 0.65 m,
+`Tools/assets/track_sleepers.py`, the game's own (`Core/Rail/SleeperLayout.cs`: 2.6 m long on standard gauge, every 0.65 m,
 a flat strip on the ballast, two triangles each); a track longer than 1.5 km
 in one model, and a depot's yard roads, get every other one, to keep the
 triangle count down. The landmark rail decks, the depots' yards, the tram
