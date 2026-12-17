@@ -584,9 +584,11 @@ namespace OpenSquare.Presentation.Roads
 
                 // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837).
                 OpenSquare.Core.Rail.TrackLook look = OpenSquare.Core.Rail.TrackLook.Ballasted;
+                bool anyDeck = false;
                 for (int k = 0; k < buffer.Length; k++)
                 {
                     RoadSegment s = em.GetComponentData<RoadSegment>(buffer[k].Segment);
+                    anyDeck |= s.Vertical.Elevates();
                     bool atStart = s.Start == entities[i];
                     CrossSection section = SegmentCrossSection.Read(em, buffer[k].Segment);
                     OpenSquare.Core.Rail.TrackLook armLook = RoadMeshBuilder.TrackLookOf(section);
@@ -618,9 +620,10 @@ namespace OpenSquare.Presentation.Roads
                 m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
 
                 m_Builder.Clear();
-                // Where elevated roads meet in the air, the junction is a deck at the node's height.
+                // Where elevated roads meet in the air, the junction is a deck at the node's height; where every road
+                // is drawn on the ground, so is the junction, wherever the ground has gone since (#1205).
                 float3 at = nodes[i].Position;
-                bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
+                bool inTheAir = OpenSquare.Core.Roads.RoadGroundContact.JunctionInTheAir(anyDeck, at.y, MapSession.GroundHeight(at.x, at.z));
                 // Where tunnels meet below ground, at the tunnels' depth, not on the ground over them (#1153).
                 inTheAir |= OpenSquare.Simulation.Underground.UndergroundTunnels.NodeBelowGround(em, entities[i], MapSession.GroundHeight(at.x, at.z));
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);

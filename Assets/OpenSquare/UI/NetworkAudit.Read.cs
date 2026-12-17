@@ -465,8 +465,10 @@ namespace OpenSquare.UI
             AuditGeometry.Sample(curve, length, SampleStep, 3, 24, points);
             float tunnelFrom = UndergroundTunnels.TunnelFrom(m_Em, e);
             m_GroundWatch.Start();
-            float above = 0f, below = 0f;
-            int aboveAt = -1, belowAt = -1, wetAt = -1, bareAt = -1;
+            float above = 0f, below = 0f, drift = 0f;
+            int aboveAt = -1, belowAt = -1, wetAt = -1, bareAt = -1, driftAt = -1;
+            // A road on the ground is drawn on it, whatever its curve's heights (#1205): only a deck's heights can be off it.
+            bool ownHeights = seg.Vertical.Elevates();
             bool inTunnel = false;
             for (int k = 0; k < points.Count; k++)
             {
@@ -485,7 +487,13 @@ namespace OpenSquare.UI
                 if (high && !inSpan && !shared && !landmarkDeck && seg.Vertical.Elevates() && bareAt < 0) bareAt = k;
                 if (isCarried) continue;
 
-                float offset = p.Y - ground;
+                float offset = RoadGroundContact.DrawnOffset(ownHeights, p.Y, ground);
+                if (!ownHeights && math.abs(p.Y - ground) > drift)
+                {
+                    drift = math.abs(p.Y - ground);
+                    driftAt = k;
+                }
+
                 if (offset > above)
                 {
                     above = offset;
@@ -514,6 +522,13 @@ namespace OpenSquare.UI
             {
                 AuditVec p = points[belowAt];
                 Report("buried-below-ground", AuditSeverity.Warning, id, p.X, p.Y, p.Z, $"{F(below)} m below the ground off any tunnel; {mode}; {Describe(s)}");
+            }
+
+            if (drift > GroundTolerance)
+            {
+                // Drawn on the ground all the same; its curve's heights (what its nodes were built at) are off it now.
+                AuditVec p = points[driftAt];
+                Report("heights-off-ground", AuditSeverity.Info, id, p.X, p.Y, p.Z, $"{F(drift)} m between its curve's height and the ground it is drawn on; {mode}; {Describe(s)}");
             }
 
             if (wetAt >= 0)
