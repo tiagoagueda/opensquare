@@ -58,6 +58,7 @@ namespace OpenSquare.UI
                 string unknown = Choice.Apply(args, rules);
                 if (unknown != null)
                 {
+                    // TRANSLATORS: console error for the rail command when a word is not understood; {0} is the word typed. "Running gear" is steel wheels or rubber tyres.
                     return Translations.T("'{0}' is not a kind, number of tracks, electrification, power system, gauge, running gear or preset.", unknown);
                 }
             }

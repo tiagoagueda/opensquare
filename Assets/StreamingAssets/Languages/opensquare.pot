@@ -21456,6 +21456,7 @@ msgstr ""
 msgid "{0} presets"
 msgstr ""
 
+#. console error for the rail command when a word is not understood; {0} is the word typed. "Running gear" is steel wheels or rubber tyres.
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
 #, csharp-format
 msgid "'{0}' is not a kind, number of tracks, electrification, power system, gauge, running gear or preset."
