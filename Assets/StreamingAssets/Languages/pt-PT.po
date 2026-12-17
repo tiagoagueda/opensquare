@@ -29698,6 +29698,12 @@ msgstr "Agora parte a cada {0} min."
 msgid "Not sailing now."
 msgstr "Agora sem partidas."
 
+#. a ferry line's delay in the lines panel; {0} is whole minutes.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Others.cs
+#, csharp-format
+msgid "Running {0} min late: its vessels gave way to other boats."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Others.cs
 #, csharp-format
 msgid "Riders: {0} this month, {1} last month. Fares {2} this month."
