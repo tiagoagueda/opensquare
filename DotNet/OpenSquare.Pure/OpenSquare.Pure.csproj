@@ -220,6 +220,7 @@
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ShoreDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetailLevels.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\TerrainLevelFloor.cs" />
     <Compile Include="$(OsDir)Core\Terrain\PlayWater.cs" />
     <Compile Include="$(OsDir)Core\Terrain\PlayWater.Ponds.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Waterworks.cs" />
