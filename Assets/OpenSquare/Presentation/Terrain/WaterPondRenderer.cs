@@ -11,7 +11,7 @@ namespace OpenSquare.Presentation.Terrain
     /// the 8 m water grid (issue #1117). <see cref="TerrainRenderer"/> leaves the pond's samples out of its own water
     /// mesh. A pond smaller than <see cref="WaterPonds.MinDrawnArea"/> is not drawn at all. Ponds are grouped into
     /// 1 km cells, built when the camera comes near and dropped when it leaves, as <see cref="WaterLineRenderer"/> does.
-    /// An island in a pond is not cut out: the ground stands above the pond's level there and hides the water.
+    /// An island in a pond (an inner ring) is cut out of the picture, and the grid leaves it dry too.
     /// </summary>
     public sealed class WaterPondRenderer : MonoBehaviour
     {
@@ -27,6 +27,7 @@ namespace OpenSquare.Presentation.Terrain
         readonly Dictionary<int2, Mesh> m_Meshes = new Dictionary<int2, Mesh>();
         readonly List<int2> m_Drop = new List<int2>();
         readonly List<int> m_Triangles = new List<int>();
+        readonly List<float> m_Points = new List<float>();
         TerrainMap m_Map;
         Material m_Material;
 
@@ -101,17 +102,17 @@ namespace OpenSquare.Presentation.Terrain
 
             foreach (WaterPond pond in m_Cells[cell])
             {
-                float[] ring = pond.Rings[0];
                 m_Triangles.Clear();
-                if (!WaterPonds.Triangulate(ring, m_Triangles)) continue;
+                m_Points.Clear();
+                if (!WaterPonds.Triangulate(pond, m_Points, m_Triangles)) continue;
 
-                int count = ring.Length / 2;
+                int count = m_Points.Count / 2;
                 int baseIndex = vertices.Count;
                 float y = pond.Surface + Lift;
                 var flag = new Vector2(m_Map.Definition.IsTidal(pond.Surface) ? 1f : 0f, 0f);
                 for (int i = 0; i < count; i++)
                 {
-                    vertices.Add(new Vector3(ring[2 * i] - origin.x, y, ring[2 * i + 1] - origin.y));
+                    vertices.Add(new Vector3(m_Points[2 * i] - origin.x, y, m_Points[2 * i + 1] - origin.y));
                     normals.Add(Vector3.up);
                     tidal.Add(flag);
                 }
