@@ -12607,6 +12607,10 @@ msgid "grounded: thunderstorm"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/AirTours.cs
+msgid "waiting: an airport's flight path"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/AirTours.cs
 msgid "no passengers"
 msgstr ""
 
@@ -20458,6 +20462,16 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
 msgid "taking off"
+msgstr ""
+
+#. what a plane is doing in the console's list of planes: circling in a holding pattern beyond the edge of the map, waiting its turn to land.
+#: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
+msgid "holding off the map's edge"
+msgstr ""
+
+#. what a plane is doing in the console's list of planes: aborting its landing and climbing away to try again (an aviation go-around).
+#: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
+msgid "going around"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
