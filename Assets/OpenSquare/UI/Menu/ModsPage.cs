@@ -91,6 +91,12 @@ namespace OpenSquare.UI
             installedTab.Add(list);
             installedTab.Add(status);
             Fill(list, status);
+
+            // A check of new packages runs in the background (#1092): its result shows when it ends.
+            list.schedule.Execute(() =>
+            {
+                if (FinishVerifying()) Fill(list, status);
+            }).Every(250);
             return installedTab;
         }
 
@@ -143,8 +149,9 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// Verifies a package (by id, or by its folder for a git package) the
-        /// next time the Content page fills, on the main thread (the Lua
-        /// check needs it): the installers call this after an install or update.
+        /// next time the Content page fills: its files are read on a worker
+        /// thread, then the Lua check runs on the main thread, which needs it
+        /// (#1092). The installers call this after an install or update.
         /// Thread safe.
         /// </summary>
         public static void VerifyWhenShown(string idOrLocation)
@@ -152,33 +159,37 @@ namespace OpenSquare.UI
             if (!string.IsNullOrEmpty(idOrLocation)) s_ToVerify.Enqueue(idOrLocation);
         }
 
-        /// <summary>Runs the queued checks over what is installed now and keeps their results.</summary>
-        static void VerifyQueued(List<ModPackage> installed, ModVerificationStore checks)
-        {
-            var done = new List<ModVerificationResult>();
-            while (s_ToVerify.TryDequeue(out string key))
-            {
-                string full = null;
-                try
-                {
-                    if (Path.IsPathRooted(key)) full = Path.GetFullPath(key).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                }
-                catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
-                {
-                }
+        /// <summary>The check running now (#1092): its files are read on a worker thread; null when none runs.</summary>
+        static ModVerificationJob s_Verifying;
 
-                ModPackage package = installed
-                    .Where(p => p.Id == key || (full != null && !p.Location.StartsWith("memory:", StringComparison.Ordinal)
-                        && string.Equals(Path.GetFullPath(p.Location).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), full, StringComparison.OrdinalIgnoreCase)))
-                    .OrderByDescending(p => p.Version).FirstOrDefault();
-                if (package == null || done.Any(d => d.Id == package.Id && d.Version == package.Version)) continue;
-                ModVerificationResult result = ModVerification.Verify(package, installed);
+        /// <summary>Starts the queued checks over what is installed now, unless some already run (they start at the next fill).</summary>
+        static void VerifyQueued(List<ModPackage> installed)
+        {
+            if (s_Verifying != null || s_ToVerify.IsEmpty) return;
+            var keys = new List<string>();
+            while (s_ToVerify.TryDequeue(out string key)) keys.Add(key);
+            s_Verifying = ModVerificationJob.Start(keys, installed);
+        }
+
+        /// <summary>
+        /// Once the running check has read its files: its last checks (Lua,
+        /// which needs the main thread), its results kept and the note for the
+        /// top of the page. True when it ended, so the page fills again to show it.
+        /// </summary>
+        static bool FinishVerifying()
+        {
+            ModVerificationJob job = s_Verifying;
+            if (job == null || !job.IsDone) return false;
+            s_Verifying = null;
+            List<ModVerificationResult> done = job.Finish();
+            ModVerificationStore checks = ModVerificationStore.Load(ModPaths.UserModsFolder);
+            foreach (ModVerificationResult result in done)
+            {
                 checks.Record(result);
-                done.Add(result);
                 Debug.Log($"OpenSquare: checked {result}\n{string.Join("\n", result.Failures.Concat(result.Log))}");
             }
 
-            if (done.Count == 0) return;
+            if (done.Count == 0) return true;
             try
             {
                 checks.Save(ModPaths.UserModsFolder);
@@ -193,6 +204,7 @@ namespace OpenSquare.UI
             s_VerifiedNote = failed.Count == 0
                 ? Translations.T("Checked on this game version: {0}.", string.Join(", ", done.Select(d => d.Id + " " + d.Version)))
                 : Translations.T("Failed the check on this game version: {0}. See the package for why.", string.Join(", ", failed.Select(d => d.Id + " " + d.Version)));
+            return true;
         }
 
         /// <summary>The search and the origin filter (#408), kept while the game runs like the last tab.</summary>
@@ -206,6 +218,7 @@ namespace OpenSquare.UI
             s_Search = string.Empty;
             s_Origin = ModOriginFilter.All;
             s_VerifiedNote = string.Empty;
+            s_Verifying = null;
             while (s_ToVerify.TryDequeue(out _))
             {
             }
@@ -237,11 +250,15 @@ namespace OpenSquare.UI
             var enabled = new HashSet<string>(settings.LastSetup.EnabledMods ?? new string[0]);
             var badges = new Dictionary<string, ModCompatibilityReport>();
             ModVerificationStore checks = ModVerificationStore.Load(ModPaths.UserModsFolder); // #409: verified compatibility
-            VerifyQueued(installed, checks); // what was installed or updated since: checked by itself (#409)
+            VerifyQueued(installed); // what was installed or updated since: checked by itself (#409), off the main thread (#1092)
             if (s_VerifiedNote.Length > 0)
             {
                 list.Add(Ui.Raw(s_VerifiedNote, "os-note", s_VerifiedNoteBad ? "os-error" : "os-faint"));
                 s_VerifiedNote = string.Empty;
+            }
+            else if (s_Verifying != null)
+            {
+                list.Add(Ui.Raw(Translations.T("Checking on this game version: {0}…", string.Join(", ", s_Verifying.Names)), "os-note", "os-faint"));
             }
 
             // Content troubleshooting (#406): problems, fixes, safe mode, culprit search, report.

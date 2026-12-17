@@ -113,6 +113,19 @@ namespace OpenSquare.Core.Modding
         public static ModVerificationResult Verify(ModPackage package, IReadOnlyCollection<ModPackage> installed = null,
             SemVersion? gameVersion = null, IReadOnlyList<string> supportedApis = null, DateTime? nowUtc = null)
         {
+            ModVerificationResult r = VerifyFiles(package, installed, gameVersion, supportedApis, nowUtc);
+            AddExtraChecks(r, package, installed);
+            return r;
+        }
+
+        /// <summary>
+        /// Every check but the ones parts of the game registered (<see cref="Register"/>):
+        /// it only reads the package's files, so it may run on any thread (#1092).
+        /// <see cref="AddExtraChecks"/> then finishes the result where those can run.
+        /// </summary>
+        public static ModVerificationResult VerifyFiles(ModPackage package, IReadOnlyCollection<ModPackage> installed = null,
+            SemVersion? gameVersion = null, IReadOnlyList<string> supportedApis = null, DateTime? nowUtc = null)
+        {
             if (package == null) throw new ArgumentNullException(nameof(package));
             SemVersion game = gameVersion ?? GameVersion.Current;
             IReadOnlyList<string> apis = supportedApis ?? GameVersion.SupportedApis;
@@ -247,6 +260,19 @@ namespace OpenSquare.Core.Modding
 
             if (assemblies > 0) r.Log.Add($"C#: {assemblies} assemblies checked against the game's types and members (assemblies not loaded now are not checked)");
 
+            Finish(r);
+            return r;
+        }
+
+        /// <summary>
+        /// Runs the checks parts of the game registered (the Lua runtime's, on
+        /// the main thread) and adds their findings to <paramref name="r"/>,
+        /// made by <see cref="VerifyFiles"/> for the same package.
+        /// </summary>
+        public static void AddExtraChecks(ModVerificationResult r, ModPackage package, IReadOnlyCollection<ModPackage> installed = null)
+        {
+            if (r == null) throw new ArgumentNullException(nameof(r));
+            if (package == null) throw new ArgumentNullException(nameof(package));
             List<(string Name, Check Run)> extra;
             lock (s_Extra) extra = s_Extra.ToList();
             foreach ((string name, Check run) in extra)
@@ -261,10 +287,14 @@ namespace OpenSquare.Core.Modding
                 }
             }
 
+            Finish(r);
+        }
+
+        static void Finish(ModVerificationResult r)
+        {
             r.Failures = r.Failures.Distinct().Take(MaxLines).ToList();
             r.Log = r.Log.Take(MaxLines).ToList();
             r.Passed = r.Failures.Count == 0;
-            return r;
         }
 
         static bool SafeExists(ModPackage package, string path)
@@ -561,6 +591,106 @@ namespace OpenSquare.Core.Modding
             File.WriteAllText(temp, ToToml(), new UTF8Encoding(false));
             if (File.Exists(path)) File.Delete(path);
             File.Move(temp, path);
+        }
+    }
+
+    /// <summary>
+    /// The check of packages just installed or updated (#409, #1092): the
+    /// files are read on a worker thread (<see cref="ModVerification.VerifyFiles"/>),
+    /// so the Content page does not stop while a large package is hashed and
+    /// read; <see cref="Finish"/> then runs the checks that need the main
+    /// thread (the Lua runtime's) and gives the results.
+    /// </summary>
+    public sealed class ModVerificationJob
+    {
+        readonly List<ModPackage> m_Packages;
+        readonly IReadOnlyCollection<ModPackage> m_Installed;
+        readonly System.Threading.Tasks.Task<List<ModVerificationResult>> m_Files;
+
+        ModVerificationJob(List<ModPackage> packages, IReadOnlyCollection<ModPackage> installed, Func<ModPackage, ModVerificationResult> verifyFiles)
+        {
+            m_Packages = packages;
+            m_Installed = installed;
+            m_Files = System.Threading.Tasks.Task.Run(() => m_Packages.Select(verifyFiles).ToList());
+        }
+
+        /// <summary>The packages it checks, as "id version".</summary>
+        public IReadOnlyList<string> Names => m_Packages.Select(p => p.Id + " " + p.Version).ToList();
+
+        /// <summary>True once the files are read: <see cref="Finish"/> no longer waits.</summary>
+        public bool IsDone => m_Files.IsCompleted;
+
+        /// <summary>
+        /// Starts checking the packages <paramref name="keys"/> name (an id, or
+        /// a package's folder), each once at its newest version; null when none
+        /// of them is installed.
+        /// </summary>
+        public static ModVerificationJob Start(IEnumerable<string> keys, IReadOnlyCollection<ModPackage> installed,
+            Func<ModPackage, ModVerificationResult> verifyFiles = null)
+        {
+            List<ModPackage> packages = Pick(keys, installed);
+            if (packages.Count == 0) return null;
+            var all = installed.ToList();
+            return new ModVerificationJob(packages, all, verifyFiles ?? (p => ModVerification.VerifyFiles(p, all)));
+        }
+
+        /// <summary>The installed packages <paramref name="keys"/> name, newest version of each, each once.</summary>
+        public static List<ModPackage> Pick(IEnumerable<string> keys, IReadOnlyCollection<ModPackage> installed)
+        {
+            var picked = new List<ModPackage>();
+            foreach (string key in keys ?? Enumerable.Empty<string>())
+            {
+                if (string.IsNullOrEmpty(key)) continue;
+                string full = FullFolder(key);
+                ModPackage package = installed
+                    .Where(p => p.Id == key || (full != null && !p.Location.StartsWith("memory:", StringComparison.Ordinal)
+                                                && string.Equals(FullFolder(p.Location), full, StringComparison.OrdinalIgnoreCase)))
+                    .OrderByDescending(p => p.Version).FirstOrDefault();
+                if (package != null && !picked.Any(d => d.Id == package.Id && d.Version == package.Version)) picked.Add(package);
+            }
+
+            return picked;
+        }
+
+        static string FullFolder(string path)
+        {
+            try
+            {
+                return Path.IsPathRooted(path) ? Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) : null;
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// The results, once <see cref="IsDone"/>: the registered checks run
+        /// here, on the caller's thread (the main thread in the game). A check
+        /// that broke on the worker is a failure of its package, never an exception.
+        /// </summary>
+        public List<ModVerificationResult> Finish()
+        {
+            List<ModVerificationResult> results;
+            try
+            {
+                results = m_Files.GetAwaiter().GetResult();
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException))
+            {
+                results = m_Packages.Select(p => new ModVerificationResult
+                {
+                    Id = p.Id,
+                    Version = p.Version,
+                    Game = GameVersion.Current,
+                    CheckedUtc = DateTime.UtcNow,
+                    Failures = new List<string> { $"{p.Id}: the check failed: {e.GetBaseException().Message}" },
+                }).ToList();
+                return results;
+            }
+
+            for (int i = 0; i < results.Count; i++) ModVerification.AddExtraChecks(results[i], m_Packages[i], m_Installed);
+            return results;
         }
     }
 }

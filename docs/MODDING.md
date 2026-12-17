@@ -238,9 +238,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     other TypeSpecs, such as arrays, are not followed). After an install or
     update from a repository or git (manual, at game start, or from the
     pre-flight), the package is checked by itself the next time the
-    Content page fills (on the main thread, which the Lua check needs,
-    `ModsPage.VerifyWhenShown`); a line at the top of the page says what
-    was checked and what failed, and the badges show it.
+    Content page fills (`ModsPage.VerifyWhenShown`, `ModVerificationJob`,
+    #1092): its files are read on a worker thread, so the page does not
+    stop, and only the Lua check, which needs it, runs on the main thread
+    once they are read. Until then a line at the top of the page says what
+    is being checked; then it says what was checked and what failed, and
+    the badges show it.
 - **Troubleshooting** (#406, `ModDiagnostics` in `Core/Modding/ModDiagnostics.cs`,
   drawn by `UI/Menu/ContentHealthView.cs`): the Content page opens with a
   *Content health* panel for the enabled set (the game's own packages plus

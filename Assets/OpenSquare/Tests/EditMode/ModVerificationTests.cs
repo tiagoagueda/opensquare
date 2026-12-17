@@ -209,5 +209,71 @@ namespace OpenSquare.Tests
             Assert.That(errors.Count, Is.EqualTo(2));
             Assert.That(ModVerificationStore.Parse("not toml [[[").Count, Is.EqualTo(0));
         }
+
+        [Test]
+        public void TheCheckOfNewPackagesReadsTheirFilesOffTheCallersThread()
+        {
+            // #1092: the Content page no longer stops while new packages are read.
+            ModPackage old = Package("a.props", "1.0.0");
+            ModPackage newer = Package("a.props", "1.1.0", "plugins = [\"plugins/x.lua\"]", new Dictionary<string, string> { ["plugins/x.lua"] = "game.teleport_city()" });
+            ModPackage other = Package("b.rail", "2.0.0");
+            var installed = new List<ModPackage> { old, newer, other };
+            int caller = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            int reader = caller;
+            var release = new System.Threading.ManualResetEventSlim();
+            ModVerificationJob job = ModVerificationJob.Start(new[] { "a.props", "a.props", "nobody.here" }, installed, p =>
+            {
+                reader = System.Threading.Thread.CurrentThread.ManagedThreadId;
+                release.Wait(TimeSpan.FromSeconds(10));
+                return ModVerification.VerifyFiles(p, installed, Game, Apis, When);
+            });
+
+            Assert.That(job, Is.Not.Null);
+            Assert.That(job.Names, Is.EqualTo(new[] { "a.props 1.1.0" }), "the newest version, once; a key nothing matches is left out");
+            Assert.That(job.IsDone, Is.False, "the caller goes on while the files are read");
+            release.Set();
+            Assert.That(SpinWaitDone(job), Is.True);
+            Assert.That(reader, Is.Not.EqualTo(caller));
+
+            List<ModVerificationResult> results = job.Finish();
+            Assert.That(results.Count, Is.EqualTo(1));
+            Assert.That(results[0].Passed, Is.False);
+            Assert.That(results[0].Failures.Any(f => f.Contains("game.teleport_city")), Is.True);
+            Assert.That(ModVerificationJob.Start(new[] { "nobody.here" }, installed), Is.Null, "nothing to check");
+        }
+
+        [Test]
+        public void TheCheckInTwoHalvesGivesWhatTheWholeCheckGives()
+        {
+            ModPackage p = Package("a.broken", "1.0.0", "plugins = [\"plugins/x.lua\", \"plugins/gone.lua\"]", new Dictionary<string, string>
+            {
+                ["plugins/x.lua"] = "game.teleport_city()\n",
+            });
+            ModVerificationResult whole = Verify(p, p);
+            ModVerificationResult halves = ModVerification.VerifyFiles(p, new[] { p }, Game, Apis, When);
+            ModVerification.AddExtraChecks(halves, p, new[] { p });
+            Assert.That(halves.Failures, Is.EqualTo(whole.Failures));
+            Assert.That(halves.Log, Is.EqualTo(whole.Log));
+            Assert.That(halves.Passed, Is.EqualTo(whole.Passed));
+            Assert.That(halves.ContentHash, Is.EqualTo(whole.ContentHash));
+        }
+
+        [Test]
+        public void ACheckThatBreaksOnTheWorkerFailsItsPackage()
+        {
+            ModPackage p = Package("a.props", "1.0.0");
+            ModVerificationJob job = ModVerificationJob.Start(new[] { "a.props" }, new[] { p }, _ => throw new InvalidOperationException("broken"));
+            Assert.That(SpinWaitDone(job), Is.True);
+            List<ModVerificationResult> results = job.Finish();
+            Assert.That(results.Single().Passed, Is.False);
+            Assert.That(results.Single().Failures.Single(), Does.Contain("broken"));
+        }
+
+        static bool SpinWaitDone(ModVerificationJob job)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (!job.IsDone && watch.Elapsed < TimeSpan.FromSeconds(10)) System.Threading.Thread.Sleep(10);
+            return job.IsDone;
+        }
     }
 }
