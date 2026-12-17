@@ -550,6 +550,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LaneCongestionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RouteOverlayTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GridSpacingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MapReuseTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportJunctionTests.cs" />

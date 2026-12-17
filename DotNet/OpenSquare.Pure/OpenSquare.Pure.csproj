@@ -200,6 +200,7 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\GeoTiff.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GridSpacing.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealMapLayers.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\MapReuse.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportRules.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapServices.cs" />
     <!-- Overpass downloads that notice being limited (#1082). -->
