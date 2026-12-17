@@ -49928,6 +49928,394 @@ msgstr ""
 msgid "A single metre-gauge diesel railcar with a cogwheel for Abt rack track of up to 25 %."
 msgstr ""
 
+#. name of the asset core.vehicles-channel-tunnel/ct-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-car-carrier/asset.toml
+msgid "Car carrier through the Channel Tunnel"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-car-carrier/asset.toml
+msgid "An enclosed two-deck articulated car carrier for new cars between the factories of Britain and the Continent."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-cargowaggon.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-cargowaggon/asset.toml
+msgid "Cargowaggon sliding-wall van"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-cargowaggon.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-cargowaggon/asset.toml
+msgid "A bogie van whose walls slide open, built for pallets between Britain and the Continent (1977 on), through the Channel Tunnel since 1994."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class0001.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0001/asset.toml
+msgid "Class 0001 rescue and works diesel"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class0001.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0001/asset.toml
+msgid "Eurotunnel's centre-cab diesel-electric locomotive that rescues trains in the Channel Tunnel and hauls its works trains, 960 kW, 100 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class0031.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0031/asset.toml
+msgid "Class 0031 works shunter"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class0031.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0031/asset.toml
+msgid "A small four-wheeled diesel of Eurotunnel's, built for the tunnel's construction and rebuilt to standard gauge, for works trains and the depots, 50 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class373.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373/asset.toml
+msgid "Eurostar Class 373, 1994 livery"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class373.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373/asset.toml
+msgid "The Eurostar trains through the Channel Tunnel (1994 to 2015): two power cars and eighteen articulated coaches, 394 m, 300 km/h, for 25 kV, 3 kV DC and 1.5 kV DC and, until 2007, 750 V DC third rail."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class373-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-coach/asset.toml
+msgid "Eurostar Class 373, 1994 livery, coach"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class373-coach.
+#. description of the asset core.vehicles-channel-tunnel/ct-class373-e300-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-coach/asset.toml Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-coach/asset.toml
+msgid "An articulated 18.7 m coach of the Class 373, on bogies shared with the next."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class373-e300.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300/asset.toml
+msgid "Eurostar Class 373 (e300)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class373-e300.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300/asset.toml
+msgid "The Eurostar trains through the Channel Tunnel (2015 on): two power cars and eighteen articulated coaches, 394 m, 300 km/h, for 25 kV, 3 kV DC and 1.5 kV DC."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class373-e300-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-coach/asset.toml
+msgid "Eurostar Class 373 (e300), coach"
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class373-e300-end-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-end-coach/asset.toml
+msgid "Eurostar Class 373 (e300), end coach"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class373-e300-end-coach.
+#. description of the asset core.vehicles-channel-tunnel/ct-class373-end-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-end-coach/asset.toml Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-end-coach/asset.toml
+msgid "The coach next to a power car of the Class 373, 21.845 m, its outer bogie powered."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class373-end-coach.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-end-coach/asset.toml
+msgid "Eurostar Class 373, 1994 livery, end coach"
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class373-nol.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-nol/asset.toml
+msgid "Eurostar Class 373, North of London"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class373-nol.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-nol/asset.toml
+msgid "The shorter Class 373 sets for services north of London (1995 to 2014): two power cars and fourteen articulated coaches, 312 m; they ran from London to York and Leeds and in northern France instead."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class374.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374/asset.toml
+msgid "Eurostar Class 374 (e320)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class374.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374/asset.toml
+msgid "The sixteen-car Eurostar trains (2015 on): 400 m, 902 seats, 320 km/h, for 25 kV, 1.5 kV DC and 3 kV DC, eight of their cars motored."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class374-motor.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-motor/asset.toml
+msgid "Eurostar Class 374 (e320), motor car"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class374-motor.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-motor/asset.toml
+msgid "A 24.2 m motor car of the Class 374, a pantograph on its roof."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class374-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-trailer/asset.toml
+msgid "Eurostar Class 374 (e320), trailer car"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class374-trailer.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-trailer/asset.toml
+msgid "A 24.2 m trailer car of the Class 374."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class92.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92/asset.toml
+msgid "Class 92 freight locomotive"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-class92.
+#. description of the asset core.vehicles-channel-tunnel/ct-class92-red.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92/asset.toml Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92-red/asset.toml
+msgid "The dual-voltage electric locomotive of the freight trains through the Channel Tunnel: 25 kV wires and 750 V DC third rail, six axles, 5 MW, 140 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-class92-red.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92-red/asset.toml
+msgid "Class 92 freight locomotive, red"
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel/asset.toml
+msgid "Lorry carrier wagon (Arbel, roofed)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: side frames and four roof sections over the lorry."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-b/asset.toml
+msgid "Lorry carrier wagon (Arbel, roofed), back half"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-b/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: side frames and four roof sections over the lorry."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open/asset.toml
+msgid "Lorry carrier wagon (Arbel)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: side frames and a short roof over the lorry's cab only, the other roof sections taken off."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open-b/asset.toml
+msgid "Lorry carrier wagon (Arbel), back half"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open-b/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: side frames and a short roof over the lorry's cab only, the other roof sections taken off."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda/asset.toml
+msgid "Lorry carrier wagon (Breda)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: lattice sides that carry the load, and a roof."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda-b/asset.toml
+msgid "Lorry carrier wagon (Breda), back half"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda-b/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: lattice sides that carry the load, and a roof."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn/asset.toml
+msgid "Lorry carrier wagon (WBN)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: a low roadway between raised walkways, open to the sky."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn-b/asset.toml
+msgid "Lorry carrier wagon (WBN), back half"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn-b.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn-b/asset.toml
+msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: a low roadway between raised walkways, open to the sky."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-club-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-club-car/asset.toml
+msgid "Club car of the lorry shuttle"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-club-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-club-car/asset.toml
+msgid "The coach behind the leading locomotive of a lorry shuttle (1994 on), where the lorry drivers ride: 52 seats, a bar and the train chief's post."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader/asset.toml
+msgid "Lorry loader wagon"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader/asset.toml
+msgid "A flat loader wagon of a lorry shuttle (1994 on): the lorries drive across it from the platform over side flaps that fold down onto the edge, propping jacks steadying it."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn/asset.toml
+msgid "Lorry loader wagon (WBN), end"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn/asset.toml
+msgid "A WBN loader wagon at an end of a lorry shuttle (2017 on), 25.2 m: side flaps to the platform and propping jacks."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn-middle.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn-middle/asset.toml
+msgid "Lorry loader wagon (WBN), middle"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn-middle.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn-middle/asset.toml
+msgid "The WBN loader wagon in the middle of a lorry shuttle (2017 on), 24.85 m, where the second line of lorries drives on."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel/asset.toml
+msgid "Lorry shuttle (Arbel, roofed)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel/asset.toml
+msgid "The shuttle for lorries through the Channel Tunnel with Arbel, roofed carrier wagons (2000 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 15 carriers, each behind a loader, 140 km/h, 25 kV."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel-open.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel-open/asset.toml
+msgid "Lorry shuttle (Arbel)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel-open.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel-open/asset.toml
+msgid "The shuttle for lorries through the Channel Tunnel with Arbel carrier wagons (2008 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 15 carriers, each behind a loader, 140 km/h, 25 kV."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-breda.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-breda/asset.toml
+msgid "Lorry shuttle (Breda)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-breda.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-breda/asset.toml
+msgid "The shuttle for lorries through the Channel Tunnel with Breda carrier wagons (1994 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 14 carriers, each behind a loader, 140 km/h, 25 kV."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-wbn.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-wbn/asset.toml
+msgid "Lorry shuttle (WBN)"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-wbn.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-wbn/asset.toml
+msgid "The shuttle for lorries through the Channel Tunnel with WBN carrier wagons (2017 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 16 carriers, each behind a loader, 140 km/h, 25 kV."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-megafret.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-megafret/asset.toml
+msgid "Megafret low-floor container wagon"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-megafret.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-megafret/asset.toml
+msgid "A twin articulated container wagon on three bogies of small wheels, its deck 825 mm over the rails so 9 ft 6 in boxes go through the Channel Tunnel; 36.44 m."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-multifret.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-multifret/asset.toml
+msgid "Multifret container flat"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-multifret.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-multifret/asset.toml
+msgid "A four-axle flat wagon for swap bodies and containers through the Channel Tunnel, its deck 945 mm over the rails."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-pax-dd-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-carrier/asset.toml
+msgid "Double-deck carrier wagon, passenger shuttle"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-pax-dd-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-carrier/asset.toml
+msgid "A double-deck wagon of a passenger shuttle's back half: cars on two decks, fire barriers at the ends of each."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-pax-dd-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-loader/asset.toml
+msgid "Double-deck loader wagon, passenger shuttle"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-pax-dd-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-loader/asset.toml
+msgid "A loader wagon at each end of a passenger shuttle's double-deck half: two sliding doors a side, onto the lower deck and onto the ramp up to the upper deck, with bridging plates to the platform."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-pax-sd-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-carrier/asset.toml
+msgid "Single-deck carrier wagon, passenger shuttle"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-pax-sd-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-carrier/asset.toml
+msgid "A tall single-deck wagon of a passenger shuttle's front half: a coach with a car or van ahead of it and behind it, fire barriers at its ends."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-pax-sd-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-loader/asset.toml
+msgid "Single-deck loader wagon, passenger shuttle"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-pax-sd-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-loader/asset.toml
+msgid "A loader wagon at each end of a passenger shuttle's single-deck half: coaches and tall vehicles drive in through its long side door over a bridging plate, under the hood over its end."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-pax-shuttle.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-shuttle/asset.toml
+msgid "Passenger shuttle for cars and coaches"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-pax-shuttle.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-shuttle/asset.toml
+msgid "The car and coach shuttle through the Channel Tunnel (1994 on): a Class 9 locomotive at each end, a single-deck half for coaches and tall vehicles and a double-deck half for cars, 775 m, 140 km/h, 25 kV."
+msgstr ""
+
+#. name of the asset core.vehicles-channel-tunnel/ct-works-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-works-flat/asset.toml
+msgid "Works wagon, Channel Tunnel"
+msgstr ""
+
+#. description of the asset core.vehicles-channel-tunnel/ct-works-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-works-flat/asset.toml
+msgid "A flat wagon with low sides for the rails, sleepers and tools of the tunnel's maintenance possessions."
+msgstr ""
+
 #. name of the asset core.vehicles-china/cn-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-car-carrier/asset.toml
 msgid "Car carrier, two decks, China"
