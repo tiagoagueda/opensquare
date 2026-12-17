@@ -52,6 +52,7 @@ namespace OpenSquare.Core.Politics
             if (LoadError == null || s_LoadErrorTold) return false;
             s_LoadErrorTold = true;
             title = new LocalText("Politics started afresh");
+            // TRANSLATORS: shown on mouse-over of the "Politics started afresh" notice after loading a save; {0} is the technical reason, which may be in English.
             reason = new LocalText("The saved politics could not be read ({0}). Parties, elections and proposals start again.", LoadErrorDetail ?? string.Empty);
             return true;
         }

@@ -2526,7 +2526,6 @@ Stormwater retention basin, {0}
 Straight on
 Straight road
 Strand {0} cannot be laid: {1}
-Strand {0}: the road cannot be built there ({1}).
 Strand {0}: {1}
 Strata depth
 Street furniture and trees take at least {0} below ground for a footing or roots.
