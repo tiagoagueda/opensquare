@@ -282,6 +282,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PlayWaterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterCulvertTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterPondTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WaterShoreLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalLockTests.cs" />

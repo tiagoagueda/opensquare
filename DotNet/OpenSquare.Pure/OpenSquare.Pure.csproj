@@ -37,6 +37,7 @@
     <Compile Include="$(OsDir)Core\Roads\StreetGrid.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WaterCulverts.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WaterPonds.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WaterShoreLevels.cs" />
     <Compile Include="$(OsDir)Core\Roads\AreaSelection.cs" />
     <Compile Include="$(OsDir)Core\Assets\**\*.cs" />
     <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />

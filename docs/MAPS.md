@@ -1043,6 +1043,19 @@ ring of the pond) is cut out: it is not drawn as water and the grid leaves it
 dry. A map imported before this has no `ponds.bin` and keeps
 the grid's squares until it is imported again.
 
+Where the grid's water meets dry ground, the dry sample beside it takes a
+water level too, so the surface runs a little under the bank instead of
+stopping short of it. That level never stands above the sample's own ground
+(issue #1210, `WaterShoreLevels`): the sample takes the highest neighbouring
+water that is at least 0.1 m under its ground, or else sits 0.1 m under its
+ground. Before, it took the highest neighbouring water whatever its ground.
+In a chain of ponds stepping down a valley, seen from afar (a coarse chunk's
+samples are 64 m or more apart), the sample beside a lower pond took the
+upper pond's level, and a flat sheet of water hid the road in the valley
+(the A2 at Almada, in the 78 km Lisbon test). In the same way, the sea
+beside low land the tide does not reach (behind a dyke or a ridge) is not
+lifted over that land at high water.
+
 Roads cannot be built on water until there are bridges.
 
 ```
