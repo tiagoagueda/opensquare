@@ -2223,9 +2223,7 @@ street's nodes within 4 m of it), is built with the street's tram option
 (`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as overhead light-rail track of its own (#1120).
 
 **Dual carriageways** (`OsmStreetNetwork.MergeDualCarriageways`): two
-one-way ways of the same class, level and name (motorways and trunk roads
-need no common name, #1108: OSM names each carriageway after its own stretch),
-running opposite ways at
+one-way ways of the same class, level and name, running opposite ways at
 most 30 m apart over 80 % of each one's nodes, become one two-way street
 along their middle line: the lower way id is kept, the other's lanes are
 turned round onto its side, and a median takes the room between them (at
@@ -2252,6 +2250,15 @@ the street, or the level crossing would be pulled off the track. Pairs are
 taken by way id, on a 200 m grid of the ways' boxes, and ties go to the
 lower node id, so the result depends only on the data.
 
+Motorways and trunk roads (`highway=motorway`, `trunk` and their `_link`
+slip roads) are never merged (#1213): they stay two one-way carriageways, as
+OSM draws them, and are kept clear of each other (**Streets side by side**,
+below). Merged, each pair ended in a fork where the two-way piece met the
+carriageways beyond, with lanes that came in and had no turn out, and
+surfaces lying over each other (#1201). The rule is by road class
+(`OsmStreetNetwork.KeptAsCarriageways`); town dual carriageways (primary
+and below) still merge.
+
 Where OSM splits the two carriageways at different places, so that neither
 lies beside the other for 80 % of its nodes, each is first cut at the ends
 of its longest stretch within 30 m of the other (a part beyond shorter than
@@ -2276,14 +2283,24 @@ a wider one, then a lower way id) within 20° and closer than their two
 half-widths and 0.5 m, its points move square to the other until the edges
 are 0.5 m apart, by at most 10 m, eased in and out along the street (no
 more than 1 m aside per 4 m along), with points added every 10 m along a
-long straight stretch. Never moved: motorways, slip roads, railways, streets
+long straight stretch. A motorway moves only off another motorway's
+carriageway beside it (#1201: the narrower, or the higher way id). Off the
+ground, only motorway and trunk carriageways are kept apart, and only from
+those on the same level and the same kind of structure (twin viaducts, two
+tunnel bores). Never moved: slip roads, railways, other streets
 off the ground, points the two share and those within twice that gap of one
 (a fork, which the road meshes draw as one), points within 3 m of the other
 (one street drawn twice: merged as twins), level crossings, a point pushed
 opposite ways from both sides, and a point that would move onto a railway on
 the far side, which moves only as far as there is room. The moves are found
 from the lines as OSM drew them and made together, in the order of the
-ways, so the result depends only on the data.
+ways, so the result depends only on the data. Where OSM draws two
+carriageways closer than their widths allow by more than 10 m (a 4-lane
+carriageway 5 m from another), squeezed between two others (four
+carriageways side by side, a collector road beside the motorway), or within
+3 m of each other, they stay where OSM drew them and still overlap. On the
+#1188 test's 78 km of motorways this leaves about a quarter of the overlap
+there was when pairs were merged.
 
 **Streets over each other** (#1114, #1115; `OsmStreetNetwork.Overlaps.cs`):
 two streets between the same two junctions whose lines stay within 3 m of
