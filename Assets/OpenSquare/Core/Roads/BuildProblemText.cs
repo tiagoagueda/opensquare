@@ -153,6 +153,7 @@ namespace OpenSquare.Core.Roads
                     string grade = DisplayUnits.Permille((int)Math.Round(f.Grade * 1000f));
                     string limit = DisplayUnits.Permille((int)Math.Round(f.MaxGrade * 1000f));
                     string line = track
+                        // TRANSLATORS: why a railway, tram track or metro is refused; {0} and {1} are gradients in per cent.
                         ? Translations.T("Too steep: {0}, the limit for this track is {1}.", grade, limit)
                         : Translations.T("Too steep: {0}, the limit for this road is {1}.", grade, limit);
                     return f.LeastLength > 0f ? line + " " + Translations.T("It needs to be at least {0} long.", DisplayUnits.Length(f.LeastLength)) : line;
@@ -165,6 +166,7 @@ namespace OpenSquare.Core.Roads
                     {
                         string by = DisplayUnits.Height(f.ClearanceShort);
                         return track
+                            // TRANSLATORS: why a railway, tram track or metro is refused; {0} is a height.
                             ? Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the track, or raise it to join.", by)
                             : Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join.", by);
                     }
@@ -192,7 +194,9 @@ namespace OpenSquare.Core.Roads
                     return f.Noun switch
                     {
                         WayNoun.Railway => Translations.T("Too tight a curve for this railway: {0} radius, the least is {1}.", radius, least),
+                        // TRANSLATORS: why a metro is refused; {0} and {1} are curve radii (lengths).
                         WayNoun.Metro => Translations.T("Too tight a curve for this metro: {0} radius, the least is {1}.", radius, least),
+                        // TRANSLATORS: why a tram track is refused; {0} and {1} are curve radii (lengths).
                         WayNoun.TramTrack => Translations.T("Too tight a curve for this tram track: {0} radius, the least for its design speed is {1}.", radius, least),
                         _ => Translations.T("Too tight a curve for this road: {0} radius, the least for its design speed is {1}.", radius, least),
                     };
@@ -211,7 +215,9 @@ namespace OpenSquare.Core.Roads
                     if (track)
                     {
                         return view
+                            // TRANSLATORS: why a railway, tram track or metro is refused; {0} is a height.
                             ? Translations.T("The raised track would block a protected view: {0} too tall.", by)
+                            // TRANSLATORS: why a railway, tram track or metro is refused; {0} is a height.
                             : Translations.T("The raised track would rise above the height limit: {0} too tall.", by);
                     }
 
@@ -245,11 +251,13 @@ namespace OpenSquare.Core.Roads
             // Under a landmark's tower or pier's top: it runs into it, and raising the road is not the answer (#1001).
             BridgeIssueKind.LowClearance when issue.Over == ObstacleKind.Support => Translations.T("Runs into a landmark's pier or tower: keep clear of it."),
             BridgeIssueKind.LowClearance => track
+                // TRANSLATORS: why a railway's bridge is refused; {0} is what it crosses (the water, a road), {1} a length.
                 ? Translations.T("Too low over {0}: raise the track {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short))
                 : Translations.T("Too low over {0}: raise the road {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short)),
             BridgeIssueKind.StyleCannotSpan => bridgeKey != null
                 ? Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
                     BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), bridgeKey)
+                // TRANSLATORS: why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
                 : Translations.T("A {0} bridge cannot span this gap: {1} too long.",
                     BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
             _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
