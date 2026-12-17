@@ -580,11 +580,35 @@ namespace OpenSquare.UI
             }
 
             view.activeTabChanged += (_, now) => Open(now);
+            WrapTabHeaders(view, all);
+            view.RegisterCallback<AttachToPanelEvent>(_ => WrapTabHeaders(view, all));
 
             Tab first = all.Find(t => EqualityComparer<T>.Default.Equals((T)t.userData, selected)) ?? all[0];
             view.activeTab = first;
             Open(first);
             return view;
+        }
+
+        /// <summary>
+        /// #1221: the strip that holds the tab headers wraps to as many rows as it needs and shows every
+        /// tab, instead of clipping the last ones or hiding them behind scroll arrows. The strip's own
+        /// style (a one row viewport that hides what overflows) is set from code too, so it wins over
+        /// whatever the control sets, and it reaches the parents of the headers whatever the control's layout.
+        /// </summary>
+        static void WrapTabHeaders(TabView view, List<Tab> tabs)
+        {
+            foreach (Tab tab in tabs)
+            {
+                for (VisualElement strip = tab.tabHeader?.parent; strip != null && strip != view; strip = strip.parent)
+                {
+                    strip.style.flexDirection = FlexDirection.Row;
+                    strip.style.flexWrap = Wrap.Wrap;
+                    strip.style.flexShrink = 1;
+                    strip.style.overflow = Overflow.Visible;
+                    strip.style.height = StyleKeyword.Auto;
+                    strip.style.maxHeight = StyleKeyword.None;
+                }
+            }
         }
 
         /// <summary>Opens the tab of <see cref="TabView{T}"/> that shows <paramref name="value"/>.</summary>
