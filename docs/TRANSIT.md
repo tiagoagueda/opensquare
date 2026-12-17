@@ -1995,7 +1995,8 @@ kind may be), the tram tracks, the rack systems and the gauge changer. With
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
 third rail), power system, steel or rubber-tyred (third-rail metro only,
-#1189, below), and gauge (the dual pairs among them). The
+#1189, below), a closed or glass-topped tube (the vacuum tube only, #1179,
+in "Maglev and vacuum tubes"), and gauge (the dual pairs among them). The
 gauges are the kind's own and those of the game's region (#1151: a game in
 Russia builds to 1520 mm and offers standard gauge and 1524 mm too; see
 RULESETS.md, "Railways"). A row
@@ -2870,7 +2871,35 @@ vehicle the calendar offers, so vacuum tubes come only in games from 2045
 **Drawn** by the kind's look (`RailKindRules.Look`, `TrackLook`;
 `RoadMeshBuilder.Guideways.cs`): a maglev's track as a raised concrete
 beam with its stators along the top edges, a vacuum tube as a round tube
-(#1179), instead of rails on sleepers. **Airlocks:** a
+(#1179), instead of rails on sleepers.
+**The glass-topped tube (#1179).** Every vacuum-tube preset has a twin
+whose tube's upper half is glass, its id ending `-glazed`
+(`core.rail.vacuum-tube-double-none-standard-glazed`, named "Vacuum tube,
+glass-topped"; `RailPresets.OffersGlazed`: a kind drawn as a tube). It
+costs half as much again a metre to build and to keep
+(`RailKindRules.GlazedPremiumBp`, 5 000 basis points; the ruleset's
+`glazed_premium`). The Tracks menu's tube row (two pictograms, a closed
+tube and an eye) and the `rail` console command (`glazed`, `closed`) switch
+between them. The flag lives on the preset (`RailCrossSection.Glazed`), so
+a segment keeps it through its preset id: saves, undo and multiplayer
+carry it with no new field, and older saves load with closed tubes. A
+package's rail preset sets it with `glazed = true` (vacuum tube only).
+**Pods seen (#1179).** The pods are seen running through a glass-topped
+tube and docked at a station; in a closed tube, and in any tube in a
+tunnel, they are not drawn, though they run all the same. A bored tunnel
+has no glass: a glass-topped line laid underground is an ordinary tube
+there, still priced as laid. Each lane is marked when the lanes are built
+(`TubeView.HidesPods`, `Lane.InTube`, `Lane.ClosedTube`), so the drawing
+reads one flag a vehicle a frame; pods ride in the middle of the tube
+(`TubeView.PodLift`). A pod standing at a station is always drawn; one
+waiting short of it in a closed tube is not.
+**Station airlocks (#1179).** Where the tube meets a vacuum tube station,
+an airlock stands just beyond each end of the platform: a chamber wider
+than the tube, round the tube the platform serves and round its twin across
+the line, with a door at each end (`TubeView.AirlockCentres`,
+`TransportView.Airlocks.cs`, drawn instanced with the platforms). Between
+them the pod docks: a train stands centred on its station, so a pod
+lies wholly beside the 60 m platform (`TubeView.Docked`). **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,

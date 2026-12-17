@@ -88,6 +88,13 @@ namespace OpenSquare.Core.Rail
         public int ElectrifiedUpkeepPremiumBp = 2_000;
 
         /// <summary>
+        /// How much dearer a glass-topped tube is than a closed one (issue #1179), basis points of its
+        /// track's cost and upkeep (5 000 = half as much again); only for a kind drawn as a tube
+        /// (<see cref="TrackLook.Tube"/>, <see cref="RailPresets.OffersGlazed"/>).
+        /// </summary>
+        public int GlazedPremiumBp;
+
+        /// <summary>
         /// The electrifications this kind's presets come in, or null for all
         /// three (third rail still only up to <see cref="RailRules.ThirdRailMaxSpeed"/>).
         /// A maglev guideway or a vacuum tube is offered unelectrified only:
@@ -976,6 +983,11 @@ namespace OpenSquare.Core.Rail
                 track += track * rack.CostPremiumBp / 10_000;
             }
 
+            if (section.Glazed)
+            {
+                track += track * k.GlazedPremiumBp / 10_000;   // the glass upper half (#1179)
+            }
+
             long perTrack = track + section.Electrification switch
             {
                 Electrification.Overhead => k.OverheadPerTrackMetreCents,
@@ -998,6 +1010,11 @@ namespace OpenSquare.Core.Rail
             if (section.Electrification != Electrification.None)
             {
                 perTrack += k.UpkeepPerTrackKmCents * k.ElectrifiedUpkeepPremiumBp / 10_000;
+            }
+
+            if (section.Glazed)
+            {
+                perTrack += k.UpkeepPerTrackKmCents * k.GlazedPremiumBp / 10_000;   // the glass upper half (#1179)
             }
 
             return perTrack * section.TrackCount;
@@ -1160,7 +1177,7 @@ namespace OpenSquare.Core.Rail
                 UpkeepPerTrackKmCents = 8_000_000,
             });
             // Vacuum tube (#420): twin low-pressure tubes for pods at 1000 km/h; curves of 21 km at full speed, 6 % at most.
-            // €35 000 a metre of tube (pylons, vacuum pumps, airlocks' share).
+            // €35 000 a metre of tube (pylons, vacuum pumps, airlocks' share); the glass-topped tube half as much again (#1179).
             r.SetKind(RailKind.VacuumTube, new RailKindRules
             {
                 OtherGauges = Array.Empty<int>(),
@@ -1169,7 +1186,7 @@ namespace OpenSquare.Core.Rail
                 Clearance = 4.5f, OverheadClearance = 4.5f, ContactWireHeight = 4.5f,
                 Electrifications = new[] { Electrification.None }, PoweredGuideway = true, LevelCrossings = false, MaxTracks = 2, Look = TrackLook.Tube, Airlocks = true, AvailableYear = 2045,
                 CostPerTrackMetreCents = 3_500_000, OverheadPerTrackMetreCents = 0, ThirdRailPerTrackMetreCents = 0,
-                UpkeepPerTrackKmCents = 12_000_000,
+                UpkeepPerTrackKmCents = 12_000_000, GlazedPremiumBp = 5_000,
             });
 
             // Rack systems (#427), Swiss practice: Abt's two offset bars the commonest (Brünig, Brienz Rothorn),

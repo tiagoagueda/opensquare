@@ -131,6 +131,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         GaugeChanger = spec.Type == LaneType.Rail && seg.Section.Id == RailSections.GaugeChangerId,
                         Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
                         RubberTyred = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railGear && railGear.RubberTyred, // #1189
+                        Glazed = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railGlass && railGlass.Glazed, // #1179
                         WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),

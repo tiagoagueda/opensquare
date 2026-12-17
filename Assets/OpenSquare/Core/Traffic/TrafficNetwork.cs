@@ -242,6 +242,14 @@ namespace OpenSquare.Core.Traffic
         public bool RubberTyred { get; internal set; }
 
         /// <summary>
+        /// Railway track drawn as a tube (#1179, a vacuum tube), and whether its vehicles are hidden
+        /// in it: a closed tube's, or any tube's in a tunnel (<see cref="Rail.TubeView.HidesPods"/>).
+        /// For the drawing only: the simulation runs the same either way.
+        /// </summary>
+        public bool InTube { get; internal set; }
+        public bool ClosedTube { get; internal set; }
+
+        /// <summary>
         /// Railway track: the power system of its wire or conductor rail (#932: 25 kV 50 Hz,
         /// 1.5 kV DC...), from its rail preset; none when it has neither, or for a lane
         /// built without one (then any train for its wire or rail fits, as before).
@@ -1266,6 +1274,14 @@ namespace OpenSquare.Core.Traffic
             l.GaugeChanger = gaugeChanger;
             l.Power = power;
             l.RubberTyred = rubberTyred;
+        }
+
+        /// <summary>A railway lane drawn as a tube (#1179), and whether the tube hides its vehicles.</summary>
+        public void SetTube(int lane, bool closed)
+        {
+            Lane l = m_Network.LaneList[lane];
+            l.InTube = true;
+            l.ClosedTube = closed;
         }
 
         /// <summary>

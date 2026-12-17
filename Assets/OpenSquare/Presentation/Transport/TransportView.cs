@@ -21,7 +21,7 @@ namespace OpenSquare.Presentation.Transport
     /// picked for each bay so it keeps its look, a box while none is loaded.
     /// Reads the simulation only.
     /// </summary>
-    public sealed class TransportView : MonoBehaviour
+    public sealed partial class TransportView : MonoBehaviour
     {
         const int Batch = 1023;
 
@@ -114,6 +114,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             DrawPlatforms();
+            DrawAirlocks();
             for (int i = 0; i < m_Facilities.Count; i++)
             {
                 (Vector3 position, float yaw, string typeId, float _) = m_Facilities[i];
@@ -135,10 +136,12 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Platforms.Clear();
             m_Canopies.Clear();
+            ClearAirlocks(); // a vacuum tube station's (#1179, TransportView.Airlocks.cs)
             foreach ((Vector3 position, float yaw, string typeId, float _) in m_Facilities)
             {
                 TransportFacilityType type = TransportCatalog.Type(typeId);
                 if (type == null || !(type.PlatformMetres > 0f) || type.IsUndergroundStation) continue;
+                if (type.Airlocks > 0) LayAirlocks(em, position, yaw, type);
                 Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
                 float near = type.Depth * 0.5f + TransportFacilityType.PlatformGap + TransportFacilityType.PlatformWidth * 0.5f;
                 int sections = StationPlatforms.Sections(type.PlatformMetres);
