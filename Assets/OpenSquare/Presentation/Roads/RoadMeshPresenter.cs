@@ -373,6 +373,17 @@ namespace OpenSquare.Presentation.Roads
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
                 view.Carriageway = carriageway;
+                // A short piece its junctions' trims meet or pass on (#1202): nothing of it is left between them,
+                // and its curve between the trims would run backwards past its own ends.
+                if (!OpenSquare.Core.Rendering.RoadStripShape.Drawn(s.StartT, s.EndT))
+                {
+                    m_Builder.Pockets.Clear();
+                    m_Builder.DeckGaps.Clear();
+                    Apply(view);
+                    view.Revision = math.max(1u, s.Revision);
+                    continue;
+                }
+
                 if (RoadNetworkEditor.IsLandmarkDeck(em, entities[i]))
                 {
                     // A landmark's deck (#591): the landmark's model is the bridge, so nothing of the road is drawn.

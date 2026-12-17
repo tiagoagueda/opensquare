@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -164,13 +165,14 @@ namespace OpenSquare.Presentation.Roads
             }
 
             int steps = math.max(1, (int)math.ceil(length / 3f));
+            // Where it bends tighter than it is wide, an edge on the inside stops at the bend's centre, so no slice folds over (#1202).
+            SlicePoints(centre, steps);
             float3 previousP = default, previousR = default;
             for (int i = 0; i <= steps; i++)
             {
                 float t = i / (float)steps;
-                float3 p = centre.Position(t);
-                p.y = m_OnDeck ? p.y : 0f;
-                float3 r = centre.Right(t);
+                float3 p = m_SliceP[i];
+                float3 r = m_SliceR[i];
                 // An open movable span leaves its stretch of the deck to the moving leaves (#564, RoadMeshBuilder.Pockets.cs).
                 if (i > 0 && !InDeckGap((i - 1) / (float)steps, t))
                 {
@@ -184,7 +186,7 @@ namespace OpenSquare.Presentation.Roads
                             continue;
                         }
 
-                        AddLaneSlice(previousP, previousR, p, r, edges[k], raised[k],
+                        AddLaneSlice(previousP, previousR, p, r, FitEdges(edges[k], i - 1), FitEdges(edges[k], i), raised[k],
                             k > 0 && raised[k - 1], k < lanes - 1 && raised[k + 1], k == 0, k == lanes - 1, subMesh[k]);
                     }
                 }
@@ -380,6 +382,53 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        // The points a road's strips are sliced at, and how far out to each side its edges may lie at each (#1202).
+        float3[] m_SliceP = new float3[0], m_SliceR = new float3[0];
+        float[] m_SliceX = new float[0], m_SliceZ = new float[0], m_SliceRx = new float[0], m_SliceRz = new float[0];
+        float[] m_RightLimit = new float[0], m_LeftLimit = new float[0];
+
+        /// <summary>
+        /// The centre line's points at <paramref name="steps"/> + 1 even steps of t (on the ground, or at their
+        /// own heights on a deck), their right-hand vectors, and the furthest a strip's edge may lie to each
+        /// side of each: inside a bend tighter than the road is wide, its centre (<see cref="RoadStripShape.InnerLimits"/>).
+        /// </summary>
+        void SlicePoints(in Bezier3 centre, int steps)
+        {
+            int count = steps + 1;
+            if (m_SliceP.Length < count)
+            {
+                int size = math.max(count, m_SliceP.Length * 2);
+                m_SliceP = new float3[size];
+                m_SliceR = new float3[size];
+                m_SliceX = new float[size];
+                m_SliceZ = new float[size];
+                m_SliceRx = new float[size];
+                m_SliceRz = new float[size];
+                m_RightLimit = new float[size];
+                m_LeftLimit = new float[size];
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)steps;
+                float3 p = centre.Position(t);
+                p.y = m_OnDeck ? p.y : 0f;
+                float3 r = centre.Right(t);
+                m_SliceP[i] = p;
+                m_SliceR[i] = r;
+                m_SliceX[i] = p.x;
+                m_SliceZ[i] = p.z;
+                m_SliceRx[i] = r.x;
+                m_SliceRz[i] = r.z;
+            }
+
+            RoadStripShape.InnerLimits(m_SliceX, m_SliceZ, m_SliceRx, m_SliceRz, count, m_RightLimit, m_LeftLimit);
+        }
+
+        /// <summary>A strip's edges (offsets to the right) at slice point <paramref name="i"/>, kept within that point's limits.</summary>
+        float2 FitEdges(float2 edge, int i) =>
+            new float2(RoadStripShape.Fit(edge.x, m_RightLimit[i], m_LeftLimit[i]), RoadStripShape.Fit(edge.y, m_RightLimit[i], m_LeftLimit[i]));
+
         /// <summary>A flat strip along part of a curve (t0 to t1), offset sideways, at a height above the road's base.</summary>
         void AddOffsetStrip(in Bezier3 centre, float t0, float t1, float offset, float halfWidth, float y, int subMesh, float length = 0f)
         {
@@ -533,12 +582,17 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>One slice of one strip between two cross sections, with kerbs where it meets lower strips.</summary>
         void AddLaneSlice(float3 p0, float3 r0, float3 p1, float3 r1, float2 edge, bool raised,
+            bool leftRaised, bool rightRaised, bool outerLeft, bool outerRight, int subMesh) =>
+            AddLaneSlice(p0, r0, p1, r1, edge, edge, raised, leftRaised, rightRaised, outerLeft, outerRight, subMesh);
+
+        /// <summary>As above, the strip's edges at the slice's start (<paramref name="edge0"/>) and end (<paramref name="edge1"/>).</summary>
+        void AddLaneSlice(float3 p0, float3 r0, float3 p1, float3 r1, float2 edge0, float2 edge1, bool raised,
             bool leftRaised, bool rightRaised, bool outerLeft, bool outerRight, int subMesh)
         {
             float y = raised ? PavementY : AsphaltY;
             AddQuadUp(subMesh,
-                p0 + r0 * edge.x + Up(y), p0 + r0 * edge.y + Up(y),
-                p1 + r1 * edge.y + Up(y), p1 + r1 * edge.x + Up(y));
+                p0 + r0 * edge0.x + Up(y), p0 + r0 * edge0.y + Up(y),
+                p1 + r1 * edge1.y + Up(y), p1 + r1 * edge1.x + Up(y));
 
             float3 right = (r0 + r1) * 0.5f;
             if (raised)
@@ -546,12 +600,12 @@ namespace OpenSquare.Presentation.Roads
                 // Kerbs facing a lower strip beside it, and the outer edges down to the ground (or the deck's underside).
                 if (!leftRaised)
                 {
-                    AddWall(p0 + r0 * edge.x, p1 + r1 * edge.x, -right, outerLeft ? EdgeBottom : AsphaltY);
+                    AddWall(p0 + r0 * edge0.x, p1 + r1 * edge1.x, -right, outerLeft ? EdgeBottom : AsphaltY);
                 }
 
                 if (!rightRaised)
                 {
-                    AddWall(p0 + r0 * edge.y, p1 + r1 * edge.y, right, outerRight ? EdgeBottom : AsphaltY);
+                    AddWall(p0 + r0 * edge0.y, p1 + r1 * edge1.y, right, outerRight ? EdgeBottom : AsphaltY);
                 }
             }
             else
@@ -559,12 +613,12 @@ namespace OpenSquare.Presentation.Roads
                 // A road with no sidewalk: the edge of the asphalt down to the ground.
                 if (outerLeft)
                 {
-                    AddWall(p0 + r0 * edge.x, p1 + r1 * edge.x, -right, EdgeBottom, AsphaltY);
+                    AddWall(p0 + r0 * edge0.x, p1 + r1 * edge1.x, -right, EdgeBottom, AsphaltY);
                 }
 
                 if (outerRight)
                 {
-                    AddWall(p0 + r0 * edge.y, p1 + r1 * edge.y, right, EdgeBottom, AsphaltY);
+                    AddWall(p0 + r0 * edge0.y, p1 + r1 * edge1.y, right, EdgeBottom, AsphaltY);
                 }
             }
         }
@@ -1088,6 +1142,12 @@ namespace OpenSquare.Presentation.Roads
 
         void Emit(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
+            // A point that is not a number would leave its whole chunk of roads without bounds, and undrawn (#1202).
+            if (!RoadStripShape.Finite(p0.x, p0.y, p0.z) || !RoadStripShape.Finite(p1.x, p1.y, p1.z) || !RoadStripShape.Finite(p2.x, p2.y, p2.z))
+            {
+                return;
+            }
+
             int index = m_Vertices.Count;
             m_Vertices.Add(p0);
             m_Vertices.Add(p1);

@@ -646,6 +646,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FrameStatsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LearningContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeshChunkBookTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadStripShapeTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
