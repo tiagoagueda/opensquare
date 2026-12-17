@@ -186,9 +186,10 @@ namespace OpenSquare.Commands
             phase = ImportPhases.Start();
             ImportHeights.Prepare(entityManager, Pieces, sections);   // railways' and bridges' heights, the batch as a whole (#1113, ImportHeights.cs)
             ImportPhases.Stop("batch: railway and bridge heights planned", phase);
+            int[] order = OsmStreetNetwork.BuildOrder(Pieces);   // a ramp down from a structure from its end back (#1211)
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
-                for (int index = 0; index < Pieces.Count; index++)
+                foreach (int index in order)
                 {
                     OsmStreetPiece mapped = Pieces[index];
                     ImportPhases.Kind = mapped.Profile?.Rail != null ? "rail" : null;   // a railway's steps also apart (#1100)
