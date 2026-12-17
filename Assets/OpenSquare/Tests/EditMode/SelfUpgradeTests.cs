@@ -608,6 +608,17 @@ namespace OpenSquare.Tests.EditMode
             return (helper.ExitCode, install);
         }
 
+        /// <summary>What is left in the work folder, for a failure's message (#1230): empty when it is gone.</summary>
+        static string Left(string install)
+        {
+            string stage = SelfUpgrade.StageOf(install);
+            if (!Directory.Exists(stage)) return string.Empty;
+            var left = new List<string>();
+            foreach (string entry in Directory.GetFileSystemEntries(stage, "*", SearchOption.AllDirectories)) left.Add(Path.GetRelativePath(stage, entry));
+            left.Sort(StringComparer.Ordinal);
+            return "; left in it: " + (left.Count == 0 ? "nothing" : string.Join(", ", left));
+        }
+
         [Test]
         public void TheLinuxHelperSwapsTheFilesAndStartsTheNewPlayer()
         {
@@ -616,7 +627,7 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(File.ReadAllText(Path.Combine(install, "OpenSquare_Data", "a")), Is.EqualTo("new data"));
             Assert.That(File.Exists(Path.Combine(m_Root, "ran-new")), Is.True);
             Assert.That(File.Exists(Path.Combine(m_Root, "ran-old")), Is.False);
-            Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started");
+            Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started" + Left(install));
         }
 
         [Test]
@@ -630,7 +641,7 @@ namespace OpenSquare.Tests.EditMode
                 var (exit, install) = RunLinuxHelper("#!/bin/sh\necho ok > \"$OS_UPGRADE_STAGE/started.txt\"\nexit 0\n");
                 Assert.That(exit, Is.EqualTo(0), "run " + run);
                 Assert.That(File.ReadAllText(Path.Combine(install, "OpenSquare_Data", "a")), Is.EqualTo("new data"), "run " + run);
-                Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started, run " + run);
+                Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started, run " + run + Left(install));
             }
         }
 
@@ -639,7 +650,7 @@ namespace OpenSquare.Tests.EditMode
         {
             // The Windows helper cannot run here, so check its text: each line that sees started.txt
             // and then exits cleanly must also remove the work folder.
-            foreach (var (script, removal) in new[] { (SelfUpgrade.WindowsScript, "Remove-Item -LiteralPath $stage -Recurse"), (SelfUpgrade.LinuxScript, "rm -rf \"$stage\"") })
+            foreach (var (script, removal) in new[] { (SelfUpgrade.WindowsScript, "Remove-Item -LiteralPath $stage -Recurse"), (SelfUpgrade.LinuxScript, "clear_stage") })
             {
                 int seen = 0;
                 foreach (string line in script.Split('\n'))
