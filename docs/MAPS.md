@@ -1031,8 +1031,9 @@ Ponds (still water no wider than 120 m) keep their outline and level in
 floods; `TerrainRenderer` only leaves those samples out of its own water mesh,
 and draws them again if a flood stands over the pond. A pond under 16 m2 is
 not drawn: it is less than about 4 m across, too small to see from a city
-camera. An island in a pond is not cut out of the picture; the ground stands
-above the water there. A map imported before this has no `ponds.bin` and keeps
+camera. An island in a pond (an inner ring of the OSM multipolygon, kept as a
+ring of the pond) is cut out: it is not drawn as water and the grid leaves it
+dry. A map imported before this has no `ponds.bin` and keeps
 the grid's squares until it is imported again.
 
 Roads cannot be built on water until there are bridges.
