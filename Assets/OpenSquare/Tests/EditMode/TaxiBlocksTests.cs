@@ -127,10 +127,11 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void OneDepartureAtATimeHoldsTheHoldingPoint()
+        public void WithoutABayOneDepartureAtATimeHoldsTheHoldingPoint()
         {
             Airfield f = Field();
             var blocks = new TaxiBlocks(f);
+            Assert.That(blocks.BayPlaces(0), Is.EqualTo(0), "no plane types: no bay");
             AircraftType jet = Jet();
             Aircraft first = Plane(1, jet, f, 0, FlightPhase.Holding);
             Aircraft second = Plane(2, jet, f, 3, FlightPhase.AtStand);
@@ -140,6 +141,89 @@ namespace OpenSquare.Tests
             first.Phase = FlightPhase.LineUp;
             blocks.Begin(planes, false);
             Assert.That(blocks.TryPushback(second), Is.True);
+        }
+
+        [Test]
+        public void TheHoldingBayIsSizedFromTheLayoutAndThePlanes()
+        {
+            AircraftType jet = Jet(), turboprop = Turboprop();
+            var blocks = new TaxiBlocks(Field(), new[] { jet, turboprop });
+            Assert.That(blocks.BayPlaces(0), Is.EqualTo(TaxiBlocks.MaxBayPlaces), "room for four behind the holding point");
+            Assert.That(blocks.BaySpacing(0), Is.EqualTo(jet.Length + TaxiBlocks.ClearanceM), "a place is the longest plane and the clearance");
+            var turbopropsOnly = new TaxiBlocks(Field(), new[] { turboprop });
+            Assert.That(turbopropsOnly.BaySpacing(0), Is.EqualTo(turboprop.Length + TaxiBlocks.ClearanceM));
+
+            // A taxiway too near the runway leaves no room for a bay beside it.
+            Airfield tight = Field();
+            tight.Taxiway.Clear();
+            tight.Taxiway.Add(new FlightPoint(-1400, 10, 100));
+            tight.Taxiway.Add(new FlightPoint(1400, 10, 100));
+            Assert.That(new TaxiBlocks(tight, new[] { jet }).BayPlaces(0), Is.EqualTo(0));
+
+            // The taxi-out path ends along the bay, beside the runway, at the holding point.
+            Airfield f = Field();
+            var b = new TaxiBlocks(f, new[] { jet });
+            FlightPath path = FlightPlans.TaxiOut(f, f.Runways[0], true, jet, 2, b.BayLength(0));
+            Assert.That(path.End, Is.EqualTo(FlightPlans.HoldingPoint(f, f.Runways[0], true)));
+            Aircraft leaving = Plane(1, jet, f, 2, FlightPhase.TaxiOut);
+            TaxiRoute route = b.RouteOf(leaving);
+            Assert.That(route.BayPlaces, Is.EqualTo(4));
+            for (int place = 0; place <= route.BayPlaces; place++)
+            {
+                FlightPoint p = path.PointAt(route.PlaceAt(place));
+                Assert.That(p.Z, Is.EqualTo(22.5 + FlightPlans.HoldingOffsetM).Within(1e-6), $"place {place} in the line beside the runway");
+                Assert.That(route.PlaceAt(place), Is.GreaterThanOrEqualTo(route.Claims.Max(c => c.To) + route.Release), $"place {place}: clear of every taxiway block");
+            }
+        }
+
+        [Test]
+        public void DeparturesQueueInTheBayFirstComeAndNeverBlockAnArrival()
+        {
+            Airfield f = Field(7, 8);
+            AircraftType jet = Jet();
+            var blocks = new TaxiBlocks(f, new[] { jet });
+            var planes = new List<Aircraft>();
+            Aircraft atHold = Plane(1, jet, f, 0, FlightPhase.Holding);
+            planes.Add(atHold);
+            TaxiRoute route = blocks.RouteOf(Plane(99, jet, f, 1, FlightPhase.TaxiOut));
+            // The bay's places 1 to 4 taken, waiting behind the one at the holding point.
+            for (int place = 1; place <= 4; place++)
+            {
+                Aircraft q = Plane(1 + place, jet, f, place, FlightPhase.TaxiOut);
+                q.Agent.Distance = blocks.RouteOf(q).PlaceAt(place);
+                planes.Add(q);
+            }
+
+            Aircraft ready = Plane(10, jet, f, 6, FlightPhase.AtStand);
+            planes.Add(ready);
+            blocks.Begin(planes, false);
+            Assert.That(blocks.TryPushback(ready), Is.False, "the bay is full: it waits at its stand");
+            for (int place = 1; place <= 4; place++)
+            {
+                Assert.That(blocks.TaxiOutLimit(planes[place]), Is.EqualTo(blocks.RouteOf(planes[place]).PlaceAt(place)).Within(1e-9), "everyone waits in line");
+            }
+
+            // An arrival turning off waits only for planes moving on the taxiway, never for the queue.
+            Aircraft arrival = Plane(20, jet, f, 7, FlightPhase.TaxiIn);
+            arrival.Agent.Distance = blocks.RouteOf(arrival).ExitStop;
+            planes.Add(arrival);
+            blocks.Begin(planes, false);
+            Assert.That(blocks.TaxiInLimit(arrival), Is.EqualTo(double.PositiveInfinity));
+            Assert.That(blocks.Runway(0).IsFree, Is.True, "nor does the queue hold the runway");
+            planes.Remove(arrival);
+
+            // The first in line lines up: everyone moves up a place, and a place comes free at the back.
+            atHold.Phase = FlightPhase.LineUp;
+            blocks.Begin(planes, false);
+            Assert.That(blocks.TaxiOutLimit(planes[1]), Is.EqualTo(double.PositiveInfinity), "on to the holding point");
+            Assert.That(blocks.TaxiOutLimit(planes[2]), Is.EqualTo(blocks.RouteOf(planes[2]).PlaceAt(2)), "the next waits until the place ahead is clear");
+            planes[1].Agent.Distance = blocks.RouteOf(planes[1]).OutLength;
+            planes[1].Phase = FlightPhase.Holding;
+            planes.Remove(atHold);
+            blocks.Begin(planes, false);
+            Assert.That(blocks.TaxiOutLimit(planes[1]), Is.EqualTo(blocks.RouteOf(planes[1]).PlaceAt(1)).Within(1e-9), "up one place");
+            Assert.That(blocks.TryPushback(ready), Is.False, "the last place is still taken");
+            Assert.That(route.BayPlaces, Is.EqualTo(4));
         }
 
         /// <summary>Runway used from A (landing eastwards): the arrival turns off near the middle and taxis east to stand 3; the departure leaves stand 2 westwards.</summary>
@@ -283,7 +367,7 @@ namespace OpenSquare.Tests
         [Test]
         public void ABusyAirportForHoursWithNoPlaneTaxiingThroughAnother()
         {
-            var fields = new[] { Field(7, 8, 30) };
+            var fields = new[] { Field(7, 12, 40) };
             Airfield f = fields[0];
             var types = new[] { Jet(), Turboprop() };
             var traffic = new AirTraffic { Seed = 5 };
@@ -292,7 +376,7 @@ namespace OpenSquare.Tests
             var takeOffsByHour = new List<long>();
             long lastTakeOffs = 0;
             double nextHour = 3600;
-            Run(traffic, fields, types, 10 * 3600, 0.5, t =>
+            Run(traffic, fields, types, 24 * 3600, 0.5, t =>
             {
                 var ground = t.Aircraft.Where(OnGround).ToList();
                 Assert.That(ground.Count(a => a.Phase == FlightPhase.Holding), Is.LessThanOrEqualTo(1), $"at {t.Clock} s: one plane at the holding point");
@@ -320,9 +404,11 @@ namespace OpenSquare.Tests
             });
 
             Assert.That(closest, Is.GreaterThanOrEqualTo(0), "no two planes on the ground ever overlap: " + worst);
-            TestContext.WriteLine($"Closest on the ground: {closest:0.#} m beyond touching ({worst}); take-offs by hour: {string.Join(", ", takeOffsByHour)}");
-            Assert.That(takeOffsByHour.Skip(1).All(n => n >= 3), Is.True, "departures keep going every hour: no deadlock (" + string.Join(", ", takeOffsByHour) + ")");
-            Assert.That(traffic.Landings, Is.GreaterThan(60));
+            TestContext.WriteLine($"Closest on the ground: {closest:0.#} m beyond touching ({worst}); take-offs by hour: {string.Join(", ", takeOffsByHour)}; {traffic.Landings} landings");
+            Assert.That(takeOffsByHour.Skip(1).All(n => n >= 3), Is.True, "departures keep going every hour for a day: no deadlock (" + string.Join(", ", takeOffsByHour) + ")");
+            // Without the holding bay (one departure at a time on its way to the holding point) this field sent out about 12.6 an hour.
+            Assert.That(takeOffsByHour.Skip(1).Average(), Is.GreaterThanOrEqualTo(15), "the holding bay keeps departures near one per take-off slot");
+            Assert.That(traffic.Landings, Is.GreaterThan(24 * 12));
         }
 
         [Test]
