@@ -365,6 +365,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PoliticsModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WhyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaysOutTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PoliticsLoadNoticeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PolicyDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyingTests.cs" />

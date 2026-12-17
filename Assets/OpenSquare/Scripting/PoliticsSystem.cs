@@ -129,6 +129,12 @@ namespace OpenSquare.Scripting
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Warning, warning, source: "politics");
             }
 
+            // The save's politics could not be read and started afresh: say so once, the reason on mouse-over (issue #1095).
+            if (PoliticsSession.TakeLoadNotice(out LocalText lost, out LocalText why))
+            {
+                NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Warning, lost, why.ToString(), source: "politics");
+            }
+
             RuleStats.Register("approval", StatUnit.ShareBp, () => PoliticsSession.Current?.ApprovalBp ?? 0);
         }
 

@@ -937,7 +937,10 @@ writes the whole state with `PoliticsWorld.Write`: parties, seats, the
 coalition, proposals, promises, elections, the news and every household's
 opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
 game's first tick, when `PoliticsSystem` rebuilds politics under the loaded
-ruleset.
+ruleset. Bytes that cannot be read start politics afresh
+(`PoliticsSession.LoadError`), and the player is told once, by a politics
+toast, "Politics started afresh", with the reason on mouse-over
+(`PoliticsSession.TakeLoadNotice`, issue #1095).
 
 A proposal's `Payload` is saved, while the proposal is open, when it is an
 `IProposalPayload` (`Core/Politics/ProposalPayloads.cs`): a stable

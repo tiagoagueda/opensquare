@@ -34,9 +34,33 @@ namespace OpenSquare.Core.Politics
         /// <summary>Why the saved politics could not be read at <see cref="Start"/> (it started afresh), or null.</summary>
         public static string LoadError { get; private set; }
 
+        /// <summary>What the reader said when the saved politics could not be read (<see cref="LoadError"/>), or null.</summary>
+        public static string LoadErrorDetail { get; private set; }
+
+        static bool s_LoadErrorTold;
+
+        /// <summary>
+        /// The notice that a save's politics could not be read and started
+        /// afresh (issue #1095): a short title for the toast, and the reason
+        /// for mouse-over. True once after a <see cref="Start"/> that met
+        /// <see cref="LoadError"/>; false when the politics were read, or the
+        /// player has been told already.
+        /// </summary>
+        public static bool TakeLoadNotice(out LocalText title, out LocalText reason)
+        {
+            title = reason = default;
+            if (LoadError == null || s_LoadErrorTold) return false;
+            s_LoadErrorTold = true;
+            title = new LocalText("Politics started afresh");
+            reason = new LocalText("The saved politics could not be read ({0}). Parties, elections and proposals start again.", LoadErrorDetail ?? string.Empty);
+            return true;
+        }
+
         public static PoliticsWorld Start(IPoliticalRules rules, uint seed, long calendarMs)
         {
             LoadError = null;
+            LoadErrorDetail = null;
+            s_LoadErrorTold = false;
             PoliticsWorld loaded = null;
             if (PendingLoad != null)
             {
@@ -54,6 +78,7 @@ namespace OpenSquare.Core.Politics
                 catch (Exception e) when (!(e is OutOfMemoryException))
                 {
                     LoadError = $"The saved politics could not be read ({e.Message}); politics starts afresh.";
+                    LoadErrorDetail = e.Message;
                 }
             }
 
@@ -104,6 +129,9 @@ namespace OpenSquare.Core.Politics
         public static void Reset()
         {
             Current = null;
+            LoadError = null;
+            LoadErrorDetail = null;
+            s_LoadErrorTold = false;
             PendingLoad = null;
             Services = new PoliticsServices();
             Setup = new PoliticsSetup();
