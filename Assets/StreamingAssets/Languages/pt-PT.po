@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-17 09:07+0000\n"
+"PO-Revision-Date: 2026-12-17 10:26+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -3965,62 +3965,57 @@ msgstr "'{0}' aponta para fora da pasta do modelo; exporte como .glb ou mantenha
 
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
 msgid "The model's binary part is shorter than it says."
-msgstr ""
+msgstr "A parte binária do modelo é mais curta do que indica."
 
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
 msgid "A buffer of the model has no valid size."
-msgstr ""
+msgstr "Um buffer do modelo não tem um tamanho válido."
 
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
 msgid "A buffer of the model has no data."
-msgstr ""
+msgstr "Um buffer do modelo não tem dados."
 
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
 msgid "A buffer of the model is shorter than it says."
-msgstr ""
+msgstr "Um buffer do modelo é mais curto do que indica."
 
 #. why a package's model is not shown; {0} is a size in megabytes (256).
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
-#, fuzzy, csharp-format
-#| msgid "The file is larger than {0} MB."
+#, csharp-format
 msgid "The model's buffers hold more than {0} MB."
-msgstr "O ficheiro tem mais de {0} MB."
+msgstr "Os buffers do modelo têm mais de {0} MB."
 
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
 msgid "A part of the model points outside its data."
-msgstr ""
+msgstr "Uma parte do modelo aponta para fora dos seus dados."
 
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
 msgid "A part of the model has no valid size."
-msgstr ""
+msgstr "Uma parte do modelo não tem um tamanho válido."
 
 #. why a package's model is not shown; {0} is a number of elements (vertices, indices), about 33 million.
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
-#, fuzzy, csharp-format
-#| msgid "The repository has more than {0} files."
+#, csharp-format
 msgid "A part of the model has more than {0} elements."
-msgstr "O repositório tem mais de {0} ficheiros."
+msgstr "Uma parte do modelo tem mais de {0} elementos."
 
 #. why a package's model is not shown: its geometry asks for far more memory than its files hold; {0} is their size in megabytes.
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
-#, fuzzy, csharp-format
-#| msgid "The repository has more than {0} files."
+#, csharp-format
 msgid "The model's parts hold far more data than its {0} MB of files."
-msgstr "O repositório tem mais de {0} ficheiros."
+msgstr "As partes do modelo têm muito mais dados do que os seus {0} MB de ficheiros."
 
 #. why a package's model is not shown; {0} and {1} are the width and height of one of its images in pixels, {2} the most allowed on a side (8192).
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
-#, fuzzy, csharp-format
-#| msgid "{0} lists {1} packages; at most {2} are allowed."
+#, csharp-format
 msgid "An image of the model is {0} x {1} pixels; at most {2} on a side are allowed."
-msgstr "{0} lista {1} pacotes; são permitidos no máximo {2}."
+msgstr "Uma imagem do modelo tem {0} x {1} píxeis; são permitidos no máximo {2} por lado."
 
 #. why a package's model is not shown; {0} is a number of millions of pixels (67).
 #: Assets/OpenSquare/Core/Assets/GltfLimits.cs
-#, fuzzy, csharp-format
-#| msgid "The repository has more than {0} files."
+#, csharp-format
 msgid "The model's images hold more than {0} million pixels."
-msgstr "O repositório tem mais de {0} ficheiros."
+msgstr "As imagens do modelo têm mais de {0} milhões de píxeis."
 
 #: Assets/OpenSquare/Core/Calendar/PaceExplanation.cs
 #, csharp-format
@@ -6861,7 +6856,7 @@ msgstr "Não foi possível apagar a pasta: {0}"
 
 #: Assets/OpenSquare/Core/Modding/LibGit2Runner.Http.cs
 msgid "The server listed more references than a package repository may have."
-msgstr ""
+msgstr "O servidor listou mais referências do que um repositório de pacotes pode ter."
 
 #: Assets/OpenSquare/Core/Modding/LibGit2Runner.cs
 #, csharp-format
@@ -8035,1070 +8030,912 @@ msgstr "nuvem"
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "snowflake"
-msgstr ""
+msgstr "floco"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "light"
 msgctxt "session code picture"
 msgid "lightning"
-msgstr "ligeiro"
+msgstr "relâmpago"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "No fire"
 msgctxt "session code picture"
 msgid "fire"
-msgstr "Sem incêndio"
+msgstr "fogo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "drop"
-msgstr ""
+msgstr "gota"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "wave"
-msgstr ""
+msgstr "onda"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Volcanic"
 msgctxt "session code picture"
 msgid "volcano"
-msgstr "Vulcânico"
+msgstr "vulcão"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Fountain"
 msgctxt "session code picture"
 msgid "mountain"
-msgstr "Fonte"
+msgstr "montanha"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Old umbrella pine"
 msgctxt "session code picture"
 msgid "umbrella"
-msgstr "Pinheiro-manso centenário"
+msgstr "guarda-chuva"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Income"
 msgctxt "session code picture"
 msgid "comet"
-msgstr "Receitas"
+msgstr "cometa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Tornado"
 msgctxt "session code picture"
 msgid "tornado"
-msgstr "Tornado"
+msgstr "tornado"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "With snowmaking."
 msgctxt "session code picture"
 msgid "snowman"
-msgstr "Com neve artificial."
+msgstr "boneco de neve"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Kaplan"
 msgctxt "session code picture"
 msgid "planet"
-msgstr "Kaplan"
+msgstr "planeta"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Soft rock"
 msgctxt "session code picture"
 msgid "rock"
-msgstr "Rocha branda"
+msgstr "pedra"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Fog"
 msgctxt "session code picture"
 msgid "log"
-msgstr "Nevoeiro"
+msgstr "tronco"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Weather"
 msgctxt "session code picture"
 msgid "feather"
-msgstr "Tempo"
+msgstr "pena"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "shell"
-msgstr ""
+msgstr "concha"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "coral"
-msgstr ""
+msgstr "coral"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "apple"
-msgstr ""
+msgstr "maçã"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "pear"
-msgstr ""
+msgstr "pera"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "banana"
-msgstr ""
+msgstr "banana"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "grapes"
-msgstr ""
+msgstr "uvas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "lemon"
-msgstr ""
+msgstr "limão"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "orange"
 msgctxt "session code picture"
 msgid "orange"
 msgstr "laranja"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "water"
 msgctxt "session code picture"
 msgid "watermelon"
-msgstr "água"
+msgstr "melancia"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "strawberry"
-msgstr ""
+msgstr "morango"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Ferries"
 msgctxt "session code picture"
 msgid "cherries"
-msgstr "Ferries"
+msgstr "cerejas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Alpine chalet"
 msgctxt "session code picture"
 msgid "pineapple"
-msgstr "Chalé alpino"
+msgstr "ananás"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "coconut"
-msgstr ""
+msgstr "coco"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "kiwi"
-msgstr ""
+msgstr "kiwi"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "avocado"
-msgstr ""
+msgstr "abacate"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "automatic"
 msgctxt "session code picture"
 msgid "tomato"
-msgstr "automática"
+msgstr "tomate"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "carrot"
-msgstr ""
+msgstr "cenoura"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "corn"
-msgstr ""
+msgstr "milho"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Filling"
 msgctxt "session code picture"
 msgid "chilli"
-msgstr "A encher"
+msgstr "piripiri"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgctxt "month"
-#| msgid "December"
 msgctxt "session code picture"
 msgid "cucumber"
-msgstr "dezembro"
+msgstr "pepino"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "broccoli"
-msgstr ""
+msgstr "brócolos"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Opinion"
 msgctxt "session code picture"
 msgid "onion"
-msgstr "Opinião"
+msgstr "cebola"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Potatoes"
 msgctxt "session code picture"
 msgid "potato"
-msgstr "Batata"
+msgstr "batata"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "peanut"
-msgstr ""
+msgstr "amendoim"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "ready"
 msgctxt "session code picture"
 msgid "bread"
-msgstr "pronto"
+msgstr "pão"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "croissant"
-msgstr ""
+msgstr "croissant"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "pretzel"
-msgstr ""
+msgstr "pretzel"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Makes"
 msgctxt "session code picture"
 msgid "pancakes"
-msgstr "Produz"
+msgstr "panquecas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "cheese"
-msgstr ""
+msgstr "queijo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "egg"
-msgstr ""
+msgstr "ovo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "burger"
-msgstr ""
+msgstr "hambúrguer"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Ferries"
 msgctxt "session code picture"
 msgid "fries"
-msgstr "Ferries"
+msgstr "fritas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "pizza"
-msgstr ""
+msgstr "pizza"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "sandwich"
-msgstr ""
+msgstr "sanduíche"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "popcorn"
-msgstr ""
+msgstr "pipocas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Drought"
 msgctxt "session code picture"
 msgid "doughnut"
-msgstr "Seca"
+msgstr "donut"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "cookie"
-msgstr ""
+msgstr "bolacha"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "cake"
-msgstr ""
+msgstr "bolo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "piled"
 msgctxt "session code picture"
 msgid "pie"
-msgstr "por estacas"
+msgstr "tarte"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "chocolate"
-msgstr ""
+msgstr "chocolate"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "lollipop"
-msgstr ""
+msgstr "chupa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "honey"
-msgstr ""
+msgstr "mel"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "milk"
-msgstr ""
+msgstr "leite"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "coffee"
-msgstr ""
+msgstr "café"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "teapot"
-msgstr ""
+msgstr "bule"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Bar"
 msgctxt "session code picture"
 msgid "car"
-msgstr "Bar"
+msgstr "carro"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "buses"
 msgctxt "session code picture"
 msgid "bus"
-msgstr "autocarros"
+msgstr "autocarro"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Electric locomotive"
 msgctxt "session code picture"
 msgid "locomotive"
-msgstr "Locomotiva elétrica"
+msgstr "locomotiva"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Bicycle"
 msgctxt "session code picture"
 msgid "bicycle"
-msgstr "Bicicleta"
+msgstr "bicicleta"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "scooter"
-msgstr ""
+msgstr "trotinete"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "motorbike"
-msgstr ""
+msgstr "mota"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "extraction"
 msgctxt "session code picture"
 msgid "tractor"
-msgstr "extração"
+msgstr "trator"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "struck"
 msgctxt "session code picture"
 msgid "truck"
-msgstr "atingiu"
+msgstr "camião"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Ambulance"
 msgctxt "session code picture"
 msgid "ambulance"
-msgstr "Ambulância"
+msgstr "ambulância"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Kaplan"
 msgctxt "session code picture"
 msgid "plane"
-msgstr "Kaplan"
+msgstr "avião"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Helicopter"
 msgctxt "session code picture"
 msgid "helicopter"
-msgstr "Helicóptero"
+msgstr "helicóptero"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "locked"
 msgctxt "session code picture"
 msgid "rocket"
-msgstr "bloqueada"
+msgstr "foguetão"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Riders"
 msgctxt "session code picture"
 msgid "ship"
-msgstr "Passageiros"
+msgstr "navio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "sailboat"
-msgstr ""
+msgstr "veleiro"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "canoe"
-msgstr ""
+msgstr "canoa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "anchor"
-msgstr ""
+msgstr "âncora"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "All aboard"
 msgctxt "session code picture"
 msgid "skateboard"
-msgstr "Todos a bordo"
+msgstr "skate"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "parachute"
-msgstr ""
+msgstr "paraquedas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Hot-air balloon"
 msgctxt "session code picture"
 msgid "balloon"
-msgstr "Balão de ar quente"
+msgstr "balão"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "kite"
-msgstr ""
+msgstr "papagaio de papel"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "ufo"
-msgstr ""
+msgstr "óvni"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "summer"
 msgctxt "session code picture"
 msgid "hammer"
-msgstr "verão"
+msgstr "martelo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Park bench"
 msgctxt "session code picture"
 msgid "wrench"
-msgstr "Banco de jardim"
+msgstr "chave inglesa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "screwdriver"
-msgstr ""
+msgstr "chave de fendas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "shallow"
 msgctxt "session code picture"
 msgid "saw"
-msgstr "superficiais"
+msgstr "serra"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Taxes"
 msgctxt "session code picture"
 msgid "axe"
-msgstr "Impostos"
+msgstr "machado"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "ladder"
-msgstr ""
+msgstr "escada"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "magnet"
-msgstr ""
+msgstr "íman"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Advisors"
 msgctxt "session code picture"
 msgid "scissors"
-msgstr "Conselheiros"
+msgstr "tesoura"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "ruler"
-msgstr ""
+msgstr "régua"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "pencil"
-msgstr ""
+msgstr "lápis"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "brush"
-msgstr ""
+msgstr "pincel"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "key"
-msgstr ""
+msgstr "chave"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "locked"
 msgctxt "session code picture"
 msgid "lock"
-msgstr "bloqueada"
+msgstr "cadeado"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "bell"
-msgstr ""
+msgstr "sino"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "bulb"
-msgstr ""
+msgstr "lâmpada"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "candle"
-msgstr ""
+msgstr "vela"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "torch"
-msgstr ""
+msgstr "lanterna"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "battery {0} %"
 msgctxt "session code picture"
 msgid "battery"
-msgstr "bateria {0} %"
+msgstr "bateria"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "plug"
-msgstr ""
+msgstr "ficha"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "magnifier"
-msgstr ""
+msgstr "lupa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "telescope"
-msgstr ""
+msgstr "telescópio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "microscope"
-msgstr ""
+msgstr "microscópio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "compressing"
 msgctxt "session code picture"
 msgid "compass"
-msgstr "a comprimir"
+msgstr "bússola"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "locked"
 msgctxt "session code picture"
 msgid "clock"
-msgstr "bloqueada"
+msgstr "relógio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "hourglass"
-msgstr ""
+msgstr "ampulheta"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Cemetery"
 msgctxt "session code picture"
 msgid "thermometer"
-msgstr "Cemitério"
+msgstr "termómetro"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "passed"
 msgctxt "session code picture"
 msgid "glasses"
-msgstr "passou"
+msgstr "óculos"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Chat"
 msgctxt "session code picture"
 msgid "hat"
-msgstr "Conversa"
+msgstr "chapéu"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "crown"
-msgstr ""
+msgstr "coroa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "gem"
-msgstr ""
+msgstr "diamante"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "shoe"
-msgstr ""
+msgstr "sapato"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "windsock"
 msgctxt "session code picture"
 msgid "sock"
-msgstr "windsock"
+msgstr "meia"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "shirt"
-msgstr ""
+msgstr "camisa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Address"
 msgctxt "session code picture"
 msgid "dress"
-msgstr "Endereço"
+msgstr "vestido"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "jeans"
-msgstr ""
+msgstr "calças"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "backpack"
-msgstr ""
+msgstr "mochila"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Debrief"
 msgctxt "session code picture"
 msgid "briefcase"
-msgstr "Balanço"
+msgstr "pasta"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "gift"
-msgstr ""
+msgstr "presente"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "trophy"
-msgstr ""
+msgstr "troféu"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "medal"
-msgstr ""
+msgstr "medalha"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "dice"
-msgstr ""
+msgstr "dado"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Drizzle"
 msgctxt "session code picture"
 msgid "puzzle"
-msgstr "Chuvisco"
+msgstr "puzzle"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "teddy"
-msgstr ""
+msgstr "peluche"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Football pitch"
 msgctxt "session code picture"
 msgid "football"
-msgstr "Campo de futebol"
+msgstr "futebol"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Basketball court"
 msgctxt "session code picture"
 msgid "basketball"
-msgstr "Campo de basquetebol"
+msgstr "basquetebol"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "tennis"
-msgstr ""
+msgstr "ténis"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "On target"
 msgctxt "session code picture"
 msgid "target"
-msgstr "Alvo atingido"
+msgstr "alvo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "guitar"
-msgstr ""
+msgstr "guitarra"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "trumpet"
-msgstr ""
+msgstr "trompete"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "drum"
-msgstr ""
+msgstr "tambor"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "piano"
-msgstr ""
+msgstr "piano"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "microphone"
-msgstr ""
+msgstr "microfone"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Telephone"
 msgctxt "session code picture"
 msgid "headphones"
-msgstr "Telefone"
+msgstr "auscultadores"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Radio"
 msgctxt "session code picture"
 msgid "radio"
-msgstr "Rádio"
+msgstr "rádio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Television"
 msgctxt "session code picture"
 msgid "television"
-msgstr "Televisão"
+msgstr "televisão"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Camera"
 msgctxt "session code picture"
 msgid "camera"
-msgstr "Câmara"
+msgstr "câmara"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "projector"
-msgstr ""
+msgstr "projetor"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "mobile"
-msgstr ""
+msgstr "telemóvel"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Telephone"
 msgctxt "session code picture"
 msgid "telephone"
-msgstr "Telefone"
+msgstr "telefone"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "laptop"
-msgstr ""
+msgstr "portátil"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "keyboard"
-msgstr ""
+msgstr "teclado"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "game"
 msgctxt "session code picture"
 msgid "gamepad"
-msgstr "jogo"
+msgstr "comando"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Robotaxi"
 msgctxt "session code picture"
 msgid "robot"
-msgstr "Robotáxi"
+msgstr "robô"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "book"
-msgstr ""
+msgstr "livro"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Newspaper kiosk"
 msgctxt "session code picture"
 msgid "newspaper"
-msgstr "Quiosque de jornais"
+msgstr "jornal"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "envelope"
-msgstr ""
+msgstr "envelope"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "mailbox"
-msgstr ""
+msgstr "caixa de correio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "glove"
-msgstr ""
+msgstr "luva"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "paperclip"
-msgstr ""
+msgstr "clipe"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Pin"
 msgctxt "session code picture"
 msgid "pin"
-msgstr "Fixar"
+msgstr "alfinete"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "basket"
-msgstr ""
+msgstr "cesto"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "bucket"
-msgstr ""
+msgstr "balde"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "{0} bedroom"
-#| msgid_plural "{0} bedrooms"
 msgctxt "session code picture"
 msgid "broom"
-msgstr "{0} quarto"
+msgstr "vassoura"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "soap"
-msgstr ""
+msgstr "sabonete"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "toothbrush"
-msgstr ""
+msgstr "escova de dentes"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "bath"
-msgstr ""
+msgstr "banheira"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "red"
 msgctxt "session code picture"
 msgid "bed"
-msgstr "vermelho"
+msgstr "cama"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "chair"
-msgstr ""
+msgstr "cadeira"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Indoors"
 msgctxt "session code picture"
 msgid "door"
-msgstr "Interior"
+msgstr "porta"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "windsock"
 msgctxt "session code picture"
 msgid "window"
-msgstr "windsock"
+msgstr "janela"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "sofa"
-msgstr ""
+msgstr "sofá"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Farmhouse"
 msgctxt "session code picture"
 msgid "house"
-msgstr "Casa de lavoura"
+msgstr "casa"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Hilltop castle"
 msgctxt "session code picture"
 msgid "castle"
-msgstr "Castelo no alto do monte"
+msgstr "castelo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Content"
 msgctxt "session code picture"
 msgid "tent"
-msgstr "Conteúdos"
+msgstr "tenda"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "factory"
-msgstr ""
+msgstr "fábrica"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Fountain"
 msgctxt "session code picture"
 msgid "fountain"
-msgstr "Fonte"
+msgstr "fonte"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Farmhouse"
 msgctxt "session code picture"
 msgid "carousel"
-msgstr "Casa de lavoura"
+msgstr "carrossel"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "Football stadium"
 msgctxt "session code picture"
 msgid "stadium"
-msgstr "Estádio de futebol"
+msgstr "estádio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "chain"
-msgstr ""
+msgstr "corrente"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "gear"
-msgstr ""
+msgstr "engrenagem"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "bolt"
-msgstr ""
+msgstr "parafuso"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "toolbox"
-msgstr ""
+msgstr "caixa de ferramentas"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "yarn"
-msgstr ""
+msgstr "novelo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "abacus"
-msgstr ""
+msgstr "ábaco"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "scales"
-msgstr ""
+msgstr "balança"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "stethoscope"
-msgstr ""
+msgstr "estetoscópio"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "coin"
-msgstr ""
+msgstr "moeda"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "wand"
-msgstr ""
+msgstr "varinha"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "brick"
-msgstr ""
+msgstr "tijolo"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "cutlery"
-msgstr ""
+msgstr "talheres"
 
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
-#, fuzzy
-#| msgid "earth"
 msgctxt "session code picture"
 msgid "heart"
-msgstr "de terra"
+msgstr "coração"
 
 #: Assets/OpenSquare/Core/Networks/Parallel/ParallelTemplate.cs
 msgid "Cycle track with a row of trees"
@@ -10501,16 +10338,14 @@ msgid "Repeal {0} in {1}"
 msgstr "Revogar {0} em {1}"
 
 #: Assets/OpenSquare/Core/Politics/PoliticsSession.cs
-#, fuzzy
-#| msgid "Protected areas"
 msgid "Politics started afresh"
-msgstr "Áreas protegidas"
+msgstr "A política recomeçou do zero"
 
 #. shown on mouse-over of the "Politics started afresh" notice after loading a save; {0} is the technical reason, which may be in English.
 #: Assets/OpenSquare/Core/Politics/PoliticsSession.cs
 #, csharp-format
 msgid "The saved politics could not be read ({0}). Parties, elections and proposals start again."
-msgstr ""
+msgstr "Não foi possível ler a política guardada ({0}). Os partidos, as eleições e as propostas recomeçam."
 
 #: Assets/OpenSquare/Core/Politics/PoliticsTypes.cs
 msgid "Commute"
@@ -11213,34 +11048,24 @@ msgid "Rack railway, Locher rack"
 msgstr "Caminho de ferro de cremalheira, sistema Locher"
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "The road cannot be built there."
 msgid "The street cannot be built there."
-msgstr "A estrada não pode ser construída aí."
+msgstr "A rua não pode ser construída aí."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "The road cannot be built there."
 msgid "The path cannot be built there."
-msgstr "A estrada não pode ser construída aí."
+msgstr "O caminho não pode ser construído aí."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "The road cannot be built there."
 msgid "The railway cannot be built there."
-msgstr "A estrada não pode ser construída aí."
+msgstr "A ferrovia não pode ser construída aí."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "The road cannot be built there."
 msgid "The tram track cannot be built there."
-msgstr "A estrada não pode ser construída aí."
+msgstr "A via de elétrico não pode ser construída aí."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "The road cannot be built there."
 msgid "The metro cannot be built there."
-msgstr "A estrada não pode ser construída aí."
+msgstr "O metro não pode ser construído aí."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 msgid "The road cannot be built there."
@@ -11248,10 +11073,9 @@ msgstr "A estrada não pode ser construída aí."
 
 #. why a railway, tram track or metro is refused; {0} and {1} are gradients in per cent.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "Too steep: {0}, the limit for this road is {1}."
+#, csharp-format
 msgid "Too steep: {0}, the limit for this track is {1}."
-msgstr "Demasiado inclinada: {0}, o limite para esta estrada é {1}."
+msgstr "Demasiado inclinada: {0}, o limite para esta via é {1}."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -11269,10 +11093,9 @@ msgstr "Não pode passar pela água aqui."
 
 #. why a railway, tram track or metro is refused; {0} is a height.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join."
+#, csharp-format
 msgid "Passes too close under a bridge: {0} short of clearance. Lower the track, or raise it to join."
-msgstr "Passa demasiado perto por baixo de uma ponte: faltam {0} de gabarito. Baixe a estrada, ou suba-a para a ligar."
+msgstr "Passa demasiado perto por baixo de uma ponte: faltam {0} de gabarito. Baixe a via, ou suba-a para a ligar."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -11280,10 +11103,8 @@ msgid "Passes too close under a bridge: {0} short of clearance. Lower the road, 
 msgstr "Passa demasiado perto por baixo de uma ponte: faltam {0} de gabarito. Baixe a estrada, ou suba-a para a ligar."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "Crosses a road at a height where it can neither join nor clear it."
 msgid "Crosses another line at a height where it can neither join nor clear it."
-msgstr "Cruza uma estrada a uma altura em que não se pode ligar nem passar livre."
+msgstr "Cruza outra linha a uma altura em que não se pode ligar nem passar livre."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 msgid "Crosses a road at a height where it can neither join nor clear it."
@@ -11319,17 +11140,15 @@ msgstr "Curva demasiado apertada para esta ferrovia: raio de {0}, o mínimo é {
 
 #. why a metro is refused; {0} and {1} are curve radii (lengths).
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "Too tight a curve for this railway: {0} radius, the least is {1}."
+#, csharp-format
 msgid "Too tight a curve for this metro: {0} radius, the least is {1}."
-msgstr "Curva demasiado apertada para esta ferrovia: raio de {0}, o mínimo é {1}."
+msgstr "Curva demasiado apertada para este metro: raio de {0}, o mínimo é {1}."
 
 #. why a tram track is refused; {0} and {1} are curve radii (lengths).
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "Too tight a curve for this road: {0} radius, the least for its design speed is {1}."
+#, csharp-format
 msgid "Too tight a curve for this tram track: {0} radius, the least for its design speed is {1}."
-msgstr "Curva demasiado apertada para esta estrada: raio de {0}, o mínimo para a sua velocidade de projeto é {1}."
+msgstr "Curva demasiado apertada para esta via de elétrico: raio de {0}, o mínimo para a sua velocidade de projeto é {1}."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -11342,17 +11161,15 @@ msgstr "O pilar de uma ponte está no caminho."
 
 #. why a railway, tram track or metro is refused; {0} is a height.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "The raised road would block a protected view: {0} too tall."
+#, csharp-format
 msgid "The raised track would block a protected view: {0} too tall."
-msgstr "A estrada elevada taparia uma vista protegida: {0} a mais de altura."
+msgstr "A via elevada taparia uma vista protegida: {0} a mais de altura."
 
 #. why a railway, tram track or metro is refused; {0} is a height.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "The raised road would rise above the height limit: {0} too tall."
+#, csharp-format
 msgid "The raised track would rise above the height limit: {0} too tall."
-msgstr "A estrada elevada ficaria acima do limite de altura: {0} a mais de altura."
+msgstr "A via elevada ficaria acima do limite de altura: {0} a mais de altura."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -11365,20 +11182,16 @@ msgid "The raised road would rise above the height limit: {0} too tall."
 msgstr "A estrada elevada ficaria acima do limite de altura: {0} a mais de altura."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "The road's cross-section is not valid."
 msgid "The track's cross-section is not valid."
-msgstr "O perfil transversal da estrada não é válido."
+msgstr "O perfil transversal da via não é válido."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 msgid "The road's cross-section is not valid."
 msgstr "O perfil transversal da estrada não é válido."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "Those lanes cannot be joined here."
 msgid "A tunnel cannot be dug here."
-msgstr "Essas vias não podem ser ligadas aqui."
+msgstr "Não é possível escavar um túnel aqui."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -11386,16 +11199,12 @@ msgid "It would clear it {0} deeper."
 msgstr "Passaria livre {0} mais fundo."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "There is a stop here already."
 msgid "This track is built here already."
-msgstr "Já há uma paragem aqui."
+msgstr "Esta via já está construída aqui."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy
-#| msgid "There is a stop here already."
 msgid "This road is built here already."
-msgstr "Já há uma paragem aqui."
+msgstr "Esta estrada já está construída aqui."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #: Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs
@@ -11409,10 +11218,9 @@ msgstr "Choca com o pilar ou a torre de um monumento: mantenha-se afastado."
 
 #. why a railway's bridge is refused; {0} is what it crosses (the water, a road), {1} a length.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "Too low over {0}: raise the road {1}."
+#, csharp-format
 msgid "Too low over {0}: raise the track {1}."
-msgstr "Demasiado baixa sobre {0}: suba a estrada {1}."
+msgstr "Demasiado baixa sobre {0}: suba a via {1}."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -11426,10 +11234,9 @@ msgstr "Uma ponte {0} não consegue vencer este vão: {1} demasiado longo ({2} p
 
 #. why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
-#, fuzzy, csharp-format
-#| msgid "A {0} bridge cannot span this gap: {1} too long ({2} to change)."
+#, csharp-format
 msgid "A {0} bridge cannot span this gap: {1} too long."
-msgstr "Uma ponte {0} não consegue vencer este vão: {1} demasiado longo ({2} para mudar)."
+msgstr "Uma ponte {0} não consegue vencer este vão: {1} demasiado longo."
 
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #, csharp-format
@@ -39639,10 +39446,9 @@ msgstr "Falhou a verificação nesta versão do jogo: {0}. Veja o pacote para sa
 
 #. at the top of the Content page while new packages are checked; {0} is a list of packages, each its id and version.
 #: Assets/OpenSquare/UI/Menu/ModsPage.cs
-#, fuzzy, csharp-format
-#| msgid "Checked on this game version: {0}."
+#, csharp-format
 msgid "Checking on this game version: {0}…"
-msgstr "Verificado nesta versão do jogo: {0}."
+msgstr "A verificar nesta versão do jogo: {0}…"
 
 #: Assets/OpenSquare/UI/Menu/ModsPage.cs
 #, csharp-format
@@ -44789,10 +44595,8 @@ msgstr "Para-choques de fim de linha"
 
 #. description of the asset core.europe-railways/buffer-stop.
 #: Assets/StreamingAssets/Packages/core.europe-railways/assets/buffer-stop/asset.toml
-#, fuzzy
-#| msgid "The end of a track: 10 m of rails ending at a friction buffer stop with its red-and-white beam, two buffers and a red lamp."
 msgid "The end of a track: a friction buffer stop with its red-and-white beam, two buffers and a red lamp, its frame standing on the last metres of rails."
-msgstr "O fim de uma via: 10 m de carris que terminam num para-choques de atrito com a sua viga vermelha e branca, dois tampões e uma lanterna vermelha."
+msgstr "O fim de uma via: um para-choques de atrito com a sua viga vermelha e branca, dois tampões e uma lanterna vermelha, com a estrutura assente nos últimos metros de carris."
 
 #. name of the asset core.europe-railways/footbridge.
 #: Assets/StreamingAssets/Packages/core.europe-railways/assets/footbridge/asset.toml
