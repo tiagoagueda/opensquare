@@ -143,6 +143,7 @@ namespace OpenSquare.Core.Assets
 
             long allBuffers = 0;
             foreach (long length in bufferLength) allBuffers += length;
+            // TRANSLATORS: why a package's model is not shown; {0} is a size in megabytes (256).
             if (allBuffers > MaxBufferBytes) return Translations.T("The model's buffers hold more than {0} MB.", MaxBufferBytes / (1024 * 1024));
 
             // Buffer views: inside their buffer.
@@ -170,10 +171,12 @@ namespace OpenSquare.Core.Assets
                 long? count = Whole(accessor, "count");
                 int elementSize = ElementSize(JsonLite.Int(accessor, "componentType"), JsonLite.Str(accessor, "type"));
                 if (count == null || count.Value < 1 || elementSize <= 0) return Translations.T("A part of the model has no valid size.");
+                // TRANSLATORS: why a package's model is not shown; {0} is a number of elements (vertices, indices), about 33 million.
                 if (count.Value > MaxAccessorCount) return Translations.T("A part of the model has more than {0} elements.", MaxAccessorCount);
                 total += count.Value * elementSize;
                 if (total > allowed)
                 {
+                    // TRANSLATORS: why a package's model is not shown: its geometry asks for far more memory than its files hold; {0} is their size in megabytes.
                     return Translations.T("The model's parts hold far more data than its {0} MB of files.", Math.Max(1, modelBytes / (1024 * 1024)));
                 }
 
@@ -242,11 +245,13 @@ namespace OpenSquare.Core.Assets
             if (!TryImageSize(data, offset, out int width, out int height)) return null;
             if (width > MaxImageSide || height > MaxImageSide)
             {
+                // TRANSLATORS: why a package's model is not shown; {0} and {1} are the width and height of one of its images in pixels, {2} the most allowed on a side (8192).
                 return Translations.T("An image of the model is {0} x {1} pixels; at most {2} on a side are allowed.", width, height, MaxImageSide);
             }
 
             pixels += (long)width * height;
             return pixels > MaxModelPixels
+                // TRANSLATORS: why a package's model is not shown; {0} is a number of millions of pixels (67).
                 ? Translations.T("The model's images hold more than {0} million pixels.", MaxModelPixels / 1_000_000)
                 : null;
         }

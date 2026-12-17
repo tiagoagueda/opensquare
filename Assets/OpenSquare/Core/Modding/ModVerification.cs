@@ -683,7 +683,6 @@ namespace OpenSquare.Core.Modding
                     Id = p.Id,
                     Version = p.Version,
                     Game = GameVersion.Current,
-                    CheckedUtc = DateTime.UtcNow,
                     Failures = new List<string> { $"{p.Id}: the check failed: {e.GetBaseException().Message}" },
                 }).ToList();
                 return results;

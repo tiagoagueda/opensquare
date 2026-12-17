@@ -258,6 +258,7 @@ namespace OpenSquare.UI
             }
             else if (s_Verifying != null)
             {
+                // TRANSLATORS: at the top of the Content page while new packages are checked; {0} is a list of packages, each its id and version.
                 list.Add(Ui.Raw(Translations.T("Checking on this game version: {0}…", string.Join(", ", s_Verifying.Names)), "os-note", "os-faint"));
             }
 
