@@ -2613,6 +2613,65 @@ The checks are plain C# in `Core/Roads/Audit` and are tested without Unity
 (`NetworkAuditTests`); `UI/NetworkAudit*.cs` reads the world and moves the
 camera. Dead ends and kinks are many in any real city: sort by severity.
 
+### The junction pass
+
+`-osnetauditjunctions [n]`, with `-osnetaudit`, goes on after the audit to
+every junction, one by one (#1188): a node where three or more roads that
+carry cars meet (a motorway's merges and diverges are three-arm nodes), or two
+where the road's class or its number of car lanes changes. `n` takes at most
+so many, spread over the map; all when not given.
+
+- **Turn coverage.** For each arm cars come in by, the arms they may leave by.
+  Findings: an arm cars come in by and no turn leaves
+  (`junction-in-no-way-out`), an arm cars may leave by that no other arm turns
+  into (`junction-out-unreached`), a one-way junction whose arms all lead in
+  or all lead out (`junction-all-in`, `junction-all-out`), an arm whose only
+  way on is a U-turn (`junction-uturn-only`), and two lanes of one approach
+  whose turns cross (`junction-turns-cross`; turns from different arms cross
+  where the junction controls them, and that is not a finding).
+- **Routes through it.** For each way through (16 at most, U-turns last), the
+  traffic's own pathfinder (`Pathfinder`, free-flowing traffic) is asked for a
+  car's route from about 1 km up the arm in (or its far end) to about 1 km down
+  the arm out, following each arm straight on. Findings: no route
+  (`junction-route-none`), a route through the junction twice: it leaves and
+  comes back (`junction-route-loops`), and one over 3 times the way along the
+  arms (`junction-route-detour`).
+- **Exits and entries.** Then routes between every pair of up to 200 of the
+  motorway's exits and entries (`-osnetauditjunctionsample n`, 0 for none):
+  where a motorway or trunk road's slip road meets another road, or the map's
+  edge, in the OSM the import read. Findings: no route where OSM's own roads,
+  by their one-way rules, join the two (`junction-sample-no-route`), and a
+  route over 3 times the straight line between two at least 500 m apart
+  (`junction-sample-detour`). The pairs are taken in an order spread over all
+  the points, and stop after an hour; the summary says how many were tried.
+  With no city import in the game there is no sample.
+- **Pictures.** `junctions/NNNN-<x>_<z>-top.png`, straight down, framed to
+  the junction's outline and turns and 60 m round them, and `-low.png`, 30
+  degrees up, from out along its busiest arm, in photo mode's light at 13:00
+  with no panels. 1280 by 720 unless `-osnetauditjunctionsize WxH` says
+  otherwise (`0` for none).
+
+It writes `junctions.tsv`, one junction a line: index (as in the pictures'
+names), node entity, x, y, z, arms, each arm's preset, class, car lanes in
+and out and whether it is one-way, the structure (ground, bridge or tunnel,
+joined by `+` where the arms differ), the turn coverage (`0>1,2 1>-`: arm 0
+leads to arms 1 and 2, arm 1 nowhere), the routes (tried, found, none,
+detours, loops) and its findings' kinds, split by `;`. The findings also go
+into `audit.tsv`, and `summary.txt` has a junction section with the counts
+by kind. The pass runs only with the switch; on the 78 km Lisbon import
+(about 1,300 junctions) expect some minutes for the checks and routes, up
+to an hour for the exits, and about 45 minutes and 3 GB for the pictures.
+
+```
+OpenSquare.exe -osrealmap "38.72,-9.14,78000,78000,Lisboa 78 km" -osrealmaplayers water,streets ^
+  -osimportcity -osnetaudit D:/audit/lisboa -osnetauditjunctions -osnetauditquit
+```
+
+The checks are `JunctionCoverage`, `LaneWalk`, `JunctionRoutes` and
+`OsmRoadGraph` in `Core/Roads/Audit`, tested without Unity
+(`JunctionAuditTests`); `UI/NetworkAudit.Junctions.cs` reads the lanes,
+builds the traffic's network from them and moves the camera.
+
 ## Street lamps and signals
 
 Where street furniture stands (#1132, #1152). The rule is plain C# in

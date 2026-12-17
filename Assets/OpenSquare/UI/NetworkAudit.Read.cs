@@ -588,7 +588,7 @@ namespace OpenSquare.UI
 
             m_OsmEnds = null;
             m_RefusedEnds = null;
-            if (CityImport.Last != null) CityImport.Last.OsmPieces = null; // let the pieces go
+            if (CityImport.Last != null && !JunctionPassWanted) CityImport.Last.OsmPieces = null; // let the pieces go (the junction pass lets them go after its sample, #1188)
             var histogram = new List<string>();
             for (int d = 0; d < degrees.Length; d++) histogram.Add((d == ManyArms + 1 ? ">" + ManyArms : d.ToString(CultureInfo.InvariantCulture)) + ": " + degrees[d]);
             Line("Nodes by arms: " + string.Join(", ", histogram) + $"; dead ends {deadEnds}");

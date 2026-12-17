@@ -99,10 +99,25 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>The longest a picture waits for terrain chunks still being built, after its settling time.</summary>
+        const float TerrainWaitSeconds = 10f;
+
         /// <summary>Waits for the place to draw (the terrain and roads stream in), then saves a picture with no interface.</summary>
         IEnumerator Picture(string path, float settle)
         {
             yield return new WaitForSecondsRealtime(settle);
+
+            // Then until every terrain chunk the camera wants is built (#1202): coarse chunks stand in for
+            // fine ones not built yet and cover roads graded into the ground. At most TerrainWaitSeconds more.
+            var terrain = FindAnyObjectByType<Presentation.Terrain.TerrainRenderer>();
+            if (terrain != null)
+            {
+                float until = Time.realtimeSinceStartup + TerrainWaitSeconds;
+                for (int f = 0; f < 2; f++) yield return null;
+                while (terrain.PendingChunks > 0 && Time.realtimeSinceStartup < until) yield return null;
+                if (terrain.PendingChunks > 0) Debug.LogWarning(LogPrefix + $"{path}: {terrain.PendingChunks} terrain chunks still waiting after {TerrainWaitSeconds} s");
+            }
+
             for (int f = 0; f < 3; f++) yield return null;
             if (OffscreenShots.Active)
             {
