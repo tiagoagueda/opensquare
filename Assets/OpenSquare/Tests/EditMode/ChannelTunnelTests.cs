@@ -128,11 +128,11 @@ namespace OpenSquare.Tests
                 Assert.That(a.Spec.PowerSystems, Is.EqualTo(new[] { PowerSystem.Ac25kV50Hz }), $"{a.Id}: shuttles keep to the tunnel and its terminals' 25 kV");
             }
 
-            Assert.That(Systems("ct-class373"), Does.Contain(PowerSystem.Dc750V), "third-rail shoes for the line into Waterloo, until 2007");
+            Assert.That(Systems("ct-class373"), Has.Member(PowerSystem.Dc750V), "third-rail shoes for the line into Waterloo, until 2007");
             Assert.That(Systems("ct-class373").Length, Is.EqualTo(4), "and 25 kV, 3 kV and 1.5 kV");
-            Assert.That(Systems("ct-class373-e300"), Does.Not.Contain(PowerSystem.Dc750V), "the shoes gone");
-            Assert.That(Systems("ct-class374"), Does.Not.Contain(PowerSystem.Dc750V));
-            Assert.That(Systems("ct-class374"), Does.Contain(PowerSystem.Dc1500V));
+            Assert.That(Systems("ct-class373-e300"), Has.No.Member(PowerSystem.Dc750V), "the shoes gone");
+            Assert.That(Systems("ct-class374"), Has.No.Member(PowerSystem.Dc750V));
+            Assert.That(Systems("ct-class374"), Has.Member(PowerSystem.Dc1500V));
             Assert.That(Systems("ct-class92"), Is.EquivalentTo(new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Dc750V }), "wire and third rail");
             Assert.That(stock["ct-class0001"].asset.Spec.Primary, Is.EqualTo(EnergySource.Diesel), "the diesels rescue a train when the current is off");
             Assert.That(stock["ct-class0031"].asset.Spec.Primary, Is.EqualTo(EnergySource.Diesel));
