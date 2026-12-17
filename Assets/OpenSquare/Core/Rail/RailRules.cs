@@ -1181,7 +1181,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.VacuumTube, new RailKindRules
             {
                 OtherGauges = Array.Empty<int>(),
-                DesignSpeed = 1000f * Kmh, TrackSpacing = 5.0f, CessWidth = 1.0f, MastWidth = 0f, Interspace = 1.0f,
+                DesignSpeed = 1000f * Kmh, TrackSpacing = 6.0f, CessWidth = 1.0f, MastWidth = 0f, Interspace = 1.0f,
                 MaxGrade = 0.06f, AbsoluteMinRadius = 1500f, MaxCantMm = 250, MaxCantDeficiencyMm = 300,
                 Clearance = 4.5f, OverheadClearance = 4.5f, ContactWireHeight = 4.5f,
                 Electrifications = new[] { Electrification.None }, PoweredGuideway = true, LevelCrossings = false, MaxTracks = 2, Look = TrackLook.Tube, Airlocks = true, AvailableYear = 2045,

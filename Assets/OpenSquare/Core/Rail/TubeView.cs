@@ -1,13 +1,13 @@
 using System;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Rail
 {
     /// <summary>
     /// What is seen of a vacuum tube's pods (issue #1179), and where a tube
-    /// station's airlocks stand. A closed steel tube hides its pods, and so does
-    /// any tube in a tunnel (a bored tunnel cannot be glazed: a glass-topped
-    /// line laid underground is an ordinary tube there); a glass-topped tube
-    /// (<see cref="RailCrossSection.Glazed"/>) shows them running; at a station
+    /// station's airlocks stand. A closed steel tube hides its pods; a
+    /// glass-topped tube (<see cref="RailCrossSection.Glazed"/>), which is never
+    /// laid underground (<see cref="GlazedUnderground"/>), shows them running; at a station
     /// they are seen docked at the platform, between its two airlocks. The
     /// pods are simulated the same wherever they are seen or not. Decided once
     /// per lane when the lanes are built (<c>TrafficNetworkAdapter</c>), so the
@@ -20,10 +20,17 @@ namespace OpenSquare.Core.Rail
             railKind > 0 && rules != null && rules.LookOf((RailKind)(railKind - 1)) == TrackLook.Tube;
 
         /// <summary>
-        /// Whether a tube's pods are hidden on a lane: in a closed tube, or in a tunnel whatever the
-        /// tube (none is glazed underground). Pods standing at a station are seen all the same.
+        /// Whether a tube's pods are hidden on a lane: in a closed tube. A glass-topped tube is never
+        /// underground, so a tube in a tunnel is a closed one. Pods standing at a station are seen all the same.
         /// </summary>
-        public static bool HidesPods(bool glazed, bool tunnel) => !glazed || tunnel;
+        public static bool HidesPods(bool glazed) => !glazed;
+
+        /// <summary>
+        /// Why the track tool, or a rebuild, refuses a glass-topped tube in a tunnel (#1179): glass is for
+        /// the open air, so underground the line is laid as a closed tube. In English, translated when shown.
+        /// </summary>
+        // TRANSLATORS: why the track tool refuses a glass-topped vacuum tube underground.
+        public static readonly string GlazedUnderground = Translations.Mark("A glass-topped tube cannot run in a tunnel: lay a closed tube underground.");
 
         /// <summary>The tube's centre over the track's line, metres: the running level over the line and the tube's centre over that (<see cref="TubeProfile"/>).</summary>
         public const float TubeCentreHeight = TubeProfile.RunningLevelOverLine + TubeProfile.CentreHeight;

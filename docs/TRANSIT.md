@@ -2885,10 +2885,12 @@ a segment keeps it through its preset id: saves, undo and multiplayer
 carry it with no new field, and older saves load with closed tubes. A
 package's rail preset sets it with `glazed = true` (vacuum tube only).
 **Pods seen (#1179).** The pods are seen running through a glass-topped
-tube and docked at a station; in a closed tube, and in any tube in a
-tunnel, they are not drawn, though they run all the same. A bored tunnel
-has no glass: a glass-topped line laid underground is an ordinary tube
-there, still priced as laid. Each lane is marked when the lanes are built
+tube and docked at a station; in a closed tube they are not drawn, though
+they run all the same. Glass is for the open air: the track tool refuses a
+glass-topped tube in a tunnel, bored or dug, and where the slope mode would
+take it under the ground (`TubeView.GlazedUnderground`), and rebuilding a
+tunnelled tube as glass-topped is refused the same way; underground the
+line is a closed tube. Each lane is marked when the lanes are built
 (`TubeView.HidesPods`, `Lane.InTube`, `Lane.ClosedTube`), so the drawing
 reads one flag a vehicle a frame; the stock is modelled standing on the
 tube's floor at the running level, so it rides in the tube as drawn. A pod standing at a station is always drawn; one
@@ -2926,7 +2928,7 @@ script. The vehicles' dates gate the lines as before.
 2.05 m clear inside (`InnerRadius`, what vehicles are checked against: a
 container on a flat wagon fits), its centre 1.9 m over the running level
 where the vehicles stand (`CentreHeight`), the twin tubes the rules' track
-spacing apart (`Spacing`, 5 m, leaving 0.6 m between them). Smooth, 16
+spacing apart (`Spacing`, 6 m, leaving 1.6 m between them). Smooth, 16
 sides; a ring stiffener about every 6 m, a seam along the top, and an
 expansion joint, a wider collar, about every 300 m. The glass tube
 (`RailCrossSection.Glazed`) is glass over its upper half, with the

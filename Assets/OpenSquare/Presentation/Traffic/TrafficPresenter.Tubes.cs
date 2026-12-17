@@ -7,7 +7,7 @@ namespace OpenSquare.Presentation.Traffic
 {
     /// <summary>
     /// Pods in a vacuum tube (issue #1179, <see cref="TubeView"/>): a closed tube
-    /// hides its pods, and so does a tunnel; a glass-topped tube shows them
+    /// hides its pods (so does any tube in a tunnel: none there is glazed); a glass-topped tube shows them
     /// running, and a station shows them docked at its platform. They ride in
     /// the middle of the tube, not on its floor. Each lane's flags are set when
     /// the lanes are built (<see cref="Lane.InTube"/>, <see cref="Lane.ClosedTube"/>),

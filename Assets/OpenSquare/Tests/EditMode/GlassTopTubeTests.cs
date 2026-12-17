@@ -123,16 +123,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void PodsAreHiddenInAClosedTubeAndATunnelAndSeenThroughGlass()
+        public void PodsAreHiddenInAClosedTubeAndSeenThroughGlass()
         {
             RailRules rules = RailRules.Current;
             Assert.That(TubeView.IsTube(Tube, rules), Is.True);
             Assert.That(TubeView.IsTube((byte)(RailKind.Heavy + 1), rules), Is.False);
             Assert.That(TubeView.IsTube(0, rules), Is.False);
-            Assert.That(TubeView.HidesPods(glazed: false, tunnel: false), Is.True, "a closed tube");
-            Assert.That(TubeView.HidesPods(glazed: true, tunnel: false), Is.False, "seen through the glass");
-            Assert.That(TubeView.HidesPods(glazed: true, tunnel: true), Is.True, "a bored tunnel has no glass");
-            Assert.That(TubeView.HidesPods(glazed: false, tunnel: true), Is.True);
+            Assert.That(TubeView.HidesPods(glazed: false), Is.True, "a closed tube");
+            Assert.That(TubeView.HidesPods(glazed: true), Is.False, "seen through the glass");
             // The stock stands on the tube's floor as drawn (#1228), the tube round it as its profile says.
             Assert.That(TubeView.PodLift(), Is.EqualTo(0f));
             Assert.That(TubeView.TubeCentreHeight, Is.EqualTo(TubeProfile.RunningLevelOverLine + TubeProfile.CentreHeight).Within(1e-5));
@@ -153,18 +151,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AGlassTopTubeUndergroundIsRefusedInPlainWords()
+        {
+            // The plan puts the refusal where a tunnel's problem goes; the player reads it as it stands,
+            // with no hint to dig deeper.
+            var facts = new BuildProblemFacts
+            {
+                Problem = BuildProblem.Tunnel,
+                Noun = WayNoun.Railway,
+                TunnelProblem = TubeView.GlazedUnderground,
+                TunnelDeeper = float.NaN,
+            };
+            Assert.That(BuildProblemText.Sentence(facts), Is.EqualTo(TubeView.GlazedUnderground));
+            Assert.That(TubeView.GlazedUnderground, Does.Contain("glass-topped").And.Contain("tunnel"));
+        }
+
+        [Test]
         public void AnAirlockWrapsTheTubeBesideThePlatform()
         {
-            // Twin tubes 5 m apart along +X at 7 m up; the station to the north (+Z).
-            double edge = 2.5 + 1.7;
-            Assert.That(TubeView.ServedTubeOffset(edge), Is.EqualTo(2.5).Within(1e-9));
+            // Twin tubes 6 m apart along +X at 7 m up; the station to the north (+Z).
+            double edge = 3.0 + 1.7;
+            Assert.That(TubeView.ServedTubeOffset(edge), Is.EqualTo(3.0).Within(1e-9));
             Assert.That(TubeView.AirlockAt(100, 7, 50, 1, 0, 100, 90, edge, out double x, out double y, out double z), Is.True);
             Assert.That(x, Is.EqualTo(100).Within(1e-9));
-            Assert.That(z, Is.EqualTo(52.5).Within(1e-9));
+            Assert.That(z, Is.EqualTo(53.0).Within(1e-9));
             Assert.That(y, Is.EqualTo(7 + TubeView.TubeCentreHeight).Within(1e-5));
             // The twin across the line.
             Assert.That(TubeView.AirlockAt(100, 7, 50, -1, 0, 100, 10, edge, out _, out _, out z), Is.True);
-            Assert.That(z, Is.EqualTo(47.5).Within(1e-9));
+            Assert.That(z, Is.EqualTo(47.0).Within(1e-9));
             Assert.That(TubeView.AirlockAt(0, 0, 0, 0, 0, 0, 10, edge, out _, out _, out _), Is.False);
         }
 

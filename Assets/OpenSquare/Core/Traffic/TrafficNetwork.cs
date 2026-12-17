@@ -243,7 +243,7 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>
         /// Railway track drawn as a tube (#1179, a vacuum tube), and whether its vehicles are hidden
-        /// in it: a closed tube's, or any tube's in a tunnel (<see cref="Rail.TubeView.HidesPods"/>).
+        /// in it: a closed tube's (<see cref="Rail.TubeView.HidesPods"/>; none is glazed in a tunnel).
         /// For the drawing only: the simulation runs the same either way.
         /// </summary>
         public bool InTube { get; internal set; }

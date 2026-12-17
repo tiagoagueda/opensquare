@@ -81,6 +81,8 @@ namespace OpenSquare.Tests
             Assert.That(TubeProfile.Spacing, Is.EqualTo(RailRules.Current.Kind(RailKind.VacuumTube).TrackSpacing));
             Assert.That(TubeProfile.Gap(), Is.EqualTo(TubeProfile.Spacing - 4.4f).Within(1e-4f));
             Assert.That(TubeProfile.Gap(), Is.GreaterThan(0f), "the twin tubes do not touch");
+            Assert.That(RailRules.Default().Kind(RailKind.VacuumTube).TrackSpacing, Is.EqualTo(6f), "the shipped spacing");
+            Assert.That(TubeProfile.Gap(RailRules.Default()), Is.EqualTo(1.6f).Within(1e-4f), "1.6 m clear between the shipped tubes");
         }
 
         [Test]
