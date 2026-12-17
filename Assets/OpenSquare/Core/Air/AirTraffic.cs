@@ -407,6 +407,9 @@ namespace OpenSquare.Core.Air
         /// <summary>The path of the current phase (not saved: rebuilt), null while parked or holding.</summary>
         public FlightPath Path { get; set; }
 
+        /// <summary>Its way on the ground as blocks (issue #955, <see cref="TaxiBlocks"/>; not saved: rebuilt), null off the ground.</summary>
+        public TaxiRoute Taxi { get; set; }
+
         /// <summary>On the runway: lining up, rolling for take-off or landing.</summary>
         public bool OnRunway => Phase == FlightPhase.LineUp || Phase == FlightPhase.TakeOffRoll || Phase == FlightPhase.Landing;
 
@@ -865,6 +868,7 @@ namespace OpenSquare.Core.Air
         readonly Dictionary<uint, AircraftType> m_Types = new Dictionary<uint, AircraftType>();
         readonly List<AircraftType> m_Candidates = new List<AircraftType>();
         readonly List<long> m_Gone = new List<long>();
+        readonly Dictionary<long, TaxiBlocks> m_Taxi = new Dictionary<long, TaxiBlocks>();
         IReadOnlyList<AircraftType> m_TypeList;
         FlightBounds m_Bounds;
 
@@ -911,12 +915,19 @@ namespace OpenSquare.Core.Air
         /// <summary>The airport of the last step with that id, or null.</summary>
         public Airfield AirfieldOf(long id) => m_Airfields.TryGetValue(id, out Airfield f) ? f : null;
 
+        /// <summary>An airport's taxiways, stands and runways as blocks (issue #955), or null before its first step.</summary>
+        public TaxiBlocks TaxiBlocksOf(long airfieldId) => m_Taxi.TryGetValue(airfieldId, out TaxiBlocks b) ? b : null;
+
+        /// <summary>A runway as shared ground (issue #955): who is on it and when it is clear; null before the airport's first step.</summary>
+        public RunwayBlock RunwayBlockOf(long airfieldId, int runway) => TaxiBlocksOf(airfieldId)?.Runway(runway);
+
         /// <summary>No planes, nothing heard (a new game).</summary>
         public void Clear()
         {
             m_Aircraft.Clear();
             m_States.Clear();
             m_Airfields.Clear();
+            m_Taxi.Clear();
             Clock = 0;
             NextId = 1;
             TakeOffs = Landings = 0;
@@ -952,6 +963,7 @@ namespace OpenSquare.Core.Air
                 }
             }
 
+            BeginTaxi();
             for (int i = 0; i < m_Aircraft.Count; i++)
             {
                 if (!Advance(m_Aircraft[i], seconds))
@@ -991,7 +1003,12 @@ namespace OpenSquare.Core.Air
                 if (!m_Airfields.ContainsKey(id)) m_Gone.Add(id);
             }
 
-            foreach (long id in m_Gone) m_States.Remove(id);
+            foreach (long id in m_Gone)
+            {
+                m_States.Remove(id);
+                m_Taxi.Remove(id);
+            }
+
             foreach (Airfield f in m_Airfields.Values)
             {
                 if (!m_States.TryGetValue(f.Id, out AirfieldState s))
@@ -1015,6 +1032,7 @@ namespace OpenSquare.Core.Air
                     {
                         a.Type = t;
                         a.Path = null;
+                        a.Taxi = null;
                     }
                 }
                 else
@@ -1184,11 +1202,29 @@ namespace OpenSquare.Core.Air
             return metres / Math.Max(1, (v1 + v2) * 0.5);
         }
 
+        /// <summary>
+        /// Who holds which taxi block and who waits for which, worked out
+        /// again from the planes before any moves (issue #955): each airport's
+        /// blocks are rebuilt when the airport changes.
+        /// </summary>
+        void BeginTaxi()
+        {
+            foreach (AirfieldState s in m_States.Values)
+            {
+                Airfield f = m_Airfields[s.Id];
+                if (!m_Taxi.TryGetValue(s.Id, out TaxiBlocks blocks) || !ReferenceEquals(blocks.Airfield, f)) m_Taxi[s.Id] = blocks = new TaxiBlocks(f);
+                blocks.Begin(m_Aircraft, IsShut(s.Id));
+            }
+        }
+
         /// <summary>Whether a plane at the holding point may line up now.</summary>
         bool MayLineUp(Aircraft plane)
         {
             RunwayState rs = m_States[plane.AirfieldId].Runways[plane.Runway];
             if (Clock < rs.LastTakeOff + FlightPlans.DepartureSpacingS) return false;
+            // Clear of planes turning off it and crossing it (issue #955).
+            RunwayBlock ground = RunwayBlockOf(plane.AirfieldId, plane.Runway);
+            if (ground != null && !ground.IsFreeFor(plane)) return false;
             foreach (Aircraft a in m_Aircraft)
             {
                 if (a == plane || a.AirfieldId != plane.AirfieldId || a.Runway != plane.Runway) continue;
@@ -1216,7 +1252,8 @@ namespace OpenSquare.Core.Air
                     {
                         // The runway's direction now decides which end it taxis to.
                         a.FromA = m_States[a.AirfieldId].Runways[a.Runway].FromA;
-                        Enter(a, FlightPhase.Pushback, false);
+                        // It waits while its way to the holding point is taken (issue #955).
+                        if (m_Taxi[a.AirfieldId].TryPushback(a)) Enter(a, FlightPhase.Pushback, false);
                     }
 
                     return true;
@@ -1244,7 +1281,9 @@ namespace OpenSquare.Core.Air
                     if (a.Agent.Step(a.Path, seconds, t.ApproachSpeed, FlightPlans.TaxiSpeed, 0, t.Braking)) Enter(a, FlightPhase.TaxiIn, true);
                     return true;
                 case FlightPhase.TaxiIn:
-                    if (a.Agent.Step(a.Path, seconds, FlightPlans.TaxiSpeed, 0, FlightPlans.TaxiAccel, FlightPlans.TaxiDecel))
+                    // Off the runway when its exit is free, on to the stand when the way is (issue #955).
+                    double limit = m_Taxi[a.AirfieldId].TaxiInLimit(a);
+                    if (TaxiBlocks.Step(ref a.Agent, a.Path, limit, seconds, FlightPlans.TaxiSpeed, FlightPlans.TaxiAccel, FlightPlans.TaxiDecel))
                     {
                         a.Wait = t.TurnaroundSeconds;
                         Enter(a, FlightPhase.AtStand, false);
