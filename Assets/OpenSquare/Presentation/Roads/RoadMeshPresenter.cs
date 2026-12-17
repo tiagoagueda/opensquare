@@ -664,6 +664,31 @@ namespace OpenSquare.Presentation.Roads
                 anyRoad |= !m_LanesFor.Lanes[turn.From].Type.IsTrack() && m_LanesFor.Lanes[turn.From].Type.IsForMovingVehicles();
             }
 
+            // Railway track on ballast: its sleepers and switch timbers laid once for the whole junction, each track's rails once (#1176).
+            m_SleeperTracks.Clear();
+            m_SleeperTurns.Clear();
+            bool ballasted = !anyRoad && look == OpenSquare.Core.Rail.TrackLook.Ballasted;
+            for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount && ballasted; t++)
+            {
+                NetTurn turn = m_LanesFor.Turns[t];
+                NetLane from = m_LanesFor.Lanes[turn.From];
+                if (from.Type != LaneType.Rail || m_LanesFor.Lanes[turn.To].Type != from.Type) continue;
+                m_SleeperTracks.Add(new OpenSquare.Core.Rail.SleeperTrack
+                {
+                    Path = SleeperPath(turn.Curve),
+                    Diverging = turn.Diverging,
+                    GaugeMetres = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f,
+                });
+                m_SleeperTurns.Add(t);
+            }
+
+            if (m_SleeperTracks.Count > 0)
+            {
+                m_Builder.AddSleepers(OpenSquare.Core.Rail.SleeperLayout.Through(m_SleeperTracks), deck);
+                m_SleeperDrawn.Clear();
+                foreach (int k in OpenSquare.Core.Rail.SleeperLayout.Distinct(m_SleeperTracks)) m_SleeperDrawn.Add(m_SleeperTurns[k]);
+            }
+
             for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
             {
                 NetTurn turn = m_LanesFor.Turns[t];
@@ -673,12 +698,33 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
+                // A track drawn both ways (a lane each way) has its rails once.
+                if (m_SleeperTurns.Contains(t) && !m_SleeperDrawn.Contains(t)) continue;
+
                 float gauge = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f;
                 // A tram turn crosses the junction in its corridor's surface, under its rails (#1134).
                 if (from.Type == LaneType.LightRail) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
                 m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
                     deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted);
             }
+        }
+
+        readonly List<OpenSquare.Core.Rail.SleeperTrack> m_SleeperTracks = new List<OpenSquare.Core.Rail.SleeperTrack>();
+        readonly List<int> m_SleeperTurns = new List<int>();
+        readonly HashSet<int> m_SleeperDrawn = new HashSet<int>();
+
+        /// <summary>A railway turn's centre line for <see cref="OpenSquare.Core.Rail.SleeperLayout"/>: a point every 2 m or so (8 to 64 of them).</summary>
+        static List<System.Numerics.Vector3> SleeperPath(in Bezier3 curve)
+        {
+            int steps = math.clamp((int)math.ceil(curve.Length() / 2f), 8, 64);
+            var path = new List<System.Numerics.Vector3>(steps + 1);
+            for (int i = 0; i <= steps; i++)
+            {
+                float3 p = curve.Position(i / (float)steps);
+                path.Add(new System.Numerics.Vector3(p.x, p.y, p.z));
+            }
+
+            return path;
         }
 
         /// <summary>

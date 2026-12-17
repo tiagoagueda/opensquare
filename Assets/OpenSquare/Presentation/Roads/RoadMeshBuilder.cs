@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -36,8 +37,8 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Top of the rails above the strip they lie on, and how wide a rail head is drawn, metres.</summary>
         const float RailHeight = 0.16f, RailHalfWidth = 0.05f;
 
-        /// <summary>Sleepers: every this many metres, this long across the track.</summary>
-        const float SleeperSpacing = 0.65f, SleeperLength = 2.6f, SleeperHalfDepth = 0.13f;
+        /// <summary>Half a sleeper's width along the track; where sleepers lie and how long they are is <see cref="SleeperLayout"/> (#1176).</summary>
+        const float SleeperHalfDepth = SleeperLayout.Depth * 0.5f;
 
         public const float AsphaltY = 0.25f;
         public const float PavementY = 0.4f;
@@ -219,12 +220,14 @@ namespace OpenSquare.Presentation.Roads
                 TramRailBed bed = type == LaneType.Rail ? TramRailBed.Sleepers : RailBedOf(surface);
                 if (bed == TramRailBed.Sleepers)
                 {
-                    // A tram's sleepers are as long as its gauge needs, a railway's full length.
-                    float sleeperHalf = type == LaneType.Rail ? SleeperLength * 0.5f : math.min(SleeperLength, gauge + 1.15f) * 0.5f;
-                    for (float d = SleeperSpacing * 0.5f; d < length; d += SleeperSpacing)
+                    // As long as the gauge needs, evenly spaced half a step in from each end, so they run on through the junctions (#1176).
+                    float sleeperHalf = SleeperLayout.LengthFor(gauge) * 0.5f;
+                    int count = SleeperLayout.Count(length);
+                    for (int s = 0; s < count; s++)
                     {
+                        float d = SleeperLayout.Along(s, length);
                         AddOffsetStrip(centre, (d - SleeperHalfDepth) / length, (d + SleeperHalfDepth) / length, middle, sleeperHalf,
-                            AsphaltY + 0.06f, PavementSubMesh);
+                            AsphaltY + SleeperLayout.Top, PavementSubMesh);
                     }
                 }
 
@@ -241,10 +244,11 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>
         /// Track through a junction along a turn's own curve, so it follows the
-        /// track's direction however the roads meet it: two rails, on sleepers
-        /// where the junction is all railway (<paramref name="onBallast"/>), flush
-        /// with crossing panels a little wider than the track where it crosses a
-        /// road (<paramref name="crossing"/>).
+        /// track's direction however the roads meet it: two rails, standing on
+        /// the sleepers where the junction is all railway (<paramref name="onBallast"/>;
+        /// the sleepers themselves are laid once for the whole junction,
+        /// <see cref="AddSleepers"/>), flush with crossing panels a little wider
+        /// than the track where it crosses a road (<paramref name="crossing"/>).
         /// </summary>
         const float CrossingPanelLift = 0.06f;
 
@@ -332,16 +336,38 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Half the width of a tram track's bed through a junction, metres: about half its strip's 3.2 m at standard gauge.</summary>
         public static float TramBandHalfWidth(float gaugeMetres) => gaugeMetres * 0.5f + 0.85f;
 
-        void AddRailsThrough(in Bezier3 curve, float length, float gaugeMetres, bool onBallast, bool crossing)
+        /// <summary>
+        /// The sleepers and switch timbers through a railway junction
+        /// (<see cref="SleeperLayout.Through"/>, #1176): the same size, height,
+        /// material and spacing as along its segments, long timbers square to
+        /// the straight road under both roads of a switch. With
+        /// <paramref name="deck"/> at the track's own heights (a viaduct's joint).
+        /// </summary>
+        public void AddSleepers(IReadOnlyList<Sleeper> sleepers, bool deck)
         {
-            if (onBallast)
+            bool onDeck = m_OnDeck;
+            m_OnDeck = deck;
+            try
             {
-                for (float d = SleeperSpacing * 0.5f; d < length; d += SleeperSpacing)
+                float3 lift = Up(AsphaltY + SleeperLayout.Top);
+                foreach (Sleeper sleeper in sleepers)
                 {
-                    AddOffsetStrip(curve, (d - SleeperHalfDepth) / length, (d + SleeperHalfDepth) / length, 0f, SleeperLength * 0.5f, AsphaltY + 0.06f, PavementSubMesh);
+                    sleeper.Corners(out System.Numerics.Vector3 a, out System.Numerics.Vector3 b, out System.Numerics.Vector3 c, out System.Numerics.Vector3 d);
+                    AddQuadUp(PavementSubMesh, OnBed(a) + lift, OnBed(b) + lift, OnBed(c) + lift, OnBed(d) + lift);
                 }
             }
-            else if (crossing)
+            finally
+            {
+                m_OnDeck = onDeck;
+            }
+        }
+
+        /// <summary>A point of a sleeper laid out by <see cref="SleeperLayout"/>: on the ground (its height is the ground's), or at its own height on a deck.</summary>
+        float3 OnBed(System.Numerics.Vector3 p) => new float3(p.X, m_OnDeck ? p.Y : 0f, p.Z);
+
+        void AddRailsThrough(in Bezier3 curve, float length, float gaugeMetres, bool onBallast, bool crossing)
+        {
+            if (crossing && !onBallast)
             {
                 // A little proud of the junction's plate: it is draped at its corners only, so it can rise between them.
                 AddOffsetStrip(curve, 0f, 1f, 0f, gaugeMetres * 0.5f + 0.6f, AsphaltY + CrossingPanelLift, PavementSubMesh, length);

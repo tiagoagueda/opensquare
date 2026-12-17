@@ -676,6 +676,7 @@
     <!-- .NET only: the culture OPENSQUARE_TEST_CULTURE names (docs/CI.md, issue #525). -->
     <Compile Include="TestCulture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SwitchPartsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SleeperLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundWatchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UpdateCheckTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SelfUpgradeTests.cs" />
