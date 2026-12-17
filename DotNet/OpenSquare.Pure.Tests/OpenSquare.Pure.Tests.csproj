@@ -130,6 +130,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\WeatheringTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DamageMarksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetEditorTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GltfLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParserFuzzTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetEditorPlatformTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BridgeDesignTests.cs" />

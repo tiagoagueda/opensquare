@@ -977,6 +977,9 @@ namespace OpenSquare.Presentation.Assets
                 // A model's own buffers and images are read from its package and nowhere else (#1074).
                 var root = new Uri("osmod://" + asset.FullId + "/");
                 var provider = new ConfinedDownloadProvider(root, path => asset.Package.ReadBytes(path));
+                // Image pixel sizes and accessor totals within limits, read before anything is decoded (#1091).
+                string tooLarge = ConfinedDownloadProvider.CheckModel(bytes, new Uri(root, asset.ModelPath), root, path => asset.Package.ReadBytes(path));
+                if (tooLarge != null) throw new Exception(tooLarge);
                 import = new GltfImport(provider, materialGenerator: new CityMaterialGenerator(), logger: new ConsoleLogger());
                 bool ok = await import.Load(bytes, new Uri(root, asset.ModelPath));
                 if (!ok) throw new Exception("glTF could not be read");
