@@ -897,7 +897,8 @@ namespace OpenSquare.Core.Shipping
 
             m_Boats.Clear();
             m_NextId = r.ReadInt32();
-            int count = r.ReadInt32();
+            // Bounded by the bytes left (a boat is at least 46 bytes), so a damaged count cannot ask for the memory of millions.
+            int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 46, what: "the boats");
             var all = new List<Boat>(count);   // the boats read, those left out too, for the blocks after them
             for (int k = 0; k < count; k++)
             {
@@ -912,7 +913,7 @@ namespace OpenSquare.Core.Shipping
                 b.ToNode = r.ReadInt32();
                 b.WaitedSeconds = r.ReadSingle();
                 b.SailedSeconds = r.ReadSingle();
-                int points = r.ReadInt32();
+                int points = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 12, what: "a boat's route");
                 for (int i = 0; i < points; i++)
                 {
                     b.Path.Add(new Vector2(r.ReadSingle(), r.ReadSingle()));
@@ -920,7 +921,7 @@ namespace OpenSquare.Core.Shipping
                     if (i < points - 1) b.Limits.Add(limit);
                 }
 
-                int gates = r.ReadInt32();
+                int gates = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 13, what: "a boat's gates");
                 for (int i = 0; i < gates; i++)
                 {
                     b.Gates.Add(new RouteGate(r.ReadSingle(), r.ReadInt64()) { Granted = r.ReadBoolean() });
