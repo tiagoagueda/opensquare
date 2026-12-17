@@ -184,9 +184,10 @@ namespace OpenSquare.Core.Modding
                     bytesRead = n;
                     return 0;
                 }
-                catch (Exception e) when (Stop.IsCancellationRequested && (e is OperationCanceledException || e is IOException || e is ObjectDisposedException || e is HttpRequestException))
+                catch (Exception) when (Stop.IsCancellationRequested)
                 {
                     // The connection was closed because the operation was stopped: say so, not how the read broke.
+                    // Under Unity's Mono on Windows the closed read can fail as a socket error, not an IOException (#1190).
                     throw Stopped();
                 }
                 catch (Exception e)
