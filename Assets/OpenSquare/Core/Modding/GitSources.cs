@@ -23,11 +23,11 @@ namespace OpenSquare.Core.Modding
     /// <summary>Checks of what a player pastes: repository addresses, branch or tag names, commits.</summary>
     public static class GitAddress
     {
-        static readonly Regex s_ScpLike = new Regex(@"^[A-Za-z0-9._-]+@[A-Za-z0-9][A-Za-z0-9.-]*:[A-Za-z0-9._~/-]+$", RegexOptions.CultureInvariant);
-        static readonly Regex s_SshUser = new Regex(@"^[A-Za-z0-9._][A-Za-z0-9._-]{0,63}$", RegexOptions.CultureInvariant);
-        static readonly Regex s_Ref =new Regex(@"^[A-Za-z0-9._/+-]+$", RegexOptions.CultureInvariant);
-        static readonly Regex s_Commit = new Regex(@"^[0-9a-f]{40}([0-9a-f]{24})?$", RegexOptions.CultureInvariant);
-        static readonly Regex s_Folder = new Regex(@"^[a-z0-9][a-z0-9._-]{0,63}$", RegexOptions.CultureInvariant);
+        static readonly Regex s_ScpLike = new Regex(@"^[A-Za-z0-9._-]+@[A-Za-z0-9][A-Za-z0-9.-]*:[A-Za-z0-9._~/-]+\z", RegexOptions.CultureInvariant);
+        static readonly Regex s_SshUser = new Regex(@"^[A-Za-z0-9._][A-Za-z0-9._-]{0,63}\z", RegexOptions.CultureInvariant);
+        static readonly Regex s_Ref =new Regex(@"^[A-Za-z0-9._/+-]+\z", RegexOptions.CultureInvariant);
+        static readonly Regex s_Commit = new Regex(@"^[0-9a-f]{40}([0-9a-f]{24})?\z", RegexOptions.CultureInvariant);
+        static readonly Regex s_Folder = new Regex(@"^[a-z0-9][a-z0-9._-]{0,63}\z", RegexOptions.CultureInvariant);
         const string Forbidden = "\"'`\\<>|;$&*?[]{}^!";
 
         /// <summary>
@@ -206,7 +206,7 @@ namespace OpenSquare.Core.Modding
         /// <summary>Most entries in <see cref="SignedBy"/> read from the file.</summary>
         public const int MaxSignedBy = 1024;
 
-        static readonly Regex s_Fingerprint = new Regex(@"^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+        static readonly Regex s_Fingerprint = new Regex(@"^[0-9a-f]{64}\z", RegexOptions.CultureInvariant);
 
         /// <summary>A key fingerprint as <see cref="ModSigning"/> writes it: SHA-256, lower-case hex.</summary>
         public static bool IsValidFingerprint(string fingerprint) => fingerprint != null && s_Fingerprint.IsMatch(fingerprint);
