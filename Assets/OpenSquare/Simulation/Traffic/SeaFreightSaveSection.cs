@@ -10,13 +10,16 @@ namespace OpenSquare.Simulation.Traffic
     /// to the ports (<see cref="Core.Transit.SeaFreightFleet.Write"/>). Read
     /// after the traffic (520), whose vans and lorries the lorries to the ports
     /// are, and the lines in motion (530). A save without it opens with no
-    /// ship at sea: the services start from the next sea shipment.
+    /// ship at sea: the services start from the next sea shipment. From
+    /// version 2 (issue #955) each ship's boat on the water and its berth or
+    /// place at anchor (the fleet's layout 2); an older save's ships are put
+    /// on the water where their phase has them.
     /// </summary>
     [SaveSection]
     public sealed class SeaFreightSaveSection : SaveSection
     {
         public override string Id => "freight.sea";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the traffic and the lines in motion.</summary>
         public override int Order => 531;
