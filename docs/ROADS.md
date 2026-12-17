@@ -547,6 +547,9 @@ join an existing road stands `RoadTool.Elevation` metres above the ground
 roads menu; `road height`), 0 to 120 m. Elevated roads are drawn in pieces
 from node to node, so this is how a bridge starts high over flat ground or
 water. Where elevated roads meet in the air the junction is drawn as a deck.
+A junction where every road is on the ground lies on the ground, even where
+its node's height is off it now (another road's grading moved the ground,
+#1205); it used to stand in the air as a grey slab with walls round it.
 
 **Limits** come from the ruleset's road classes (see
 [RULESETS.md](RULESETS.md)): a class with `game_class = "local"` (or
@@ -2524,7 +2527,10 @@ What it checks:
   off its node, a curve that folds back on itself, no lanes. Curves tighter
   than `RoadCurves` or the railway rules allow, grades over the limit (rail
   by its kind; a road steeper only because the ground is is info), roads
-  above or below the ground off any structure, roads in water, viaducts
+  above or below the ground off any structure (only roads that can stand on
+  structures: a road on the ground is drawn on it, so where its curve's
+  heights are off the ground now, that is info, `heights-off-ground`, #1205),
+  roads in water, viaducts
   with no spans, tunnels with no record, decks whose host is gone, works.
   A railway curve is too tight (`rail-curve-too-tight`, a warning) under
   the least radius track may have at its speed (its kind's, or the
