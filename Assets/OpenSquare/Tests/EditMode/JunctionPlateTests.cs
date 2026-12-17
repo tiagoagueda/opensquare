@@ -1,0 +1,287 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using NUnit.Framework;
+using OpenSquare.Core.Roads;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// A junction's surface stays within the roads that meet there (#1200),
+    /// without Unity: forks at sharp angles, a ramp that curves away, two
+    /// pieces of a road in line, a wide road meeting a narrow ramp. The bounds
+    /// measured, sampled every 0.25 m: no point of the fan's outline further
+    /// from the node than <see cref="JunctionPlate.Reach"/> and the widest
+    /// road's half-width; the surface's area outside every arm's own footprint
+    /// (its centre line from the node to its end, as wide as the road) and
+    /// outside that reach; and, at a fork, its area in the gore between the
+    /// two roads, outside both, at any distance.
+    /// </summary>
+    public class JunctionPlateTests
+    {
+        const float Step = 0.25f;
+
+        /// <summary>The most area the surface may cover outside its arms, m²: the corners' kerb lines cut across the inside of a corner a little.</summary>
+        const float Slack = 1f;
+
+        static Vector2 Dir(float degrees)
+        {
+            double r = degrees * Math.PI / 180.0;
+            return new Vector2((float)Math.Cos(r), (float)Math.Sin(r));
+        }
+
+        /// <summary>A straight arm from the node, cut back by <paramref name="trim"/>, its carriageway and its whole width each side of the centre line.</summary>
+        static JunctionPlate.Arm Straight(float degrees, float trim, float carriageway, float outer)
+        {
+            Vector2 d = Dir(degrees);
+            return new JunctionPlate.Arm
+            {
+                Path = new[] { Vector2.Zero, d * trim },
+                Direction = d,
+                Carriageway = new Vector2(-carriageway, carriageway),
+                Outer = new Vector2(-outer, outer),
+            };
+        }
+
+        /// <summary>An arm leaving at <paramref name="degrees"/> and turning on a circle of <paramref name="radius"/> (positive to the left), cut back by <paramref name="trim"/> along it.</summary>
+        static JunctionPlate.Arm Curved(float degrees, float radius, float trim, float carriageway, float outer)
+        {
+            var path = new List<Vector2>();
+            int steps = Math.Max(2, (int)Math.Ceiling(trim / 2f));
+            double start = degrees * Math.PI / 180.0;
+            for (int k = 0; k <= steps; k++)
+            {
+                double s = trim * k / steps, turn = s / radius;
+                // On a circle through the node, tangent to the arm's direction there.
+                double x = radius * Math.Sin(turn), y = radius * (1.0 - Math.Cos(turn));
+                path.Add(new Vector2((float)(x * Math.Cos(start) - y * Math.Sin(start)), (float)(x * Math.Sin(start) + y * Math.Cos(start))));
+            }
+
+            return new JunctionPlate.Arm
+            {
+                Path = path,
+                Direction = Dir(degrees),
+                Carriageway = new Vector2(-carriageway, carriageway),
+                Outer = new Vector2(-outer, outer),
+            };
+        }
+
+        /// <summary>Where the inner edges of two straight arms <paramref name="angle"/> degrees apart cross, plus the junction's margin: how far IntersectionGeometry cuts both back.</summary>
+        static float ForkTrim(float innerA, float innerB, float angle) =>
+            RoadForks.InnerCrossing(innerA, innerB, angle * (float)Math.PI / 180f) + 0.5f;
+
+        static JunctionPlate.Shape Build(params JunctionPlate.Arm[] arms)
+        {
+            var sorted = new List<JunctionPlate.Arm>(arms);
+            sorted.Sort((a, b) => Math.Atan2(a.Direction.Y, a.Direction.X).CompareTo(Math.Atan2(b.Direction.Y, b.Direction.X)));
+            var shape = new JunctionPlate.Shape();
+            JunctionPlate.Build(Vector2.Zero, sorted, shape);
+            return shape;
+        }
+
+        static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
+
+        static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            float d1 = Cross(b - a, p - a), d2 = Cross(c - b, p - b), d3 = Cross(a - c, p - c);
+            bool negative = d1 < 0f || d2 < 0f || d3 < 0f, positive = d1 > 0f || d2 > 0f || d3 > 0f;
+            return !(negative && positive);
+        }
+
+        static float DistanceToPath(Vector2 p, IReadOnlyList<Vector2> path)
+        {
+            float best = float.MaxValue;
+            for (int i = 1; i < path.Count; i++)
+            {
+                Vector2 a = path[i - 1], ab = path[i] - a;
+                float t = ab.LengthSquared() > 0f ? Math.Clamp(Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f) : 0f;
+                best = Math.Min(best, Vector2.Distance(p, a + ab * t));
+            }
+
+            return best;
+        }
+
+        /// <summary>The surface's area, and its area outside its arms' footprints and the junction's reach, m².</summary>
+        static (float total, float outside) Measure(JunctionPlate.Shape shape, params JunctionPlate.Arm[] arms) => Measure(shape, null, arms);
+
+        /// <summary>
+        /// As <see cref="Measure(JunctionPlate.Shape, JunctionPlate.Arm[])"/>; with
+        /// <paramref name="gore"/> (the directions of a fork's two roads), the area
+        /// outside both roads between them instead, however far from the node.
+        /// </summary>
+        static (float total, float outside) Measure(JunctionPlate.Shape shape, (Vector2 from, Vector2 to)? gore, params JunctionPlate.Arm[] arms)
+        {
+            var triangles = new List<Vector2>();
+            shape.Triangles(Vector2.Zero, triangles);
+            float widest = 0f;
+            foreach (JunctionPlate.Arm arm in arms) widest = Math.Max(widest, Math.Max(-arm.Outer.X, arm.Outer.Y));
+            Vector2 min = new Vector2(float.MaxValue), max = new Vector2(float.MinValue);
+            foreach (Vector2 p in triangles)
+            {
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+
+            int inside = 0, outside = 0;
+            for (float x = min.X; x <= max.X; x += Step)
+            {
+                for (float y = min.Y; y <= max.Y; y += Step)
+                {
+                    var p = new Vector2(x, y);
+                    bool covered = false;
+                    for (int t = 0; t + 2 < triangles.Count && !covered; t += 3)
+                    {
+                        covered = InTriangle(p, triangles[t], triangles[t + 1], triangles[t + 2]);
+                    }
+
+                    if (!covered) continue;
+                    inside++;
+                    if (Math.Abs(p.X) <= widest && Math.Abs(p.Y) <= widest) continue;
+                    if (gore == null && p.Length() <= JunctionPlate.Reach(widest) + widest) continue;
+                    if (gore != null && !(Cross(gore.Value.from, p) > 0f && Cross(p, gore.Value.to) > 0f)) continue;
+                    bool onArm = false;
+                    foreach (JunctionPlate.Arm arm in arms)
+                    {
+                        onArm |= DistanceToPath(p, arm.Path) <= Math.Max(-arm.Outer.X, arm.Outer.Y);
+                    }
+
+                    if (!onArm) outside++;
+                }
+            }
+
+            return (inside * Step * Step, outside * Step * Step);
+        }
+
+        // A one-lane trunk road and a one-lane ramp: carriageway and whole width each side of the centre line.
+        const float TrunkKerb = 4.75f, TrunkOuter = 5.5f, RampKerb = 3f, RampOuter = 3.8f;
+
+        [TestCase(5f)]
+        [TestCase(10f)]
+        [TestCase(20f)]
+        public void AForkStaysWithinItsArms(float degrees)
+        {
+            // The trunk road runs on east, a ramp leaves it at a sharp angle; both are cut back to where their inner edges part.
+            float trim = ForkTrim(TrunkOuter, RampOuter, degrees);
+            JunctionPlate.Arm on = Straight(0f, trim, TrunkKerb, TrunkOuter);
+            JunctionPlate.Arm ramp = Straight(degrees, trim, RampKerb, RampOuter);
+            JunctionPlate.Arm back = Straight(180f, TrunkOuter, TrunkKerb, TrunkOuter);
+            JunctionPlate.Shape shape = Build(on, ramp, back);
+
+            (float total, float outside) = Measure(shape, on, ramp, back);
+            Assert.That(outside, Is.LessThanOrEqualTo(Slack), $"at {degrees} degrees the surface covers {outside:0.0} m² of {total:0} m² outside its arms and reach");
+            (float _, float inGore) = Measure(shape, (Dir(0f), Dir(degrees)), on, ramp, back);
+            Assert.That(inGore, Is.LessThanOrEqualTo(Slack), $"at {degrees} degrees the surface covers {inGore:0.0} m² of the gore between the roads");
+
+            float reach = JunctionPlate.Reach(TrunkOuter);
+            foreach (Vector2 p in shape.Outline)
+            {
+                Assert.That(p.Length(), Is.LessThanOrEqualTo(reach + TrunkOuter + 0.01f), "the fan stops within its reach of the node");
+            }
+
+            if (trim > reach)
+            {
+                Assert.That(shape.StripRight.Count, Is.GreaterThan(0), "beyond the fan the arms run on as strips of their own carriageway");
+            }
+        }
+
+        [Test]
+        public void ARampThatCurvesAwayIsFollowedNotCutAcross()
+        {
+            // A ramp leaving at 10 degrees and turning away on a 60 m curve, cut back 80 m along it: a straight fan to its end would lie across the grass inside the curve.
+            JunctionPlate.Arm on = Straight(0f, 80f, TrunkKerb, TrunkOuter);
+            JunctionPlate.Arm ramp = Curved(10f, 60f, 80f, RampKerb, RampOuter);
+            JunctionPlate.Arm back = Straight(180f, TrunkOuter, TrunkKerb, TrunkOuter);
+            JunctionPlate.Shape shape = Build(on, ramp, back);
+
+            (float total, float outside) = Measure(shape, on, ramp, back);
+            Assert.That(outside, Is.LessThanOrEqualTo(Slack), $"the surface covers {outside:0.0} m² of {total:0} m² outside its arms and reach");
+            (float _, float inGore) = Measure(shape, (Dir(0f), Dir(10f)), on, ramp, back);
+            Assert.That(inGore, Is.LessThanOrEqualTo(Slack), $"the surface covers {inGore:0.0} m² of the grass between the roads");
+            foreach (Vector2 p in shape.Outline)
+            {
+                Assert.That(p.Length(), Is.LessThanOrEqualTo(JunctionPlate.Reach(TrunkOuter) + TrunkOuter + 0.01f), "the fan stops within its reach of the node");
+            }
+        }
+
+        [Test]
+        public void TwoPiecesOfARoadInLineNeedNoSurface()
+        {
+            // A two-lane piece meets a one-lane piece straight on, neither cut back: the surface between them is no more than a sliver.
+            JunctionPlate.Arm wide = Straight(0f, 0f, TrunkKerb, TrunkOuter);
+            JunctionPlate.Arm narrow = Straight(180f, 0f, RampKerb, RampOuter);
+            JunctionPlate.Shape shape = Build(wide, narrow);
+
+            (float total, float outside) = Measure(shape, wide, narrow);
+            Assert.That(total, Is.LessThanOrEqualTo(1f), "no slab between two pieces of a road in line");
+            Assert.That(outside, Is.EqualTo(0f));
+            Assert.That(shape.StripRight.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TwoUnlikePiecesCutBackFarStayOnTheirRoad()
+        {
+            // Two unlike pieces at a slight bend, cut back far where their edges cross: the surface follows each, no wider than the road.
+            JunctionPlate.Arm wide = Curved(0f, 400f, 115f, TrunkKerb, TrunkOuter);
+            JunctionPlate.Arm narrow = Curved(177f, -400f, 22f, RampKerb, RampOuter);
+            JunctionPlate.Shape shape = Build(wide, narrow);
+
+            (float total, float outside) = Measure(shape, wide, narrow);
+            Assert.That(outside, Is.LessThanOrEqualTo(Slack), $"the surface covers {outside:0.0} m² of {total:0} m² outside its arms");
+            foreach (Vector2 p in shape.Outline)
+            {
+                Assert.That(p.Length(), Is.LessThanOrEqualTo(JunctionPlate.Reach(TrunkOuter) + TrunkOuter + 0.01f));
+            }
+        }
+
+        [Test]
+        public void AWideRoadMeetingANarrowRampStaysWithinThem()
+        {
+            // A four-lane motorway (carriageway 8 m, 9.5 m wide each side) runs on; a one-lane ramp leaves it at 15 degrees.
+            const float kerb = 8f, outer = 9.5f;
+            float trim = ForkTrim(outer, RampOuter, 15f);
+            JunctionPlate.Arm on = Straight(0f, trim, kerb, outer);
+            JunctionPlate.Arm ramp = Straight(15f, trim, RampKerb, RampOuter);
+            JunctionPlate.Arm back = Straight(180f, outer, kerb, outer);
+            JunctionPlate.Shape shape = Build(on, ramp, back);
+
+            (float total, float outside) = Measure(shape, on, ramp, back);
+            Assert.That(outside, Is.LessThanOrEqualTo(Slack), $"the surface covers {outside:0.0} m² of {total:0} m² outside its arms and reach");
+            (float _, float inGore) = Measure(shape, (Dir(0f), Dir(15f)), on, ramp, back);
+            Assert.That(inGore, Is.LessThanOrEqualTo(Slack), $"the surface covers {inGore:0.0} m² of the gore between the roads");
+        }
+
+        [Test]
+        public void ArmsStillOverlappingAtTheirEndsHaveNoKerbBetween()
+        {
+            // Two roads 10 degrees apart, cut back only 20 m (a short piece): they still overlap there, so no kerb or pavement runs back across them.
+            JunctionPlate.Arm a = Straight(0f, 20f, TrunkKerb, TrunkOuter + 2f);
+            JunctionPlate.Arm b = Straight(10f, 20f, RampKerb, RampOuter + 2f);
+            JunctionPlate.Arm back = Straight(180f, TrunkOuter, TrunkKerb, TrunkOuter + 2f);
+            JunctionPlate.Shape shape = Build(a, b, back);
+
+            // Sorted counter-clockwise: a, b, then back (180 degrees); the corner after a is the one between a and b.
+            Assert.That(shape.CornerKerbed[0], Is.False, "the corner between the overlapping roads has no kerb");
+            Assert.That(shape.CornerKerbed[1], Is.True);
+            Assert.That(shape.CornerKerbed[2], Is.True);
+            (float _, float outside) = Measure(shape, a, b, back);
+            Assert.That(outside, Is.LessThanOrEqualTo(Slack));
+        }
+
+        [Test]
+        public void ACrossroadsKeepsItsCornersAndNoStrips()
+        {
+            JunctionPlate.Arm[] arms =
+            {
+                Straight(0f, 6.5f, 3.5f, 6f), Straight(90f, 6.5f, 3.5f, 6f), Straight(180f, 6.5f, 3.5f, 6f), Straight(-90f, 6.5f, 3.5f, 6f),
+            };
+            JunctionPlate.Shape shape = Build(arms);
+
+            for (int i = 0; i < shape.Arms; i++) Assert.That(shape.CornerKerbed[i], Is.True, "every corner keeps its kerb");
+            Assert.That(shape.StripRight.Count, Is.EqualTo(0));
+            Assert.That(shape.Outline.Count, Is.EqualTo(8), "each arm's carriageway, the kerbs straight across between");
+            float area = 0f;
+            for (int i = 0; i < shape.Outline.Count; i++) area += Cross(shape.Outline[i], shape.Outline[(i + 1) % shape.Outline.Count]) * 0.5f;
+            Assert.That(area, Is.EqualTo(13f * 13f - 4f * 0.5f * 3f * 3f).Within(0.01f), "the square between the arms' ends, its corners cut by the kerbs");
+        }
+    }
+}

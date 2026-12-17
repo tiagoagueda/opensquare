@@ -611,6 +611,15 @@ namespace OpenSquare.Presentation.Roads
             /// road's strips through instead of a plate (RoadMeshBuilder.Joints.cs).
             /// </summary>
             public CrossSection Section;
+
+            /// <summary>
+            /// The arm's centre line from the node out to <see cref="End"/>, where
+            /// <see cref="HasStub"/>: the junction's surface follows it where the arm
+            /// is cut back far (#1200, <see cref="JunctionPlate"/>). Without it, a
+            /// straight line along <see cref="Direction"/>.
+            /// </summary>
+            public Bezier3 Stub;
+            public bool HasStub;
         }
 
         /// <summary>
@@ -641,7 +650,9 @@ namespace OpenSquare.Presentation.Roads
                 AddJunctionShape(centre, arms, baseY, Level);
                 if (deck)
                 {
-                    List<float3> ring = Ring(arms, a => a.Outer, Level);
+                    // Under the plate as it stops each arm, and under the strips beyond it (#1200).
+                    List<float3> ring = Ring(m_HasCut ? m_CutArms : arms, a => a.Outer, Level);
+                    if (m_HasCut) AddStripDecks();
 
                     float3 under = new float3(centre.x, baseY - RoadEngineering.DeckDepth, centre.z);
                     for (int i = 0; i < ring.Count; i++)
@@ -662,6 +673,7 @@ namespace OpenSquare.Presentation.Roads
             arms.Sort((x, y) => math.atan2(x.Direction.z, x.Direction.x).CompareTo(math.atan2(y.Direction.z, y.Direction.x)));
 
             centre.y = baseY;
+            m_HasCut = false;
             for (int i = 0; i < arms.Count; i++)
             {
                 JunctionArm arm = arms[i];

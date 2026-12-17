@@ -1194,6 +1194,16 @@ the node on an arc beyond that, at the pavement's own width. Where three or
 more roads meet, a gap narrower than 60 degrees gets a nose; wider ones keep
 a straight kerb across, for room to turn.
 
+A junction's surface stays on its roads (#1200; `JunctionPlate`). It
+reaches no further from the node than a fork would let a junction reach (20
+m, or 2.5 times the widest road's width). Where a road is cut
+back further than that (on a viaduct, where roads do not fork; two unlike
+pieces of a road meeting almost in line), the rest of it, to where its own
+mesh starts, is a strip of its carriageway along its own curve, so a ramp
+curving away is followed, not cut across. Each road's edge is square to its
+own line where the surface stops, as its mesh is. Where two roads still
+overlap where they are cut back, no kerb or pavement runs between them.
+
 A junction is surfaced as its roads are (#1128): where only paths with no
 carriageway meet (pedestrian streets, footpaths) it is paved like them, at
 the pavement's height; where only tram track on grass meets, it is grass,

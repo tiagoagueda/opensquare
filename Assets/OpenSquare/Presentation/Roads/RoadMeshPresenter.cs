@@ -598,6 +598,9 @@ namespace OpenSquare.Presentation.Roads
                         Surface = RoadMeshBuilder.CarriagewaySurface(section),
                         // Seen from the junction, so a bend or a level crossing can carry its strips through (#1130, #1141).
                         Section = RoundaboutDesign.IsRing(section) ? null : atStart ? section : section.Reversed(),
+                        // The centre line from the node to the arm's end: the junction's surface follows it where the arm is cut back far (#1200).
+                        Stub = atStart ? s.Curve.Sub(0f, s.StartT) : s.Curve.Sub(s.EndT, 1f).Reversed(),
+                        HasStub = (atStart ? s.StartT : 1f - s.EndT) > 1e-4f,
                     });
                 }
 
