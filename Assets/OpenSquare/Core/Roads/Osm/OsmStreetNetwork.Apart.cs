@@ -21,8 +21,10 @@ namespace OpenSquare.Core.Roads.Osm
         public const float ApartMost = 10f;
 
         /// <summary>
-        /// Streets of this <see cref="MergeRank"/> and below are moved (trunk roads and lesser streets); motorways
-        /// and railways never are, nor slip roads: where one leaves its road it is a fork, drawn as one.
+        /// Streets of this <see cref="MergeRank"/> and below are moved off any street that outranks them (trunk
+        /// roads and lesser streets); a motorway only off another motorway's carriageway beside it (issue #1201:
+        /// the two are no longer merged into one street, <see cref="KeptAsCarriageways"/>). Railways are never
+        /// moved, nor slip roads: where one leaves its road it is a fork, drawn as one.
         /// </summary>
         const int ApartFromRank = 1;
 
@@ -38,8 +40,11 @@ namespace OpenSquare.Core.Roads.Osm
         /// their two half-widths and <see cref="ApartGap"/> moves square to the other until their edges
         /// are that far apart, by at most <see cref="ApartMost"/>, never onto a railway on the far side,
         /// and eased in and out along the street (<see cref="ApartSlope"/>). A long straight stretch gets
-        /// points every <see cref="ApartStep"/> where it moves. Left alone: motorways, slip roads and
-        /// railways, streets off the ground (another level), points two streets share and those within
+        /// points every <see cref="ApartStep"/> where it moves. A motorway moves only off another motorway
+        /// (<see cref="ApartFromRank"/>), and off the ground only motorway and trunk carriageways move, off
+        /// those on the same level, bridge or tunnel as them (issue #1201: two carriageways side by side on
+        /// twin viaducts). Left alone: slip roads and railways, other streets off the ground, points two
+        /// streets share and those within
         /// twice that distance of one (a fork, drawn as one by the road meshes), points closer than
         /// <see cref="TwinReach"/> (one street drawn twice, merged later as twins), level crossings, and
         /// a point pushed opposite ways by streets on both sides. Every move is found from the lines as
@@ -80,7 +85,9 @@ namespace OpenSquare.Core.Roads.Osm
                     foreach (long n in way.Nodes) railNodes.Add(n);
                 }
 
-                if (p.Level != 0 || p.Bridge || p.Tunnel) continue;
+                // Off the ground only the carriageways of motorways and trunk roads (issue #1201), kept apart from those on the same deck.
+                bool ground = p.Level == 0 && !p.Bridge && !p.Tunnel;
+                if (!ground && (p.Rail != null || !KeptAsCarriageways(p.Class) || IsLink(p))) continue;
                 float half = (p.Rail != null ? p.Rail.TotalWidth : p.TotalWidth) * 0.5f;
                 if (half <= 0f) continue;
                 Vector2[] line = Points(way, positions).ToArray();
@@ -102,7 +109,8 @@ namespace OpenSquare.Core.Roads.Osm
             for (int i = 0; i < lines.Count; i++)
             {
                 (Way minor, Vector2[] line, float half, int rank) = lines[i];
-                if (minor.Profile.Rail != null || rank < ApartFromRank || IsLink(minor.Profile)) continue;
+                if (minor.Profile.Rail != null || IsLink(minor.Profile)) continue;
+                bool motorway = rank < ApartFromRank;   // moved only off another motorway (issue #1201)
                 float reach = half + widest + ApartGap;
                 Box(line, out Vector2 min, out Vector2 max);
                 grid.Query(min.X - reach, min.Y - reach, max.X + reach, max.Y + reach, nearby);
@@ -115,7 +123,9 @@ namespace OpenSquare.Core.Roads.Osm
                 {
                     if (j == i) continue;
                     (Way major, Vector2[] _, float otherHalf, int otherRank) = lines[j];
-                    if (major.Id == minor.Id || !Outranks(otherRank, otherHalf, major, rank, half, minor)) continue;
+                    if (major.Id == minor.Id || !SameDeck(major.Profile, minor.Profile)) continue;
+                    if (motorway && (major.Profile.Rail != null || otherRank != rank || IsLink(major.Profile))) continue;
+                    if (!Outranks(otherRank, otherHalf, major, rank, half, minor)) continue;
                     float grow = half + otherHalf + ApartGap;
                     (Vector2 bmin, Vector2 bmax) = boxes[j];
                     if (bmin.X - grow > max.X || bmax.X + grow < min.X || bmin.Y - grow > max.Y || bmax.Y + grow < min.Y) continue;
@@ -313,6 +323,10 @@ namespace OpenSquare.Core.Roads.Osm
             if (Math.Abs(majorHalf - minorHalf) > 0.01f) return majorHalf > minorHalf;
             return major.Id < minor.Id;
         }
+
+        /// <summary>Whether two ways lie on the same deck: both on the ground, or on the same level and both bridges or both tunnels.</summary>
+        static bool SameDeck(OsmStreetProfile a, OsmStreetProfile b) =>
+            a.Level == b.Level && a.Bridge == b.Bridge && a.Tunnel == b.Tunnel;
 
         /// <summary>The nearest point of a line's pieces <paramref name="pieces"/> (by their end point's index), and the line's direction there (ties: the earlier piece).</summary>
         static Vector2 NearestOnLine(Vector2 p, Vector2[] line, (int From, int To) pieces, out Vector2 direction)

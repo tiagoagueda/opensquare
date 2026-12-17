@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 
 namespace OpenSquare.Tests
@@ -81,20 +82,24 @@ namespace OpenSquare.Tests
         // ---------------------------------------------------------------- #1108: the motorway at the bridge
 
         [Test]
-        public void MotorwayCarriagewaysNamedApartAreStillOneMotorway()
+        public void MotorwayCarriagewaysNamedApartStayTwoCarriagewaysClearOfEachOther()
         {
             // North of the bridge OSM names the southbound carriageway after the bridge and the northbound one
-            // after the motorway it leads to. 15 m apart, unmerged, their surfaces lay over each other.
+            // after the motorway it leads to. 15 m apart, built where OSM drew them, their surfaces lay over each
+            // other. Motorways are no longer merged (#1213): the narrower carriageway moves aside instead (#1201).
             var positions = new Dictionary<long, Vector2>
             {
                 [1] = new Vector2(-7, 300), [2] = new Vector2(-7, -300),
                 [3] = new Vector2(8, -300), [4] = new Vector2(8, 300),
             };
-            OsmStreetNetwork n = Network(positions,
-                (10L, Street("highway", "motorway", "oneway", "yes", "lanes", "4", "name", "Bridge"), new long[] { 1, 2 }),
-                (11L, Street("highway", "motorway", "oneway", "yes", "lanes", "3", "name", "Motorway South"), new long[] { 3, 4 }));
-            Assert.That(n.MergedCarriageways, Is.EqualTo(1));
-            Assert.That(n.Pieces.Select(p => p.WayId).Distinct(), Is.EquivalentTo(new[] { 10L }));
+            OsmStreetProfile wide = Street("highway", "motorway", "oneway", "yes", "lanes", "4", "name", "Bridge");
+            OsmStreetProfile narrow = Street("highway", "motorway", "oneway", "yes", "lanes", "3", "name", "Motorway South");
+            OsmStreetNetwork n = Network(positions, (10L, wide, new long[] { 1, 2 }), (11L, narrow, new long[] { 3, 4 }));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(0));
+            Assert.That(n.Pieces.Select(p => p.WayId).Distinct(), Is.EquivalentTo(new[] { 10L, 11L }));
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => Math.Abs(p.A.X + 7f) < 0.01f && Math.Abs(p.D.X + 7f) < 0.01f), Is.True, "the wider stays put");
+            float need = (wide.TotalWidth + narrow.TotalWidth) * 0.5f + OsmStreetNetwork.ApartGap;
+            Assert.That(CurveGap(n, 11, 10, 60f), Is.GreaterThan(need - 0.6f), "their edges clear of each other");
         }
 
         [Test]
@@ -118,21 +123,22 @@ namespace OpenSquare.Tests
             // A slip road joins the southbound carriageway from the west at a shallow angle. Merged with the
             // northbound one, the junction moves 8 m east onto the middle line; the slip road's last point,
             // 30 m short of it, stayed where OSM drew it, and its last metres swung round in a 9 m curve.
+            // (Found on a motorway, #1108; motorways are no longer merged, #1213, so a town avenue here.)
             var positions = new Dictionary<long, Vector2>
             {
                 [1] = new Vector2(-8, 300), [2] = new Vector2(-8, 0), [3] = new Vector2(-8, -300),
                 [4] = new Vector2(8, -300), [5] = new Vector2(8, 300),
                 [20] = new Vector2(-40, 250), [21] = new Vector2(-30, 120), [22] = new Vector2(-18, 28),
             };
-            OsmStreetProfile motorway = Street("highway", "motorway", "oneway", "yes", "lanes", "3");
+            OsmStreetProfile avenue = Street("highway", "primary", "oneway", "yes", "lanes", "3");
             OsmStreetNetwork n = Network(positions,
-                (30L, motorway, new long[] { 1, 2, 3 }),
-                (31L, motorway, new long[] { 4, 5 }),
-                (32L, Street("highway", "motorway_link", "oneway", "yes", "lanes", "1"), new long[] { 20, 21, 22, 2 }));
+                (30L, avenue, new long[] { 1, 2, 3 }),
+                (31L, avenue, new long[] { 4, 5 }),
+                (32L, Street("highway", "primary_link", "oneway", "yes", "lanes", "1"), new long[] { 20, 21, 22, 2 }));
             Assert.That(n.MergedCarriageways, Is.EqualTo(1));
             Assert.That(n.FollowedPoints, Is.GreaterThan(0));
             OsmStreetPiece[] slip = n.Pieces.Where(p => p.WayId == 32).ToArray();
-            Assert.That(slip.Any(p => Vector2.Distance(p.D, new Vector2(0, 0)) < 0.01f), Is.True, "it meets the merged motorway");
+            Assert.That(slip.Any(p => Vector2.Distance(p.D, new Vector2(0, 0)) < 0.01f), Is.True, "it meets the merged avenue");
             Assert.That(slip.Min(TightestRadius), Is.GreaterThan(30f), "no sharp bend at its end");
             Assert.That(slip.Any(p => Vector2.Distance(p.A, positions[20]) < 0.01f), Is.True, "far from the junction it is where OSM drew it");
         }
@@ -287,6 +293,156 @@ namespace OpenSquare.Tests
             string Points(OsmStreetNetwork n) => string.Join(";", n.Pieces.OrderBy(p => p.WayId).ThenBy(p => p.Index)
                 .Select(p => FormattableString.Invariant($"{p.WayId}:{p.A.X:0.###},{p.A.Y:0.###},{p.D.X:0.###},{p.D.Y:0.###}")));
             Assert.That(Points(b), Is.EqualTo(Points(a)));
+        }
+
+        // ---------------------------------------------------------------- #1213, #1201: motorway carriageways
+
+        /// <summary>
+        /// The least distance from a way's curves (sampled every few metres, away from its street's ends) to another
+        /// way's curves, metres: what the road meshes are built along.
+        /// </summary>
+        static float CurveGap(OsmStreetNetwork n, long way, long other, float skipEnds)
+        {
+            List<Vector2> Samples(OsmStreetPiece p)
+            {
+                var samples = new List<Vector2>();
+                int steps = Math.Max(2, (int)(p.ChordLength / 2f));
+                for (int k = 0; k <= steps; k++) samples.Add(OsmStreetNetwork.Bezier(p.A, p.B, p.C, p.D, k / (float)steps));
+                return samples;
+            }
+
+            var line = new List<Vector2>();
+            foreach (OsmStreetPiece p in n.Pieces.Where(p => p.WayId == other)) line.AddRange(Samples(p));
+            float least = float.MaxValue;
+            foreach (OsmStreetPiece p in n.Pieces.Where(p => p.WayId == way))
+            {
+                foreach (Vector2 at in Samples(p))
+                {
+                    if (Vector2.Distance(at, p.EdgeStart) < skipEnds || Vector2.Distance(at, p.EdgeEnd) < skipEnds) continue;
+                    foreach (Vector2 q in line) least = Math.Min(least, Vector2.Distance(at, q));
+                }
+            }
+
+            Assert.That(least, Is.LessThan(float.MaxValue), "some of it measured");
+            return least;
+        }
+
+        /// <summary>Lanes coming into and going out of the junction at <paramref name="at"/>, over all its arms.</summary>
+        static (int In, int Out) InOut(OsmStreetNetwork n, Vector2 at)
+        {
+            int lanesIn = 0, lanesOut = 0;
+            foreach (OsmStreetPiece p in n.Pieces)
+            {
+                bool start = Vector2.Distance(p.A, at) < 0.01f, end = Vector2.Distance(p.D, at) < 0.01f;
+                if (!start && !end) continue;
+                int forward = p.Profile.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward);
+                int backward = p.Profile.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Backward);
+                lanesIn += end ? forward : backward;
+                lanesOut += end ? backward : forward;
+            }
+
+            return (lanesIn, lanesOut);
+        }
+
+        [TestCase("motorway", false)]
+        [TestCase("trunk", false)]
+        [TestCase("primary", true)]
+        public void OnlyTownDualCarriagewaysAreMergedIntoOneStreet(string highway, bool merged)
+        {
+            // Motorways and trunk roads stay two one-way carriageways, as OSM draws them (the maintainer's decision
+            // on #1213); a town avenue's two carriageways still become one divided street (#566).
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-10, 300), [2] = new Vector2(-10, -300),
+                [3] = new Vector2(10, -300), [4] = new Vector2(10, 300),
+            };
+            OsmStreetProfile carriageway = Street("highway", highway, "oneway", "yes", "lanes", "2", "name", "Avenida");
+            OsmStreetNetwork n = Network(positions, (10L, carriageway, new long[] { 1, 2 }), (11L, carriageway, new long[] { 3, 4 }));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(merged ? 1 : 0));
+            Assert.That(n.Pieces.Select(p => p.WayId).Distinct().Count(), Is.EqualTo(merged ? 1 : 2));
+            if (merged) return;
+            foreach (OsmStreetPiece p in n.Pieces)
+            {
+                Assert.That(p.Profile.Lanes.Any(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Backward), Is.False, "each one way only");
+            }
+        }
+
+        [TestCase(12f)]
+        [TestCase(25f)]
+        public void MotorwayCarriagewaysThatPartAndMeetAgainDoNotLieOverEachOther(float apart)
+        {
+            // A two-way motorway way parts into its two carriageways, which run side by side 300 m and meet again in
+            // a two-way way (#1201). Built where OSM drew them 12 m apart, the two 3-lane carriageways lay over each
+            // other; 25 m apart they are clear and stay where they are. Neither is merged into one street (#1213).
+            float x = apart * 0.5f;
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, -500), [2] = new Vector2(0, -200),
+                [3] = new Vector2(x, -150), [4] = new Vector2(x, 150),
+                [5] = new Vector2(0, 200), [6] = new Vector2(0, 500),
+                [7] = new Vector2(-x, 150), [8] = new Vector2(-x, -150),
+            };
+            OsmStreetProfile twoWay = Street("highway", "motorway", "oneway", "no", "lanes", "6");
+            OsmStreetProfile carriageway = Street("highway", "motorway", "oneway", "yes", "lanes", "3");
+            OsmStreetNetwork n = Network(positions,
+                (40L, twoWay, new long[] { 1, 2 }),
+                (41L, carriageway, new long[] { 2, 3, 4, 5 }),
+                (42L, carriageway, new long[] { 5, 7, 8, 2 }),
+                (43L, twoWay, new long[] { 5, 6 }));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(0));
+            Assert.That(n.Pieces.Select(p => p.WayId).Distinct(), Is.EquivalentTo(new[] { 40L, 41L, 42L, 43L }));
+            float need = carriageway.TotalWidth + OsmStreetNetwork.ApartGap;
+            Assert.That(CurveGap(n, 42, 41, 100f), Is.GreaterThan(need - 0.6f), "their surfaces clear of each other");
+            if (apart > need) Assert.That(n.PushedApart, Is.EqualTo(0), "already clear: left where OSM drew them");
+
+            // Every lane that comes in at either end has a way out.
+            foreach (Vector2 fork in new[] { positions[2], positions[5] })
+            {
+                (int lanesIn, int lanesOut) = InOut(n, fork);
+                Assert.That(lanesIn, Is.EqualTo(6));
+                Assert.That(lanesOut, Is.EqualTo(6));
+            }
+        }
+
+        [Test]
+        public void MotorwayCarriagewaysOnTwinViaductsAreKeptApart()
+        {
+            // Two carriageways on viaducts of their own, 13 m apart (#1201): kept apart as on the ground. A street
+            // on the ground under them is not moved off them, nor they off it.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-6, 300), [2] = new Vector2(-6, -300),
+                [3] = new Vector2(7, -300), [4] = new Vector2(7, 300),
+                [5] = new Vector2(-300, 3), [6] = new Vector2(300, 3),
+            };
+            OsmStreetProfile viaduct = Street("highway", "motorway", "oneway", "yes", "lanes", "3", "bridge", "viaduct", "layer", "1");
+            OsmStreetNetwork n = Network(positions,
+                (10L, viaduct, new long[] { 1, 2 }),
+                (11L, viaduct, new long[] { 3, 4 }),
+                (12L, Street("highway", "residential", "oneway", "yes"), new long[] { 5, 6 }));
+            Assert.That(n.MergedCarriageways, Is.EqualTo(0));
+            Assert.That(CurveGap(n, 11, 10, 60f), Is.GreaterThan(viaduct.TotalWidth + OsmStreetNetwork.ApartGap - 0.6f));
+            Assert.That(n.Pieces.Where(p => p.WayId == 12).All(p => Math.Abs(p.A.Y - 3f) < 0.01f && Math.Abs(p.D.Y - 3f) < 0.01f), Is.True, "the street under them stays");
+        }
+
+        [Test]
+        public void ACarriagewayDrawnAgainstItsTrafficStillLeavesTheJunction()
+        {
+            // The #1188 test found 22 nodes where every arm comes in or every arm goes out. Each but one is where
+            // the road editor refused the arm that leaves (or feeds) it, too steep or into a pier: the import
+            // itself keeps each carriageway's direction, oneway=-1 included, as this checks.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, -300), [2] = new Vector2(0, 0), [3] = new Vector2(0, 300),
+                [4] = new Vector2(-60, -250),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (50L, Street("highway", "trunk", "oneway", "yes", "lanes", "2"), new long[] { 1, 2 }),
+                (51L, Street("highway", "trunk", "oneway", "-1", "lanes", "3"), new long[] { 3, 2 }),
+                (52L, Street("highway", "trunk_link", "oneway", "yes", "lanes", "1"), new long[] { 4, 2 }));
+            (int lanesIn, int lanesOut) = InOut(n, positions[2]);
+            Assert.That(lanesIn, Is.EqualTo(3), "the carriageway and the slip road come in");
+            Assert.That(lanesOut, Is.EqualTo(3), "the carriageway drawn against its traffic leaves");
         }
     }
 }
