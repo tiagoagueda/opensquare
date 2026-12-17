@@ -2615,8 +2615,50 @@ edge (#223) put their boats on it.
   under closed (half its length and 30 m before it), asking the bridge's
   gate every tick until it opens (`IBoatGate.RequestPassage`), then saying
   when its stern is through (`IBoatGate.Passed`). The boats waiting at a
-  bridge are `BoatTraffic.WaitingAt`. Boats do not keep apart from each
-  other yet.
+  bridge, the first at its line and those in line behind it, are
+  `BoatTraffic.WaitingAt`.
+- **Keeping clear of each other** (issue #955; `Core/Shipping/BoatSpacing.cs`,
+  `BoatGiveWay.cs`): every boat on the water, whatever system runs it, by
+  its own length, beam, speed and how fast it slows. Each boat looks at the
+  boats around it every half second (in turns by id, through a grid of
+  250 m cells, so a tick looks at about one boat in fifteen) and works out
+  how far it may sail and where across its lane it steers; what holds it
+  back is `Boat.Hold`.
+  - *Keeping apart*: behind a boat going the same way it keeps a gap of
+    15 m and a quarter of its length, plus 8 seconds at its speed, less
+    what the boat ahead needs to stop, and always slow enough to stop in
+    what is left: a barge at 4 m/s keeps about 200 m. Boats that set out
+    from one place go one after another, the older first.
+  - *Lines*: at a closed movable bridge or a lock, boats wait one behind
+    another; those in line ask the bridge or lock too, so a lock takes
+    them in their order. A boat bound for where another is moored waits
+    off the berth, in line, until it leaves (`BoatHold.Berth`).
+  - *Passing*: boats meeting head-on each stand aside to starboard (their
+    right), by half the room the two need, more when the other has no
+    room, as far as the lane's width allows (`Boat.Lateral`, 1 m/s across).
+    A faster boat overtakes a slower one under way on its port side where
+    the lane is wide enough for both; otherwise it follows. A boat in a line
+    is never overtaken.
+  - *One-way lanes*: a stretch too narrow for two of a boat (narrower than
+    twice its beam and 15 m) is sailed in turns: a boat waits short of it
+    while one comes the other way through it, and of two reaching its ends
+    together, the older goes first (`BoatHold.OneWay`). Routes keep each
+    piece's width for this (`WaterwayRoute.Widths`).
+  - *Crossings*: where courses cross (open water, river mouths, a ferry
+    across a shipping lane), the boat with the other on its starboard side
+    gives way when within 30 seconds they would come within their half
+    lengths: it slows to stop short of the other's course until it has
+    passed (`BoatHold.GivingWay`); the other stands on.
+  - *Stand-offs*: two boats stopped head-on with no room to pass, or a ring
+    of boats each giving way to the next, squeeze past slowly after 3
+    minutes, so the water never locks up.
+  - The tunables are `BoatTraffic.Spacing.Rules` (`BoatSpacingRules`).
+    Deterministic: each look reads only saved state, and every boat's last
+    look is saved with it.
+  - *Cost*: on the Unity-free benchmark (`BoatSpacingTests`, 2 000 boats
+    on 100 routes over 10 km² of sea), keeping clear costs about as much
+    again as moving the boats (a few milliseconds a tick on a busy test
+    machine), not every pair of boats.
 - **For the systems that run boats**: register as an owner
   (`BoatTraffic.SetOwner(name, IBoatOwner)`), spawn with
   `BoatTraffic.Spawn(type, from, to, owner, tag)` (a node or a place; null
@@ -2652,8 +2694,8 @@ edge (#223) put their boats on it.
   facilities added to the network, then every boat with its route. The map's
   own network and the bridges are rebuilt.
 
-**Later**: boats keeping apart and overtaking, and queues at a bridge or a
-berth in line; the tide in the depth (today mean water: a deep ship never
+**Later**: anchorages off a busy port where boats wait side by side
+rather than in line; the tide in the depth (today mean water: a deep ship never
 waits for high water); the network
 following water the game changes (a reservoir filled behind a new dam,
 dredging); rivers joining mid-course; wakes and sounds.
