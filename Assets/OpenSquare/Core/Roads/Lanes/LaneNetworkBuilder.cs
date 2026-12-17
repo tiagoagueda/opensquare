@@ -286,6 +286,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 junction.TransitPriority = settings != null ? settings.Settings.TransitPriority : default; // #430
+                junction.InLine = ArmsInLine(armList); // #1199
                 junctions.Add(junction);
                 if (cache != null)
                 {
@@ -1050,6 +1051,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // unless the player marked one or put up lights; the player can also mark
             // crossings as unmarked or remove them at any junction.
             bool bend = armList.Count == 2;
+            bool inLine = ArmsInLine(armList);
             bool signalled = settings != null && settings.Settings.Override && settings.Settings.Control == IntersectionControl.Signal;
             for (int t = output.Count - 1; t >= first; t--)
             {
@@ -1060,7 +1062,13 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 CrossingRule rule = settings?.Arm(lanes[turn.From].Segment).Crossing ?? CrossingRule.Auto;
-                if (rule == CrossingRule.None || rule == CrossingRule.Auto && bend && !signalled)
+                // No crossing over a motorway or trunk road, nor where two pieces of one road meet in line unless marked or signalled (#1199).
+                RoadClass crossed = ClassOfArm(armList, lanes[turn.From].Segment);
+                if (!Markings.CrossingRules.CrossingAllowed(crossed, inLine, rule == CrossingRule.Marked || signalled))
+                {
+                    output.RemoveAt(t);
+                }
+                else if (rule == CrossingRule.None || rule == CrossingRule.Auto && bend && !signalled)
                 {
                     output.RemoveAt(t);
                 }

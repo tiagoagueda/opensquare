@@ -339,5 +339,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The worst problem of the player's lane rules here; the rules are not used when it is fatal (<see cref="LaneConnections.IsFatal"/>).</summary>
         public LaneConnectionProblem LaneProblem;
+
+        /// <summary>True when two pieces of one road meet here in line: same class and lanes, going straight on (#1199). No crossing or stop bar is painted.</summary>
+        public bool InLine;
     }
 }

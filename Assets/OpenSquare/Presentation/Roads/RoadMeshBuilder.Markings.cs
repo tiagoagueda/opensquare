@@ -176,6 +176,7 @@ namespace OpenSquare.Presentation.Roads
                         : arm.Rule == ApproachRule.Yield ? MarkingApproach.Yield : MarkingApproach.Major;
                     ApproachLine line = JunctionMarkingRules.LineFor(control, rule);
                     if (levelCrossing && !m_ArmIsTrack[a - junction.ArmStart]) line = JunctionMarkingRules.LevelCrossingLine(style, line);
+                    if (!CrossingRules.StopBarAllowed(arm.Class, junction.InLine, control)) line = ApproachLine.None; // #1199: none on motorways and trunk roads, nor in line
                     bool crossing = HasCrossing(net, junction, arm.Segment);
                     float back = JunctionMarkingRules.LineBack(crossing, levelCrossing);
                     for (int i = net.SegmentLaneStart[arm.Segment]; i < net.SegmentLaneStart[arm.Segment + 1]; i++)

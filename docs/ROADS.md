@@ -2800,6 +2800,15 @@ them on the road.
   paint is straight. An unmarked one has no paint, or two dashed lines where
   the style says. A kerb ramp drops the pavement to the road at each end of
   the line.
+- **Where there are none** (#1199, `CrossingRules`): no zebra and no stop or
+  give-way bar across a motorway or a trunk road, links included (by road class, in
+  every region), and none at a node where two pieces of one road meet in line
+  (two arms, same class and same lanes, within 20 degrees of straight on). Where a
+  local street meets a trunk road, the crossing goes over the street's arm only.
+  A crossing the player marked, or one at signals, stays at an in-line node, and
+  so does the stop bar at signals; nothing brings one back across a motorway or
+  trunk road. The lane network drops those crossings (`LaneNetworkBuilder`, so walkers do not
+  use them either) and flags the node (`NetJunction.InLine`) for the paint.
 
 White paint is the road material's marking submesh; yellow is submesh 10
 (`RoadMeshBuilder.YellowMarkingSubMesh`).
