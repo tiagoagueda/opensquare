@@ -620,6 +620,40 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        public void TheLinuxHelperLeavesNoWorkFolderWhenTheNewPlayerStartsAndClosesAtOnce()
+        {
+            // #1183: a player that writes started.txt and exits straight away can be seen "exited" by the
+            // helper in the same check; that path must clear the work folder as the other one does.
+            for (int run = 0; run < 6; run++)
+            {
+                if (Directory.Exists(Path.Combine(m_Root, "linux game"))) Directory.Delete(Path.Combine(m_Root, "linux game"), true);
+                var (exit, install) = RunLinuxHelper("#!/bin/sh\necho ok > \"$OS_UPGRADE_STAGE/started.txt\"\nexit 0\n");
+                Assert.That(exit, Is.EqualTo(0), "run " + run);
+                Assert.That(File.ReadAllText(Path.Combine(install, "OpenSquare_Data", "a")), Is.EqualTo("new data"), "run " + run);
+                Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started, run " + run);
+            }
+        }
+
+        [Test]
+        public void EveryStartedBranchOfBothHelpersRemovesTheWorkFolder()
+        {
+            // The Windows helper cannot run here, so check its text: each line that sees started.txt
+            // and then exits cleanly must also remove the work folder.
+            foreach (var (script, removal) in new[] { (SelfUpgrade.WindowsScript, "Remove-Item -LiteralPath $stage -Recurse"), (SelfUpgrade.LinuxScript, "rm -rf \"$stage\"") })
+            {
+                int seen = 0;
+                foreach (string line in script.Split('\n'))
+                {
+                    if (!line.Contains("started") || !line.Contains("exit 0")) continue;
+                    seen++;
+                    Assert.That(line, Does.Contain(removal), line.Trim());
+                }
+
+                Assert.That(seen, Is.EqualTo(2), "both the 'started' and the 'exited but had started' branches");
+            }
+        }
+
+        [Test]
         public void TheLinuxHelperPutsTheOldVersionBackWhenTheNewOneCloses()
         {
             var (exit, install) = RunLinuxHelper("#!/bin/sh\nexit 1\n");
