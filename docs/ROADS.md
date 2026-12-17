@@ -2061,6 +2061,12 @@ on the ground. Crossings closer together than 240 m share one underpass.
 A crossing within 9 m of the lesser way's junction is left as it is, and
 counted (`CrossingsLeft`).
 
+Where two streets meet end to end and nothing else meets them (OSM splits a
+motorway where its lanes change, a bridge starts or a way ends), both ends
+are laid in the mean of their two directions, so the road runs on without a
+kink (#1208, `OsmStreetNetwork.SmoothJoins`); a railway, or a turn of more
+than 45 degrees, keeps its corner.
+
 Curves are held to the import's own limits (#1123, `ImportCurves`), not the
 road tool's. A street's radius is read over 40 m of road (the circle
 through each mapped point and the road 20 m either side), so a kink between

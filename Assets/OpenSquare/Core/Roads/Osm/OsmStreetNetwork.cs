@@ -721,6 +721,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             StraightenTurnouts(final, Root);   // the straight road of a switch OSM gives a side for (#1147, OsmStreetNetwork.Turnouts.cs)
+            SmoothJoins(final);   // two streets meeting end to end run on without a kink (#1208, OsmStreetNetwork.Joins.cs)
 
             Lap("curves");
 
