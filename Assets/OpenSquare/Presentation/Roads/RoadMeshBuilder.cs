@@ -59,6 +59,7 @@ namespace OpenSquare.Presentation.Roads
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
             new List<int>(), // 10: yellow markings (RoadMeshBuilder.Markings.cs)
             new List<int>(), new List<int>(), // 11, 12: block pavers and calçada (#1134)
+            new List<int>(), // 13: the glass tube's glass (#1179, RoadMeshBuilder.Tubes.cs)
         };
 
         /// <summary>While true, points carry their own heights (a viaduct deck) instead of being laid on the ground.</summary>
@@ -75,6 +76,7 @@ namespace OpenSquare.Presentation.Roads
             m_PatternAlong = new float2(0f, 1f);
             ForkWarps.Clear();
             m_PlateKind = NoPlate;
+            m_TubeRuns.Clear();
             foreach (List<int> list in m_Triangles)
             {
                 list.Clear();
@@ -201,6 +203,7 @@ namespace OpenSquare.Presentation.Roads
             // Track: two rails on every track, on sleepers where it is a railway.
             float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
             OpenSquare.Core.Rail.TrackLook look = TrackLookOf(section);
+            bool glazed = GlazedOf(section);
             for (int k = 0; k < lanes; k++)
             {
                 LaneType type = section.Lanes[k].Type;
@@ -213,7 +216,7 @@ namespace OpenSquare.Presentation.Roads
                 if (type == LaneType.Rail && look != OpenSquare.Core.Rail.TrackLook.Ballasted)
                 {
                     // A maglev's guideway beam or a vacuum tube (#420), not rails on sleepers.
-                    AddGuidewayTrack(centre, length, middle, look);
+                    AddGuidewayTrack(centre, length, middle, look, glazed);
                     continue;
                 }
                 Surface surface = section.Lanes[k].Surface;
@@ -261,7 +264,11 @@ namespace OpenSquare.Presentation.Roads
         /// air (a viaduct's joint, #837), and a maglev's beam or a vacuum tube
         /// instead of rails where <paramref name="look"/> says so, as along its segments.
         /// </summary>
-        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look)
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look) =>
+            AddTrackThrough(curve, gaugeMetres, onBallast, crossing, deck, look, glazed: false);
+
+        /// <summary>As above; a vacuum tube of glass above where <paramref name="glazed"/> (#1179), as along its segments.</summary>
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look, bool glazed)
         {
             bool onDeck = m_OnDeck;
             m_OnDeck = deck;
@@ -270,7 +277,7 @@ namespace OpenSquare.Presentation.Roads
                 float length = math.max(0.1f, curve.Length());
                 if (look != OpenSquare.Core.Rail.TrackLook.Ballasted)
                 {
-                    AddGuidewayTrack(curve, length, 0f, look);
+                    AddGuidewayTrack(curve, length, 0f, look, glazed);
                     return;
                 }
 
