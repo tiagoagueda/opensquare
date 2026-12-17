@@ -1636,6 +1636,7 @@ msgid "A roundabout needs a junction of three or more roads."
 msgstr "Uma rotunda precisa de um cruzamento de três ou mais estradas."
 
 #: Assets/OpenSquare/Commands/JunctionCommands.cs
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Leaves the map."
 msgstr "Sai do mapa."
@@ -2021,11 +2022,6 @@ msgid "Strand {0}: {1}"
 msgstr "Troço {0}: {1}"
 
 #: Assets/OpenSquare/Commands/ParallelCommands.cs
-#, csharp-format
-msgid "Strand {0}: the road cannot be built there ({1})."
-msgstr "Troço {0}: a estrada não pode ser construída aí ({1})."
-
-#: Assets/OpenSquare/Commands/ParallelCommands.cs
 msgid "The city cannot afford these roads and lines."
 msgstr "A cidade não pode pagar estas estradas e linhas."
 
@@ -2193,10 +2189,6 @@ msgstr "A estrada sai do mapa."
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
 msgid "The city cannot afford this road."
 msgstr "A cidade não pode pagar esta estrada."
-
-#: Assets/OpenSquare/Commands/RoadCommands.cs
-msgid "The road cannot be built there."
-msgstr "A estrada não pode ser construída aí."
 
 #: Assets/OpenSquare/Commands/RoadCommands.cs
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
@@ -2578,6 +2570,16 @@ msgstr "Um túnel com uma via em cada sentido não pode ficar meio aberto."
 msgid "Works take no time here: the tunnel stays open."
 msgstr "As obras não levam tempo aqui: o túnel fica aberto."
 
+#: Assets/OpenSquare/Commands/UndoCommands.cs
+#: Assets/OpenSquare/Commands/ZoningCommands.cs
+msgid "Outside the city's boundary."
+msgstr "Fora dos limites da cidade."
+
+#: Assets/OpenSquare/Commands/UndoCommands.cs
+#: Assets/OpenSquare/Commands/ZoningCommands.cs
+msgid "The rules have no such zone."
+msgstr "As regras não têm essa zona."
+
 #: Assets/OpenSquare/Commands/UndoLedger.cs
 msgid "Only what you built a moment ago can be undone."
 msgstr "Só se pode desfazer o que construiu há pouco."
@@ -2664,16 +2666,8 @@ msgid "the woodland clearing"
 msgstr "o abate da mata"
 
 #: Assets/OpenSquare/Commands/ZoningCommands.cs
-msgid "The rules have no such zone."
-msgstr "As regras não têm essa zona."
-
-#: Assets/OpenSquare/Commands/ZoningCommands.cs
 msgid "The scenario has not unlocked this zone yet."
 msgstr "O cenário ainda não desbloqueou esta zona."
-
-#: Assets/OpenSquare/Commands/ZoningCommands.cs
-msgid "Outside the city's boundary."
-msgstr "Fora dos limites da cidade."
 
 #: Assets/OpenSquare/Commands/ZoningCommands.cs
 msgid "Point at a road, or beside one, to zone along it."
@@ -3968,6 +3962,65 @@ msgstr "Uma malha usa posições esparsas; o tamanho pode ser mal medido."
 #, csharp-format
 msgid "'{0}' points outside the model's folder; export as .glb or keep its files next to it."
 msgstr "'{0}' aponta para fora da pasta do modelo; exporte como .glb ou mantenha os ficheiros junto dele."
+
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+msgid "The model's binary part is shorter than it says."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+msgid "A buffer of the model has no valid size."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+msgid "A buffer of the model has no data."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+msgid "A buffer of the model is shorter than it says."
+msgstr ""
+
+#. why a package's model is not shown; {0} is a size in megabytes (256).
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+#, fuzzy, csharp-format
+#| msgid "The file is larger than {0} MB."
+msgid "The model's buffers hold more than {0} MB."
+msgstr "O ficheiro tem mais de {0} MB."
+
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+msgid "A part of the model points outside its data."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+msgid "A part of the model has no valid size."
+msgstr ""
+
+#. why a package's model is not shown; {0} is a number of elements (vertices, indices), about 33 million.
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+#, fuzzy, csharp-format
+#| msgid "The repository has more than {0} files."
+msgid "A part of the model has more than {0} elements."
+msgstr "O repositório tem mais de {0} ficheiros."
+
+#. why a package's model is not shown: its geometry asks for far more memory than its files hold; {0} is their size in megabytes.
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+#, fuzzy, csharp-format
+#| msgid "The repository has more than {0} files."
+msgid "The model's parts hold far more data than its {0} MB of files."
+msgstr "O repositório tem mais de {0} ficheiros."
+
+#. why a package's model is not shown; {0} and {1} are the width and height of one of its images in pixels, {2} the most allowed on a side (8192).
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+#, fuzzy, csharp-format
+#| msgid "{0} lists {1} packages; at most {2} are allowed."
+msgid "An image of the model is {0} x {1} pixels; at most {2} on a side are allowed."
+msgstr "{0} lista {1} pacotes; são permitidos no máximo {2}."
+
+#. why a package's model is not shown; {0} is a number of millions of pixels (67).
+#: Assets/OpenSquare/Core/Assets/GltfLimits.cs
+#, fuzzy, csharp-format
+#| msgid "The repository has more than {0} files."
+msgid "The model's images hold more than {0} million pixels."
+msgstr "O repositório tem mais de {0} ficheiros."
 
 #: Assets/OpenSquare/Core/Calendar/PaceExplanation.cs
 #, csharp-format
@@ -6667,6 +6720,7 @@ msgid "git could not be started."
 msgstr "Não foi possível iniciar o git."
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
+#: Assets/OpenSquare/Core/Modding/LibGit2Runner.Http.cs
 #: Assets/OpenSquare/Core/Modding/LibGit2Runner.cs
 msgid "git took too long and was stopped."
 msgstr "O git demorou demasiado e foi parado."
@@ -6703,6 +6757,7 @@ msgid "The repository has more than {0} files."
 msgstr "O repositório tem mais de {0} ficheiros."
 
 #: Assets/OpenSquare/Core/Modding/GitSources.cs
+#: Assets/OpenSquare/Core/Modding/LibGit2Runner.Http.cs
 #: Assets/OpenSquare/Core/Modding/LibGit2Runner.cs
 #, csharp-format
 msgid "The repository is larger than {0} MB."
@@ -6803,6 +6858,10 @@ msgstr "Este pacote não foi instalado a partir do git."
 #, csharp-format
 msgid "The folder could not be deleted: {0}"
 msgstr "Não foi possível apagar a pasta: {0}"
+
+#: Assets/OpenSquare/Core/Modding/LibGit2Runner.Http.cs
+msgid "The server listed more references than a package repository may have."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Modding/LibGit2Runner.cs
 #, csharp-format
@@ -10441,6 +10500,18 @@ msgstr "Revogar {0} em todo o município"
 msgid "Repeal {0} in {1}"
 msgstr "Revogar {0} em {1}"
 
+#: Assets/OpenSquare/Core/Politics/PoliticsSession.cs
+#, fuzzy
+#| msgid "Protected areas"
+msgid "Politics started afresh"
+msgstr "Áreas protegidas"
+
+#. shown on mouse-over of the "Politics started afresh" notice after loading a save; {0} is the technical reason, which may be in English.
+#: Assets/OpenSquare/Core/Politics/PoliticsSession.cs
+#, csharp-format
+msgid "The saved politics could not be read ({0}). Parties, elections and proposals start again."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Politics/PoliticsTypes.cs
 msgid "Commute"
 msgstr "Deslocações"
@@ -11140,6 +11211,286 @@ msgstr "Caminho de ferro de cremalheira, cremalheira em escada Riggenbach"
 #: Assets/OpenSquare/Core/Rail/RailRules.cs
 msgid "Rack railway, Locher rack"
 msgstr "Caminho de ferro de cremalheira, sistema Locher"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "The road cannot be built there."
+msgid "The street cannot be built there."
+msgstr "A estrada não pode ser construída aí."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "The road cannot be built there."
+msgid "The path cannot be built there."
+msgstr "A estrada não pode ser construída aí."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "The road cannot be built there."
+msgid "The railway cannot be built there."
+msgstr "A estrada não pode ser construída aí."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "The road cannot be built there."
+msgid "The tram track cannot be built there."
+msgstr "A estrada não pode ser construída aí."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "The road cannot be built there."
+msgid "The metro cannot be built there."
+msgstr "A estrada não pode ser construída aí."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "The road cannot be built there."
+msgstr "A estrada não pode ser construída aí."
+
+#. why a railway, tram track or metro is refused; {0} and {1} are gradients in per cent.
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "Too steep: {0}, the limit for this road is {1}."
+msgid "Too steep: {0}, the limit for this track is {1}."
+msgstr "Demasiado inclinada: {0}, o limite para esta estrada é {1}."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "Too steep: {0}, the limit for this road is {1}."
+msgstr "Demasiado inclinada: {0}, o limite para esta estrada é {1}."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "It needs to be at least {0} long."
+msgstr "Tem de ter pelo menos {0} de comprimento."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Cannot run through water here."
+msgstr "Não pode passar pela água aqui."
+
+#. why a railway, tram track or metro is refused; {0} is a height.
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join."
+msgid "Passes too close under a bridge: {0} short of clearance. Lower the track, or raise it to join."
+msgstr "Passa demasiado perto por baixo de uma ponte: faltam {0} de gabarito. Baixe a estrada, ou suba-a para a ligar."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join."
+msgstr "Passa demasiado perto por baixo de uma ponte: faltam {0} de gabarito. Baixe a estrada, ou suba-a para a ligar."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "Crosses a road at a height where it can neither join nor clear it."
+msgid "Crosses another line at a height where it can neither join nor clear it."
+msgstr "Cruza uma estrada a uma altura em que não se pode ligar nem passar livre."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Crosses a road at a height where it can neither join nor clear it."
+msgstr "Cruza uma estrada a uma altura em que não se pode ligar nem passar livre."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other."
+msgstr "As linhas de alta velocidade, os metros e as linhas de terceiro carril não podem cruzar uma rua de nível: passe uma por cima ou por baixo da outra."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it."
+msgstr "As autoestradas e as vias rápidas não podem cruzar uma linha férrea ou de elétrico ao mesmo nível: passe por cima ou por baixo."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other."
+msgstr "A via de {0} não se pode ligar à via de {1}: nenhum comboio circula nas duas. Mantenha os dois sistemas separados, ou passe um por cima ou por baixo do outro."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track."
+msgstr "Não há espaço para esta curva: uma viragem de {0} precisa de {1} de via reta de cada lado para curvar, e o lado mais curto tem {2}. Una mais adiante ou alargue a via."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "No room for a switch: the shortest needs {0} of track before the next junction, and there is {1}. Branch off further along."
+msgstr "Não há espaço para uma agulha: a mais curta precisa de {0} de via antes da junção seguinte, e há {1}. Ramifique mais adiante."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "Too tight a curve for this railway: {0} radius, the least is {1}."
+msgstr "Curva demasiado apertada para esta ferrovia: raio de {0}, o mínimo é {1}."
+
+#. why a metro is refused; {0} and {1} are curve radii (lengths).
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "Too tight a curve for this railway: {0} radius, the least is {1}."
+msgid "Too tight a curve for this metro: {0} radius, the least is {1}."
+msgstr "Curva demasiado apertada para esta ferrovia: raio de {0}, o mínimo é {1}."
+
+#. why a tram track is refused; {0} and {1} are curve radii (lengths).
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "Too tight a curve for this road: {0} radius, the least for its design speed is {1}."
+msgid "Too tight a curve for this tram track: {0} radius, the least for its design speed is {1}."
+msgstr "Curva demasiado apertada para esta estrada: raio de {0}, o mínimo para a sua velocidade de projeto é {1}."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "Too tight a curve for this road: {0} radius, the least for its design speed is {1}."
+msgstr "Curva demasiado apertada para esta estrada: raio de {0}, o mínimo para a sua velocidade de projeto é {1}."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "A bridge's pier stands in the way."
+msgstr "O pilar de uma ponte está no caminho."
+
+#. why a railway, tram track or metro is refused; {0} is a height.
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "The raised road would block a protected view: {0} too tall."
+msgid "The raised track would block a protected view: {0} too tall."
+msgstr "A estrada elevada taparia uma vista protegida: {0} a mais de altura."
+
+#. why a railway, tram track or metro is refused; {0} is a height.
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "The raised road would rise above the height limit: {0} too tall."
+msgid "The raised track would rise above the height limit: {0} too tall."
+msgstr "A estrada elevada ficaria acima do limite de altura: {0} a mais de altura."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "The raised road would block a protected view: {0} too tall."
+msgstr "A estrada elevada taparia uma vista protegida: {0} a mais de altura."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "The raised road would rise above the height limit: {0} too tall."
+msgstr "A estrada elevada ficaria acima do limite de altura: {0} a mais de altura."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "The road's cross-section is not valid."
+msgid "The track's cross-section is not valid."
+msgstr "O perfil transversal da estrada não é válido."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "The road's cross-section is not valid."
+msgstr "O perfil transversal da estrada não é válido."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "Those lanes cannot be joined here."
+msgid "A tunnel cannot be dug here."
+msgstr "Essas vias não podem ser ligadas aqui."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "It would clear it {0} deeper."
+msgstr "Passaria livre {0} mais fundo."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "There is a stop here already."
+msgid "This track is built here already."
+msgstr "Já há uma paragem aqui."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy
+#| msgid "There is a stop here already."
+msgid "This road is built here already."
+msgstr "Já há uma paragem aqui."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#: Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs
+#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+msgid "Too short."
+msgstr "Demasiado curto."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Runs into a landmark's pier or tower: keep clear of it."
+msgstr "Choca com o pilar ou a torre de um monumento: mantenha-se afastado."
+
+#. why a railway's bridge is refused; {0} is what it crosses (the water, a road), {1} a length.
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "Too low over {0}: raise the road {1}."
+msgid "Too low over {0}: raise the track {1}."
+msgstr "Demasiado baixa sobre {0}: suba a estrada {1}."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "Too low over {0}: raise the road {1}."
+msgstr "Demasiado baixa sobre {0}: suba a estrada {1}."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "A {0} bridge cannot span this gap: {1} too long ({2} to change)."
+msgstr "Uma ponte {0} não consegue vencer este vão: {1} demasiado longo ({2} para mudar)."
+
+#. why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, fuzzy, csharp-format
+#| msgid "A {0} bridge cannot span this gap: {1} too long ({2} to change)."
+msgid "A {0} bridge cannot span this gap: {1} too long."
+msgstr "Uma ponte {0} não consegue vencer este vão: {1} demasiado longo ({2} para mudar)."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+#, csharp-format
+msgid "No bridge spans this gap: {0} too long."
+msgstr "Nenhuma ponte vence este vão: {0} a mais."
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "the shipping channel"
+msgstr "o canal de navegação"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "the water"
+msgstr "a água"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "a road"
+msgstr "uma estrada"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "a railway"
+msgstr "uma ferrovia"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "a building"
+msgstr "um edifício"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "a structure"
+msgstr "uma estrutura"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Girder"
+msgstr "Vigas"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Arch"
+msgstr "Arco"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Cable-stayed"
+msgstr "Atirantada"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Suspension"
+msgstr "Suspensa"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Bascule"
+msgstr "Basculante"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Swing"
+msgstr "Giratória"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Vertical lift"
+msgstr "Elevação vertical"
+
+#: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
+msgid "Viaduct"
+msgstr "Viaduto"
 
 #: Assets/OpenSquare/Core/Roads/Lanes/JunctionPresets.cs
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
@@ -16118,81 +16469,6 @@ msgid "Bridge type chosen by span"
 msgstr "Tipo de ponte escolhido pelo vão"
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Girder"
-msgstr "Vigas"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Arch"
-msgstr "Arco"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Cable-stayed"
-msgstr "Atirantada"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Suspension"
-msgstr "Suspensa"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Bascule"
-msgstr "Basculante"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Swing"
-msgstr "Giratória"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Vertical lift"
-msgstr "Elevação vertical"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Viaduct"
-msgstr "Viaduto"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Runs into a landmark's pier or tower: keep clear of it."
-msgstr "Choca com o pilar ou a torre de um monumento: mantenha-se afastado."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "Too low over {0}: raise the road {1}."
-msgstr "Demasiado baixa sobre {0}: suba a estrada {1}."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "A {0} bridge cannot span this gap: {1} too long ({2} to change)."
-msgstr "Uma ponte {0} não consegue vencer este vão: {1} demasiado longo ({2} para mudar)."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "No bridge spans this gap: {0} too long."
-msgstr "Nenhuma ponte vence este vão: {0} a mais."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "the shipping channel"
-msgstr "o canal de navegação"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "the water"
-msgstr "a água"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "a road"
-msgstr "uma estrada"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "a railway"
-msgstr "uma ferrovia"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "a building"
-msgstr "um edifício"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "a structure"
-msgstr "uma estrutura"
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 msgid "Constant slope, adapt the terrain"
 msgstr "Inclinação constante, adaptar o terreno"
 
@@ -16363,91 +16639,6 @@ msgstr "{0} baias de paragem"
 #, csharp-format
 msgid "Safety: {0}."
 msgstr "Segurança: {0}."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "Too steep: {0}, the limit for this road is {1}."
-msgstr "Demasiado inclinada: {0}, o limite para esta estrada é {1}."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "It needs to be at least {0} long."
-msgstr "Tem de ter pelo menos {0} de comprimento."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Cannot run through water here."
-msgstr "Não pode passar pela água aqui."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join."
-msgstr "Passa demasiado perto por baixo de uma ponte: faltam {0} de gabarito. Baixe a estrada, ou suba-a para a ligar."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Crosses a road at a height where it can neither join nor clear it."
-msgstr "Cruza uma estrada a uma altura em que não se pode ligar nem passar livre."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other."
-msgstr "As linhas de alta velocidade, os metros e as linhas de terceiro carril não podem cruzar uma rua de nível: passe uma por cima ou por baixo da outra."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it."
-msgstr "As autoestradas e as vias rápidas não podem cruzar uma linha férrea ou de elétrico ao mesmo nível: passe por cima ou por baixo."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other."
-msgstr "A via de {0} não se pode ligar à via de {1}: nenhum comboio circula nas duas. Mantenha os dois sistemas separados, ou passe um por cima ou por baixo do outro."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track."
-msgstr "Não há espaço para esta curva: uma viragem de {0} precisa de {1} de via reta de cada lado para curvar, e o lado mais curto tem {2}. Una mais adiante ou alargue a via."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "No room for a switch: the shortest needs {0} of track before the next junction, and there is {1}. Branch off further along."
-msgstr "Não há espaço para uma agulha: a mais curta precisa de {0} de via antes da junção seguinte, e há {1}. Ramifique mais adiante."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "Too tight a curve for this railway: {0} radius, the least is {1}."
-msgstr "Curva demasiado apertada para esta ferrovia: raio de {0}, o mínimo é {1}."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "Too tight a curve for this road: {0} radius, the least for its design speed is {1}."
-msgstr "Curva demasiado apertada para esta estrada: raio de {0}, o mínimo para a sua velocidade de projeto é {1}."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "A bridge's pier stands in the way."
-msgstr "O pilar de uma ponte está no caminho."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "The raised road would block a protected view: {0} too tall."
-msgstr "A estrada elevada taparia uma vista protegida: {0} a mais de altura."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "The raised road would rise above the height limit: {0} too tall."
-msgstr "A estrada elevada ficaria acima do limite de altura: {0} a mais de altura."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-msgid "The road's cross-section is not valid."
-msgstr "O perfil transversal da estrada não é válido."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#, csharp-format
-msgid "It would clear it {0} deeper."
-msgstr "Passaria livre {0} mais fundo."
-
-#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
-#: Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs
-#: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
-msgid "Too short."
-msgstr "Demasiado curto."
 
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #, csharp-format
@@ -39446,6 +39637,13 @@ msgstr "Verificado nesta versão do jogo: {0}."
 msgid "Failed the check on this game version: {0}. See the package for why."
 msgstr "Falhou a verificação nesta versão do jogo: {0}. Veja o pacote para saber porquê."
 
+#. at the top of the Content page while new packages are checked; {0} is a list of packages, each its id and version.
+#: Assets/OpenSquare/UI/Menu/ModsPage.cs
+#, fuzzy, csharp-format
+#| msgid "Checked on this game version: {0}."
+msgid "Checking on this game version: {0}…"
+msgstr "Verificado nesta versão do jogo: {0}."
+
 #: Assets/OpenSquare/UI/Menu/ModsPage.cs
 #, csharp-format
 msgid "{0} package will load."
@@ -44591,7 +44789,9 @@ msgstr "Para-choques de fim de linha"
 
 #. description of the asset core.europe-railways/buffer-stop.
 #: Assets/StreamingAssets/Packages/core.europe-railways/assets/buffer-stop/asset.toml
-msgid "The end of a track: 10 m of rails ending at a friction buffer stop with its red-and-white beam, two buffers and a red lamp."
+#, fuzzy
+#| msgid "The end of a track: 10 m of rails ending at a friction buffer stop with its red-and-white beam, two buffers and a red lamp."
+msgid "The end of a track: a friction buffer stop with its red-and-white beam, two buffers and a red lamp, its frame standing on the last metres of rails."
 msgstr "O fim de uma via: 10 m de carris que terminam num para-choques de atrito com a sua viga vermelha e branca, dois tampões e uma lanterna vermelha."
 
 #. name of the asset core.europe-railways/footbridge.
@@ -53329,6 +53529,10 @@ msgstr "Vagão de poço para contentores em dupla pilha"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Um vagão de poço de 40 pés com dois contentores um sobre o outro, o de cima até 45 pés: só o grande gabarito norte-americano permite a passagem."
+
+#, csharp-format
+#~ msgid "Strand {0}: the road cannot be built there ({1})."
+#~ msgstr "Troço {0}: a estrada não pode ser construída aí ({1})."
 
 #, fuzzy
 #~| msgid "Show the game to players on this network"
