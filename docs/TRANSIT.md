@@ -2625,6 +2625,13 @@ edge (#223) put their boats on it.
   your `IBoatOwner.Arrived` sends it on (`SendTo`), moors it (`Dock`) or
   takes it out (`Despawn`); a boat left as it is leaves the game. Systems
   that spawn boats run after `ShippingSystem` in the tick.
+- **Fleets as boats** (issue #955, `Simulation/Shipping/FleetBoatsSystem.cs`,
+  each tick after the boats moved): the cargo ships (owner `sea-freight`,
+  `SeaFreightBoats`, see "Cargo ships") and the ferry lines' vessels (owner
+  `ferries`, `FerryBoats`, see "Ferry lines") are boats like the others,
+  so they keep clear of the others and give way like any of them; their
+  fleets still say when each sails and where to. Each carries its type's
+  length, beam, speed and how quickly it slows down.
 - **For facilities**: put a berth or pier head on the network with
   `WaterwayNetwork.Attach(place, depth, key, reach)` (a node there joined by
   fairways to the nearest nodes the water reaches), or lanes of your own
@@ -2648,9 +2655,9 @@ edge (#223) put their boats on it.
 - **For views and estimates**: `ShippingSession.RouteBetween(from, to, fit)`
   gives the route a boat of that size takes now, kept until the network or
   the gates change (the cargo ships are drawn along it, see "Cargo ships").
-- **Saved** in `shipping.boats` (version 3, see [SAVES.md](SAVES.md)): what
-  facilities added to the network, then every boat with its route. The map's
-  own network and the bridges are rebuilt.
+- **Saved** in `shipping.boats` (version 4, see [SAVES.md](SAVES.md)): what
+  facilities added to the network, then every boat with its route, and (#955)
+  the ferry lines' vessels. The map's own network and the bridges are rebuilt.
 
 **Later**: boats keeping apart and overtaking, and queues at a bridge or a
 berth in line; the tide in the depth (today mean water: a deep ship never
@@ -2691,7 +2698,13 @@ go by container ship, in the same shipment model as the freight trains
   for the shipping lanes' own lengths); then the port. New services start
   their ships spread over the round, so they come in one after another.
 - **Port handling**: a ship finding every berth taken waits at anchor
-  (first come first served; the time is counted). Alongside it takes 30
+  (first come first served; the time is counted). As a boat (#955) it learns
+  this 2 km before the quay (`SeaFreightBoats.DecideMetres`): with a berth
+  free it holds it and sails on to it (`ShipPhase.Approach`; berths side by
+  side, 35 m apart), coming alongside when it gets there; without, it stops
+  at its place at anchor on its way in (the first 400 m short of the quay,
+  each next 200 m further out), and when a berth frees it weighs anchor and
+  sails to it. Alongside it takes 30
   minutes to moor, unloads the goods for the port (they come off when the
   cranes have lifted the last of them), loads the exports waiting and ready,
   and 30 minutes to leave: the cranes' time is the containers moved over the
@@ -2709,26 +2722,36 @@ go by container ship, in the same shipment model as the freight trains
   at once, never lost.
 - **No service** (no port deep enough, no sea link with freight): the
   shipment arrives after the sea estimate, as before.
-- **Saved** in `freight.sea` (version 1, after `transport.runs`): the
-  services, each ship's phase and when it began and ends, the totals, and the
-  goods (waiting, aboard, unloaded, on lorries to a port). A save without it
+- **Saved** in `freight.sea` (version 2, after `transport.runs`): the
+  services, each ship's phase and when it began and ends, its boat and its
+  berth or place at anchor (#955), the totals, and the goods (waiting, aboard, unloaded, on lorries to a port). A save without it
   starts the ships from the next sea shipment.
 
 `transit freight` adds the cargo ships' line: services, ships at sea,
 alongside and at anchor, shipments by sea, port calls and tonnes lifted off
 and on, tonnes waiting, waits at anchor.
 
-The ships are drawn on the water network (#214, `CargoShipView`): inbound
-and outbound along the container feeder's route between the sea link and
-the quay, as far through the voyage as `CargoShip.Progress` says (a straight
-line when the water does not join them), at anchor in line 400 m off the
-port, and alongside at the quay. The voyage's length inside the map is that
-route's (`ShippingSession.CargoLaneMetres`, through `TrafficFreightCarrier.SeaMetres`),
-or 1.3 times the straight line when there is none.
+**The ships are boats** (issue #955, `Core/Transit/SeaFreightBoats.cs`):
+each ship in the map is a container feeder of `BoatTraffic` (owner
+`sea-freight`, tagged with its line and number), so it stops for movable
+bridges, keeps clear of the other boats and gives way like them. It comes in
+under way from where its sea lane leaves the map (`TrafficFreightCarrier.SeaExit`;
+the map edge nearest the port when nothing says), and goes out there; the
+voyage lasts as long as the boat takes, not the fleet's estimate (on clear
+water about the same: the feeder sails at its own speed and slows to come
+alongside). Away beyond the map, alongside and at anchor the times are the
+fleet's own, as before. A ship whose boat cannot sail (no way across the
+water for it, 2 000 boats already) keeps the fleet's own clock for that
+phase and is drawn on its route as before (`CargoShipView`, as far through
+the voyage as `CargoShip.Progress` says); the others are drawn with the
+boats. A game saved before ships were boats puts each on the water where
+its phase has it: on its way in or out as far as its voyage has gone, at
+anchor, or alongside. The voyage's length the fleet estimates inside the map
+is the feeder's route (`ShippingSession.CargoLaneMetres`, through
+`TrafficFreightCarrier.SeaMetres`), or 1.3 times the straight line when
+there is none.
 
-**Later**: the cargo ships as boats of `BoatTraffic` (stopping for movable
-bridges and taking the time they really sail; today the fleet keeps its own
-clock and the view only places them); ports placed with their own berths, cranes and depth (#213, through
+**Later**: ports placed with their own berths, cranes and depth (#213, through
 `CargoPorts`); bulk carriers and tankers for bulk and liquid cargo (today
 every sea shipment goes in containers); port dues and a port handling charge
 in the economy's freight price; tides (a deep ship waiting for high water).
@@ -3759,12 +3782,27 @@ driver included) are the city's (`fee:transit_fares`). `ferry` lists the
 lines: piers, length, vessels, the headway now, riders, cars and fares this
 month and last.
 
-**Not yet.** Vessels are drawn on the clock (`FerryService.VesselAt`,
-spread evenly round the cycle; the catamaran is drawn with
-`core.europe-vehicles/passenger-catamaran`, the car ferry with the ro-pax) rather than spawned as boats of the water network
-(`BoatTraffic`, #214: sailing its lanes, waiting at movable bridges,
-booking the port's berths), and the way is the line's own fine grid, not
-the network's lanes. A line's own piers are drawn as models of
+**Vessels as boats** (issue #955, `Core/Transit/FerryBoats.cs`). Each
+vessel is a boat of `BoatTraffic` (owner `ferries`, of the boat type
+`ferry:<type id>`: the ferry's model, size and cruise speed, gathering way
+so that speeding up and slowing down take its manoeuvre time, as the
+timetable counts it). It sails the line's own way, pier to pier, out then
+back, so it keeps clear of the other boats and gives way like them. The
+vessels are spread evenly round the round as before: a vessel leaves a
+pier at its time in the timetable, or, when it came in late, once its
+berth time is over, so it runs late until a rest at the end of the line
+takes the delay up. Lateness shows in the lines panel ("Running 4 min
+late", from a minute) and `FerryBoats.LateSeconds`; passengers still plan
+with the timetable's headway. A line not running keeps its vessels at the
+piers they reach. New lines, and games saved before ferries were boats,
+put their vessels where the clock has them. A vessel without a boat (2 000
+boats already) is drawn on the clock (`FerryService.VesselAt`, the
+catamaran with `core.europe-vehicles/passenger-catamaran`, the car ferry
+with the ro-pax); a boat moors at its pier's point, not yet at the berthing
+face the clock's vessels use.
+
+**Not yet.** The way is the line's own fine grid, not the network's lanes,
+and a ferry does not book the port's berths. A line's own piers are drawn as models of
 `core.europe-ports`, `ferry-pier` for a passenger line and
 `car-ferry-pier` (a linkspan up to the ro-pax's car deck, marshalling
 lanes, a ticket booth and a shelter) for a car ferry, facing the way out
