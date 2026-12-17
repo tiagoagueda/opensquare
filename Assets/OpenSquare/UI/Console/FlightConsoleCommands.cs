@@ -64,6 +64,8 @@ namespace OpenSquare.UI
                 case FlightPhase.Holding: return Translations.T("holding short of the runway");
                 case FlightPhase.LineUp: return Translations.T("lining up");
                 case FlightPhase.TakeOffRoll: return Translations.T("taking off");
+                case FlightPhase.Stack: return Translations.T("holding off the map's edge");
+                case FlightPhase.GoAround: return Translations.T("going around");
                 default: return Translations.T("climbing out");
             }
         }
