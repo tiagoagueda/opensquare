@@ -71,6 +71,7 @@ namespace OpenSquare.Presentation.Roads
             // Where only paths meet, the junction is paved as they are, at the pavement's height, with no kerbs.
             bool paved = !allTrack && arms.TrueForAll(a => a.Track || IsFootway(a)) && arms.Exists(a => IsFootway(a));
             int plate = allTrack ? SurfaceSubMesh(TrackSurface(arms)) : paved ? PavementSubMesh : SurfaceSubMesh(JunctionSurface(arms));
+            m_PlateKind = plate; // tram turns across it get a band of their corridor's surface where it differs (#1134)
             float plateY = paved ? PavementY : AsphaltY;
             V2 node = Plan(centre);
 

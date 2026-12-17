@@ -214,7 +214,10 @@ system" below), and takes the first whose train fits every platform and
 reaches every stop; when none does, the reason given is that of the vehicle
 that got furthest along the line (`LineRefusal`), not the first one tried: a
 train of another gauge that cannot even leave the depot says nothing of where
-the track is cut. A surface station is also refused, at the cursor, when a
+the track is cut. Trains with no gauge of their own are tried in every gauge
+the kind's track is laid to (#619); a standard-gauge train is also tried on new
+bogies in a broad gauge whose loading gauge its body fits (#1151: the Russian
+and Indian ones), as its id with `@1520` or `@1676`. A surface station is also refused, at the cursor, when a
 street crosses its platform on the level: no track lies in a level crossing,
 so no train could stand there (`StationRules.StreetCrossesPlatform`; not in the
 editor, and not for a street on a bridge or in a tunnel above or below it).
@@ -942,8 +945,10 @@ two wired streets just carries the wires across.
 **Gauge.** A road's track is standard gauge (1435 mm) unless the road says
 otherwise (`road gauge metre` or `road gauge <mm>` before building or
 upgrading it; saved with the road). A tram only uses track of its own
-gauge: the metre-gauge hill tram cannot run on standard track, nor a
-standard tram on metre track. A line whose stops have no track of the
+gauge, or of its family (#1151: 1520 and 1524 mm, 1668 and 1672 mm, 1432,
+1435 and 1445 mm, as the ruleset's `gauge_families` say): the metre-gauge hill
+tram cannot run on standard track, nor a standard tram on metre track. Trains
+match gauges the same way, and track of one gauge runs on into its family's. A line whose stops have no track of the
 right gauge beside them does not run.
 
 **Slopes.** Each lane knows its steepest slope over 20 m; a tram only uses
@@ -1988,7 +1993,10 @@ The Tracks menu has a button per kind of line (two tracks, wired where the
 kind may be), the tram tracks, the rack systems and the gauge changer. With
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
-third rail), power system, and gauge (the dual pairs among them). A row
+third rail), power system, and gauge (the dual pairs among them). The
+gauges are the kind's own and those of the game's region (#1151: a game in
+Russia builds to 1520 mm and offers standard gauge and 1524 mm too; see
+RULESETS.md, "Railways"). A row
 shows only what the ruleset gives the kind (`RailPicker.With`,
 `Core/Rail/RailPresetChoice.cs`: every choice is a built preset), so a
 country's ruleset decides the choices; an unwired line has no power row,
@@ -3472,13 +3480,16 @@ approaches clear of the balloons.
 
 Trains on a beam held up on piers above the streets (issue #199): two
 beams side by side, one each way; the trains run out along one, stopping
-at every station, cross to the other at the far end and come back. Two
+at every station, cross to the other at the far end (over a crossover, or
+round a loop on a suspended line) and come back. Two
 kinds: straddle-beam lines, whose cars sit astride the beam (the ALWEG
 type: Tokyo Haneda, Chongqing, Las Vegas), and suspended ones, whose cars
 hang under it (Wuppertal's Schwebebahn, Chiba, Dortmund's H-Bahn). Code:
 `Core/Transit/Monorails.cs` (types, the beam's layout, the trains' motion,
 the line in the journey planner and the costs; tested in .NET by
-`MonorailTests`), `Simulation/Transport/MonorailEditor.cs` (checks,
+`MonorailTests`), `Core/Transit/MonorailJunctions.cs` (switches,
+crossovers, loops and branches, #1145; `MonorailJunctionTests`),
+`Simulation/Transport/MonorailEditor.cs` (checks,
 building, trains, removing), `MonorailSystem.cs` (in service),
 `MonorailComponents.cs`, `MonorailSaveSection.cs`,
 `Commands/MonorailCommands.cs`, `Presentation/Transport/MonorailView.cs`
@@ -3510,11 +3521,62 @@ line, naming the section. The beam may run over roads and its piers stand
 in them (as in a median), but not over or on buildings (1.5 m clear beside
 the beams), across or beside another monorail, with a station in water or
 on protected land, or off the map (`MonorailEditor.Check`). It costs the
-beam by the metre, each pier and its height, the stations and the trains
+beam by the metre, each pier and its height, the stations, the crossovers or
+loops at its ends and any switches (below) and the trains
 (`AddMonorailLineCommand`, permission `transport.facilities`;
 `RemoveMonorailLineCommand`, `transport.remove`; paid as
 `construction:transport`, reported as a transport and transit project). The
 line is kept as built: later terraforming does not move its piers.
+
+**Switches and branches** (issue #1145). A straddle beam switches by
+sliding or flexing a whole section of beam sideways; a suspended line
+switches inside its hanging rail. Both are slow and dear: a switch is
+EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
+20 s (12 s) to throw and taken at 7 m/s (5.5 m/s) (`switch_cents`,
+`switch_upkeep_year_cents`, `switch_length_m`, `switch_throw_seconds`,
+`switch_speed_ms`).
+
+- *Ends.* Every straddle line has a crossover (two switches) just past each
+  end station's platforms, toward the line; the turn back is the type's
+  turn-back time, then the crossover thrown and taken slowly
+  (`MonorailJunctions.TerminusSeconds`). A suspended line instead runs
+  round a loop of `loop_radius_m` (15 m) beyond each end station, as the
+  Wuppertal line does, paid as that much beam on one side, and slowly. The
+  crossovers are thrown for each train coming in and back for the one going
+  out, so trains run no closer than twice the time a train takes a switch,
+  nor than the signalling allows (`MonorailJunctions.MinHeadwaySeconds`).
+- *Branches.* A new line whose first (or last) point is within 12 m of
+  another line of the same type starts on it (`MonorailEditor.FindJoin`,
+  `MonorailJunctions.Join`). On one of its stations, the new line shares the
+  platforms, and its switches (one on each beam) stand past the platform and
+  a switch's length beyond it, on the side it heads to; past the other
+  line's end station it simply carries on with no switch (not on a
+  suspended line, whose loop is there). On the beam, the switches stand
+  where it was clicked and the new line shares the beam back to the station
+  behind, where its trains start and turn back (over that line's crossover
+  when it is that line's end, else over one of its own). Its own beam leaves
+  at the other's height and curves off on the type's least radius
+  (`MonorailJunctions.Departure`); the shared stretch is neither built nor
+  paid for again, nor checked against the other line. A switch is refused
+  where the beam curves, within a switch and a half of a platform's end (room
+  for its crossover), within a switch's length of another, past the end of
+  the beam, or where the ground ahead rises too steeply for the new beam to
+  leave at the other's height; each says why at the cursor. Lines that share
+  beams share their junctions: together they put at most one train through
+  each minimum headway (30 an hour on a straddle line), so a branch is
+  refused when there is no room left for one train round its cycle, and
+  each line's trains are kept within what the others leave
+  (`MonorailJunctions.MaxTrains`). A shared station is one stop for the
+  journey planner: changing there is a walk along the platform. A line
+  another starts on cannot be taken down until that one is
+  (`RemoveMonorailLineCommand.Reason`; the take-down tool and the lines
+  panel say so before the click).
+- *Shown.* The view draws a branch's moving beam sections with their drives
+  and a pier, a crossover's section from one beam to the other, and a loop
+  round on portals; the click tool marks every built switch, crossover and
+  loop on the map and prices a branch ("Branches from monorail 2: …"); the
+  lines panel counts a line's switches and loops and names the lines it
+  shares beams with.
 
 **Trains.** A new line gets enough trains for one every 5 (4) minutes or
 better; `SetMonorailTrainsCommand` (permission `transport.lines`) sets how
@@ -3572,8 +3634,11 @@ or more (`SetMonorailTrainsCommand`) and taking it down.
 
 **Not yet.** No crowding
 (the trains' places do not limit the riders), curves do not slow the trains,
-no switches or branches (each line runs end to end on its own beams), no
-shared stations or interchange with another monorail, no operators or
+no depots (trains are kept nowhere; a depot reached through a switch, with
+a pivot or traverser, is still to do, #1145), no three-way switches (two
+branches cannot leave at one place), a line may start on another at one
+end only, a branch's trains do not slow through its own switch, no
+operators or
 concessions, no ruleset part of its own (types and prices are package data,
 `core.transport/transport/monorails.toml`;
 `TransitModes.RulesetPart` names light rail's), station staff are not jobs

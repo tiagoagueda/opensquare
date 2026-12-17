@@ -166,6 +166,20 @@ namespace OpenSquare.UI
                 Dirty = true;
             }));
 
+            // The tram corridor's surface, both tracks and the strip between them at once (#1134).
+            if (section.TramSurface() is Surface corridor)
+            {
+                var tram = Ui.Box("os-row", "os-lane-row");
+                tram.Add(new Icon(LaneStripChoices.Icon(LaneType.LightRail)).Classes("os-lead"));
+                foreach (Surface surface in LaneStripChoices.TramSurfaces)
+                {
+                    tram.Add(LaneEditorHud.LaneButton(LaneStripChoices.SurfaceIcon(surface), LaneStripChoices.TramSurfaceName(surface),
+                        corridor == surface, true, () => Edit(s => s.WithTramSurface(surface))));
+                }
+
+                Root.Add(tram);
+            }
+
             if (m_Selected < 0)
             {
                 Root.Add(Ui.Text("Left to right, looking the way the road is drawn. Click a strip to change it.", "os-note"));

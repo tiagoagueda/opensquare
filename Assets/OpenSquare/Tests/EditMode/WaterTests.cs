@@ -474,5 +474,24 @@ namespace OpenSquare.Tests
             Assert.That(features.Areas[0].Surface, Is.LessThanOrEqualTo(lowestGround + 0.001f), "level with the downhill rim");
             Assert.That(features.Areas[0].Surface, Is.GreaterThan(lowestGround - 0.5f));
         }
+
+        [Test]
+        public void APondIsKeptWithItsOutlineAndLevelAndABigLakeIsNot()
+        {
+            MapDefinition d = Map();
+            string pond = Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(-20f, -20f), new float2(20f, -20f), new float2(20f, 20f), new float2(-20f, 20f), new float2(-20f, -20f));
+            string lake = Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(300f, -200f), new float2(700f, -200f), new float2(700f, 200f), new float2(300f, 200f), new float2(300f, -200f));
+            WaterFeatures features = Load(d, Osm(pond + lake));
+            Assert.That(features.Areas.Count, Is.EqualTo(2));
+
+            List<WaterPond> ponds = features.Ponds();
+            Assert.That(ponds.Count, Is.EqualTo(1), "only the pond, 40 m across");
+            Assert.That(ponds[0].Surface, Is.EqualTo(features.Areas[0].Surface));
+            Assert.That(ponds[0].Contains(0f, 0f), Is.True);
+            Assert.That(ponds[0].Contains(30f, 0f), Is.False, "the outline, not the grid, is the edge");
+            Assert.That(ponds[0].OuterArea, Is.EqualTo(1600f).Within(1f));
+        }
     }
 }

@@ -331,6 +331,35 @@ namespace OpenSquare.Tests
             Assert.That(Drain(later).OfType<WelcomeMessage>().Count(), Is.EqualTo(1), "a minute later, welcome again");
         }
 
+        [Test]
+        public void ADedicatedServerMayRaiseTheNumbersPerAddress()
+        {
+            // A group behind one public address joining a rented server (#1079).
+            Node s = Server();
+            Assert.That(s.S.NewPlayersPerAddress, Is.EqualTo(LockstepSession.MaxNewPlayersPerAddress), "4 by default");
+            s.S.NewPlayersPerAddress = 6;
+            Step(10);
+            for (int i = 0; i < 6; i++)
+            {
+                INetConnection r = Raw("t");
+                Step(2);
+                Assert.That(Drain(r).OfType<WelcomeMessage>().Count(), Is.EqualTo(1), "welcomed " + i);
+                r.Close();
+                Step(2);
+            }
+
+            INetConnection again = Raw("t");
+            Step(2);
+            Assert.That(Drain(again).OfType<RefusedMessage>().Single().Reason, Is.EqualTo(NetRefusal.TooMany), "the seventh waits for the minute");
+
+            // Kept within bounds: never none, never without limit.
+            s.S.NewPlayersPerAddress = 0;
+            Assert.That(s.S.NewPlayersPerAddress, Is.EqualTo(1));
+            s.S.NewPlayersPerAddress = int.MaxValue;
+            Assert.That(s.S.NewPlayersPerAddress, Is.EqualTo(LockstepSession.MostNewPlayersPerAddress));
+            Assert.That(LockstepSession.ClampNewPlayersPerAddress(-5), Is.EqualTo(1));
+        }
+
         // ---------------------------------------------------------------- #502
 
         [Test]

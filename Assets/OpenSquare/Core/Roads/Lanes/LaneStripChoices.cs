@@ -74,11 +74,35 @@ namespace OpenSquare.Core.Roads.Lanes
             LaneType.Sidewalk => new[] { Surface.Pavers, Surface.Calcada, Surface.Concrete, Surface.Asphalt, Surface.Setts, Surface.Gravel },
             LaneType.Median or LaneType.Planting => new[] { Surface.Grass, Surface.Concrete, Surface.Pavers, Surface.Gravel },
             LaneType.Buffer => new[] { Surface.Concrete, Surface.Grass, Surface.Asphalt },
-            LaneType.LightRail => new[] { Surface.Setts, Surface.Asphalt, Surface.Concrete, Surface.Grass, Surface.Ballast },
+            LaneType.LightRail => TramSurfaces,
             LaneType.Rail => new[] { Surface.Ballast, Surface.Concrete },
             LaneType.Shoulder => new[] { Surface.Asphalt, Surface.Gravel, Surface.Concrete },
             LaneType.Biking => new[] { Surface.Asphalt, Surface.Concrete, Surface.Pavers },
             _ => new[] { Surface.Asphalt, Surface.Concrete, Surface.Setts, Surface.Pavers, Surface.Gravel, Surface.Dirt },
+        };
+
+        /// <summary>
+        /// What a tram corridor can be paved with (#1134), in the order the road
+        /// tool and the lane editor show them: grass, setts, asphalt, concrete,
+        /// block pavers, calçada and ballast. The rails lie flush in the hard
+        /// ones, with their heads showing in grass, and on sleepers in ballast.
+        /// </summary>
+        public static readonly Surface[] TramSurfaces =
+        {
+            Surface.Grass, Surface.Setts, Surface.Asphalt, Surface.Concrete, Surface.Pavers, Surface.Calcada, Surface.Ballast,
+        };
+
+        /// <summary>English name of a tram corridor's surface, for its picture's mouse-over (translated by the UI).</summary>
+        public static string TramSurfaceName(Surface surface) => surface switch
+        {
+            Surface.Grass => Translations.Mark("Tram tracks in grass: cheap and quiet, the rail heads showing"),
+            Surface.Setts => Translations.Mark("Tram tracks in setts (cobbles), the rails flush"),
+            Surface.Asphalt => Translations.Mark("Tram tracks in asphalt, the rails flush"),
+            Surface.Concrete => Translations.Mark("Tram tracks in concrete, the rails flush: hard-wearing"),
+            Surface.Pavers => Translations.Mark("Tram tracks in block pavers, the rails flush"),
+            Surface.Calcada => Translations.Mark("Tram tracks in Portuguese pavement, the rails flush"),
+            Surface.Ballast => Translations.Mark("Tram tracks on ballast, the rails on sleepers"),
+            _ => SurfaceName(surface),
         };
 
         /// <summary>The widest the editor makes a strip of the type, metres.</summary>

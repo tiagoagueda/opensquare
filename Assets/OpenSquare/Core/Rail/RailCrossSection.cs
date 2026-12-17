@@ -33,7 +33,8 @@ namespace OpenSquare.Core.Rail
         }
 
         /// <summary>True when a train of this gauge can run on the track.</summary>
-        public bool Carries(int gaugeMm) => IsTrack && gaugeMm > 0 && (gaugeMm == GaugeMm || gaugeMm == SecondGaugeMm);
+        public bool Carries(int gaugeMm) =>
+            IsTrack && gaugeMm > 0 && (RailRules.Current.GaugesWork(gaugeMm, GaugeMm) || (SecondGaugeMm > 0 && RailRules.Current.GaugesWork(gaugeMm, SecondGaugeMm)));
 
         public bool IsTrack => Type == RailStripType.Track;
 

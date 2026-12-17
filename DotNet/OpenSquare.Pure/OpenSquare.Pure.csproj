@@ -36,6 +36,7 @@
     <Compile Include="$(OsDir)Core\People\EvacuationPreview.cs" />
     <Compile Include="$(OsDir)Core\Roads\StreetGrid.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WaterCulverts.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WaterPonds.cs" />
     <Compile Include="$(OsDir)Core\Roads\AreaSelection.cs" />
     <Compile Include="$(OsDir)Core\Assets\**\*.cs" />
     <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />
@@ -301,6 +302,7 @@
     <Compile Include="$(OsDir)Presentation\Tools\MeasureMath.cs" />
     <Compile Include="$(OsDir)Presentation\Tools\EscLadder.cs" />
     <Compile Include="$(OsDir)Presentation\Roads\SettsPattern.cs" />
+    <Compile Include="$(OsDir)Presentation\Roads\PavingPatterns.cs" />
     <Compile Include="$(OsDir)UI\Camera\CameraTargetChoice.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\SystemMedia\*.cs" Exclude="$(OsDir)Presentation\Audio\SystemMedia\SystemMedia.cs" />
     <Compile Include="$(OsDir)Presentation\Audio\VehicleSounds.cs" />

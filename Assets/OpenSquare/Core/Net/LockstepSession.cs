@@ -336,6 +336,11 @@ namespace OpenSquare.Core.Net
                     continue;
                 }
 
+                if (l.PeerHelloDue)
+                {
+                    SendPeerHelloWhenBound(l);
+                }
+
                 if (l.RestoreOutboxBound && l.Conn is IBoundedNetConnection b && b.OutboxBytes < TcpNetConnection.DefaultMaxOutboxBytes / 4)
                 {
                     b.MaxOutboxBytes = TcpNetConnection.DefaultMaxOutboxBytes;
@@ -780,6 +785,9 @@ namespace OpenSquare.Core.Net
 
             /// <summary>Mesh joiner: the peer answered our PeerHello.</summary>
             public bool Confirmed;
+
+            /// <summary>Mesh joiner: a link it dialled whose PeerHello waits for the key exchange, to be bound to it (#1090).</summary>
+            public bool PeerHelloDue;
 
             /// <summary>The link from a joiner to the coordinator (its Hello link, after Welcome).</summary>
             public bool IsServerLink;

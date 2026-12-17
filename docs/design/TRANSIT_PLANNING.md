@@ -374,8 +374,8 @@ group.
 
 **Defaults.** `RailRules.Default` names `russian` 1520, `finnish` 1524,
 `irish` 1600, `iberian-old` 1672, `indian` 1676, and the narrow gauges
-`narrow-600`, `two-foot` 610, `narrow-750`, `bosnian` 760, `two-foot-six`
-762, `swedish` 891 and `three-foot` 914. All of them are for parsing, ids
+named by their width, `600mm` to `914mm` (as built: the names a gauge
+had without a name, so old ids keep them). All of them are for parsing, ids
 and the console. A kind's *offered* gauges are no longer "every gauge in the
 list". They are its own gauge plus the region's (below), so the preset count
 stays where it is.

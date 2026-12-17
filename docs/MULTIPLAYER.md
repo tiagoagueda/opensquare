@@ -157,9 +157,31 @@ Multiplayer page and the "Could not connect" notice say so in short.
 
 ## Who may join
 
-Decision (#1058): **a password chosen by the host, or a game open to the
-local network only.**
+Decision (#1058, #1165): **a picture code the game draws, a password chosen
+by the host, or a game open to the local network only.** The Host card's
+choice is "Picture code" (the default), "Password" or "This network only".
 
+- **A picture code** (#1165). The host's game draws 8 pictures from a set
+  of 256 with the system's cryptographic generator (`SessionCode.Draw`,
+  `RandomNumberGenerator`): 64 bits, which holds against guessing offline
+  at today's 100,000 rounds. The pictures are Noto Emoji images (Apache
+  2.0) the game ships as one atlas (`StreamingAssets/SessionCode/pictures.png`,
+  built from `SessionCode`'s table by `Tools/sessioncode/build_pictures.py`),
+  the same on every system; each has a short name, translated, shown on
+  mouse-over, so a code can be read aloud. The set has no look-alikes, skin
+  tones, flags, or pictures that are rude or belong to one culture. The code
+  is the game's password: its canonical form (`pictures:` and the eight
+  indices in hex, `SessionCode.ToPassword`) is what the proofs are keyed
+  on, so nothing on the wire changes. The host and every player who joined
+  see the pictures on the Multiplayer page, with a button that copies them
+  as words. A joiner clicks them in order in "Picture code, to join" (a grid
+  of the 256, with a button to take the last back), or pastes the code into
+  "Game password, to join" as names (English or the shown language, any
+  case and spacing) or emoji (`SessionCode.TryParse`); `-ospassword` takes
+  the same. Text that reads as a code counts as that code on the host and
+  the joiner alike (`SessionCode.Normalise`). The length and the set's size
+  are `SessionCode.Length` and `SessionCode.SetSize`: with a
+  password-authenticated key exchange (#1164) a shorter code would do.
 - **A password.** The host may give the game a password (the Host card's
   Password, `-ospassword WORD`; at most 128 characters, spaces around it
   dropped). A joiner gives it in "Game password, to join" (or
@@ -178,7 +200,7 @@ local network only.**
   only from loopback, private, link-local and shared (100.64.0.0/10, used by
   VPNs like Tailscale and NetBird) addresses (`NetAddress.IsLocalNetwork`);
   anyone else is refused with `NotLocal`. The host must choose that on
-  purpose (the Host card's "No password: only players on this network");
+  purpose (the Host card's "This network only");
   hosting with neither is refused. From the command line, `-oshost` and
   `-osserver` without `-ospassword` host such a game.
 - **A dedicated server's admin secret** (`-osadmin SECRET`, needed with a
@@ -194,7 +216,11 @@ local network only.**
   coordinate, useless to make one. Each mesh peer gets from the coordinator
   its own proof of a joiner (`LinkProof`: an HMAC of its number keyed by the
   joiner's token), which the joiner shows in its PeerHello; a peer takes it
-  once.
+  once. From protocol 7 (#1090) the PeerHello carries it bound to that
+  connection, like the password proof: an HMAC of the connection's binding
+  keyed by the link proof (`LockstepSession.BoundLinkProof`). The joiner
+  sends its PeerHello once the link's key exchange is over, and a PeerHello
+  heard and passed on over another connection is refused.
 - **Guessing offline costs work** (protocol 6, #1079). Whoever a joiner
   dials sees its proof and the challenge, and could try passwords against
   them without any more network. So the proofs are not keyed by the
@@ -213,9 +239,10 @@ local network only.**
   (`MaxNewPlayersPerAddress`) and may give 5 wrong passwords, admin secrets
   or rejoin tokens a minute (`MaxBadProofsPerAddress`); past either it is
   refused with `TooMany` until the minute is over (#1058, #1059). A group
-  behind one public address joining a rented server may hit the 4: the
-  limit is unchanged until a dedicated server has shown it needs a
-  setting (#1079).
+  behind one public address joining a rented server may hit the 4, so a
+  dedicated server may raise it with `-osperaddress N`, 1 to 64
+  (`LockstepSession.NewPlayersPerAddress`, #1079). It counts only on the
+  server: nothing on the wire changes.
 - **Password mark.** A game with a password says so before anyone tries:
   the LAN list shows "password needed" and the probe answer
   (`SessionInfo`, "Content before joining") carries the flag, which the
@@ -266,7 +293,9 @@ local network only.**
 - **Loopback** (`LoopbackNetwork`): in-memory hosts by name, for tests. A
   link is alive until closed, cut (`Cut(a, b)`, a network split) or its host
   killed (`Kill(host)`, a dead process); a host whose game merely stops
-  polling stays alive, as over TCP.
+  polling stays alive, as over TCP. Both ends of a loopback connection
+  share a channel binding of their own, so proofs bound to a connection are
+  checked in tests too.
 - **Heartbeats** are session messages: a Ping every `HeartbeatMs` (1 s) on
   every connection, answered by a Pong (round-trip time for the UI).
 
@@ -320,9 +349,7 @@ is simply closed.
   77DE"); on the host it is its own. Players who compare it (by voice, in a
   chat elsewhere) and see the same know nobody is in between.
 
-**Limits.** A mesh joiner's PeerHello to the other peers still carries a
-link proof that is not bound to that connection: on a game without a
-password, someone in between on the local network could pass it on. The
+**Limits.** The
 key of a game lasts as long as its listener; nothing is remembered between
 games. A password is still open to guessing offline by whoever a joiner
 dials, but each guess now costs 100,000 hashes ("Who may join"). Someone on the path can still cut a connection, or
@@ -369,7 +396,7 @@ the in-memory network does the same for tests (`ABusyMeshPeerIsWaitedForNotDropp
 
 Every message is one frame: a kind byte (`NetMessageKind`) and a
 little-endian body, sealed on TCP ("Encryption"). `NetCodec.ProtocolVersion`
-(6) is in the key exchange and in Hello; peers of different versions refuse
+(7) is in the key exchange and in Hello; peers of different versions refuse
 each other there. Reading checks every bound
 (`NetLimits`): names 96 bytes, texts 512, a command 512 KiB, 1024 commands and
 768 KiB of commands per message, a save chunk 256 KiB, a save 512 MiB, 16
@@ -387,7 +414,7 @@ paths: commands, lobby data, mod digests and saves are opaque bytes here.
 | Welcome | coordinator, joiner | player number, its new rejoin token, the coordinator's password proof (empty without a password), session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
 | Refused | coordinator, joiner | reason (`NetRefusal`), text |
 | Redirect | mesh peer, joiner | the coordinator's address |
-| PeerHello | mesh joiner, peer (and back) | player, link proof (empty on the way back), listen port |
+| PeerHello | mesh joiner, peer (and back) | player, link proof bound to the connection (empty on the way back), listen port |
 | Admitted | coordinator, mesh peers | a joiner's number, name, address, link proof for this peer, rejoin check |
 | Linked, Ready | joiner, coordinator | (none) |
 | Lobby | anyone | opaque lobby bytes (the sender is set from the connection): the lobby's messages, and the chat's ("Chat") |
@@ -691,8 +718,9 @@ session's number from Host or Welcome, and goes back to 0 at the end.
   plan|file` (a dedicated server's seating plan, "Lobby"), `-osannounce` (a
   dedicated server shows itself on the local network), `-osnoannounce` (a
   host does not), `-ospassword WORD` (the game's password, hosting or
-  joining) and `-osadmin SECRET` (a dedicated server's admin secret, and a
-  joiner's; "Who may join"). When the game comes from these switches, the host starts
+  joining), `-osadmin SECRET` (a dedicated server's admin secret, and a
+  joiner's; "Who may join") and `-osperaddress N` (a dedicated server's new
+  players a minute from one address, default 4; "Who may join"). When the game comes from these switches, the host starts
   its lobby itself (`LobbyController.StartGame`); a dedicated server retries
   each second until its lobby may start (with a plan that names a mayor,
   once that mayor is seated).

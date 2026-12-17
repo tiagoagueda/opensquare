@@ -770,6 +770,7 @@ namespace OpenSquare.Core.Terrain
                 map.Climate = ReadClimate(folder);
                 List<Import.WaterLine> lines = ReadWaterLines(folder);
                 if (lines.Count > 0 || !(source is ProceduralHeightSource)) map.WaterLines = lines;
+                map.WaterPonds = WaterPonds.Read(Path.Combine(folder, WaterFolder));   // issue #1117
                 map.RiverMeans = ReadRiverMeans(folder);   // real mean flows (#581)
                 LoadCategoryLayers(folder, map);
                 LoadShoreDetail(map, folder, source is ProceduralHeightSource); // issue #1085

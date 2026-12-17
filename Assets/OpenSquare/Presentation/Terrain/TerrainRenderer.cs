@@ -806,6 +806,58 @@ namespace OpenSquare.Presentation.Terrain
         }
 
         /// <summary>
+        /// Takes the pond samples out of a block of water samples (w by h, from sample i0, j0), so the grid draws no
+        /// squares where <see cref="WaterPondRenderer"/> draws the pond to its outline (issue #1117). A sample goes
+        /// only where it is inside a pond and still at the pond's own level, so a flood over a pond is still drawn
+        /// by the grid. Returns whether any sample is left wet.
+        /// </summary>
+        bool MaskPonds(int level, int i0, int j0, int w, int h, float[] wet)
+        {
+            // Only the ponds that reach this block of samples (on a big map most are far away).
+            float2 lo = WaterSamplePosition(level, i0, j0), hi = WaterSamplePosition(level, i0 + w - 1, j0 + h - 1);
+            var ponds = new List<WaterPond>();
+            foreach (WaterPond candidate in m_Map.WaterPonds)
+            {
+                if (candidate.MaxX >= lo.x - 1f && candidate.MinX <= hi.x + 1f && candidate.MaxZ >= lo.y - 1f && candidate.MinZ <= hi.y + 1f) ponds.Add(candidate);
+            }
+
+            if (ponds.Count == 0) return true;
+            bool left = false;
+            for (int j = 0; j < h; j++)
+            {
+                for (int i = 0; i < w; i++)
+                {
+                    float v = wet[j * w + i];
+                    if (float.IsNaN(v)) continue;
+                    float2 p = WaterSamplePosition(level, i0 + i, j0 + j);
+                    bool pond = false;
+                    for (int k = 0; k < ponds.Count && !pond; k++)
+                    {
+                        WaterPond candidate = ponds[k];
+                        pond = Mathf.Abs(v - candidate.Surface) < 0.01f && candidate.Contains(p.x, p.y);
+                    }
+
+                    if (pond) wet[j * w + i] = float.NaN;
+                    else left = true;
+                }
+            }
+
+            return left;
+        }
+
+        /// <summary>Where the water sample that <see cref="WaterAt"/> reads for sample (i, j) of a level lies on the map.</summary>
+        float2 WaterSamplePosition(int level, int i, int j)
+        {
+            if (level >= 0)
+            {
+                return LevelPosition(level, i, j);
+            }
+
+            int shift = -level, half = 1 << (shift - 1);
+            return LevelPosition(0, math.clamp((i + half) >> shift, 0, m_Map.SamplesX(0) - 1), math.clamp((j + half) >> shift, 0, m_Map.SamplesZ(0) - 1));
+        }
+
+        /// <summary>
         /// The water surface over a chunk. Wet samples sit at their water level;
         /// dry samples beside them borrow the highest neighbouring level so the
         /// surface runs a little under the shore instead of stopping short of it.
@@ -825,6 +877,7 @@ namespace OpenSquare.Presentation.Terrain
                 }
             }
 
+            if (any) any = MaskPonds(level, i0 - 1, j0 - 1, w, h, wet);
             if (!any)
             {
                 return null;

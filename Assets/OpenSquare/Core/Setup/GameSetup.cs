@@ -452,6 +452,13 @@ namespace OpenSquare.Core.Setup
         /// </summary>
         public string CityName = string.Empty;
 
+        /// <summary>
+        /// The country whose railway gauges the game builds to (issue #1151): the ruleset's, else the
+        /// map's, set when a new game starts (<c>RailRules.RegionCountry</c>), an ISO 3166 code; empty
+        /// for none, as in saves from before it, which keep the rules' own gauges.
+        /// </summary>
+        public string RailCountry = string.Empty;
+
         /// <summary>What the city is called: its own name, else <paramref name="mapName"/>.</summary>
         public string CityNameOr(string mapName) => string.IsNullOrEmpty(CityName) ? mapName : CityName;
 

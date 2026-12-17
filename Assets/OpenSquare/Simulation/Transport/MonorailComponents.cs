@@ -56,6 +56,17 @@ namespace OpenSquare.Simulation.Transport
         public long RunningThisMonthCents;
         public long RunningLastMonthCents;
 
+        /// <summary>
+        /// The line it starts on (issue #1145), by number, or 0 for a line on
+        /// its own beams; its first <see cref="Shared"/> beam points are that
+        /// line's (the station its trains start at and the beam to the switch),
+        /// and <see cref="Join"/> holds <see cref="MonorailJunctions.JoinSwitch"/>
+        /// and <see cref="MonorailJunctions.SharesCrossover"/>.
+        /// </summary>
+        public int Host;
+        public int Shared;
+        public byte Join;
+
         public readonly string TypeId => Type.IsEmpty ? MonorailCatalog.Straddle : Type.ToString();
 
         public readonly int ColourRgb => LineColours.Of(Colour, Number);

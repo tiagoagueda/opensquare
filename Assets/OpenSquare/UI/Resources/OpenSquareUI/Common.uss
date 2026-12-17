@@ -578,5 +578,14 @@
 }
 .os-scenario-picture > .os-icon { width: 32px; height: 32px; color: var(--os-faint); }
 
+/* The picture code of a multiplayer game (#1165): its pictures, the slots a joiner fills and the grid to click; names on mouse-over */
+.os-code-row { flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+.os-code-picture { width: 40px; height: 40px; margin-right: 4px; align-items: center; justify-content: center; -unity-background-scale-mode: scale-to-fit; }
+.os-code-slot { width: 40px; height: 40px; margin-right: 4px; border-width: 1px; border-color: var(--os-line); border-radius: var(--os-radius); background-color: var(--os-panel-2); }
+.os-code-grid { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; max-width: 608px; margin-top: 6px; }
+.os-root .unity-button.os-code-cell { width: 38px; height: 38px; margin: 0; padding: 3px; border-width: 0; border-radius: var(--os-radius); background-color: rgba(0, 0, 0, 0); }
+.os-root .unity-button.os-code-cell:hover { background-color: var(--os-panel-3); }
+.os-code-cell > .os-code-picture { width: 32px; height: 32px; margin-right: 0; }
+
 /* The HUD's rules are in Hud.uss and the in-game panels' in Panels.uss, loaded after this sheet
    in that order (Ui.Styles), so a later rule still wins as it did in one sheet. */

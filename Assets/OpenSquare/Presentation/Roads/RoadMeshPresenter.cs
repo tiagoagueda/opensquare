@@ -86,6 +86,8 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.56f, 0.52f, 0.45f)),          // gravel
             CityMaterials.Lit(new Color(0.46f, 0.36f, 0.26f)),          // dirt
             CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),   // yellow markings
+            CityMaterials.Lit(new Color(0.60f, 0.56f, 0.52f)),          // block pavers (#1134): warmer than concrete
+            CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),          // calçada: pale limestone, its basalt in the pattern
         });
 
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -117,7 +119,40 @@ namespace OpenSquare.Presentation.Roads
             lighter.a = colour.a;
             setts.SetColor(BaseColorId, lighter);
             materials[RoadMeshBuilder.SettsSubMesh] = setts;
+
+            // Block pavers and calçada the same way, each with its own tile (#1134).
+            if (s_Pavers == null) s_Pavers = PatternTexture("Pavers", PavingPatterns.Pavers.Size, PavingPatterns.Pavers.Pixels());
+            if (s_Calcada == null) s_Calcada = PatternTexture("Calcada", PavingPatterns.Calcada.Size, PavingPatterns.Calcada.Pixels());
+            materials[RoadMeshBuilder.PaversSubMesh] = Patterned(materials[RoadMeshBuilder.PaversSubMesh], "Lit pavers", s_Pavers,
+                PavingPatterns.Pavers.TileMetres, PavingPatterns.Pavers.Mean());
+            materials[RoadMeshBuilder.CalcadaSubMesh] = Patterned(materials[RoadMeshBuilder.CalcadaSubMesh], "Lit calcada", s_Calcada,
+                PavingPatterns.Calcada.TileMetres, PavingPatterns.Calcada.Mean());
             return materials;
+        }
+
+        static Texture2D s_Pavers, s_Calcada;
+
+        static Texture2D PatternTexture(string name, int size, byte[] pixels)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: true, linear: true)
+            {
+                name = name, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4,
+            };
+            texture.SetPixelData(pixels, 0);
+            texture.Apply(updateMipmaps: true, makeNoLongerReadable: true);
+            return texture;
+        }
+
+        /// <summary>A copy of a flat material with a pattern tile laid every <paramref name="tileMetres"/>, lightened by the tile's mean.</summary>
+        static Material Patterned(Material flat, string name, Texture2D tile, float tileMetres, float mean)
+        {
+            var material = new Material(flat) { name = name };
+            material.SetTexture(BaseMapId, tile);
+            material.SetTextureScale(BaseMapId, new Vector2(1f / tileMetres, 1f / tileMetres));
+            Color colour = flat.GetColor(BaseColorId), lighter = colour / mean;
+            lighter.a = colour.a;
+            material.SetColor(BaseColorId, lighter);
+            return material;
         }
 
         void Awake()
@@ -639,6 +674,8 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float gauge = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f;
+                // A tram turn crosses the junction in its corridor's surface, under its rails (#1134).
+                if (from.Type == LaneType.LightRail) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
                 m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
                     deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted);
             }

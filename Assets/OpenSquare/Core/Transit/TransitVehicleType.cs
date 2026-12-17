@@ -305,17 +305,22 @@ namespace OpenSquare.Core.Transit
         /// of its own (<see cref="TransitVehicleType.GaugeMm"/> 0, the rules'
         /// gauge for its kind) comes in every gauge its kind of track is laid
         /// to (<see cref="RailRules.GaugesOf"/>), as Iberian-gauge commuter
-        /// trains are built like standard-gauge ones. Its id is the train's
+        /// trains are built like standard-gauge ones. A train with a gauge of
+        /// its own is regauged by a change of bogies (#1151) to a broad gauge
+        /// with a loading gauge of its own that its body fits (<see cref="RailRules.Regauges"/>:
+        /// standard-gauge stock for Russian and Indian lines). Its id is the train's
         /// with "@" and the gauge. The train itself for its own gauge, and null
-        /// for a gauge it is not built to (a train with a gauge of its own, a
-        /// road vehicle, a gauge its kind is never laid to).
+        /// for a gauge it is not built to (a road vehicle, a gauge its kind is
+        /// never laid to, a train of its own gauge that is not regauged to it).
         /// </summary>
         public static TransitVehicleType AtGauge(TransitVehicleType type, int gaugeMm)
         {
             RailKind? kind = type == null ? null : TrainRoutes.KindOf(type.Mode);
             if (kind == null) return null;
-            if (gaugeMm == TrainRoutes.GaugeOf(type, RailRules.Current)) return type;
-            if (type.GaugeMm != 0 || !RailRules.Current.GaugesOf(kind.Value).Contains(gaugeMm)) return null;
+            RailRules rules = RailRules.Current;
+            if (gaugeMm == TrainRoutes.GaugeOf(type, rules)) return type;
+            if (!rules.GaugesOf(kind.Value).Contains(gaugeMm)) return null;
+            if (type.GaugeMm != 0 && !Regauged(type, gaugeMm, rules)) return null;
             string id = type.Id + "@" + gaugeMm;
             if (System.Text.Encoding.UTF8.GetByteCount(id) > MaxIdBytes) return null;
             if (!s_Gauged.TryGetValue(id, out TransitVehicleType t) || t.AssetId != type.AssetId)
@@ -326,13 +331,33 @@ namespace OpenSquare.Core.Transit
             return t;
         }
 
+        /// <summary>
+        /// Whether a train of a gauge of its own is regauged to <paramref name="gaugeMm"/> (#1151): one
+        /// gauge only (a variable-gauge train keeps its two), and its cars' bodies fit the loading gauge
+        /// there (the widest and tallest of its models; a model not loaded fits).
+        /// </summary>
+        static bool Regauged(TransitVehicleType type, int gaugeMm, RailRules rules)
+        {
+            if (type.SecondGaugeMm > 0) return false;
+            double width = 0, height = 0;
+            foreach (string assetId in new[] { type.AssetId, type.MiddleAssetId })
+            {
+                AssetDefinition d = string.IsNullOrEmpty(assetId) ? null : AssetCatalog.Current?.Find(assetId)?.Definition;
+                if (d == null) continue;
+                width = Math.Max(width, d.WidthMetres);
+                height = Math.Max(height, d.HeightMetres);
+            }
+
+            return rules.Regauges(type.GaugeMm, gaugeMm, width, height);
+        }
+
         /// <summary>A train and its builds to the other gauges of its kind's track (<see cref="AtGauge"/>), its own gauge first.</summary>
         public static IEnumerable<TransitVehicleType> AtEveryGauge(TransitVehicleType type)
         {
             if (type == null) yield break;
             yield return type;
             RailKind? kind = TrainRoutes.KindOf(type.Mode);
-            if (kind == null || type.GaugeMm != 0) yield break;
+            if (kind == null || type.SecondGaugeMm > 0) yield break;
             int own = TrainRoutes.GaugeOf(type, RailRules.Current);
             foreach (int gauge in RailRules.Current.GaugesOf(kind.Value))
             {

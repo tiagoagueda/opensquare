@@ -29,9 +29,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>The track gauge of a road: its own, or standard gauge when it has none set.</summary>
         public static int TrackGauge(int roadGaugeMm) => roadGaugeMm > 0 ? roadGaugeMm : StandardGaugeMm;
 
-        /// <summary>Whether a rail vehicle of <paramref name="vehicleGaugeMm"/> runs on track of <paramref name="trackGaugeMm"/> (0: standard).</summary>
+        /// <summary>
+        /// Whether a rail vehicle of <paramref name="vehicleGaugeMm"/> runs on track of <paramref name="trackGaugeMm"/> (0: standard):
+        /// the same gauge, or one of its family in the rules in force (#1151, <see cref="Rail.RailRules.GaugesWork"/>).
+        /// </summary>
         public static bool GaugeFits(int vehicleGaugeMm, int trackGaugeMm) =>
-            TrackGauge(vehicleGaugeMm) == TrackGauge(trackGaugeMm);
+            Rail.RailRules.Current.GaugesWork(TrackGauge(vehicleGaugeMm), TrackGauge(trackGaugeMm));
 
         /// <summary>Whether a vehicle climbs a slope of <paramref name="gradePermille"/> (rise per thousand, either way).</summary>
         public static bool Climbs(TransitVehicleType type, int gradePermille)

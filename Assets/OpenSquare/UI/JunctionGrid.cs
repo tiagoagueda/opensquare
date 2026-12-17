@@ -305,6 +305,12 @@ namespace OpenSquare.UI
                     string road = Full(part.Substring("supplements@".Length));
                     foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
                 }
+                else if (part.StartsWith("tramsurfaces@", StringComparison.Ordinal))
+                {
+                    // The road with its tram corridor in each surface the road tool offers (#1134).
+                    string road = Full(part.Substring("tramsurfaces@".Length));
+                    foreach (Surface surface in LaneStripChoices.TramSurfaces) kinds.Add(road + "+TramTracks:" + surface);
+                }
                 else if (part.Contains('@')) kinds.Add(Side(part.Substring(0, part.IndexOf('@'))) + part.Substring(part.IndexOf('@')));
                 else if (part.Contains('*')) kinds.Add(string.Join("*", part.Split('*').Select(side => Side(side.Trim()))));
                 else kinds.Add(part.StartsWith("line:", StringComparison.Ordinal) ? part : Side(part));
@@ -459,8 +465,9 @@ namespace OpenSquare.UI
             CrossSection section = RoadPresets.Get(parts[0]);
             for (int i = 1; section != null && i < parts.Length; i++)
             {
-                if (!Enum.TryParse(parts[i], out RoadSupplement supplement)) return null;
-                section = RoadSupplements.Apply(section, supplement, true);
+                // TramTracks:Grass gives the kind's tram corridor a surface (#1134).
+                if (!RoadSupplements.TryParseSpec(parts[i], out RoadSupplement supplement, out Surface? tramSurface)) return null;
+                section = RoadSupplements.ApplySpec(section, supplement, tramSurface);
                 buried |= supplement <= RoadSupplement.DistrictHeating || supplement == RoadSupplement.Telephone || supplement == RoadSupplement.CableTv;
             }
 
@@ -939,7 +946,7 @@ namespace OpenSquare.UI
         /// <summary>How far a funicular climbs across the map from bottom to top station, metres.</summary>
         const float FunicularRun = 200f;
 
-        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
+        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station|@branch]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
         static string Mover(string kind)
         {
             foreach (string mode in new[] { "monorail", "cablecar", "funicular" })
@@ -954,8 +961,11 @@ namespace OpenSquare.UI
         /// A monorail or cable car cell: one line from the first arm's end through the centre to the second's (round a
         /// bend there, or through a station: <c>@station</c>; a cable car's centre is always an angle station), and one
         /// more line from the centre out along each further arm, starting at the same place, as a player would lay
-        /// branches from one station. A funicular cell: a ridge raised to the cell's grade, a funicular up one side to
-        /// a top station on the crest and a second down the other side from the same place.
+        /// branches from one station (they share its platforms, #1145). <c>monorail:&lt;type&gt;@branch</c>: the first line
+        /// runs straight through the centre and each further arm branches off its beam there at a switch, at the arm's
+        /// angle; every monorail line has a crossover (a loop, suspended) at each end. A funicular cell: a ridge raised
+        /// to the cell's grade, a funicular up one side to a top station on the crest and a second down the other side
+        /// from the same place.
         /// </summary>
         static bool QueueMover(Cell cell)
         {
@@ -963,6 +973,8 @@ namespace OpenSquare.UI
             string type = cell.Kind.Substring(mode.Length + 1);
             bool atStation = type.EndsWith("@station", StringComparison.Ordinal);
             if (atStation) type = type.Substring(0, type.Length - "@station".Length);
+            bool branch = mode == "monorail" && type.EndsWith("@branch", StringComparison.Ordinal);
+            if (branch) type = type.Substring(0, type.Length - "@branch".Length);
             bool known = mode == "monorail" ? OpenSquare.Core.Transit.MonorailCatalog.Type(type) != null
                 : mode == "cablecar" ? OpenSquare.Core.Transit.RopewayCatalog.Type(type) != null : OpenSquare.Core.Transit.Funiculars.Type(type) != null;
             if (!known)
@@ -995,9 +1007,11 @@ namespace OpenSquare.UI
             float3 centre = Ground(cell.Centre);
             var lines = new List<(float3[] points, bool[] stations)>
             {
-                (new[] { ends[0], centre, ends[1] }, new[] { true, mode == "cablecar" || atStation, true }),
+                branch
+                    ? (new[] { ends[0], centre, Ground(centre * 2f - ends[0]) }, new[] { true, false, true })
+                    : (new[] { ends[0], centre, ends[1] }, new[] { true, mode == "cablecar" || atStation, true }),
             };
-            for (int k = 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
+            for (int k = branch ? 1 : 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
 
             foreach ((float3[] points, bool[] stations) in lines)
             {

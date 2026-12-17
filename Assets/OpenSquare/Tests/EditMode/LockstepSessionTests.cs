@@ -457,6 +457,9 @@ namespace OpenSquare.Tests
             /// <summary>Whether it still sends its input (a member must, or everyone waits).</summary>
             public bool Inputs = true;
 
+            /// <summary>When set, it does not dial the other peers at Welcome: the test does (#1090).</summary>
+            public bool HoldPeerHellos;
+
             readonly List<long> m_Seen = new List<long>();
             readonly LoopbackListener m_Listener;
             readonly List<INetConnection> m_Incoming = new List<INetConnection>();
@@ -470,6 +473,9 @@ namespace OpenSquare.Tests
             }
 
             public void Send(INetConnection c, NetMessage m) => c.Send(NetCodec.Encode(m));
+
+            /// <summary>Its PeerHello proof for <paramref name="peer"/>, bound to connection <paramref name="c"/> (#1090).</summary>
+            public byte[] ProofFor(INetConnection c, int peer) => LockstepSession.BoundLinkProof(LockstepSession.LinkProof(Token, peer), ((ISecureNetConnection)c).ChannelBinding);
 
             public void Pump()
             {
@@ -542,11 +548,11 @@ namespace OpenSquare.Tests
                             Token = w.Token;
                             foreach (NetPeerEntry p in w.Peers)
                             {
-                                if (p.Dial && p.Player != w.Coordinator && p.Player >= 0)
+                                if (p.Dial && p.Player != w.Coordinator && p.Player >= 0 && !HoldPeerHellos)
                                 {
                                     INetConnection pc = Host.Dial(p.Address);
                                     Peers[p.Player] = pc;
-                                    Send(pc, new PeerHelloMessage { Player = Player, Proof = LockstepSession.LinkProof(Token, p.Player), ListenPort = 9 });
+                                    Send(pc, new PeerHelloMessage { Player = Player, Proof = ProofFor(pc, p.Player), ListenPort = 9 });
                                 }
                             }
 
@@ -860,6 +866,56 @@ namespace OpenSquare.Tests
             StepUntil(() => d.S.Phase == SessionPhase.Active, each: Chatter());
             Step(100, Chatter());
             AssertSameStreams(p[0], p[1], p[2], d);
+        }
+
+        [Test]
+        public void APeerHelloPassedOnToAnotherConnectionIsRefused()
+        {
+            // A and B (real); R, written by hand, is admitted by A and dials B itself (#1090).
+            Machine a = Create("a", SessionKind.Mesh);
+            Step(10, Chatter());
+            Machine b = JoinMesh("b", "a:1");
+            StepUntil(() => b.S.Phase == SessionPhase.Active, each: Chatter());
+            m_Raw = new RawPeer(m_Net, "r", "a:1") { HoldPeerHellos = true };
+            Action chatter = Chatter();
+            StepUntil(() => m_Raw.Welcome != null, each: () =>
+            {
+                m_Raw.Pump();
+                chatter();
+            });
+            Step(3, chatter);
+            int bPlayer = b.S.LocalPlayer;
+            Assert.That(m_Raw.Welcome.Peers.Any(e => e.Player == bPlayer && e.Dial), Is.True, "R is told to link to B");
+
+            // R's own link to B, whose PeerHello a machine in between hears; and that machine's own link to B.
+            INetConnection mine = m_Raw.Host.Dial("b:1");
+            INetConnection between = m_Net.Host("m").Dial("b:1");
+            byte[] heard = m_Raw.ProofFor(mine, bPlayer);
+            Assert.That(heard, Is.Not.EqualTo(m_Raw.ProofFor(between, bPlayer)), "a proof is good on one connection only");
+
+            // Passed on, on another connection: refused, and the link closed.
+            m_Raw.Send(between, new PeerHelloMessage { Player = m_Raw.Player, Proof = heard, ListenPort = 9 });
+            Step(3, chatter);
+            Assert.That(between.State, Is.EqualTo(NetConnectionState.Closed), "the passed-on PeerHello is refused");
+
+            // The unbound link proof of protocol 6 is refused too.
+            INetConnection unbound = m_Net.Host("m2").Dial("b:1");
+            m_Raw.Send(unbound, new PeerHelloMessage { Player = m_Raw.Player, Proof = LockstepSession.LinkProof(m_Raw.Token, bPlayer), ListenPort = 9 });
+            Step(3, chatter);
+            Assert.That(unbound.State, Is.EqualTo(NetConnectionState.Closed), "an unbound proof is refused");
+
+            // On the connection it was made for, B takes it and answers.
+            m_Raw.Send(mine, new PeerHelloMessage { Player = m_Raw.Player, Proof = heard, ListenPort = 9 });
+            Step(3, chatter);
+            Assert.That(mine.State, Is.Not.EqualTo(NetConnectionState.Closed));
+            bool answered = false;
+            while (mine.TryReceive(out byte[] payload))
+            {
+                answered |= NetCodec.TryDecode(payload, out NetMessage m, out _) && m is PeerHelloMessage ph && ph.Player == bPlayer;
+            }
+
+            Assert.That(answered, Is.True, "B answers R's own PeerHello");
+            Assert.That(a.S.Phase, Is.EqualTo(SessionPhase.Active));
         }
 
         [TestCase(SessionKind.Mesh)]
