@@ -252,6 +252,12 @@ namespace OpenSquare.Core.Terrain.Import
                     ImportPlots(bounds, definition, latitude, longitude, staging, cancel);
                 }
 
+                // What it was built with, so a new game reuses it only for the same place and layers (issue #1222).
+                MapStorage.RecordLayers(staging, new RealMapLayers
+                {
+                    Water = includeWater, LandUse = includeLandUse, Boundary = includeBoundary, Buildings = includeBuildings,
+                    Streets = includeStreets, Plots = includePlots, Geology = includeGeology,
+                }.ToString());
                 cancel.ThrowIfCancellationRequested();
                 MapBuildFolder.Commit(staging, outputFolder);
             }

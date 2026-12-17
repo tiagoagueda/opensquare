@@ -310,6 +310,28 @@ namespace OpenSquare.Core.Terrain
             /// the territory layer) and for maps made before boundaries, governed everywhere.
             /// </summary>
             public string Territory;
+
+            /// <summary>
+            /// A real place's layers as built (issue #1222), as
+            /// <see cref="Import.RealMapLayers"/> names them ("water,landuse,..."
+            /// or "none"); empty in maps built before, and in every other map.
+            /// A new game reuses a built map only for the same place and layers.
+            /// </summary>
+            public string Layers;
+        }
+
+        /// <summary>
+        /// Records in a just-built real map's <c>map.json</c> the layers it was
+        /// built with (issue #1222). Called on the staging folder, before the
+        /// build is moved into place.
+        /// </summary>
+        public static void RecordLayers(string folder, string layers)
+        {
+            string path = Path.Combine(folder, MapFileName);
+            MapFile file = JsonUtility.FromJson<MapFile>(File.ReadAllText(path));
+            if (file == null) return;
+            file.Layers = layers;
+            WriteMapFile(folder, file);
         }
 
         public const string TerritoryFileName = "territory.json";
