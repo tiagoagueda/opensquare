@@ -20,6 +20,10 @@ namespace OpenSquare.Presentation.Roads
     /// is <see cref="TrackSwitches"/>; where the parts lie is
     /// <see cref="SwitchParts"/>; this only draws them. Display only; rebuilt
     /// when the lanes follow a road edit.
+    ///
+    /// <para>A vacuum tube's switch has no blades to show: it is drawn as a
+    /// widened tube round both roads, from the toe to where the two tubes part
+    /// (<see cref="TubeSwitch"/>, #1179).</para>
     /// </summary>
     public sealed class RailSwitchPresenter : MonoBehaviour
     {
@@ -41,9 +45,17 @@ namespace OpenSquare.Presentation.Roads
             m_Materials[Steel] = CityMaterials.Lit(new Color(0.62f, 0.60f, 0.58f));
             m_Materials[Frog] = CityMaterials.Lit(new Color(0.33f, 0.31f, 0.30f));
             m_Materials[Machine] = CityMaterials.Lit(new Color(0.52f, 0.53f, 0.50f));
+            m_TubeMesh = new Mesh { name = "Vacuum tube switches" };
+            m_TubeMesh.MarkDynamic();
+            // The tube's own steel (RoadMeshPresenter's rails and tube, RoadMeshBuilder.RailSubMesh).
+            m_TubeMaterial = CityMaterials.Lit(new Color(0.55f, 0.56f, 0.58f), 0.7f);
         }
 
-        void OnDestroy() => Destroy(m_Mesh);
+        void OnDestroy()
+        {
+            Destroy(m_Mesh);
+            Destroy(m_TubeMesh);
+        }
 
         void LateUpdate()
         {
@@ -65,6 +77,7 @@ namespace OpenSquare.Presentation.Roads
                 Rebuild(lanes?.Network);
             }
 
+            if (m_TubeMesh.vertexCount > 0) Graphics.RenderMesh(new RenderParams(m_TubeMaterial), m_TubeMesh, 0, Matrix4x4.identity);
             if (m_Mesh.subMeshCount < Buckets) return;
             for (int b = 0; b < Buckets; b++)
             {
@@ -75,6 +88,7 @@ namespace OpenSquare.Presentation.Roads
         void Rebuild(LaneNetwork network)
         {
             m_Builder.Clear();
+            m_Tube.Clear();
             if (network != null)
             {
                 foreach (TrackSwitch s in TrackSwitches.Find(network))
@@ -82,6 +96,12 @@ namespace OpenSquare.Presentation.Roads
                     NetLane lane = network.Lanes[network.Turns[s.Diverging].From];
                     List<System.Numerics.Vector3> straight = TrackSwitches.Road(network, s.Straight, s.Facing);
                     List<System.Numerics.Vector3> diverging = TrackSwitches.Road(network, s.Diverging, s.Facing);
+                    if (lane.RailKind > 0 && RailRules.Current.LookOf((RailKind)(lane.RailKind - 1)) == TrackLook.Tube)
+                    {
+                        m_Tube.Add(TubeSwitch.Of(straight, diverging));
+                        continue;
+                    }
+
                     foreach (SwitchPart part in SwitchParts.Of(s.Size, lane.GaugeMm, straight, diverging))
                     {
                         int bucket = part.Kind == SwitchPartKind.Frog ? Frog : part.Kind == SwitchPartKind.PointMachine ? Machine : Steel;
@@ -92,6 +112,11 @@ namespace OpenSquare.Presentation.Roads
             }
 
             m_Builder.ToMesh(m_Mesh);
+            m_Tube.ToMesh(m_TubeMesh);
         }
+
+        Mesh m_TubeMesh;
+        Material m_TubeMaterial;
+        readonly TubeSwitchMesh m_Tube = new TubeSwitchMesh();
     }
 }
