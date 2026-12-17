@@ -325,8 +325,10 @@ flies. Where two airports' paths cross on the ground they are kept apart:
 - **Else by time.** Each plane books a slot of 25 s either side of its time
   at each such crossing ahead of it: on the approach, lining up, rolling
   or climbing (worked out from where it is, every step). A departure waits
-  at the holding point, and an arrival off the map, until no plane of
-  another airport holds a slot that overlaps its own. An airport's own
+  at the holding point, and an arrival in its holding stack off the
+  map's edge (it leaves the stack only when its crossings are free, then
+  flies the levelled approach), until no plane of another airport holds a
+  slot that overlaps its own. An airport's own
   planes are spaced by its runway, not by the slots.
 
 The book is built again only when an airport's runway or air routes change

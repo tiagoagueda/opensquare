@@ -249,9 +249,6 @@ namespace OpenSquare.Core.Air
         /// <summary>A plane's slot at a timed crossing, seconds either side of its time there.</summary>
         public const double SlotHalfS = 25;
 
-        /// <summary>An arrival kept off the map by a booked slot looks again this much later, seconds.</summary>
-        public const double RetryS = 20;
-
         /// <summary>Longest piece of a levelled path, metres.</summary>
         public const double PieceM = 100;
 

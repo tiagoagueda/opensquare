@@ -1207,9 +1207,10 @@ namespace OpenSquare.Core.Air
                 if (a.Path == null) continue;
                 // Sequenced by touchdown: routes differ in length, so planes are spaced where they land, not where they appear.
                 double touchdown = Clock + ApproachSeconds(a.Path.Length, type);
-                if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS || Holding.AnyWaiting(m_Aircraft, f.Id, runway))
+                if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS || Holding.AnyWaiting(m_Aircraft, f.Id, runway) || !ArrivalAirspaceClear(a))
                 {
-                    // No slot, or others already wait: it holds off the edge along its route (issue #955), if its stack has room.
+                    // No slot on the runway, others already wait, or another airport's plane holds a slot where its
+                    // approach crosses theirs: it holds off the edge along its route (issue #955), if its stack has room.
                     int level = Holding.NextLevel(m_Aircraft, a);
                     if (level >= Holding.MaxLevels)
                     {
@@ -1220,13 +1221,6 @@ namespace OpenSquare.Core.Air
                     a.Path = Holding.Join(a, f.Runways[runway], level, m_Bounds, double.NaN);
                     Add(a);
                     s.NextArrival = Clock + interval * (0.6 + 0.8 * Draw(s));
-                    return;
-                }
-
-                // Another airport's plane holds a slot where its approach crosses theirs: it waits off the map (#955).
-                if (!ArrivalAirspaceClear(a))
-                {
-                    s.NextArrival = Clock + AirspaceBook.RetryS;
                     return;
                 }
 
@@ -1405,17 +1399,31 @@ namespace OpenSquare.Core.Air
         {
             if (!Holding.MayLeave(m_Aircraft, a, f.Runways[a.Runway])) return;
             RunwayState rs = m_States[a.AirfieldId].Runways[a.Runway];
-            FlightPath approach = FlightPlans.Approach(f, f.Runways[a.Runway], rs.FromA, a.RouteBearing, m_Bounds);
-            double touchdown = Clock + ApproachSeconds(approach.Length, a.Type);
-            if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS) return;
-            rs.LastArrival = touchdown;
-            Holding.StepDown(m_Aircraft, a);
-            // The approach starts at the fix the racetrack starts at: it flies on from where it is.
+            // The approach as the airspace book has it (its height levels, #955), for the runway's direction now.
+            bool wasFromA = a.FromA;
+            FlightPath racetrack = a.Path;
             a.FromA = rs.FromA;
             a.Phase = FlightPhase.Approach;
-            a.HoldLevel = 0;
+            FlightPath approach = PathOf(a, f);
             a.Path = approach;
+            bool go = approach != null
+                && Clock + ApproachSeconds(approach.Length, a.Type) >= rs.LastArrival + FlightPlans.ArrivalSpacingS
+                && ArrivalAirspaceClear(a); // and no other airport's plane holds a slot at a crossing ahead
+            a.Phase = FlightPhase.Stack;
+            if (!go)
+            {
+                a.FromA = wasFromA;
+                a.Path = racetrack;
+                return;
+            }
+
+            rs.LastArrival = Clock + ApproachSeconds(approach.Length, a.Type);
+            Holding.StepDown(m_Aircraft, a);
+            // The approach starts at the fix the racetrack starts at: it flies on from where it is.
+            a.Phase = FlightPhase.Approach;
+            a.HoldLevel = 0;
             a.Agent = new FlyingAgent(Math.Min(a.Agent.Distance, approach.Length), a.Agent.Speed);
+            BookSlots(a);
         }
 
         /// <summary>When the runway of a landing plane is clear, movement clock seconds: after the planes on it, the ground's <see cref="RunwayBlock"/> and what <see cref="RunwayOccupancy"/> reports.</summary>
