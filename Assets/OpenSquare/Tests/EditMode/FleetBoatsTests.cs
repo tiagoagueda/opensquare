@@ -193,6 +193,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TwoShipsDueTogetherKeepClearOfEachOtherOnTheWayIn()
+        {
+            // The fleet and the boats' own spacing together (issue #955): two ships come in from the one exit
+            // in the same tick; once under way they must not sail through each other.
+            var traffic = new BoatTraffic(Harbour());
+            var fleet = new SeaFreightFleet { Boats = BoatsOn(traffic) };
+            SeaService a = Service(1, berths: 2), b = Service(2, berths: 2);
+            fleet.SetServices(new[] { a, b }, 0);
+            ulong comesIn = ShipOf(fleet, a.Line).UntilTick;
+            Assume.That(ShipOf(fleet, b.Line).UntilTick, Is.EqualTo(comesIn));
+
+            float closest = float.MaxValue;
+            float length = 0f;
+            Run(fleet, traffic, 0, comesIn + (ulong)(2 * a.VoyageSeconds * Tps), t =>
+            {
+                Boat x = traffic.Get(ShipOf(fleet, a.Line).BoatId), y = traffic.Get(ShipOf(fleet, b.Line).BoatId);
+                if (x == null || y == null || x.State == BoatState.Docked || y.State == BoatState.Docked) return;
+                if (t < comesIn + 300UL * Tps) return; // the first minutes: the later one waits for a gap at the exit
+                length = x.Type.LengthM;
+                closest = Math.Min(closest, Vector2.Distance(x.Position, y.Position));
+            });
+
+            Assert.That(length, Is.GreaterThan(0f), "both were under way together");
+            Assert.That(closest, Is.GreaterThanOrEqualTo(length), "never hull over hull");
+        }
+
+        [Test]
         public void ShipsOfAnOlderGameArePutOnTheWaterWhereTheyWere()
         {
             // A game with no boats: the ship half way in.
