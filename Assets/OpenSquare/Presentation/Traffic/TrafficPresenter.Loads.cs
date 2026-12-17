@@ -10,26 +10,68 @@ namespace OpenSquare.Presentation.Traffic
     /// The loads of freight trains' wagons (#939): each wagon drawn as full as the
     /// goods aboard make it (<see cref="WagonLoads"/>), its <c>load-*</c> layers
     /// shown from their share up; at a call, emptied and filled wagon by wagon over
-    /// the time the yard takes, so the logs leave and grow layer by layer. Reads the
-    /// simulation only.
+    /// the time the yard takes, so the logs leave and grow layer by layer. A passenger
+    /// train's vehicle carriers (#1196: the Channel Tunnel's shuttles, cars whose models
+    /// have load parts) show the vehicles aboard by its occupancy, driven off and on at
+    /// its stops (<see cref="CarrierLoads"/>). Reads the simulation only.
     /// </summary>
     public sealed partial class TrafficPresenter
     {
         /// <summary>The freight run each running freight train is, by its agent: its line and its place in the line's runs.</summary>
         readonly Dictionary<int, (BusService.Line line, int run)> m_FreightRuns = new();
 
+        /// <summary>The run each running passenger train of more than one car is, by its agent, for its vehicle carriers' loads (#1196).</summary>
+        readonly Dictionary<int, (BusService.Line line, int run)> m_PassengerRuns = new();
+
         /// <summary>Each car's load for the train being drawn, 0 to 1, or NaN for a car with none known (the locomotive); reused from train to train.</summary>
         static float[] s_CarLoads = System.Array.Empty<float>();
 
-        /// <summary>Maps the running trains of a freight line to their run (<see cref="MapPushingRuns"/>).</summary>
+        /// <summary>Maps the running trains of a freight line to their run (<see cref="MapPushingRuns"/>), and those of a passenger line of trains, whose vehicle carriers show its occupancy (#1196).</summary>
         void MapFreightRuns(BusService.Line line)
         {
-            if (!line.Freight) return;
+            Dictionary<int, (BusService.Line line, int run)> runs = line.Freight ? m_FreightRuns
+                : line.Profile != null && line.Profile.Cars > 1 ? m_PassengerRuns
+                : null;
+            if (runs == null) return;
             for (int i = 0; i < line.Runs.Count; i++)
             {
-                if (line.Runs[i].Agent >= 0) m_FreightRuns[line.Runs[i].Agent] = (line, i);
+                if (line.Runs[i].Agent >= 0) runs[line.Runs[i].Agent] = (line, i);
             }
         }
+
+        /// <summary>
+        /// How full a passenger train is (#1196), 0 to 1: its passengers out of its type's
+        /// capacity (<see cref="CarrierLoads.Share"/>); NaN for a freight train, whose wagons
+        /// show their goods instead (#939), or a run not found.
+        /// </summary>
+        static float PassengerShare(BusService.Line line, int index)
+        {
+            if (line == null || line.Freight || index < 0 || index >= line.Runs.Count) return float.NaN;
+            BusService.Run run = line.Runs[index];
+            return CarrierLoads.Share(run.Load.Passengers, line.TypeOf(run)?.Capacity ?? 0);
+        }
+
+        /// <summary>
+        /// The loads of a passenger train's cars (#1196), drawn with <paramref name="cars"/> cars
+        /// whose models are in <see cref="s_ConsistModels"/>, in <see cref="s_CarLoads"/>: the cars
+        /// whose models have load parts are its vehicle carriers, counted from the car drawn first,
+        /// at the train's leading end, and show the train <paramref name="share"/> full, carrier by
+        /// carrier from the front, or <paramref name="stop"/> of the way through a stop
+        /// (<see cref="CarrierLoads.AtStop"/>; NaN running). Every other car has no load (NaN).
+        /// Null when the share is not known or no car is a carrier (or its model is not loaded yet),
+        /// so an ordinary train is drawn as before.
+        /// </summary>
+        static float[] CarrierCarLoads(int cars, float share, float stop)
+        {
+            if (float.IsNaN(share) || cars < 1 || s_ConsistModels.Length < cars) return null;
+            if (s_Carries.Length < cars) s_Carries = new bool[cars];
+            if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
+            for (int k = 0; k < cars; k++) s_Carries[k] = s_ConsistModels[k] != null && AssetModels.HasLoadParts(s_ConsistModels[k].Key);
+            return CarrierLoads.Fill(s_Carries, cars, share, stop, s_CarLoads) > 0 ? s_CarLoads : null;
+        }
+
+        /// <summary>Whether each car of the train being drawn is a vehicle carrier (#1196, <see cref="CarrierCarLoads"/>); reused from train to train.</summary>
+        static bool[] s_Carries = System.Array.Empty<bool>();
 
         /// <summary>
         /// The loads of the cars of a freight line's run <paramref name="index"/>, drawn with

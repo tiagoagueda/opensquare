@@ -47,10 +47,12 @@ namespace OpenSquare.Presentation.Traffic
         /// Draws a standing train whose locomotive is running round (or has run
         /// round) its coaches at this terminus. False when it is not one: the
         /// caller draws the train as usual. A freight train's wagons show their
-        /// <paramref name="loads"/>, by car (#939).
+        /// <paramref name="loads"/>, by car (#939); with none given, vehicle carriers among
+        /// the coaches show the passenger train <paramref name="carrierShare"/> full,
+        /// <paramref name="carrierStop"/> of the way through its stop (#1196, <see cref="CarrierCarLoads"/>).
         /// </summary>
         bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, Polyline path, float d, sbyte doorSide, float doors, ulong tick,
-            float[] loads = null)
+            float[] loads = null, float carrierShare = float.NaN, float carrierStop = float.NaN)
         {
             AgentProfile profile = line.ProfileFor(run);
             if (profile == null || profile.Cars < 2 || profile.EndCars != 1 || run.ShortLeg || run.At < 0 || !line.RunsRoundAt(run.At, run)) return false;
@@ -65,7 +67,15 @@ namespace OpenSquare.Presentation.Traffic
                 return (OnGround(path.PointAt(b)), path.DirectionAt(b));
             }
 
-            // The coaches stand where they pulled in, behind the place the locomotive left.
+            // The coaches stand where they pulled in, behind the place the locomotive left; vehicle carriers among them unload and load (#1196).
+            if (loads == null && !float.IsNaN(carrierShare))
+            {
+                EnsureConsistModels(profile.Cars);
+                s_ConsistModels[0] = loco;
+                for (int k = 1; k < profile.Cars; k++) s_ConsistModels[k] = coach;
+                loads = CarrierCarLoads(profile.Cars, carrierShare, carrierStop);
+            }
+
             var pose = new ModelPose(0, doors, doorSide: doorSide);
             for (int k = 1; k < profile.Cars; k++)
             {

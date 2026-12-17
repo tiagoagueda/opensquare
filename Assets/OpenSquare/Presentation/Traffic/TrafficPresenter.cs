@@ -201,11 +201,13 @@ namespace OpenSquare.Presentation.Traffic
                         float[] loads = m_FreightRuns.TryGetValue(agent.Id, out var freight)
                             ? CarLoads(World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses, freight.line, freight.run, agent.Profile.Cars, false, sim.Tick)
                             : null;
+                        // A passenger train's vehicle carriers as full as it is (#1196).
+                        float carrierShare = m_PassengerRuns.TryGetValue(agent.Id, out var passenger) ? PassengerShare(passenger.line, passenger.run) : float.NaN;
                         if (DrawConsist(agent.Profile, pushKey, back =>
                         {
                             sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir);
                             return (OnGround(p), dir);
-                        }, pose, pans, agent.Speed, tilt, mirrors, loads)) continue;
+                        }, pose, pans, agent.Speed, tilt, mirrors, loads, carrierShare)) continue;
                     }
 
                     if (pans != null)
@@ -409,8 +411,11 @@ namespace OpenSquare.Presentation.Traffic
                     AgentProfile profile = line.ProfileFor(run);
                     // A freight train's wagons emptied and filled one by one while it is worked (#939).
                     float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
+                    // A passenger train's vehicles driven off and on its carriers through the stop (#1196); waiting short of it, they stay aboard.
+                    float carrierShare = PassengerShare(line, i);
+                    float carrierStop = run.ShortLeg || run.WaitingForBay ? float.NaN : Core.Transit.CarrierLoads.StopProgress(sim.Tick, run.ArrivedTick, run.ReadyTick);
                     // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
-                    if (DrawRunningRound(line, run, path, d, side, doors, sim.Tick, loads)) continue;
+                    if (DrawRunningRound(line, run, path, d, side, doors, sim.Tick, loads, carrierShare, carrierStop)) continue;
                     var pose = new ModelPose(0, doors, doorSide: side);
                     TrainPantographs pans = HasPantographs(profile)
                         ? Pantographs(RunKey(line.Number, i), profile.Cars, front, path.PointAt(math.clamp(d - profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
@@ -423,7 +428,7 @@ namespace OpenSquare.Presentation.Traffic
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
                             return (OnGround(path.PointAt(b)), path.DirectionAt(b));
-                        }, pose, pans, mirrors: mirrors, loads: loads);
+                        }, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop);
                         continue;
                     }
 
@@ -725,12 +730,13 @@ namespace OpenSquare.Presentation.Traffic
             m_PushPullBehind.Clear();
             m_PantographRuns.Clear();
             m_FreightRuns.Clear();
+            m_PassengerRuns.Clear();
             ForgetOldTrains();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
-                // Freight trains, whose wagons show their loads (#939, TrafficPresenter.Loads.cs).
+                // Freight trains, whose wagons show their loads (#939), and passenger trains, whose vehicle carriers do (#1196; TrafficPresenter.Loads.cs).
                 MapFreightRuns(line);
                 // Runs whose vehicles have pantographs (#919) or tilt (#932): each keeps its cars' across frames, running or standing.
                 if (HasPantographs(line.Profile) || Tilts(line.Profile) || (line.Profile != null && line.Profile.Cars > 1))
@@ -768,10 +774,13 @@ namespace OpenSquare.Presentation.Traffic
         /// rack locomotive is drawn at the downhill end (#427). A tilting car
         /// leans into the curve at <paramref name="speed"/> (#932, <see cref="BodyTilt"/>),
         /// eased by <paramref name="tilt"/>. A freight train's wagons show their
-        /// <paramref name="loads"/>, by car (#939). False when the models are not loaded.
+        /// <paramref name="loads"/>, by car (#939). With no loads given, a passenger train's vehicle
+        /// carriers (#1196: cars whose models have load parts) show it <paramref name="carrierShare"/>
+        /// full, or <paramref name="carrierStop"/> of the way through a stop (NaN running;
+        /// <see cref="CarrierCarLoads"/>). False when the models are not loaded.
         /// </summary>
         bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null,
-            float speed = 0f, TrainTilt tilt = null, TrainMirrors mirrors = null, float[] loads = null)
+            float speed = 0f, TrainTilt tilt = null, TrainMirrors mirrors = null, float[] loads = null, float carrierShare = float.NaN, float carrierStop = float.NaN)
         {
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
             string middle = profile.MiddleAssetKey ?? profile.AssetKey;
@@ -791,11 +800,7 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             // Each car's model, whether it is drawn turned round, and the lengths of all of them, before any is drawn.
-            if (s_ConsistModels.Length < profile.Cars)
-            {
-                s_ConsistModels = new CatalogAsset[profile.Cars];
-                s_ConsistReversed = new bool[profile.Cars];
-            }
+            EnsureConsistModels(profile.Cars);
 
             double modelled = 0;
             for (int k = 0; k < profile.Cars; k++)
@@ -818,6 +823,9 @@ namespace OpenSquare.Presentation.Traffic
                 s_ConsistReversed[k] = reversed;
                 modelled += model.Definition.DepthMetres;
             }
+
+            // A passenger train's vehicle carriers, now each car's model is known (#1196); a freight train keeps its wagons' loads (#939).
+            loads ??= CarrierCarLoads(profile.Cars, carrierShare, carrierStop);
 
             // The models' lengths, scaled to the train's (they are the same for a train made from its models' figures).
             float scale = modelled > 0.1 ? (float)(profile.Length / modelled) : 1f;
@@ -880,6 +888,14 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>The cars of the train being drawn (<see cref="DrawConsist"/>), reused from train to train.</summary>
         static CatalogAsset[] s_ConsistModels = System.Array.Empty<CatalogAsset>();
         static bool[] s_ConsistReversed = System.Array.Empty<bool>();
+
+        /// <summary>Makes <see cref="s_ConsistModels"/> and <see cref="s_ConsistReversed"/> long enough for a train of <paramref name="cars"/>.</summary>
+        static void EnsureConsistModels(int cars)
+        {
+            if (s_ConsistModels.Length >= cars) return;
+            s_ConsistModels = new CatalogAsset[cars];
+            s_ConsistReversed = new bool[cars];
+        }
 
         /// <summary>
         /// Draws a vehicle as a package model of the right kind (<see cref="RoleFor"/>)
