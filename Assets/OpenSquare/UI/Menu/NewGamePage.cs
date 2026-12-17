@@ -377,7 +377,9 @@ namespace OpenSquare.UI
             string reason = taken ? NameTakenReason(m_NameCheck) : null;
             m_NameNote.text = reason ?? string.Empty;
             m_NameNote.SetShown(taken);
+            // TRANSLATORS: a button on the new-game page when a map of the chosen name already exists: {0} is a free name for the new map (e.g. "Lisboa 2").
             m_NameOffer.text = taken ? Translations.T("Call it {0}", m_NameCheck.FreeName) : string.Empty;
+            // TRANSLATORS: mouse-over of the "Call it {0}" button when a map of the chosen name exists: {0} is the free name the new map gets instead.
             m_NameOffer.tooltip = taken ? Translations.T("Builds this place as a new map called {0}.", m_NameCheck.FreeName) : null;
             m_NameOffer.SetShown(taken);
             m_Start.SetEnabled(!taken);
@@ -386,7 +388,9 @@ namespace OpenSquare.UI
 
         static string NameTakenReason(Core.Terrain.Import.MapReuseCheck check) =>
             check.Difference == Core.Terrain.Import.PlaceDifference.NotARealPlace
+                // TRANSLATORS: why a new map cannot be started under this name: {0} is a saved map's name, and that map is not a real place (made by hand).
                 ? Translations.T("{0} is already a map, not of this place.", check.Name)
+                // TRANSLATORS: why a new map cannot be started under this name: {0} is a saved map's name, of a different real place.
                 : Translations.T("{0} is already a map of another place.", check.Name);
 
         void UseFreeName()

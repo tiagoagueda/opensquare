@@ -38410,21 +38410,25 @@ msgstr ""
 msgid "A {0} grid: {1} million height samples, about {2} MB on disk."
 msgstr ""
 
+#. a button on the new-game page when a map of the chosen name already exists: {0} is a free name for the new map (e.g. "Lisboa 2").
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "Call it {0}"
 msgstr ""
 
+#. mouse-over of the "Call it {0}" button when a map of the chosen name exists: {0} is the free name the new map gets instead.
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "Builds this place as a new map called {0}."
 msgstr ""
 
+#. why a new map cannot be started under this name: {0} is a saved map's name, and that map is not a real place (made by hand).
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0} is already a map, not of this place."
 msgstr ""
 
+#. why a new map cannot be started under this name: {0} is a saved map's name, of a different real place.
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0} is already a map of another place."
