@@ -185,6 +185,8 @@ one agent each, at their true speed on the movement clock. Code:
 `Core/Air/AirTraffic.cs` (runways, stands and airports as the flights see
 them, plane types, the geometry of every leg in `FlightPlans`, and the
 traffic itself in `AirTraffic`; all plain C#, tested by `FlightsTests`),
+`Core/Air/Holding.cs` and `GoAround.cs` (holding stacks and go-arounds,
+issue #955, tested by `ArrivalHoldingTests`),
 `Simulation/Transport/AirTrafficSystem.cs` (`AirTrafficSession` and the
 system that flies them every tick), `AirTrafficSaveSection.cs`,
 `Presentation/Transport/AircraftView.cs` (the models, nose up as they
@@ -227,7 +229,8 @@ phase, the place and speed on it and the time left parked are saved:
 
 | Phase | Path | Speed |
 | --- | --- | --- |
-| Approach | from the air route 1.5 km beyond the map's edge, at most 1 500 m above the runway, descending at 5 % (swinging out 3 km to the side when the route comes from ahead or abeam) to the final approach fix 6 km out, then straight down the 3° glide slope to the aiming point 300 m in | climb speed slowing to the approach speed |
+| Stack | waits in a racetrack beyond the map's edge on its air route (below) | climb speed |
+| Approach | from the holding fix on the air route, 2.7 km beyond the map's edge, at most 1 500 m above the runway, descending at 5 % (swinging out 3 km to the side when the route comes from ahead or abeam) to the final approach fix 6 km out, then straight down the 3° glide slope to the aiming point 300 m in | climb speed slowing to the approach speed |
 | Landing | the landing run, braking to taxiing speed | braking |
 | TaxiIn | off the runway to the apron's side, along the taxiway, lined up with the stand 40 m out | 10 m/s |
 | AtStand | parked for the turnaround | |
@@ -237,6 +240,7 @@ phase, the place and speed on it and the time left parked are saved:
 | LineUp | onto the runway and lined up on the centre line | 5 m/s |
 | TakeOffRoll | the take-off run to lift-off | the type's acceleration |
 | Climb | straight ahead 2.5 km at 8 %, then a turn (through a point 3 km to the side when the route lies behind) onto the air route, up to 1 500 m, gone 1.5 km beyond the map's edge | climb speed |
+| GoAround | from where it went around, straight ahead over the runway and 2.5 km beyond at 8 %, then a turn back out along its air route to its stack, joined at 1 500 m | climb speed |
 
 Turns in the air are rounded at 1.2 km radius, on the ground at 30 m
 (`FlightPath.Rounded`). The runway takes one plane at a time (lining up,
@@ -254,10 +258,33 @@ on it or climbing away) and the hour's mean wind blows more than 2.5 m/s
 from behind, it is turned round. Departures leave by, and arrivals come in
 from, one of the airport's air routes, by chance.
 
+**Holding stacks** (issue #955). When an arrival's touchdown would come
+less than 120 s after the one before, or planes already wait, it does not
+fly straight in: it waits in a holding stack off the map's edge along the
+air route it comes in by. The stack's fix is 1.2 km (a turn's radius)
+beyond where the route crosses the edge, 1.5 km out; the racetrack starts
+there heading in, turns right, flies 3 km out, turns right and flies 3 km
+back to the fix, all beyond the edge. Its levels are 300 m apart from the
+route's 1 500 m above the runway upwards; a stack holds at most six. The
+lowest plane leaves first, when it passes the fix and its touchdown keeps
+the 120 s; the planes above then step down a level at 8 m/s. Across the
+stacks of one runway, the lowest waiting plane that came first leaves
+first. With its stack full, a new arrival comes a minute later instead.
+Waiting planes keep their stand, and they are drawn where they fly, so the
+camera sees them when it looks out past the edge.
+
+**Go-arounds** (issue #955). From 20 s before touchdown, a landing plane
+checks that the runway will be clear by then: no plane still on its landing
+run (and 15 s to turn off), lining up or rolling for take-off, and nothing
+else keeping it (`AirTraffic.RunwayOccupancy`, an `IRunwayOccupancy`: for
+planes crossing it on the ground). If not, it goes around: it climbs away
+on the missed-approach path and joins its stack on top (even a full one),
+then waits its turn like any arrival. `AirTraffic.GoArounds` counts them.
+
 **Shut airports.** `AirTraffic.Shut` (an airport id to whether it is shut
 now; not saved, worked out from saved state) closes an airport: no new
 arrivals, parked planes stay at their stands, planes at the holding point
-wait; planes already on the approach still land. Volcanic ash shuts the
+wait; planes already on the approach or in a stack still land. Volcanic ash shuts the
 airports it reaches (issue #354, "Volcanic eruption" in
 [design/DISASTERS.md](design/DISASTERS.md)).
 
@@ -280,16 +307,19 @@ above the runway, in 100 m pieces, each with the energy over the speed
 there, less 10 log10(1 + height / 50 m) for its height. So homes under the
 flight paths lose quality of life and land value like those by a busy road.
 
-**Saving.** Section `air.flights` (version 1): the clock, the next id, the
+**Saving.** Section `air.flights` (version 2): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
-last take-off and arrival, the noise and what was last heard); every plane.
+last take-off and arrival, the noise and what was last heard); every plane;
+then the go-arounds so far and each plane's stack level and height and
+where it went around (version 2, issue #955; a version 1 save loads with
+none).
 A save without it opens with no planes. Deterministic: airports by id,
 planes by id, chance from a hash of the world seed, the airport and a
 counter.
 
 **Not yet.** One runway per airport is flown (the longest; the others are
-kept for later); no go-arounds (departures wait instead), no wake
-turbulence categories, holding stacks or crossing runways; planes taxi
+kept for later); no wake turbulence categories or crossing runways; the
+holding stacks of two airports on the same bearing are not kept apart; planes taxi
 through each other on the ground; the approach does not avoid the balloons
 and airships (#222) or terrain; air routes are bearings, not the
 neighbours' airports (#223); no night curfew and no passengers boarding
