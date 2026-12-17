@@ -17,7 +17,8 @@ namespace OpenSquare.Core.Rail
     /// "core.rail.heavy-double-none-dual-iberian-standard". High speed has no
     /// third rail (it is limited to <see cref="RailRules.ThirdRailMaxSpeed"/>).
     /// Third-rail metro also comes equipped for rubber-tyred trains (#1189), its
-    /// id ending "-rubber" (<see cref="RubberWord"/>).
+    /// id ending "-rubber" (<see cref="RubberWord"/>), and the vacuum tube also
+    /// glass-topped (#1179), its id ending "-glazed" (<see cref="GlazedWord"/>).
     /// Packages may register more, like road presets. Written for right-hand
     /// running; <see cref="Get(string, TrafficSides)"/> mirrors for the kind's side.
     /// </summary>
@@ -262,9 +263,24 @@ namespace OpenSquare.Core.Rail
         /// segment and a save and the same choices always give the same id. Ids
         /// that fit are as they always were.
         /// </summary>
-        public static string IdOf(RailKind kind, int tracks, Electrification e, PowerSystem power, string gauge, string rack = null, bool rubberTyred = false) =>
+        public static string IdOf(RailKind kind, int tracks, Electrification e, PowerSystem power, string gauge, string rack = null, bool rubberTyred = false, bool glazed = false) =>
             Fit(Prefix + kind.IdPart() + "-" + TracksWord(tracks) + "-" + e.IdPart() + (e == Electrification.None ? string.Empty : "-" + power.IdPart) + "-" + gauge,
-                (string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack) + (rubberTyred ? "-" + RubberWord : string.Empty));
+                (string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack) + (rubberTyred ? "-" + RubberWord : string.Empty) + (glazed ? "-" + GlazedWord : string.Empty));
+
+        /// <summary>
+        /// The word that ends the id of a glass-topped vacuum tube (#1179), and that picks it in
+        /// the rail tool's words ("tube double glazed"); "closed" picks the ordinary steel tube.
+        /// Kept at the id's end, so a cut id still says it.
+        /// </summary>
+        public const string GlazedWord = "glazed";
+
+        /// <summary>
+        /// Whether the rules offer a kind's track glass-topped (#1179): a kind drawn as a tube
+        /// (<see cref="TrackLook.Tube"/>, the vacuum tube), its upper half glass so its pods are
+        /// seen, at <see cref="RailKindRules.GlazedPremiumBp"/> more.
+        /// </summary>
+        public static bool OffersGlazed(RailKind kind, RailRules rules) =>
+            rules.Kind(kind).Look == TrackLook.Tube && Allowed(kind, Electrification.None, rules);
 
         /// <summary>
         /// The word that ends the id of track equipped for rubber-tyred trains (#1189), and that
@@ -371,12 +387,20 @@ namespace OpenSquare.Core.Rail
                                 {
                                     yield return Compose(kind, tracks, e, rules, gauge, second, power, rubberTyred: true);
                                 }
+
+                                if (e == Electrification.None && OffersGlazed(kind, rules))
+                                {
+                                    yield return Compose(kind, tracks, e, rules, gauge, second, power, glazed: true);   // #1179
+                                }
                             }
                         }
                     }
                 }
             }
         }
+
+        /// <summary>The name of a glass-topped tube's presets (#1179), translated when shown.</summary>
+        public static readonly string GlazedName = Translations.Mark("Vacuum tube, glass-topped");
 
         static readonly string[] s_KindNames =
         {
@@ -407,12 +431,14 @@ namespace OpenSquare.Core.Rail
         /// interspace for masts between the pairs when wired. Overhead wire
         /// widens the cess for masts. <paramref name="rubberTyred"/> equips the
         /// tracks for rubber-tyred trains (#1189) where the rules offer it
-        /// (<see cref="OffersRubberTyred"/>); elsewhere it is ignored.
+        /// (<see cref="OffersRubberTyred"/>); elsewhere it is ignored. <paramref name="glazed"/>
+        /// makes a vacuum tube glass-topped (#1179, <see cref="OffersGlazed"/>); elsewhere it is ignored.
         /// </summary>
         public static RailCrossSection Compose(RailKind kind, int tracks, Electrification e, RailRules rules, int gaugeMm = 0, int secondGaugeMm = 0, PowerSystem power = default,
-            RackSystemRules rack = null, bool rubberTyred = false)
+            RackSystemRules rack = null, bool rubberTyred = false, bool glazed = false)
         {
             rubberTyred = rubberTyred && OffersRubberTyred(kind, e, rules, secondGaugeMm);
+            glazed = glazed && e == Electrification.None && OffersGlazed(kind, rules);
             if (kind == RailKind.Rack && rack == null && rules.RackSystems.Count > 0)
             {
                 rack = rules.RackSystems[0];
@@ -489,12 +515,14 @@ namespace OpenSquare.Core.Rail
 
             float clearance = e == Electrification.Overhead ? k.OverheadClearance : k.Clearance;
             (string kindName, _, _) = NameParts(kind, tracks, e);
-            return new RailCrossSection(IdOf(kind, tracks, e, power, GaugeWord(gauge, secondGaugeMm, rules), rack?.Key, rubberTyred), rack?.Name ?? kindName, kind, e, power, speed, clearance, strips)
+            return new RailCrossSection(IdOf(kind, tracks, e, power, GaugeWord(gauge, secondGaugeMm, rules), rack?.Key, rubberTyred, glazed),
+                rack?.Name ?? (glazed ? GlazedName : kindName), kind, e, power, speed, clearance, strips)
             {
                 RackSystem = rack?.Key,
                 // #1150: the region's rules say; rubber-tyred track returns the current through its rails (#1189).
                 ReturnRail = e == Electrification.ThirdRail && k.ReturnRail && !rubberTyred,
                 RubberTyred = rubberTyred, // #1189
+                Glazed = glazed, // #1179
             };
         }
     }

@@ -26,7 +26,7 @@ namespace OpenSquare.UI
             {
                 Name = "rail",
                 Usage = "[list [words...] | <kind> <tracks> <electrification> <system> <gauge> | dual | <preset>]",
-                Help = "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it.",
+                Help = "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual), for third-rail metro rubber or steel and, for a vacuum tube, glazed or closed, in any order. Without arguments, shows it.",
                 Run = Rail,
             });
         }
@@ -107,6 +107,11 @@ namespace OpenSquare.UI
             if (s.RubberTyred)
             {
                 text.Append(" · ").Append(Translations.T("for rubber-tyred trains"));
+            }
+
+            if (s.Glazed)
+            {
+                text.Append(" · ").Append(Translations.T("glass-topped"));
             }
 
             text.Append('\n');
