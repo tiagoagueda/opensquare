@@ -529,6 +529,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioDebriefTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LoadingTipsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SplashPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ScreenStartTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScriptedLaunchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SingleInstanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KnownLanguagesTests.cs" />

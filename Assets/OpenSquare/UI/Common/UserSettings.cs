@@ -532,7 +532,7 @@ namespace OpenSquare.UI
         /// <summary>
         /// Puts the language, units and UI size in force; with
         /// <paramref name="window"/>, the full-screen choice too (left alone at
-        /// start-up, so the player's own -screen-fullscreen switch wins).
+        /// start-up, where <see cref="ScreenStart"/> decides, so the player's own -screen-fullscreen switch wins).
         /// </summary>
         public void Apply(bool window = false)
         {
@@ -555,20 +555,7 @@ namespace OpenSquare.UI
             Ui.ApplyAppearance(Palette, TextSize);
             if (window && !Application.isEditor)
             {
-                FullScreenMode mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-                if (Fullscreen && ResolutionWidth > 0 && ResolutionHeight > 0)
-                {
-                    Screen.SetResolution(ResolutionWidth, ResolutionHeight, mode);
-                }
-                else if (Fullscreen)
-                {
-                    Resolution native = Screen.currentResolution;
-                    Screen.SetResolution(native.width, native.height, mode);
-                }
-                else
-                {
-                    Screen.fullScreenMode = mode;
-                }
+                ApplyScreen(ScreenStart.FromSettings(Fullscreen, ResolutionWidth, ResolutionHeight));
             }
 
             GraphicsOptions.Apply(this);
@@ -588,6 +575,23 @@ namespace OpenSquare.UI
             SystemMedia.Source = MusicSource;
             MusicPlayer.Excluded.Clear();
             MusicPlayer.Excluded.UnionWith(ExcludedMusic ?? Array.Empty<string>());
+        }
+
+        static void ApplyScreen(ScreenStart.Plan plan)
+        {
+            switch (plan.Kind)
+            {
+                case ScreenStart.Kind.FullScreenAtSize:
+                    Screen.SetResolution(plan.Width, plan.Height, FullScreenMode.FullScreenWindow);
+                    break;
+                case ScreenStart.Kind.FullScreenNative:
+                    Resolution native = Screen.currentResolution;
+                    Screen.SetResolution(native.width, native.height, FullScreenMode.FullScreenWindow);
+                    break;
+                case ScreenStart.Kind.Windowed:
+                    Screen.fullScreenMode = FullScreenMode.Windowed;
+                    break;
+            }
         }
 
         /// <summary>Puts the camera and reduced-motion choices in force.</summary>
@@ -614,7 +618,16 @@ namespace OpenSquare.UI
         {
             // Installed packages bring their own translations (#821): load the language again when they change.
             PackageLanguages.Changed += () => s_Current?.ReloadLanguage();
-            Current.Apply();
+            UserSettings settings = Current;
+            settings.Apply();
+            // The window opens in the mode Unity remembers, so put the game's own in force (#1220), unless the
+            // launch sets the screen or is batch mode or scripted (#908).
+            if (!Application.isEditor)
+            {
+                ApplyScreen(ScreenStart.AtStart(Environment.GetCommandLineArgs(), Application.isBatchMode,
+                    settings.Fullscreen, settings.ResolutionWidth, settings.ResolutionHeight));
+            }
+
             _ = MusicPlayer.Instance;
         }
     }
