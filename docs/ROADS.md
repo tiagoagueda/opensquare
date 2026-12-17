@@ -650,6 +650,14 @@ tool draws the plan (viaducts and piers in violet, refused roads in red) and
 shows its grade and price; `BuildRoad` refuses any road whose plan is not
 valid, so the preview and the build always agree.
 
+Why a road or track is refused is worded in one place (#1181,
+`Core/Roads/BuildProblemText`, Unity-free; `RoadPlanText` reads a plan into
+it): the road tool's hint, a refused `BuildRoadCommand`'s `Reason` (so a
+peer's build, a script, an undo or the timeline) and a parallel strand's
+reason give the same sentence, with the way's own word: road, street, path,
+railway, tram track or metro, from its cross-section. Track says "track"
+where a road says "road", and no reason shows an internal name.
+
 ## Bridges
 
 Elevated roads are carried on bridges designed from the road's profile by
