@@ -285,6 +285,86 @@ namespace OpenSquare.Tests
             Assert.That(bars, Is.Empty, "no room for a bar");
         }
 
+        /// <summary>Checks a crossing's line and bars (#1175): the bars' centres on one straight line square to the road, equal widths and gaps, all parallel to the road.</summary>
+        static void AssertStraightBars(CrossingLine line, float dirX, float dirZ, List<(float from, float to)> bars)
+        {
+            float length = (float)System.Math.Sqrt(dirX * dirX + dirZ * dirZ);
+            dirX /= length;
+            dirZ /= length;
+            Assert.That(line.AlongX, Is.EqualTo(dirX).Within(1e-4f), "bars parallel to the road");
+            Assert.That(line.AlongZ, Is.EqualTo(dirZ).Within(1e-4f), "bars parallel to the road");
+            Assert.That(line.AcrossX * dirX + line.AcrossZ * dirZ, Is.EqualTo(0f).Within(1e-4f), "the line square to the road");
+            Assert.That(bars.Count, Is.GreaterThan(3));
+            float width = bars[0].to - bars[0].from, gap = bars[1].from - bars[0].to;
+            for (int i = 0; i < bars.Count; i++)
+            {
+                Assert.That(bars[i].to - bars[i].from, Is.EqualTo(width).Within(1e-4f), "every bar as wide");
+                if (i > 0) Assert.That(bars[i].from - bars[i - 1].to, Is.EqualTo(gap).Within(1e-4f), "every gap as wide");
+                line.At((bars[i].from + bars[i].to) * 0.5f, 0f, out float x, out float _, out float z);
+                float setback = x * dirX + z * dirZ;
+                Assert.That(setback, Is.EqualTo(line.Setback).Within(1e-3f), "bar " + i + " on the line, at the crossing's setback");
+            }
+        }
+
+        [Test]
+        public void ACrossingIsPaintedStraightAcrossItsRoad()
+        {
+            // A road going west from the junction; the pavement ends are staggered (north at x = -5, south at x = -7).
+            Assert.That(CrossingPaint.Line(-5f, 0f, 5.25f, -7f, 0f, -5.25f, -1f, 0f, out CrossingLine line), Is.True);
+            Assert.That(line.Setback, Is.EqualTo(7f).Within(1e-4f), "as far out as the further pavement end, so both kerbs are there");
+            Assert.That(line.Width, Is.EqualTo(10.5f).Within(1e-4f), "kerb to kerb, straight across");
+            Assert.That(line.AcrossZ, Is.EqualTo(-1f).Within(1e-4f), "from the first end towards the second");
+            var bars = new List<(float from, float to)>();
+            CrossingPaint.Bars(RoadMarkingStyles.Vienna, line, 1f, 1f, 0.7f, bars);
+            AssertStraightBars(line, -1f, 0f, bars);
+            Assert.That(bars[0].from, Is.GreaterThanOrEqualTo(1.7f - 1e-4f), "clear of the first kerb ramp");
+            Assert.That(bars[bars.Count - 1].to, Is.LessThanOrEqualTo(10.5f - 1.7f + 1e-4f), "clear of the second kerb ramp");
+        }
+
+        [Test]
+        public void ACrossingOnASkewedRoadIsSquareToThatRoad()
+        {
+            // A road leaving the junction at 30 degrees, its pavement ends cut along a skewed junction edge (not square to it).
+            float dx = (float)System.Math.Cos(System.Math.PI / 6), dz = (float)System.Math.Sin(System.Math.PI / 6);
+            float rx = dz, rz = -dx; // right of the road
+            float ax = 6f * dx - 5.5f * rx, az = 6f * dz - 5.5f * rz; // left pavement, 6 m out
+            float bx = 9f * dx + 5.5f * rx, bz = 9f * dz + 5.5f * rz; // right pavement, 9 m out
+            Assert.That(CrossingPaint.Line(ax, 0.2f, az, bx, 1.2f, bz, dx * 2f, dz * 2f, out CrossingLine line), Is.True);
+            Assert.That(line.Setback, Is.EqualTo(9f).Within(1e-3f));
+            Assert.That(line.Width, Is.EqualTo(11f).Within(1e-3f), "square across, not along the skewed edge");
+            line.At(line.Width, 0f, out float ex, out float ey, out float ez);
+            Assert.That(ex, Is.EqualTo(bx).Within(1e-3f), "the line meets the further pavement's end");
+            Assert.That(ez, Is.EqualTo(bz).Within(1e-3f));
+            Assert.That(ey, Is.EqualTo(1.2f).Within(1e-4f), "rising with a sloping deck");
+            var bars = new List<(float from, float to)>();
+            CrossingPaint.Bars(RoadMarkingStyles.Vienna, line, 1f, 1f, 0.7f, bars);
+            AssertStraightBars(line, dx, dz, bars);
+        }
+
+        [Test]
+        public void ACrossingWithNoRoadDirectionRunsStraightBetweenItsEnds()
+        {
+            Assert.That(CrossingPaint.Line(0f, 0f, 0f, 0f, 0f, 8f, 0f, 0f, out CrossingLine line), Is.True);
+            Assert.That(line.Width, Is.EqualTo(8f).Within(1e-4f));
+            Assert.That(line.AcrossZ, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(line.AlongX * line.AcrossX + line.AlongZ * line.AcrossZ, Is.EqualTo(0f).Within(1e-4f), "bars square to the path");
+            Assert.That(CrossingPaint.Line(0f, 0f, 0f, 0.1f, 0f, 0.1f, 1f, 0f, out _), Is.False, "too short to paint");
+        }
+
+        [Test]
+        public void TheStopLineStaysBehindTheCrossing()
+        {
+            RoadMarkingStyle style = RoadMarkingStyles.Vienna;
+            CrossingPaint.Line(-5f, 0f, 5.25f, -7f, 0f, -5.25f, -1f, 0f, out CrossingLine line);
+            // A lane ending at the junction's edge, x = -4: the crossing is 3 m further out.
+            float back = CrossingPaint.LineBack(style, JunctionMarkingRules.LineBack(true, false), line, 4f);
+            float lineNear = 4f + back - style.StopLineWidth * 0.5f, crossingFar = line.Setback + style.ZebraLength * 0.5f;
+            Assert.That(lineNear, Is.GreaterThanOrEqualTo(crossingFar + CrossingPaint.StopLineGap - 1e-4f), "behind the crossing's paint");
+            // A crossing right at the lane's end keeps the rules' own distance.
+            CrossingPaint.Line(-4f, 0f, 5.25f, -4f, 0f, -5.25f, -1f, 0f, out CrossingLine atEdge);
+            Assert.That(CrossingPaint.LineBack(style, 3.6f, atEdge, 4f), Is.EqualTo(3.6f));
+        }
+
         static float MinX(List<ShapePoint[]> shapes)
         {
             float min = float.MaxValue;
