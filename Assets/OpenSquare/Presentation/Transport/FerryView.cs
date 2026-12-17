@@ -7,6 +7,7 @@ using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Terrain;
 using OpenSquare.Presentation.Utilities;
+using OpenSquare.Simulation.Shipping;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -20,8 +21,10 @@ namespace OpenSquare.Presentation.Transport
     /// pier or car ferry berth, standing at the water's edge; a box while the
     /// model loads), and its vessels (the type's model) going pier to pier on
     /// the movement clock while the timetable runs (they wait where they are
-    /// at night), berthing at the piers' faces. Until boats are agents (#214)
-    /// the vessels' places follow from the clock alone
+    /// at night), berthing at the piers' faces. Vessels are boats on the water
+    /// (issue #955, <see cref="FerryBoats"/>), drawn with the boats
+    /// (<see cref="BoatView"/>); one without a boat (none on the water yet, or
+    /// too many boats) is drawn where the clock alone puts it
     /// (<see cref="FerryService.VesselAt"/>). Reads the simulation only.
     /// </summary>
     public sealed class FerryView : MonoBehaviour
@@ -30,6 +33,7 @@ namespace OpenSquare.Presentation.Transport
 
         sealed class LineView
         {
+            public int Number;
             public FerryType Type;
             public FerryRoute Route;
             public Timetable Timetable;
@@ -203,7 +207,7 @@ namespace OpenSquare.Presentation.Transport
                 Timetable timetable = FerryEditor.TimetableOf(em, e, type);
                 m_Lines.Add(new LineView
                 {
-                    Type = type, Route = route, Timetable = timetable, Vessels = FerryService.Vessels(type, route.SectionMetres, timetable), Faces = faces,
+                    Number = line.Number, Type = type, Route = route, Timetable = timetable, Vessels = FerryService.Vessels(type, route.SectionMetres, timetable), Faces = faces,
                 });
             }
 
@@ -266,7 +270,7 @@ namespace OpenSquare.Presentation.Transport
 
                 for (int v = 0; v < line.Vessels; v++)
                 {
-                    if (!FerryService.VesselAt(line.Type, line.Route, line.Faces, v, line.Vessels, line.Seconds, out float x, out float z, out float yaw))
+                    if (IsBoat(line.Number, v) || !FerryService.VesselAt(line.Type, line.Route, line.Faces, v, line.Vessels, line.Seconds, out float x, out float z, out float yaw))
                     {
                         continue;
                     }
@@ -274,6 +278,22 @@ namespace OpenSquare.Presentation.Transport
                     AssetModels.Draw(line.Type.AssetId, new Vector3(x, WaterY(x, z), z), math.degrees(yaw));
                 }
             }
+        }
+
+        /// <summary>Whether a line's vessel is a boat on the water now (drawn with the boats).</summary>
+        static bool IsBoat(int line, int vessel)
+        {
+            if (!ShippingSession.HasNetwork)
+            {
+                return false;
+            }
+
+            foreach (FerryBoats.Vessel v in FleetBoats.Ferries.Vessels)
+            {
+                if (v.Line == line && v.Index == vessel) return v.BoatId > 0 && ShippingSession.Traffic.Get(v.BoatId) != null;
+            }
+
+            return false;
         }
     }
 }

@@ -317,6 +317,12 @@ namespace OpenSquare.UI
                     (int vessels, int headway) = FerrySystem.Of(em.World)?.Service(number) ?? (0, 0);
                     figures.Add(Translations.T("{0} piers, {1} over the water, {2} vessels.", route.Piers, DisplayUnits.Length(route.Metres), vessels));
                     figures.Add(headway > 0 ? Translations.T("Sailing every {0} min now.", (headway + 59) / 60) : Translations.T("Not sailing now."));
+                    // Its vessels give way to other boats and may run late (#955).
+                    int late = OpenSquare.Simulation.Shipping.FleetBoats.Ferries.LateSeconds(number);
+                    if (late >= 60)
+                    {
+                        figures.Add(Translations.T("Running {0} min late: its vessels gave way to other boats.", late / 60));
+                    }
                     figures.Add(Translations.T("Riders: {0} this month, {1} last month. Fares {2} this month.",
                         DisplayUnits.Count(line.RidersThisMonth), DisplayUnits.Count(line.RidersLastMonth), MunicipalBudget.Money(line.FaresThisMonthCents)));
                     if (FerryCatalog.Type(line.TypeId)?.CarriesCars == true)
