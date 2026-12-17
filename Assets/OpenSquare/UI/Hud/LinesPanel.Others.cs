@@ -321,6 +321,7 @@ namespace OpenSquare.UI
                     int late = OpenSquare.Simulation.Shipping.FleetBoats.Ferries.LateSeconds(number);
                     if (late >= 60)
                     {
+                        // TRANSLATORS: a ferry line's delay in the lines panel; {0} is whole minutes.
                         figures.Add(Translations.T("Running {0} min late: its vessels gave way to other boats.", late / 60));
                     }
                     figures.Add(Translations.T("Riders: {0} this month, {1} last month. Fares {2} this month.",
