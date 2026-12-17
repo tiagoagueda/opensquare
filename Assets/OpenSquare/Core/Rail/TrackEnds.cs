@@ -304,13 +304,16 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>
         /// The asset drawn at an open end of track of this kind (<see cref="LaneEnd.RailKind"/>,
-        /// the kind + 1): <see cref="BufferStop"/> unless set otherwise; null for none.
+        /// the kind + 1): <see cref="BufferStop"/> unless set otherwise; null for none. A
+        /// kind drawn as a tube (<see cref="TrackLook.Tube"/>) has none: its tube ends in a
+        /// domed cap, drawn with the tube (#1179).
         /// </summary>
         public static string EndPieceFor(byte laneRailKind)
         {
             if (laneRailKind == 0) return BufferStop;
             var kind = (RailKind)(laneRailKind - 1);
-            return s_Set.Contains(kind) ? s_EndPieces[kind] : BufferStop;
+            if (s_Set.Contains(kind)) return s_EndPieces[kind];
+            return RailRules.Current.LookOf(kind) == TrackLook.Tube ? null : BufferStop;
         }
 
         /// <summary>Sets the end piece for a kind of railway: an asset's full id, or null for none (a beam system's end, say).</summary>
