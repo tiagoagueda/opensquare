@@ -10368,6 +10368,10 @@ msgid "the water outage"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Rail/RailPresets.cs
+msgid "Vacuum tube, glass-topped"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Rail/RailPresets.cs
 msgid "Commuter rail"
 msgstr ""
 
@@ -21444,7 +21448,7 @@ msgid "Lifting protection ({0}) within {1} m of {2}, {3}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it."
+msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual), for third-rail metro rubber or steel and, for a vacuum tube, glazed or closed, in any order. Without arguments, shows it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -21490,6 +21494,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
 msgid "for rubber-tyred trains"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
+msgid "glass-topped"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -30441,6 +30449,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
 msgid "Steel rails only: rubber-tyred trains cannot run here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Glass-topped tube: its upper half glass, so its pods are seen running; it costs more"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Closed steel tube: its pods are seen only at stations"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
