@@ -69,6 +69,9 @@ namespace OpenSquare.Presentation.Assets
 
         /// <summary>Whether any part moves (wheels, doors), so a pose changes how it is drawn.</summary>
         public bool HasMovingParts { get; internal set; }
+
+        /// <summary>Whether any part is a load (<c>load-*</c>, #939): a wagon, or a passenger train's vehicle carrier (#1196, <see cref="Core.Transit.CarrierLoads"/>).</summary>
+        public bool HasLoadParts { get; internal set; }
         public IReadOnlyList<Part> Parts => m_Parts;
         internal readonly List<Part> m_Parts = new List<Part>();
         internal GltfImport Import;
@@ -292,6 +295,9 @@ namespace OpenSquare.Presentation.Assets
             model = slot.Model;
             return true;
         }
+
+        /// <summary>Whether an asset's model is loaded and has load parts (<see cref="AssetModel.HasLoadParts"/>): a passenger train's vehicle carrier (#1196). Starts loading it otherwise.</summary>
+        public static bool HasLoadParts(uint key) => TryGet(key, out AssetModel model) && model.HasLoadParts;
 
         public static bool TryGet(string fullId, out AssetModel model)
         {
@@ -859,7 +865,17 @@ namespace OpenSquare.Presentation.Assets
                     float swing = ModelMotion.SwingDegrees(part.Motion, pose.Travelled, pose.Gait);
                     return swing != 0f ? Matrix4x4.Rotate(Quaternion.Euler(swing, 0f, 0f)) : Matrix4x4.identity;
                 case PartMotion.DoorPlusY:
-                    return pose.DoorsOpen > 0f ? Matrix4x4.Translate(new Vector3(0f, part.Amount * pose.DoorsOpen, 0f)) : Matrix4x4.identity;
+                case PartMotion.DoorMinusY:
+                    // A bay door rises its own height; props under a loading wagon come down theirs while it loads, both sides (#1196).
+                    return pose.DoorsOpen > 0f ? Matrix4x4.Translate(new Vector3(0f, ModelMotion.LiftBy(part.Motion, part.Amount, pose.DoorsOpen), 0f)) : Matrix4x4.identity;
+                case PartMotion.HingeX:
+                    // An end plate, canopy or ramp turns about its hinge across the vehicle while it loads (#1196); the amount is its degrees.
+                    float acrossHinge = ModelMotion.HingeTurn(part.Motion, part.Amount, part.Local.m03, pose.DoorsOpen, pose.DoorSide);
+                    return acrossHinge != 0f ? Matrix4x4.Rotate(Quaternion.Euler(acrossHinge, 0f, 0f)) : Matrix4x4.identity;
+                case PartMotion.HingeZ:
+                    // A side flap turns out about its hinge along the vehicle to bridge to the platform, on the platform side only (#1196).
+                    float alongHinge = ModelMotion.HingeTurn(part.Motion, part.Amount, part.Local.m03, pose.DoorsOpen, pose.DoorSide);
+                    return alongHinge != 0f ? Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, alongHinge)) : Matrix4x4.identity;
                 case PartMotion.Swing:
                     return Matrix4x4.Rotate(Quaternion.Euler(ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen), 0f, 0f));
                 case PartMotion.Spin:
@@ -1020,13 +1036,16 @@ namespace OpenSquare.Presentation.Assets
                         driven = true;
                     }
 
-                    // A wheel turns by its radius in metres; a door leaf slides its own depth, in its node's units; any other driven part gets its height.
+                    // A wheel turns by its radius in metres; a door leaf slides its own depth, in its node's units, and one that rises or
+                    // lowers its own height; a hinged part turns by the degrees its node names (#1196); any other driven part gets its height.
                     float amount = motion == PartMotion.Wheel ? mesh.bounds.extents.y * local.lossyScale.y
                         : motion == PartMotion.Load ? LoadShareOf(filter.transform, holder.transform)
-                        : motion == PartMotion.DoorPlusY ? mesh.bounds.size.y
+                        : motion == PartMotion.HingeX || motion == PartMotion.HingeZ ? HingeDegreesOf(filter.transform, holder.transform)
+                        : motion == PartMotion.DoorPlusY || motion == PartMotion.DoorMinusY ? mesh.bounds.size.y
                         : motion != PartMotion.None ? mesh.bounds.size.z
                         : driven ? mesh.bounds.size.y : 0f;
                     if (motion != PartMotion.None || driven) slot.Model.HasMovingParts = true;
+                    if (motion == PartMotion.Load) slot.Model.HasLoadParts = true;
                     // A pantograph's arm or head knows its pantograph's hinges (#919).
                     PantographRig rig = ModelMotion.IsPantographArm(motion) ? RigOf(filter.transform, holder.transform, units * toModel) : default;
                     s_WindowSubMeshes.Clear();
@@ -1095,6 +1114,18 @@ namespace OpenSquare.Presentation.Assets
             }
 
             return 1f;
+        }
+
+        /// <summary>How far a hinged part turns, degrees (#1196): the angle its nearest <c>hinge-*</c> node names (<see cref="ModelMotion.HingeDegrees"/>).</summary>
+        static float HingeDegreesOf(Transform node, Transform root)
+        {
+            for (Transform t = node; t != null && t != root; t = t.parent)
+            {
+                PartMotion motion = ModelMotion.FromNodeName(t.name);
+                if (motion == PartMotion.HingeX || motion == PartMotion.HingeZ) return ModelMotion.HingeDegrees(t.name);
+            }
+
+            return 0f;
         }
 
         /// <summary>The part of [animation] parts the nearest named node belongs to, from the mesh's own up to the model's root.</summary>

@@ -1573,6 +1573,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |
 | `core.vehicles-china` | 350 km/h high-speed trainset (3.36 m wide), suburban unit, six-axle locomotive and long-distance coaches | Wide-bodied metro, tram |
 | `core.vehicles-japan` | 1067 mm commuter units (current and 1963-1984), limited express unit, diesel car; 16-car standard-gauge Shinkansen | Subway, tram |
+| `core.vehicles-channel-tunnel` | The Channel Tunnel's shuttles for cars, coaches and lorries, Eurostar's Class 373 and 374, the Class 92, through-freight wagons, diesel rescue locomotives (#1196, below) | none |
 
 Every rail vehicle has a `line_kind`, its gauge (and `second_gauge_mm`
 for variable-gauge trains), its `power_systems` and, for trains, its
@@ -1919,6 +1920,89 @@ standing places per car, masses no source gives, energy and prices; the
 MF 67's train is 73.45 m against the sources' 75.40 m (its cars are drawn
 short); the Zébulon's and the Nord-Sud's last years. Left out: the BOA and
 MF 67 CX prototypes.
+
+**The Channel Tunnel's stock** (#1196, `core.vehicles-channel-tunnel`, ids
+`ct-`): the trains, locomotives and wagons that run through the tunnel, in
+one cross-border pack, as stylised models at true scale, in general livery
+colours with no operator's name or marks (an operator's livery belongs in a
+personal package, #920). Car shuttle services, with their terminals and
+check-in, are a later feature (#1197); the shuttles run as passenger trains
+meanwhile.
+
+| Train or vehicle | Ids | Years | Cars | Length | Power |
+| --- | --- | --- | --- | --- | --- |
+| Passenger shuttle for cars and coaches | `ct-pax-shuttle` (Class 9 at each end), `ct-pax-sd-loader`, `-sd-carrier`, `-dd-loader`, `-dd-carrier` | 1994 on | 30: a single-deck half (loader, 12 carriers, loader) and a double-deck half (loader, 12 carriers, loader) | 775 m | 25 kV |
+| Lorry shuttle, Breda carriers | `ct-hgv-shuttle-breda`, `ct-hgv-carrier-breda` | 1994-2020 | 34: club car, loader, 14 carriers, loader, 14 carriers, loader | 701.7 m | 25 kV |
+| Lorry shuttle, Arbel carriers | `ct-hgv-shuttle-arbel`, `ct-hgv-carrier-arbel` | 2000-2012 | 36, 15 carriers a half | 741.7 m | 25 kV |
+| Lorry shuttle, open Arbel carriers | `ct-hgv-shuttle-arbel-open`, `ct-hgv-carrier-arbel-open` | 2008 on | 36 | 741.7 m | 25 kV |
+| Lorry shuttle, third generation | `ct-hgv-shuttle-wbn`, `ct-hgv-carrier-wbn`, `ct-hgv-loader-wbn`, `-wbn-middle` | 2017 on | 38, 16 carriers a half | 785.0 m | 25 kV |
+| Club car of the lorry shuttles | `ct-hgv-club-car` | 1994 on | | 25.72 m | |
+| Eurostar Class 373 | `ct-class373` (with third-rail shoes), `ct-class373-e300` (refurbished), `-end-coach`, `-coach` | 1994-2015; e300 2015 on | 20: two power cars, 18 trailers | 393.5 m | 25 kV, 3 kV, 1.5 kV; 750 V third rail until 2015 |
+| Eurostar Class 373 "North of London" | `ct-class373-nol` | 1995-2014 | 16 | 318.7 m | as the 373 |
+| Eurostar Class 374 | `ct-class374`, `-motor`, `-trailer` | 2015 on | 16, distributed power | 397.2 m | 25 kV, 1.5 kV, 3 kV |
+| Class 92 | `ct-class92`, `ct-class92-red` (later livery) | 1994 on; red 2009 on | | 21.36 m | 25 kV wire, 750 V third rail |
+| Through-freight wagons | `ct-megafret`, `ct-multifret`, `ct-cargowaggon`, `ct-car-carrier` | 1977 on | | 36.44 m, 20 m, 21.7 m, 27 m | |
+| Diesel rescue and works locomotives | `ct-class0001` (Class 0001), `ct-class0031` (Class 0031 shunter) | 1992 on, 1994 on | | 14.4 m, 7.5 m | diesel |
+| Works flat | `ct-works-flat` | 1994 on | | 14 m | |
+
+All are standard gauge. The shuttle wagons are built to the tunnel's own
+loading gauge, about 4.0 m wide and 5.5 m high (the double-deck carriers
+too), so they belong to no other line; everything else fits the lines either
+side (under 3 m wide). The shuttles take only the tunnel's and the
+terminals' 25 kV; the Class 373 took the third rail into Waterloo until
+2007 (`ct-class373` keeps the shoes, the e300 has none); the Class 92 takes
+the wire and the third rail; the Class 0001 and 0031 are diesels, so they
+reach a train when the current is off.
+
+Each train is a cab car (a Class 9, a 373 power car, a 374 end car) with
+its `formation`, `end_cars = 2`, the back half turned round. Back-half
+carriers of the lorry shuttles come as `-b` variants built facing back, so
+their lorries still face the way the train runs; the passenger shuttle's
+double-deck carrier is built facing back, as its half is the back one.
+
+**Loading and unloading.** The shuttles carry their vehicles as load parts
+(`load-NN`): the single-deck carrier a car, a coach and a car, the
+double-deck carrier four cars on each deck, each lorry carrier one lorry.
+Places are people: about 2.5 for each car and 55 for a coach and its cars,
+20 on a double-deck carrier; the lorry drivers ride in the club car's 52
+seats. Running, the carriers fill from the front by the train's occupancy;
+standing, the vehicles drive off the front carrier first over the first
+half of the stop, then drive on front first over the second half
+(`CarrierLoads`, Moving parts). As the train stands its wagons open:
+
+- every carrier has a fire barrier at each end of each deck, hung from the
+  lintel (`hinge-x+90`, `hinge-x-90`), that folds up under the roof;
+- the passenger loaders have sliding side doors (`door+z`, `door-z`: two
+  6 m doors a side on the double-deck loader, a 10 m opening with two
+  leaves on the single-deck one), a bridging plate behind each that folds
+  down over the gap to the platform (`hinge-z90`), and on the single-deck
+  loader a hood over its outer end that lifts for coaches (`hinge-x-70`);
+  the double-deck loader has a ramp inside to the upper deck;
+- the lorry loaders lower a side flap to the platform (`hinge-z90`) and
+  four propping jacks (`door-y`).
+
+Doors, flaps and plates open on the platform's side only; barriers, hoods
+and jacks on both. The coaches of the 373, 374 and club car have double
+sliding doors on both sides (`door+z`, `door-z`), the leaves just outside
+the body's side so nothing shows through. The cab cars carry headlights
+and tail lights, the power cars and Class 9 their pantographs.
+
+Sources: English, French and German Wikipedia on the Class 9, LeShuttle,
+the Class 373, Class 374, Class 92, Class 0001 and Class 0031 and the
+Channel Tunnel; Getlink's rolling stock pages and press releases; the
+BEA-TT and RAIB fire and accident reports (2007, 2009, 2010, 2016); JRTR
+26; Kent Rail; Lococarriage's 1995 lecture; Siemens' Velaro e320 sheet;
+VTG's Megafret sheet; Network Rail's "International Rail Freight" (2023);
+Eurotunnel's Network Statement 2027. Estimates: the shuttle wagons' and
+loaders' sizes (the sources give 25 m to 28 m), the hinges' axes, angles
+and sizes, the side flaps, the jacks, the ramp and the hood, the Multifret
+and Cargowaggon lengths, the Arbel and open-carrier dates, the club car's
+seats, people per vehicle, masses no source gives, energy and prices. The
+lorry shuttles' lengths are the cars' sum: sources give 650 m for the first
+ones and about 800 m for the third generation. The North of London set is
+318.7 m against the sources' 312.36 m. Left out: the Class 373's other
+variants, the ICE 3 and other trains tested in the tunnel, the construction
+locomotives.
 
 ## The base game's city assets
 
@@ -2955,6 +3039,9 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `wheel` (also `wheel.001`, `wheel_front`...) | Turns about its own X axis (the axle) through its origin, forwards as the vehicle goes forwards | The distance the vehicle has travelled; its radius is the mesh's half height |
 | `door+z`, `door-z` | Slides by its own depth along +Z or -Z (a door leaf; two leaves make a double door) | Doors open over 1.5 s once a bus, trolleybus or tram has stopped, and are shut by the time it leaves (`ModelMotion.DoorOpening`) |
 | `door+y` | Rises its own height (a sectional bay door) | Nothing yet (a fire station's engines leaving, when there is a fire service); shut |
+| `door-y` | Comes down its own height (the mesh's height), the mirror of `door+y`: the props under a loading wagon, on both sides (`ModelMotion.LiftBy`) | The doors of the vehicle it belongs to, as `door+z` (#1196) |
+| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`) | The doors, as `door+z`, whichever side the platform is on (#1196) |
+| `hinge-z90` (whole degrees from 1 to 360; a minus turns the other way) | Turns about the node's Z axis, along the vehicle, through its origin by the angle in its name times how open the doors are, its top (+Y) swinging out away from the vehicle's centre line on whichever side the node is, so a plate standing up on its hinge lies down to bridge to the platform; `hinge-z-90` swings a flap hanging below its hinge out and up instead. The side comes from where the node is, so the author need not mind the X the importer negates | The doors, as `door+z`, and only on the platform side, as door leaves (#1196) |
 | `leg-l`, `leg-r`, `arm-l`, `arm-r` | Swing about X at the hip or shoulder, left and right in opposite phase, arms against legs | Distance walked, one stride per 1.5 m, scaled by walking speed (`ModelMotion.SwingDegrees`) |
 | `pedal-l`, `pedal-r` | A cyclist's legs rise and fall about the hip | Distance ridden, one pedal turn per 4.4 m |
 | `swing` | A pendulum about X through its origin (the top bar), 25° each way | The movement clock, while the place is open (7:00 to 21:00) |
@@ -2965,7 +3052,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
-| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. Not declared in `[animation]` |
+| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. A passenger train's cars with load parts (#1196: the Channel Tunnel shuttles' carrier wagons, the vehicles on their decks) show the vehicles aboard by its occupancy, passengers out of capacity, filling the carriers one after another from the leading end and skipping the cars without load parts; at a stop the vehicles drive off over the first half of the stop, the front carrier first, and drive on over the second half, filling from the front again (`CarrierLoads`). Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 | `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 

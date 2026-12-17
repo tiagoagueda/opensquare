@@ -124,6 +124,28 @@ namespace OpenSquare.Core.Assets
         /// shows empty, part loaded or full, and its load grows layer by layer as it is loaded.
         /// </summary>
         Load,
+
+        /// <summary>
+        /// A part hinged across the vehicle (<c>hinge-x+90</c>, <c>hinge-x-75</c>, #1196): turns
+        /// about its X axis through its origin, the hinge line, by the degrees its name gives
+        /// (<see cref="ModelMotion.HingeDegrees"/>) times how open the vehicle's doors are, while
+        /// it loads at a stop: an end plate, a canopy or an inner ramp. Positive by the right-hand
+        /// rule about +X in the glTF file, so +90 lays a plate standing up (+Y) down along +Z.
+        /// Turns whichever side the platform is on (<see cref="ModelMotion.HingeTurn"/>).
+        /// </summary>
+        HingeX,
+
+        /// <summary>
+        /// A flap hinged along the vehicle (<c>hinge-z90</c>, #1196): turns about its Z axis through
+        /// its origin by the degrees its name gives times how open the doors are, its top (+Y)
+        /// swinging out away from the vehicle's centre line on whichever side it is, so a plate
+        /// standing up on its hinge lies down to bridge the gap to the platform. Only on the
+        /// platform side, as door leaves (<see cref="ModelMotion.HingeTurn"/>).
+        /// </summary>
+        HingeZ,
+
+        /// <summary>A part that lowers its own height (<c>door-y</c>, #1196) while the doors are open, both sides: the props under a loading wagon, the mirror of <see cref="DoorPlusY"/>.</summary>
+        DoorMinusY,
     }
 
     /// <summary>What the lamps at one end of a vehicle show (#932): none, white headlights (the end that leads the train) or red tail lights (its back end).</summary>
@@ -188,7 +210,8 @@ namespace OpenSquare.Core.Assets
     /// <c>wheel</c> (or <c>wheel.1</c>, <c>wheel_front</c>...) turns about its
     /// X axis through its origin as the vehicle travels; <c>door+z</c> and
     /// <c>door-z</c> slide by their own depth along Z while the vehicle stands
-    /// at a stop with its doors open. People walk: <c>leg-l</c>, <c>leg-r</c>
+    /// at a stop with its doors open; <c>door-y</c> lowers and <c>hinge-x±NN</c>,
+    /// <c>hinge-zNN</c> turn about a hinge there too (#1196). People walk:<c>leg-l</c>, <c>leg-r</c>
     /// swing about X at the hip and <c>arm-l</c>, <c>arm-r</c> at the shoulder,
     /// one stride for every <see cref="StrideMetres"/> walked; a cyclist's
     /// <c>pedal-l</c>, <c>pedal-r</c> legs rise and fall with the pedals. Driven
@@ -241,6 +264,8 @@ namespace OpenSquare.Core.Assets
             if (Named(n, "pedal-l")) return PartMotion.PedalLeft;
             if (Named(n, "pedal-r")) return PartMotion.PedalRight;
             if (Named(n, "door+y")) return PartMotion.DoorPlusY;
+            if (Named(n, "door-y")) return PartMotion.DoorMinusY;
+            if (Hinge(n, out PartMotion hinge, out _)) return hinge;
             if (Named(n, "swing")) return PartMotion.Swing;
             if (Named(n, "spin")) return PartMotion.Spin;
             if (Named(n, "gate-left")) return PartMotion.GateLeft;
@@ -283,6 +308,97 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>Whether a load part needing <paramref name="share"/> (<see cref="LoadShare"/>) shows on a vehicle <paramref name="load"/> full (0 to 1).</summary>
         public static bool LoadShown(float share, float load) => load + 1e-4f >= share;
+
+        /// <summary>
+        /// How far a hinged part turns when the doors are fully open, degrees (#1196), from its
+        /// node's name: <c>hinge-x</c> or <c>hinge-z</c>, then an optional sign and a whole number
+        /// of degrees from 1 to 360 (<c>hinge-x+90</c>, <c>hinge-x-75</c>, <c>hinge-z90</c>), then
+        /// nothing or a suffix after '.', '-', '_' or ' ' (Blender's <c>hinge-x+90.001</c>). 0 for
+        /// any other name, a missing angle or one out of range: such a node does not move.
+        /// </summary>
+        public static float HingeDegrees(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0f;
+            return Hinge(name.Trim().ToLowerInvariant(), out _, out float degrees) ? degrees : 0f;
+        }
+
+        /// <summary>Reads a hinge's name (<see cref="HingeDegrees"/>), already trimmed and lower case: its motion and its signed degrees.</summary>
+        static bool Hinge(string n, out PartMotion motion, out float degrees)
+        {
+            motion = PartMotion.None;
+            degrees = 0f;
+            const string stem = "hinge-";
+            if (!n.StartsWith(stem, StringComparison.Ordinal) || n.Length <= stem.Length + 1) return false;
+            char axis = n[stem.Length];
+            if (axis != 'x' && axis != 'z') return false;
+            int i = stem.Length + 1;
+            int sign = 1;
+            if (i < n.Length && (n[i] == '+' || n[i] == '-'))
+            {
+                sign = n[i] == '-' ? -1 : 1;
+                i++;
+            }
+
+            int start = i, value = 0;
+            while (i < n.Length && i - start < 3 && n[i] >= '0' && n[i] <= '9')
+            {
+                value = value * 10 + (n[i] - '0');
+                i++;
+            }
+
+            // A number, whole, then the end of the name or a suffix; no more than 360 degrees.
+            if (i == start || value <= 0 || value > 360) return false;
+            if (i < n.Length && ".-_ ".IndexOf(n[i]) < 0) return false;
+            motion = axis == 'x' ? PartMotion.HingeX : PartMotion.HingeZ;
+            degrees = sign * value;
+            return true;
+        }
+
+        /// <summary>
+        /// How far a part that rises or lowers with the doors has moved along its Y axis, in its
+        /// own units: a <c>door+y</c> bay door up by its <paramref name="height"/> times
+        /// <paramref name="doorsOpen"/> (0 to 1), a <c>door-y</c> prop down by its height the same
+        /// way (#1196), both whichever side the platform is on. Anything else: 0.
+        /// </summary>
+        public static float LiftBy(PartMotion motion, float height, float doorsOpen)
+        {
+            float open = Math.Max(0f, Math.Min(1f, doorsOpen));
+            return motion == PartMotion.DoorPlusY ? height * open
+                : motion == PartMotion.DoorMinusY ? -height * open
+                : 0f;
+        }
+
+        /// <summary>
+        /// How far a hinged part is turned, degrees, as the game draws it (#1196): a part named
+        /// for <paramref name="degrees"/> (<see cref="HingeDegrees"/>) turns by them times
+        /// <paramref name="doorsOpen"/> (0 to 1, <see cref="DoorOpening"/>). A <c>hinge-x</c> part
+        /// turns about its X axis whichever side the platform is on: positive turns +Y towards +Z,
+        /// the same in the game as in the glTF file, since negating X leaves a turn about X as it
+        /// is. A <c>hinge-z</c> flap turns about its Z axis only on the platform side
+        /// (<paramref name="doorSide"/>: +1 the vehicle's right, -1 its left, 0 both), its +Y
+        /// outward from the vehicle for positive degrees: <paramref name="nodeX"/> is where its
+        /// hinge is across the model as the game draws it (+X the vehicle's right, 0 or more
+        /// counted as the right), and Unity turns +X towards +Y for a positive angle about Z, so a
+        /// flap on the right turns by a negative angle and one on the left by a positive one.
+        /// Which side comes from where the hinge is, so the X the importer negates does not
+        /// matter. Anything not hinged: 0.
+        /// </summary>
+        public static float HingeTurn(PartMotion motion, float degrees, float nodeX, float doorsOpen, sbyte doorSide)
+        {
+            float open = Math.Max(0f, Math.Min(1f, doorsOpen));
+            if (open <= 0f) return 0f;
+            switch (motion)
+            {
+                case PartMotion.HingeX:
+                    return degrees * open;
+                case PartMotion.HingeZ:
+                    sbyte side = nodeX >= 0f ? (sbyte)1 : (sbyte)-1;
+                    if (doorSide != 0 && doorSide != side) return 0f;
+                    return -side * degrees * open;
+                default:
+                    return 0f;
+            }
+        }
 
         /// <summary>The name itself, or the name and a suffix after '.', '_', '-' or ' ' (Blender's wheel.001, wheel_front).</summary>
         static bool Named(string n, string stem) =>
