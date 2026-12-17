@@ -194,7 +194,13 @@ whose cells are already that fine, which then grades layer 1 alone), gets the
 exact shape. `Terraformer.GradeRoadBed(map, path, onStructure, depth,
 halfWidth, …)` (what `RoadGrading` calls) keeps layer 1 flat half a cell past
 the kerbs and the detail only half a detail sample past them, so cuttings and
-embankments (1:1.5, as before; viaduct pieces only cut) start at the kerb;
+embankments (1:1.5, as before; viaduct pieces only cut) start at the kerb.
+The bed stops square at the road's ends (issue #1207, `CorridorShape`):
+past an end the ground is only held within 20 % a metre of the end's level
+(twice the steepest road on the ground), so the bed of another road leaving
+the same node is never touched; the flat half-disc each end used to have
+left a round step in the next piece's bed, which showed as a lens of grass
+through the asphalt at the joint;
 `GradePad` does the same for a plinth and its batters
 (`Zoning.SlopedSite.PadHeight`). Each detail target is worked out from the
 ground before the step, sample by sample; samples beyond the reach but where
