@@ -2035,7 +2035,12 @@ street beyond comes down from there. Only when the other end joins
 nothing yet, and only up to one level (the clearance under a deck, the
 deck and a margin) above or below the ground; a join higher than that is
 no short link but a join at the wrong height, and stays refused as too
-steep.
+steep. A street on the ground that ends at a lifted or sunk street is built
+from that end back (#1211, `OsmStreetNetwork.BuildOrder`), so the piece
+beside the structure finds its other end still free. Built from the near
+end, its other end already stood on the ground, both ends were fixed, and
+the piece was refused: in the 78 km Lisbon test (#1188), 76 of the 257
+pieces on the ground refused as too steep.
 
 **Crossings with no node and no level** (#1107,
 `OsmStreetNetwork.Crossings.cs`). Two ways that cross with no OSM node in
@@ -2527,7 +2532,9 @@ What it checks:
 - Nodes: arms that do not match the segments, nodes with no segment, many
   arms, arms at a sharp angle, kinks (railways over 6 degrees, roads over
   60), dead ends (at the map's edge; where OSM joins two or more pieces and
-  the game has one: `dead-end-lost-join`), railways of gauges that cannot
+  the game has one: `dead-end-lost-join`; where the piece that goes on was
+  refused by the import, whose `import-refused-*` warning says why:
+  `dead-end-refused`, #1211), railways of gauges that cannot
   run on, changes of electrification, power or kind, and level crossings a
   railway's kind forbids.
 - Pairs: two segments between the same nodes, and two centre lines that
