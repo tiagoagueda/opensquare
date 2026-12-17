@@ -458,7 +458,7 @@ namespace OpenSquare.Simulation.Transport
                 if (type.IsFreightYard)
                 {
                     float2 gate = f.LorryGate(type);
-                    TransitVehicleType train = YardTrain(em, e);
+                    TransitVehicleType train = YardTrain(em, e, sim);
                     yards.Add((key, f.Position.xz));
                     info[key] = FreightYard.Of(type, new MapPoint((int)math.round(gate.x), (int)math.round(gate.y)), train.LengthMetres);
                     trains[key] = train.Id;
@@ -468,6 +468,9 @@ namespace OpenSquare.Simulation.Transport
                 else if (type.Kind == TransportFacilityKind.RailStation)
                 {
                     stations.Add((key, f.Position.xz));
+                    // A station on a vacuum tube (#1228) stands in for a yard with the tube's own container train.
+                    YardTrack track = TrackAt(sim, f, type);
+                    if (track.OwnTrains && FreightTrains.DefaultTrain(Core.Assets.AssetCatalog.Current, track, CalendarMsOf(em)) is TransitVehicleType tube) trains[key] = tube.Id;
                 }
             }
 
@@ -485,9 +488,21 @@ namespace OpenSquare.Simulation.Transport
         /// (<see cref="FreightYardTrain"/>) while both are loaded, else the container train
         /// (<see cref="RailFreight.Train"/>). Whether it can run to the map edge is the service's to find.
         /// </summary>
-        public static TransitVehicleType YardTrain(EntityManager em, Entity yard)
+        public static TransitVehicleType YardTrain(EntityManager em, Entity yard) => YardTrain(em, yard, null);
+
+        /// <summary>
+        /// The same, knowing the track (#1228): a yard on a vacuum tube whose player chose
+        /// no train sends the tube's own container train (<see cref="FreightTrains.DefaultTrain"/>).
+        /// </summary>
+        public static TransitVehicleType YardTrain(EntityManager em, Entity yard, TrafficSim sim)
         {
-            if (!em.HasComponent<FreightYardTrain>(yard)) return RailFreight.Train;
+            if (!em.HasComponent<FreightYardTrain>(yard))
+            {
+                if (sim == null) return RailFreight.Train;
+                YardTrack track = TrackOf(em, yard, sim);
+                return (track.OwnTrains ? FreightTrains.DefaultTrain(Core.Assets.AssetCatalog.Current, track, CalendarMsOf(em)) : null) ?? RailFreight.Train;
+            }
+
             FreightYardTrain chosen = em.GetComponentData<FreightYardTrain>(yard);
             Core.Assets.AssetCatalog catalog = Core.Assets.AssetCatalog.Current;
             Core.Assets.CatalogAsset loco = catalog?.Find(chosen.Locomotive.ToString());
@@ -514,21 +529,28 @@ namespace OpenSquare.Simulation.Transport
                 wagons = chosen.Wagons.ToString();
             }
 
+            return FreightTrains.TimberTrain(catalog, TrackOf(em, yard, sim), loco, wagons, CalendarMsOf(em));
+        }
+
+        /// <summary>The game's date and time now, for what is on sale; null with no clock.</summary>
+        static long? CalendarMsOf(EntityManager em)
+        {
             using EntityQuery clock = em.CreateEntityQuery(typeof(SimClock));
-            long? today = clock.TryGetSingleton(out SimClock c) ? c.CalendarMs : (long?)null;
-            return FreightTrains.TimberTrain(catalog, TrackOf(em, yard, sim), loco, wagons, today);
+            return clock.TryGetSingleton(out SimClock c) ? c.CalendarMs : (long?)null;
         }
 
         /// <summary>
         /// The track a freight yard's trains work on (#919): the gauge and power the
         /// player set on its card (<see cref="FreightYardTrack"/>), else the track
-        /// nearest it (<see cref="TrackAt"/>).
+        /// nearest it (<see cref="TrackAt"/>). A yard on a vacuum tube (#1228) is
+        /// always the tube's: its gauge and power are the guideway's, not the player's.
         /// </summary>
         public static YardTrack TrackOf(EntityManager em, Entity yard, TrafficSim sim)
         {
-            if (em.HasComponent<FreightYardTrack>(yard)) return em.GetComponentData<FreightYardTrack>(yard).Track;
             TransportFacility facility = em.GetComponentData<TransportFacility>(yard);
-            return TrackAt(sim, facility, TransportCatalog.Type(facility.Type.ToString()));
+            YardTrack near = TrackAt(sim, facility, TransportCatalog.Type(facility.Type.ToString()));
+            if (near.OwnTrains || !em.HasComponent<FreightYardTrack>(yard)) return near;
+            return em.GetComponentData<FreightYardTrack>(yard).Track;
         }
 
         static Core.Traffic.TrafficNetwork s_LocatorNetwork;
@@ -537,8 +559,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// The track at a freight yard (#919): the gauge and power of the main-line or commuter
-        /// track nearest its front (which faces the railway), within <see cref="BusService.DepotReach"/>;
-        /// unwired track of the rules' main-line gauge when there is none.
+        /// track nearest its front (which faces the railway), within <see cref="BusService.DepotReach"/>,
+        /// or a vacuum tube there (#1228, <see cref="YardTrack.Kind"/>), whose own container
+        /// trains work it; unwired track of the rules' main-line gauge when there is none.
         /// </summary>
         public static YardTrack TrackAt(TrafficSim sim, in TransportFacility facility, TransportFacilityType type)
         {
@@ -557,6 +580,7 @@ namespace OpenSquare.Simulation.Transport
                 Core.Traffic.Lane l = network.Lanes[lane];
                 if (l.Kind != Core.Traffic.LaneKind.Rail || l.RailKind == 0) continue;
                 var kind = (Core.Rail.RailKind)(l.RailKind - 1);
+                if (TrainRoutes.OwnFreightTrack(kind)) return new YardTrack(l.GaugeMm > 0 ? l.GaugeMm : rules.Kind(kind).GaugeMm, false, false, default, kind);
                 if (kind != Core.Rail.RailKind.Heavy && kind != Core.Rail.RailKind.Commuter) continue;
                 return new YardTrack(l.GaugeMm > 0 ? l.GaugeMm : rules.Kind(Core.Rail.RailKind.Heavy).GaugeMm, l.Wired, l.ThirdRail, l.Power);
             }

@@ -2308,7 +2308,23 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   trains), a diesel engine for track without wires; main-line and commuter
   track only. A freight yard may send its own train instead (#919, see
   "Freight yards"); a service to a station standing in for a yard runs the
-  container train.
+  container train, or, at a station on a vacuum tube, the tube's container
+  train (#1228, below).
+- **In a vacuum tube** (#1228): a railway end at the map edge in a vacuum
+  tube gets its service like any other, worked by the tube's own container
+  train (`fu-vacuum-freight-capsule` and its flats, see "Maglev and vacuum
+  tubes"), the only freight train that runs there. Its locomotive is
+  two-ended (`end_cars = 2` with wagons between, `FreightTrains.TwoEnded`):
+  `FreightTrains.Make` puts a capsule at each end of `train_cars` less two
+  wagons (8 flats), with both capsules' masses, prices and upkeep, and the
+  train reverses at a terminus as a multiple unit does, with no run-round
+  (`RunRound.Needs` is false for freight anyway; it is drawn with the back
+  capsule turned round, `EndCars` 2). Alone in its tube it keeps its own top
+  speed (1000 km/h) instead of the main line's 100 km/h for freight. It
+  carries containers (its flats' `cargo_kind`), and takes the goods any
+  container train takes. Nothing in the tube's rules turns it away from a
+  station or yard: the airlocks (`RailStations.CallsAt`) are the passenger
+  pods' rule, and freight services never ask it.
   Two trains a service, a train from each end at most every 30 minutes, day
   and night; beyond the map they run 40 km out to a far yard and back at
   70 km/h with half an hour there.
@@ -2439,7 +2455,16 @@ stations (`rail.commuter` in the ruleset's networks):
   wagons on its gauge. The yard's track is the main-line or commuter track
   nearest its front within 60 m (`TransportSystem.TrackAt`: its gauge, its
   wire or third rail), else unwired track of the rules' main-line gauge, so an
-  electric locomotive is offered only where wires reach the yard. A click
+  electric locomotive is offered only where wires reach the yard. A yard
+  whose nearest such track is a vacuum tube (#1228, `YardTrack.Kind`,
+  `YardTrack.OwnTrains`) is a tube container yard: it offers only stock built
+  for the tube (`FreightTrains.OnTrack`), and ordinary yards never offer it;
+  with no train chosen it sends the tube's container train
+  (`FreightTrains.DefaultTrain`: the first tube locomotive on sale with its
+  own `middle_car` wagons), shown as the first picture instead of the
+  container train; it has no gauge or power rows (the tube drives its trains)
+  and no timber train (no timber wagon runs in a tube). Mixing tube and
+  ordinary stock is refused (`FreightTrains.Refusal`). A click
   sends `SetFreightYardTrainCommand` (the yard's point, the locomotive's and
   the wagons' full asset ids; both empty for the container train), checked
   again when applied (`FreightTrains.Refusal`); the yard keeps it
@@ -2483,7 +2508,8 @@ stations (`rail.commuter` in the ruleset's networks):
   `SetFreightYardTrackCommand` (the yard's point, and the gauge and power, or
   back to the nearest track); a gauge the rules do not have is refused. The
   yard keeps it (`FreightYardTrack`; `TransportSystem.TrackOf` reads it before
-  the nearest track), and it limits the trains offered. A chosen train whose
+  the nearest track, except at a yard on a vacuum tube, which is always the
+  tube's, #1228), and it limits the trains offered. A chosen train whose
   stock is loaded and no longer fits the new gauge or power is cleared, so the
   yard sends the container train (`FreightTrains.StillFits`); one whose stock
   is not loaded, or only off sale, is kept.
@@ -2852,10 +2878,15 @@ Future rail, sitting in the track menu after high speed:
 | Kind | Rules (`RailRules.Default`) | Vehicles |
 | --- | --- | --- |
 | Maglev guideway (`RailKind.Maglev`, `maglev`) | 500 km/h; banked guideway (cant 250 + 200 mm on the nominal 1 435 mm): 6.6 km curves at full speed, 350 m at the least; 10 %; one or two guideways; EUR 15 000 a metre; the state's | China's airport maglev (`cn-maglev`, 5 cars, 430 km/h, from 2004), Japan's superconducting maglev (`jp-maglev`, 16 cars, 505 km/h, from 2034) |
-| Vacuum tube (`RailKind.VacuumTube`, `vacuum_tube`) | 1000 km/h, curves of 21 km at full speed (1.5 km at the least), 6 %, twin tubes, EUR 35 000 a metre; the state's | The vacuum-tube pod (`fu-vacuum-tube-pod` in `core.vehicles-future`, 28 seats, 1000 km/h, from 2045) |
+| Vacuum tube (`RailKind.VacuumTube`, `vacuum_tube`) | 1000 km/h, curves of 21 km at full speed (1.5 km at the least), 6 %, twin tubes, EUR 35 000 a metre; the state's | In `core.vehicles-future`, 1000 km/h, from 2045: the vacuum-tube pod (`fu-vacuum-tube-pod`, 20 m, 24 seats), the four-car vacuum-tube train (`fu-vacuum-train-end` at each end of two `fu-vacuum-train-car`, 92 m, 192 seats), and the container train (#1228: a `fu-vacuum-freight-capsule` power capsule at each end of eight `fu-vacuum-flat-wagon` flats, 137 m, a 40 ft container a flat, 212 t; freight only, see "Freight trains") |
 
 Both share nothing with other trains: no train of another kind runs on them
-and theirs run nowhere else (`TrainRoutes.KindRunsOn`). The guideway drives
+and theirs run nowhere else (`TrainRoutes.KindRunsOn`). Freight stock built
+for a vacuum tube (`line_kind = "vacuum_tube"`, #1228) is of the tube's kind
+(`TrainRoutes.KindOf(TransitVehicleType)`, `TrainRoutes.FreightKind`), so the
+container train runs in the tube and nowhere else, and ordinary freight
+trains never in a tube; no other kind has freight of its own
+(`TrainRoutes.OwnFreightTrack`), so the maglev and rack rules are unchanged. The guideway drives
 the trains (`RailKindRules.PoweredGuideway`), so it comes unelectrified and
 no wire or third rail is checked (`TrainRoutes.CanRun`); neither crosses a
 road on the level (`RailKindRules.LevelCrossings`, also false for metro and
