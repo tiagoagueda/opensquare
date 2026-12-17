@@ -154,6 +154,13 @@ the rest:
   neighbour agree on every shared vertex and the skirts (deepened by the
   chunk's largest residual) hide the T-junctions between, as between the
   pyramid's levels. Water below level 0 reads the nearest level-0 sample.
+  A chunk coarser than the detail under it (issue #1202) would draw its
+  triangles from bank to bank over a road's cutting and hide the road, or
+  all of it while it stands in for a fine chunk not built yet; so each of
+  its vertices is lowered to the lowest graded ground within one spacing of
+  it, read every quarter spacing where the detail is finer and not flat
+  (`TerrainLevelFloor`). Ground with no detail keeps its shape; from afar a
+  cutting looks a little wider, and an embankment a little lower.
   A change (`Changed`, raised by `CommitDeltas` for detail as for layer 1)
   throws away only the chunks it overlaps, at every level; they are rebuilt
   within the same per-frame build budget (`m_BuildBudgetMs`, 6 ms), coarse
@@ -187,7 +194,13 @@ whose cells are already that fine, which then grades layer 1 alone), gets the
 exact shape. `Terraformer.GradeRoadBed(map, path, onStructure, depth,
 halfWidth, …)` (what `RoadGrading` calls) keeps layer 1 flat half a cell past
 the kerbs and the detail only half a detail sample past them, so cuttings and
-embankments (1:1.5, as before; viaduct pieces only cut) start at the kerb;
+embankments (1:1.5, as before; viaduct pieces only cut) start at the kerb.
+The bed stops square at the road's ends (issue #1207, `CorridorShape`):
+past an end the ground is only held within 20 % a metre of the end's level
+(twice the steepest road on the ground), so the bed of another road leaving
+the same node is never touched; the flat half-disc each end used to have
+left a round step in the next piece's bed, which showed as a lens of grass
+through the asphalt at the joint;
 `GradePad` does the same for a plinth and its batters
 (`Zoning.SlopedSite.PadHeight`). Each detail target is worked out from the
 ground before the step, sample by sample; samples beyond the reach but where
@@ -1035,6 +1048,19 @@ camera. An island in a pond (an inner ring of the OSM multipolygon, kept as a
 ring of the pond) is cut out: it is not drawn as water and the grid leaves it
 dry. A map imported before this has no `ponds.bin` and keeps
 the grid's squares until it is imported again.
+
+Where the grid's water meets dry ground, the dry sample beside it takes a
+water level too, so the surface runs a little under the bank instead of
+stopping short of it. That level never stands above the sample's own ground
+(issue #1210, `WaterShoreLevels`): the sample takes the highest neighbouring
+water that is at least 0.1 m under its ground, or else sits 0.1 m under its
+ground. Before, it took the highest neighbouring water whatever its ground.
+In a chain of ponds stepping down a valley, seen from afar (a coarse chunk's
+samples are 64 m or more apart), the sample beside a lower pond took the
+upper pond's level, and a flat sheet of water hid the road in the valley
+(the A2 at Almada, in the 78 km Lisbon test). In the same way, the sea
+beside low land the tide does not reach (behind a dyke or a ridge) is not
+lifted over that land at high water.
 
 Roads cannot be built on water until there are bridges.
 

@@ -532,7 +532,7 @@ try {
   for ($i = 0; $i -lt 180; $i++) {
     if (Test-Path -LiteralPath $started) { Start-Sleep -Seconds 2; Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue; exit 0 }
     if ($next.HasExited) {
-      if (Test-Path -LiteralPath $started) { exit 0 }
+      if (Test-Path -LiteralPath $started) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue; exit 0 }
       Restore-Old
       Remove-Item -LiteralPath (Join-Path $stage 'swapped.txt') -Force -ErrorAction SilentlyContinue
       Write-Note 'failed.txt' 'the new version closed before it had started'
@@ -605,7 +605,7 @@ i=0
 while [ ""$i"" -lt 180 ]; do
   if [ -e ""$stage/started.txt"" ]; then sleep 2; rm -rf ""$stage""; exit 0; fi
   if [ -z ""$game"" ] || ! alive ""$game""; then
-    if [ -e ""$stage/started.txt"" ]; then exit 0; fi
+    if [ -e ""$stage/started.txt"" ]; then rm -rf ""$stage""; exit 0; fi
     restore_old
     rm -f ""$stage/swapped.txt""
     note failed.txt 'the new version closed before it had started'

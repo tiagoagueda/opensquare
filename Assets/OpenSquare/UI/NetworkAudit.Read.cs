@@ -81,7 +81,10 @@ namespace OpenSquare.UI
         readonly SortedDictionary<string, double> m_Metres = new SortedDictionary<string, double>(StringComparer.Ordinal);
 
         // Where the OSM pieces end, by square metre: two or more ends at a place is a join in OSM.
-        Dictionary<long, int> m_OsmEnds;
+        AuditEnds<bool> m_OsmEnds;
+
+        // Where the pieces the import refused end, with the editor's reason (#1211): a dead end there is the refusal's.
+        AuditEnds<string> m_RefusedEnds;
 
         IEnumerator Audit()
         {
@@ -462,8 +465,10 @@ namespace OpenSquare.UI
             AuditGeometry.Sample(curve, length, SampleStep, 3, 24, points);
             float tunnelFrom = UndergroundTunnels.TunnelFrom(m_Em, e);
             m_GroundWatch.Start();
-            float above = 0f, below = 0f;
-            int aboveAt = -1, belowAt = -1, wetAt = -1, bareAt = -1;
+            float above = 0f, below = 0f, drift = 0f;
+            int aboveAt = -1, belowAt = -1, wetAt = -1, bareAt = -1, driftAt = -1;
+            // A road on the ground is drawn on it, whatever its curve's heights (#1205): only a deck's heights can be off it.
+            bool ownHeights = seg.Vertical.Elevates();
             bool inTunnel = false;
             for (int k = 0; k < points.Count; k++)
             {
@@ -482,7 +487,13 @@ namespace OpenSquare.UI
                 if (high && !inSpan && !shared && !landmarkDeck && seg.Vertical.Elevates() && bareAt < 0) bareAt = k;
                 if (isCarried) continue;
 
-                float offset = p.Y - ground;
+                float offset = RoadGroundContact.DrawnOffset(ownHeights, p.Y, ground);
+                if (!ownHeights && math.abs(p.Y - ground) > drift)
+                {
+                    drift = math.abs(p.Y - ground);
+                    driftAt = k;
+                }
+
                 if (offset > above)
                 {
                     above = offset;
@@ -511,6 +522,13 @@ namespace OpenSquare.UI
             {
                 AuditVec p = points[belowAt];
                 Report("buried-below-ground", AuditSeverity.Warning, id, p.X, p.Y, p.Z, $"{F(below)} m below the ground off any tunnel; {mode}; {Describe(s)}");
+            }
+
+            if (drift > GroundTolerance)
+            {
+                // Drawn on the ground all the same; its curve's heights (what its nodes were built at) are off it now.
+                AuditVec p = points[driftAt];
+                Report("heights-off-ground", AuditSeverity.Info, id, p.X, p.Y, p.Z, $"{F(drift)} m between its curve's height and the ground it is drawn on; {mode}; {Describe(s)}");
             }
 
             if (wetAt >= 0)
@@ -569,6 +587,7 @@ namespace OpenSquare.UI
             }
 
             m_OsmEnds = null;
+            m_RefusedEnds = null;
             if (CityImport.Last != null) CityImport.Last.OsmPieces = null; // let the pieces go
             var histogram = new List<string>();
             for (int d = 0; d < degrees.Length; d++) histogram.Add((d == ManyArms + 1 ? ">" + ManyArms : d.ToString(CultureInfo.InvariantCulture)) + ": " + degrees[d]);
@@ -579,39 +598,24 @@ namespace OpenSquare.UI
         {
             IReadOnlyList<OsmStreetPiece> pieces = CityImport.Last?.OsmPieces;
             if (pieces == null) return;
-            m_OsmEnds = new Dictionary<long, int>(pieces.Count * 2);
+            m_OsmEnds = new AuditEnds<bool>();
             foreach (OsmStreetPiece piece in pieces)
             {
-                AddOsmEnd(piece.A.X, piece.A.Y);
-                AddOsmEnd(piece.D.X, piece.D.Y);
+                m_OsmEnds.Add(piece.A.X, piece.A.Y, true);
+                m_OsmEnds.Add(piece.D.X, piece.D.Y, true);
             }
-        }
 
-        static long Square(long x, long z) => (z << 32) ^ (x & 0xffffffffL);
-
-        void AddOsmEnd(float x, float z)
-        {
-            long key = Square((long)Math.Floor(x), (long)Math.Floor(z));
-            m_OsmEnds.TryGetValue(key, out int count);
-            m_OsmEnds[key] = count + 1;
+            m_RefusedEnds = new AuditEnds<string>();
+            foreach (Commands.StreetRefusal r in CityImport.Last.Refusals)
+            {
+                string reason = r.First != RoadPlan.Problem.None ? r.First.ToString() : r.Last.ToString();
+                m_RefusedEnds.Add(r.AX, r.AZ, reason);
+                m_RefusedEnds.Add(r.DX, r.DZ, reason);
+            }
         }
 
         /// <summary>How many OSM piece ends lie within about a metre and a half of a point; -1 when the pieces are not known.</summary>
-        int OsmEndsNear(float x, float z)
-        {
-            if (m_OsmEnds == null) return -1;
-            long cx = (long)Math.Floor(x), cz = (long)Math.Floor(z);
-            int sum = 0;
-            for (long i = -1; i <= 1; i++)
-            {
-                for (long j = -1; j <= 1; j++)
-                {
-                    if (m_OsmEnds.TryGetValue(Square(cx + i, cz + j), out int count)) sum += count;
-                }
-            }
-
-            return sum;
-        }
+        int OsmEndsNear(float x, float z) => m_OsmEnds == null ? -1 : m_OsmEnds.CountNear(x, z);
 
         void CheckNode(int n, List<float> dx, List<float> dz, List<int> arms, ref int deadEnds)
         {
@@ -692,21 +696,26 @@ namespace OpenSquare.UI
             int id = m_NodeEntity[n].Index;
             float2 min = m_Map.Definition.Min, max = m_Map.Definition.Max;
             string what = Describe(arm);
-            if (p.x - min.x < MapEdge || max.x - p.x < MapEdge || p.z - min.y < MapEdge || max.y - p.z < MapEdge)
+            bool edge = p.x - min.x < MapEdge || max.x - p.x < MapEdge || p.z - min.y < MapEdge || max.y - p.z < MapEdge;
+            int osm = edge ? 0 : OsmEndsNear(p.x, p.z);
+            string refused = null;
+            int refusedEnds = edge || m_RefusedEnds == null || !m_RefusedEnds.TryNear(p.x, p.z, out refused) ? 0 : m_RefusedEnds.CountNear(p.x, p.z);
+            switch (AuditDeadEnds.Classify(edge, osm, refusedEnds))
             {
-                Report("dead-end-map-edge", AuditSeverity.Info, id, p.x, p.y, p.z, what);
-                return;
-            }
-
-            int osm = OsmEndsNear(p.x, p.z);
-            if (osm >= 2)
-            {
-                Report("dead-end-lost-join", AuditSeverity.Warning, id, p.x, p.y, p.z, $"OSM has {osm} piece ends here, the game one arm; {what}");
-            }
-            else
-            {
-                Report(m_SegNet[arm] == TrackNetwork.Rail ? "dead-end-rail" : "dead-end", AuditSeverity.Info, id, p.x, p.y, p.z,
-                    (osm < 0 ? "OSM not known; " : osm == 1 ? "a dead end in OSM too; " : "no OSM end here; ") + what);
+                case DeadEndKind.MapEdge:
+                    Report("dead-end-map-edge", AuditSeverity.Info, id, p.x, p.y, p.z, what);
+                    break;
+                case DeadEndKind.Refused:
+                    // The import refused the piece that goes on (#1211): its own import-refused-* warning says why.
+                    Report("dead-end-refused", AuditSeverity.Warning, id, p.x, p.y, p.z, $"OSM has {osm} piece ends here; the piece on was refused ({refused}); {what}");
+                    break;
+                case DeadEndKind.LostJoin:
+                    Report("dead-end-lost-join", AuditSeverity.Warning, id, p.x, p.y, p.z, $"OSM has {osm} piece ends here, the game one arm; {what}");
+                    break;
+                default:
+                    Report(m_SegNet[arm] == TrackNetwork.Rail ? "dead-end-rail" : "dead-end", AuditSeverity.Info, id, p.x, p.y, p.z,
+                        (osm < 0 ? "OSM not known; " : osm == 1 ? "a dead end in OSM too; " : "no OSM end here; ") + what);
+                    break;
             }
         }
 

@@ -83,6 +83,8 @@ namespace OpenSquare.Presentation.Terrain
         readonly List<int> m_Indices = new List<int>();
         float[] m_Heights = new float[0];
         float[] m_Coarse = new float[0];
+        float[] m_FloorScratch;
+        System.Func<float, float, float> m_CoarseHeight;
 
         /// <summary>Levels below 0 down to 0.5 m, for this map's cell size.</summary>
         int m_FineLevels;
@@ -574,6 +576,9 @@ namespace OpenSquare.Presentation.Terrain
             // The detail layer on top, at every level, so shared vertices agree across levels.
             float2 corner = m_Map.Definition.Min + new float2(i0 - 1, j0 - 1) * spacing;
             float residual = TerrainDetailLevels.AddResiduals(m_Map.Detail, corner.x, corner.y, spacing, w, h, m_Heights);
+            // A chunk coarser than the detail under it never stands above a road graded into the ground (#1202).
+            m_CoarseHeight ??= (x, z) => m_Map.CoarseHeightAt(new float2(x, z));
+            residual += TerrainLevelFloor.Lower(m_Map.Detail, corner.x, corner.y, spacing, w, h, m_Heights, m_CoarseHeight, ref m_FloorScratch);
 
             m_Vertices.Clear();
             m_Normals.Clear();
@@ -886,25 +891,10 @@ namespace OpenSquare.Presentation.Terrain
             int row = cellsX + 1;
             var heights = new float[row * (cellsZ + 1)];
             var isWet = new bool[heights.Length];
-            for (int j = 0; j <= cellsZ; j++)
-            {
-                for (int i = 0; i <= cellsX; i++)
-                {
-                    float v = wet[(j + 1) * w + i + 1];
-                    isWet[j * row + i] = !float.IsNaN(v);
-                    if (float.IsNaN(v))
-                    {
-                        for (int dz = 0; dz <= 2; dz++)
-                        for (int dx = 0; dx <= 2; dx++)
-                        {
-                            float n = wet[(j + dz) * w + i + dx];
-                            if (!float.IsNaN(n) && (float.IsNaN(v) || n > v)) v = n;
-                        }
-                    }
-
-                    heights[j * row + i] = v;
-                }
-            }
+            // m_Heights still holds this chunk's ground, in the same layout as wet (issue #1210: a dry sample's
+            // borrowed level stays under its ground, so a coarse chunk draws no sheet of water over the road below).
+            WaterShoreLevels.Fill(wet, m_Heights, cellsX, cellsZ, heights, isWet);
+            float highWater = m_Map.Definition.SeaLevel + m_Map.Definition.Tide.MaxRise;
 
             m_Vertices.Clear();
             m_Normals.Clear();
@@ -918,7 +908,8 @@ namespace OpenSquare.Presentation.Terrain
                     float y = heights[j * row + i];
                     m_Vertices.Add(new Vector3(p.x, float.IsNaN(y) ? 0f : y, p.y));
                     m_Normals.Add(Vector3.up);
-                    tidal.Add(new Vector2(m_Map.Definition.IsTidal(y) ? 1f : 0f, 0f));
+                    bool rises = WaterShoreLevels.RisesWithTide(m_Map.Definition.IsTidal(y), isWet[j * row + i], m_Heights[(j + 1) * w + i + 1], highWater);
+                    tidal.Add(new Vector2(rises ? 1f : 0f, 0f));
                 }
             }
 

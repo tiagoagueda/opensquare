@@ -73,7 +73,8 @@ the server that was asked.
    path in environment variables, never in a command line. It moves the
    game's files into `OpenSquare-upgrade/old/`, the new ones in, and starts
    the new version, which writes `started.txt` once its menu opens. Then the
-   helper deletes the work folder.
+   helper deletes the work folder, also when the new version closes again
+   straight after it has written `started.txt`.
 6. **Rollback.** If a move fails, or the new version closes before it has
    started, the helper moves the old files back, writes `failed.txt` and
    starts the old version, whose menu says so. A start tries one upgrade at

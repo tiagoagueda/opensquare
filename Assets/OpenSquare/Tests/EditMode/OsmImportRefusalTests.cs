@@ -148,6 +148,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALinkUpToAViaductIsBuiltFromTheViaductBack()
+        {
+            // #1211: a slip road of two pieces climbing to a viaduct 8 m up, its street ending at the viaduct's level.
+            // Built first to last, its first piece stood its far end on the ground, and the piece beside the viaduct,
+            // both its ends fixed, was refused as too steep: two dead ends where OSM joins the street. Built from
+            // the viaduct back, that piece's far end is still free and stands as high as its grade needs.
+            ViaductEndingAtTheOrigin(8f);
+            OsmStreetProfile link = OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "primary_link", ["oneway"] = "yes" });
+            float grade = RoadEngineering.MaxGrade(link.Class);
+            Assume.That(8f / 40f, Is.GreaterThan(grade), "too steep down to the ground");
+            List<OsmStreetPiece> street = Street(1, 0, link, new NVector2(0, 140), new NVector2(0, 40), new NVector2(0, 0));
+            foreach (OsmStreetPiece piece in street) piece.EdgeEndLevel = 1;   // the import's level where it meets the viaduct
+            ImportStreetsCommand.KeepRefusals = true;
+            var command = new ImportStreetsCommand(street);
+            command.Apply(Em, 0);
+
+            Assert.That(command.Refused, Is.Zero, command.Refusals.Count > 0 ? command.Refusals[0].First + " " + command.Refusals[0].FirstDetail : "");
+            Assert.That(command.SteepLinks, Is.EqualTo(1));
+            Assert.That(NodeHeightAt(0f, 40f), Is.EqualTo(8f - grade * ImportStreetsCommand.SteepMargin * 40f).Within(0.3f), "the joint as low as the grade allows");
+            Assert.That(NodeHeightAt(0f, 140f), Is.EqualTo(0f).Within(0.3f), "the street's start on the ground");
+        }
+
+        [Test]
         public void ALinkJoinedFarTooHighStaysRefusedForItsGrade()
         {
             // A join 30 m up with 40 m to come down is no short link but a join at the wrong height: refused, saying why.

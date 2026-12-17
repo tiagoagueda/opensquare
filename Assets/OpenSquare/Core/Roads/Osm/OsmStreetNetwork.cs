@@ -150,6 +150,40 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         /// <summary>
+        /// The order the import builds <paramref name="pieces"/> in (issue #1211): the order they come in, except
+        /// a street on the ground that comes down from a lifted or sunk street at its far end
+        /// (<see cref="BuiltFromItsEnd"/>), whose pieces are built from that end back. Each piece of such a ramp
+        /// then finds its far end still free and may stand it off the ground as far as its grade needs (#1112,
+        /// <c>ImportStreetsCommand.BuildSteep</c>); built from the near end, the piece beside the structure found
+        /// both its ends built, one on the ground and one in the air, and was refused as too steep, leaving two
+        /// dead ends where OSM joins its street. Indexes into <paramref name="pieces"/>; a street's pieces stay together.
+        /// </summary>
+        public static int[] BuildOrder(IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            var order = new int[pieces?.Count ?? 0];
+            int start = 0;
+            while (start < order.Length)
+            {
+                int end = start + 1;
+                while (end < order.Length && pieces[end].Edge == pieces[start].Edge) end++;
+                bool back = BuiltFromItsEnd(pieces[start]);
+                for (int i = start; i < end; i++) order[i] = back ? end - 1 - (i - start) : i;
+                start = end;
+            }
+
+            return order;
+        }
+
+        /// <summary>
+        /// Whether a piece's street is built from its end back (<see cref="BuildOrder"/>): a road on the ground
+        /// (not a bridge, tunnel or lifted street, not a railway) that starts on the ground and ends at a level
+        /// above or below it, where it meets a lifted or sunk street.
+        /// </summary>
+        public static bool BuiltFromItsEnd(OsmStreetPiece piece) =>
+            piece?.Profile != null && piece.Profile.Rail == null && !piece.Bridge && !piece.Tunnel && !piece.Lifted &&
+            piece.EdgeStartLevel == 0 && piece.EdgeEndLevel != 0;
+
+        /// <summary>
         /// The Overpass query for every way this reads, inside a rectangle (west, south, east, north).
         /// Paths and cycleways are included, so one download serves every <see cref="OsmStreetOptions"/>.
         /// </summary>
@@ -721,6 +755,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             StraightenTurnouts(final, Root);   // the straight road of a switch OSM gives a side for (#1147, OsmStreetNetwork.Turnouts.cs)
+            SmoothJoins(final);   // two streets meeting end to end run on without a kink (#1208, OsmStreetNetwork.Joins.cs)
 
             Lap("curves");
 

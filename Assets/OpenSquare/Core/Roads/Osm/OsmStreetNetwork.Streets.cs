@@ -128,7 +128,8 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>
         /// Merges dual carriageways (issue #566): two one-way ways of the same
-        /// class (and name, when they have one) running opposite ways side by
+        /// class (and name, when they have one; never motorways or trunk roads,
+        /// <see cref="KeptAsCarriageways"/>) running opposite ways side by
         /// side, at most <see cref="DualCarriagewayGap"/> apart for most of their
         /// length, become one two-way street along their middle line with a
         /// median between its directions, as osm2streets does. Other ways that
@@ -428,16 +429,18 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         static bool Pairable(OsmStreetProfile a, OsmStreetProfile b) =>
-            a.Class == b.Class && a.Level == b.Level && a.Bridge == b.Bridge && a.Tunnel == b.Tunnel &&
-            (NameFree(a.Class) || string.Equals(a.Name ?? string.Empty, b.Name ?? string.Empty, StringComparison.Ordinal));
+            a.Class == b.Class && !KeptAsCarriageways(a.Class) && a.Level == b.Level && a.Bridge == b.Bridge && a.Tunnel == b.Tunnel &&
+            string.Equals(a.Name ?? string.Empty, b.Name ?? string.Empty, StringComparison.Ordinal);
 
         /// <summary>
-        /// Motorways and trunk roads pair whatever their names (issue #1108): OSM names each carriageway of a
-        /// motorway after its own stretch (one after the bridge it is about to cross, the other after the
-        /// motorway it has just left), so a pair a few metres apart went unmerged and overlapped. Two such
-        /// roads side by side running opposite ways are one road; town streets still need one name.
+        /// Motorways and trunk roads, and their slip roads, are never merged (issue #1213, the maintainer's
+        /// decision of 17 Dec 2026): they stay two one-way carriageways, as OSM draws them. Merged, the ends of
+        /// each pair met the carriageways beyond at forks where lanes came in with no turn leaving and the
+        /// surfaces lay over each other (#1201); <see cref="KeepApart"/> keeps the two clear of each other
+        /// instead. Town dual carriageways (primary and below) still merge. Slip roads are never one-way
+        /// streets to pair (<see cref="IsOneWayStreet"/>).
         /// </summary>
-        static bool NameFree(RoadClass c) => c == RoadClass.Motorway || c == RoadClass.Trunk;
+        static bool KeptAsCarriageways(RoadClass c) => c == RoadClass.Motorway || c == RoadClass.Trunk;
 
         /// <summary>
         /// Whether two one-way lines run opposite ways side by side: most of

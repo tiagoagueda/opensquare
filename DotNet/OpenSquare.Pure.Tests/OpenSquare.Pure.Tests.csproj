@@ -24,6 +24,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AccidentBlackspotTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ApproachWaitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CentreLineChoiceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CrossingRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaitHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NightWorkTests.cs" />
@@ -106,6 +107,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\JunctionThroughLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NodeGeometryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionCornersTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionPlateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorRangeTests.cs" />
@@ -276,12 +278,16 @@
     <Compile Include="$(OsDir)Tests\EditMode\SlopedSiteTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerrainDetailLevelsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerrainLevelFloorTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CorridorShapeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadGroundContactTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShoreDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ProtectedAreaRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NumberLayerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlayWaterTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterCulvertTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterPondTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\WaterShoreLevelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaterworksDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CanalLockTests.cs" />
@@ -556,7 +562,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportJunctionTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OsmImportJoinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportForkTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OsmImportSmoothJoinTests.cs" />
     <!-- Reversible lanes and roads taken in turns (#926). -->
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
@@ -648,6 +656,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FrameStatsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LearningContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeshChunkBookTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RoadStripShapeTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

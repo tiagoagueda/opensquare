@@ -195,6 +195,8 @@ namespace OpenSquare.Presentation.Roads
                 Track = arm.Section.Network != TrackNetwork.Road,
                 Surface = RoadMeshBuilder.CarriagewaySurface(arm.Section),
                 Section = RoundaboutDesign.IsRing(arm.Section) ? null : arm.Section,
+                Stub = arm.AtStart ? arm.Data.Curve.Sub(0f, t) : arm.Data.Curve.Sub(1f - t, 1f).Reversed(), // the junction's surface follows it (#1200)
+                HasStub = t > 1e-4f,
             };
         }
 
