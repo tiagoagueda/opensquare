@@ -235,7 +235,7 @@ phase, the place and speed on it and the time left parked are saved:
 | TaxiIn | off the runway to the apron's side (waiting there, clear of the runway, until the way to its stand is free), along the taxiway, lined up with the stand 40 m out | 10 m/s |
 | AtStand | parked for the turnaround | |
 | Pushback | tail first off the stand, the tail swung away from the way it will taxi, once its way to the holding point is free | 1.5 m/s |
-| TaxiOut | along the taxiway to the holding point 60 m beside the runway's end | 10 m/s |
+| TaxiOut | along the taxiway, into the holding bay at its far end and along it, waiting in line, to the holding point 60 m beside the runway's end | 10 m/s |
 | Holding | waits until the runway is clear (no plane on it, turning off it or crossing it), 60 s after the last take-off, and no arrival is within 75 s of touching down | |
 | LineUp | onto the runway and lined up on the centre line | 5 m/s |
 | TakeOffRoll | the take-off run to lift-off | the type's acceleration |
@@ -245,19 +245,33 @@ phase, the place and speed on it and the time left parked are saved:
 **On the ground** (issue #955, `Core/Air/TaxiBlocks.cs`, tested by
 `TaxiBlocksTests`), planes keep clear of each other as trains do, by
 blocks: the taxiway in lengths of about 100 m, each stand's lead-in, and
-for each runway the runway itself, its exit and its holding point. A plane
-claims every block it passes within half its size and 20 m, and moves only
-on blocks it holds; it lets each go once its tail is clear. It claims its
-whole way at once, from where it waits to the next place it can wait:
-from its stand, the pushback, the taxiway to the holding point and the
-holding point; from the runway exit, the way to its stand. So a plane
-waits to push back while another taxies behind its stand, one departure
-at a time is on its way to or at the holding point, and two planes facing
-each other on the taxiway never meet: the second waits at its stand, or
-at the runway exit clear of the runway, until the first has passed. A
-plane waiting never holds a taxiway block, so the planes holding them are
-all moving and none waits on another for good. Landed planes waiting at
-the exit go first; planes ready to push back go in turn by number. A taxi
+for each runway the runway itself, its exit, its holding point and the
+places of its holding bay. A plane claims every block it passes within
+half its size and 20 m, and moves only on blocks it holds; it lets each go
+once its tail is clear. It claims its whole way at once, from where it
+waits to the next place it can wait: from its stand, the pushback, the
+taxiway and the last place of the holding bay; from the runway exit, the
+way to its stand. So a plane waits to push back while another taxies
+behind its stand or while the bay is full, and two planes facing each
+other on the taxiway never meet: the second waits at its stand, or at the
+runway exit clear of the runway, until the first has passed. A plane
+waiting never holds a taxiway block, so the planes holding them are all
+moving and none waits on another for good. Landed planes waiting at the
+exit go first; planes ready to push back go in turn by number.
+
+**The holding bay.** Behind each runway's holding point, beside the
+runway and parallel to it, departures wait in a line: up to four places,
+each as long as the longest plane the airport takes on that runway and
+20 m. Planes turn into the bay at its far end, past where they let go of
+the taxiway, and move up a place as the one ahead comes free, so they
+line up first come, first served. There are as many places as fit short
+of the nearest runway exit and a plane's reach clear of the taxiway, the
+stands and the other runways; an airport with no room has no bay, and
+one departure at a time taxis to its holding point. Planes in the bay
+hold only their places, never the taxiway, the runway or its exit, so a
+departure held there (for the runway, or for a slot in another
+airport's airspace) never stops an arrival turning off or taxiing in. A
+taxi
 route across a runway claims it too, and crosses only when no plane is on
 it and no arrival is within 75 s of touching down. A departure lines up
 only when the runway is clear of planes turning off or crossing it. The
@@ -383,9 +397,8 @@ counter.
 
 **Not yet.** One runway per airport is flown (the longest; the others are
 kept for later); no wake turbulence categories or crossing runways; the
-holding stacks of two airports on the same bearing are not kept apart; on
-the ground one departure at a time taxis to the holding point (no queue
-there, so a busy airport sends out about 13 departures an hour); the
+holding stacks of two airports on the same bearing are not kept apart;
+the holding bay is one line, so no departure overtakes another in it; the
 approach does not avoid terrain; paths of two airports that run side by
 side without crossing are not kept apart, and the levels are worked out
 for a typical airliner (a slower climb is a little lower); emergency
