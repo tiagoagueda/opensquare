@@ -11,7 +11,8 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The rail picker's rows in the Tracks menu (issue #612): the number of
-    /// tracks, the electrification, the power system and the gauge of the
+    /// tracks, the electrification, the power system, steel or rubber-tyred
+    /// track (#1189) and the gauge of the
     /// railway in hand, and the tram track's gauge (also in the Roads menu,
     /// for a street with tram track in it). A row offers only what the
     /// ruleset gives the kind of line (<see cref="RailPicker"/>), each choice a
@@ -76,6 +77,22 @@ namespace OpenSquare.UI
                 PowerSystem system = systems[i];
                 Axis("power." + system.IdPart, "rail-power", 130 + i, Translations.Mark("Power system"), "plug",
                     () => system.ToString(), rail => RailPicker.With(rail, RailRules.Current, power: system), rail => rail.Power == system, pick, era);
+            }
+
+            // Steel or rubber-tyred (#1189): shown where the rules offer the kind both (third-rail metro).
+            foreach (bool rubber in new[] { false, true })
+            {
+                bool rubberTyred = rubber;
+                Axis(rubberTyred ? "running-gear.rubber" : "running-gear.steel", "rail-running-gear", rubberTyred ? 141 : 140,
+                    rubberTyred
+                        ? Translations.Mark("Rubber-tyred: rolling tracks and guide bars beside the rails, for rubber-tyred trains; steel-wheeled trains run here too")
+                        : Translations.Mark("Steel rails only: rubber-tyred trains cannot run here"),
+                    rubberTyred ? "circle-dot" : "train-front",
+                    null, // a pictogram, named on mouse-over
+                    rail => RailPresets.OffersRubberTyred(rail.Kind, rail.Electrification, RailRules.Current, rail.SecondGaugeMm)
+                        ? RailPicker.With(rail, RailRules.Current, rubberTyred: rubberTyred)
+                        : null,
+                    rail => rail.RubberTyred == rubberTyred, pick, era);
             }
 
             // Every region's gauges too (#1151): a button shows only where the rules in force offer it.

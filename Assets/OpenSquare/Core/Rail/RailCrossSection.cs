@@ -92,6 +92,15 @@ namespace OpenSquare.Core.Rail
         /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
         public bool HasReturnRail => ReturnRail && Electrification == Electrification.ThirdRail;
 
+        /// <summary>
+        /// Track equipped for rubber-tyred trains (issue #1189), as on Paris metro lines 1, 4, 6,
+        /// 11 and 14: a rolling track for the tyres outside each running rail and a guide bar
+        /// outside that, which steers the train and carries the current, so the line counts as
+        /// third-rail track. The steel rails stay, for the safety wheels and for steel-wheeled
+        /// trains, which run here too. Rubber-tyred trains run only on such track.
+        /// </summary>
+        public bool RubberTyred;
+
         public RailCrossSection()
         {
         }
@@ -108,7 +117,7 @@ namespace OpenSquare.Core.Rail
             Strips.AddRange(strips);
         }
 
-        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem, ReturnRail = ReturnRail };
+        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred };
 
         /// <summary>Width of the formation, cess to cess, in metres.</summary>
         public float TotalWidth

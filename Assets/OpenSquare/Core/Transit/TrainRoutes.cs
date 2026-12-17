@@ -14,7 +14,8 @@ namespace OpenSquare.Core.Transit
     /// trains do between standard-gauge high-speed lines and Iberian-gauge main
     /// lines). Electric trains need their wire or third rail at a voltage
     /// they take (<see cref="SystemFits"/>); diesel and bi-mode trains run
-    /// anywhere they fit.
+    /// anywhere they fit. Rubber-tyred trains keep to track equipped for them
+    /// (<see cref="RunningGearFits"/>, #1189).
     /// </summary>
     public static class TrainRoutes
     {
@@ -128,6 +129,14 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
+        /// Whether a train's running gear fits a track (issue #1189): steel wheels
+        /// run on any track, rubber tyres only where there are rolling tracks for
+        /// them. A gauge changer has none, so no rubber-tyred train passes one.
+        /// </summary>
+        public static bool RunningGearFits(bool rubberTyredTrain, bool rubberTyredTrack, bool gaugeChanger) =>
+            !rubberTyredTrain || (rubberTyredTrack && !gaugeChanger);
+
+        /// <summary>
         /// All three together, for a train of a transit type on a railway lane
         /// (kind of line + 1, as lanes keep it). On a guideway that drives its
         /// trains (maglev, vacuum tube) power is not checked; its trains fit
@@ -136,12 +145,19 @@ namespace OpenSquare.Core.Transit
         /// it is of a power system the train is built for (<paramref name="trackPower"/>,
         /// <see cref="SystemFits"/>; #932: a 25 kV unit runs on no 1.5 kV DC line);
         /// a bi-mode train runs on there on its engine.
+        /// A rubber-tyred train (<see cref="TransitVehicleType.RubberTyred"/>, issue #1189)
+        /// runs only on track equipped for rubber tyres (<paramref name="rubberTyredTrack"/>:
+        /// rolling tracks and guide bars beside the rails); a steel-wheeled train runs
+        /// on both, since the rails stay. The guide bars carry the current, so such
+        /// track counts as having a third rail of its power system.
         /// </summary>
         public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger,
-            PowerSystem trackPower = default)
+            PowerSystem trackPower = default, bool rubberTyredTrack = false)
         {
             RailKind? train = KindOf(type.Mode);
             if (train == null) return false;
+            if (!RunningGearFits(type.RubberTyred, rubberTyredTrack, gaugeChanger)) return false;
+            thirdRail |= rubberTyredTrack;
             // A rack-only locomotive (#427) has no adhesion drive: its train keeps to the rack.
             if (type.RackOnly && (gaugeChanger || laneRailKind != (byte)(RailKind.Rack + 1))) return false;
             bool kind = gaugeChanger || (laneRailKind > 0 && KindRunsOn(train.Value, (RailKind)(laneRailKind - 1)));

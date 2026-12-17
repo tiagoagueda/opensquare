@@ -201,7 +201,8 @@ trains keep to metro track, intercity and commuter trains to main lines,
 high-speed trains to high-speed and main lines; a train that names its
 power systems keeps to wires and third rails of those systems, the system
 taken from the track's preset, while track of no known system takes any
-electric train: `TrainRoutes.SystemFits`, #932). A chosen kind that cannot
+electric train: `TrainRoutes.SystemFits`, #932; a rubber-tyred train keeps
+to track equipped for it, #1189, see "Rubber-tyred metro"). A chosen kind that cannot
 run from the depot, whose trains do not fit a platform, or that cannot reach
 every stop is refused with the reason; a metro line also needs the
 `transport.metro` feature unlocked. Metro trains run on moving blocks
@@ -1993,7 +1994,8 @@ The Tracks menu has a button per kind of line (two tracks, wired where the
 kind may be), the tram tracks, the rack systems and the gauge changer. With
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
-third rail), power system, and gauge (the dual pairs among them). The
+third rail), power system, steel or rubber-tyred (third-rail metro only,
+#1189, below), and gauge (the dual pairs among them). The
 gauges are the kind's own and those of the game's region (#1151: a game in
 Russia builds to 1520 mm and offers standard gauge and 1524 mm too; see
 RULESETS.md, "Railways"). A row
@@ -2013,6 +2015,38 @@ With a street with tram track in it in hand, the Roads menu has the same
 gauge row (`road gauge` in the console).
 
 Not yet: what #434 moves is the menu's list of kinds.
+
+## Rubber-tyred metro (#1189)
+
+Paris metro lines 1, 4, 6, 11 and 14, and the metros of Montreal, Mexico
+City, Santiago and Lausanne, run on rubber tyres. Beside each pair of
+running rails lies a rolling track (piste) for the tyres, and beyond each
+piste a guide bar on insulators that the train's horizontal guide wheels
+run against and that carries the current. The steel rails stay: the train's
+steel safety wheels take them over the points and if a tyre fails, and
+steel-wheeled trains run on such track too.
+
+- **Track.** Third-rail metro presets come in a second version equipped for
+  rubber tyres, its id ending `-rubber`
+  (`core.rail.metro-double-third-rail-750v-dc-standard-rubber`;
+  `RailPresets.OffersRubberTyred`: third-rail metro in a single gauge). The
+  Tracks menu's running-gear row (two pictograms, steel and rubber) and the
+  `rail` console command (`rubber`, `steel`) switch between them. The flag
+  lives on the preset (`RailCrossSection.RubberTyred`), so a segment keeps it
+  through its preset id: saves, undo and multiplayer carry it with no new
+  field. A package's rail preset sets it with `rubber_tyred = true` (needs
+  `electrification = "third-rail"`); the map import lays it where a
+  `railway=subway` way has OSM's `rubber_tires=yes`. It has no return rail.
+- **Rule.** A train whose asset says `running_gear = "rubber_tyred"`
+  (ASSETS.md) runs only on such track; a steel-wheeled train runs on both
+  (`TrainRoutes.RunningGearFits`, in `TrainRoutes.CanRun`). Kind, gauge and
+  power are checked as before; the guide bars count as the track's third
+  rail of its power system. No rubber-tyred train passes a gauge changer.
+- **Drawing.** `ThirdRailPresenter` draws, instead of the conductor rail, a
+  piste each side of every track (centres 1.98 m apart, 0.38 m wide, top
+  level with the rails) and a guide bar on insulators outside each (2.5 m
+  apart, 0.25 m above the rails), broken at junctions as a conductor rail
+  is (`ThirdRailLayout.PisteOffset`, `GuideBarOffset`).
 
 ## Switches, bends and joins (#1147, #1154, #1142)
 

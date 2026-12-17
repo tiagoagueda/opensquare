@@ -26,7 +26,7 @@ namespace OpenSquare.UI
             {
                 Name = "rail",
                 Usage = "[list [words...] | <kind> <tracks> <electrification> <system> <gauge> | dual | <preset>]",
-                Help = "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it.",
+                Help = "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it.",
                 Run = Rail,
             });
         }
@@ -58,7 +58,7 @@ namespace OpenSquare.UI
                 string unknown = Choice.Apply(args, rules);
                 if (unknown != null)
                 {
-                    return Translations.T("'{0}' is not a kind, number of tracks, electrification, power system, gauge or preset.", unknown);
+                    return Translations.T("'{0}' is not a kind, number of tracks, electrification, power system, gauge, running gear or preset.", unknown);
                 }
             }
 
@@ -102,7 +102,13 @@ namespace OpenSquare.UI
                 text.Append($" {s.Power}");
             }
 
-            text.Append($" · {gauge}\n");
+            text.Append($" · {gauge}");
+            if (s.RubberTyred)
+            {
+                text.Append(" · ").Append(Translations.T("for rubber-tyred trains"));
+            }
+
+            text.Append('\n');
             text.Append(Translations.T("{0} m wide · {1} km/h · clearance {2} m · curves from {3} m · grades to {4} %",
                 s.TotalWidth.ToString("0.##", Translations.Culture), (s.SpeedLimit * 3.6f).ToString("0", Translations.Culture),
                 s.Clearance.ToString("0.0", Translations.Culture), rules.MinCurveRadius(s.Kind, s.SpeedLimit, s.IsDualGauge ? 0 : s.GaugeMm).ToString("0", Translations.Culture),

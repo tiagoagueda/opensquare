@@ -80,7 +80,8 @@ namespace OpenSquare.Tests
             // rail, commuter and main lines (not metro or high speed), and 900 mm (Lisbon's trams, #568) for light rail.
             // Rack (#427): none + two overhead systems, metre and standard gauge, 1 or 2 tracks, four rack systems;
             // maglev and vacuum tube (#420): unelectrified, one gauge, 1 or 2 tracks.
-            Assert.That(ids.Count, Is.EqualTo((5 * 6 + 5 * 3 + 6 * 5 + 6 * 5 + 3 * 3) * 4 + 3 * 2 * 2 * 4 + 1 * 2 + 1 * 2));
+            // Rubber-tyred metro (#1189): third-rail metro's two systems in its two single gauges, 1 to 4 tracks.
+            Assert.That(ids.Count, Is.EqualTo((5 * 6 + 5 * 3 + 6 * 5 + 6 * 5 + 3 * 3) * 4 + 3 * 2 * 2 * 4 + 1 * 2 + 1 * 2 + 2 * 2 * 4));
             Assert.That(ids, Does.Contain("core.rail.commuter-double-overhead-1.5kv-dc-cape"));
             Assert.That(ids, Does.Contain("core.rail.light-rail-double-overhead-750v-dc-900mm"));
             Assert.That(ids, Does.Contain("core.rail.light-rail-double-overhead-600v-dc-standard"));

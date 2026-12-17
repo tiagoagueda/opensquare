@@ -129,6 +129,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Railway track: the power system of its wire or conductor rail, from its rail preset (#932); none for anything else.</summary>
         public Rail.PowerSystem Power;
 
+        /// <summary>Railway track equipped for rubber-tyred trains (#1189), from its rail preset; false for anything else.</summary>
+        public bool RubberTyred;
+
         /// <summary>
         /// Railway track run one way that trains may also run the other way, under signals
         /// (wrong-line running, #1116): from a crossover between tracks that run opposite ways,
