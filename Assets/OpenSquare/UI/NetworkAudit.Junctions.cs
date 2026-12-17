@@ -552,7 +552,7 @@ namespace OpenSquare.UI
             for (int j = 0; j < m_JLanes.Junctions.Length; j++)
             {
                 float3 p = m_JLanes.Junctions[j].Position;
-                long key = Square((long)math.floor(p.x / 50f), (long)math.floor(p.z / 50f));
+                long key = JunctionSquare((long)math.floor(p.x / 50f), (long)math.floor(p.z / 50f));
                 if (!junctionAt.TryGetValue(key, out List<int> list)) junctionAt[key] = list = new List<int>(2);
                 list.Add(j);
             }
@@ -650,7 +650,7 @@ namespace OpenSquare.UI
             {
                 for (long k = -1; k <= 1; k++)
                 {
-                    if (!junctionAt.TryGetValue(Square(cx + i, cz + k), out List<int> list)) continue;
+                    if (!junctionAt.TryGetValue(JunctionSquare(cx + i, cz + k), out List<int> list)) continue;
                     foreach (int j in list)
                     {
                         float3 p = m_JLanes.Junctions[j].Position;
@@ -728,6 +728,9 @@ namespace OpenSquare.UI
                 "Junction pictures in junctions/: {0} junctions, NNNN-<x>_<z>-top.png and -low.png, {1}x{2}, in {3:0.0} min",
                 m_JunctionShots.Count, width, height, watch.Elapsed.TotalMinutes));
         }
+
+        /// <summary>A key for a square of the junction grid (x and z square numbers in one long).</summary>
+        static long JunctionSquare(long x, long z) => (z << 32) ^ (x & 0xffffffffL);
 
         /// <summary>Crops a saved picture to the size's shape, about its centre, and scales it to the size.</summary>
         static void FitPicture(string path, int width, int height)
