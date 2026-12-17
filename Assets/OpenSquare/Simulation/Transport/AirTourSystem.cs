@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Air;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
@@ -60,6 +61,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             int population = -1;
+            AirspaceBook airspace = null;
+            bool airspaceRead = false;
             foreach ((Entity e, AirTourSite s) in sites)
             {
                 AirTourType type = AirTourCatalog.Type(s.TypeId);
@@ -89,10 +92,18 @@ namespace OpenSquare.Simulation.Transport
                     population = System.Math.Max(0, EconomySession.Current?.Services?.Households?.Population ?? 0);
                 }
 
+                if (!airspaceRead)
+                {
+                    // The airports' approach and climb paths (#955), derived from the airports, so every machine reads the same.
+                    airspace = AirTrafficSession.AirspaceIn(World);
+                    airspaceRead = true;
+                }
+
                 AirTourSite site = s;
+                double flightSeconds = type.FlightMs / (double)System.Math.Max(1, clock.CalendarMsPerTick) / SimConstants.TicksPerSecond;
                 foreach ((long launchMs, int slot) in m_Crossed)
                 {
-                    Fly(em, e, type, ref site, launchMs, slot, clock.MovementSeconds, weather, population);
+                    Fly(em, e, type, ref site, launchMs, slot, clock.MovementSeconds, weather, population, airspace, flightSeconds);
                 }
 
                 em.SetComponentData(e, site);
@@ -100,11 +111,30 @@ namespace OpenSquare.Simulation.Transport
         }
 
         // One round of flights at a site: who flies, the craft that go up, the tickets.
-        static void Fly(EntityManager em, Entity e, AirTourType type, ref AirTourSite site, long launchMs, int slot, double movementSeconds, in WeatherState weather, int population)
+        static void Fly(EntityManager em, Entity e, AirTourType type, ref AirTourSite site, long launchMs, int slot, double movementSeconds, in WeatherState weather, int population,
+            AirspaceBook airspace, double flightSeconds)
         {
             long total = TourismSystem.Log(em).Of(Attraction.AirTourKey(site.Number)).Visitors;
             int waiting = (int)System.Math.Max(0L, System.Math.Min(int.MaxValue, total - site.TouristsSeen));
-            AirTourSlot round = AirTourSlot.Plan(type, slot, waiting, population, AirTourWeather.Verdict(type, weather));
+            FlightVerdict verdict = AirTourWeather.Verdict(type, weather);
+            float wind = AirTourWeather.CruiseWind(type, weather);
+
+            // Each craft's whole flight clear of the airports' paths, at its own height or another; else the round waits (#955).
+            var cruise = new float[System.Math.Max(1, type.Craft)];
+            if (verdict == FlightVerdict.Fly)
+            {
+                for (int c = 0; c < cruise.Length; c++)
+                {
+                    var plan = new AirTourFlight { LaunchMs = launchMs, LaunchSeconds = movementSeconds, Craft = (byte)c, WindFrom = weather.WindFrom, WindSpeed = wind };
+                    if (!AirTourAirspace.Clear(airspace, type, plan, site.Position.x, site.Position.y, site.Position.z, flightSeconds, out cruise[c]))
+                    {
+                        verdict = FlightVerdict.Airspace;
+                        break;
+                    }
+                }
+            }
+
+            AirTourSlot round = AirTourSlot.Plan(type, slot, waiting, population, verdict);
             site.TouristsSeen += round.TouristsServed;
             site.LastVerdict = (byte)round.Verdict;
             site.LastSlotMs = launchMs;
@@ -119,7 +149,6 @@ namespace OpenSquare.Simulation.Transport
                 return;
             }
 
-            float wind = AirTourWeather.CruiseWind(type, weather);
             DynamicBuffer<AirTourFlightElement> flights = em.GetBuffer<AirTourFlightElement>(e);
             int left = round.Passengers;
             for (int c = 0; c < round.Craft; c++)
@@ -136,6 +165,7 @@ namespace OpenSquare.Simulation.Transport
                         Passengers = (short)aboard,
                         WindFrom = weather.WindFrom,
                         WindSpeed = wind,
+                        Cruise = c < cruise.Length ? cruise[c] : 0f,
                     },
                 });
             }
