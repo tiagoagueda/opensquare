@@ -2899,7 +2899,11 @@ than the tube, round the tube the platform serves and round its twin across
 the line, with a door at each end (`TubeView.AirlockCentres`,
 `TransportView.Airlocks.cs`, drawn instanced with the platforms). Between
 them the pod docks: a train stands centred on its station, so a pod
-lies wholly beside the 60 m platform (`TubeView.Docked`). **Airlocks:** a
+lies wholly beside the 60 m platform (`TubeView.Docked`). There, between the
+airlocks, the tube is drawn with its upper half glass even on a closed line,
+so the docked pod is seen (`TubeView.DockOnCurve`, `RoadMeshBuilder.TubeDocks`;
+`RoadMeshPresenter.TubeDocks.cs` finds each station's stretch on the segments
+beside its platform, again when the stations or the railways change). **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,

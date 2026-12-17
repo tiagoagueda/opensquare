@@ -78,6 +78,27 @@ namespace OpenSquare.Core.Rail
         }
 
         /// <summary>
+        /// The part of a tube segment's drawn curve where a station's pods dock (its
+        /// <see cref="DockingStretch"/>), as fractions of that curve from its start: the tube is drawn
+        /// open there, its upper half glass, even on a closed line. A point of the platform
+        /// <paramref name="sampleAlong"/> metres from its middle lies at <paramref name="u"/> along the
+        /// drawn curve (<paramref name="drawnMetres"/> long), which runs the platform's way when
+        /// <paramref name="sameWay"/>. Fractions are taken as linear in length, as the tube's rings are.
+        /// False when none of the stretch is on this curve.
+        /// </summary>
+        public static bool DockOnCurve(double u, bool sameWay, double sampleAlong, double platformMetres, double drawnMetres, out double from, out double to)
+        {
+            from = to = 0.0;
+            if (!(drawnMetres > 0.01) || !(platformMetres > 0.0)) return false;
+            (double a, double b) = DockingStretch(platformMetres);
+            double sign = sameWay ? 1.0 : -1.0;
+            double ua = u + sign * (a - sampleAlong) / drawnMetres, ub = u + sign * (b - sampleAlong) / drawnMetres;
+            from = Math.Max(0.0, Math.Min(ua, ub));
+            to = Math.Min(1.0, Math.Max(ua, ub));
+            return to > from;
+        }
+
+        /// <summary>
         /// How far the tube a platform serves runs from the railway's middle, metres: the platform's edge
         /// (<c>RailSections.PlatformEdge</c>, 1.7 m beyond the outer track's centre) less those 1.7 m.
         /// </summary>

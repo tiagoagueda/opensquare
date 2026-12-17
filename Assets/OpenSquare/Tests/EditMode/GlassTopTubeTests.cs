@@ -167,5 +167,26 @@ namespace OpenSquare.Tests
             Assert.That(z, Is.EqualTo(47.5).Within(1e-9));
             Assert.That(TubeView.AirlockAt(0, 0, 0, 0, 0, 0, 10, edge, out _, out _, out _), Is.False);
         }
+
+        [Test]
+        public void TheTubeIsGlazedBesideAStationsPlatformOnTheSegmentItLiesOn()
+        {
+            // A 60 m platform whose middle lies half way along a 300 m segment running its way: 30 m either side.
+            Assert.That(TubeView.DockOnCurve(0.5, true, 0, 60, 300, out double from, out double to), Is.True);
+            Assert.That(from, Is.EqualTo(0.4).Within(1e-9));
+            Assert.That(to, Is.EqualTo(0.6).Within(1e-9));
+            // The segment runs the other way: the same stretch.
+            Assert.That(TubeView.DockOnCurve(0.5, false, 0, 60, 300, out from, out to), Is.True);
+            Assert.That(from, Is.EqualTo(0.4).Within(1e-9));
+            Assert.That(to, Is.EqualTo(0.6).Within(1e-9));
+            // The platform's far end lies 6 m into the next segment (100 m long, running the platform's way):
+            // only those 6 m of it, from its start.
+            Assert.That(TubeView.DockOnCurve(0.06, true, 30, 60, 100, out from, out to), Is.True);
+            Assert.That(from, Is.EqualTo(0).Within(1e-9));
+            Assert.That(to, Is.EqualTo(0.06).Within(1e-9));
+            // A segment the platform does not reach, and nothing to draw on.
+            Assert.That(TubeView.DockOnCurve(1.5, true, 0, 60, 100, out _, out _), Is.False);
+            Assert.That(TubeView.DockOnCurve(0.5, true, 0, 60, 0, out _, out _), Is.False);
+        }
     }
 }

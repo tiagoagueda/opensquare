@@ -24,7 +24,7 @@ namespace OpenSquare.Presentation.Roads
     /// one per segment and junction (about 27,000 on the 78 km motorway map).
     /// Reads simulation data, never writes it.
     /// </summary>
-    public sealed class RoadMeshPresenter : MonoBehaviour
+    public sealed partial class RoadMeshPresenter : MonoBehaviour
     {
         sealed class View
         {
@@ -259,6 +259,12 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = 0;
             }
 
+            // A vacuum tube station built or gone (#1179): its tube is drawn again, glazed beside the platform.
+            if (TubeDocksChanged(em))
+            {
+                m_BuiltVersion = 0;
+            }
+
             if (!m_NetworkQuery.TryGetSingleton(out RoadNetwork network) || network.Version == m_BuiltVersion)
             {
                 TintSnow(false);
@@ -361,11 +367,12 @@ namespace OpenSquare.Presentation.Roads
             }
 
             CollectPockets(em);
+            CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
-                int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
+                int pockets = (PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i])) * 31 + DocksOf(entities[i]);
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -378,6 +385,7 @@ namespace OpenSquare.Presentation.Roads
                 if (m_PocketCuts.TryGetValue(entities[i], out List<RoadMeshBuilder.PocketCut> cuts)) m_Builder.Pockets.AddRange(cuts);
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
+                DocksTo(m_Builder, entities[i]);
                 // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
                 if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
                 {
@@ -395,6 +403,7 @@ namespace OpenSquare.Presentation.Roads
                     // A landmark's deck (#591): the landmark's model is the bridge, so nothing of the road is drawn.
                     m_Builder.Pockets.Clear();
                     m_Builder.DeckGaps.Clear();
+                    m_Builder.TubeDocks.Clear();
                     Apply(view);
                     view.Revision = math.max(1u, s.Revision);
                     continue;
@@ -446,6 +455,7 @@ namespace OpenSquare.Presentation.Roads
 
                 m_Builder.Pockets.Clear();
                 m_Builder.DeckGaps.Clear();
+                m_Builder.TubeDocks.Clear();
                 Apply(view);
                 view.Revision = math.max(1u, s.Revision);
             }

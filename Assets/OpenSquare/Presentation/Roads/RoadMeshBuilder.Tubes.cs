@@ -36,6 +36,25 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The tube runs drawn through the junction being built, by their ends, so a track used both ways gets one tube (glass seen twice would look darker).</summary>
         readonly List<float4> m_TubeRuns = new List<float4>();
 
+        /// <summary>
+        /// Where vacuum tube stations' pods dock along the segment being built (#1179,
+        /// <see cref="TubeView.DockOnCurve"/>): each a stretch (from, to) in fractions of its drawn curve,
+        /// where the tube is drawn with its upper half glass, even on a closed line, so the docked pods are
+        /// seen. Set by RoadMeshPresenter for a segment, empty for everything else.
+        /// </summary>
+        public readonly List<float2> TubeDocks = new List<float2>();
+
+        /// <summary>Whether a point <paramref name="u"/> along the segment's curve (a fraction) lies in a station's docking stretch.</summary>
+        bool Docked(float u)
+        {
+            foreach (float2 d in TubeDocks)
+            {
+                if (u >= d.x && u <= d.y) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Whether a railway section is the glass-topped vacuum tube.</summary>
         internal static bool GlazedOf(CrossSection section) =>
             section != null && section.Network == TrackNetwork.Rail && RailSections.RailOf(section) is RailCrossSection rail && rail.Glazed;
@@ -74,16 +93,18 @@ namespace OpenSquare.Presentation.Roads
                 if (previous >= 0)
                 {
                     TubeStation before = stations[i - 1];
+                    // Glass above where the line is glazed, and at a station between its airlocks (#1179).
+                    bool glass = glazed || Docked((before.Along + station.Along) * 0.5f / length);
                     for (int k = 0; k < sides; k++)
                     {
                         int k1 = (k + 1) % sides;
-                        int subMesh = before.Collar ? TubeCollarSubMesh : glazed && TubeProfile.UpperFace(k, sides) ? GlassSubMesh : TubeSkinSubMesh;
+                        int subMesh = before.Collar ? TubeCollarSubMesh : glass && TubeProfile.UpperFace(k, sides) ? GlassSubMesh : TubeSkinSubMesh;
                         System.Numerics.Vector2 mid = TubeProfile.Normal(k, sides) + TubeProfile.Normal(k1, sides);
                         float3 outward = (right + previousRight) * (0.5f * mid.X) + Up(mid.Y);
                         AddTubeQuad(subMesh, previous + k, first + k, first + k1, previous + k1, outward);
                     }
 
-                    if (!glazed && !before.Collar)
+                    if (!glass && !before.Collar)
                     {
                         // The seam along the top: a thin strip on the crown, under the collars.
                         float lift = TubeProfile.Radius + 0.01f;
@@ -99,18 +120,20 @@ namespace OpenSquare.Presentation.Roads
                 previousRight = right;
             }
 
-            if (glazed) AddTubeInside(centre, length, middle, stations);
+            if (glazed || TubeDocks.Count > 0) AddTubeInside(centre, length, middle, stations, glazed);
         }
 
         /// <summary>
         /// Inside the glass tube, seen through the glass: the inner face of its lower
-        /// half and the flat floor the pods run over, at the running level.
+        /// half and the flat floor the pods run over, at the running level; on a closed
+        /// line, only at its stations' docks (#1179).
         /// </summary>
-        void AddTubeInside(in Bezier3 centre, float length, float middle, List<TubeStation> stations)
+        void AddTubeInside(in Bezier3 centre, float length, float middle, List<TubeStation> stations, bool glazed)
         {
             const int sides = TubeProfile.Sides;
             int previous = -1;
             float3 previousCentre = default, previousRight = default;
+            float previousAlong = 0f;
             float lastAlong = -1f;
             for (int i = 0; i < stations.Count; i++)
             {
@@ -128,7 +151,7 @@ namespace OpenSquare.Presentation.Roads
                     AddTubeVertex(c + right * (n.X * TubeProfile.InnerRadius) + Up(n.Y * TubeProfile.InnerRadius), inward);
                 }
 
-                if (previous >= 0)
+                if (previous >= 0 && (glazed || Docked((previousAlong + station.Along) * 0.5f / length)))
                 {
                     for (int k = 0; k < sides; k++)
                     {
@@ -150,6 +173,7 @@ namespace OpenSquare.Presentation.Roads
                 previous = first;
                 previousCentre = c;
                 previousRight = right;
+                previousAlong = station.Along;
             }
         }
 
