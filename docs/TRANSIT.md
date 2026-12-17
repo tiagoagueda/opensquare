@@ -2890,8 +2890,8 @@ tunnel, they are not drawn, though they run all the same. A bored tunnel
 has no glass: a glass-topped line laid underground is an ordinary tube
 there, still priced as laid. Each lane is marked when the lanes are built
 (`TubeView.HidesPods`, `Lane.InTube`, `Lane.ClosedTube`), so the drawing
-reads one flag a vehicle a frame; pods ride in the middle of the tube
-(`TubeView.PodLift`). A pod standing at a station is always drawn; one
+reads one flag a vehicle a frame; the stock is modelled standing on the
+tube's floor at the running level, so it rides in the tube as drawn. A pod standing at a station is always drawn; one
 waiting short of it in a closed tube is not.
 **Station airlocks (#1179).** Where the tube meets a vacuum tube station,
 an airlock stands just beyond each end of the platform: a chamber wider

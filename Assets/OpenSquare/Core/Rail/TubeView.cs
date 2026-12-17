@@ -25,25 +25,18 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static bool HidesPods(bool glazed, bool tunnel) => !glazed || tunnel;
 
-        /// <summary>
-        /// The tube's centre over the formation, metres: today's tube (a 4 m tube on 0.3 m saddles,
-        /// <c>RoadMeshBuilder.Guideways.cs</c>). The tube's own profile (<c>TubeProfile.CentreHeight</c>)
-        /// replaces it once the tube's new mesh is in.
-        /// </summary>
-        public const float TubeCentreHeight = 2.3f;
+        /// <summary>The tube's centre over the track's line, metres: the running level over the line and the tube's centre over that (<see cref="TubeProfile"/>).</summary>
+        public const float TubeCentreHeight = TubeProfile.RunningLevelOverLine + TubeProfile.CentreHeight;
 
-        /// <summary>The tube's outer radius, metres (<c>TubeProfile.Radius</c> once the new mesh is in).</summary>
-        public const float TubeRadius = 2.0f;
-
-        /// <summary>A pod's height (the vacuum-tube pod, <c>fu-vacuum-tube-pod</c>), metres.</summary>
-        public const float PodHeight = 2.8f;
+        /// <summary>The tube's outer radius, metres (<see cref="TubeProfile.Radius"/>).</summary>
+        public const float TubeRadius = TubeProfile.Radius;
 
         /// <summary>
-        /// How far over the formation a pod is drawn so it rides in the middle of the tube rather than
-        /// on the formation under it, metres: its middle at the tube's centre, never below the formation.
+        /// How far over where a train is drawn a pod is lifted, metres: none. The vacuum-tube stock is
+        /// modelled standing on the tube's floor at the running level, its levitation gap under it
+        /// (#1228), and the tube is drawn round that level, so the stock rides in the tube as drawn.
         /// </summary>
-        public static float PodLift(float tubeCentreHeight = TubeCentreHeight, float podHeight = PodHeight) =>
-            Math.Max(0f, tubeCentreHeight - podHeight * 0.5f);
+        public static float PodLift() => 0f;
 
         /// <summary>An airlock's length along the tube, metres: the chamber a pod passes through, with a door at each end.</summary>
         public const double AirlockLength = 8.0;

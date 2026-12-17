@@ -25,11 +25,12 @@ namespace OpenSquare.Presentation.Roads
     {
         /// <summary>
         /// The tube's radius and how high its underside stands over the formation,
-        /// metres: what the saddles and the plinth are sized to. Until the tube's
-        /// own profile lands (TubeProfile), Guideways.cs's constants; to switch,
-        /// change this one line to <c>(TubeProfile.Radius, TubeProfile.CentreHeight - TubeProfile.Radius)</c>.
+        /// metres, from the tube's profile (<see cref="TubeProfile"/>): what the
+        /// saddles and the plinth are sized to. The underside is below the
+        /// formation (0.3 m): the tube's floor is at the running level, its round
+        /// bottom under it.
         /// </summary>
-        static (float radius, float underside) TubeSize() => (TubeHalfWidth, TubeSaddle);
+        static (float radius, float underside) TubeSize() => (TubeProfile.Radius, TubeProfile.CentreHeight - TubeProfile.Radius);
 
         /// <summary>The plinth reaches this far past the tubes on each side, metres.</summary>
         const float PlinthMargin = 0.4f;

@@ -133,9 +133,9 @@ namespace OpenSquare.Tests
             Assert.That(TubeView.HidesPods(glazed: true, tunnel: false), Is.False, "seen through the glass");
             Assert.That(TubeView.HidesPods(glazed: true, tunnel: true), Is.True, "a bored tunnel has no glass");
             Assert.That(TubeView.HidesPods(glazed: false, tunnel: true), Is.True);
-            // Riding in the middle of the tube, not on the formation.
-            Assert.That(TubeView.PodLift(), Is.EqualTo(TubeView.TubeCentreHeight - TubeView.PodHeight / 2).Within(1e-5));
-            Assert.That(TubeView.PodLift(1f, 2.8f), Is.EqualTo(0f));
+            // The stock stands on the tube's floor as drawn (#1228), the tube round it as its profile says.
+            Assert.That(TubeView.PodLift(), Is.EqualTo(0f));
+            Assert.That(TubeView.TubeCentreHeight, Is.EqualTo(TubeProfile.RunningLevelOverLine + TubeProfile.CentreHeight).Within(1e-5));
         }
 
         [Test]
