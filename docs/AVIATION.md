@@ -254,6 +254,41 @@ on it or climbing away) and the hour's mean wind blows more than 2.5 m/s
 from behind, it is turned round. Departures leave by, and arrivals come in
 from, one of the airport's air routes, by chance.
 
+**Between airports** (issue #955, `Core/Air/AirspaceBook.cs` and
+`AirTraffic.Airspace.cs`, tested by `AirspaceTests`). The airspace book
+keeps every airport's protected paths: for the runway its planes use, each
+way and each air route, the approach and the climb a typical airliner
+flies. Where two airports' paths cross on the ground they are kept apart:
+
+- **By height first.** At the crossing the paths must be 300 m (1 000 ft)
+  apart. If they are not, one of them gets a height level for 1 km either
+  side of the crossing, joined to its path at 8 %: a climb is held under
+  the other path, else an approach is kept over it, else an approach is
+  brought down under it, else a climb is kept over it. The final approach
+  (from the fix 6 km out) and a climb's first 300 m are never moved, no
+  level is lower than 300 m above the runway or higher than 600 m above the
+  air route, and a level must not undo a crossing already kept apart.
+- **Else by time.** Each plane books a slot of 25 s either side of its time
+  at each such crossing ahead of it: on the approach, lining up, rolling
+  or climbing (worked out from where it is, every step). A departure waits
+  at the holding point, and an arrival off the map, until no plane of
+  another airport holds a slot that overlaps its own. An airport's own
+  planes are spaced by its runway, not by the slots.
+
+The book is built again only when an airport's runway or air routes change
+(or the map's edge); the levels and slots follow from the airports and the
+planes, so nothing more is saved. Airports by id, paths by key, crossings
+in key order: every machine gets the same. Cost: an airport the city
+builds (one runway, no air routes) has 8 paths; six airports with eight
+air routes each (192 paths, about 4 600 crossings) take about half a second
+to build, once, and a step with 75 planes and their slots about 0.4 ms
+(`AirspaceTests.SeveralAirportsCostLittleToBuildAndToFly`).
+
+**Balloons, airships and helicopters** keep clear of the same paths
+(docs/TRANSIT.md, "Balloons and airships" and "Passenger helicopters"): a
+craft whose way passes within 500 m of a path flies at least 300 m above or
+below it, or waits.
+
 **Shut airports.** `AirTraffic.Shut` (an airport id to whether it is shut
 now; not saved, worked out from saved state) closes an airport: no new
 arrivals, parked planes stay at their stands, planes at the holding point
@@ -290,8 +325,11 @@ counter.
 **Not yet.** One runway per airport is flown (the longest; the others are
 kept for later); no go-arounds (departures wait instead), no wake
 turbulence categories, holding stacks or crossing runways; planes taxi
-through each other on the ground; the approach does not avoid the balloons
-and airships (#222) or terrain; air routes are bearings, not the
+through each other on the ground; the approach does not avoid terrain;
+paths of two airports that run side by side without crossing are not kept
+apart, and the levels are worked out for a typical airliner (a slower climb
+is a little lower); emergency helicopters (police, air ambulance) do not
+ask the airspace; air routes are bearings, not the
 neighbours' airports (#223); no night curfew and no passengers boarding
 (the airport's capacity, #219, carries the economy); no air pollution from
 the engines; the noise uses a typical airliner's path for every type and
