@@ -50969,7 +50969,7 @@ msgstr ""
 
 #. description of the asset core.vehicles-future/fu-vacuum-flat-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-flat-wagon/asset.toml
-msgid "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 1000 km/h."
+msgid "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 600 km/h."
 msgstr ""
 
 #. name of the asset core.vehicles-future/fu-vacuum-freight-capsule.
@@ -50979,7 +50979,7 @@ msgstr ""
 
 #. description of the asset core.vehicles-future/fu-vacuum-freight-capsule.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-freight-capsule/asset.toml
-msgid "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 1000 km/h; from 2045."
+msgid "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 600 km/h; from 2045."
 msgstr ""
 
 #. name of the asset core.vehicles-future/fu-vacuum-train-car.

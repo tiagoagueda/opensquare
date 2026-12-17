@@ -2320,7 +2320,8 @@ map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
   train reverses at a terminus as a multiple unit does, with no run-round
   (`RunRound.Needs` is false for freight anyway; it is drawn with the back
   capsule turned round, `EndCars` 2). Alone in its tube it keeps its own top
-  speed (1000 km/h) instead of the main line's 100 km/h for freight. It
+  speed (600 km/h, a heavy train in the tube) instead of the main
+  line's 100 km/h for freight. It
   carries containers (its flats' `cargo_kind`), and takes the goods any
   container train takes. Nothing in the tube's rules turns it away from a
   station or yard: the airlocks (`RailStations.CallsAt`) are the passenger
@@ -2878,7 +2879,7 @@ Future rail, sitting in the track menu after high speed:
 | Kind | Rules (`RailRules.Default`) | Vehicles |
 | --- | --- | --- |
 | Maglev guideway (`RailKind.Maglev`, `maglev`) | 500 km/h; banked guideway (cant 250 + 200 mm on the nominal 1 435 mm): 6.6 km curves at full speed, 350 m at the least; 10 %; one or two guideways; EUR 15 000 a metre; the state's | China's airport maglev (`cn-maglev`, 5 cars, 430 km/h, from 2004), Japan's superconducting maglev (`jp-maglev`, 16 cars, 505 km/h, from 2034) |
-| Vacuum tube (`RailKind.VacuumTube`, `vacuum_tube`) | 1000 km/h, curves of 21 km at full speed (1.5 km at the least), 6 %, twin tubes, EUR 35 000 a metre; the state's | In `core.vehicles-future`, 1000 km/h, from 2045: the vacuum-tube pod (`fu-vacuum-tube-pod`, 20 m, 24 seats), the four-car vacuum-tube train (`fu-vacuum-train-end` at each end of two `fu-vacuum-train-car`, 92 m, 192 seats), and the container train (#1228: a `fu-vacuum-freight-capsule` power capsule at each end of eight `fu-vacuum-flat-wagon` flats, 137 m, a 40 ft container a flat, 212 t; freight only, see "Freight trains") |
+| Vacuum tube (`RailKind.VacuumTube`, `vacuum_tube`) | 1000 km/h, curves of 21 km at full speed (1.5 km at the least), 6 %, twin tubes, EUR 35 000 a metre; the state's | In `core.vehicles-future`, from 2045: the vacuum-tube pod (`fu-vacuum-tube-pod`, 20 m, 24 seats), the four-car vacuum-tube train (`fu-vacuum-train-end` at each end of two `fu-vacuum-train-car`, 92 m, 192 seats), both 1000 km/h, and the container train (#1228, 600 km/h: a `fu-vacuum-freight-capsule` power capsule at each end of eight `fu-vacuum-flat-wagon` flats, 137 m, a 40 ft container a flat, 212 t; freight only, see "Freight trains") |
 
 Both share nothing with other trains: no train of another kind runs on them
 and theirs run nowhere else (`TrainRoutes.KindRunsOn`). Freight stock built

@@ -123,7 +123,7 @@ namespace OpenSquare.Tests
             Assert.That(train.LengthMetres, Is.EqualTo(capsule.DepthMetres * 2 + flat.DepthMetres * 8).Within(0.01));
             Assert.That(train.CargoKg, Is.EqualTo((long)System.Math.Round(flat.CargoTonnes * 1000) * 8));
             Assert.That(FreightTrains.CargoKindOf(train), Is.EqualTo("container"));
-            Assert.That(train.MaxSpeedKmh, Is.EqualTo(1000f), "alone in its tube, not held to the main line's freight speed");
+            Assert.That(train.MaxSpeedKmh, Is.EqualTo(600f), "its own 600 km/h, alone in its tube: not held to the main line's freight speed");
 
             Assert.That(RunRound.Needs(train), Is.False);
             Assert.That(RunRound.AtTerminus(train, false), Is.EqualTo(0));

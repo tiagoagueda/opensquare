@@ -3741,7 +3741,8 @@ def manifest(country):
 #   the passenger train: an end car with a long nose at each end of middle
 #     cars, joined by short gangways, two doors a side on the middle cars;
 #   the container train: a windowless power capsule at each end of flat
-#     wagons, each carrying a 40 ft container, every car on levitation skids.
+#     wagons, each carrying a 40 ft container, every car on levitation skids,
+#     at 600 km/h (a heavy train in the tube; the passenger stock 1000).
 # A window band runs along the passenger cars (a glazed tube shows the pods
 # running); the lamps are parts by end (headlight±z, taillight±z, #932).
 # Figures: estimates for a concept.
@@ -3882,14 +3883,14 @@ add(FU, "fu-vacuum-train-car", "Vacuum-tube train, middle car",
     **dict(VAC, seats=56, doors=2, crew=0, max_units=6, acc=0.0, power_kw=0.0, empty=27.0, gross=32.0, axles=4,
            price=5_000_000, life_km=20_000_000, maint_km=1.5, maint_y=40_000, mdbf=300_000))
 add(FU, "fu-vacuum-freight-capsule", "Vacuum-tube container train",
-    "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 1000 km/h; from 2045.",
-    "locomotive", 1000, vac_car(14.0, VAC_CARGO, nose0=0.0, nose1=6.0, door_zs=[], windows=False),
+    "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 600 km/h; from 2045.",
+    "locomotive", 600, vac_car(14.0, VAC_CARGO, nose0=0.0, nose1=6.0, door_zs=[], windows=False),
     **dict(VAC, seats=0, doors=0, crew=0, wheelchair=0, step_free=False, boarding=0.0, system="freight", cars=10, end_cars=2,
            middle="fu-vacuum-flat-wagon", max_units=2, acc=0.5, brake=0.6, emergency=1.0, power_kw=12000, per_km=40.0,
            empty=20.0, gross=20.0, axles=4, price=6_000_000, life_km=20_000_000, maint_km=2.0, maint_y=60_000, mdbf=150_000))
 add(FU, "fu-vacuum-flat-wagon", "Vacuum-tube container flat",
-    "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 1000 km/h.",
-    "wagon", 1000, vac_flat(13.6, BOXES[1]),
+    "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 600 km/h.",
+    "wagon", 600, vac_flat(13.6, BOXES[1]),
     **dict(VAC, seats=0, standing=0, wheelchair=0, crew=0, doors=0, step_free=False, boarding=0.0, system="freight", max_units=8,
            acc=0.0, brake=0.6, emergency=1.0, power_kw=0, empty=7.0, gross=33.5, axles=4, cargo_t=26.5, cargo_m3=67.0,
            cargo_kind="container", loading=20, price=600_000, life_km=20_000_000, residual=3, maint_km=0.3, maint_y=8_000,
