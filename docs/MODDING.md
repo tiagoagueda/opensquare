@@ -238,9 +238,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
     other TypeSpecs, such as arrays, are not followed). After an install or
     update from a repository or git (manual, at game start, or from the
     pre-flight), the package is checked by itself the next time the
-    Content page fills (on the main thread, which the Lua check needs,
-    `ModsPage.VerifyWhenShown`); a line at the top of the page says what
-    was checked and what failed, and the badges show it.
+    Content page fills (`ModsPage.VerifyWhenShown`, `ModVerificationJob`,
+    #1092): its files are read on a worker thread, so the page does not
+    stop, and only the Lua check, which needs it, runs on the main thread
+    once they are read. Until then a line at the top of the page says what
+    is being checked; then it says what was checked and what failed, and
+    the badges show it.
 - **Troubleshooting** (#406, `ModDiagnostics` in `Core/Modding/ModDiagnostics.cs`,
   drawn by `UI/Menu/ContentHealthView.cs`): the Content page opens with a
   *Content health* panel for the enabled set (the game's own packages plus
@@ -565,8 +568,16 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
       received 1 GB. Its ten-minute limit holds even when a server accepts
       the connection and then sends nothing (#1066): each operation runs on
       a thread of its own, and is given up 15 seconds past the limit, after
-      which it writes no file of the working tree. The system's git (below)
-      has the same ten-minute limit, by stopping the process.
+      which it writes no file of the working tree. Its https (and http) is
+      the game's own (`LibGit2Runner.Http.cs`, #1093): libgit2's smart
+      protocol over .NET's `HttpClient`, so the game reads every byte. At
+      the limit, or once given up, the connection is closed, so a server
+      that sends references for ever no longer keeps the thread and its
+      memory growing; a list of references over 16 MB is refused. Redirects
+      are followed only for the first request, at most five times and never
+      from https to plain http; a token is sent only over https, and only to
+      its own host and port, never to a host a redirect names. The system's
+      git (below) has the same ten-minute limit, by stopping the process.
     - ssh addresses use the system's git (`ProcessGitRunner`): libgit2 as
       shipped has no ssh. So does everything when the shipped client cannot
       start; and an https repository that wants a login when the player

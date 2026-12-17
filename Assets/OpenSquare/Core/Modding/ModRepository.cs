@@ -203,7 +203,7 @@ namespace OpenSquare.Core.Modding
         /// <summary>Most languages one package's <c>"translations"</c> may hold; the rest are skipped and reported.</summary>
         public const int MaxLanguages = 64;
 
-        static readonly Regex s_Sha256 = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+        static readonly Regex s_Sha256 = new Regex("^[0-9a-f]{64}\\z", RegexOptions.CultureInvariant);
 
         /// <summary>Where it was read from.</summary>
         public string Url;
@@ -612,7 +612,7 @@ namespace OpenSquare.Core.Modding
         /// </summary>
         public const string DefaultRepository = "https://source.tiagoagueda.com/tiagoagueda/opensquare-content/raw/branch/main/index.json";
 
-        static readonly Regex s_File = new Regex(@"^[a-z0-9][a-z0-9_.-]*-[0-9A-Za-z.+-]+\.osmod$", RegexOptions.CultureInvariant);
+        static readonly Regex s_File = new Regex(@"^[a-z0-9][a-z0-9_.-]*-[0-9A-Za-z.+-]+\.osmod\z", RegexOptions.CultureInvariant);
 
         /// <summary>Check the repositories for new versions when the main menu opens (never installs by itself).</summary>
         public bool CheckOnStart = true;

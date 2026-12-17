@@ -177,6 +177,9 @@ namespace OpenSquare.Core.Modding
 
                         s_NoConfigFolder = none;
 
+                        // https through the game's own reading of the connection, which a given-up operation can stop (#1093).
+                        RegisterHttp();
+
                         // The content folder is the player's own; libgit2 runs nothing from a clone's settings.
                         GlobalSettings.SetOwnerValidation(false);
                         if ((GlobalSettings.Version.Features & BuiltInFeatures.Https) == 0)
@@ -433,7 +436,7 @@ namespace OpenSquare.Core.Modding
                 return GitResult.Failure(Translations.T("the git client shipped with the game could not start: {0}", problem));
             }
 
-            var op = new Operation(auth, Timeout, Progress, MaxBytes);
+            var op = new Operation(auth, Timeout, Progress, MaxBytes, MaxListingBytes);
             Task<GitResult> work = Task.Factory.StartNew(() => Guarded(auth, op, body), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
             TimeSpan limit = Timeout + Grace;
             int wait = limit < TimeSpan.Zero ? 0 : (int)Math.Min(int.MaxValue, limit.TotalMilliseconds);
@@ -453,6 +456,7 @@ namespace OpenSquare.Core.Modding
 
         GitResult Guarded(GitAuth auth, Operation op, Func<Operation, GitResult> body)
         {
+            t_Current = op;
             try
             {
                 return body(op);
@@ -465,7 +469,14 @@ namespace OpenSquare.Core.Modding
             {
                 if (op.TooLarge) return GitResult.Failure(Translations.T("The repository is larger than {0} MB.", MaxBytes / (1024 * 1024)));
                 if (op.TimedOut) return GitResult.Failure(Translations.T("git took too long and was stopped."));
-                return GitResult.Failure(Describe(e, auth.Credential));
+
+                // libgit2 may report an older error of its own in place of the one the connection gave it.
+                return GitResult.Failure(Describe(op.ConnectionError != null ? new IOException(op.ConnectionError) : e, auth.Credential));
+            }
+            finally
+            {
+                t_Current = null;
+                op.End();
             }
         }
 
@@ -522,23 +533,65 @@ namespace OpenSquare.Core.Modding
             int m_Percent = -1;
 
             readonly long m_MaxBytes;
+            readonly long m_MaxListingBytes;
+            long m_Received;
 
             bool m_TimedOut;
             readonly object m_Gate = new object();
             bool m_Abandoned;
             bool m_Writing;
+            bool m_Ended;
+
+            /// <summary>Cancelled at the time limit or when the caller gives up: closes the operation's connection (#1093).</summary>
+            readonly CancellationTokenSource m_Stop = new CancellationTokenSource();
 
             public bool TimedOut => Volatile.Read(ref m_TimedOut);
 
             /// <summary>True when the fetch was stopped for receiving more than the limit.</summary>
             public bool TooLarge { get; private set; }
 
-            public Operation(GitAuth auth, TimeSpan timeout, Action<string, int> progress, long maxBytes)
+            public long MaxBytes => m_MaxBytes;
+
+            public long MaxListingBytes => m_MaxListingBytes;
+
+            /// <summary>Cancelled when the operation must stop reading from the server.</summary>
+            public CancellationToken Stopping { get; }
+
+            public Operation(GitAuth auth, TimeSpan timeout, Action<string, int> progress, long maxBytes, long maxListingBytes)
             {
                 m_Auth = auth;
                 m_Timeout = timeout;
                 m_Progress = progress;
                 m_MaxBytes = maxBytes;
+                m_MaxListingBytes = maxListingBytes;
+                Stopping = m_Stop.Token;
+                if (timeout <= TimeSpan.Zero) m_Stop.Cancel();
+                else if (timeout.TotalMilliseconds < int.MaxValue) m_Stop.CancelAfter(timeout);
+            }
+
+            /// <summary>Counts bytes received from the server; false once they pass <see cref="MaxBytes"/> (#1057).</summary>
+            public bool Received(int bytes)
+            {
+                m_Received += bytes;
+                if (m_Received <= m_MaxBytes) return true;
+                TooLarge = true;
+                return false;
+            }
+
+            /// <summary>Why <see cref="HttpStream"/> failed, in its own words; null when it did not.</summary>
+            public string ConnectionError { get; set; }
+
+            /// <summary>The connection was closed by the stop: the operation took too long or was given up.</summary>
+            public void MarkStopped() => Volatile.Write(ref m_TimedOut, true);
+
+            /// <summary>The operation has returned: its stop is let go.</summary>
+            public void End()
+            {
+                lock (m_Gate)
+                {
+                    m_Ended = true;
+                    m_Stop.Dispose();
+                }
             }
 
             /// <summary>The token for its own origin only; any other host asking gets an empty login, never the token.</summary>
@@ -546,6 +599,10 @@ namespace OpenSquare.Core.Modding
                 GitAuth.OriginOf(url) == m_Auth.Origin
                     ? new UsernamePasswordCredentials { Username = m_Auth.Credential.Username, Password = m_Auth.Credential.Secret }
                     : new UsernamePasswordCredentials { Username = string.Empty, Password = string.Empty });
+
+            /// <summary>The token for <paramref name="url"/>, the address libgit2 was given, when it is on the token's own origin; else null.</summary>
+            public GitCredential LoginFor(string url) =>
+                m_Auth.Credential != null && !m_Auth.Credential.IsEmpty && GitAuth.OriginOf(url) == m_Auth.Origin ? m_Auth.Credential : null;
 
             public FetchOptions ForFetch() => new FetchOptions
             {
@@ -581,6 +638,9 @@ namespace OpenSquare.Core.Modding
                 {
                     m_Abandoned = true;
                     Volatile.Write(ref m_TimedOut, true);
+
+                    // Closes its connection: a server sending without end no longer keeps the thread (#1093).
+                    if (!m_Ended) m_Stop.Cancel();
                     return !m_Writing;
                 }
             }

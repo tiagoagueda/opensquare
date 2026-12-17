@@ -130,6 +130,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APackageFileNameWithATrailingLineBreakIsRefused()
+        {
+            // #1092: the pattern ends in "\z", not "$", which also matches before a final line break.
+            Assert.That(RepositoryRegistry.IsValidFile("someone.station-props-1.0.0.osmod"), Is.True);
+            Assert.That(RepositoryRegistry.IsValidFile("someone.station-props-1.0.0.osmod\n"), Is.False);
+        }
+
+        [Test]
         public void ResolvesDownloadsAgainstTheIndex()
         {
             Assert.That(RepositoryAddress.Resolve(IndexUrl, "a-1.0.0.osmod"), Is.EqualTo(Base + "a-1.0.0.osmod"));
