@@ -371,5 +371,93 @@ namespace OpenSquare.Tests
             var standard = new ParallelTemplate("t", "t", new[] { ParallelStrand.Utility("power.mv_overhead", 9.0) });
             Assert.That(ParallelLayout.Plan(Straight(100), standard, Catalog)[0].Ok, Is.True, "0 asks for the default span");
         }
+
+        [TearDown] public void ResetLanguage() => OpenSquare.Core.Localization.Translations.Use(OpenSquare.Core.Localization.Translations.English, null);
+
+        /// <summary>The problems a template or a path can have, each reached through the layout.</summary>
+        static IEnumerable<StrandProblem> RefusedWholes()
+        {
+            var tree = new ParallelTemplate("t", "t", new[] { ParallelStrand.Props("tree", 3.0, 8.0) });
+            var many = new ParallelTemplate("t", "t", Enumerable.Range(0, 40).Select(i => ParallelStrand.Props("tree", 1.0 + i, 8.0)));
+            var missing = new ParallelTemplate("t", "t", new[] { ParallelStrand.Props("tree", 3.0, 8.0) });
+            missing.Strands.Add(null);
+            var longPath = Enumerable.Range(0, 300).Select(i => PlanarCubic.Line(P(0, i), P(0, i + 1))).ToList();
+            yield return ParallelLayout.GuideIssue(null);
+            yield return ParallelLayout.GuideIssue(longPath);
+            yield return ParallelLayout.GuideIssue(Straight(1e7));
+            yield return ParallelLayout.StrandsIssue(null);
+            yield return ParallelLayout.StrandsIssue(many);
+            yield return ParallelLayout.StrandsIssue(missing);
+            Assert.That(ParallelLayout.StrandsIssue(tree).IsNone, Is.True);
+        }
+
+        [Test]
+        public void NoStrandProblemReachesThePlayerUntranslated()
+        {
+            // Every text of the layout, from every route to it, in the made-up language: a text that skipped translation stays plain English.
+            OpenSquare.Core.Localization.Translations.Use(OpenSquare.Core.Localization.Translations.Pseudo, null);
+            var texts = new List<string>();
+            foreach (StrandProblem whole in RefusedWholes())
+            {
+                texts.Add(StrandProblemText.Sentence(whole));
+            }
+
+            var strands = new[]
+            {
+                ParallelStrand.Road("core.local-street", 0.0),
+                ParallelStrand.Road("core.local-street", 5.0),         // overlaps the first
+                ParallelStrand.Props("tree", 300.0, 8.0),              // too far
+                ParallelStrand.Props("tree", 3.0, 0.1),                // too close together
+                ParallelStrand.Utility("power.mv_overhead", 9.0, 0.001), // spans too short
+            };
+            foreach (StrandPlan plan in ParallelLayout.Plan(Straight(100), new ParallelTemplate("t", "t", strands), Catalog))
+            {
+                if (!plan.Ok) texts.Add(plan.Problem);
+            }
+
+            var tight = new ParallelTemplate("t", "t", new[] { ParallelStrand.Road("core.local-street", 16.0) });
+            texts.Add(ParallelLayout.Plan(QuarterRight(20), tight, Catalog)[0].Problem);
+            texts.Add(ParallelLayout.Plan(Straight(100), new ParallelTemplate("t", "t", new[] { ParallelStrand.Props("missing", 2.0, 8.0) }), Catalog)[0].Problem); // the catalogue's own words
+
+            // Every kind has a sentence of its own, the catalogue's aside (its text arrives translated).
+            foreach (StrandProblemKind kind in Enum.GetValues(typeof(StrandProblemKind)))
+            {
+                if (kind == StrandProblemKind.None || kind == StrandProblemKind.Catalogue) continue;
+                texts.Add(StrandProblemText.Sentence(new StrandProblem(kind, "x", 3, 1.5, 22.0)));
+            }
+
+            Assert.That(texts.Count, Is.GreaterThan(15));
+            foreach (string text in texts)
+            {
+                if (text == "no such prop") continue; // the fake catalogue's reason: it is the catalogue's to translate
+                Assert.That(text, Does.StartWith("["), "untranslated: " + text);
+            }
+        }
+
+        [Test]
+        public void ProblemValuesStayApartFromTheWordsAndShowAsMeasures()
+        {
+            Assert.That(StrandProblemText.Sentence(StrandProblem.None), Is.Null);
+            var template = new ParallelTemplate("t", "t", new[]
+            {
+                ParallelStrand.Road("core.local-street", 0.0),
+                ParallelStrand.Road("core.local-street", 11.6),
+            });
+            StrandPlan second = ParallelLayout.Plan(Straight(100), template, Catalog)[1];
+            Assert.That(second.Why.Kind, Is.EqualTo(StrandProblemKind.Overlap));
+            Assert.That(second.Why.Count, Is.EqualTo(1));
+            Assert.That(second.Why.Metres, Is.EqualTo(0.4).Within(1e-9));
+            Assert.That(second.Problem, Is.EqualTo("overlaps strand 1 by 0.4 m"));
+
+            OpenSquare.Core.Setup.DisplayUnits.System = OpenSquare.Core.Setup.UnitSystem.Imperial;
+            try
+            {
+                Assert.That(second.Problem, Does.Contain("ft").And.Not.Contain(" m"), "measures follow the player's units");
+            }
+            finally
+            {
+                OpenSquare.Core.Setup.DisplayUnits.System = OpenSquare.Core.Setup.UnitSystem.Metric;
+            }
+        }
     }
 }
