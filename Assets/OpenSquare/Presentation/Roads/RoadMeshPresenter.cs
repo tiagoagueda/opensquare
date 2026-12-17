@@ -417,6 +417,10 @@ namespace OpenSquare.Presentation.Roads
 
                         m_Builder.AddSharedDeck(path, spans, section.HalfWidth, share.Level, share.Offset, SegmentCrossSection.HalfWidth(em, share.Host));
                     }
+                    else if (RoadMeshBuilder.IsTube(section))
+                    {
+                        m_Builder.AddTubeBridges(path, spans, section); // a vacuum tube's pylons where piers would stand (#1179)
+                    }
                     else
                     {
                         m_Builder.AddBridges(path, spans, section.HalfWidth);

@@ -130,8 +130,14 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = deck;
             try
             {
-                AddSegmentStrips(centre, length, section);
-                if (deck)
+                // A vacuum tube has no track bed and no deck: its tubes stand on pylons or lie on a plinth (#1179, RoadMeshBuilder.TubeSupports.cs).
+                bool tube = IsTube(section);
+                AddSegmentStrips(centre, length, section, trackBed: !tube);
+                if (tube)
+                {
+                    AddTubeSupports(centre, length, section, piers);
+                }
+                else if (deck)
                 {
                     AddDeckUnderside(centre, length, section.HalfWidth);
                     if (piers)
@@ -146,7 +152,8 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        void AddSegmentStrips(in Bezier3 centre, float length, CrossSection section)
+        /// <summary>A section's strips, lines and track; without <paramref name="trackBed"/> only its track (a vacuum tube's tubes, #1179).</summary>
+        void AddSegmentStrips(in Bezier3 centre, float length, CrossSection section, bool trackBed = true)
         {
             PatternAlong(centre.D - centre.A);
             int lanes = section.Lanes.Count;
@@ -172,7 +179,7 @@ namespace OpenSquare.Presentation.Roads
                 p.y = m_OnDeck ? p.y : 0f;
                 float3 r = centre.Right(t);
                 // An open movable span leaves its stretch of the deck to the moving leaves (#564, RoadMeshBuilder.Pockets.cs).
-                if (i > 0 && !InDeckGap((i - 1) / (float)steps, t))
+                if (trackBed && i > 0 && !InDeckGap((i - 1) / (float)steps, t))
                 {
                     for (int k = 0; k < lanes; k++)
                     {
@@ -196,7 +203,7 @@ namespace OpenSquare.Presentation.Roads
             if (Pockets.Count > 0) AddPocketMarkings(centre, length, edges);
 
             // Lines by the region's rules: centre, lane and edge lines (RoadMeshBuilder.Markings.cs, #1139).
-            AddLaneLines(centre, length, section, edges);
+            if (trackBed) AddLaneLines(centre, length, section, edges);
 
             // Track: two rails on every track, on sleepers where it is a railway.
             float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
