@@ -2187,7 +2187,10 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   facing the trains, its buffers `TrackEnds.Clearance` (4 m) short of the
   end, so the whole stop, its frame behind the buffers too, stands on the
   last metres of the track, on the track's own ballast, sleepers and rails:
-  the model brings none of its own (#1176). Track within 40 m of the map's edge leaves the map and gets none. The
+  the model brings none of its own (#1176). It is drawn for standard gauge
+  and stretched across the track to the lane's gauge
+  (`TrackEnds.EndPieceAcross`), so its frame, friction shoes and buffers
+  stand on the rails of metre, narrow and broad gauge too. Track within 40 m of the map's edge leaves the map and gets none. The
   piece drawn is the kind of railway's (`TrackEnds.EndPieceFor`): the friction
   buffer stop for every kind by default, metro included; a package or ruleset
   may set another, or none, with `TrackEnds.SetEndPiece`. Tram track on the

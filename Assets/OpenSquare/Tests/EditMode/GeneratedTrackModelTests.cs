@@ -167,5 +167,33 @@ namespace OpenSquare.Tests
             Assert.That(lowest, Is.GreaterThan(0.2), "it stands on the track, its shoes clamped to the rails, not on the ground");
             Assert.That(back - front, Is.LessThanOrEqualTo(OpenSquare.Core.Rail.TrackEnds.Clearance), "the whole stop, frame and all, fits on the track between its buffers and the end of the track");
         }
+
+        [TestCase(1000)]
+        [TestCase(600)]
+        [TestCase(1435)]
+        [TestCase(1668)]
+        public void TheBufferStopsFrameStandsOnItsRailsOnEveryGauge(int gaugeMm)
+        {
+            // What stands on the rails (the frame's bottom members and the friction shoes): below the members' top, 0.2 m over the rail heads.
+            double across = OpenSquare.Core.Rail.TrackEnds.EndPieceAcross(gaugeMm);
+            double leftMin = double.MaxValue, leftMax = double.MinValue, rightMin = double.MaxValue, rightMax = double.MinValue;
+            foreach ((string material, double[] a, double[] b, double[] c) in Triangles("core.europe-railways", "buffer-stop"))
+            {
+                if (material != "steel" && material != "paint_black") continue;
+                if (Math.Max(a[1], Math.Max(b[1], c[1])) > 0.62) continue;
+                foreach (double[] p in new[] { a, b, c })
+                {
+                    double z = p[2] * across;
+                    if (z < 0) { leftMin = Math.Min(leftMin, z); leftMax = Math.Max(leftMax, z); }
+                    else { rightMin = Math.Min(rightMin, z); rightMax = Math.Max(rightMax, z); }
+                }
+            }
+
+            // The game lays each rail head 0.1 m wide on the gauge's line either side of the centre (RoadMeshBuilder).
+            double rail = gaugeMm / 2000.0;
+            Assert.That((leftMin + leftMax) / 2, Is.EqualTo(-rail).Within(0.05), $"{gaugeMm} mm: the left side stands on the left rail");
+            Assert.That((rightMin + rightMax) / 2, Is.EqualTo(rail).Within(0.05), $"{gaugeMm} mm: the right side stands on the right rail");
+            Assert.That(rightMax - leftMin, Is.LessThan(rail * 2 + 0.5), $"{gaugeMm} mm: nothing on the rails reaches far beyond them");
+        }
     }
 }
