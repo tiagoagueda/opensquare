@@ -89,6 +89,9 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public double FreeAt(double now) => now + m_Owner.RunwayFreeAt(Runway, null);
 
+        /// <summary>As <see cref="FreeAt"/>, leaving <paramref name="except"/> out (a landing plane asking about its own runway).</summary>
+        public double FreeAtFor(double now, Aircraft except) => now + m_Owner.RunwayFreeAt(Runway, except);
+
         /// <summary>Whether the runway will be clear by <paramref name="when"/> (as <see cref="FreeAt"/> from <paramref name="now"/>).</summary>
         public bool IsFreeAt(double now, double when) => FreeAt(now) <= when;
     }

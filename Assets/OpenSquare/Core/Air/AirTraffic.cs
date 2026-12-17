@@ -1408,7 +1408,7 @@ namespace OpenSquare.Core.Air
             a.Agent = new FlyingAgent(Math.Min(a.Agent.Distance, approach.Length), a.Agent.Speed);
         }
 
-        /// <summary>When the runway of a landing plane is clear, movement clock seconds: after the planes on it and what <see cref="RunwayOccupancy"/> reports.</summary>
+        /// <summary>When the runway of a landing plane is clear, movement clock seconds: after the planes on it, the ground's <see cref="RunwayBlock"/> and what <see cref="RunwayOccupancy"/> reports.</summary>
         double RunwayClearAt(Aircraft landing)
         {
             double at = Clock;
@@ -1419,6 +1419,9 @@ namespace OpenSquare.Core.Air
             }
 
             if (RunwayOccupancy != null) at = Math.Max(at, RunwayOccupancy.ClearAt(landing.AirfieldId, landing.Runway, Clock));
+            // The ground's own blocks (planes crossing it or turning off, issue #955): +infinity while a landed plane waits for its exit.
+            RunwayBlock ground = RunwayBlockOf(landing.AirfieldId, landing.Runway);
+            if (ground != null) at = Math.Max(at, ground.FreeAtFor(Clock, landing));
             return at;
         }
 
