@@ -27,8 +27,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>The default end piece for heavy rail, and for every kind unless set otherwise.</summary>
         public const string BufferStop = "core.europe-railways/buffer-stop";
 
-        /// <summary>Metres between the end of the track and the face of the buffer stop's buffers.</summary>
-        public const double Clearance = 1.0;
+        /// <summary>
+        /// Metres between the end of the track and the face of the buffer stop's buffers: the
+        /// whole stop, its frame behind the buffers included, stands on the last metres of the
+        /// track, on the track's own sleepers (#1176).
+        /// </summary>
+        public const double Clearance = 4.0;
 
         /// <summary>Lane ends this close (metres, across the ground) are the same track's end: the lane in and the lane out of a track end.</summary>
         public const double SameEnd = 1.5;

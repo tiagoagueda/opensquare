@@ -72,6 +72,8 @@ asset = RAILWAYS.asset
 SPACING = 4.5       # track centres
 RAIL = 0.5          # rail head above the ground
 CLEAR = 6.5         # rail head to the underside of a structure over electrified track
+GAME_RAIL = 0.41    # rail head above the ground on track the game lays (RoadMeshBuilder: AsphaltY 0.25 + RailHeight 0.16)
+GAME_BED = 0.25     # top of the ballast the game lays (RoadMeshBuilder.AsphaltY)
 
 
 def plank(m, mat, cx, cy, z, length, width, angle, thick=0.03):
@@ -102,19 +104,20 @@ def signal_head(m, x, y, z, aspects=("lens_green", "lens_amber", "lens_red")):
         lens(m, mat, x - 0.2, y + h - 0.27 - i * 0.34, z, 0.1)
 
 
-def buffer_stop(m, x, zc):
-    """A friction buffer stop at x, facing -X: a steel frame on the rails with two buffers and a red lamp."""
+def buffer_stop(m, x, zc, rail=RAIL):
+    """A friction buffer stop at x, facing -X: a steel frame on the rails with two buffers and a red lamp.
+    Its frame reaches 3 m behind it (+X); `rail` is the rail head's height it stands on."""
     for s in (-1, 1):
         z = zc + s * 0.75
-        m.beam("steel", (x + 3.0, RAIL, z), (x, RAIL + 1.1, z), 0.22)
-        m.box("steel", x - 0.1, x + 3.0, RAIL, RAIL + 0.2, z - 0.1, z + 0.1)
-    m.box("red_paint", x - 0.3, x + 0.1, RAIL + 0.75, RAIL + 1.3, zc - 1.3, zc + 1.3)          # buffer beam
+        m.beam("steel", (x + 3.0, rail, z), (x, rail + 1.1, z), 0.22)
+        m.box("steel", x - 0.1, x + 3.0, rail, rail + 0.2, z - 0.1, z + 0.1)
+    m.box("red_paint", x - 0.3, x + 0.1, rail + 0.75, rail + 1.3, zc - 1.3, zc + 1.3)          # buffer beam
     for s in (-1, 1):
-        m.box("sign_white", x - 0.31, x - 0.3, RAIL + 0.8, RAIL + 1.25, zc + s * 0.6 - 0.15, zc + s * 0.6 + 0.15)
-        m.tube("steel", (x - 0.3, RAIL + 1.05, zc + s * 0.875), (x - 0.75, RAIL + 1.05, zc + s * 0.875), 0.12, 0.12, 8)
-        m.tube("paint_black", (x - 0.75, RAIL + 1.05, zc + s * 0.875), (x - 0.82, RAIL + 1.05, zc + s * 0.875), 0.2, 0.2, 10)
-    lens(m, "lens_red", x - 0.31, RAIL + 1.55, zc, 0.1)
-    m.box("steel", x - 0.25, x - 0.15, RAIL + 1.3, RAIL + 1.45, zc - 0.1, zc + 0.1)
+        m.box("sign_white", x - 0.31, x - 0.3, rail + 0.8, rail + 1.25, zc + s * 0.6 - 0.15, zc + s * 0.6 + 0.15)
+        m.tube("steel", (x - 0.3, rail + 1.05, zc + s * 0.875), (x - 0.75, rail + 1.05, zc + s * 0.875), 0.12, 0.12, 8)
+        m.tube("paint_black", (x - 0.75, rail + 1.05, zc + s * 0.875), (x - 0.82, rail + 1.05, zc + s * 0.875), 0.2, 0.2, 10)
+    lens(m, "lens_red", x - 0.31, rail + 1.55, zc, 0.1)
+    m.box("steel", x - 0.25, x - 0.15, rail + 1.3, rail + 1.45, zc - 0.1, zc + 0.1)
 
 
 # ---------------------------------------------------------------- buildings
@@ -207,11 +210,17 @@ def freight_sidings(m):
         m.box("lens_white", x + dx - 0.25, x + dx + 0.25, 24.35, 24.75, z + 0.1, z + 0.12)
 
 
-@asset("buffer-stop", "Buffer stop", "The end of a track: 10 m of rails ending at a friction buffer stop with its red-and-white beam, two buffers and a red lamp.",
+@asset("buffer-stop", "Buffer stop", "The end of a track: a friction buffer stop with its red-and-white beam, two buffers and a red lamp, its frame standing on the last metres of rails.",
        "prop", depth_m=0.8, icon="octagon")
 def buffer_stop_asset(m):
-    track(m, -5.0, 5.0, 0.0)
-    buffer_stop(m, 1.5, 0.0)
+    # Only the stop (#1176): the game's own track runs under it, with its ballast, sleepers and rails,
+    # so the model brings none, and stands on the game's rail heads. The game places it so its frame
+    # ends just short of the end of the track (RailSignalPresenter, TrackEnds.Clearance).
+    buffer_stop(m, 1.5, 0.0, rail=GAME_RAIL)
+    # Its friction shoes, clamped to the rails at the front and back of the frame, down into the ballast.
+    for s in (-1, 1):
+        for x0 in (1.7, 3.7):
+            m.box("paint_black", x0, x0 + 0.6, GAME_BED - 0.01, GAME_RAIL, s * 0.75 - 0.13, s * 0.75 + 0.13)
 
 
 @asset("level-crossing", "Level crossing", "A road crossing two tracks on rubber panels, with automatic half barriers that close the right-hand lane of each approach, red flashing lights and the St Andrew's cross on each side.",

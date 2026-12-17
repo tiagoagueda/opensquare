@@ -145,5 +145,27 @@ namespace OpenSquare.Tests
 
             Assert.That(walls, Is.EqualTo(8), piece);
         }
+
+        [Test]
+        public void TheBufferStopBringsNoTrackOfItsOwn()
+        {
+            // The game's track runs under it with its own ballast, sleepers and rails (#1176): no plate, no sleepers here.
+            var triangles = Triangles("core.europe-railways", "buffer-stop");
+            Assert.That(triangles, Is.Not.Empty);
+            double lowest = double.MaxValue, back = 0.0, front = 0.0;
+            foreach ((string material, double[] a, double[] b, double[] c) in triangles)
+            {
+                Assert.That(material, Is.Not.EqualTo("gravel").And.Not.EqualTo("concrete").And.Not.EqualTo("concrete_light"), "no ballast bed or sleepers");
+                foreach (double[] p in new[] { a, b, c })
+                {
+                    lowest = Math.Min(lowest, p[1]);
+                    back = Math.Max(back, p[0]);
+                    front = Math.Min(front, p[0]);
+                }
+            }
+
+            Assert.That(lowest, Is.GreaterThan(0.2), "it stands on the track, its shoes clamped to the rails, not on the ground");
+            Assert.That(back - front, Is.LessThanOrEqualTo(OpenSquare.Core.Rail.TrackEnds.Clearance), "the whole stop, frame and all, fits on the track between its buffers and the end of the track");
+        }
     }
 }
