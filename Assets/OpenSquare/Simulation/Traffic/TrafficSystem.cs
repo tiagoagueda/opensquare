@@ -155,6 +155,20 @@ namespace OpenSquare.Simulation.Traffic
 
             // Cargo ships (issue #216) sail inside the map from where the port's sea lane leaves it (#223).
             Freight.SeaMetres = SeaLaneMetres;
+
+            // As boats (#955) they come in and go out where that lane leaves the map.
+            Freight.SeaExit = SeaLaneExit;
+        }
+
+        /// <summary>Where a sea link's lane leaves the map (#223), or null when the connections do not say.</summary>
+        System.Numerics.Vector2? SeaLaneExit(int linkId)
+        {
+            foreach (SeaLinkInfo sea in ExternalConnections.SeaLinks)
+            {
+                if (sea.Id == linkId) return new System.Numerics.Vector2(sea.Exit.X, sea.Exit.Z);
+            }
+
+            return null;
         }
 
         /// <summary>

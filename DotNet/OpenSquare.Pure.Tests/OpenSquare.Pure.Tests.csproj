@@ -66,6 +66,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HeliCorridorsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceAreaTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeaFreightTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FleetBoatsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightYardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerPlantsTests.cs" />
@@ -360,6 +361,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\AreaClearUndoKindsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FishingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShippingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\BoatSpacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DevelopmentDemandTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SkyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PhotoLightPresetsTests.cs" />
