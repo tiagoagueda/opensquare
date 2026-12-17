@@ -8961,6 +8961,101 @@ msgstr "Estrada rural com uma linha elétrica ao lado"
 msgid "Two rows of trees"
 msgstr "Duas filas de árvores"
 
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy
+#| msgid "There is no pit here."
+msgid "there is no path"
+msgstr "Não há nenhuma cava aqui."
+
+#. why a parallel build is refused; {0} is the most pieces a drawn path may have.
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy, csharp-format
+#| msgid "the change to {0} line"
+#| msgid_plural "the change to {0} lines"
+msgid "a path has at most {0} piece"
+msgid_plural "a path has at most {0} pieces"
+msgstr[0] "a alteração a {0} linha"
+msgstr[1] "a alteração a {0} linhas"
+
+#. why a parallel build is refused; {0} is the longest a drawn path may be (a length).
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy, csharp-format
+#| msgid "A ski run can be at most {0} long."
+msgid "a path is at most {0} long"
+msgstr "Uma pista de esqui pode ter no máximo {0} de comprimento."
+
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy
+#| msgid "There is no map."
+msgid "there is no template"
+msgstr "Não há mapa."
+
+#. why a parallel build is refused; {0} is the most strands a template may have.
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, csharp-format
+msgid "a template has at most {0} strand"
+msgid_plural "a template has at most {0} strands"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy
+#| msgid "Gas transmission"
+msgid "a strand is missing"
+msgstr "Transporte de gás"
+
+#. why a parallel strand is refused; {0} is the id of a preset the game does not know.
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy, csharp-format
+#| msgid "Unknown road preset '{0}'."
+msgid "unknown preset '{0}'"
+msgstr "Predefinição de estrada desconhecida '{0}'."
+
+#. why a parallel strand is refused; {0} is how far it is from the drawn path, {1} the furthest allowed (lengths).
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, csharp-format
+msgid "{0} from the path, beyond the {1} limit"
+msgstr ""
+
+#. why a parallel strand is refused; {0} is the least spacing between props (a length).
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, csharp-format
+msgid "a row of props needs a spacing of at least {0}"
+msgstr ""
+
+#. why a parallel strand is refused; {0} is the shortest span between a line's poles (a length).
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy, csharp-format
+#| msgid "A pipeline needs its ends at least {0} apart."
+msgid "a line needs spans of at least {0}"
+msgstr "Um oleoduto precisa de ter as pontas a pelo menos {0} uma da outra."
+
+#. why a parallel strand is refused; {0} is the radius of the tightest bend in the path, {1} the room the strand needs from the bend's centre (lengths).
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy, csharp-format
+#| msgid "Too tight a curve for this metro: {0} radius, the least is {1}."
+msgid "the bend is too tight for this offset: radius {0}, the strand needs over {1}"
+msgstr "Curva demasiado apertada para este metro: raio de {0}, o mínimo é {1}."
+
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy
+#| msgid "The climb is too high for this lift."
+msgid "the bend is too tight for this offset"
+msgstr "O desnível é demasiado alto para este elevador."
+
+#. why a parallel strand is refused; {0} is the number of the strand it overlaps, {1} by how much (a length).
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy, csharp-format
+#| msgid "Strand {0}: {1}"
+msgid "overlaps strand {0} by {1}"
+msgstr "Troço {0}: {1}"
+
+#: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
+#, fuzzy
+#| msgid "Strand {0} cannot be laid: {1}"
+msgid "the strand cannot be laid"
+msgstr "O troço {0} não pode ser instalado: {1}"
+
 #: Assets/OpenSquare/Core/Networks/ParallelStrandCatalog.cs
 #, csharp-format
 msgid "Unknown road preset '{0}'."
