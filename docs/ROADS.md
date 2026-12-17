@@ -1136,6 +1136,13 @@ across the bend, and overhead wires run straight on with their masts spaced
 along the whole line. Trims saved before this keep their margin; the joint
 still draws whole, since the plate fills whatever the segments leave.
 
+A piece that bends tighter than it is wide (#1202: merged motorways 30 m
+wide on radii of 9 to 12 m) is drawn with each edge on the inside of the
+bend stopping at the bend's centre, so the inside closes up into a fan
+instead of folding back over the road (`RoadStripShape.InnerLimits`). A
+piece whose two junctions' trims meet or pass each other is not drawn: the
+junctions cover it (`RoadStripShape.Drawn`).
+
 A bend of one road is drawn with no plate at all (#1130): its strips run
 on through the node, each mitred where its two edges meet
 (`StripJoints`, `RoadMeshBuilder.Joints.cs`), so a divided road keeps its

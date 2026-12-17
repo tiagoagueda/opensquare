@@ -154,6 +154,13 @@ the rest:
   neighbour agree on every shared vertex and the skirts (deepened by the
   chunk's largest residual) hide the T-junctions between, as between the
   pyramid's levels. Water below level 0 reads the nearest level-0 sample.
+  A chunk coarser than the detail under it (issue #1202) would draw its
+  triangles from bank to bank over a road's cutting and hide the road, or
+  all of it while it stands in for a fine chunk not built yet; so each of
+  its vertices is lowered to the lowest graded ground within one spacing of
+  it, read every quarter spacing where the detail is finer and not flat
+  (`TerrainLevelFloor`). Ground with no detail keeps its shape; from afar a
+  cutting looks a little wider, and an embankment a little lower.
   A change (`Changed`, raised by `CommitDeltas` for detail as for layer 1)
   throws away only the chunks it overlaps, at every level; they are rebuilt
   within the same per-frame build budget (`m_BuildBudgetMs`, 6 ms), coarse
