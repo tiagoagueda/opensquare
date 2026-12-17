@@ -5,8 +5,11 @@ using OpenSquare.Core;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Layers;
+using OpenSquare.Core.Territory;
 using OpenSquare.Core.Undo;
 using OpenSquare.Core.Utilities;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Utilities;
 using Unity.Entities;
@@ -38,7 +41,12 @@ namespace OpenSquare.Tests
         }
 
         [TearDown]
-        public void TearDown() => m_World.Dispose();
+        public void TearDown()
+        {
+            MapSession.Close();
+            ZoneCatalog.Clear();
+            m_World.Dispose();
+        }
 
         SimClock Clock
         {
@@ -203,6 +211,95 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(UndoLedger.MaxProofs));
+        }
+
+        [Test]
+        public void ACanalLockUndoIsProvedFromItsProofNotItsTick()
+        {
+            // #1094: the lock's undo took the sender's tick for its minute, so a forged fresh tick refunded an old lock.
+            ulong placed = Clock.Tick + 10;
+            Assert.That(UndoLedger.NeedsProof(RemoveCanalLockCommand.ForUndo(7, 120f, placed)), Is.True);
+            Assert.That(UndoLedger.NeedsProof(new RemoveCanalLockCommand(7, 120f)), Is.False, "taking a lock out by hand pays, and needs none");
+
+            RemoveCanalLockCommand forged = RemoveCanalLockCommand.ForUndo(7, 120f, placed);
+            forged.Apply(Em, placed + 1);
+            Assert.That(forged.Removed, Is.False);
+            Assert.That(forged.RefundCents, Is.EqualTo(0));
+            Assert.That(forged.Reason, Is.EqualTo(UndoLedger.NotYours), "no lock of the sender's was placed");
+
+            // The proof placing it left (UndoLedger.Note): this canal, this place, this tick, this player.
+            UndoLedger.Keep(Em, Me, placed, RemoveCanalLockCommand.ForUndo(7, 120f, placed));
+
+            RemoveCanalLockCommand laterTick = RemoveCanalLockCommand.ForUndo(7, 120f, placed + 500);
+            laterTick.Apply(Em, placed + 501);
+            Assert.That(laterTick.Reason, Is.EqualTo(UndoLedger.NotYours), "a tick the sender made up");
+
+            RemoveCanalLockCommand elsewhere = RemoveCanalLockCommand.ForUndo(7, 300f, placed);
+            elsewhere.Apply(Em, placed + 1);
+            Assert.That(elsewhere.Reason, Is.EqualTo(UndoLedger.NotYours), "another lock");
+
+            RemoveCanalLockCommand theirs = RemoveCanalLockCommand.ForUndo(7, 120f, placed);
+            theirs.Issuer = Other;
+            theirs.Apply(Em, placed + 1);
+            Assert.That(theirs.Reason, Is.EqualTo(UndoLedger.NotYours), "another player's lock");
+            Assert.That(UndoLedger.All(Em).Count, Is.EqualTo(1), "the proof is still there for its own undo");
+
+            // The peer's copy of the honest undo matches, and uses the proof up (no canal here: nothing left to take out).
+            var copy = (RemoveCanalLockCommand)CommandCodec.Decode(CommandCodec.Encode(RemoveCanalLockCommand.ForUndo(7, 120f, placed)));
+            copy.Issuer = Me;
+            copy.Apply(Em, placed + 1);
+            Assert.That(copy.Reason, Is.Not.EqualTo(UndoLedger.NotYours));
+            Assert.That(UndoLedger.All(Em), Is.Empty);
+        }
+
+        static ZoneRules Zone(int index, string id, LandUse plan) => new ZoneRules
+        {
+            Index = index, Id = id, Name = id, Group = "residential", PlanClasses = new[] { plan }, MaxHeight = 10f,
+        };
+
+        static int2 CellAt(TerrainMap map, float2 at) => (int2)math.floor((at - map.Definition.Min) / map.Zoning.CellSize);
+
+        [Test]
+        public void AZoningUndoChecksEveryCellAsTheZoningToolsDo()
+        {
+            // #1094: even with a proof, each cell is put back only where the zoning commands would zone it now.
+            ZoneCatalog.Set(new[] { Zone(0, "houses", LandUse.Residential) }, null);
+            MapDefinition d = MapDefinition.Create(2048f, 2048f, 8f);
+            var map = new TerrainMap(d, new FlatHeightSource(5f)) { Territory = TerritorySet.Default(d.Width, d.Length) };
+            MapSession.Open(map, "undo proofs");
+            map.LandUsePlan.Paint(float2.zero, 60f, (byte)LandUse.Residential);
+            map.LandUsePlan.Paint(new float2(1000f, 0f), 60f, (byte)LandUse.Residential);
+            map.LandUsePlan.Paint(new float2(-300f, 0f), 60f, (byte)LandUse.IndustrialLight);
+            const byte houses = 1;
+
+            int2 inside = CellAt(map, float2.zero);                  // allowed: comes back
+            int2 neighbours = CellAt(map, new float2(1000f, 0f));    // outside the city's boundary
+            int2 industry = CellAt(map, new float2(-300f, 0f));      // the plan does not allow houses
+            int2 unknown = CellAt(map, new float2(8f, 0f));          // a zone the rules do not have
+            Assert.That(TerritoryLayer.MayPlan(map, new float2(1000f, 0f), false), Is.False);
+
+            // A forged stroke: "these were houses before I took the zoning off", with a matching proof.
+            UndoBuildCommand Forged() => UndoBuildCommand.ForZoning(Clock.CalendarMs, Clock.Tick,
+                new[] { inside, neighbours, industry, unknown }, new byte[] { houses, houses, houses, 200 }, ZoningMap.NotZoned);
+            UndoLedger.Keep(Em, Me, Clock.Tick, Forged());
+            UndoBuildCommand undo = Forged();
+            undo.Apply(Em, Clock.Tick + 1);
+            Assert.That(undo.Undone, Is.EqualTo(1), undo.Reason);
+            Assert.That(map.Zoning.Get(0, inside.x, inside.y), Is.EqualTo(houses));
+            Assert.That(map.Zoning.Get(0, neighbours.x, neighbours.y), Is.EqualTo(ZoningMap.NotZoned), "never zoned outside the boundary");
+            Assert.That(map.Zoning.Get(0, industry.x, industry.y), Is.EqualTo(ZoningMap.NotZoned), "never against the plan");
+            Assert.That(map.Zoning.Get(0, unknown.x, unknown.y), Is.EqualTo(ZoningMap.NotZoned), "never a value the rules do not know");
+
+            // Every cell is a place of the command, not a sample of 64.
+            Assert.That(new System.Collections.Generic.List<float2>(undo.PlacesIn(Em)).Count, Is.EqualTo(4));
+
+            // Nothing allowed at all: the reason, as the brush gives it.
+            UndoBuildCommand Outside() => UndoBuildCommand.ForZoning(Clock.CalendarMs, Clock.Tick, new[] { neighbours }, new[] { houses }, ZoningMap.NotZoned);
+            UndoLedger.Keep(Em, Me, Clock.Tick, Outside());
+            UndoBuildCommand refused = Outside();
+            refused.Apply(Em, Clock.Tick + 1);
+            Assert.That(refused.Undone, Is.EqualTo(0));
+            Assert.That(refused.Reason, Is.EqualTo("Outside the city's boundary."));
         }
     }
 }

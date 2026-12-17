@@ -1500,7 +1500,8 @@ sample positions. The water simulation's grid spacing itself is unchanged.
   the ground and keep their depth (`PlanRemoveHandLock`,
   `RemoveCanalLockCommand`); taking it out pays the earthworks only. A lock
   placed by hand can be undone within the minute, with its price paid back
-  (`CanalLockUndo`). Its card says "Placed by hand". The locks after it are
+  (`CanalLockUndo`), by its own player only, once: proved from the undo
+  proofs, not the tick the undo names (issue #1094). Its card says "Placed by hand". The locks after it are
   renumbered, with their gates, queues and damage
   (`CanalLockSession.Renumber`).
 - **High water** (`HighWater`, the `highwater` console command): a storm
