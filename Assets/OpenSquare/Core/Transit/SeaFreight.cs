@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Shipping;
 
 namespace OpenSquare.Core.Transit
 {
@@ -292,6 +293,11 @@ namespace OpenSquare.Core.Transit
         Berthed,
         /// <summary>From the port to the sea link.</summary>
         Outbound,
+        /// <summary>
+        /// On the water (issue #955): from its approach or its anchorage to the
+        /// berth it holds; it comes alongside when its boat gets there.
+        /// </summary>
+        Approach,
     }
 
     /// <summary>A cargo ship of a sea service: what it is doing since <see cref="SinceTick"/> until <see cref="UntilTick"/> (movement-clock ticks).</summary>
@@ -302,8 +308,18 @@ namespace OpenSquare.Core.Transit
         public ShipPhase Phase;
         public ulong SinceTick;
 
-        /// <summary>When its phase ends; <see cref="ulong.MaxValue"/> at anchor, till a berth frees.</summary>
+        /// <summary>When its phase ends; <see cref="ulong.MaxValue"/> at anchor, till a berth frees, and on the water till its boat gets there.</summary>
         public ulong UntilTick;
+
+        /// <summary>
+        /// Its boat on the water (issue #955, <see cref="SeaFreightBoats"/>):
+        /// 0 none yet (it takes one when boats are in play), -1 none this phase
+        /// (no way across the water or too many boats: the fleet's own timing).
+        /// </summary>
+        public int BoatId;
+
+        /// <summary>Its berth, or its place at anchor, at the port: 0 the first.</summary>
+        public int Slot;
 
         /// <summary>How far through its voyage, 0 to 1 (inbound and outbound; for the boats on the water, #214).</summary>
         public float Progress(ulong now) => UntilTick == ulong.MaxValue || UntilTick <= SinceTick ? 0f
@@ -338,11 +354,20 @@ namespace OpenSquare.Core.Transit
     /// cranes' time (<see cref="SeaFreight.BerthSeconds"/>), taking goods
     /// handed in meanwhile as far as it has room when it leaves. Pure and
     /// deterministic; saved by the carrier (freight.sea).
+    ///
+    /// <para>With <see cref="Boats"/> set (issue #955) each ship is a boat
+    /// on the water: the fleet still says when it sails and where to, but the
+    /// boats' traffic moves it, so its voyages in and out last as long as its
+    /// boat takes, giving way to the others; a ship gets its berth, or its
+    /// place at anchor, as it nears the port, and comes alongside when its
+    /// boat is there (<see cref="ShipPhase.Approach"/>). Away, at the berth
+    /// and at anchor the timetable is the fleet's own, as before. A ship whose
+    /// boat cannot sail keeps the fleet's own timing for that phase.</para>
     /// </summary>
     public sealed class SeaFreightFleet
     {
-        /// <summary>Layout of <see cref="Write"/>.</summary>
-        public const byte SaveVersion = 1;
+        /// <summary>Layout of <see cref="Write"/>: 2 adds each ship's boat and place (#955).</summary>
+        public const byte SaveVersion = 2;
 
         readonly List<SeaService> m_Services = new List<SeaService>();
         readonly List<CargoShip> m_Ships = new List<CargoShip>();
@@ -359,6 +384,17 @@ namespace OpenSquare.Core.Transit
         /// Not saved: whoever sets it does so before each advance.
         /// </summary>
         public Action<SeaService, long, long> Called;
+
+        /// <summary>
+        /// The ships as boats on the water (issue #955), or null for the
+        /// fleet's own timing alone. Not saved: whoever runs the boats sets it
+        /// before each advance (each ship's boat id is saved).
+        /// </summary>
+        public SeaFreightBoats Boats;
+
+        readonly HashSet<int> m_Kept = new HashSet<int>();
+
+        bool BoatsReady => Boats != null && Boats.Ready;
 
         public IReadOnlyList<SeaService> Services => m_Services;
 
@@ -399,6 +435,11 @@ namespace OpenSquare.Core.Transit
             foreach (SeaService s in next)
             {
                 if (TryService(s.Line, out SeaService old) && old.SameAs(s)) keep.Add(s.Line);
+            }
+
+            foreach (CargoShip ship in m_Ships)
+            {
+                if (!keep.Contains(ship.Line)) Boats?.Remove(ship.BoatId, ship.Line, ship.Index);
             }
 
             m_Ships.RemoveAll(ship => !keep.Contains(ship.Line));
@@ -449,6 +490,29 @@ namespace OpenSquare.Core.Transit
         /// <summary>Ships alongside the berths of the port with <paramref name="portKey"/>.</summary>
         public int Berthed(long portKey) => Count(portKey, ShipPhase.Berthed);
 
+        /// <summary>Berths of the port taken: ships alongside and ships on their way to a berth they hold.</summary>
+        int Occupied(long portKey) => Count(portKey, ShipPhase.Berthed) + Count(portKey, ShipPhase.Approach);
+
+        /// <summary>The first place (berth or anchorage) at the port no ship in <paramref name="phase"/> (or, for berths, on its way to one) has.</summary>
+        int FreeSlot(long portKey, ShipPhase phase)
+        {
+            for (int slot = 0; ; slot++)
+            {
+                bool taken = false;
+                foreach (CargoShip c in m_Ships)
+                {
+                    bool here = c.Phase == phase || (phase == ShipPhase.Berthed && c.Phase == ShipPhase.Approach);
+                    if (here && c.Slot == slot && TryService(c.Line, out SeaService s) && s.Port.Key == portKey)
+                    {
+                        taken = true;
+                        break;
+                    }
+                }
+
+                if (!taken) return slot;
+            }
+        }
+
         /// <summary>Ships at anchor off the port with <paramref name="portKey"/>.</summary>
         public int AtAnchor(long portKey) => Count(portKey, ShipPhase.AtAnchor);
 
@@ -463,9 +527,10 @@ namespace OpenSquare.Core.Transit
             return n;
         }
 
-        /// <summary>Moves every ship on through the events up to <paramref name="now"/>, earliest first.</summary>
+        /// <summary>Moves every ship on through the events up to <paramref name="now"/>, earliest first (with boats, after hearing where they are).</summary>
         public void Advance(ulong now)
         {
+            if (BoatsReady) Poll(now);
             while (true)
             {
                 int next = -1;
@@ -486,6 +551,7 @@ namespace OpenSquare.Core.Transit
             CargoShip ship = m_Ships[i];
             if (!TryService(ship.Line, out SeaService s))
             {
+                Boats?.Remove(ship.BoatId, ship.Line, ship.Index);
                 m_Ships.RemoveAt(i);
                 return;
             }
@@ -497,31 +563,60 @@ namespace OpenSquare.Core.Transit
                 case ShipPhase.Away:
                     // In at the sea link with the imports handed in there (loaded at the far port).
                     Book.Load(s.Line, ship.Index, linkKey, t, SeaFreight.ShipKg);
-                    Set(i, ShipPhase.Inbound, t, t + Ticks(s.VoyageSeconds));
+                    {
+                        // As a boat (#955) the voyage lasts till it nears the port; otherwise the fleet's own time.
+                        int boat = BoatsReady ? Boats.SailIn(s, ship.Index) : 0;
+                        Set(i, ShipPhase.Inbound, t, boat > 0 ? ulong.MaxValue : t + Ticks(s.VoyageSeconds));
+                        SetBoat(i, boat > 0 ? boat : BoatsReady ? -1 : 0);
+                    }
+
                     break;
 
                 case ShipPhase.Inbound:
-                    if (Berthed(s.Port.Key) < s.Port.Berths) StartBerth(i, s, t);
+                    if (Occupied(s.Port.Key) < s.Port.Berths)
+                    {
+                        SetSlot(i, FreeSlot(s.Port.Key, ShipPhase.Berthed));
+                        StartBerth(i, s, t);
+                    }
                     else
                     {
                         Stats.AnchorWaits++;
+                        int slot = FreeSlot(s.Port.Key, ShipPhase.AtAnchor);
                         Set(i, ShipPhase.AtAnchor, t, ulong.MaxValue);
+                        SetSlot(i, slot);
+                        if (ship.BoatId > 0 && !(BoatsReady && Boats.ToAnchor(Boats.Find(ship.BoatId, ship.Line, ship.Index), s, slot))) DropBoat(i);
                     }
 
+                    break;
+
+                case ShipPhase.Approach:
+                    // Its boat is alongside the berth it holds.
+                    StartBerth(i, s, t);
                     break;
 
                 case ShipPhase.Berthed:
                     // Goods handed in while it was worked go too, as far as it has room.
                     Book.Load(s.Line, ship.Index, s.Port.Key, t, SeaFreight.ShipKg);
-                    Set(i, ShipPhase.Outbound, t, t + Ticks(s.VoyageSeconds));
+                    if (ship.BoatId > 0 && BoatsReady && Boats.SailOut(Boats.Find(ship.BoatId, ship.Line, ship.Index), s))
+                    {
+                        Set(i, ShipPhase.Outbound, t, ulong.MaxValue);
+                    }
+                    else
+                    {
+                        if (ship.BoatId > 0) DropBoat(i);
+                        Set(i, ShipPhase.Outbound, t, t + Ticks(s.VoyageSeconds));
+                    }
+
                     FillBerths(s.Port.Key, t);
                     break;
 
                 case ShipPhase.Outbound:
-                    // The exports leave the map.
+                    // The exports leave the map, and the ship's boat with them.
                     Book.Unload(s.Line, ship.Index, linkKey, t);
                     Stats.Voyages++;
+                    Boats?.Remove(ship.BoatId, ship.Line, ship.Index);
                     Set(i, ShipPhase.Away, t, t + Ticks(SeaFreight.AwaySeconds));
+                    SetBoat(i, 0);
                     break;
 
                 default:
@@ -538,6 +633,113 @@ namespace OpenSquare.Core.Transit
             ship.SinceTick = since;
             ship.UntilTick = until;
             m_Ships[i] = ship;
+        }
+
+        void SetBoat(int i, int boat)
+        {
+            CargoShip ship = m_Ships[i];
+            ship.BoatId = boat;
+            m_Ships[i] = ship;
+        }
+
+        void SetSlot(int i, int slot)
+        {
+            CargoShip ship = m_Ships[i];
+            ship.Slot = slot;
+            m_Ships[i] = ship;
+        }
+
+        /// <summary>The ship's boat could not go on: it leaves the water and the ship keeps the fleet's own timing this phase.</summary>
+        void DropBoat(int i)
+        {
+            CargoShip ship = m_Ships[i];
+            Boats?.Remove(ship.BoatId, ship.Line, ship.Index);
+            SetBoat(i, -1);
+        }
+
+        /// <summary>
+        /// What the boats did since the last advance (issue #955): a ship
+        /// without a boat takes one where its phase puts it; a ship's boat
+        /// that got where it was going ends its phase now; a ship coming in
+        /// within <see cref="SeaFreightBoats.DecideMetres"/> of the port takes
+        /// a free berth (and sails on to it) or a place at anchor (and stops
+        /// there); a boat lost from the water leaves its ship to the fleet's
+        /// own timing; boats no ship has are taken out (once a second). In ship order.
+        /// </summary>
+        void Poll(ulong now)
+        {
+            Boats.Listen();
+            HashSet<int> kept = m_Kept;
+            kept.Clear();
+            for (int i = 0; i < m_Ships.Count; i++)
+            {
+                CargoShip c = m_Ships[i];
+                if (c.Phase == ShipPhase.Away || !TryService(c.Line, out SeaService s))
+                {
+                    continue;
+                }
+
+                bool sailing = c.Phase == ShipPhase.Inbound || c.Phase == ShipPhase.Outbound || c.Phase == ShipPhase.Approach;
+                if (c.BoatId == 0)
+                {
+                    int id = Boats.Adopt(c, s, now);
+                    SetBoat(i, id > 0 ? id : -1);
+                    if (id > 0)
+                    {
+                        kept.Add(id);
+                        if (sailing) Set(i, c.Phase, c.SinceTick, ulong.MaxValue);
+                    }
+
+                    continue;
+                }
+
+                if (c.BoatId < 0)
+                {
+                    continue;
+                }
+
+                Boat boat = Boats.Find(c.BoatId, c.Line, c.Index);
+                if (boat == null)
+                {
+                    // Taken off the water: it is where it was going now.
+                    SetBoat(i, -1);
+                    if (sailing && c.UntilTick == ulong.MaxValue) Set(i, c.Phase, c.SinceTick, Math.Max(c.SinceTick, now));
+                    continue;
+                }
+
+                kept.Add(boat.Id);
+                bool there = boat.State == BoatState.Docked;
+                if (sailing && there)
+                {
+                    if (c.UntilTick == ulong.MaxValue) Set(i, c.Phase, c.SinceTick, Math.Max(c.SinceTick, now));
+                }
+                else if (c.Phase == ShipPhase.Inbound && boat.Remaining <= SeaFreightBoats.DecideMetres)
+                {
+                    Decide(i, s, now, boat);
+                }
+            }
+
+            // Boats no ship has (its service ended while no one was listening) leave the water; looked for once a second.
+            if (now % SimConstants.TicksPerSecond == 0) Boats.Sweep(kept);
+        }
+
+        /// <summary>A ship nearing the port takes a free berth and sails on to it, or a place at anchor and stops there.</summary>
+        void Decide(int i, SeaService s, ulong now, Boat boat)
+        {
+            if (Occupied(s.Port.Key) < s.Port.Berths)
+            {
+                int slot = FreeSlot(s.Port.Key, ShipPhase.Berthed);
+                Set(i, ShipPhase.Approach, now, ulong.MaxValue);
+                SetSlot(i, slot);
+                Boats.ToBerth(boat, s, slot);
+                return;
+            }
+
+            Stats.AnchorWaits++;
+            int place = FreeSlot(s.Port.Key, ShipPhase.AtAnchor);
+            Set(i, ShipPhase.AtAnchor, now, ulong.MaxValue);
+            SetSlot(i, place);
+            Boats.ToAnchor(boat, s, place);
         }
 
         /// <summary>Comes alongside at <paramref name="t"/>: unloads the goods for the port, loads those waiting and ready, and stands for the time it takes.</summary>
@@ -566,7 +768,7 @@ namespace OpenSquare.Core.Transit
                     if (s.Port.Key == portKey) berths = Math.Max(berths, s.Port.Berths);
                 }
 
-                if (Berthed(portKey) >= berths) return;
+                if (Occupied(portKey) >= berths) return;
                 int next = -1;
                 for (int i = 0; i < m_Ships.Count; i++)
                 {
@@ -579,6 +781,20 @@ namespace OpenSquare.Core.Transit
                 CargoShip waiting = m_Ships[next];
                 Stats.AnchorSeconds += (long)((t - Math.Min(t, waiting.SinceTick)) / SimConstants.TicksPerSecond);
                 TryService(waiting.Line, out SeaService service);
+                int slot = FreeSlot(portKey, ShipPhase.Berthed);
+                SetSlot(next, slot);
+                if (waiting.BoatId > 0)
+                {
+                    // Its boat weighs anchor and sails to the berth; it comes alongside when it is there (#955).
+                    if (BoatsReady && Boats.ToBerth(Boats.Find(waiting.BoatId, waiting.Line, waiting.Index), service, slot))
+                    {
+                        Set(next, ShipPhase.Approach, t, ulong.MaxValue);
+                        continue;
+                    }
+
+                    DropBoat(next);
+                }
+
                 StartBerth(next, service, t);
             }
         }
@@ -635,6 +851,8 @@ namespace OpenSquare.Core.Transit
                 w.Write((byte)c.Phase);
                 w.Write(c.SinceTick);
                 w.Write(c.UntilTick);
+                w.Write(c.BoatId);
+                w.Write(c.Slot);
             }
 
             Book.Write(w);
@@ -678,10 +896,23 @@ namespace OpenSquare.Core.Transit
             int ships = r.ReadInt32();
             for (int i = 0; i < ships; i++)
             {
-                m_Ships.Add(new CargoShip
+                var c = new CargoShip
                 {
                     Line = r.ReadInt32(), Index = r.ReadInt32(), Phase = (ShipPhase)r.ReadByte(), SinceTick = r.ReadUInt64(), UntilTick = r.ReadUInt64(),
-                });
+                };
+                if (version >= 2)
+                {
+                    // Layout 2 (#955): its boat and its place at the port. Older games' ships take a boat where they are once boats are in play.
+                    c.BoatId = r.ReadInt32();
+                    c.Slot = r.ReadInt32();
+                }
+                else if (c.Phase == ShipPhase.Berthed || c.Phase == ShipPhase.AtAnchor)
+                {
+                    // Their places were their ship numbers, as they were drawn.
+                    c.Slot = c.Index;
+                }
+
+                m_Ships.Add(c);
             }
 
             SortShips();

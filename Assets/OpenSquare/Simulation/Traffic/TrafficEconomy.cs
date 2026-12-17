@@ -12,6 +12,7 @@ using RailFreightBook = OpenSquare.Core.Transit.RailFreightBook;
 using CargoPort = OpenSquare.Core.Transit.CargoPort;
 using SeaFreight = OpenSquare.Core.Transit.SeaFreight;
 using SeaFreightFleet = OpenSquare.Core.Transit.SeaFreightFleet;
+using SeaFreightBoats = OpenSquare.Core.Transit.SeaFreightBoats;
 
 namespace OpenSquare.Simulation.Traffic
 {
@@ -717,6 +718,26 @@ namespace OpenSquare.Simulation.Traffic
 
             IReadOnlyList<CargoPort> ports = CargoPorts?.Invoke() ?? CargoPort.FromLinks(m_SeaLinks);
             Sea.SetServices(SeaFreight.Services(ports, m_SeaLinks, SeaMetres), now);
+            Sea.Advance(now);
+        }
+
+        /// <summary>Where a sea link's lane leaves the map (#223), by the link's id, or null: the cargo ships come in and go out there as boats (#955).</summary>
+        public Func<int, System.Numerics.Vector2?> SeaExit { get; set; }
+
+        /// <summary>
+        /// Each movement tick, after the boats moved (issue #955): the cargo
+        /// ships are boats on the water (<see cref="SeaFreightBoats"/>) and
+        /// their fleet hears where they got to and sends them on.
+        /// </summary>
+        public void StepSeaBoats(ulong now)
+        {
+            Core.Shipping.BoatTraffic traffic = Shipping.ShippingSession.Traffic;
+            if (Sea.Boats == null || Sea.Boats.Traffic != traffic)
+            {
+                Sea.Boats = new SeaFreightBoats(traffic);
+            }
+
+            Sea.Boats.ExitOf = SeaExit;
             Sea.Advance(now);
         }
 

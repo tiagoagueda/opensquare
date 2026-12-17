@@ -63,6 +63,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HeliCorridorsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServiceAreaTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SeaFreightTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FleetBoatsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightYardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityCostsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerPlantsTests.cs" />
