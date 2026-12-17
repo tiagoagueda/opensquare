@@ -3387,6 +3387,13 @@ timetable and are not drawn.
   (`AddHeliLineCommand`) and again each day it flies, is what the fare and
   the flight are by (`HeliShuttles.Day`), is drawn (`HeliShuttleView`
   follows it, higher when flown high) and saved with the line (version 2).
+- **Keeping clear of the planes** (issue #955): an airport's approach and
+  climb paths (`AirspaceBook.MarkPlanePaths`, docs/AVIATION.md "Between
+  airports") mark the cells they pass within 500 m of with their height
+  there. A line keeps out of cells where a plane path is within 300 m of its
+  cruise, like the dense town; where no way round is short enough it flies
+  straight at the lowest cruise 300 m over every plane path it crosses
+  (never refused for this). The pads' own cells are free, as for the town.
 - **Noise under the way**: besides the pads, every leg of a line's route is
   a line source at its cruise height (`HeliCorridors.PathNoise`: the
   craft's sound power left on each metre as it passes, a day's flights as
@@ -3473,6 +3480,16 @@ airspeed and heads back to its mast for the last fifth of the flight; it
 rides at the mast when it is not flying. Each craft in the air is saved
 with its take-off on both clocks and its wind; where it is follows from them.
 
+**Planes' paths** (issue #955). Before a round goes up, each craft's whole
+flight is worked out from the wind it takes off in (`AirTourAirspace`);
+where it would pass within 500 m of an airport's approach or climb
+(docs/AVIATION.md "Between airports") with less than 300 m between them at
+any point, on the way up or down too, it is given another cruising height:
+the one nearest its own, from 150 m up to twice its own, that is clear
+(saved with the craft). When none is, the round waits on the ground ("waiting:
+an airport's flight path", `FlightVerdict.Airspace`): its passengers are
+turned away and it counts as grounded. Sightseeing helicopters do the same.
+
 The view (`AirTourView`) draws a site's craft, mast and hangar with the
 package models its type names (`vehicle_asset`, `mast_asset`,
 `hangar_asset` in `air-tours.toml`: `core.europe-vehicles/airship`,
@@ -3492,8 +3509,9 @@ may come down on a roof or in a lake), no sunrise-following launch times
 (fixed times every day), no noise or air pollution from the burners, the
 site's staff are not jobs in the employment model, no operators or
 concessions, the ruleset does not set the types and prices yet (they are
-package data, `core.transport/transport/air-tours.toml`), and planes and airports (#219, #220) do not yet keep their
-approaches clear of the balloons.
+package data, `core.transport/transport/air-tours.toml`), and a balloon
+takes its ground height from its field all the way (hills under its drift
+are not looked at).
 
 ## Monorails
 

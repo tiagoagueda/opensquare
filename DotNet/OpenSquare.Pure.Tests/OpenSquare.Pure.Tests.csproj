@@ -264,6 +264,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\FlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TaxiBlocksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ArrivalHoldingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\AirspaceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AchievementUnlockTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TutorialTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ObjectiveCardTests.cs" />

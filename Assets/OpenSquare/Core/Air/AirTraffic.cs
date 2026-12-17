@@ -844,7 +844,7 @@ namespace OpenSquare.Core.Air
     /// the noise layer (issue #110). Deterministic: airports by id, planes by
     /// id, chance from a hash of the seed, the airport and a counter. Plain C#.
     /// </summary>
-    public sealed class AirTraffic
+    public sealed partial class AirTraffic
     {
         /// <summary>How long the noise remembers a take-off or landing (an exponential mean), seconds.</summary>
         public const double NoiseMemoryS = 3600;
@@ -976,6 +976,7 @@ namespace OpenSquare.Core.Air
         {
             if (!(seconds > 0)) return;
             Sync(airfields, types, bounds);
+            BookAirspace(airfields);
             Clock += seconds;
             double fade = Math.Exp(-seconds / NoiseMemoryS);
             foreach (AirfieldState state in m_States.Values)
@@ -1202,7 +1203,7 @@ namespace OpenSquare.Core.Air
                     RouteBearing = PickRoute(s, f, runway, rs.FromA), Phase = FlightPhase.Approach,
                     Agent = new FlyingAgent(0, type.ClimbSpeed),
                 };
-                a.Path = FlightPlans.PathFor(a, f, m_Bounds);
+                a.Path = PathOf(a, f);
                 if (a.Path == null) continue;
                 // Sequenced by touchdown: routes differ in length, so planes are spaced where they land, not where they appear.
                 double touchdown = Clock + ApproachSeconds(a.Path.Length, type);
@@ -1222,7 +1223,15 @@ namespace OpenSquare.Core.Air
                     return;
                 }
 
+                // Another airport's plane holds a slot where its approach crosses theirs: it waits off the map (#955).
+                if (!ArrivalAirspaceClear(a))
+                {
+                    s.NextArrival = Clock + AirspaceBook.RetryS;
+                    return;
+                }
+
                 Add(a);
+                BookSlots(a);
                 rs.LastArrival = touchdown;
                 s.NextArrival = Clock + interval * (0.6 + 0.8 * Draw(s));
                 return;
@@ -1279,7 +1288,8 @@ namespace OpenSquare.Core.Air
                 }
             }
 
-            return true;
+            // Its climb crosses another airport's paths where only time keeps them apart: it waits for a free slot (#955).
+            return DepartureAirspaceClear(plane);
         }
 
         /// <summary>Moves one plane; false when it has left the map.</summary>
@@ -1310,7 +1320,7 @@ namespace OpenSquare.Core.Air
                     return true;
             }
 
-            if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds);
+            if (a.Path == null) a.Path = PathOf(a, f);
             if (a.Path == null) return a.Phase != FlightPhase.Climb;
             switch (a.Phase)
             {
@@ -1430,7 +1440,7 @@ namespace OpenSquare.Core.Air
         {
             a.Phase = phase;
             a.Agent = new FlyingAgent(0, keepSpeed ? a.Agent.Speed : 0);
-            a.Path = m_Airfields.TryGetValue(a.AirfieldId, out Airfield f) ? FlightPlans.PathFor(a, f, m_Bounds) : null;
+            a.Path = m_Airfields.TryGetValue(a.AirfieldId, out Airfield f) ? PathOf(a, f) : null;
         }
 
         /// <summary>Counts a take-off or landing into its runway's noise.</summary>

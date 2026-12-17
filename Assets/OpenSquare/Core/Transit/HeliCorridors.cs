@@ -142,6 +142,46 @@ namespace OpenSquare.Core.Transit
                 return n;
             }
         }
+
+        // The planes' approach and climb paths over each cell (issue #955): their lowest and highest height over the ground; none until one is added.
+        float[] m_PlaneLow, m_PlaneHigh;
+
+        /// <summary>A plane's protected path passes over cell (<paramref name="cx"/>, <paramref name="cz"/>) at <paramref name="heightM"/> over the ground (<see cref="Air.AirspaceBook.MarkPlanePaths"/>).</summary>
+        public void AddPlanePath(int cx, int cz, float heightM)
+        {
+            if (cx < 0 || cz < 0 || cx >= Width || cz >= Height) return;
+            if (m_PlaneLow == null)
+            {
+                m_PlaneLow = new float[Width * Height];
+                m_PlaneHigh = new float[Width * Height];
+                for (int k = 0; k < m_PlaneLow.Length; k++)
+                {
+                    m_PlaneLow[k] = float.PositiveInfinity;
+                    m_PlaneHigh[k] = float.NegativeInfinity;
+                }
+            }
+
+            int i = cz * Width + cx;
+            m_PlaneLow[i] = Math.Min(m_PlaneLow[i], heightM);
+            m_PlaneHigh[i] = Math.Max(m_PlaneHigh[i], heightM);
+        }
+
+        /// <summary>Whether a plane's path passes over the cell, and the lowest and highest it does so at over the ground.</summary>
+        public bool PlanePath(int cx, int cz, out float low, out float high)
+        {
+            low = float.PositiveInfinity;
+            high = float.NegativeInfinity;
+            if (m_PlaneLow == null || cx < 0 || cz < 0 || cx >= Width || cz >= Height) return false;
+            int i = cz * Width + cx;
+            low = m_PlaneLow[i];
+            high = m_PlaneHigh[i];
+            return low <= high;
+        }
+
+        /// <summary>Whether a craft cruising at <paramref name="cruiseM"/> over the ground would pass within <see cref="Air.AirspaceBook.LevelStepM"/> of a plane's path over the cell.</summary>
+        public bool PlanesNear(int cx, int cz, float cruiseM) =>
+            PlanePath(cx, cz, out float low, out float high)
+            && low < cruiseM + Air.AirspaceBook.LevelStepM - 1e-3 && high > cruiseM - Air.AirspaceBook.LevelStepM + 1e-3;
     }
 
     /// <summary>
@@ -484,9 +524,12 @@ namespace OpenSquare.Core.Transit
             if (space == null) return straight;
             space.Cell(from.X, from.Z, out int fx, out int fz);
             space.Cell(to.X, to.Z, out int tx, out int tz);
-            bool Blocked(int cx, int cz) =>
-                space.Dense(cx, cz) && !space.Corridor(cx, cz)
-                && Math.Max(Math.Abs(cx - fx), Math.Abs(cz - fz)) > PadCells && Math.Max(Math.Abs(cx - tx), Math.Abs(cz - tz)) > PadCells;
+            bool NearPad(int cx, int cz) =>
+                Math.Max(Math.Abs(cx - fx), Math.Abs(cz - fz)) <= PadCells || Math.Max(Math.Abs(cx - tx), Math.Abs(cz - tz)) <= PadCells;
+            bool DenseBlocked(int cx, int cz) => space.Dense(cx, cz) && !space.Corridor(cx, cz) && !NearPad(cx, cz);
+            // An airport's approach or climb passing within 300 m of the cruise (issue #955): kept out of, like the dense town.
+            bool PlanesBlocked(int cx, int cz) => !NearPad(cx, cz) && space.PlanesNear(cx, cz, HeliFlights.CruiseHeightM);
+            bool Blocked(int cx, int cz) => DenseBlocked(cx, cz) || PlanesBlocked(cx, cz);
 
             if (Clear(space, from.X, from.Z, to.X, to.Z, Blocked)) return straight;
 
@@ -503,7 +546,25 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            if (rules.NoCorridor == HeliOverflight.Refuse)
+            // Straight over, high enough over the tallest dense building under the way, and clear of the planes' paths it crosses.
+            float tallest = 0f;
+            double denseM = 0;
+            bool dense = false;
+            var planes = new List<(float low, float high)>();
+            Walk(space, from.X, from.Z, to.X, to.Z, (cx, cz, metres) =>
+            {
+                if (DenseBlocked(cx, cz))
+                {
+                    dense = true;
+                    tallest = Math.Max(tallest, space.Tallest(cx, cz));
+                    denseM += metres;
+                }
+
+                if (!NearPad(cx, cz) && space.PlanePath(cx, cz, out float low, out float high)) planes.Add((low, high));
+                return true;
+            });
+
+            if (dense && rules.NoCorridor == HeliOverflight.Refuse)
             {
                 return new HeliRoute
                 {
@@ -512,22 +573,44 @@ namespace OpenSquare.Core.Transit
                 };
             }
 
-            // Straight over, high enough over the tallest dense building under the way.
-            float tallest = 0f;
-            double denseM = 0;
-            Walk(space, from.X, from.Z, to.X, to.Z, (cx, cz, metres) =>
-            {
-                if (!Blocked(cx, cz)) return true;
-                tallest = Math.Max(tallest, space.Tallest(cx, cz));
-                denseM += metres;
-                return true;
-            });
-            float cruise = Math.Max(HeliFlights.CruiseHeightM, tallest + rules.MinClearanceM);
+            float cruise = dense ? Math.Max(HeliFlights.CruiseHeightM, tallest + rules.MinClearanceM) : HeliFlights.CruiseHeightM;
+            cruise = ClearOfPlanes(cruise, planes);
             straight.High = true;
             straight.CruiseM = cruise;
             straight.DenseKm = denseM / 1000.0;
             straight.ExtraMinutes = (float)(2.0 * (cruise - HeliFlights.CruiseHeightM) / Math.Max(0.5f, rules.ClimbRateMs) / 60.0);
             return straight;
+        }
+
+        /// <summary>
+        /// The lowest cruise from <paramref name="floor"/> up that keeps
+        /// <see cref="Air.AirspaceBook.LevelStepM"/> from every plane path in
+        /// <paramref name="planes"/> (their lowest and highest over the ground):
+        /// over them where it cannot stay under (issue #955).
+        /// </summary>
+        public static float ClearOfPlanes(float floor, List<(float low, float high)> planes)
+        {
+            if (planes == null || planes.Count == 0) return floor;
+            float step = (float)Air.AirspaceBook.LevelStepM;
+            bool Clear(float c)
+            {
+                foreach ((float low, float high) in planes)
+                {
+                    if (low < c + step - 1e-3f && high > c - step + 1e-3f) return false;
+                }
+
+                return true;
+            }
+
+            if (Clear(floor)) return floor;
+            float best = float.PositiveInfinity;
+            foreach ((float low, float high) in planes)
+            {
+                float c = high + step;
+                if (c >= floor && c < best && Clear(c)) best = c;
+            }
+
+            return float.IsPositiveInfinity(best) ? floor : best;
         }
 
         /// <summary>Walks the straight line from (x0, z0) to (x1, z1) in quarter cells, the cell and the metres in it each step; stops when <paramref name="step"/> says false.</summary>

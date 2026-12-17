@@ -131,6 +131,27 @@ namespace OpenSquare.Simulation.Transport
             return true;
         }
 
+        static readonly List<Airfield> s_AirspaceFields = new List<Airfield>();
+
+        /// <summary>
+        /// The airspace between the airports of <paramref name="world"/> as
+        /// they are now (issue #955): their approach and climb paths at their
+        /// height levels, for the balloons, airships and helicopters to keep
+        /// clear of. Read straight from the airports (built again only when
+        /// they change; the planes' own book, which is the same for the same
+        /// airports), not from the planes' last step, so a game just loaded
+        /// or joined reads the same. Null without a map.
+        /// </summary>
+        public static AirspaceBook AirspaceIn(World world)
+        {
+            if (!MapSession.HasMap) return null;
+            s_AirspaceFields.Clear();
+            SourceIn(world)?.GetAirfields(s_AirspaceFields);
+            MapDefinition map = MapSession.Current.Definition;
+            Traffic.Airspace.Update(s_AirspaceFields, new FlightBounds(map.Min.x, map.Min.y, map.Max.x, map.Max.y));
+            return Traffic.Airspace;
+        }
+
         /// <summary>Starts afresh when another map opened (a new game); a loaded game's section has set the state already.</summary>
         public static void FollowMap()
         {
@@ -159,6 +180,7 @@ namespace OpenSquare.Simulation.Transport
             s_TypesCatalog = null;
             s_TypesDay = long.MinValue;
             Version = 0;
+            s_AirspaceFields.Clear();
             Traffic.Clear();
             s_Map = null;
         }
