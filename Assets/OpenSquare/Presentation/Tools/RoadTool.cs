@@ -1221,37 +1221,7 @@ namespace OpenSquare.Presentation.Tools
         };
 
         /// <summary>A bridge type's name, translated.</summary>
-        public static string BridgeTypeName(BridgeType type) => type switch
-        {
-            BridgeType.Girder => Translations.T("Girder"),
-            BridgeType.Arch => Translations.T("Arch"),
-            BridgeType.CableStayed => Translations.T("Cable-stayed"),
-            BridgeType.Suspension => Translations.T("Suspension"),
-            BridgeType.Bascule => Translations.T("Bascule"),
-            BridgeType.Swing => Translations.T("Swing"),
-            BridgeType.VerticalLift => Translations.T("Vertical lift"),
-            _ => Translations.T("Viaduct"),
-        };
-
-        static string BridgeProblem(BridgeIssue issue) => issue.Kind switch
-        {
-            // Under a landmark's tower or pier's top: it runs into it, and raising the road is not the answer (#1001).
-            BridgeIssueKind.LowClearance when issue.Over == ObstacleKind.Support => Translations.T("Runs into a landmark's pier or tower: keep clear of it."),
-            BridgeIssueKind.LowClearance => Translations.T("Too low over {0}: raise the road {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short)),
-            BridgeIssueKind.StyleCannotSpan => Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
-                BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), KeyInput.Display(KeyIds.RoadBridge)),
-            _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
-        };
-
-        static string ObstacleName(ObstacleKind kind) => kind switch
-        {
-            ObstacleKind.Channel => Translations.T("the shipping channel"),
-            ObstacleKind.Water => Translations.T("the water"),
-            ObstacleKind.Road => Translations.T("a road"),
-            ObstacleKind.Rail => Translations.T("a railway"),
-            ObstacleKind.Building => Translations.T("a building"),
-            _ => Translations.T("a structure"),
-        };
+        public static string BridgeTypeName(BridgeType type) => BuildProblemText.BridgeTypeName(type);
 
         /// <summary>The vertical mode's name, translated.</summary>
         public static string VerticalName(RoadVerticalMode mode) => mode switch
@@ -1454,40 +1424,7 @@ namespace OpenSquare.Presentation.Tools
             return parts.Count == 0 ? "" : Translations.T("Safety: {0}.", string.Join(", ", parts));
         }
 
-        static string Problem(RoadPlan plan) => plan.Issue switch
-        {
-            RoadPlan.Problem.TooSteep => Translations.T("Too steep: {0}, the limit for this road is {1}.",
-                DisplayUnits.Permille((int)math.round(plan.Grade * 1000f)), DisplayUnits.Permille((int)math.round(plan.MaxGrade * 1000f)))
-                + (plan.LeastLength > 0f ? " " + Translations.T("It needs to be at least {0} long.", DisplayUnits.Length(plan.LeastLength)) : ""),
-            RoadPlan.Problem.Water => Translations.T("Cannot run through water here."),
-            RoadPlan.Problem.CrossingHeight => plan.ClearanceShort > 0f
-                ? Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join.", DisplayUnits.Height(plan.ClearanceShort))
-                : Translations.T("Crosses a road at a height where it can neither join nor clear it."),
-            RoadPlan.Problem.LevelCrossing => Translations.T("High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other."),
-            RoadPlan.Problem.GradeSeparatedLevelCrossing => Translations.T("Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it."),
-            RoadPlan.Problem.SystemsApart => Translations.T("{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other.",
-                Translations.T(Core.Rail.RailPresets.NameParts(plan.ApartKinds.drawn, 1, Core.Rail.Electrification.None).kind),
-                Translations.T(Core.Rail.RailPresets.NameParts(plan.ApartKinds.other, 1, Core.Rail.Electrification.None).kind)),
-            RoadPlan.Problem.TrackBend => Translations.T("No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track.",
-                DisplayUnits.Angle(plan.BendTurn), DisplayUnits.Length(plan.BendNeed), DisplayUnits.Length(plan.BendHave)),
-            RoadPlan.Problem.SwitchRoom => Translations.T("No room for a switch: the shortest needs {0} of track before the next junction, and there is {1}. Branch off further along.",
-                DisplayUnits.Length(plan.SwitchNeed), DisplayUnits.Length(plan.SwitchHave)),
-            RoadPlan.Problem.TooTightCurve => plan.Railway
-                ? Translations.T("Too tight a curve for this railway: {0} radius, the least is {1}.",
-                    DisplayUnits.Length(plan.Radius), DisplayUnits.Length(plan.LeastRadius))
-                : Translations.T("Too tight a curve for this road: {0} radius, the least for its design speed is {1}.",
-                    DisplayUnits.Length(plan.Radius), DisplayUnits.Length(plan.LeastRadius)),
-            RoadPlan.Problem.Bridge => BridgeProblem(plan.BridgeIssue),
-            RoadPlan.Problem.Pier => Translations.T("A bridge's pier stands in the way."),
-            RoadPlan.Problem.StationPlatform => Translations.T(Core.Transport.StationRules.PlatformCrossedMessage),
-            RoadPlan.Problem.HeightLimit => plan.HeightLimitSource == Core.Terrain.Layers.HeightLimitSource.ProtectedView
-                ? Translations.T("The raised road would block a protected view: {0} too tall.", DisplayUnits.Height(plan.HeightLimitShort))
-                : Translations.T("The raised road would rise above the height limit: {0} too tall.", DisplayUnits.Height(plan.HeightLimitShort)),
-            RoadPlan.Problem.OutsideMap => Translations.T("Leaves the map."),
-            RoadPlan.Problem.BadCrossSection => Translations.T("The road's cross-section is not valid."),
-            RoadPlan.Problem.Tunnel => Translations.T(plan.Tunnel.Problem)
-                + (float.IsNaN(plan.Tunnel.Deeper) || plan.Tunnel.Deeper <= 0f ? "" : " " + Translations.T("It would clear it {0} deeper.", DisplayUnits.Length(plan.Tunnel.Deeper))),
-            _ => Translations.T("Too short."),
-        };
+        /// <summary>Why the plan cannot be built: the sentence a refused build command gives too (#1181), with the bridge key's hint.</summary>
+        static string Problem(RoadPlan plan) => RoadPlanText.Why(plan, BuildSection, KeyInput.Display(KeyIds.RoadBridge));
     }
 }
