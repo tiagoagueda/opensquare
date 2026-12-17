@@ -164,6 +164,10 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 bool levelCrossing = JunctionMarkingRules.IsLevelCrossing(m_ArmIsTrack);
+
+                // The crossings' straight lines first (#1175), so the stop and give-way lines can stay behind them.
+                FindCrossings(net, junction);
+
                 for (int a = junction.ArmStart; a < junction.ArmStart + junction.ArmCount && a < net.Arms.Length; a++)
                 {
                     NetArm arm = net.Arms[a];
@@ -179,18 +183,13 @@ namespace OpenSquare.Presentation.Roads
                         NetLane lane = net.Lanes[i];
                         if (lane.ToJunction != junctionIndex || lane.Direction == LaneDirection.Both) continue;
                         if (!JunctionMarkingRules.IsPaintedLane(lane.Type, lane.Surface)) continue;
-                        AddApproachMarkings(style, lane, line, back);
+                        AddApproachMarkings(style, lane, line, BehindCrossings(style, arm.Segment, lane, back));
                     }
                 }
 
                 AddThroughLines(net, junction, junctionIndex, control, style);
 
-                m_Crossed.Clear();
-                for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount && t < net.Turns.Length; t++)
-                {
-                    NetTurn turn = net.Turns[t];
-                    if (turn.Type.IsCrossing()) AddCrossing(style, net, turn);
-                }
+                foreach (FoundCrossing found in m_Found) AddCrossing(style, net, found);
             }
             finally
             {
@@ -399,55 +398,127 @@ namespace OpenSquare.Presentation.Roads
 
         void AddPaintTriangle(RoadMarkingStyle style, float3 a, float3 b, float3 c) => AddTriangleUp(PaintSubMesh(style.LaneColour), a, b, c);
 
-        /// <summary>
-        /// One crossing from its turn: zebra bars across the carriageway for a marked one (the walking
-        /// path's own curve, between the kerbs), two dashed edge lines for an unmarked one in styles that
-        /// have them, and a kerb ramp at each end. Each crossing once, however many turns carry it.
-        /// </summary>
-        void AddCrossing(RoadMarkingStyle style, LaneNetwork net, in NetTurn turn)
+        /// <summary>One crossing to paint at a junction: its turn, the straight line its paint lies on, and the road it crosses (-1 when it goes from one road to another).</summary>
+        readonly struct FoundCrossing
         {
-            Bezier3 curve = turn.Curve;
-            float length = turn.Length > 0f ? turn.Length : curve.Length();
-            if (length < 2f) return;
-            float2 middle = curve.Position(0.5f).xz;
-            foreach (float2 seen in m_Crossed)
+            public readonly NetTurn Turn;
+            public readonly CrossingLine Line;
+            public readonly int Segment;
+
+            public FoundCrossing(in NetTurn turn, in CrossingLine line, int segment)
             {
-                if (math.distancesq(seen, middle) < 0.25f) return;
+                Turn = turn;
+                Line = line;
+                Segment = segment;
+            }
+        }
+
+        readonly List<FoundCrossing> m_Found = new List<FoundCrossing>();
+
+        /// <summary>
+        /// The junction's crossings, each once however many turns carry it, with the straight line its paint lies on
+        /// (#1175): kerb to kerb, square to the road it goes over (<see cref="CrossingPaint.Line"/>), not the walking
+        /// path's curve, which the people walking keep.
+        /// </summary>
+        void FindCrossings(LaneNetwork net, in NetJunction junction)
+        {
+            m_Found.Clear();
+            m_Crossed.Clear();
+            for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount && t < net.Turns.Length; t++)
+            {
+                NetTurn turn = net.Turns[t];
+                if (!turn.Type.IsCrossing() || turn.From < 0 || turn.To < 0 || turn.From >= net.Lanes.Length || turn.To >= net.Lanes.Length) continue;
+                Bezier3 curve = turn.Curve;
+                float length = turn.Length > 0f ? turn.Length : curve.Length();
+                if (length < 2f) continue;
+                float2 middle = curve.Position(0.5f).xz;
+                bool seen = false;
+                foreach (float2 other in m_Crossed)
+                {
+                    if (math.distancesq(other, middle) < 0.25f) seen = true;
+                }
+
+                if (seen) continue;
+                m_Crossed.Add(middle);
+
+                // The road it goes over: the arm both its pavements belong to.
+                int segment = net.Lanes[turn.From].Segment;
+                float2 direction = float2.zero;
+                if (net.Lanes[turn.To].Segment == segment)
+                {
+                    for (int a = junction.ArmStart; a < junction.ArmStart + junction.ArmCount && a < net.Arms.Length; a++)
+                    {
+                        if (net.Arms[a].Segment != segment) continue;
+                        direction = net.Arms[a].Direction;
+                        break;
+                    }
+                }
+
+                float3 p0 = curve.Position(0f), p1 = curve.Position(1f);
+                if (!CrossingPaint.Line(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, direction.x, direction.y, out CrossingLine line)) continue;
+                bool square = math.lengthsq(direction) > 1e-6f && math.abs(line.AlongX * direction.x + line.AlongZ * direction.y) > 0.99f;
+                m_Found.Add(new FoundCrossing(turn, line, square ? segment : -1));
+            }
+        }
+
+        /// <summary>An approach lane's line back from the junction: the rules' distance, or further where a crossing on its road needs it (#1175).</summary>
+        float BehindCrossings(RoadMarkingStyle style, int segment, in NetLane lane, float back)
+        {
+            float3 end = lane.Curve.Position(1f);
+            foreach (FoundCrossing found in m_Found)
+            {
+                if (found.Segment != segment) continue;
+                float laneEnd = end.x * found.Line.AlongX + end.z * found.Line.AlongZ;
+                back = CrossingPaint.LineBack(style, back, found.Line, laneEnd);
             }
 
-            m_Crossed.Add(middle);
-            float fromHalf = math.min(net.Lanes[turn.From].Width * 0.5f, length * 0.3f);
-            float toHalf = math.min(net.Lanes[turn.To].Width * 0.5f, length * 0.3f);
-            AddKerbRamp(curve, 0f, curve.Direction(0f), fromHalf);
-            AddKerbRamp(curve, 1f, -curve.Direction(1f), toHalf);
-            float from = fromHalf + RampLength, to = length - toHalf - RampLength;
+            return back;
+        }
+
+        static float3 On(in CrossingLine line, float x, float along)
+        {
+            line.At(x, along, out float px, out float py, out float pz);
+            return new float3(px, py, pz);
+        }
+
+        /// <summary>
+        /// One crossing (#1118, #1175): zebra bars on its straight line for a marked one, each the same width and
+        /// parallel to the road, two dashed edge lines for an unmarked one in styles that have them, and a kerb ramp
+        /// at each of the line's two ends.
+        /// </summary>
+        void AddCrossing(RoadMarkingStyle style, LaneNetwork net, in FoundCrossing found)
+        {
+            CrossingLine line = found.Line;
+            NetTurn turn = found.Turn;
+            float3 across = new float3(line.AcrossX, 0f, line.AcrossZ), along = new float3(line.AlongX, 0f, line.AlongZ);
+            float fromHalf = math.min(net.Lanes[turn.From].Width * 0.5f, line.Width * 0.3f);
+            float toHalf = math.min(net.Lanes[turn.To].Width * 0.5f, line.Width * 0.3f);
+            AddKerbRamp(On(line, fromHalf, 0f), across);
+            AddKerbRamp(On(line, line.Width - toHalf, 0f), -across);
+            float from = fromHalf + RampLength, to = line.Width - toHalf - RampLength;
             if (to - from < style.ZebraBar) return;
 
+            int subMesh = PaintSubMesh(style.LaneColour);
+            float half = style.ZebraLength * 0.5f;
             if (turn.Type == TurnType.Crosswalk)
             {
                 m_Spans.Clear();
-                JunctionMarkingRules.ZebraBars(style, from, to, m_Spans);
-                int subMesh = PaintSubMesh(style.LaneColour);
+                CrossingPaint.Bars(style, line, fromHalf, toHalf, RampLength, m_Spans);
                 foreach ((float a, float b) in m_Spans)
                 {
-                    float t0 = a / length, t1 = b / length, tm = (t0 + t1) * 0.5f;
-                    float3 p0 = OnRoad(curve.Position(t0)), p1 = OnRoad(curve.Position(t1));
-                    float3 h = curve.Right(tm) * (style.ZebraLength * 0.5f);
-                    AddQuadUp(subMesh, p0 - h, p0 + h, p1 + h, p1 - h);
+                    float3 p0 = OnRoad(On(line, a, 0f)), p1 = OnRoad(On(line, b, 0f));
+                    AddQuadUp(subMesh, p0 - along * half, p0 + along * half, p1 + along * half, p1 - along * half);
                 }
             }
             else if (style.UnmarkedCrossingEdges)
             {
-                int subMesh = PaintSubMesh(style.LaneColour);
-                foreach (float side in new[] { -0.5f, 0.5f })
+                float3 h = along * MarkingHalfWidth;
+                foreach (float side in new[] { -half, half })
                 {
                     for (float d = from; d + 0.5f <= to; d += 1f)
                     {
-                        float t0 = d / length, t1 = (d + 0.5f) / length;
-                        float3 o0 = curve.Right(t0) * (style.ZebraLength * side), o1 = curve.Right(t1) * (style.ZebraLength * side);
-                        float3 p0 = OnRoad(curve.Position(t0)) + o0, p1 = OnRoad(curve.Position(t1)) + o1;
-                        float3 h0 = curve.Right(t0) * MarkingHalfWidth, h1 = curve.Right(t1) * MarkingHalfWidth;
-                        AddQuadUp(subMesh, p0 - h0, p0 + h0, p1 + h1, p1 - h1);
+                        float3 p0 = OnRoad(On(line, d, side)), p1 = OnRoad(On(line, d + 0.5f, side));
+                        AddQuadUp(subMesh, p0 - h, p0 + h, p1 + h, p1 - h);
                     }
                 }
             }
@@ -455,15 +526,14 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>
         /// A dropped kerb: a small ramp from the road's level up to the pavement's, over the kerb, where
-        /// a crossing meets it. <paramref name="intoRoad"/> points from the sidewalk out into the road.
+        /// a crossing meets it. <paramref name="kerb"/> is on the kerb; <paramref name="intoRoad"/> points from the pavement out into the road.
         /// </summary>
-        void AddKerbRamp(in Bezier3 curve, float t, float3 intoRoad, float halfSidewalk)
+        void AddKerbRamp(float3 kerb, float3 intoRoad)
         {
             intoRoad.y = 0f;
             intoRoad = math.normalizesafe(intoRoad);
             if (math.lengthsq(intoRoad) < 0.5f) return;
             float3 side = new float3(intoRoad.z, 0f, -intoRoad.x) * RampHalfWidth;
-            float3 kerb = curve.Position(t) + intoRoad * halfSidewalk;
             float3 outer = kerb + intoRoad * RampLength;
             // Pavement height at the kerb, road height at the far edge: a gentle slope over the kerb's face.
             float3 k = m_OnDeck ? kerb : Flat(kerb), o = m_OnDeck ? outer : Flat(outer);
