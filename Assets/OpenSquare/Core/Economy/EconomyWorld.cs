@@ -226,6 +226,9 @@ namespace OpenSquare.Core.Economy
         public IReadOnlyList<ExternalLink> Links => m_Links;
         public int ShipmentsInTransit => m_InTransit.Count;
 
+        /// <summary>Shipments to firms still on their way, by id (read only; for the cargo flow lens, #723).</summary>
+        public IEnumerable<Shipment> ShipmentsOnTheWay => m_InTransit.Values.OrderBy(s => s.Id);
+
         /// <summary>A shipment to a firm still on its way, by id (what a delivery vehicle carries; read only).</summary>
         public bool TryGetShipment(long id, out Shipment shipment) => m_InTransit.TryGetValue(id, out shipment);
 

@@ -688,9 +688,50 @@ namespace OpenSquare.UI
                         + "\n" + CargoShipsLine(carrier);
                 }
 
+                case "flows":
+                    return CargoFlowLines();
+
                 default:
-                    return Translations.T("Use: transit, transit yesterday, transit freight or transit import.");
+                    return Translations.T("Use: transit, transit yesterday, transit freight, transit flows or transit import.");
             }
+        }
+
+        /// <summary>Most flows <c>transit flows</c> lists.</summary>
+        const int CargoFlowRows = 12;
+
+        /// <summary>The cargo flow lens as text (#723, <see cref="CargoFlows"/>): the heaviest goods flows on their way, by origin, destination and carrier.</summary>
+        static string CargoFlowLines()
+        {
+            if (!(EconomySession.Current is EconomyWorld economy))
+            {
+                return Translations.T("The economy starts with the first tick of a game.");
+            }
+
+            const int cell = CargoFlows.DefaultCellMetres;
+            List<CargoFlow> all = CargoFlows.Aggregate(economy.ShipmentsOnTheWay, cell);
+            if (all.Count == 0)
+            {
+                return Translations.T("No goods on their way.");
+            }
+
+            var sb = new StringBuilder();
+            long[] byMode = CargoFlows.MassByMode(all);
+            sb.Append(Translations.T("Goods on their way: {0} by road, {1} by train, {2} by ship, {3} by air, {4} by pipeline (tonnes)",
+                byMode[0] / 1000, byMode[1] / 1000, byMode[2] / 1000, byMode[3] / 1000, byMode[4] / 1000));
+            for (int i = 0; i < all.Count && i < CargoFlowRows; i++)
+            {
+                CargoFlow f = all[i];
+                string from = f.FromOutside ? Translations.T("beyond the map") : Translations.T("near x {0} m, z {1} m", f.FromCellX * cell, f.FromCellZ * cell);
+                string to = f.ToOutside ? Translations.T("beyond the map") : Translations.T("near x {0} m, z {1} m", f.ToCellX * cell, f.ToCellZ * cell);
+                string how = f.Mode == TransportMode.Road ? Translations.T("lorries")
+                    : f.Mode == TransportMode.Rail ? Translations.T("freight trains")
+                    : f.Mode == TransportMode.Sea ? Translations.T("ships")
+                    : f.Mode == TransportMode.Air ? Translations.T("planes")
+                    : Translations.T("pipeline");
+                sb.Append('\n').Append(Translations.T("{0} t from {1} to {2} by {3}, {4} shipments", f.MassKg / 1000, from, to, how, f.Shipments));
+            }
+
+            return sb.ToString();
         }
 
         /// <summary>The freight yards' line of <c>transit freight</c> (#208): services at a yard or a station, trains in sidings.</summary>
