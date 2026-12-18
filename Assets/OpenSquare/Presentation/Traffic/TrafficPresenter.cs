@@ -131,6 +131,7 @@ namespace OpenSquare.Presentation.Traffic
 
             m_Parking = World.DefaultGameObjectInjectionWorld.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Parking;
             RefreshModels();
+            m_RoadFreight = system.Freight;
 
             // The player's roads draw themselves; only the demo grid needs its lanes drawn.
             if (system.DemoActive)
@@ -168,6 +169,7 @@ namespace OpenSquare.Presentation.Traffic
                 {
                     // A package model of the right kind; a box while none fits or it loads.
                     var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed));
+                    pose = WithRoadLoad(pose, agent); // a lorry with a visible load, as full as it is (#943)
                     // Pantographs (#919): each car's, kept by its run; a vehicle of no run has them where they should be.
                     TrainPantographs pans = null;
                     // Body tilt on curves (#932): each car's lean, kept by its run.

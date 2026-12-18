@@ -99,6 +99,9 @@ namespace OpenSquare.Simulation.Traffic
             _ => Articulated,
         };
 
+        /// <summary>Profiles of vehicles carrying timber (#943), by vehicle: drawn as a timber lorry (<see cref="LorryLoads.TimberAsset"/>).</summary>
+        static readonly Dictionary<DeliveryVehicle, AgentProfile> s_Timber = new Dictionary<DeliveryVehicle, AgentProfile>();
+
         /// <summary>Profiles of vehicles carrying dangerous goods or in tanks, by vehicle, code and tank (built once each, so every run shares them).</summary>
         static readonly Dictionary<(DeliveryVehicle, Core.Underground.AdrTunnelCode, bool), AgentProfile> s_Dangerous =
             new Dictionary<(DeliveryVehicle, Core.Underground.AdrTunnelCode, bool), AgentProfile>();
@@ -129,6 +132,23 @@ namespace OpenSquare.Simulation.Traffic
             AgentProfile plain = ProfileOf(v);
             VehicleClasses bit = DangerousGoodsClasses.Of(adr);
             bool tank = InTank(v, adr, cargo);
+            string timber = bit == VehicleClasses.None && !tank ? LorryLoads.TimberAsset(v, cargo) : null;
+            if (timber != null)
+            {
+                // Logs go on a timber lorry with its own crane (#943): it drives as the plain vehicle does.
+                lock (s_Timber)
+                {
+                    if (!s_Timber.TryGetValue(v, out AgentProfile t))
+                    {
+                        t = plain.Clone();
+                        t.AssetKey = timber;
+                        s_Timber[v] = t;
+                    }
+
+                    return t;
+                }
+            }
+
             if (bit == VehicleClasses.None && !tank)
             {
                 return plain;

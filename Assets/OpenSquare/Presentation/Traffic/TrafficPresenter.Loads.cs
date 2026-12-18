@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Assets;
+using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 
 namespace OpenSquare.Presentation.Traffic
@@ -97,6 +100,22 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             return s_CarLoads;
+        }
+
+        /// <summary>The freight carrier of this frame, whose delivery vehicles show their loads (#943); null before there is one.</summary>
+        TrafficFreightCarrier m_RoadFreight;
+
+        /// <summary>
+        /// A delivery lorry's pose with its load (#943, #944): the share of its payload it carries
+        /// (<see cref="LorryLoads.Share"/>), for the <c>load-*</c> layers of a model that has them (the timber lorries'
+        /// logs); a model without load parts is drawn as ever. Only lorries are asked, so a car costs no lookup.
+        /// </summary>
+        ModelPose WithRoadLoad(in ModelPose pose, TrafficAgent agent)
+        {
+            if (m_RoadFreight == null || (agent.Profile.Class & VehicleClasses.Lorry) == 0) return pose;
+            return m_RoadFreight.TryOnBoard(agent.Id, out TrafficFreightCarrier.OnBoard load)
+                ? pose.WithLoad(LorryLoads.Share(load.Load.Vehicle, load.Load.MassKg))
+                : pose;
         }
 
         /// <summary>A car's pose with its load (#939), when one is known for it.</summary>
