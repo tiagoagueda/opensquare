@@ -1491,7 +1491,10 @@ NativeArrays or blobs for jobs.
   the road they go to (or one crossing), with a conflict bit mask per junction.
 - **Control** (`NetJunction.Control`, `NetArm.Rule`): none for bends and dead
   ends; roundabout on a ring node (the ring is major, the road joining it
-  yields); signals where three or more arms are arterials or motorways; priority
+  yields); no signals at a fork or join of one-way motorway or trunk roads
+  (three arms, one in and two out or two in and one out, #1243): a fork flows
+  freely, and at a join the road with fewer lanes (then the lower speed limit,
+  then the sharper angle) gives way; signals where three or more arms are arterials or motorways; priority
   for the bigger road where smaller ones join it (minor roads yield, or stop
   when the major road is 70 km/h or faster); uncontrolled between equals,
   where the ruleset's rule applies (priority to the right in Portugal).
