@@ -48,9 +48,14 @@ From that:
 
 - **Frame**: 60 frames a second (16.7 ms) at 1x on the reference machine;
   never under 30 (33 ms) at 4x or in the busiest moment of a milestone's
-  largest city. At 8x and 16x a frame stops running ticks after 20 ms of
-  them (`FrameTickBudget`, issue #635): a city too heavy for the speed runs
-  slower than asked rather than stalling.
+  largest city. At every speed a frame runs one tick whatever it costs and
+  then stops running ticks after 20 ms of them (`FrameTickBudget`, issues
+  #635 and #1031): a city too heavy for the speed runs slower than asked
+  rather than stalling, and the speed button shows the speed reached. Before
+  #1031 a frame always ran four, so ticks over about 33 ms took the picture
+  down to 6 to 8 frames a second; now such a city keeps about one frame per
+  tick and its game time falls behind. Not yet measured: the tick time of a
+  mid-size city on the minimum machine (frigg).
 - **Average tick**: the simulation's share of the main thread, every system
   in `SimulationTickGroup` together. At most 4 ms from M2 on (2 ms in M1), so
   two ticks at 4x take at most half a frame.

@@ -1704,15 +1704,15 @@ button's tooltip (which also names F6 and the next pace), in the timeline
 entry posted when the pace changes, and from the console's `pace`.
 
 **Speed** steps are 1×, 2×, 4×, 8× and 16× (issue #635). A frame stops running
-ticks once they have used 20 ms (`FrameTickBudget`, after four ticks, all that
-1× ever asks for) and drops what is left over, so on a city whose ticks are
-slow a fast speed runs slower than asked instead of stalling the picture. How
+ticks once they have used 20 ms (`FrameTickBudget`, after the first tick,
+#1031) and drops what is left over, so on a city whose ticks are slow any
+speed, 1× included, runs slower than asked instead of stalling the picture. How
 many ticks a frame runs never changes what they do. In a multiplayer game the
 speed is the shared pace ([MULTIPLAYER.md](MULTIPLAYER.md), "Pace"); a machine
 that cannot keep up catches up as it can and the others wait for it. For
 running until a notification, see "Pausing". When the frame budget holds the
 game back, the lit speed button shows the speed actually reached in amber
-("~11×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
+("~11×", or in tenths at 1×: "~0.7×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
 `PaceExplanationTests`): the tick loop counts each frame's ticks against its
 real time over the last 2 s, and the figure shows once it is under 90 % of
 the speed asked for.
