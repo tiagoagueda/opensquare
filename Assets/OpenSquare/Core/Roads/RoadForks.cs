@@ -29,6 +29,12 @@ namespace OpenSquare.Core.Roads
 
             /// <summary>Whether it may be drawn as one side of a fork: a road on the ground (not track, a viaduct, nor a roundabout's ring).</summary>
             public bool CanFork;
+
+            /// <summary>Whether it may be one piece of a carriageway splitting or joining (#1200): a one-way road (not track, nor a roundabout's ring), on the ground, a deck or in a tunnel.</summary>
+            public bool CanSplit;
+
+            /// <summary>Whether its mesh may not be pushed sideways (a deck or a tunnel): in a split it keeps its own line.</summary>
+            public bool Fixed;
         }
 
         /// <summary>How one arm of a fork is drawn. The default is an arm in no fork.</summary>
@@ -56,7 +62,23 @@ namespace OpenSquare.Core.Roads
 
             /// <summary>The segment's length, metres: the push fades out over its last quarter, so its far end stays put.</summary>
             public float Length;
+
+            /// <summary>
+            /// One of two one-way carriageways a third, in line with them, splits
+            /// into or that join into it (a motorway's diverge or merge, #1200):
+            /// not pushed side by side, but only as far as puts the pair's outer
+            /// edges on the third's (<see cref="AtNode"/>), so the three read as
+            /// one carriageway splitting, with a gore where the inner edges part
+            /// (<see cref="Tip"/>).
+            /// </summary>
+            public bool Split;
+
+            /// <summary>In a split, how far the arm's centre line is from the bisector at the node, metres (0: its own line).</summary>
+            public float AtNode;
         }
+
+        /// <summary>A split's stem lies within this many degrees of straight on from the line halving the pair.</summary>
+        public const float SplitStemDegrees = 30f;
 
         /// <summary>A fork's inner edges cross no nearer than this anyway, metres: closer than that, a plain junction does.</summary>
         public const float MinReach = 20f;
@@ -119,6 +141,25 @@ namespace OpenSquare.Core.Roads
 
         static float Angle(Vector2 d) => (float)Math.Atan2(d.Y, d.X);
 
+        static float Clamp(float v, float low, float high) => v < low ? low : v > high ? high : v;
+
+        /// <summary>
+        /// The stem of a carriageway split (#1200): where exactly three one-way
+        /// carriageways meet, the third arm when it lies within
+        /// <see cref="SplitStemDegrees"/> of straight on from the pair
+        /// <paramref name="a"/>, <paramref name="b"/>; -1 for none.
+        /// </summary>
+        public static int SplitStem(IReadOnlyList<Arm> arms, int a, int b)
+        {
+            if (arms.Count != 3 || !arms[a].CanSplit || !arms[b].CanSplit) return -1;
+            int stem = 3 - a - b;
+            if (!arms[stem].CanSplit) return -1;
+            Vector2 sum = Vector2.Normalize(arms[a].Direction) + Vector2.Normalize(arms[b].Direction);
+            if (sum.LengthSquared() < 1e-6f) return -1;
+            float straight = -Vector2.Dot(Vector2.Normalize(sum), Vector2.Normalize(arms[stem].Direction));
+            return straight >= (float)Math.Cos(SplitStemDegrees * Math.PI / 180.0) ? stem : -1;
+        }
+
         /// <summary>
         /// Which arms fork, and how each is drawn (in the arms' order). Arms are
         /// taken counter-clockwise; a pair of neighbours whose inner edges would
@@ -143,21 +184,25 @@ namespace OpenSquare.Core.Roads
             });
 
             // Candidate pairs: each arm and its counter-clockwise neighbour, sharpest first.
-            var pairs = new List<(float Gap, int A, int B)>();
+            var pairs = new List<(float Gap, int A, int B, int Stem)>();
             for (int k = 0; k < count; k++)
             {
                 int a = order[k], b = order[(k + 1) % count];
-                if (a == b || !arms[a].CanFork || !arms[b].CanFork) continue;
+                if (a == b) continue;
                 float gap = Angle(arms[b].Direction) - Angle(arms[a].Direction);
                 if (gap < 0f) gap += 2f * (float)Math.PI;
-                if (Forks(arms[a].LeftHalf, arms[b].RightHalf, arms[a].Length, arms[b].Length, gap))
+                int stem = SplitStem(arms, a, b);
+                if ((stem < 0 && (!arms[a].CanFork || !arms[b].CanFork)) ||
+                    !Forks(arms[a].LeftHalf, arms[b].RightHalf, arms[a].Length, arms[b].Length, gap))
                 {
-                    pairs.Add((gap, a, b));
+                    continue;
                 }
+
+                pairs.Add((gap, a, b, stem));
             }
 
             pairs.Sort((x, y) => x.Gap != y.Gap ? x.Gap.CompareTo(y.Gap) : x.A.CompareTo(y.A));
-            foreach ((float gap, int a, int b) in pairs)
+            foreach ((float gap, int a, int b, int stem) in pairs)
             {
                 if (sides[a].InFork || sides[b].InFork) continue;
                 Vector2 bisector = Vector2.Normalize(Vector2.Normalize(arms[a].Direction) + Vector2.Normalize(arms[b].Direction));
@@ -166,6 +211,14 @@ namespace OpenSquare.Core.Roads
                 // a is clockwise of b: on the bisector's right, b on its left.
                 sides[a] = new Side { InFork = true, Partner = b, OnRight = true, Bisector = bisector, Push = right, Inner = arms[a].LeftHalf, Sin = s, Cos = c, Length = arms[a].Length };
                 sides[b] = new Side { InFork = true, Partner = a, OnRight = false, Bisector = bisector, Push = -right, Inner = arms[b].RightHalf, Sin = s, Cos = c, Length = arms[b].Length };
+                if (stem >= 0)
+                {
+                    // Looking out along the bisector, the stem's left edge (looking away from the node along it) is on the right.
+                    bool still = arms[a].Fixed || arms[b].Fixed;
+                    sides[a].Split = sides[b].Split = true;
+                    sides[a].AtNode = still ? 0f : Clamp(arms[stem].LeftHalf - arms[a].RightHalf, 0f, arms[a].LeftHalf * c);
+                    sides[b].AtNode = still ? 0f : Clamp(arms[stem].RightHalf - arms[b].LeftHalf, 0f, arms[b].RightHalf * c);
+                }
             }
 
             return sides;
@@ -180,6 +233,11 @@ namespace OpenSquare.Core.Roads
         public static float DrawnOffset(in Side side, float distance)
         {
             distance = Math.Max(0f, distance);
+            if (side.Split)
+            {
+                return side.AtNode > 0f ? SmoothMax(side.AtNode, distance * side.Sin, SplitBlend(side)) : distance * side.Sin;
+            }
+
             float own = distance * side.Sin;
             float beside = side.Inner * side.Cos + distance * side.Sin * GoreOpening;
             float blend = Math.Max(0.5f, side.Inner * 0.5f);
@@ -199,9 +257,7 @@ namespace OpenSquare.Core.Roads
             // smooth maximum from its larger term left a rounding crumb under Mono,
             // which may keep one of the two products in double precision.
             distance = Math.Max(0f, distance);
-            float own = distance * side.Sin;
-            float beside = side.Inner * side.Cos + distance * side.Sin * GoreOpening;
-            float shift = SmoothMaxExcess(beside - own, Math.Max(0.5f, side.Inner * 0.5f));
+            float shift = Unfaded(side, distance);
             if (shift <= 0f)
             {
                 return 0f;
@@ -209,6 +265,51 @@ namespace OpenSquare.Core.Roads
 
             float fade = side.Length > 0f ? (side.Length - distance) / (FadeShare * side.Length) : 1f;
             return shift * (fade < 0f ? 0f : fade > 1f ? 1f : fade);
+        }
+
+        /// <summary>The push before it fades at the far end of the segment, metres.</summary>
+        static float Unfaded(in Side side, float distance)
+        {
+            float own = distance * side.Sin;
+            if (side.Split)
+            {
+                return side.AtNode > 0f ? SmoothMaxExcess(side.AtNode - own, SplitBlend(side)) : 0f;
+            }
+
+            float beside = side.Inner * side.Cos + distance * side.Sin * GoreOpening;
+            return SmoothMaxExcess(beside - own, Math.Max(0.5f, side.Inner * 0.5f));
+        }
+
+        static float SplitBlend(in Side side) => Math.Max(0.25f, side.AtNode * 0.5f);
+
+        /// <summary>
+        /// Where the arm's inner edge reaches the line halving the fork, metres
+        /// from the node along it: in a split (#1200), where the two carriageways
+        /// have parted and the gore begins, so each is drawn from there on its
+        /// own, its square end clear of the other: the further of the two. 0 for an ordinary fork (its
+        /// inner edge is on that line from the node) or no fork.
+        /// </summary>
+        public static float Tip(in Side side, in Side partner) => Math.Max(Tip(side), Tip(partner));
+
+        /// <summary>Where this arm's inner edge alone reaches the line halving the fork (<see cref="Tip(in Side, in Side)"/> takes both).</summary>
+        public static float Tip(in Side side)
+        {
+            if (!side.InFork || !side.Split || side.Sin < 1e-4f)
+            {
+                return 0f;
+            }
+
+            float need = side.Inner * side.Cos;
+            float low = 0f, high = need / side.Sin + SplitBlend(side) / side.Sin;
+            if (side.AtNode >= need) return 0f;
+            for (int i = 0; i < 40; i++)
+            {
+                float mid = (low + high) * 0.5f;
+                if (mid * side.Sin + Unfaded(side, mid) >= need) high = mid;
+                else low = mid;
+            }
+
+            return high;
         }
 
         /// <summary>The gore's width on the arm's side of the bisector, at a distance from the node, metres: from nothing at the node.</summary>
@@ -221,6 +322,12 @@ namespace OpenSquare.Core.Roads
             if (!side.InFork || side.Sin < 1e-4f)
             {
                 return 0f;
+            }
+
+            if (side.Split)
+            {
+                // Its own line once the push has eased off (none: from the node).
+                return side.AtNode > 0f ? (side.AtNode + SplitBlend(side)) / side.Sin : 0f;
             }
 
             float open = side.Sin * (1f - GoreOpening);

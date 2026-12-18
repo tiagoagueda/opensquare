@@ -108,14 +108,15 @@ namespace OpenSquare.Presentation.Roads
             {
                 ArmInfo arm = plan.Arms[i];
                 RoadForks.Side side = plan.Sides[i];
-                if (side.InFork)
+                if (side.InFork && !side.Split)
                 {
                     if (!side.OnRight) continue;
                     arms.Add(WideArm(plan, i));
                     continue;
                 }
 
-                arms.Add(PlainArm(arm, plan.Trims[i]));
+                // A carriageway splitting (#1200) meets the junction as its pieces, each pushed as its mesh is.
+                arms.Add(PlainArm(arm, plan.Trims[i], side.InFork ? new RoadMeshBuilder.ForkWarp { Node = plan.Position.xz, Along = math.normalizesafe(arm.Direction.xz), Side = side } : default, side.InFork));
             }
 
             return true;
@@ -133,6 +134,15 @@ namespace OpenSquare.Presentation.Roads
                 int j = side.Partner;
                 ArmInfo a = plan.Arms[i], b = plan.Arms[j];
                 RoadForks.Side other = plan.Sides[j];
+                if (side.Split)
+                {
+                    // A carriageway splitting (#1200): a painted gore from where the two have parted until it is an island's width.
+                    float tip = math.max(plan.Trims[i], plan.Trims[j]);
+                    float until = math.min(tip + RoadMeshBuilder.GoreIslandWidth / math.max(0.02f, 2f * side.Sin), GoreShare * math.min(a.Data.Length, b.Data.Length));
+                    AddGore(builder, plan, a, side, b, other, tip, until);
+                    continue;
+                }
+
                 if (arms < 2)
                 {
                     RoadMeshBuilder.JunctionArm wide = WideArm(plan, i);
@@ -141,20 +151,26 @@ namespace OpenSquare.Presentation.Roads
 
                 float from = math.max(plan.Trims[i], plan.Trims[j]);
                 float to = math.min(math.min(RoadForks.PartsAt(side), RoadForks.PartsAt(other)), GoreShare * math.min(a.Data.Length, b.Data.Length));
-                if (to - from < GoreStep) continue;
-                m_Right.Clear();
-                m_Left.Clear();
-                int steps = math.max(1, (int)math.ceil((to - from) / GoreStep));
-                for (int k = 0; k <= steps; k++)
-                {
-                    float d = math.lerp(from, to, k / (float)steps);
-                    m_Right.Add(InnerEdge(plan, a, side, d, -a.Half));
-                    m_Left.Add(InnerEdge(plan, b, other, d, b.Half));
-                }
-
-                bool raised = Raised(a.Section, first: true) && Raised(b.Section, first: false);
-                builder.AddForkGore(m_Right, m_Left, raised, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(a.Section)));
+                AddGore(builder, plan, a, side, b, other, from, to);
             }
+        }
+
+        /// <summary>The gore between a fork's right-hand road <paramref name="a"/> and the other, from <paramref name="from"/> to <paramref name="to"/> metres out.</summary>
+        void AddGore(RoadMeshBuilder builder, NodePlan plan, ArmInfo a, in RoadForks.Side side, ArmInfo b, in RoadForks.Side other, float from, float to)
+        {
+            if (to - from < GoreStep) return;
+            m_Right.Clear();
+            m_Left.Clear();
+            int steps = math.max(1, (int)math.ceil((to - from) / GoreStep));
+            for (int k = 0; k <= steps; k++)
+            {
+                float d = math.lerp(from, to, k / (float)steps);
+                m_Right.Add(InnerEdge(plan, a, side, d, -a.Half));
+                m_Left.Add(InnerEdge(plan, b, other, d, b.Half));
+            }
+
+            bool raised = Raised(a.Section, first: true) && Raised(b.Section, first: false);
+            builder.AddForkGore(m_Right, m_Left, raised, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(a.Section)));
         }
 
         /// <summary>Whether a road's strip on that side (the first, its left looking away from the node, or the last) is raised behind a kerb.</summary>
@@ -182,13 +198,20 @@ namespace OpenSquare.Presentation.Roads
             return p;
         }
 
-        static RoadMeshBuilder.JunctionArm PlainArm(ArmInfo arm, float trim)
+        static RoadMeshBuilder.JunctionArm PlainArm(ArmInfo arm, float trim) => PlainArm(arm, trim, default, false);
+
+        /// <summary>An arm at its drawn trim; with <paramref name="pushed"/>, its centre line pushed by <paramref name="warp"/> as its mesh is (#1200).</summary>
+        static RoadMeshBuilder.JunctionArm PlainArm(ArmInfo arm, float trim, RoadMeshBuilder.ForkWarp warp, bool pushed)
         {
             float t = arm.Data.Length > 0f ? math.saturate(trim / arm.Data.Length) : 0f;
             float2 carriageway = Carriageway(arm.Section);
+            float3 end = arm.Data.Curve.Position(arm.AtStart ? t : 1f - t);
+            if (pushed) end = RoadMeshBuilder.Pushed(warp, end);
             return new RoadMeshBuilder.JunctionArm
             {
-                End = arm.Data.Curve.Position(arm.AtStart ? t : 1f - t),
+                End = end,
+                Warp = warp,
+                HasWarp = pushed,
                 Direction = arm.Direction,
                 Carriageway = carriageway,
                 Outer = new float2(-arm.Half, arm.Half),
@@ -223,6 +246,41 @@ namespace OpenSquare.Presentation.Roads
                 Track = false,
                 Surface = RoadMeshBuilder.CarriagewaySurface(a.Section),
             };
+        }
+
+        /// <summary>
+        /// Two pieces of a road in line (#1200): where one is wider, it is drawn
+        /// from a taper's length back (<see cref="JunctionPlate.TaperLength"/>), so
+        /// the junction's surface or the strips carried through narrow it to the
+        /// other's width instead of a step. True (and the plan's trims set) when
+        /// either piece is cut back further than its own trim.
+        /// </summary>
+        static bool InLine(NodePlan plan)
+        {
+            if (plan.Arms.Count != 2) return false;
+            ArmInfo a = plan.Arms[0], b = plan.Arms[1];
+            if (a.Section.Network != TrackNetwork.Road || b.Section.Network != TrackNetwork.Road || a.Segment == b.Segment ||
+                RoundaboutDesign.IsRing(a.Section) || RoundaboutDesign.IsRing(b.Section))
+            {
+                return false;
+            }
+
+            float straight = -math.dot(math.normalizesafe(a.Direction.xz), math.normalizesafe(b.Direction.xz));
+            if (straight < math.cos(math.radians(JunctionPlate.StraightOnDegrees))) return false;
+            float2 ca = Carriageway(a.Section), cb = Carriageway(b.Section);
+            float ta = JunctionPlate.TaperLength(new V2(ca.x, ca.y), new V2(-a.Half, a.Half), new V2(cb.x, cb.y), new V2(-b.Half, b.Half));
+            float tb = JunctionPlate.TaperLength(new V2(cb.x, cb.y), new V2(-b.Half, b.Half), new V2(ca.x, ca.y), new V2(-a.Half, a.Half));
+            plan.Trims = new float[2];
+            plan.MouthAt = new float[2];
+            for (int k = 0; k < 2; k++)
+            {
+                ArmInfo arm = plan.Arms[k];
+                float own = arm.AtStart ? arm.Data.StartTrim : arm.Data.EndTrim;
+                plan.Trims[k] = math.max(own, math.min(k == 0 ? ta : tb, arm.Data.Length * IntersectionGeometry.MaxTrimShare));
+                plan.Any |= plan.Trims[k] > own + 1e-3f;
+            }
+
+            return plan.Any;
         }
 
         NodePlan PlanOf(EntityManager em, Entity node)
@@ -264,12 +322,20 @@ namespace OpenSquare.Presentation.Roads
                     Length = data.Length,
                     CanFork = section.Network == TrackNetwork.Road && !ring && data.Start != data.End && arm.Half > 0f &&
                               !data.Vertical.Elevates() && !data.Vertical.Tunnels() && !RoadNetworkEditor.IsLandmarkDeck(em, segment),
+                    // A motorway's diverge or merge, on a viaduct too (#1200).
+                    CanSplit = section.Network == TrackNetwork.Road && !ring && data.Start != data.End && arm.Half > 0f && section.IsOneWay &&
+                               !RoadNetworkEditor.IsLandmarkDeck(em, segment),
+                    Fixed = data.Vertical.Elevates() || data.Vertical.Tunnels(),
                 });
             }
 
             plan.Sides = RoadForks.Plan(m_ForkArms);
             foreach (RoadForks.Side side in plan.Sides) plan.Any |= side.InFork;
-            if (!plan.Any) return plan;
+            if (!plan.Any)
+            {
+                InLine(plan);
+                return plan;
+            }
 
             // Trims for the junction with each fork as one wide arm along its bisector.
             m_GeometryArms.Clear();
@@ -278,8 +344,8 @@ namespace OpenSquare.Presentation.Roads
             {
                 ArmInfo arm = plan.Arms[i];
                 RoadForks.Side side = plan.Sides[i];
-                if (side.InFork && !side.OnRight) continue;
-                if (side.InFork)
+                if (side.InFork && !side.OnRight && !side.Split) continue;
+                if (side.InFork && !side.Split)
                 {
                     ArmInfo b = plan.Arms[side.Partner];
                     float length = math.min(arm.Data.Length, b.Data.Length);
@@ -311,6 +377,13 @@ namespace OpenSquare.Presentation.Roads
             {
                 int i = m_GeometryOf[g];
                 RoadForks.Side side = plan.Sides[i];
+                if (side.Split)
+                {
+                    // Each piece of a carriageway splitting is drawn from where it has parted from the other (#1200), its square end clear of it.
+                    plan.Trims[i] = math.clamp(math.max(trims[g], RoadForks.Tip(side, plan.Sides[side.Partner])), 0f, plan.Arms[i].Data.Length * IntersectionGeometry.MaxTrimShare);
+                    continue;
+                }
+
                 if (!side.InFork)
                 {
                     plan.Trims[i] = trims[g];

@@ -80,6 +80,7 @@
     <Compile Include="$(OsDir)Core\Roads\CrossingBarriers.cs" />
     <Compile Include="$(OsDir)Core\Roads\JunctionCorners.cs" />
     <Compile Include="$(OsDir)Core\Roads\JunctionPlate.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadSurfaceOrder.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGroundContact.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadPresetFile.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedRules.cs" />

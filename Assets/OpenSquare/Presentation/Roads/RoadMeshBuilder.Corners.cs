@@ -182,6 +182,7 @@ namespace OpenSquare.Presentation.Roads
                 for (int k = 0; k < steps; k++)
                 {
                     float3 p = level(arm.Stub.Position(k / (float)steps));
+                    if (arm.HasWarp) p = Pushed(arm.Warp, p);
                     path.Add(Plan(p));
                     heights.Add(p.y);
                 }
