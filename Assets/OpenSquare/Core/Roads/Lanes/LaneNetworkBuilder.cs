@@ -1578,10 +1578,10 @@ namespace OpenSquare.Core.Roads.Lanes
         /// trunk class (a slip road is one of those classes in the import), every one carrying traffic one way only,
         /// one in and two out or two in and one out. A diverge needs no control: Priority with every approach on
         /// the major road, so nobody waits. At a merge the joining arm gives way (Yield) and the other goes first.
-        /// The joining arm is the one with fewer driving lanes; then the one with the lower speed limit; then the one
+        /// The joining arm is the slip road (the link flag of #1244) when only one is; then the one with fewer driving
+        /// lanes; then the one with the lower speed limit; then the one
         /// whose road lies at the sharper angle to the road that leaves (its direction away from the junction is the
-        /// less opposite to the leaving road's); then the later one in arm order. The first two tests stand in for the
-        /// slip road flag of #1244; switch to that flag once it exists. Two-way nodes, crossings and nodes of four
+        /// less opposite to the leaving road's); then the later one in arm order. Two-way nodes, crossings and nodes of four
         /// or more arms are left to the usual rule. Returns false when the node is not one.
         /// </summary>
         static bool FreeFlowControl(ref NetJunction junction, List<ArmInfo> armList, List<NetArm> arms, int vehicleArms)
@@ -1670,7 +1670,11 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             int joining = second;
-            if (laneCount[first] != laneCount[second])
+            if (armList[first].Section.Link != armList[second].Section.Link)
+            {
+                joining = armList[first].Section.Link ? first : second;
+            }
+            else if (laneCount[first] != laneCount[second])
             {
                 joining = laneCount[first] < laneCount[second] ? first : second;
             }
