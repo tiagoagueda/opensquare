@@ -1991,7 +1991,13 @@ ends with one.
 ## The track menu (issue #612)
 
 The Tracks menu has a button per kind of line (two tracks, wired where the
-kind may be), the tram tracks, the rack systems and the gauge changer. With
+kind may be), the tram tracks, the rack systems and the gauge changers: the
+plain one, which joins any two gauges, and one for each pair of gauges the
+rules lay on one track (#1151: Spain's between standard and Iberian gauge,
+Poland's between standard and Russian gauge). A changer with a pair takes
+track of those two gauges, or of their families, and no other: other track
+does not run on into it (`GaugeChangers`, preset id
+`core.rail.gauge-changer.<mm>-<mm>`). With
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
 third rail), power system, steel or rubber-tyred (third-rail metro only,

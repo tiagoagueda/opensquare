@@ -95,7 +95,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public static CrossSection Get(string id)
         {
             if (id != null && s_Registered.TryGetValue(id, out CrossSection section)) return WithRulesetLamps(WithRulesetSpeed(section.Clone()));
-            if (id == RailSections.GaugeChangerId) return RailSections.GaugeChanger();
+            if (Rail.GaugeChangers.IsChanger(id)) return RailSections.GaugeChangerById(id);
             Rail.RailCrossSection rail = id == null ? null : Rail.RailPresets.Get(id);
             return rail == null ? null : RailSections.FromRail(rail);
         }
@@ -151,7 +151,7 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             // The gauge changer joins main lines: it runs on the heavy-rail side.
-            if (id == RailSections.GaugeChangerId) return Get(id, sides.HeavyRail);
+            if (Rail.GaugeChangers.IsChanger(id)) return Get(id, sides.HeavyRail);
             Rail.RailCrossSection rail = Rail.RailPresets.Get(id, sides);
             return rail == null ? null : RailSections.FromRail(rail);
         }

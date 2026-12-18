@@ -128,7 +128,8 @@ namespace OpenSquare.Core.Roads.Lanes
                         Overhead = seg.Section.Overhead,
                         GaugeMm = spec.Type.IsTrack() ? seg.Section.TrackGaugeMm : 0,
                         RailKind = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection rail ? (byte)(rail.Kind + 1) : (byte)0,
-                        GaugeChanger = spec.Type == LaneType.Rail && seg.Section.Id == RailSections.GaugeChangerId,
+                        GaugeChanger = spec.Type == LaneType.Rail && RailSections.IsGaugeChanger(seg.Section),
+                        ChangerSecondMm = spec.Type == LaneType.Rail && Rail.GaugeChangers.TryParse(seg.Section.Id, out _, out int changerSecond) ? changerSecond : 0, // #1151
                         Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
                         RubberTyred = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railGear && railGear.RubberTyred, // #1189
                         WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
@@ -550,8 +551,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
                             // Railway track of one gauge never runs into another, except through a gauge changer
                             // or into one of its family (#1151: 1520 mm into 1524 mm).
-                            if (from.Type == LaneType.Rail && to.Type == LaneType.Rail && !from.GaugeChanger && !to.GaugeChanger &&
-                                !Transit.Traction.GaugeFits(from.GaugeMm, to.GaugeMm))
+                            // A changer between two gauges (#1151, Talgo, SUW 2000) takes track of those two only.
+                            if (from.Type == LaneType.Rail && to.Type == LaneType.Rail && !RailJoins(from, to))
                             {
                                 continue;
                             }

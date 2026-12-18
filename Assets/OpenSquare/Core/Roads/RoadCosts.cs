@@ -97,7 +97,7 @@ namespace OpenSquare.Core.Roads
         /// </summary>
         public static RoadCostEstimate Build(CrossSection section, double metres)
         {
-            if (section?.Id == RailSections.GaugeChangerId)
+            if (RailSections.IsGaugeChanger(section))
             {
                 RoadCostEstimate changer = new RoadCostEstimate();
                 changer.Add(RoadCostItem.Railway, (long)Math.Round(RailSections.GaugeChangerCentsPerMetre * Math.Max(0.0, metres)));
@@ -149,7 +149,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>Who owns roads like this, or for a railway, lines of its kind (the ruleset's <c>networks.rail</c>).</summary>
         public static TransportOwner OwnerOf(CrossSection section) =>
-            section?.Id == RailSections.GaugeChangerId ? Rail.RailRules.Current.OwnerOf(Rail.RailKind.HighSpeed)
+            RailSections.IsGaugeChanger(section) ? Rail.RailRules.Current.OwnerOf(Rail.RailKind.HighSpeed)
             : RailSections.RailOf(section) is Rail.RailCrossSection rail
                 ? Rail.RailRules.Current.OwnerOf(rail.Kind)
                 : RoadCostRules.Current.OwnerOf(section?.Class ?? RoadClass.Local);
@@ -159,7 +159,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>True for a railway's cross-section (track or a gauge changer), which the rail rules own and price.</summary>
         public static bool IsRail(CrossSection section) =>
-            section != null && (section.Id == RailSections.GaugeChangerId || RailSections.RailOf(section) != null);
+            section != null && (RailSections.IsGaugeChanger(section) || RailSections.RailOf(section) != null);
 
         /// <summary>
         /// The state's permission for this kind of way (issue #329): a
