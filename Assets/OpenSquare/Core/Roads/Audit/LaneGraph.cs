@@ -167,6 +167,40 @@ namespace OpenSquare.Core.Roads.Audit
             return result;
         }
 
+        /// <summary>
+        /// A breadth-first search from all of <paramref name="sources"/> at once (#1240): for each vertex, the source it
+        /// was first reached from (a source is its own), -1 for a vertex none reaches. Sources are taken in the order
+        /// given and edges in their stored order, so the answer is the same every run.
+        /// </summary>
+        public int[] ReachFrom(IReadOnlyList<int> sources)
+        {
+            var root = new int[VertexCount];
+            for (int v = 0; v < root.Length; v++) root[v] = -1;
+            var queue = new int[VertexCount];
+            int head = 0, tail = 0;
+            for (int i = 0; i < sources.Count; i++)
+            {
+                int s = sources[i];
+                if (!Inside(s) || root[s] >= 0) continue;
+                root[s] = s;
+                queue[tail++] = s;
+            }
+
+            while (head < tail)
+            {
+                int v = queue[head++];
+                for (int e = m_Start[v]; e < m_Start[v + 1]; e++)
+                {
+                    int w = m_Target[e];
+                    if (root[w] >= 0) continue;
+                    root[w] = root[v];
+                    queue[tail++] = w;
+                }
+            }
+
+            return root;
+        }
+
         /// <summary>The index of the biggest component (the lowest index among equals), or -1 for none.</summary>
         public static int Largest(LaneComponent[] components)
         {

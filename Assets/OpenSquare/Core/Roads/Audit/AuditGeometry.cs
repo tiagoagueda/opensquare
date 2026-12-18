@@ -290,5 +290,21 @@ namespace OpenSquare.Core.Roads.Audit
             for (int i = 0; i < n; i++) into.Add(curve.Position((float)i / (n - 1)));
             return n;
         }
+
+        /// <summary>
+        /// A segment's tightest radius on the plan as the city import reads a road's (#1240, <see cref="ImportCurves.RoadRadius"/>):
+        /// over <see cref="ImportCurves.Window"/> metres of road, not at its tightest point, so a curve the import built is
+        /// judged as the import judged it. Points about every <paramref name="step"/> metres along it. Infinity for a line.
+        /// </summary>
+        public static float ImportRadius(in AuditCurve curve, float step = 2f)
+        {
+            float length = curve.Length(32);
+            if (!IsFinite(length) || length <= 0f) return float.PositiveInfinity;
+            var points = new List<AuditVec>(66);
+            Sample(curve, length, step, 8, 64, points);
+            var line = new List<System.Numerics.Vector2>(points.Count);
+            foreach (AuditVec p in points) line.Add(new System.Numerics.Vector2(p.X, p.Z));
+            return ImportCurves.RoadRadius(line, 0f, float.MaxValue, ImportCurves.Window);
+        }
     }
 }

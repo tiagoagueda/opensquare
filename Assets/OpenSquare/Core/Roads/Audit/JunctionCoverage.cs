@@ -182,6 +182,9 @@ namespace OpenSquare.Core.Roads.Audit
         {
             if (a.FromArm != b.FromArm || a.FromLane == b.FromLane || a.ToLane == b.ToLane) return false;
             if (a.Path == null || b.Path == null || a.Path.Length < 4 || b.Path.Length < 4) return false;
+            // By lane order (#1216): only lanes that swap sides cross. Lanes that split many to many (3 lanes into
+            // 2 + 2) keep their order though their curves may touch on the way.
+            if (!SwapSides(a.Path, b.Path)) return false;
             for (int i = 0; i + 3 < a.Path.Length; i += 2)
             {
                 for (int j = 0; j + 3 < b.Path.Length; j += 2)
@@ -191,6 +194,66 @@ namespace OpenSquare.Core.Roads.Audit
             }
 
             return false;
+        }
+
+        /// <summary>Lanes nearer each other than this across the way, metres, are side by side in no order.</summary>
+        const double SideBySide = 0.3;
+
+        /// <summary>
+        /// Whether two turns from one approach swap sides (#1216): lane i left of lane j where they start, but i's end right
+        /// of j's. Left and right are across the way they come in (the mean of their first steps' directions), so a turn
+        /// into another arm has its end measured the same way. False when either pair of ends is side by side.
+        /// </summary>
+        public static bool SwapSides(float[] a, float[] b)
+        {
+            int na = a.Length, nb = b.Length;
+            double hx = (a[2] - a[0]) + (b[2] - b[0]), hz = (a[3] - a[1]) + (b[3] - b[1]);
+            double length = Math.Sqrt(hx * hx + hz * hz);
+            if (length < 1e-6) return false;
+            hx /= length;
+            hz /= length;
+            // Across the way: positive to the left of the heading (x right, z ahead).
+            double startAcross = Across(hx, hz, b[0] - (double)a[0], b[1] - (double)a[1]);
+            double endAcross = Across(hx, hz, b[nb - 2] - (double)a[na - 2], b[nb - 1] - (double)a[na - 1]);
+            if (Math.Abs(startAcross) < SideBySide || Math.Abs(endAcross) < SideBySide) return false;
+            return (startAcross > 0) != (endAcross > 0);
+        }
+
+        static double Across(double hx, double hz, double dx, double dz) => hx * dz - hz * dx;
+
+        /// <summary>
+        /// Whether a node's arms make a gore: three arms carrying cars, each one way, one coming in and two going out (a
+        /// diverge) or two in and one out (a merge). A gore's arms meet at a sharp angle by design.
+        /// </summary>
+        public static bool IsGore(IReadOnlyList<JunctionArm> arms)
+        {
+            int cars = 0, ins = 0, outs = 0;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                JunctionArm arm = arms[i];
+                if (!arm.CarriesCars) continue;
+                cars++;
+                if (arm.LanesIn > 0 && arm.LanesOut > 0) return false;
+                if (arm.LanesIn > 0) ins++;
+                else outs++;
+            }
+
+            return cars == 3 && ((ins == 1 && outs == 2) || (ins == 2 && outs == 1));
+        }
+
+        /// <summary>
+        /// Whether a node is a plain join the junction pass does not picture (#1240): two arms carrying cars, the same class
+        /// and the same lanes. Its ways through are still checked.
+        /// </summary>
+        public static bool IsPlainJoin(IReadOnlyList<JunctionArm> arms)
+        {
+            int cars = 0;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                if (arms[i].CarriesCars) cars++;
+            }
+
+            return cars == 2 && !IsJunction(arms);
         }
 
         /// <summary>Whether two pieces of line cross strictly inside both (touching at an end does not count).</summary>
