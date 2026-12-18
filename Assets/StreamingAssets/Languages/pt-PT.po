@@ -13390,6 +13390,12 @@ msgid "grounded: thunderstorm"
 msgstr "em terra: trovoada"
 
 #: Assets/OpenSquare/Core/Transit/AirTours.cs
+#, fuzzy
+#| msgid "Waiting at a red light"
+msgid "waiting: an airport's flight path"
+msgstr "À espera no sinal vermelho"
+
+#: Assets/OpenSquare/Core/Transit/AirTours.cs
 msgid "no passengers"
 msgstr "sem passageiros"
 
@@ -21562,6 +21568,20 @@ msgstr "a alinhar"
 #: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
 msgid "taking off"
 msgstr "a descolar"
+
+#. what a plane is doing in the console's list of planes: circling in a holding pattern beyond the edge of the map, waiting its turn to land.
+#: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
+#, fuzzy
+#| msgid "the edge of the map"
+msgid "holding off the map's edge"
+msgstr "o limite do mapa"
+
+#. what a plane is doing in the console's list of planes: aborting its landing and climbing away to try again (an aviation go-around).
+#: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
+#, fuzzy
+#| msgid "Nothing found."
+msgid "going around"
+msgstr "Nada encontrado."
 
 #: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
 msgid "climbing out"
