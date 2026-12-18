@@ -107,7 +107,7 @@ namespace OpenSquare.Simulation.Services
             var list = new List<HospitalBeds>();
             foreach (ServicePoint p in ServiceBuildings.Points(EntityManager))
             {
-                ServiceType type = ServiceRegistry.Current.Find(p.TypeKey);
+                ServiceType type = ServiceGrowth.Of(ServiceRegistry.Current.Find(p.TypeKey), p.Wings);
                 if (type == null || type.Beds <= 0) continue;
                 list.Add(new HospitalBeds
                 {

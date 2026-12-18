@@ -49,4 +49,19 @@ namespace OpenSquare.UI
             ? Translations.Mark("Emergency: blue lights, and the signals change for it")
             : Translations.Mark("Not urgent: it keeps to the speed of the traffic");
     }
+
+    /// <summary>
+    /// Where a ray meets a service helicopter (issue #744): a box 5 m wide, 12 m long and 4 m high round
+    /// the pose, with slack so a small one is easy to click. Unity-free so it is tested in .NET.
+    /// </summary>
+    public static class ServiceFlightPick
+    {
+        public const float HalfWidth = 3.5f;
+        public const float HalfLength = 7f;
+        public const float Height = 4f;
+
+        /// <summary>The distance along the ray (units of its direction) to the helicopter at (x, y, z) facing <paramref name="yaw"/> (radians clockwise from north), or <see cref="InspectMaths.Miss"/>.</summary>
+        public static float Hit(float ox, float oy, float oz, float dx, float dy, float dz, float x, float y, float z, float yaw) =>
+            InspectMaths.RayBox(ox, oy, oz, dx, dy, dz, x, z, (float)System.Math.Sin(yaw), (float)System.Math.Cos(yaw), HalfWidth, HalfLength, y, y + Height);
+    }
 }

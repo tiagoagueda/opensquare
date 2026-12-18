@@ -20,6 +20,9 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Workers at work now.</summary>
         public int Staffed;
+
+        /// <summary>Extensions built on (issue #740).</summary>
+        public int Wings;
     }
 
     /// <summary>One service category's line in the Services tab (issue #684): its level, its staff and what it costs.</summary>
@@ -122,7 +125,7 @@ namespace OpenSquare.Core.Services
                 if (type == null) continue;
                 inTown.Add(type.CategoryId);
                 if (district != Town && b.District != district) continue;
-                points.Add(new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, Open = b.Open });
+                points.Add(new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, Open = b.Open, Wings = b.Wings });
             }
 
             foreach (ServiceCategory category in registry.Categories)
@@ -154,8 +157,9 @@ namespace OpenSquare.Core.Services
                 }
 
                 row.Staffed += Math.Max(0, b.Staffed);
-                row.Posts += ServiceUpkeep.Staffed(type, levels.StaffingBp(type.CategoryId, departmentBp));
-                row.FullPosts += Math.Max(0, type.Staff);
+                ServiceType grown = ServiceGrowth.Of(type, b.Wings);
+                row.Posts += ServiceUpkeep.Staffed(grown, levels.StaffingBp(type.CategoryId, departmentBp));
+                row.FullPosts += Math.Max(0, grown.Staff);
             }
 
             foreach ((ServiceCategory category, long cents) in ServiceUpkeep.MonthlyByCategory(registry, points, levels, cityShareOnly: true, staffWages: staffWages))

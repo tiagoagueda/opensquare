@@ -83,6 +83,9 @@ namespace OpenSquare.Core.Services
 
         /// <summary>Closed buildings serve nobody and cost nothing.</summary>
         public bool Open;
+
+        /// <summary>Extensions built on (issue #740, <see cref="ServiceGrowth"/>): its capacity, staff, beds and upkeep grow with them.</summary>
+        public int Wings;
     }
 
     /// <summary>
@@ -243,7 +246,7 @@ namespace OpenSquare.Core.Services
             for (int i = 0; i < m_Points.Count; i++)
             {
                 ServicePoint p = m_Points[i];
-                ServiceType t = m_Registry.Find(p.TypeKey);
+                ServiceType t = ServiceGrowth.Of(m_Registry.Find(p.TypeKey), p.Wings);
                 if (!p.Open || t == null || t.CategoryId != m_CategoryIds[c]) continue;
                 buildings.Add(i);
                 room[i] = EconomyMath.MulDiv(t.Capacity, Math.Max(0, Math.Min(EconomyMath.BasisPoints, p.StaffingBp)), EconomyMath.BasisPoints);
@@ -481,7 +484,7 @@ namespace OpenSquare.Core.Services
             var wages = new long[registry.Categories.Count];
             foreach (ServicePoint p in points)
             {
-                ServiceType t = registry.Find(p.TypeKey);
+                ServiceType t = ServiceGrowth.Of(registry.Find(p.TypeKey), p.Wings);
                 if (t == null || !p.Open) continue;
                 int c = registry.CategoryIndex(t.CategoryId);
                 if (c < 0) continue;
