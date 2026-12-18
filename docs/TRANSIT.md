@@ -1782,6 +1782,59 @@ back to the people model, which feeds commute satisfaction.
 Riders who wait longer than `max_wait_minutes` give up (reported as not
 arrived); so do riders of a line that is closed or rerouted.
 
+### Waits and changes on a stop's card (issue #722)
+
+Under the next departures, a stop's card has **Waits and changes**: the lines
+calling at the stop and, for the lines at stops within the change walk (250 m
+in a straight line, as the journey planner has it), the walk there and the wait
+for the line once there. A line calling at the stop shows only its wait: half
+its headway now, the wait of a rider who turns up at random (the planner's
+own figure). A line at another stop shows the walk to its nearest stop (at the
+planner's pace and street detour) added to that wait, with the distance
+beside it; its tooltip says so. Quickest first, six at most; a line that is
+not running now comes last, marked "not running". The arithmetic is in
+`Core/Transit/StopTransfers.cs`; the card (`UI/Inspect/TransitStopInspector.cs`)
+reads the lines' stops and headways each second it is open, and the
+simulation reads nothing of it. Cost: one pass over the lines' stops per
+refresh of one open card.
+
+Not yet: the time up and down to underground platforms on the card (the
+arithmetic takes it; the card passes none yet); timed connections.
+
+### When a line pays off (issue #725)
+
+A line's statistics (the lines panel's day block) show a tile beside the cost
+recovery: the **riders a day the line needs** for fares to cover that day's
+costs, at the day's average fare (the day's riders times costs over fares,
+rounded up), in the same scaled units as the riders tile. It turns amber while
+the day's riders are fewer. A quiet day with no fares yet is worked out at
+the single fare in force; with free fares there is no tile, as no number of
+riders covers the costs. `LineDayReport.BreakEvenBoardings` does it, and
+`LineDayReport.BreakEvenRidersPerWeekday` does the same for a planned fleet
+(`FleetEstimate`) from its year's costs.
+
+Not yet: the tile in the vehicle comparison before a line is built (the
+function is there).
+
+### Headway balancing (issue #718)
+
+Vehicles of a bus, trolleybus, tram or light rail line spread out rather than
+bunch: a vehicle that stops at a place with another close ahead of it stands
+a little longer, so the gap behind it grows and the gap ahead shrinks, until
+the two are alike (`Core/Transit/HeadwayBalancing.cs`,
+`Simulation/Transport/BusService.Headway.cs`). Each vehicle is placed by the
+seconds along the round its line's legs give; the hold is half the
+difference between the gap behind and the gap ahead, never more than 60 s
+nor a quarter of the even headway, and nothing under 5 s. It applies at stops
+between the termini (the layover there already spaces them), only to
+vehicles in service, and not to trains, ferries or freight. The hold is not
+counted in the leg times the line learns. It reads only the vehicles' saved
+state, so every machine holds the same and no saved format changed. Cost: one
+pass over the line's vehicles at each stop call.
+
+Not yet: balancing at the termini (departures there follow the timetable);
+trains held for signals and slots; the player turning it off.
+
 ### Ridership (issue #674)
 
 The Transit lines key has a **Ridership** row. Picked, each bus,
@@ -2289,6 +2342,15 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   shunting signal of their own.
 
 ## Freight trains
+
+**Cargo flows (issue #723).** `transit flows` in the console lists the heaviest
+flows of goods on their way, whatever carries them: tonnes from one 500 m square
+of the map to another, by lorry, freight train, ship, plane or pipeline, with
+the number of shipments, and the tonnes by carrier first. Goods coming in from
+or leaving for beyond the map say so in place of a square. Equal weights are
+listed in a fixed order, so every machine shows the same. The arithmetic is
+`Core/Transit/CargoFlows.cs` over `EconomyWorld.ShipmentsOnTheWay`; it only
+reads. Not yet: the same as a lens on the map.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,

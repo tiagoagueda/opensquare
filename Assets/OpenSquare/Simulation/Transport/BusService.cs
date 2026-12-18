@@ -2392,7 +2392,9 @@ namespace OpenSquare.Simulation.Transport
             RecordBoarding(line, index, tick, hour, call, m_Boarded, includeLeg: true, run: run);
             run.ArrivedTick = tick;
             run.DwellSeconds = call.DwellSeconds;
-            run.ReadyTick = tick + (ulong)math.ceil(call.DwellSeconds * SimConstants.TicksPerSecond);
+            // A vehicle close behind the one ahead waits a little, so they spread out (#718, BusService.Headway.cs); the wait is not counted in the dwell the leg times learn.
+            float hold = BalancingHold(line, run, index, tick);
+            run.ReadyTick = tick + (ulong)math.ceil((call.DwellSeconds + hold) * SimConstants.TicksPerSecond);
         }
 
         /// <summary>
