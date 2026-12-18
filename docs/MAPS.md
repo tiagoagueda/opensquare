@@ -402,6 +402,14 @@ where its water drains (`Core/Terrain/TerrainDrainage.cs`, tested in .NET by
    their width at the source, a new line each time they are half as wide again.
    Lines narrower than two grid cells are drawn as ribbons, as a real map's
    streams are.
+6. **Sediment** (maps made from `Shape` 2 on): in each round, from the
+   highest cell down, the water carries what it cut and what came from
+   above; where it can carry less (a gentler slope, water standing in a
+   hollow) part of the rest settles, at most 0.3 m a round and 6 m in all
+   above the noise, and in a hollow at most half the water's depth. What
+   reaches the sea or the map's edge is gone: the sea floor is never raised.
+   So the plains, the valley floors and the foot of slopes fill a little
+   while the slopes are cut. A map of `Shape` 1 keeps its ground.
 
 The road to the outside and the quick start's starter area see the rivers
 and lakes as water, so the road bridges them and the starter area stays dry.
@@ -413,9 +421,11 @@ ground; such a map, or one with the new choices, is `map.json` version 3,
 which older games refuse. Maps laid out by side are not worn yet: their
 rivers are still placed by the layout and carved in.
 
-Not yet: sediment laid down where water slows; the lakes' water joined to
-river flow ([River flow](#river-flow) sees each river on its own); maps laid
-out by side worn by water with the drainage choosing their rivers' courses.
+The lakes' water joins the river flow ([River flow](#river-flow)): a river
+that runs into a lake carries on down the river that leaves it.
+
+Not yet: maps laid out by side worn by water with the drainage choosing
+their rivers' courses.
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
@@ -1257,7 +1267,9 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
   (`TerrainMap.WaterLines`, pointing downstream) are cut into stretches of at
   most 2 km (`RiverReach`). Each line's last stretch flows into the stretch of
   another line its end lies on (within 60 m or that river's width), unless
-  that would loop; a line ending nowhere leaves the map or reaches the sea.
+  that would loop; a line ending in a lake whose water knows its lakes (an
+  invented map's hollows, issue #958) flows into the line that leaves that
+  lake; a line ending nowhere else leaves the map or reaches the sea.
 - **Catchments from the ground.** On a grid of at most 256 cells a side (at
   least 32 m cells), a priority flood from the map's edges and the sea gives
   every cell a way downhill with no pits (ties by cell index, so the same

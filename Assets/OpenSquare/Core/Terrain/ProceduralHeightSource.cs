@@ -115,6 +115,14 @@ namespace OpenSquare.Core.Terrain
             return h + drainage.CorrectionAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
         }
 
+        /// <summary>The lake in a hollow (issue #959) at a point, or -1: each lake has its own number, the same everywhere.</summary>
+        internal int HollowLakeIdAt(in MapDefinition map, float2 xz)
+        {
+            TerrainDrainage drainage = DrainageFor(map);
+            if (drainage == null) return -1;
+            return drainage.LakeAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
+        }
+
         /// <summary>The level of a lake in a hollow (issue #959) where the ground at a point is below it, else NaN.</summary>
         internal float HollowLakeAt(in MapDefinition map, float2 xz, float ground)
         {

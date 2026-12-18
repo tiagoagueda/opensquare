@@ -168,6 +168,14 @@ namespace OpenSquare.Core.Terrain
             return a + (b - a) * fz;
         }
 
+        /// <summary>The lake of the sample nearest grid coordinates, or -1 (issue #958: the river flow joins a lake's rivers through it).</summary>
+        public int LakeAt(float gx, float gz)
+        {
+            int i = (int)Math.Floor(gx + 0.5f), j = (int)Math.Floor(gz + 0.5f);
+            if (i < 0 || j < 0 || i >= Width || j >= Length) return -1;
+            return LakeOf[j * Width + i];
+        }
+
         /// <summary>The level of a lake in the sample nearest grid coordinates or one beside it (the highest if several), else NaN.</summary>
         public float LakeLevelNear(float gx, float gz)
         {

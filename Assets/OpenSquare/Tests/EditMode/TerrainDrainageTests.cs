@@ -153,6 +153,9 @@ namespace OpenSquare.Tests
             Assert.That(d.LakeOf[centre], Is.EqualTo(0));
             Assert.That(d.LakeLevelNear(32f, 32f), Is.EqualTo(24f));
             Assert.That(float.IsNaN(d.LakeLevelNear(5f, 5f)), Is.True, "no lake out on the plain");
+            Assert.That(d.LakeAt(32.3f, 31.8f), Is.EqualTo(0), "the lake's number at a point in it");
+            Assert.That(d.LakeAt(5f, 5f), Is.EqualTo(-1));
+            Assert.That(d.LakeAt(-3f, 500f), Is.EqualTo(-1), "off the grid");
             Assert.That(d.LakeOf[32 * W + 45], Is.EqualTo(-1), "the rim is not in the lake");
         }
 

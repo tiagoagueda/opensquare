@@ -53,6 +53,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARiverIntoALakeCarriesOnDownTheRiverThatLeavesIt()
+        {
+            // A lake 600 m across round (2000, 2000): a stream from the north edge ends at its north shore; the outlet leaves from its east shore.
+            static int LakeAt(float x, float z) => (x - 2000f) * (x - 2000f) + (z - 2000f) * (z - 2000f) <= 300f * 300f ? 0 : -1;
+            var lines = new List<RiverLine> { Line(8f, 2000f, Side, 2000f, 2250f), Line(12f, 2250f, 2000f, Side, 2000f) };
+            var apart = new RiverFlow(lines, 0f, 0f, Side, Side, -100f, Ground);
+            var joined = new RiverFlow(lines, 0f, 0f, Side, Side, -100f, Ground, null, LakeAt);
+
+            int inflowLast = -1, outletFirst = -1;
+            foreach (RiverReach r in joined.Reaches)
+            {
+                if (r.Line == 0) inflowLast = r.Index;
+                if (r.Line == 1 && outletFirst < 0) outletFirst = r.Index;
+            }
+
+            Assert.That(apart.Reach(inflowLast).Down, Is.EqualTo(-1), "without its lakes the stream ends in the lake");
+            Assert.That(joined.Reach(inflowLast).Down, Is.EqualTo(outletFirst), "through the lake into its outlet");
+            Assert.That(joined.Reach(outletFirst).EdgeMeanM3s, Is.EqualTo(0d), "the outlet brings no river in from beyond the map");
+            Assert.That(joined.Reach(outletFirst).UpstreamM2, Is.GreaterThan(apart.Reach(outletFirst).UpstreamM2), "the outlet drains the stream's land too");
+            Assert.That(joined.Signature, Is.Not.EqualTo(apart.Signature));
+
+            // The stream's water reaches the outlet.
+            Run(apart, 200, 2d, 12d);
+            Run(joined, 200, 2d, 12d);
+            Assert.That(joined.Reach(outletFirst).FlowM3s, Is.GreaterThan(apart.Reach(outletFirst).FlowM3s));
+        }
+
+        [Test]
         public void TheNetworkFollowsTheLinesAndSharesOutTheLand()
         {
             RiverFlow flow = Valley();
