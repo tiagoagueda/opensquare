@@ -903,6 +903,12 @@ namespace OpenSquare.UI
             Cheats.GodModeGovernment => Translations.T("God mode: act as the central government"),
             Cheats.AnyEraAssets => Translations.T("Every asset at any date"),
             Cheats.FillBuildings => Translations.T("Fill buildings at once"),
+            Cheats.RuleByDecree => Translations.T("Rule by decree"),
+            Cheats.StateGrantsRequests => Translations.T("The state's favour"),
+            // TRANSLATORS: Name of a cheat in the cheats list: the city always has full demand for homes, shops and jobs.
+            Cheats.FullDemand => Translations.T("Full demand"),
+            // TRANSLATORS: Name of a cheat in the cheats list: every building, vehicle and tool is available at once.
+            Cheats.UnlockEverything => Translations.T("Unlock everything"),
             _ => cheat.ToString(),
         };
 
@@ -917,6 +923,10 @@ namespace OpenSquare.UI
             Cheats.GodModeGovernment => Translations.T("What the rules give the state becomes yours, such as national roads and motorways, heavy rail, the national grid, state services and taxes, and its decisions are yours. Services, utility works, dams, expropriations and heritage listings need no approval. It does not lift a scenario's locked features, what achievements unlock, other players' co-op roles or the first year a type of railway track is built."),
             Cheats.AnyEraAssets => Translations.T("Buildings, props and vehicles of any year, whatever the date. Policy bans still hold, and a type of railway track still waits for its first year."),
             Cheats.FillBuildings => Translations.T("A home gets its households and a workplace its workers at once, from the building's card. They are ordinary newcomers who age, move, work and vote."),
+            Cheats.RuleByDecree => Translations.T("Whatever your side proposes is enacted at once: works, loans, taxes, fees, plans and permits need no vote, and referendums are not held. The state's own decisions stay the state's."),
+            Cheats.StateGrantsRequests => Translations.T("The state grants every request you lobby for at once, without scores or money checks. You do not become the state."),
+            Cheats.FullDemand => Translations.T("Developers build whatever the zones allow, whatever the demand says."),
+            Cheats.UnlockEverything => Translations.T("Features and assets that achievements or the scenario keep locked are open."),
             _ => string.Empty,
         };
 

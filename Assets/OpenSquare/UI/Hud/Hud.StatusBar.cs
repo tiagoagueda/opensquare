@@ -33,7 +33,7 @@ namespace OpenSquare.UI
         Label[] m_SpeedFigures;
         VisualElement m_PaceBy;
         Label m_PaceByName;
-        (bool paused, int multiplier, int? behind, bool may, int requester, string language)? m_SpeedKey;
+        (bool paused, int multiplier, double? behind, bool may, int requester, string language)? m_SpeedKey;
 
         // ---------- Vitals ----------
 
@@ -310,7 +310,7 @@ namespace OpenSquare.UI
             bool paused = GameSpeed.Paused;
             int multiplier = GameSpeed.Multiplier;
             // The speed reached when the city's ticks cannot keep up (#828).
-            int? behind = paused ? null : SpeedMeter.Behind(GameSpeed.Reached.Multiplier, multiplier);
+            double? behind = paused ? null : SpeedMeter.Behind(GameSpeed.Reached.Multiplier, multiplier);
             bool may = AutoPause.MayPause;
             int requester = GameSpeed.Shared ? GameSpeed.SharedRequester : GameSpeed.NoRequester;
             var key = (paused, multiplier, behind, may, requester, Translations.Language);
@@ -328,13 +328,13 @@ namespace OpenSquare.UI
                 m_SpeedButtons[i].EnableInClassList("os-on", i == lit);
                 string tooltip = Translations.T("{0}: {1}×. Comma and full stop slow down and speed up.", names[i], GameSpeed.Steps[i]);
                 bool figure = i == lit && (behind != null || multiplier > GameSpeed.Steps[2]);
-                m_SpeedFigures[i].text = figure ? (behind != null ? "~" + SpeedName(behind) : SpeedName(multiplier)) : string.Empty;
+                m_SpeedFigures[i].text = figure ? (behind != null ? "~" + SpeedMeter.Figure(behind.Value) + "×" : SpeedName(multiplier)) : string.Empty;
                 m_SpeedFigures[i].SetShown(figure);
                 m_SpeedFigures[i].EnableInClassList("os-speed-behind", figure && behind != null);
                 if (i == lit && multiplier != GameSpeed.Steps[i]) tooltip += "\n" + Translations.T("Now {0}×.", multiplier);
                 if (i == lit && behind != null)
                 {
-                    tooltip += "\n" + Translations.T("The city reaches about {0}×: its ticks take longer than this speed allows.", behind.Value);
+                    tooltip += "\n" + Translations.T("The city reaches about {0}×: its ticks take longer than this speed allows.", SpeedMeter.Figure(behind.Value));
                 }
 
                 m_SpeedButtons[i].tooltip = tooltip + (may ? string.Empty : "\n" + GovernanceText.Missing(Permissions.GamePace));

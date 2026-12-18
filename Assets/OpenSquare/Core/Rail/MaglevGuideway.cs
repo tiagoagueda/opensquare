@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Numerics;
 
 namespace OpenSquare.Core.Rail
 {
@@ -141,6 +143,104 @@ namespace OpenSquare.Core.Rail
             float c = (float)Math.Cos(bank), s = (float)Math.Sin(bank), h = y - RunningHeight;
             bx = x * c + h * s;
             by = RunningHeight - x * s + h * c;
+        }
+
+        // ------------------------------------------------------------ switches and ends
+
+        /// <summary>Two tracks through a junction whose ends come this close (metres, on the map) leave or meet at one switch.</summary>
+        public const float SwitchEndMetres = 1.5f;
+
+        /// <summary>
+        /// A switch's beam is steel, not concrete, and stands on drives that
+        /// bend it sideways: this many along it (Transrapid's 78 to 148 m
+        /// switches stand on six to ten), at least <see cref="MinSwitchDrives"/>.
+        /// </summary>
+        public const float SwitchDriveSpacing = 15f;
+
+        public const int MinSwitchDrives = 2;
+
+        /// <summary>A drive: half its length along the beam and half its width across, and how tall where it stands on the ground beside the beam, metres.</summary>
+        public const float DriveHalfAlong = 0.8f, DriveHalfAcross = 0.9f, DriveHeight = 0.6f;
+
+        /// <summary>
+        /// A dead end's closed end block (instead of a buffer stop): how long
+        /// it is along the beam, how far it stands over the running surface,
+        /// and how far past each side of the beam's top it reaches, metres.
+        /// </summary>
+        public const float EndBlockLength = 3f, EndBlockRise = 0.9f, EndBlockOverhang = 0.15f;
+
+        /// <summary>One beam through a junction (<see cref="BeamsThrough"/>): which track it follows and whether it is a switch's bending beam.</summary>
+        public struct ThroughBeam
+        {
+            public int Track;
+            public bool Switch;
+        }
+
+        /// <summary>
+        /// The beams drawn through a junction of guideway (issue #1178). A
+        /// maglev switch is one long steel beam that bends to line up with one
+        /// route or the other, not two beams lying over each other: of the
+        /// tracks that leave or meet at the same end (within
+        /// <see cref="SwitchEndMetres"/>), only the first is drawn, the
+        /// straight road before the diverging one, as the switch's beam in its
+        /// rest position. A crossover is then two switch beams, one on each
+        /// track. A track run both ways (a lane each way) is drawn once
+        /// (<see cref="SleeperLayout.Distinct"/>). Tracks that only cross, or
+        /// run side by side, are each drawn whole.
+        /// </summary>
+        public static List<ThroughBeam> BeamsThrough(IReadOnlyList<SleeperTrack> tracks)
+        {
+            var beams = new List<ThroughBeam>();
+            if (tracks == null)
+            {
+                return beams;
+            }
+
+            foreach (int i in SleeperLayout.Distinct(tracks))
+            {
+                IReadOnlyList<Vector3> path = tracks[i].Path;
+                bool shares = false;
+                for (int b = 0; b < beams.Count; b++)
+                {
+                    if (!ShareAnEnd(path, tracks[beams[b].Track].Path)) continue;
+                    // The other road of a switch the beam already drawn bends to (a crossover's road: of both).
+                    ThroughBeam kept = beams[b];
+                    kept.Switch = true;
+                    beams[b] = kept;
+                    shares = true;
+                }
+
+                if (!shares) beams.Add(new ThroughBeam { Track = i });
+            }
+
+            return beams;
+        }
+
+        /// <summary>How many drives a switch's beam this long stands on, evenly along it.</summary>
+        public static int SwitchDrives(float length) => Math.Max(MinSwitchDrives, (int)Math.Round(length / SwitchDriveSpacing));
+
+        /// <summary>Where drive <paramref name="i"/> of <paramref name="count"/> stands, metres along the switch's beam: evenly, half a step in from each end.</summary>
+        public static float DriveAlong(int i, int count, float length) => count <= 0 ? 0f : (i + 0.5f) * length / count;
+
+        static bool ShareAnEnd(IReadOnlyList<Vector3> a, IReadOnlyList<Vector3> b)
+        {
+            if (a == null || b == null || a.Count < 2 || b.Count < 2)
+            {
+                return false;
+            }
+
+            Vector3[] ends = { a[0], a[a.Count - 1] };
+            Vector3[] others = { b[0], b[b.Count - 1] };
+            foreach (Vector3 p in ends)
+            {
+                foreach (Vector3 q in others)
+                {
+                    float dx = p.X - q.X, dz = p.Z - q.Z;
+                    if (dx * dx + dz * dz < SwitchEndMetres * SwitchEndMetres) return true;
+                }
+            }
+
+            return false;
         }
     }
 }

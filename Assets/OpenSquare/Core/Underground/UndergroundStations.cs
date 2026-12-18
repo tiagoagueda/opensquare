@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Core.Underground
 {
@@ -251,6 +252,41 @@ namespace OpenSquare.Core.Underground
             {
                 Vector2 c = new Vector2(x, z) + across * (k == 0 ? -off : off);
                 result[k] = UndergroundVolume.Box(owner, c.X, c.Y, a, Math.Max(0f, platformMetres), PlatformWidth, rail + PlatformHeight, rail - TrackBed);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// The middle of every 20 m section of the given platforms (the volumes
+        /// <see cref="Platforms"/> returns), on the ground plane: the same points a surface
+        /// station's laid sections give (<see cref="StationPlatforms"/>), so trains in a
+        /// station box open their doors on the platform's side too (#1192).
+        /// </summary>
+        public static List<(float x, float z)> PlatformSectionMiddles(IEnumerable<UndergroundVolume> platforms)
+        {
+            var result = new List<(float x, float z)>();
+            if (platforms == null)
+            {
+                return result;
+            }
+
+            foreach (UndergroundVolume p in platforms)
+            {
+                float length = p.Length;
+                if (!(length > 1e-3f))
+                {
+                    continue;
+                }
+
+                float ax = (p.B.X - p.A.X) / length, az = (p.B.Z - p.A.Z) / length;
+                float cx = (p.A.X + p.B.X) * 0.5f, cz = (p.A.Z + p.B.Z) * 0.5f;
+                int sections = StationPlatforms.Sections(length);
+                for (int i = 0; i < sections; i++)
+                {
+                    float along = (float)StationPlatforms.SectionAlong(i, sections);
+                    result.Add((cx + ax * along, cz + az * along));
+                }
             }
 
             return result;

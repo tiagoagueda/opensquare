@@ -16,6 +16,12 @@ the land-use plan says at a stand's centre decides it: natural land (woods
 and heath) holds a **managed** stand, protected land a **reserve**, any
 other land none. A stand built over or ploughed up goes.
 
+A wood painted with the props tool's forest brush (issue #698) is a stand
+too: a stand holding at least 41 trees placed by hand (100 a hectare,
+`ForestStands.PaintedWoods`) is managed on any land, regrowing from age 0
+when it is new. The trees are counted again whenever a placed asset changes;
+thinned below 41, the stand goes. Its trees stay standing when it is felled.
+
 Each stand has a kind of trees, an age, standing timber (m³ a hectare)
 and a site factor from the soil under it (`ForestStands.SiteFactor`, the
 mean soil fertility of the stand: 0.35 on bare ground rising in a straight
@@ -112,6 +118,11 @@ so a loaded game grows as the saved one would.
   covers it (`ForestStands.Reach`), or why none does.
 - Stands that were burnt and stands that were felled look alike (no timber
   standing, young): the game does not tell them apart.
+
+Invented maps made with woods (issue #956) start with Natural land where
+their land cover is woods, heath, wetland or rock ([MAPS.md](../MAPS.md),
+"Woods, heath and rock on invented maps"), so they get stands as real maps
+do; heath, wetland and rock get stands too, on their poorer soil.
 
 ## Not yet
 

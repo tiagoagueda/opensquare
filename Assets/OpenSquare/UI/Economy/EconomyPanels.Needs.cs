@@ -17,23 +17,32 @@ namespace OpenSquare.UI.Economy
     {
         const int NeedsListed = 8;
 
-        static string NeedText(FirmNeed n) => n.Kind switch
+        public static string NeedText(FirmNeed n) => n.Kind switch
         {
             // TRANSLATORS: Reason a firm is struggling, in the list of firms in need. {0} is the number of workers it lacks; can be 1.
             FirmNeedKind.Workers => Translations.N(n.Missing, "{0} worker short", "{0} workers short"),
             // TRANSLATORS: Reason a firm is struggling, in the list of firms in need: not enough people buy from it.
             FirmNeedKind.Customers => Translations.T("Few customers"),
             FirmNeedKind.Buyers => Translations.T("Goods piling up unsold"),
+            // TRANSLATORS: Reason a firm is struggling, in the list of firms in need. {0} is the name of a good it makes things from and is running short of.
+            FirmNeedKind.Inputs => Translations.T("Short of {0}", InputName(n.Good)),
             // TRANSLATORS: Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
             _ => Translations.T("Held back: {0}", n.Firm.Hindered != null ? Translations.T(n.Firm.Hindered) : string.Empty),
         };
 
-        static string NeedHelp(FirmHelp help) => help switch
+        static string InputName(int good)
+        {
+            GoodsCatalog catalog = EconomySession.Catalog;
+            return catalog != null && good >= 0 && good < catalog.Goods.Count ? Translations.T(catalog.Goods[good].Name) : string.Empty;
+        }
+
+        public static string NeedHelp(FirmHelp help) => help switch
         {
             FirmHelp.NoOneLooking => Translations.T("Nobody with this skill is looking for work: homes for such people, or schooling, bring them."),
             FirmHelp.OutOfReach => Translations.T("People with this skill are looking for work but cannot get here: roads or transit between their homes and the firm would help."),
             FirmHelp.MoreCustomers => Translations.T("Homes, and better roads or transit, near it bring customers."),
             FirmHelp.FreightLinks => Translations.T("Roads, rail, a port or an airport let its goods reach buyers."),
+            FirmHelp.SupplierLinks => Translations.T("A maker of what it lacks, with roads, rail, a port or an airport between them, supplies it."),
             _ => Translations.T("Restore the power, water or broadband it lacks."),
         };
 

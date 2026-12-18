@@ -328,6 +328,12 @@ default: a ruleset turns it on for a kind's third-rail presets (`return_rail`
 in the kind's `rail` table, docs/RULESETS.md), and the lane editor has a switch
 for it on third-rail track.
 
+**Which side the conductor rail lies** (#1177): outer, away from the next track, unless a ruleset says
+otherwise for a kind (`third_rail_side` in its `rail` table: `outer`, `inner`, `left`, `right`
+or `away-from-platform`, docs/RULESETS.md). The inner side needs room for both rails and their
+clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer. Choosing
+it per segment, in the track picker and the saves, and the platform side at stations, are not built yet.
+
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
 road and survive mirroring and reversing. Trams and trolleybuses do not run yet.
@@ -2859,20 +2865,27 @@ state road is not refused for want of permission.
   network track, laid with their own commands, 400 m arms. The first two
   arms are one line from the first arm's end through the centre to the
   second's: a monorail rounds a bend there (`monorail:<type>@station`: a
-  station instead, which may turn only 15°), a cable car turns at an angle
-  station (at most 90°). Each further arm is another line from the centre,
+  station instead, which may turn only 15°), a cable car turns at a
+  station (at most 90°; `cablecar:<type>@bend`: at a bend, #1144, on a
+  tower with deflection sheaves where the turn is within the type's tower
+  limit, a few degrees, so with a step of 1 or 2, else at an angle station
+  without passengers, or refused past the type's limit). Each further arm is another line from the centre,
   as branches from one station; a monorail's share the centre station's
   platforms, with switches past it (#1145). `monorail:<type>@branch`: the
   first line runs straight through the centre, and each further arm
   branches off its beam there at a switch, at the arm's angle (a branch
   turning more than 120°, or too near another switch, is refused with the
-  reason). Every monorail line has a crossover (a turning loop, suspended)
-  at each end. Today a cable car bends only at a station, not at a tower
-  (#1144).
+  reason; two arms leaving the same way to opposite sides share one
+  three-way switch). Every monorail line has a crossover (a turning loop, suspended)
+  at each end.
 - `funicular:<type>`: a ridge raised along x to the cell's grade (shapes
   from the step to 60 %, one a cell), a funicular up the west side to a
   top station on the crest and a second from there down the east side.
-  A funicular is straight from station to station today (#1144).
+  `funicular:<type>@bend` (#1144): a ramp raised at 20 % along x to the
+  centre and on at the cell's turn (shapes from the step to 90°), and one
+  funicular from its foot up round a bend at the centre to its top; the
+  sharper turns are refused where the type's least radius does not fit
+  the 100 m legs.
 - `oil:<type>` (#1129): oil pipelines as the arms, one straight segment
   from the centre out to each arm's end (every other one drawn towards the
   centre), joining at the centre as a player's do (ends within 25 m join).

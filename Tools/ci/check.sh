@@ -141,7 +141,9 @@ check_ruff() { lint ruff check .; }
 # The two tool projects; the game's own code under Assets/ is not held to this yet.
 check_format() { need dotnet "the .NET SDK (CONTRIBUTING.md)" || return $?
   dotnet format DotNet/OpenSquare.Pure.sln --verify-no-changes --severity warn \
-    --include DotNet/OpenSquare.I18n/ DotNet/OpenSquare.Sign/ DotNet/OpenSquare.I18n.Tests/; }
+    --include DotNet/OpenSquare.I18n/ DotNet/OpenSquare.Sign/ DotNet/OpenSquare.I18n.Tests/ || return $?
+  # The report relay (issue #1035), a solution of its own on .NET 10.
+  dotnet format Tools/report-relay/ReportRelay.slnx --verify-no-changes --severity warn; }
 
 check_actionlint() { lint actionlint -config-file .github/actionlint.yaml .forgejo/workflows/*.yml .github/workflows/*.yml; }
 

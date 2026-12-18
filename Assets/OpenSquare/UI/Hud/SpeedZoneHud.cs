@@ -17,13 +17,19 @@ namespace OpenSquare.UI
             {
                 Id = "road.speedzone", Group = "Roads", Order = 0, Name = "Speed zone: paint a speed limit over streets",
                 Icon = IconKind.Road, LucideIcon = "gauge",
-                IsActive = () => road != null && road.CurrentMode == RoadTool.Mode.SpeedZone,
-                Toggle = () => road.SetMode(road.CurrentMode == RoadTool.Mode.SpeedZone ? RoadTool.Mode.None : RoadTool.Mode.SpeedZone),
+                IsActive = () => road != null && road.CurrentMode == RoadTool.Mode.SpeedZone && !RoadTool.SpeedZoneTrack, // the track brush is TrackRestrictionHud's (#1002)
+                Toggle = () =>
+                {
+                    bool on = road.CurrentMode == RoadTool.Mode.SpeedZone && !RoadTool.SpeedZoneTrack;
+                    RoadTool.SpeedZoneTrack = false;
+                    road.SetMode(on ? RoadTool.Mode.None : RoadTool.Mode.SpeedZone);
+                },
                 Hint = () => road.Hint(),
             });
 
             void Show()
             {
+                RoadTool.SpeedZoneTrack = false;
                 if (road.CurrentMode != RoadTool.Mode.SpeedZone) road.SetMode(RoadTool.Mode.SpeedZone);
             }
 

@@ -433,7 +433,7 @@ BASE = dict(
     price=1_000_000, life_y=35, life_km=6_000_000, residual=2, maint_km=0.5, maint_y=10_000, growth=2, mdbf=100_000, age_share=0.5,
     available=None, discontinued=None, side=None, mode="rail",
     cargo_t=0.0, cargo_m3=0.0, cargo_kind="", loading=0.0, system="",
-    formation=(), coupler="", tilt=0.0, articulated=False, running_gear="",
+    formation=(), coupler="", tilt=0.0, articulated=False, running_gear="", carries=(),
 )
 
 
@@ -4321,10 +4321,10 @@ add(CT, "ct-pax-dd-loader", "Double-deck loader wagon, passenger shuttle",
 add(CT, "ct-pax-sd-carrier", "Single-deck carrier wagon, passenger shuttle",
     "A tall single-deck wagon of a passenger shuttle's front half: a coach with a car or van ahead of it and behind it, "
     "fire barriers at its ends.", "train", 140, ct_sd_carrier(CT_PAX_CARRIER_SD, 1),
-    **ct_wagon_fig(55, 63.0, 90.0, 2_000_000, "1994", doors=2))
+    **ct_wagon_fig(55, 63.0, 90.0, 2_000_000, "1994", doors=2), carries=("car", "coach", "car"))
 add(CT, "ct-pax-dd-carrier", "Double-deck carrier wagon, passenger shuttle",
     "A double-deck wagon of a passenger shuttle's back half: cars on two decks, fire barriers at the ends of each.",
-    "train", 140, ct_dd_carrier(CT_PAX_CARRIER_DD, -1), **ct_wagon_fig(20, 63.0, 76.0, 2_000_000, "1994", doors=2))
+    "train", 140, ct_dd_carrier(CT_PAX_CARRIER_DD, -1), **ct_wagon_fig(20, 63.0, 76.0, 2_000_000, "1994", doors=2), carries=("car",) * 8)
 
 ct_shuttle("ct-pax-shuttle", "Passenger shuttle for cars and coaches",
            "The car and coach shuttle through the Channel Tunnel (1994 on): a Class 9 locomotive at each end, a single-deck half for "
@@ -4342,7 +4342,7 @@ for kind, label, years in (("breda", "Breda", ("1994", "2020")), ("arbel", "Arbe
                 "wbn": "a low roadway between raised walkways, open to the sky"}[kind]
         add(CT, f"ct-hgv-carrier-{kind}{suffix}", f"Lorry carrier wagon ({label}){', back half' if facing < 0 else ''}",
             f"A 20 m carrier wagon of a lorry shuttle's {which} half, one lorry on it: {desc}.", "train", 140,
-            ct_hgv_carrier(kind, facing), **ct_wagon_fig(0, 31.0, 75.0, 600_000, years[0], years[1]))
+            ct_hgv_carrier(kind, facing), **ct_wagon_fig(0, 31.0, 75.0, 600_000, years[0], years[1]), carries=("lorry",))
 add(CT, "ct-hgv-loader", "Lorry loader wagon", "A flat loader wagon of a lorry shuttle (1994 on): the lorries drive across it from the "
     "platform over side flaps that fold down onto the edge, propping jacks steadying it.", "train", 140, ct_hgv_loader(24.0),
     **ct_wagon_fig(0, 32.0, 32.0, 900_000, "1994"))
@@ -4556,6 +4556,8 @@ def vehicle_toml(v, lo, hi, parts=()):
             lines.append("pushes_uphill = true")
         if f["push_pull"]:
             lines.append("push_pull = true")
+        if f["carries"]:
+            lines.append("carries_vehicles = [" + ", ".join(quote(c) for c in f["carries"]) + "]")
     lines += [
         "",
         "[vehicle_performance]",

@@ -109,7 +109,6 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh  # noqa: E402
 from landmark_kit import Kit, coord  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402

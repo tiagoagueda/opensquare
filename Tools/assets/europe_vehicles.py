@@ -462,6 +462,80 @@ def tank_lorry(m):
     wheels(m, W, (-hl + 2.0, -hl + 3.35, hl - 1.4), 0.5, 0.3)
 
 
+# The layers of a timber lorry's load of logs (#943): one node each, named for the share of a full
+# load at which it shows (load-25 ... load-100), as on the stanchion wagons (#939): the game draws the
+# lorry empty, half or fully loaded, and the logs layer by layer while it is loaded.
+LOG_LAYERS = 4
+
+
+def timber_bed(m, z0, z1, bed, W, post, pairs, stacks, crane_z):
+    """A timber lorry's bed from z0 to z1 at height `bed`: a deck with a bolster and a pair of stanchions
+    (`post` metres tall) at each of its `pairs` places, the logs laid along it in `stacks` stacks and
+    LOG_LAYERS layers (each layer a load node), and a rear-mounted knuckle crane at `crane_z` folded over
+    the load (its booms stowed forward above the stanchions, its grapple hanging at the end, #943)."""
+    hw = W / 2 - 0.1
+    m.box("paint_grey", -hw, hw, bed, bed + 0.08, z0, z1)
+    top = bed + 0.08
+    clear = W - 0.5  # between the stanchions
+    zl = z0 + 1.7  # the load starts ahead of the crane's pedestal
+    for k in range(pairs):
+        z = zl + 0.35 + (z1 - zl - 0.7) * k / (pairs - 1)
+        m.box("paint_black", -hw, hw, top, top + 0.1, z - 0.1, z + 0.1)  # bolster
+        for sx in (-1, 1):
+            a, b = sorted((sx * clear / 2, sx * (clear / 2 + 0.1)))
+            m.box("paint_grey", a, b, top, top + post, z - 0.06, z + 0.06)
+    across = int(clear // min(0.5, 0.85 * post / (1 + 0.866 * (LOG_LAYERS - 1)))) + 1
+    d = clear / across
+    pitch = (z1 - zl - 0.7) / stacks
+    length = pitch - 0.2
+    for layer in range(LOG_LAYERS):
+        node = m.child(f"load-{round(100 * (layer + 1) / LOG_LAYERS)}", (0.0, top + 0.1, 0.0))
+        count = across if layer % 2 == 0 else across - 1
+        y = d / 2 + layer * 0.866 * d
+        for s in range(stacks):
+            zc = zl + 0.35 + (s + 0.5) * pitch
+            for e in (-1, 1):
+                a, b = sorted((zc + e * (length / 2 - 0.05), zc + e * (length / 2 - 0.03)))
+                node.box("timber", -count * d / 2 + 0.05, count * d / 2 - 0.05, y - d * 0.42, y + d * 0.42, a, b)  # cut ends
+            for i in range(count):
+                x = (i - (count - 1) / 2) * d
+                rr = d / 2 * (0.88 + 0.04 * ((i * 3 + layer * 5 + s * 7) % 4))
+                node.tube("bark", (x, y, zc - length / 2), (x, y, zc + length / 2), rr, rr, seg=6)
+    # The crane, folded: outriggers in, a column on the frame, the inner boom stowed forward over the stanchions,
+    # the outer boom folded back on it, the grapple hanging from its end.
+    ytop = top + post + 0.35
+    m.box("paint_orange", -0.4, 0.4, top, top + 0.5, crane_z - 0.45, crane_z + 0.45)  # pedestal
+    m.tube("paint_orange", (0, top + 0.5, crane_z), (0, ytop, crane_z), 0.2, 0.17, seg=8)  # column
+    m.beam("paint_orange", (0, ytop, crane_z), (0, ytop, crane_z + 3.0), 0.2)  # inner boom
+    m.beam("paint_orange", (0, ytop + 0.22, crane_z + 3.0), (0, ytop + 0.22, crane_z + 0.9), 0.15)  # outer boom, folded back
+    m.beam("paint_black", (0, ytop + 0.22, crane_z + 0.9), (0, ytop - 0.1, crane_z + 0.9), 0.04)  # grapple chain
+    m.box("paint_black", -0.3, 0.3, ytop - 0.35, ytop - 0.08, crane_z + 0.8, crane_z + 1.0)  # grapple
+    for sx in (-1, 1):
+        m.box("paint_orange", sx * (hw - 0.05) - 0.1, sx * (hw - 0.05) + 0.1, bed - 0.2, bed + 0.05, crane_z - 0.3, crane_z + 0.3)  # outrigger beams
+
+
+@vehicle("timber-lorry", "Timber lorry", "A three-axle rigid lorry with stanchions for logs and its own knuckle crane at the back, folded while it drives, 9 tonnes of logs.", "road", 80, passengers=1, cargo=9.0)
+def timber_lorry(m):
+    L, W = 10.0, 2.55
+    hl = L / 2
+    cab(m, W, hl - 2.2, hl, 3.0, "paint_white")
+    m.box("paint_grey", -0.5, 0.5, 0.55, 0.95, -hl + 0.3, hl - 2.2)  # chassis
+    timber_bed(m, -hl, hl - 2.35, 1.0, W, 1.9, 3, 2, -hl + 0.8)
+    wheels(m, W, (-hl + 1.5, -hl + 2.85, hl - 1.4), 0.5, 0.3)
+
+
+@vehicle("timber-lorry-artic", "Timber lorry with trailer", "A tractor and a semi-trailer with stanchions for logs and a knuckle crane at the back, folded while it drives, at the 16.5 m limit, 25 tonnes of logs.", "road", 80, passengers=1, cargo=25.0)
+def timber_lorry_artic(m):
+    L, W = 16.5, 2.55
+    hl = L / 2
+    cab(m, W, hl - 2.3, hl, 3.6, "paint_white")
+    m.box("paint_grey", -0.5, 0.5, 0.6, 1.0, hl - 5.5, hl - 2.3)  # tractor chassis
+    m.box("paint_grey", -0.5, 0.5, 0.75, 1.0, -hl, hl - 3.0)  # trailer frame
+    timber_bed(m, -hl, hl - 3.0, 1.0, W, 2.0, 5, 3, -hl + 0.8)
+    wheels(m, W, (hl - 1.5, hl - 4.6, hl - 5.9), 0.5, 0.3)
+    wheels(m, W, (-hl + 1.4, -hl + 2.7, -hl + 4.0), 0.5, 0.3)
+
+
 @vehicle("bicycle", "Bicycle", "An upright town bicycle.", "road", 25)
 def bicycle(m):
     r = 0.35
@@ -1256,6 +1330,8 @@ CAPACITY = {
     "refuse-truck":         (3, 0, 0, 1, 21.0, "refuse", 1, 4, False, 30, 1),
     "hearse":               (2, 0, 0, 1, 2.5, "", 3, 6, False, 0, 1),
     "tank-lorry":           (1, 0, 0, 1, 20.0, "liquid", 1, 5, False, 40, 1),
+    "timber-lorry":         (1, 0, 0, 1, 14.0, "timber", 1, 5, False, 30, 1),
+    "timber-lorry-artic":   (1, 0, 0, 1, 38.0, "timber", 1, 5, False, 45, 1),
     "bicycle":              (0, 0, 0, 1, 0, "", 1, 3, True, 0, 1),
     "motorcycle":           (1, 0, 0, 1, 0, "", 1, 5, False, 0, 1),
     "heritage-tram":        (22, 28, 0, 1, 0, "", 2, 3.5, False, 0, 1),
@@ -1322,6 +1398,8 @@ PERFORMANCE = {
     "refuse-truck":         (1.0, 2.0, 6.0, 250, 13.0, 26.0, 3, 9.5, 15),
     "hearse":               (2.5, 3.0, 8.5, 140, 2.4, 3.0, 2, 6.5, 25),
     "tank-lorry":           (1.0, 2.0, 6.0, 260, 10.0, 26.0, 3, 10.0, 15),
+    "timber-lorry":         (1.2, 2.0, 6.5, 230, 9.0, 18.0, 3, 9.5, 20),
+    "timber-lorry-artic":   (0.8, 1.8, 6.0, 330, 16.0, 40.0, 6, 12.5, 15),
     "bicycle":              (1.0, 1.5, 4.0, 0.15, 0.018, 0.13, 2, 2.0, 12),
     "motorcycle":           (4.0, 3.0, 8.5, 50, 0.2, 0.4, 2, 3.0, 30),
     "heritage-tram":        (1.0, 1.1, 2.5, 100, 12.0, 16.0, 2, 15.0, 9),
@@ -1390,6 +1468,8 @@ ENERGY = {
     "refuse-truck":         ("cng", 0.75, 300, None, 0, 0, "single", 2060, 0.3, 5, 77),
     "hearse":               ("diesel", 0.08, 900, None, 0, 0, "single", 210, 0.08, 2, 70),
     "tank-lorry":           ("diesel", 0.30, 1200, None, 0, 0, "single", 790, 0.45, 12, 79),
+    "timber-lorry":         ("diesel", 0.27, 1200, None, 0, 0, "single", 700, 0.4, 10, 78),
+    "timber-lorry-artic":   ("diesel", 0.33, 3000, None, 0, 0, "single", 860, 0.5, 15, 80),
     "bicycle":              ("muscle", 0, 0, None, 0, 0, "single", 0, 0, 0, 0),
     "motorcycle":           ("petrol", 0.045, 350, None, 0, 0, "single", 104, 0.06, 1, 77),
     "heritage-tram":        ("overhead_wire", 1.5, 0, None, 0, 0, "single", 0, 0, 0, 78),
@@ -1458,6 +1538,8 @@ COSTS = {
     "refuse-truck":         (300_000, 10, 250_000, "straight_line", 5, 1.20, 6000, 6, 8_000, 0.4),
     "hearse":               (90_000, 10, 300_000, 15, 5, 0.08, 1200, 6, 60_000, 0.5),
     "tank-lorry":           (150_000, 12, 900_000, 14, 5, 0.14, 3500, 5, 70_000, 0.4),
+    "timber-lorry":         (135_000, 12, 800_000, 14, 5, 0.13, 3000, 5, 70_000, 0.4),
+    "timber-lorry-artic":   (185_000, 10, 1_200_000, 15, 8, 0.12, 4000, 5, 90_000, 0.3),
     "bicycle":              (700, 10, 30_000, 20, 5, 0.02, 60, 5, 4_000, 0.5),
     "motorcycle":           (9_000, 12, 100_000, 15, 5, 0.06, 300, 6, 30_000, 0.5),
     "heritage-tram":        (900_000, 60, 2_500_000, "straight_line", 10, 2.00, 30_000, 2, 8_000, 0.6),
@@ -1629,7 +1711,7 @@ ROLES = {
     "helicopter": "aircraft", "hot-air-balloon": "aircraft",
     "evtol-air-taxi": "aircraft", "biarticulated-bus": "bus", "autonomous-shuttle": "bus", "robotaxi": "taxi",
     "oil-tanker": "ship", "lng-carrier": "ship", "river-tank-barge": "ship",
-    "hearse": "car", "tank-lorry": "lorry", "cruise-ship-expedition": "ship", "cruise-ship-small": "ship",
+    "hearse": "car", "tank-lorry": "lorry", "timber-lorry": "other", "timber-lorry-artic": "other", "cruise-ship-expedition": "ship", "cruise-ship-small": "ship",
     "cruise-ship-midsize": "ship", "cruise-ship": "ship", "cruise-ship-mega": "ship", "passenger-catamaran": "ship",
     "motor-launch": "ship", "sailing-yacht": "ship", "river-barge": "ship", "harbour-tug": "ship",
     "police-helicopter": "aircraft", "airship": "aircraft",

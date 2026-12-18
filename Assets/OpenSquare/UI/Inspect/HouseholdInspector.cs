@@ -488,7 +488,8 @@ namespace OpenSquare.UI
             int sampleEvery = SampleEvery(em);
             if (sampleEvery > 1)
             {
-                view.Note(Translations.T("At this pace only one trip in {0} is driven on the roads; every trip is listed.", sampleEvery));
+                // TRANSLATORS: Note under a household's trips in its inspector. {0} is a number: one trip in that many is driven, set by the pace and the simulation detail.
+                view.Note(Translations.T("At this pace and detail only one trip in {0} is driven on the roads; every trip is listed.", sampleEvery));
             }
         }
 

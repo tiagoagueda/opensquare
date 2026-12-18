@@ -18,6 +18,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Power, water or broadband holds its work back.</summary>
         Utilities,
+
+        /// <summary>A factory or works with less than a day of one of the goods it makes from (issue #753).</summary>
+        Inputs,
     }
 
     /// <summary>What would help a firm in need; the panel puts it in words.</summary>
@@ -37,6 +40,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Restore what it lacks.</summary>
         RestoreUtilities,
+
+        /// <summary>Its supplier is out of reach or has none: a maker of the good, and roads, rail, a port or an airport between them.</summary>
+        SupplierLinks,
     }
 
     /// <summary>One firm's need and what would help (issue #753).</summary>
@@ -52,8 +58,12 @@ namespace OpenSquare.Core.Economy
         /// <summary>For <see cref="FirmNeedKind.Workers"/>: how many are missing. Otherwise 0.</summary>
         public readonly int Missing;
 
-        public FirmNeed(Firm firm, FirmNeedKind kind, FirmHelp help, SkillLevel skill, int missing)
+        /// <summary>For <see cref="FirmNeedKind.Inputs"/>: the good it is short of (an index into the catalogue). Otherwise -1.</summary>
+        public readonly int Good;
+
+        public FirmNeed(Firm firm, FirmNeedKind kind, FirmHelp help, SkillLevel skill, int missing, int good = -1)
         {
+            Good = good;
             Firm = firm;
             Kind = kind;
             Help = help;
@@ -92,6 +102,17 @@ namespace OpenSquare.Core.Economy
         {
             if (f.State != FirmState.Active) return;
             if (f.Hindered != null) into.Add(new FirmNeed(f, FirmNeedKind.Utilities, FirmHelp.RestoreUtilities, SkillLevel.Basic, 0));
+
+            // Inputs: a works that has workers but under a day of something it makes from stands idle part of the day.
+            if (f.Workers > 0 && f.Industry.Kind != IndustryKind.Retail)
+            {
+                foreach (GoodRate r in f.Industry.Inputs)
+                {
+                    if (Catalog.Goods[r.Good].IsService) continue;
+                    long daily = r.MuPerWorkerDay * f.Workers;
+                    if (daily > 0 && f.Stock[r.Good] < daily) into.Add(new FirmNeed(f, FirmNeedKind.Inputs, FirmHelp.SupplierLinks, SkillLevel.Basic, 0, r.Good));
+                }
+            }
 
             // Workers: a gap of a tenth of the posts or more, like the review's "staffed" test.
             if (f.Workers * 10 < f.TargetWorkers * 9)

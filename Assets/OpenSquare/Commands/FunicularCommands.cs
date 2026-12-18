@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
@@ -10,16 +11,25 @@ using Unity.Mathematics;
 namespace OpenSquare.Commands
 {
     /// <summary>
-    /// Builds a funicular between two points (see <see cref="FunicularLines"/>):
-    /// the lower becomes the bottom station. The municipality pays for the
-    /// track, the stations and the two cars. Refused, with <see cref="Reason"/>,
-    /// where the city cannot afford it or the ground does not suit the type.
+    /// Builds a funicular between two points (see <see cref="FunicularLines"/>),
+    /// through the bends between them in order from <see cref="From"/> (issue
+    /// #1144; none: straight): the lower end becomes the bottom station. The
+    /// municipality pays for the track, the stations and the two cars.
+    /// Refused, with <see cref="Reason"/>, where the city cannot afford it,
+    /// a bend is too tight or the ground does not suit the type.
     /// </summary>
-    public sealed class PlaceFunicularCommand : ISimCommand, IGovernedCommand
+    public sealed class PlaceFunicularCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
+        /// <summary>The most bends a funicular may have.</summary>
+        public const int MaxBends = 16;
+
         public readonly string Type;
         public readonly float3 From;
         public readonly float3 To;
+
+        /// <summary>Points the track bends round, in order from <see cref="From"/>; empty for a straight line.</summary>
+        public readonly float3[] Bends;
+
         [Net.RulesOnly] public readonly bool Editor;
 
         public Entity Placed { get; private set; }
@@ -34,12 +44,25 @@ namespace OpenSquare.Commands
         }
 
         public PlaceFunicularCommand(string type, float3 from, float3 to, bool editor)
+            : this(type, from, to, null, editor)
+        {
+        }
+
+        public PlaceFunicularCommand(string type, float3 from, float3 to, IEnumerable<float3> bends)
+            : this(type, from, to, bends, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public PlaceFunicularCommand(string type, float3 from, float3 to, IEnumerable<float3> bends, bool editor)
         {
             Type = type;
             From = from;
             To = to;
+            Bends = bends == null ? new float3[0] : new List<float3>(bends).ToArray();
             Editor = editor;
         }
+
+        public string Validate() => CommandLimits.Count("Bends", Bends, MaxBends);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -47,7 +70,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                long estimate = FunicularLines.CostCents(entityManager, type, From, To);
+                long estimate = FunicularLines.CostCents(entityManager, type, From, To, Bends);
                 if (estimate > 0 && !budget.CanAfford(estimate))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
@@ -55,7 +78,7 @@ namespace OpenSquare.Commands
                 }
             }
 
-            Placed = FunicularLines.Place(entityManager, type, From, To, tick, Editor, out string reason, out long cost);
+            Placed = FunicularLines.Place(entityManager, type, From, To, Bends, tick, Editor, out string reason, out long cost);
             Reason = reason;
             if (Placed != Entity.Null && cost > 0)
             {

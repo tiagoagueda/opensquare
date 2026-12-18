@@ -567,11 +567,23 @@ namespace OpenSquare.Core.Terrain
     /// (<see cref="InventedRivers"/>), and the sea and lakes wherever the
     /// ground is below sea level, as <see cref="SeaWaterSource"/>.
     /// </summary>
-    public sealed class InventedWaterSource : IWaterSource
+    /// <summary>
+    /// Water that knows its lakes (issue #958): which lake a point is in, -1 for none, the same on every machine.
+    /// The river flow carries the rivers that run into a lake on down the river that leaves it.
+    /// </summary>
+    public interface ILakeSource
+    {
+        int LakeAt(in MapDefinition map, float2 xz);
+    }
+
+    public sealed class InventedWaterSource : IWaterSource, ILakeSource
     {
         readonly ProceduralHeightSource m_Source;
 
         public InventedWaterSource(ProceduralHeightSource source) => m_Source = source;
+
+        /// <summary>The lake in a hollow at a point, or -1 (issue #958).</summary>
+        public int LakeAt(in MapDefinition map, float2 xz) => m_Source.HollowLakeIdAt(map, xz);
 
         public void FillTile(TerrainMap map, TileKey key, float[] surface)
         {

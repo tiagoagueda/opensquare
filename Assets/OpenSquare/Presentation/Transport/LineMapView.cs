@@ -593,10 +593,19 @@ namespace OpenSquare.Presentation.Transport
                 AddOther(em, NamedLineKind.CableCar, TransitMode.CableCar, l.Number, l.ColourRgb, LineMapShapes.Chain(points));
             }
 
-            foreach ((Entity _, Funicular l) in FunicularLines.All(em))
+            foreach ((Entity e, Funicular l) in FunicularLines.All(em))
             {
+                // Round its bends (#1144): every point of its track, the stations at the ends.
+                FunicularTrack track = FunicularLines.Track(em, e, l);
+                var points = new List<(float x, float y, float z, bool stop)>(track.Count);
+                for (int i = 0; i < track.Count; i++)
+                {
+                    float t = track.HorizontalM > 0f ? track.S[i] / track.HorizontalM : 0f;
+                    points.Add((track.X[i], math.lerp(l.Bottom.y, l.Top.y, t), track.Z[i], i == 0 || i == track.Count - 1));
+                }
+
                 AddOther(em, NamedLineKind.Funicular, TransitMode.Funicular, l.Number, l.ColourRgb,
-                    LineMapShapes.Between((l.Bottom.x, l.Bottom.y, l.Bottom.z), (l.Top.x, l.Top.y, l.Top.z)));
+                    track.Count > 2 ? LineMapShapes.Chain(points) : LineMapShapes.Between((l.Bottom.x, l.Bottom.y, l.Bottom.z), (l.Top.x, l.Top.y, l.Top.z)));
             }
 
             HeliShuttleSystem helicopters = HeliShuttleSystem.Of(em.World);

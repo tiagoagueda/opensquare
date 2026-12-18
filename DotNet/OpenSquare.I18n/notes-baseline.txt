@@ -269,7 +269,6 @@ At keyframe {0}.
 At school
 At stop {0}
 At the end of {0}, as things stand: {1}
-At this pace only one trip in {0} is driven on the roads; every trip is listed.
 At this rate the money runs out in about {0} days.
 At university
 At weekday rush hours (7:00 to 9:30 and 16:30 to 19:00), a train every {0} minutes
@@ -551,7 +550,6 @@ Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] chan
 Click the piers in order at the water's edge ({0} so far); Enter opens the line. Right click takes a pier back.
 Click the start, at a dam or on a river, then the canal's course; Enter builds it. Farm fields within {0} of it are watered.
 Click the state's stations in order ({0} so far). Right click takes one back.
-Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back.
 Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back.
 Click the two ends of the pipeline: an end within {0} of another pipeline's joins it, and one at the map's edge connects to the outside. The oil companies build and pay for it.
 Click to build; {0} turns it.
@@ -1018,7 +1016,6 @@ From upstream: {0}; from its own land: {1}
 From {0} ({1}), commit {2}
 From {0} · {1} MB
 From {0}, {1}: {2} of your changes played again.
-Full
 Full power: from {0}
 Full screen
 Full strength up to {0}, fading to half at the edge.
@@ -2404,7 +2401,6 @@ Shops
 Shops: {0} ({1} wanted)
 Short of vehicles (not on sale, or not affordable): lines {0}.
 Short of water: the water it fills from gives {0} a day.
-Short of {0}
 Shorter commutes
 Shoulder
 Show me

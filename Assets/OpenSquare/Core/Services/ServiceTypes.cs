@@ -250,6 +250,9 @@ namespace OpenSquare.Core.Services
         /// </summary>
         public int Beds;
 
+        /// <summary>A shallow copy, for <see cref="ServiceGrowth.Of"/> (issue #740).</summary>
+        internal ServiceType ShallowCopy() => (ServiceType)MemberwiseClone();
+
         /// <summary>
         /// People each of its open buildings takes in when an area is
         /// evacuated (issue #358): a school or a sports hall opened as an

@@ -89,6 +89,9 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public bool ReturnRail;
 
+        /// <summary>Which side of a double track its conductor rail lies (#1177); set by the kind's rules (<see cref="RailKindRules.ThirdRailSide"/>).</summary>
+        public ThirdRailPlacement ThirdRailSide;
+
         /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
         public bool HasReturnRail => ReturnRail && Electrification == Electrification.ThirdRail;
 

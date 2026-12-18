@@ -82,6 +82,7 @@ namespace OpenSquare.UI
             }
 
             AddConstructionSpeed(panel);
+            AddSimulationDetail(panel);
             Button report = Ui.Button("Report a problem", ShowReport, "os-menu-item", "os-quiet");
             report.name = "pause.report"; // #1009
             panel.Add(report);
@@ -131,6 +132,46 @@ namespace OpenSquare.UI
         }
 
         ulong CurrentTick() => TryGetClock(out SimClock clock) ? clock.Tick : 0;
+
+        // The simulation detail asked for from the pause menu, until a tick has applied it (as the construction speed).
+        SimulationDetail? m_AskedDetail;
+        ulong m_AskedDetailTick;
+
+        /// <summary>The pause menu's simulation detail (#816): sent as a command; the host's office only in a shared game. Each choice says on mouse-over what it does and the city it suits.</summary>
+        void AddSimulationDetail(VisualElement panel)
+        {
+            // TRANSLATORS: Heading in the pause menu over the Full, Reduced and Light buttons: how many people's trips are made on the streets.
+            panel.Add(Ui.Text("Simulation detail", "os-h3"));
+            var options = new List<(SimulationDetail, string)>();
+            foreach (SimulationDetail d in SimulationDetails.All) options.Add((d, SimulationDetails.English(d)));
+            VisualElement choice = Ui.Segmented(options,
+                () =>
+                {
+                    if (m_AskedDetail.HasValue && CurrentTick() != m_AskedDetailTick)
+                    {
+                        m_AskedDetail = null;
+                    }
+
+                    return m_AskedDetail ?? (TryGetClock(out SimClock clock) ? clock.Detail : SimulationDetail.Full);
+                },
+                detail =>
+                {
+                    m_AskedDetail = detail;
+                    m_AskedDetailTick = CurrentTick();
+                    CommandQueue.Enqueue(new SetSimulationDetailCommand(detail));
+                });
+            int k = 0;
+            foreach (Button b in choice.Query<Button>().ToList())
+            {
+                if (k < SimulationDetails.All.Length) b.tooltip = SimulationDetails.Explain(SimulationDetails.All[k]);
+                k++;
+            }
+
+            bool may = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.GamePace);
+            choice.SetEnabled(may);
+            if (!may) choice.tooltip = Core.Politics.GovernanceText.Missing(Core.Politics.Permissions.GamePace);
+            panel.Add(choice);
+        }
 
         void ShowSettings()
         {

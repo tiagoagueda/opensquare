@@ -274,6 +274,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
 # running_gear = "rubber_tyred"  # rail only: "steel" (default) or "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189)
+# carries_vehicles = ["car", "coach", "car"]  # rail only: a car-shuttle wagon's places for road vehicles, front to back ("car", "coach", "lorry"; a coach's place also takes a car), one for each load part it shows (#1197)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -746,8 +747,14 @@ map places the asset; moved by the player, or placed by hand, an asset is
 rigid. Close every surface at a piece's ends all the same: a road drawn as
 a sheet over a hollow shows that hollow through any gap, as a faint line
 across the deck (issue #979). The Vasco da Gama's pieces still reach 1.5 m
-under each other (#945); that sleeve can go once the joins are seen whole
-in the game.
+under each other (#945), and that sleeve stays: through the frame, a join
+still opens by a centimetre or two (1.6 cm at Central 2/3 on the Tejo map)
+or overlaps by as much. Draw a sleeve's road and lines at the running
+surface's own height, not a little below it: where pieces overlap, two
+coplanar surfaces of one colour show as one, while a sleeve a centimetre
+lower showed the step down and back up through a gap as a faint line
+across both carriageways (#979). A dash that crosses a join is drawn on
+both sides of it.
 
 **Standing in for a shipped landmark** (issue #977). A located asset may
 name, in `[location] stands_in_for`, the full ids of other located assets
@@ -1096,25 +1103,48 @@ moved three quarters of its radius. Trunks keep a minimum distance (half the
 mean spacing, at least 1.5 m) from each other and from anything placed by
 hand, trees already in the circle count towards the density, and points on
 water are left out; the place commands leave out roads, tracks, buildings and
-facilities as for any prop. Each tree gets a random heading. Points come from
+facilities as for any prop. Each tree gets a random heading and a size up to
+15 % smaller or larger than its model, kept to a hundredth (the place
+command's sizes, saved with each placed asset). Points come from
 a seeded stream (`ForestBrush`) and travel in ordinary place commands, one
 per species, at most 2000 trees a dab; each is undone as props are. With Ctrl
 held, the brush thins the hand-placed trees under it down to its density
 (`ThinPlacedTreesCommand`): which trees go is drawn from the command's seed
 and each tree's id, so every machine takes the same ones; props and
-structures stay. Not yet: a size spread per tree, painted woods as forestry
-stands that are felled and replanted (decided for #698), and drawing the
-placed trees in chunks, so a wood of tens of thousands stays cheap.
+structures stay.
+
+A painted wood is a forest stand. Any 64 m stand holding at least 41
+hand-placed trees (100 a hectare) is a managed stand even on land the plan
+gives to neither nature nor a reserve: it starts at age 0 and grows, and once
+mature a forestry firm within reach fells and replants it, as any managed
+woodland (`ForestStands.PaintedWoods`, docs/design/FORESTRY.md). The trees
+themselves stay standing when it is felled. Thinned below 41, or cleared, the
+stand goes. On natural or protected land the stand is already there and
+nothing changes.
+
+Placed props and trees are drawn by 256 m chunk (`PropDrawing`): a chunk no
+camera sees costs nothing; a chunk more than 700 m from every camera is drawn
+from batches made once, its trees standing still in the season's look (made
+again every four days of the year, or when snow comes or goes); only nearer
+chunks are drawn tree by tree, swaying in the wind. Painting elsewhere keeps
+the batches of chunks that did not change.
 
 **Copy** (issue #706) takes every hand-placed prop, tree and placed building
-within the reach of a click (`[` and `]`), except real landmarks, and holds
+within the reach of a click (`[` and `]`), except real landmarks, with the
+roads and tracks and the utility lines that have both ends in the reach and
+the service buildings standing in it (at most 200 of these), and holds
 the copy at the cursor. R turns it as a whole about its middle (15°, or 1°
 with Shift), M mirrors it across its north–south line, and each click puts
-a copy down (one place command per asset, each skipping what is in the way,
-as placing by hand does); right-click or Esc lets it go. Mirroring flips the
-layout and the headings; a model itself is not mirrored, so a lamp's arm
-still reaches the same way from its post (`PlacedGroup`). Not yet: roads,
-lines and services in a copy, and saved blueprints (#688).
+a copy down: its roads first (one road command per segment, joining as drawn
+roads do), then its lines and service buildings, each built, priced and
+refused as by its own tool, then one place command per asset, each skipping
+what is in the way, as placing by hand does; right-click or Esc lets it go.
+Heights are kept above the ground, so a copy follows the ground where it
+lands. Mirroring flips the layout and the headings; a model itself is not
+mirrored, so a lamp's arm still reaches the same way from its post, and a
+road keeps its cross-section, so traffic keeps to its side (`PlacedGroup`,
+`CopyPieces`). A landmark's own decks stay with it. Not yet: saved
+blueprints (#688).
 
 Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
@@ -1709,7 +1739,17 @@ layers (`load-25` to `load-100`, the hopper's heap inside its rim and the open w
 to the top of its sides, so neither is taller than when empty), and a car carrier a car for
 each place on its decks, the lower deck first. Tanks, covered wagons, boxcars, covered
 hoppers and the works flat carry what cannot be seen and have no load parts. Not done yet:
-doors or hatches that open while a covered wagon loads, and lorries' loads on the road.
+doors or hatches that open while a covered wagon loads.
+
+**Timber lorries** (#943, #944). Road lorries show a load only where it can be seen. A timber lorry
+(`timber-lorry`, a three-axle rigid with 9 t of logs, and `timber-lorry-artic`, a tractor and
+semi-trailer with 25 t) has a stanchion bed, the logs in four layers (`load-25` to `load-100`, as on the
+log wagons) and a rear knuckle crane folded over the load. Shipments of timber by road go in them
+(`LorryLoads.TimberAsset`), and each is drawn as full as its payload (`LorryLoads.Share`), so a lorry
+that leaves a camp shows its logs. They have the role `other`, so ordinary lorry traffic never picks
+them. Box lorries, vans, tankers and refuse lorries carry what cannot be seen and have no load parts.
+Not done yet: the crane working and the logs appearing layer by layer while a lorry loads at the
+bay.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
@@ -2013,9 +2053,11 @@ MF 67 CX prototypes.
 `ct-`): the trains, locomotives and wagons that run through the tunnel, in
 one cross-border pack, as stylised models at true scale, in general livery
 colours with no operator's name or marks (an operator's livery belongs in a
-personal package, #920). Car shuttle services, with their terminals and
-check-in, are a later feature (#1197); the shuttles run as passenger trains
-meanwhile.
+personal package, #920). The shuttles' carriers list their places in
+`carries_vehicles` (a car, a coach and a car on a single-deck carrier, eight
+cars on a double-deck one, a lorry on a lorry carrier), so a line of these
+trains is a car shuttle (#1197, [TRANSIT.md](TRANSIT.md), "Car shuttles"):
+their carriers show the road vehicles really aboard.
 
 | Train or vehicle | Ids | Years | Cars | Length | Power |
 | --- | --- | --- | --- | --- | --- |
@@ -2307,6 +2349,11 @@ sizes, the `.osmod` reads back).
   stands and where each wire hangs (rail contact wire 5.5 m, messenger
   6.7 m; tram 6 m; trolleybus 5.8 m, span-wire eye 7 m). The road wire
   presenter stands the span-wire pole along streets with trolleybus wires.
+  Railway masts come in families by the wire's power system (#967,
+  `CatenaryFamilies`): 25 kV 50/60 Hz, 15 kV 16.7 Hz, 3 kV DC, 1.5 kV DC and the US
+  bridges; a family's models are `<family>-rail-...` and any missing one falls back to the
+  original set. Only the original set is drawn so far; the other families' models and the
+  presenter's choice of family are still to do.
   On streets with tram wires only it stands a centre pole between two
   tracks on a reservation (a median, planting or buffer between them, or
   tram track of its own), otherwise a side pole at the kerb for each track;
@@ -3140,7 +3187,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
-| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon, a container, a layer of a heap or a car on the other freight wagons (#944): drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. A passenger train's cars with load parts (#1196: the Channel Tunnel shuttles' carrier wagons, the vehicles on their decks) show the vehicles aboard by its occupancy, passengers out of capacity, filling the carriers one after another from the leading end and skipping the cars without load parts; at a stop the vehicles drive off over the first half of the stop, the front carrier first, and drive on over the second half, filling from the front again (`CarrierLoads`). Not declared in `[animation]` |
+| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon, a container, a layer of a heap or a car on the other freight wagons (#944): drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. A passenger train's cars with load parts (#1196: the Channel Tunnel shuttles' carrier wagons, the vehicles on their decks) show the vehicles aboard by its occupancy, passengers out of capacity, filling the carriers one after another from the leading end and skipping the cars without load parts; at a stop the vehicles drive off over the first half of the stop, the front carrier first, and drive on over the second half, filling from the front again (`CarrierLoads`). On a car shuttle (#1197, wagons with `carries_vehicles`) each carrier shows instead the road vehicles really on it, out of its places, as they drive off and on (`ShuttleRun.Fill`). Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 | `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 

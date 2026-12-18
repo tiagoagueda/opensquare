@@ -231,7 +231,7 @@ namespace OpenSquare.Simulation.Services
             uint seed = clock.WorldSeed;
             HealthCare care = HealthSystem.CareOf(World);
             int occupancy = care?.CityOccupancyBp ?? 0;
-            int sampleEvery = TripSampling.SampleEvery(clock.Pace);
+            int sampleEvery = clock.TripSampleEvery;
             long dayStart = clock.DayNumber * GameCalendar.MsPerDay;
             var pathogens = new List<Pathogen>(Epidemics.Pathogens);
             var ill = new HashSet<ulong>();

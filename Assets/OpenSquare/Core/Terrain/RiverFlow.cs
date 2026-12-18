@@ -312,9 +312,12 @@ namespace OpenSquare.Core.Terrain
         /// Works out the network for a map: its river lines, its extent and
         /// sea level, and its ground (<paramref name="heightAt"/>, metres at a
         /// point). Lines with fewer than two points are skipped.
+        /// <paramref name="lakeAt"/>, when given, says which lake a point is in
+        /// (-1 for none): a line ending in a lake then flows into the line that
+        /// leaves it (issue #958).
         /// </summary>
         public RiverFlow(IReadOnlyList<RiverLine> lines, float minX, float minZ, float width, float length, float seaLevel, Func<float, float, float> heightAt,
-            IReadOnlyList<RiverMeanFlow> knownMeans = null)
+            IReadOnlyList<RiverMeanFlow> knownMeans = null, Func<float, float, int> lakeAt = null)
         {
             m_GridCell = Math.Max(MinGridCellM, Math.Max(width, length) / MaxGridSide);
             m_GridX = Math.Max(1, (int)Math.Ceiling(width / m_GridCell));
@@ -324,6 +327,7 @@ namespace OpenSquare.Core.Terrain
 
             CutReaches(lines);
             JoinLines(lines);
+            if (lakeAt != null) JoinThroughLakes(lakeAt);
             m_Order = TopologicalOrder();
 
             m_CellReach = new int[m_GridX * m_GridZ];
@@ -454,6 +458,49 @@ namespace OpenSquare.Core.Terrain
                 }
 
                 if (!loops) reach.Down = best;
+            }
+        }
+
+        // Stretches fed through a lake (issue #958): they bring no river in from beyond the map.
+        readonly HashSet<int> m_LakeFed = new HashSet<int>();
+
+        /// <summary>
+        /// A line whose end lies in a lake, and that flows into no other line, flows into the line that leaves the
+        /// lake (its first stretch starts in the same lake; the lowest such line if several), unless that would loop,
+        /// so the water of the rivers that run into a lake carries on down its outlet (issue #958).
+        /// </summary>
+        void JoinThroughLakes(Func<float, float, int> lakeAt)
+        {
+            // The lake each line starts in, from its first stretch.
+            var outletOf = new Dictionary<int, int>();
+            var seenLine = new HashSet<int>();
+            foreach (RiverReach reach in m_Reaches)
+            {
+                if (!seenLine.Add(reach.Line)) continue; // the first stretch of each line comes first
+                int lake = lakeAt(reach.StartX, reach.StartZ);
+                if (lake >= 0 && !outletOf.ContainsKey(lake)) outletOf[lake] = reach.Index;
+            }
+
+            if (outletOf.Count == 0) return;
+            foreach (RiverReach reach in m_Reaches)
+            {
+                if (reach.Down >= 0) continue;
+                int lake = lakeAt(reach.EndX, reach.EndZ);
+                if (lake < 0 || !outletOf.TryGetValue(lake, out int outlet)) continue;
+                if (m_Reaches[outlet].Line == reach.Line) continue;
+                bool loops = false;
+                for (int down = outlet, guard = 0; down >= 0 && guard <= m_Reaches.Count; down = m_Reaches[down].Down, guard++)
+                {
+                    if (m_Reaches[down].Line == reach.Line)
+                    {
+                        loops = true;
+                        break;
+                    }
+                }
+
+                if (loops) continue;
+                reach.Down = outlet;
+                m_LakeFed.Add(outlet);
             }
         }
 
@@ -589,7 +636,7 @@ namespace OpenSquare.Core.Terrain
                 if (reach.Down < 0) continue;
                 RiverReach down = m_Reaches[reach.Down];
                 float dx = reach.EndX - down.StartX, dz = reach.EndZ - down.StartZ;
-                if (down.Line == reach.Line || dx * dx + dz * dz <= JoinM * JoinM) fed[reach.Down] = true;
+                if (down.Line == reach.Line || dx * dx + dz * dz <= JoinM * JoinM || m_LakeFed.Contains(reach.Down)) fed[reach.Down] = true;
             }
 
             float edge = Math.Max(2f * m_GridCell, 100f);

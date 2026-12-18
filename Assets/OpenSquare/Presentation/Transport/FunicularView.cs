@@ -17,7 +17,9 @@ namespace OpenSquare.Presentation.Transport
     /// are the type's models (<see cref="FunicularType.CarAsset"/>,
     /// <see cref="FunicularType.StationAsset"/>) tilted to the track, +Z
     /// uphill, origin at rail level; boxes stand in while they load or when
-    /// the type has none. Reads the simulation only.
+    /// the type has none. A line that bends (#1144) is drawn round its
+    /// track's arcs, the passing loop still half way along it. Reads the
+    /// simulation only.
     /// </summary>
     public sealed class FunicularView : MonoBehaviour
     {
@@ -27,6 +29,12 @@ namespace OpenSquare.Presentation.Transport
         static readonly Color CarRoofColor = new(0.92f, 0.92f, 0.9f);
 
         Mesh m_Cube;
+
+        // Each line's track round its bends (#1144), read again when the funiculars change; the one being drawn.
+        readonly System.Collections.Generic.Dictionary<Entity, FunicularTrack> m_Tracks = new System.Collections.Generic.Dictionary<Entity, FunicularTrack>();
+        uint m_TracksVersion = uint.MaxValue;
+        World m_TracksWorld;
+        FunicularTrack m_Track;
 
         void Awake()
         {
@@ -48,12 +56,24 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            foreach ((Entity _, Funicular f) in FunicularLines.All(em))
+            if (FunicularLines.Version != m_TracksVersion || world != m_TracksWorld)
+            {
+                m_Tracks.Clear();
+                m_TracksVersion = FunicularLines.Version;
+                m_TracksWorld = world;
+            }
+
+            foreach ((Entity e, Funicular f) in FunicularLines.All(em))
             {
                 FunicularType type = f.TypeInfo;
                 if (type == null || f.LengthM <= 0f)
                 {
                     continue;
+                }
+
+                if (!m_Tracks.TryGetValue(e, out m_Track))
+                {
+                    m_Tracks[e] = m_Track = FunicularLines.Track(em, e, f);
                 }
 
                 DrawTrack(f, type);
@@ -93,13 +113,15 @@ namespace OpenSquare.Presentation.Transport
 
         void DrawTrack(in Funicular f, FunicularType type)
         {
-            int steps = math.max(1, (int)math.ceil(f.LengthM / Funiculars.SampleStepM));
+            // Round a bend in short pieces, so the track follows its arc.
+            float step = m_Track != null && m_Track.Count > 2 ? 3f : Funiculars.SampleStepM;
+            int steps = math.max(1, (int)math.ceil(f.LengthM / step));
             float width = type.GaugeMm / 1000f + 0.4f;
-            Vector3 last = FunicularLines.PointAlong(f, 0f);
+            Vector3 last = FunicularLines.PointAlong(f, m_Track, 0f);
             for (int i = 1; i <= steps; i++)
             {
                 float s = f.LengthM * i / steps;
-                Vector3 p = FunicularLines.PointAlong(f, s);
+                Vector3 p = FunicularLines.PointAlong(f, m_Track, s);
                 float mid = f.LengthM * (i - 0.5f) / steps;
                 float offset = LoopOffset(f, type, mid);
                 if (offset > 0f)
@@ -130,8 +152,8 @@ namespace OpenSquare.Presentation.Transport
 
             // A platform shelter round the car's berth, reaching past the end of the track.
             float reach = type.CarLengthM * 1.4f;
-            Vector3 end = FunicularLines.PointAlong(f, along);
-            Vector3 inner = FunicularLines.PointAlong(f, math.clamp(along - outward * type.CarLengthM, 0f, f.LengthM));
+            Vector3 end = FunicularLines.PointAlong(f, m_Track, along);
+            Vector3 inner = FunicularLines.PointAlong(f, m_Track, math.clamp(along - outward * type.CarLengthM, 0f, f.LengthM));
             Vector3 dir = (end - inner).normalized;
             if (dir.sqrMagnitude < 0.5f)
             {
@@ -151,12 +173,12 @@ namespace OpenSquare.Presentation.Transport
         /// (moved <paramref name="side"/> metres across), its +Z up that chord.
         /// False while it is not loaded, or where the track is too short.
         /// </summary>
-        static bool DrawModel(string fullId, in Funicular f, float along, float span, float side)
+        bool DrawModel(string fullId, in Funicular f, float along, float span, float side)
         {
             float a = math.clamp(along - span * 0.5f, 0f, f.LengthM);
             float b = math.clamp(along + span * 0.5f, 0f, f.LengthM);
-            Vector3 from = FunicularLines.PointAlong(f, a);
-            Vector3 to = FunicularLines.PointAlong(f, b);
+            Vector3 from = FunicularLines.PointAlong(f, m_Track, a);
+            Vector3 to = FunicularLines.PointAlong(f, m_Track, b);
             Vector3 chord = to - from;
             if (chord.sqrMagnitude < 0.25f)
             {
@@ -178,8 +200,8 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            Vector3 from = FunicularLines.PointAlong(f, a);
-            Vector3 to = FunicularLines.PointAlong(f, b);
+            Vector3 from = FunicularLines.PointAlong(f, m_Track, a);
+            Vector3 to = FunicularLines.PointAlong(f, m_Track, b);
             float offset = side * LoopOffset(f, type, along);
             if (type.CarAsset != null && DrawModel(type.CarAsset, f, along, type.CarLengthM, offset))
             {

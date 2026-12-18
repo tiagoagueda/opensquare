@@ -40,9 +40,3 @@ extend-exclude = ["Library", "Temp", "Build", "Logs", "node_modules"]
 # Every pyflakes rule (issue #1035): syntax errors, undefined names, unused
 # imports and variables, redefinitions, repeated dictionary keys.
 select = ["E9", "F"]
-
-[tool.ruff.lint.per-file-ignores]
-# The landmark generators are being changed by the landmarks work (#951, #977):
-# their 24 unused names are left until that merges, so the two do not conflict.
-# Remove this entry then, and fix what ruff names.
-"Tools/assets/landmarks_*.py" = ["F401", "F811", "F841", "F402"]

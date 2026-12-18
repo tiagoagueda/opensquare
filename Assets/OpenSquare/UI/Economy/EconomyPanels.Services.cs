@@ -63,7 +63,7 @@ namespace OpenSquare.UI.Economy
             {
                 samples.Add(new ServiceBuildingSample
                 {
-                    Id = b.Id, TypeKey = b.TypeKey, Open = b.Open, Staffed = b.Staffed,
+                    Id = b.Id, TypeKey = b.TypeKey, Open = b.Open, Staffed = b.Staffed, Wings = b.Wings,
                     District = (byte)ResponseTimeOverlay.DistrictAt(map, b.Position.x, b.Position.y),
                 });
             }

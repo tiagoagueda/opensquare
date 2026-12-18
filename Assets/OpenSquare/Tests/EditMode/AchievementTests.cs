@@ -116,6 +116,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryCheatHasANameAndTheAllMaskCoversThemAll()
+        {
+            // Issue #894: a new flag must be named in allows_cheats and be in "all".
+            Cheats every = Cheats.None;
+            foreach (Cheats c in Enum.GetValues(typeof(Cheats))) every |= c;
+            Assert.That(Achievement.CheatNames["all"], Is.EqualTo(every));
+            foreach (Cheats c in Enum.GetValues(typeof(Cheats)))
+            {
+                if (c == Cheats.None) continue;
+                Assert.That(Achievement.CheatNames.Values.Contains(c), Is.True, c + " has no allows_cheats name");
+            }
+        }
+
+        [Test]
         public void CheatsAndCommunityPackagesTurnAchievementsOff()
         {
             Assert.That(AchievementTracker.BlockedBy(Cheats.None, ModKind.None), Is.EqualTo(AchievementBlock.None));

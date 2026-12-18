@@ -49,5 +49,29 @@ namespace OpenSquare.Tests
             Assert.That(RailSpeedLimits.TopSpeed(140f, 2000f), Is.Zero);
             Assert.That(RailSpeedLimits.TopSpeed(1000f, 999f), Is.EqualTo(990));
         }
+
+        const double Mph = OpenSquare.Core.Setup.DisplayUnits.KilometresPerHourPerMph;
+        const OpenSquare.Core.Setup.UnitSystem Imperial = OpenSquare.Core.Setup.UnitSystem.Imperial;
+
+        [Test]
+        public void WhereTheUnitsAreImperialTheStepsAreFiveMph()
+        {
+            // 120 km/h track is 74.6 mph: 45 mph asked is 45 mph, 47 is 45, 80 is none.
+            Assert.That(RailSpeedLimits.Restriction(120f, (float)(45 * Mph), Imperial), Is.EqualTo((float)(45 * Mph)).Within(1e-3f));
+            Assert.That(RailSpeedLimits.Restriction(120f, (float)(47 * Mph), Imperial), Is.EqualTo((float)(45 * Mph)).Within(1e-3f));
+            Assert.That(RailSpeedLimits.Restriction(120f, (float)(80 * Mph), Imperial), Is.Zero, "never above the line speed");
+            Assert.That(RailSpeedLimits.Restriction(120f, 3f, Imperial), Is.EqualTo((float)(5 * Mph)).Within(1e-3f), "one step at least");
+            Assert.That(RailSpeedLimits.Restriction(300f, 290f, Imperial), Is.EqualTo((float)(120 * Mph)).Within(1e-3f), "200 km/h is 124 mph: 120 at most");
+            Assert.That(RailSpeedLimits.Whole((float)(45 * Mph), Imperial), Is.EqualTo(45));
+            Assert.That(RailSpeedLimits.Whole(60f, OpenSquare.Core.Setup.UnitSystem.Metric), Is.EqualTo(60));
+
+            // The buttons, from none and from a top speed kept to a whole km/h (45 mph is kept as 72 km/h).
+            Assert.That(RailSpeedLimits.Slower(120f, 0f, units: Imperial), Is.EqualTo((float)(70 * Mph)).Within(1e-3f));
+            Assert.That(RailSpeedLimits.Slower(120f, 72f, RailSpeedLimits.MaxTopSpeedKmh, Imperial), Is.EqualTo((float)(40 * Mph)).Within(1e-3f));
+            Assert.That(RailSpeedLimits.Faster(120f, 72f, RailSpeedLimits.MaxTopSpeedKmh, Imperial), Is.EqualTo((float)(50 * Mph)).Within(1e-3f));
+            Assert.That(RailSpeedLimits.Faster(120f, (float)(70 * Mph), units: Imperial), Is.Zero, "75 mph is above 120 km/h: back to the line speed");
+            Assert.That(RailSpeedLimits.Slower(120f, (float)(5 * Mph), units: Imperial), Is.EqualTo((float)(5 * Mph)).Within(1e-3f), "not below the slowest");
+            Assert.That(RailSpeedLimits.TopSpeed(140f, (float)(65 * Mph), Imperial), Is.EqualTo((float)(65 * Mph)).Within(1e-3f));
+        }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Rail
 {
@@ -28,58 +29,92 @@ namespace OpenSquare.Core.Rail
         /// <summary>The highest line top speed, km/h (above any train's).</summary>
         public const int MaxTopSpeedKmh = 1200;
 
-        /// <summary>
-        /// The restriction a stretch whose line speed is <paramref name="lineKmh"/>
-        /// gets when <paramref name="askedKmh"/> is asked for: down to a whole step,
-        /// at least <see cref="MinKmh"/>, at most <see cref="MaxRestrictionKmh"/>;
-        /// 0 (none) for 0 or less, and for anything not below the line speed, which
-        /// a restriction never raises.
-        /// </summary>
-        public static int Restriction(float lineKmh, float askedKmh) => Below(lineKmh, askedKmh, MaxRestrictionKmh);
+        /// <summary>The steps restrictions and line top speeds are set in where the region's units are imperial, mph (#1002).</summary>
+        public const int StepMph = 5;
 
         /// <summary>
-        /// A line's top speed when <paramref name="askedKmh"/> is asked for and its
-        /// trains run at most <paramref name="trainKmh"/>: as <see cref="Restriction"/>,
+        /// How close to a step a speed counts as on it, in the units shown: a line's
+        /// top speed is kept to a whole km/h, which reads within 0.31 mph of its step.
+        /// </summary>
+        const double OnStep = 0.35;
+
+        /// <summary>A speed in km/h in the units shown (km/h or mph).</summary>
+        public static double Shown(double kmh, UnitSystem units) =>
+            units == UnitSystem.Imperial ? kmh / DisplayUnits.KilometresPerHourPerMph : kmh;
+
+        /// <summary>A speed in the units shown back to km/h.</summary>
+        public static float FromShown(double shown, UnitSystem units) =>
+            (float)(units == UnitSystem.Imperial ? shown * DisplayUnits.KilometresPerHourPerMph : shown);
+
+        /// <summary>The step in the units shown: 10 km/h, or 5 mph. The lowest speed is one step.</summary>
+        public static int StepIn(UnitSystem units) => units == UnitSystem.Imperial ? StepMph : StepKmh;
+
+        /// <summary>A speed in km/h as the whole number of the units a command carries it in (km/h or mph).</summary>
+        public static int Whole(float kmh, UnitSystem units) => kmh <= 0f ? 0 : (int)Math.Round(Shown(kmh, units));
+
+        /// <summary>
+        /// The restriction, km/h, a stretch whose line speed is <paramref name="lineKmh"/>
+        /// gets when <paramref name="askedKmh"/> is asked for: down to a whole step of
+        /// the units (10 km/h, or 5 mph where they are imperial), at least one step,
+        /// at most <see cref="MaxRestrictionKmh"/>; 0 (none) for 0 or less, and for
+        /// anything not below the line speed, which a restriction never raises.
+        /// </summary>
+        public static float Restriction(float lineKmh, float askedKmh, UnitSystem units = UnitSystem.Metric) =>
+            Below(lineKmh, askedKmh, MaxRestrictionKmh, units);
+
+        /// <summary>
+        /// A line's top speed, km/h, when <paramref name="askedKmh"/> is asked for and
+        /// its trains run at most <paramref name="trainKmh"/>: as <see cref="Restriction"/>,
         /// 0 (none) when not below the trains' own top speed.
         /// </summary>
-        public static int TopSpeed(float trainKmh, float askedKmh) => Below(trainKmh, askedKmh, MaxTopSpeedKmh);
+        public static float TopSpeed(float trainKmh, float askedKmh, UnitSystem units = UnitSystem.Metric) =>
+            Below(trainKmh, askedKmh, MaxTopSpeedKmh, units);
 
-        static int Below(float ceilingKmh, float askedKmh, int most)
+        static float Below(float ceilingKmh, float askedKmh, int most, UnitSystem units)
         {
-            if (float.IsNaN(askedKmh) || askedKmh <= 0f || float.IsNaN(ceilingKmh) || ceilingKmh <= MinKmh) return 0;
-            if (askedKmh >= ceilingKmh - 0.5f) return 0;
-            int kmh = (int)Math.Floor(Math.Min(askedKmh, most) / StepKmh + 1e-4) * StepKmh;
-            return Math.Max(MinKmh, kmh);
+            int step = StepIn(units);
+            if (float.IsNaN(askedKmh) || askedKmh <= 0f || float.IsNaN(ceilingKmh) || Shown(ceilingKmh, units) <= step) return 0f;
+            if (askedKmh >= ceilingKmh - 0.5f) return 0f;
+            double shown = Math.Floor(Math.Min(Shown(askedKmh, units), Shown(most, units)) / step + 1e-4) * step;
+            return FromShown(Math.Max(step, shown), units);
         }
 
         /// <summary>
         /// One step slower than <paramref name="currentKmh"/> (0: none, the full
         /// <paramref name="ceilingKmh"/>), as the inspector's and the lines panel's
-        /// minus buttons set it; <paramref name="currentKmh"/> again when already
-        /// at <see cref="MinKmh"/>.
+        /// minus buttons set it, km/h; <paramref name="currentKmh"/> again when
+        /// already at the lowest step.
         /// </summary>
-        public static int Slower(float ceilingKmh, int currentKmh, int most = MaxRestrictionKmh)
+        public static float Slower(float ceilingKmh, float currentKmh, int most = MaxRestrictionKmh, UnitSystem units = UnitSystem.Metric)
         {
-            if (ceilingKmh <= MinKmh) return 0;
-            if (currentKmh <= 0)
+            int step = StepIn(units);
+            double ceiling = Shown(ceilingKmh, units), cap = Shown(most, units);
+            if (ceiling <= step) return 0f;
+            double next;
+            if (currentKmh <= 0f)
             {
-                // The step below the ceiling: 120 below 130, 110 below 120.
-                int below = (int)Math.Ceiling(Math.Min(ceilingKmh, most + StepKmh) / StepKmh - 1e-4) * StepKmh - StepKmh;
-                return Math.Max(MinKmh, Math.Min(below, most));
+                // The step below the ceiling: 120 below 130, 110 below 120; at most the cap's own step.
+                next = Math.Ceiling(ceiling / step - 1e-4) * step - step;
+                next = Math.Min(next, Math.Floor(cap / step + 1e-4) * step);
+            }
+            else
+            {
+                next = (Math.Ceiling((Shown(currentKmh, units) - OnStep) / step) - 1) * step;
             }
 
-            return Math.Max(MinKmh, currentKmh - StepKmh);
+            return FromShown(Math.Max(step, next), units);
         }
 
         /// <summary>
-        /// One step faster than <paramref name="currentKmh"/>; 0 (none) once that
+        /// One step faster than <paramref name="currentKmh"/>, km/h; 0 (none) once that
         /// reaches the ceiling or goes beyond <paramref name="most"/>, and for none.
         /// </summary>
-        public static int Faster(float ceilingKmh, int currentKmh, int most = MaxRestrictionKmh)
+        public static float Faster(float ceilingKmh, float currentKmh, int most = MaxRestrictionKmh, UnitSystem units = UnitSystem.Metric)
         {
-            if (currentKmh <= 0) return 0;
-            int up = currentKmh + StepKmh;
-            return up >= ceilingKmh - 0.5f || up > most ? 0 : up;
+            if (currentKmh <= 0f) return 0f;
+            int step = StepIn(units);
+            float up = FromShown((Math.Floor((Shown(currentKmh, units) + OnStep) / step) + 1) * step, units);
+            return up >= ceilingKmh - 0.5f || up > most + 0.5f ? 0f : up;
         }
     }
 }

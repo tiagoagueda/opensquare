@@ -124,6 +124,7 @@ namespace OpenSquare.UI
                 SpeedZoneHud.Register(road); // painting a speed limit over an area (#734)
 
                 RegisterTracks(road);
+                TrackRestrictionHud.Register(road); // the speed restriction brush on track (#1002)
 
                 // Roundabout sizes, the real width beside the pictogram, in the player's units (#776).
                 void RoundaboutOption(string id, [Localised] string name, string icon, RoundaboutSize size, int acrossM, int order) => HudRegistry.Register(new HudMenuOption
@@ -680,6 +681,7 @@ namespace OpenSquare.UI
             WellbeingOverlay.Register(); // the other layers and households' satisfaction blended into one index (#126)
             ParkingOverlay.Register(); // parking taken, and the walk from car to door (#732)
             AffordabilityOverlay.Register(); // rents against incomes, and the households displaced (#754)
+            EconomyLensOverlay.Register(); // goods on their way, residents working in other towns, firms in need (#723, #682, #753)
             HarvestOverlay.Register(); // fields, woods and fishing grounds: food and timber (#681)
             CityProblemsPanel.Register(); // the five worst problems, each with Go to and its map mode (#665)
             TourismPanel.Register(); // visitors, cruise ships, hotels, attractions and seasons (#752)

@@ -15,6 +15,42 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Beyond a suspended line's terminus: a loop the trains run round onto the other beam, with no switch (as Wuppertal).</summary>
         Loop = 3,
+
+        /// <summary>A second branch leaving at the same switch as another, to the other side: the beam section swings three ways.</summary>
+        ThreeWay = 4,
+    }
+
+    /// <summary>
+    /// A branch's switch already on a line's beam, for <see cref="MonorailJunctions.JoinAt"/>:
+    /// its middle, the way its branch heads along the beam there and the side
+    /// it leaves to (unit vectors on the map; zero when not known), and
+    /// whether it is a three-way switch already.
+    /// </summary>
+    public struct MonorailSwitchAt
+    {
+        public float X, Z;
+        public float DirX, DirZ;
+        public float SideX, SideZ;
+        public bool ThreeWay;
+
+        public MonorailSwitchAt(float x, float z)
+        {
+            X = x;
+            Z = z;
+            DirX = DirZ = SideX = SideZ = 0f;
+            ThreeWay = false;
+        }
+
+        /// <summary>From a branch's switch as drawn (<see cref="MonorailJunctions.Switches"/>).</summary>
+        public static MonorailSwitchAt Of(in MonorailSwitch w)
+        {
+            float dx = (float)Math.Sin(w.Yaw), dz = (float)Math.Cos(w.Yaw);
+            // The right of (dx, dz) is (dz, -dx).
+            return new MonorailSwitchAt
+            {
+                X = w.X, Z = w.Z, DirX = dx, DirZ = dz, SideX = w.Side * dz, SideZ = -w.Side * dx, ThreeWay = w.Kind == MonorailSwitchKind.ThreeWay,
+            };
+        }
     }
 
     /// <summary>A switch, crossover or loop of a monorail line, where it is drawn.</summary>
@@ -34,6 +70,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>A branch: +1 when it leaves to the right of <see cref="Yaw"/>, -1 to the left.</summary>
         public float Side;
+
+        /// <summary>A branch: where the line ends on another (issue #1145), not where it starts.</summary>
+        public bool AtEnd;
     }
 
     /// <summary>
@@ -84,6 +123,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The station it starts at is the other line's terminus: its trains turn back on that line's crossover.</summary>
         public const byte SharesCrossover = 2;
+
+        /// <summary>It leaves at a switch another branch already leaves at, to the other side: together a three-way switch.</summary>
+        public const byte JoinThreeWay = 4;
 
         /// <summary>The most a switch's beam may turn along its length, radians (one degree): a switch stands on straight beam.</summary>
         public const float MaxSwitchTurn = (float)(Math.PI / 180.0);
@@ -243,6 +285,26 @@ namespace OpenSquare.Core.Transit
         public static MonorailJoin Join(MonorailType type, IReadOnlyList<MonorailSupport> host, int hostShared, float px, float pz, float nx, float nz,
             IReadOnlyList<(float X, float Z)> switches)
         {
+            List<MonorailSwitchAt> at = null;
+            if (switches != null)
+            {
+                at = new List<MonorailSwitchAt>(switches.Count);
+                foreach ((float X, float Z) o in switches) at.Add(new MonorailSwitchAt(o.X, o.Z));
+            }
+
+            return JoinAt(type, host, hostShared, px, pz, nx, nz, at);
+        }
+
+        /// <summary>
+        /// As the <c>Join</c> above,
+        /// knowing which way the branches already on the host leave: a new
+        /// line started within a switch's length of one, heading the same way
+        /// along the beam and leaving to the other side, leaves at that switch,
+        /// which becomes a three-way switch (<see cref="JoinThreeWay"/>).
+        /// </summary>
+        public static MonorailJoin JoinAt(MonorailType type, IReadOnlyList<MonorailSupport> host, int hostShared, float px, float pz, float nx, float nz,
+            IReadOnlyList<MonorailSwitchAt> switches)
+        {
             var join = new MonorailJoin();
             if (type == null || host == null || host.Count < 2 || !Nearest(host, hostShared, px, pz, out float at, out float _))
             {
@@ -330,6 +392,34 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
+            // Beside a branch's switch, heading the same way and leaving to the other side: the same switch, swinging three ways.
+            int partner = -1;
+            if (switches != null)
+            {
+                PointAt(host, a, at, out float sx, out float _, out float sz, out float shx, out float shz);
+                float jx = shx * sign, jz = shz * sign;
+                float right = (nx - sx) * jz - (nz - sz) * jx;
+                for (int k = 0; k < switches.Count && partner < 0; k++)
+                {
+                    MonorailSwitchAt o = switches[k];
+                    float dx = o.X - sx, dz = o.Z - sz;
+                    if (dx * dx + dz * dz >= sw * sw) continue;
+                    if (o.DirX * jx + o.DirZ * jz < 0.99f || right * (o.SideX * jz - o.SideZ * jx) >= 0f) continue;
+                    if (o.ThreeWay)
+                    {
+                        // TRANSLATORS: refusal in the monorail tool, where a new line would start at a switch that already has a branch on each side.
+                        join.Problem = Translations.Mark("This switch already has a branch to each side.");
+                        return join;
+                    }
+
+                    if (Nearest(host, hostShared, o.X, o.Z, out float oa, out float _))
+                    {
+                        at = oa;
+                        partner = k;
+                    }
+                }
+            }
+
             if (behind < 0 || at - sw * 0.5f < 0f || at + sw * 0.5f > total)
             {
                 join.Problem = Translations.Mark("There is no room for a switch here.");
@@ -352,8 +442,10 @@ namespace OpenSquare.Core.Transit
 
             if (switches != null)
             {
-                foreach ((float X, float Z) o in switches)
+                for (int k = 0; k < switches.Count; k++)
                 {
+                    if (k == partner) continue;
+                    MonorailSwitchAt o = switches[k];
                     float dx = o.X - x, dz = o.Z - z;
                     if (dx * dx + dz * dz < sw * sw)
                     {
@@ -374,6 +466,7 @@ namespace OpenSquare.Core.Transit
             join.DirX = hx * sign;
             join.DirZ = hz * sign;
             join.Flags = JoinSwitch;
+            if (partner >= 0) join.Flags |= JoinThreeWay;
             bool hostEnd = behind == host.Count - 1 || (behind == 0 && hostShared == 0);
             if (hostEnd && !type.Suspended)
             {
@@ -449,7 +542,16 @@ namespace OpenSquare.Core.Transit
         /// terminus, whose crossover it uses); and the branch's switches
         /// where it leaves the other line.
         /// </summary>
-        public static List<MonorailSwitch> Switches(MonorailType type, IReadOnlyList<MonorailSupport> s, int shared, byte flags)
+        public static List<MonorailSwitch> Switches(MonorailType type, IReadOnlyList<MonorailSupport> s, int shared, byte flags) =>
+            Switches(type, s, shared, flags, 0, 0);
+
+        /// <summary>
+        /// As <see cref="Switches(MonorailType, IReadOnlyList{MonorailSupport}, int, byte)"/>,
+        /// for a line that may also end on another (its last <paramref name="endShared"/>
+        /// supports that line's, joined as <paramref name="endFlags"/> says):
+        /// its end is then as a start on another line is, seen from the other end.
+        /// </summary>
+        public static List<MonorailSwitch> Switches(MonorailType type, IReadOnlyList<MonorailSupport> s, int shared, byte flags, int endShared, byte endFlags)
         {
             var list = new List<MonorailSwitch>();
             if (type == null || s == null || s.Count < 2)
@@ -469,25 +571,46 @@ namespace OpenSquare.Core.Transit
 
             if (shared > 0 && shared < n && (flags & JoinSwitch) != 0)
             {
-                MonorailSupport q = s[shared], before = s[shared - 1];
-                float dx = q.X - before.X, dz = q.Z - before.Z;
-                float side = 1f;
-                for (int i = shared + 1; i < n; i++)
-                {
-                    float ex = s[i].X - q.X, ez = s[i].Z - q.Z;
-                    float across = dx * ez - dz * ex;
-                    if (Math.Abs(across) > 1e-3f)
-                    {
-                        side = across > 0f ? -1f : 1f;
-                        break;
-                    }
-                }
-
-                list.Add(new MonorailSwitch { Kind = MonorailSwitchKind.Branch, X = q.X, Y = q.Y, Z = q.Z, Yaw = (float)Math.Atan2(dx, dz), Side = side });
+                list.Add(BranchAt(s, shared, 1, flags, atEnd: false));
             }
 
-            list.Add(Terminus(type, s[n - 1], s[n - 2]));
+            int last = n - 1 - endShared;
+            if (endShared > 0 && last > 0 && (endFlags & JoinSwitch) != 0)
+            {
+                list.Add(BranchAt(s, last, -1, endFlags, atEnd: true));
+            }
+
+            if (endShared == 0)
+            {
+                list.Add(Terminus(type, s[n - 1], s[n - 2]));
+            }
+            else if ((endFlags & SharesCrossover) == 0)
+            {
+                list.Add(Crossover(type, s[n - 1], s[n - 2]));
+            }
+
             return list;
+        }
+
+        // The branch's switch at support q of the line, its own beam going on the way step says (+1: up the supports, -1: down).
+        static MonorailSwitch BranchAt(IReadOnlyList<MonorailSupport> s, int at, int step, byte flags, bool atEnd)
+        {
+            MonorailSupport q = s[at], before = s[at - step];
+            float dx = q.X - before.X, dz = q.Z - before.Z;
+            float side = 1f;
+            for (int i = at + step; i >= 0 && i < s.Count; i += step)
+            {
+                float ex = s[i].X - q.X, ez = s[i].Z - q.Z;
+                float across = dx * ez - dz * ex;
+                if (Math.Abs(across) > 1e-3f)
+                {
+                    side = across > 0f ? -1f : 1f;
+                    break;
+                }
+            }
+
+            MonorailSwitchKind kind = (flags & JoinThreeWay) != 0 ? MonorailSwitchKind.ThreeWay : MonorailSwitchKind.Branch;
+            return new MonorailSwitch { Kind = kind, X = q.X, Y = q.Y, Z = q.Z, Yaw = (float)Math.Atan2(dx, dz), Side = side, AtEnd = atEnd };
         }
 
         // The crossover past a terminus's platforms toward the line, or the loop beyond it.

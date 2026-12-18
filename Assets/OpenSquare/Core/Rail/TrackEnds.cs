@@ -305,12 +305,15 @@ namespace OpenSquare.Core.Rail
         /// <summary>
         /// The asset drawn at an open end of track of this kind (<see cref="LaneEnd.RailKind"/>,
         /// the kind + 1): <see cref="BufferStop"/> unless set otherwise; null for none.
+        /// A maglev's guideway ends in a closed end block drawn with the beam
+        /// (#1178, <see cref="MaglevGuideway.EndBlockLength"/>), so it has none.
         /// </summary>
         public static string EndPieceFor(byte laneRailKind)
         {
             if (laneRailKind == 0) return BufferStop;
             var kind = (RailKind)(laneRailKind - 1);
-            return s_Set.Contains(kind) ? s_EndPieces[kind] : BufferStop;
+            if (s_Set.Contains(kind)) return s_EndPieces[kind];
+            return RailRules.Current.LookOf(kind) == TrackLook.Guideway ? null : BufferStop;
         }
 
         /// <summary>Sets the end piece for a kind of railway: an asset's full id, or null for none (a beam system's end, say).</summary>

@@ -32,6 +32,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Walk to that stop, metres (straight line); 0 on the same stop.</summary>
         public float WalkMetres;
 
+        /// <summary>The part of <see cref="WalkSeconds"/> spent on stairs, escalators and gates up from and down to underground platforms, seconds (issue #722); 0 when both stops are above ground.</summary>
+        public float StairSeconds;
+
         /// <summary>The wait for it once there: half its headway, seconds; -1 while it does not run.</summary>
         public float WaitSeconds;
 
@@ -87,7 +90,7 @@ namespace OpenSquare.Core.Transit
                     float walk = JourneyPlanner.WalkSeconds(metres) + insideSeconds + s.InsideSeconds;
                     foreach (StopLine l in s.Lines)
                     {
-                        var option = new TransferOption { Line = l.Line, WalkSeconds = walk, WalkMetres = metres, WaitSeconds = ExpectedWaitSeconds(l.HeadwaySeconds) };
+                        var option = new TransferOption { Line = l.Line, WalkSeconds = walk, WalkMetres = metres, StairSeconds = insideSeconds + s.InsideSeconds, WaitSeconds = ExpectedWaitSeconds(l.HeadwaySeconds) };
                         if (!best.TryGetValue(l.Line, out TransferOption known) || (known.WalkSeconds > 0f && walk < known.WalkSeconds))
                         {
                             best[l.Line] = option;

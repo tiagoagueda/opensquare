@@ -15,13 +15,15 @@ namespace OpenSquare.Core.Saving
     /// Both clocks. The random streams have no state of their own: every
     /// stream is derived from the world seed, a stream id and the tick
     /// (<see cref="SimRandom"/>, and the Lua sandbox's math.random), so the seed
-    /// and the tick saved here are the whole random state.
+    /// and the tick saved here are the whole random state. From version 2,
+    /// the simulation detail (<see cref="SimClock.Detail"/>, #816; older
+    /// saves are at full detail).
     /// </summary>
     [SaveSection]
     public sealed class ClockSaveSection : SaveSection
     {
         public override string Id => "core.clock";
-        public override int Version => 1;
+        public override int Version => 2;
         public override int Order => 10;
 
         public override void Write(SaveWriter w)
@@ -33,6 +35,7 @@ namespace OpenSquare.Core.Saving
             w.Out.Write(clock.CalendarMs);
             w.Out.Write(clock.PreviousCalendarMs);
             w.Out.Write((byte)clock.Pace);
+            w.Out.Write((byte)clock.Detail);
         }
 
         public override void Read(SaveReader r)
@@ -45,6 +48,15 @@ namespace OpenSquare.Core.Saving
                 PreviousCalendarMs = r.In.ReadInt64(),
                 Pace = (CalendarPace)r.In.ReadByte(),
             };
+
+            // Version 2: the simulation detail (#816). Older games ran every trip their pace sampled.
+            if (r.Version >= 2)
+            {
+                var detail = (SimulationDetail)r.In.ReadByte();
+                if (!SimulationDetails.IsValid(detail)) throw new InvalidDataException($"Unknown simulation detail {(byte)detail}");
+                clock.Detail = detail;
+            }
+
             Set(r.EntityManager, clock);
         }
 

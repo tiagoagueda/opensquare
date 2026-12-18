@@ -65,6 +65,20 @@ namespace OpenSquare.Presentation.Assets
             }
         }
 
+        /// <summary>
+        /// What a still drawing of seasonal models depends on this frame (issue #698,
+        /// <see cref="Core.Rendering.PropDrawing.LookToken"/>): a <see cref="ModelSet"/> drawn
+        /// still makes its batches again when it changes.
+        /// </summary>
+        public static int LookToken
+        {
+            get
+            {
+                Refresh();
+                return Core.Rendering.PropDrawing.LookToken(s_Active, s_YearFraction, s_Shift, s_Tropical, s_SnowShows);
+            }
+        }
+
         /// <summary>The snow overlay material while <see cref="SnowShows"/>, for views that draw their own meshes (zoned buildings' roofs); null otherwise.</summary>
         public static Material SnowNow => SnowShows ? SnowMaterial() : null;
 

@@ -85,6 +85,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void HowWoodedComesAfterTheRiverWidth()
+        {
+            // Issue #956: bare, some or much, after the rivers.
+            ProceduralSettings s = ProceduralSettings.Fresh(3);
+            Assert.That(s.Woods, Is.EqualTo(WoodsAmount.Some), "a new map has some woods");
+            Assert.That(ProceduralSettings.Default(3).Woods, Is.EqualTo(WoodsAmount.Bare), "maps made before stay bare");
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "", "much" }, 0, ref s, out string error), Is.True, error);
+            Assert.That(s.Woods, Is.EqualTo(WoodsAmount.Much));
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "", "bare" }, 0, ref s, out error), Is.True, error);
+            Assert.That(s.Woods, Is.EqualTo(WoodsAmount.Bare));
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "", "jungle" }, 0, ref s, out error), Is.False);
+            Assert.That(error, Does.Contain("woods").And.Contain("some"));
+            s.Woods = (WoodsAmount)9;
+            Assert.That(MapLayoutSpec.Clean(s).Woods, Is.EqualTo(WoodsAmount.Some), "a remembered choice not known goes back to some");
+        }
+
+        [Test]
         public void RememberedTerrainChoicesAreBroughtWithinTheRanges()
         {
             ProceduralSettings s = ProceduralSettings.Default(9);

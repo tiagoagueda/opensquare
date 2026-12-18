@@ -363,7 +363,7 @@ def pisa_real(m):
 
     def P(h, r=0.0, a=0.0):
         """The point at distance h along the leaning axis and r, at angle a, round it (a = 0 along +X)."""
-        x, y, z = r * math.cos(a), r * math.sin(a), h
+        x, y = r * math.cos(a), r * math.sin(a)
         return (x, h * c - y * s, h * s + y * c)
 
     def drum(mat, h0, h1, r0, r1, seg=28):
@@ -658,7 +658,6 @@ CAMPANILE_H = 84.7                     # memory (Wikipedia), approximate
 def campanile(m, cx, cz):
     """Giotto's bell tower: a square shaft 14.45 m a side in white, pink and green marble, five tiers (the second
     and third with hexagonal reliefs, the upper two with tall paired windows), the last with a cornice."""
-    h0 = 0.0
     tiers = ((0.0, 14.0), (14.0, 26.0), (26.0, 38.5), (38.5, 62.0), (62.0, 80.0))
     w = 7.2
     m.box("whitewash", cx - w, cx + w, 0.0, 80.0, cz - w, cz + w)

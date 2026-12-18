@@ -717,6 +717,8 @@ namespace OpenSquare.Presentation.Roads
             // Where maglev beams meet in the air there is no deck: the beams run on through it (#1178).
             if (arms.Count < 2 || (deck && MaglevOnly(arms)))
             {
+                // A maglev's dead end: a closed end block on each beam (RoadMeshBuilder.Maglev.cs).
+                if (arms.Count == 1 && MaglevOnly(arms)) AddMaglevEnd(arms[0], deck);
                 return;
             }
 

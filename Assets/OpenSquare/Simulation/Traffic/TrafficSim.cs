@@ -1284,7 +1284,7 @@ namespace OpenSquare.Simulation.Traffic
             int trav = agent.CurrentStep.Traversable;
             agent.EnterTick = Tick;
             agent.EnterDistance = distance;
-            agent.Speed = FreeSpeed(agent, trav);
+            agent.Speed = FreeRunSpeed(agent, trav, distance, FreeSpeedHere(agent, trav)); // braking for what comes next: TrafficSim.TrainBraking.cs
             float target = Target(agent);
             int ticks = (int)math.ceil(math.max(0f, target - distance) / agent.Speed / Dt);
             agent.FreeExitTick = Tick + (ulong)math.max(ticks, 1);
@@ -1572,8 +1572,11 @@ namespace OpenSquare.Simulation.Traffic
         float Target(TrafficAgent agent) =>
             agent.OnLastStep ? agent.Route.EndOffset : LengthOf(agent.CurrentStep.Traversable);
 
+        // A train keeps to its braking for lower speeds ahead (#1002): TrafficSim.TrainBraking.cs.
+        float FreeSpeed(TrafficAgent agent, int trav) => BrakeAhead(agent, trav, FreeSpeedHere(agent, trav));
+
         // The city-wide weather, then the snow on this lane (RoadSnow, ploughed or not), then its road's wear (RoadWear).
-        float FreeSpeed(TrafficAgent agent, int trav) => EmergencySpeedCap(agent, trav, // through red with care: TrafficSim.Emergency.cs
+        float FreeSpeedHere(TrafficAgent agent, int trav) => EmergencySpeedCap(agent, trav, // through red with care: TrafficSim.Emergency.cs
             math.max(0.5f, math.min(agent.Profile.MaxSpeed, SpeedLimitFor(trav, agent.Mode, agent.Profile.IsHeavy(agent.Mode))) // TrafficSim.Flat.cs
                 * WeatherSpeedOf(agent.Mode) * m_Network.SnowSpeedOf(trav, agent.Mode) * m_Network.WearSpeedOf(trav, agent.Mode)));
 

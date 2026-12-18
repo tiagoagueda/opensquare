@@ -236,6 +236,8 @@ DATES = {
     "river-barge": ("1950", None),               # motor barges of the European waterways
     "harbour-tug": ("1950", None),
     "tank-lorry": ("1960", None),
+    "timber-lorry": ("1960", None),
+    "timber-lorry-artic": ("1970", None),
     "hatchback": ("1965", None),
     "saloon": ("1946", None),
     "estate": ("2012", None),                   # battery-electric

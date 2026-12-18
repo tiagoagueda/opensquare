@@ -64,13 +64,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AFrameAlwaysRunsAFewTicksAndStopsOnceItsTimeIsUsed()
+        public void AFrameAlwaysRunsOneTickAndStopsOnceItsTimeIsUsed()
         {
             double over = FrameTickBudget.Seconds * 2;
-            Assert.That(FrameTickBudget.MayRunAnother(0, over), Is.True);
-            Assert.That(FrameTickBudget.MayRunAnother(FrameTickBudget.GuaranteedTicks - 1, over), Is.True);
-            Assert.That(FrameTickBudget.MayRunAnother(FrameTickBudget.GuaranteedTicks, over), Is.False);
+            Assert.That(FrameTickBudget.GuaranteedTicks, Is.EqualTo(1), "#1031: past one tick the budget decides");
+            Assert.That(FrameTickBudget.MayRunAnother(0, over), Is.True, "the game always moves on");
+            Assert.That(FrameTickBudget.MayRunAnother(1, over), Is.False, "a slow tick is not followed by three more");
+            Assert.That(FrameTickBudget.MayRunAnother(1, FrameTickBudget.Seconds / 2), Is.True, "a second tick when the first was quick");
             Assert.That(FrameTickBudget.MayRunAnother(60, FrameTickBudget.Seconds / 2), Is.True, "cheap ticks run as the speed asks");
+        }
+
+        [Test]
+        public void ASlowTickHoldsTheFrameRateAndTheGameFallsBehind()
+        {
+            // #1031: ticks of 40 ms at 1× and 30 frames a second. With four guaranteed the frame took 160 ms
+            // (6 frames a second); with one it takes 40 ms and the game reaches about 0.75×, which the button shows.
+            const double tick = 0.040;
+            int ran = 0;
+            while (FrameTickBudget.MayRunAnother(ran, ran * tick)) ran++;
+            Assert.That(ran, Is.EqualTo(1));
+
+            var meter = new SpeedMeter();
+            for (int i = 0; i < 100; i++) meter.Frame(ran, tick + 1.0 / 120);
+            Assert.That(SpeedMeter.Behind(meter.Multiplier, 1), Is.EqualTo(0.7).Within(1e-9));
         }
 
         [Test]
@@ -96,8 +112,21 @@ namespace OpenSquare.Tests
 
             Assert.That(SpeedMeter.Behind(15, 16), Is.Null, "within a tenth is keeping up");
             Assert.That(SpeedMeter.Behind(0.2, 8), Is.EqualTo(1), "never below 1×");
-            Assert.That(SpeedMeter.Behind(0.5, 1), Is.Null, "1× is not a fast speed");
+            Assert.That(SpeedMeter.Behind(0.5, 1), Is.EqualTo(0.5).Within(1e-9), "1× falls behind too (#1031), in tenths");
+            Assert.That(SpeedMeter.Behind(0.01, 1), Is.EqualTo(0.1).Within(1e-9), "never below 0.1×");
+            Assert.That(SpeedMeter.Behind(0.95, 1), Is.Null, "within a tenth is keeping up");
+            Assert.That(SpeedMeter.Behind(double.NaN, 1), Is.Null);
+            Assert.That(SpeedMeter.Behind(0.5, 0), Is.Null, "paused");
             Assert.That(SpeedMeter.Behind(null, 16), Is.Null);
+        }
+
+        [Test]
+        public void TheReachedSpeedIsWrittenWholeOrInTenths()
+        {
+            Assert.That(SpeedMeter.Figure(11), Is.EqualTo("11"));
+            Assert.That(SpeedMeter.Figure(10.6), Is.EqualTo("11"));
+            Assert.That(SpeedMeter.Figure(1), Is.EqualTo("1"));
+            Assert.That(SpeedMeter.Figure(0.6), Does.Match(@"^0[.,]6$"));
         }
 
         [Test]

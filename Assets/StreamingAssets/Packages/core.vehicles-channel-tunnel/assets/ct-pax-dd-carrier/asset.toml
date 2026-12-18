@@ -32,6 +32,7 @@ max_units = 1
 gauge_mm = 1435
 power_systems = ["25kV 50Hz"]
 line_kind = "intercity"
+carries_vehicles = ["car", "car", "car", "car", "car", "car", "car", "car"]
 
 [vehicle_performance]
 acceleration_ms2 = 0.0

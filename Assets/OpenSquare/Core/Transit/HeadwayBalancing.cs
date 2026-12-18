@@ -22,8 +22,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Holds shorter than this are not worth the doors' time, seconds.</summary>
         public const float MinHoldSeconds = 5f;
 
-        /// <summary>Modes whose vehicles share the street or track with others and keep no timetable of their own at each stop.</summary>
-        public static bool Applies(TransitMode mode) => mode == TransitMode.Bus || mode == TransitMode.Trolleybus || mode == TransitMode.Tram || mode == TransitMode.LightRail;
+        /// <summary>Modes whose vehicles run in turn on a round and keep no timetable of their own at each stop: road vehicles, trams and the scheduled trains (metro, commuter and heavy rail). Not high-speed, rack, maglev or tube lines, which run few vehicles to their own slots.</summary>
+        public static bool Applies(TransitMode mode) => mode == TransitMode.Bus || mode == TransitMode.Trolleybus || mode == TransitMode.Tram || mode == TransitMode.LightRail
+            || mode == TransitMode.Metro || mode == TransitMode.CommuterRail || mode == TransitMode.HeavyRail;
 
         /// <summary>
         /// Seconds along the round of a vehicle at place <paramref name="at"/> (the one it
