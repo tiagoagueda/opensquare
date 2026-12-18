@@ -12,13 +12,14 @@ namespace OpenSquare.Simulation.Transport
     /// persistent id with its number, type, position, heading, cost, the
     /// tourists it has served, its last round and its counts this month and
     /// last, and the craft in the air (take-off on both clocks, craft,
-    /// passengers, the wind). A save without the section opens with none.
+    /// passengers, the wind; from version 2 the height the airspace gave it,
+    /// issue #955). A save without the section opens with none.
     /// </summary>
     [SaveSection]
     public sealed class AirTourSaveSection : SaveSection
     {
         public override string Id => "transport.air_tours";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the cable cars.</summary>
         public override int Order => 162;
@@ -69,6 +70,7 @@ namespace OpenSquare.Simulation.Transport
                     w.Out.Write(f.Passengers);
                     w.Out.Write(f.WindFrom);
                     w.Out.Write(f.WindSpeed);
+                    w.Out.Write(f.Cruise);
                 }
             }
         }
@@ -135,6 +137,7 @@ namespace OpenSquare.Simulation.Transport
                             Passengers = r.In.ReadInt16(),
                             WindFrom = r.In.ReadSingle(),
                             WindSpeed = r.In.ReadSingle(),
+                            Cruise = r.Version >= 2 ? r.In.ReadSingle() : 0f,
                         },
                     });
                 }

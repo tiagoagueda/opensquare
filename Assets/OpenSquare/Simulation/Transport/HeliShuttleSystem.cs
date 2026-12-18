@@ -181,6 +181,8 @@ namespace OpenSquare.Simulation.Transport
 
             // And the corridors the player drew.
             Of(em.World)?.Lines.Corridors.AddTo(space);
+            // And the airports' approach and climb paths (#955): lines keep out of them, or cross them at another height.
+            AirTrafficSession.AirspaceIn(em.World)?.MarkPlanePaths(space, (x, z) => Core.Terrain.MapSession.GroundHeight(x, z));
             space.Finish(TransitRules.Current.Helicopters.DenseFloorAreaRatio);
             return space;
         }

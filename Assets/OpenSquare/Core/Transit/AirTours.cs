@@ -33,6 +33,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Nobody booked: the craft stayed on the ground.</summary>
         NoPassengers,
+
+        /// <summary>No height keeps it clear of an airport's approach or climb (issue #955): it waits for the next round.</summary>
+        Airspace,
     }
 
     /// <summary>
@@ -248,6 +251,7 @@ namespace OpenSquare.Core.Transit
                 case FlightVerdict.Wet: return Translations.Mark("grounded: rain");
                 case FlightVerdict.PoorVisibility: return Translations.Mark("grounded: poor visibility");
                 case FlightVerdict.Thunder: return Translations.Mark("grounded: thunderstorm");
+                case FlightVerdict.Airspace: return Translations.Mark("waiting: an airport's flight path");
                 default: return Translations.Mark("no passengers");
             }
         }
@@ -417,6 +421,13 @@ namespace OpenSquare.Core.Transit
         public float WindFrom;
         public float WindSpeed;
 
+        /// <summary>
+        /// The height it cruises at above its site, metres, when the airspace
+        /// gave it another (issue #955, <see cref="AirTourAirspace"/>); 0 for
+        /// its type's (<see cref="AirTourPath.CruiseOf"/>).
+        /// </summary>
+        public float Cruise;
+
         public readonly long LandMs(AirTourType type) => LaunchMs + (type?.FlightMs ?? 0);
 
         public readonly bool Airborne(AirTourType type, long calendarMs) => type != null && calendarMs >= LaunchMs && calendarMs < LandMs(type);
@@ -465,6 +476,9 @@ namespace OpenSquare.Core.Transit
 
         static float Smooth(float t) => t * t * (3f - 2f * t);
 
+        /// <summary>The height a flight cruises at above its site: its own (<see cref="AirTourFlight.Cruise"/>), else its type's.</summary>
+        public static float CruiseOf(AirTourType type, in AirTourFlight f) => f.Cruise > 0f ? f.Cruise : type?.CruiseAltitude ?? 0f;
+
         /// <summary>
         /// Where craft <paramref name="f"/> of a site at (<paramref name="siteX"/>,
         /// <paramref name="siteZ"/>) is at a moment of both clocks: map position,
@@ -499,7 +513,7 @@ namespace OpenSquare.Core.Transit
                 double metres = Math.Max(0f, f.WindSpeed) * (1.0 + 0.06 * spread) * elapsed;
                 x = sx + dx * (float)metres;
                 z = sz + dz * (float)metres;
-                height = type.CruiseAltitude * (1f + 0.1f * spread) * HeightShare(progress);
+                height = (f.Cruise > 0f ? f.Cruise : type.CruiseAltitude * (1f + 0.1f * spread)) * HeightShare(progress);
                 yaw = (float)((0.02 * elapsed + f.Craft * 1.3) % (2.0 * Math.PI));
                 return;
             }
@@ -537,7 +551,7 @@ namespace OpenSquare.Core.Transit
                 z = pz;
             }
 
-            height = type.CruiseAltitude * HeightShare(progress);
+            height = CruiseOf(type, f) * HeightShare(progress);
             yaw = (float)Math.Atan2(hx, hz);
         }
 
@@ -548,6 +562,56 @@ namespace OpenSquare.Core.Transit
             double elapsed = Math.Max(0.0, movementSeconds - f.LaunchSeconds);
             double total = progress > 0f ? elapsed / progress : 0.0;
             At(type, f, siteX, siteZ, f.LandMs(type) - 1, f.LaunchSeconds + total, out x, out _, out z, out _);
+        }
+    }
+
+    /// <summary>
+    /// Balloons, airships and sightseeing helicopters and the airports'
+    /// approach and climb paths (issue #955, <see cref="Air.AirspaceBook"/>):
+    /// before a craft goes up, its whole flight is worked out from the wind
+    /// it takes off in; where it would pass within 300 m (in height) of a
+    /// path it comes near, it is given another cruising height, the nearest
+    /// to its own between half and twice it that is clear; when none is, the
+    /// round waits (<see cref="FlightVerdict.Airspace"/>). Plain C#.
+    /// </summary>
+    public static class AirTourAirspace
+    {
+        /// <summary>Points of a flight looked at, take-off to landing.</summary>
+        public const int Samples = 48;
+
+        /// <summary>Lowest cruise the airspace gives a craft, metres above its site.</summary>
+        public const float MinCruiseM = 150f;
+
+        /// <summary>
+        /// Whether craft <paramref name="f"/> of a site at (<paramref name="siteX"/>,
+        /// <paramref name="siteY"/>, <paramref name="siteZ"/>) may go up with
+        /// the airports' paths in <paramref name="book"/> (null: no airports),
+        /// its flight lasting <paramref name="flightSeconds"/> of the movement
+        /// clock; and the height it cruises at, 0 when its own is clear.
+        /// </summary>
+        public static bool Clear(Air.AirspaceBook book, AirTourType type, in AirTourFlight f, float siteX, float siteY, float siteZ, double flightSeconds,
+            out float cruise)
+        {
+            cruise = 0f;
+            if (book == null || type == null || book.Paths.Count == 0) return true;
+            var plain = f;
+            plain.Cruise = 0f;
+            float own = 0f;
+            var way = new List<(double x, double z, double ground, double share)>(Samples + 1);
+            for (int i = 1; i < Samples; i++)
+            {
+                double t = i / (double)Samples;
+                long at = f.LaunchMs + (long)Math.Round(t * type.FlightMs);
+                float share = AirTourPath.HeightShare(AirTourPath.Progress(type, plain, at));
+                AirTourPath.At(type, plain, siteX, siteZ, at, f.LaunchSeconds + t * Math.Max(0.0, flightSeconds), out float x, out float height, out float z, out _);
+                if (share > 0.999f) own = Math.Max(own, height);
+                way.Add((x, z, siteY, share));
+            }
+
+            if (!(own > 0f)) own = type.CruiseAltitude;
+            if (!book.CruiseClear(way, own, MinCruiseM, Math.Max(MinCruiseM, own * 2f), out double c)) return false;
+            if (Math.Abs(c - own) > 0.01) cruise = (float)c;
+            return true;
         }
     }
 }

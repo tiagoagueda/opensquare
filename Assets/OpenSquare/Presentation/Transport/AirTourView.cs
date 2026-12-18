@@ -279,7 +279,8 @@ namespace OpenSquare.Presentation.Transport
 
                     float3 origin = view.Type.Kind == AirTourKind.Airship ? MastPosition(view.Type, view.Site) : view.Site.Position;
                     AirTourPath.At(view.Type, f, origin.x, origin.z, clock.CalendarMs, seconds, out float x, out float height, out float z, out float yaw);
-                    float share = view.Type.CruiseAltitude > 0f ? height / view.Type.CruiseAltitude : 0f;
+                    float cruiseM = AirTourPath.CruiseOf(view.Type, f);
+                    float share = cruiseM > 0f ? height / cruiseM : 0f;
                     float ground = MapSession.HasMap ? MapSession.GroundHeight(x, z) : origin.y;
                     float y = math.max(math.lerp(ground, origin.y, math.saturate(share)) + height, ground + math.min(height, 30f));
                     var position = new Vector3(x, y, z);
