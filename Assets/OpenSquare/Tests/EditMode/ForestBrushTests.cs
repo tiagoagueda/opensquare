@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Core.Assets;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>The props tool's forest brush (issue #698). Pure: runs in .NET too.</summary>
+    public class ForestBrushTests
+    {
+        static readonly float[] OneSpecies = { 1f };
+
+        [Test]
+        public void TheSameSeedPlantsTheSameWood()
+        {
+            List<BrushTree> a = ForestBrush.Scatter(100f, 200f, 30f, 300f, new[] { 1f, 2f }, 42UL, null, 2000);
+            List<BrushTree> b = ForestBrush.Scatter(100f, 200f, 30f, 300f, new[] { 1f, 2f }, 42UL, null, 2000);
+            Assert.That(a.Count, Is.GreaterThan(0));
+            Assert.That(b.Count, Is.EqualTo(a.Count));
+            for (int i = 0; i < a.Count; i++)
+            {
+                Assert.That(b[i].X, Is.EqualTo(a[i].X));
+                Assert.That(b[i].Z, Is.EqualTo(a[i].Z));
+                Assert.That(b[i].Species, Is.EqualTo(a[i].Species));
+                Assert.That(b[i].Yaw, Is.EqualTo(a[i].Yaw));
+            }
+
+            List<BrushTree> c = ForestBrush.Scatter(100f, 200f, 30f, 300f, new[] { 1f, 2f }, 43UL, null, 2000);
+            Assert.That(c[0].X == a[0].X && c[0].Z == a[0].Z, Is.False, "another seed, another wood");
+        }
+
+        [Test]
+        public void TreesStayInsideTheBrushAndKeepTheirDistance()
+        {
+            float gap = ForestBrush.MinGap(400f);
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 25f, 400f, OneSpecies, 7UL, null, 2000);
+            foreach (BrushTree t in trees)
+            {
+                Assert.That(t.X * t.X + t.Z * t.Z, Is.LessThanOrEqualTo(25f * 25f + 1e-3f));
+                Assert.That(t.Yaw, Is.InRange(0f, 360f));
+            }
+
+            for (int i = 0; i < trees.Count; i++)
+            {
+                for (int j = i + 1; j < trees.Count; j++)
+                {
+                    float dx = trees[i].X - trees[j].X, dz = trees[i].Z - trees[j].Z;
+                    Assert.That(dx * dx + dz * dz, Is.GreaterThanOrEqualTo(gap * gap - 1e-3f));
+                }
+            }
+        }
+
+        [Test]
+        public void TheDensityIsNearlyReached()
+        {
+            // 300 trees a hectare over a 20 m disc: about 38.
+            int target = ForestBrush.Target(20f, 300f);
+            Assert.That(target, Is.EqualTo(38));
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 20f, 300f, OneSpecies, 1UL, null, 2000);
+            Assert.That(trees.Count, Is.GreaterThanOrEqualTo(target * 8 / 10));
+            Assert.That(trees.Count, Is.LessThanOrEqualTo(target));
+        }
+
+        [Test]
+        public void TreesKeepClearOfTrunksAlreadyStanding()
+        {
+            var standing = new List<(float x, float z)>();
+            for (int i = -10; i <= 10; i++)
+            {
+                for (int j = -10; j <= 10; j++) standing.Add((i * 3f, j * 3f));
+            }
+
+            float gap = ForestBrush.MinGap(1000f);
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 20f, 1000f, OneSpecies, 5UL, standing, 2000);
+            foreach (BrushTree t in trees)
+            {
+                foreach ((float x, float z) in standing)
+                {
+                    Assert.That((t.X - x) * (t.X - x) + (t.Z - z) * (t.Z - z), Is.GreaterThanOrEqualTo(gap * gap - 1e-3f));
+                }
+            }
+        }
+
+        [Test]
+        public void TheMixFollowsItsWeightsAndTheCapHolds()
+        {
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 100f, 1000f, new[] { 3f, 0f, 1f }, 9UL, null, 500);
+            Assert.That(trees.Count, Is.EqualTo(500));
+            int[] counts = new int[3];
+            foreach (BrushTree t in trees) counts[t.Species]++;
+            Assert.That(counts[1], Is.EqualTo(0), "a species weighed 0 is never planted");
+            Assert.That(counts[0], Is.InRange(300, 450));
+            Assert.That(counts[2], Is.InRange(50, 200));
+        }
+
+        [Test]
+        public void NothingIsPlantedWithoutASpecies()
+        {
+            Assert.That(ForestBrush.Scatter(0f, 0f, 20f, 300f, new float[0], 1UL, null, 2000), Is.Empty);
+            Assert.That(ForestBrush.Scatter(0f, 0f, 20f, 300f, null, 1UL, null, 2000), Is.Empty);
+            Assert.That(ForestBrush.Scatter(0f, 0f, 20f, 300f, new[] { 0f }, 1UL, null, 2000), Is.Empty);
+        }
+
+        [Test]
+        public void ThinningTakesAboutTheShareTheSameWayEverywhere()
+        {
+            var ids = new List<int>();
+            for (int i = 1; i <= 1000; i++) ids.Add(i);
+            List<int> taken = ForestBrush.Thin(ids, 0.5f, 77UL);
+            Assert.That(taken.Count, Is.InRange(420, 580));
+            Assert.That(ForestBrush.Thin(ids, 0.5f, 77UL), Is.EqualTo(taken));
+
+            // The order they are listed in does not change which go.
+            var reversed = new List<int>(ids);
+            reversed.Reverse();
+            List<int> again = ForestBrush.Thin(reversed, 0.5f, 77UL);
+            again.Sort();
+            Assert.That(again, Is.EqualTo(taken));
+            Assert.That(ForestBrush.Thin(ids, 0f, 77UL), Is.Empty);
+            Assert.That(ForestBrush.Thin(ids, 1f, 77UL).Count, Is.EqualTo(1000));
+        }
+
+        [Test]
+        public void DensityStepsUpAndDownWithinTheRange()
+        {
+            Assert.That(ForestBrush.StepDensity(300f, 1), Is.EqualTo(400f));
+            Assert.That(ForestBrush.StepDensity(300f, -1), Is.EqualTo(200f));
+            Assert.That(ForestBrush.StepDensity(1000f, 1), Is.EqualTo(1000f));
+            Assert.That(ForestBrush.StepDensity(50f, -1), Is.EqualTo(50f));
+            Assert.That(ForestBrush.StepDensity(250f, 1), Is.EqualTo(400f));
+        }
+    }
+}
