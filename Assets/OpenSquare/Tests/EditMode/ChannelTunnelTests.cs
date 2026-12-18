@@ -228,6 +228,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void CarriersHaveAPlaceForEachVehicleTheyShowAndMakeCarShuttles()
+        {
+            var stock = Stock();
+            foreach (var v in stock.Values.Where(v => v.asset.Id.StartsWith("ct-pax-", StringComparison.Ordinal) || v.asset.Id.StartsWith("ct-hgv-", StringComparison.Ordinal)))
+            {
+                Assert.That(v.asset.Spec.CarriesVehicles.Length, Is.EqualTo(Count(v, PartMotion.Load)),
+                    $"{v.asset.Id}: a place in carries_vehicles for each vehicle its load parts show (#1197)");
+            }
+
+            Assert.That(stock["ct-pax-sd-carrier"].asset.Spec.CarriesVehicles, Is.EqualTo(new[] { "car", "coach", "car" }));
+            ShuttleTrain Of(string id) => ShuttleTrain.Of(stock[id].asset.Spec.Formation.Select(c => stock[c].asset.Spec));
+            ShuttleTrain pax = Of("ct-pax-shuttle");
+            Assert.That(pax.Carriers, Is.EqualTo(24));
+            Assert.That(pax.PlacesFor(ShuttleVehicle.Car), Is.EqualTo(12 * 3 + 12 * 8));
+            Assert.That(pax.PlacesFor(ShuttleVehicle.Coach), Is.EqualTo(12), "a coach on each single-deck carrier");
+            Assert.That(pax.PlacesFor(ShuttleVehicle.Lorry), Is.Zero);
+            Assert.That(Of("ct-hgv-shuttle-breda").PlacesFor(ShuttleVehicle.Lorry), Is.EqualTo(28));
+            Assert.That(Of("ct-hgv-shuttle-wbn").PlacesFor(ShuttleVehicle.Lorry), Is.EqualTo(32));
+            Assert.That(Of("ct-hgv-shuttle-wbn").PlacesFor(ShuttleVehicle.Car), Is.Zero, "cars and lorries on separate shuttles");
+        }
+
+        [Test]
         public void BackHalfCarriersAreTurnedRound()
         {
             var stock = Stock();

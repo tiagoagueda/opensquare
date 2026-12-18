@@ -49,10 +49,28 @@ namespace OpenSquare.Presentation.Traffic
         /// </summary>
         static float PassengerShare(BusService.Line line, int index)
         {
+            s_ShuttleFill = null;
             if (line == null || line.Freight || index < 0 || index >= line.Runs.Count) return float.NaN;
             BusService.Run run = line.Runs[index];
+            // A car shuttle's carriers show the road vehicles really aboard, carrier by carrier (#1197).
+            CarShuttleSystem shuttles = CarShuttleSystem.Of(Unity.Entities.World.DefaultGameObjectInjectionWorld);
+            float[] fill = shuttles?.CarrierFill(line.Number, index, line.TypeOf(run), out s_ShuttleCarriers);
+            if (fill != null && s_ShuttleCarriers > 0)
+            {
+                s_ShuttleFill = fill;
+                return 1f;
+            }
+
             return CarrierLoads.Share(run.Load.Passengers, line.TypeOf(run)?.Capacity ?? 0);
         }
+
+        /// <summary>
+        /// The car shuttle's carriers of the train whose share <see cref="PassengerShare"/> gave last
+        /// (#1197): how full each is with the vehicles aboard, front to back of its formation, and how
+        /// many; null for any other train. Read by <see cref="CarrierCarLoads"/> for that train.
+        /// </summary>
+        static float[] s_ShuttleFill;
+        static int s_ShuttleCarriers;
 
         /// <summary>
         /// The loads of a passenger train's cars (#1196), drawn with <paramref name="cars"/> cars
@@ -70,6 +88,26 @@ namespace OpenSquare.Presentation.Traffic
             if (s_Carries.Length < cars) s_Carries = new bool[cars];
             if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
             for (int k = 0; k < cars; k++) s_Carries[k] = s_ConsistModels[k] != null && AssetModels.HasLoadParts(s_ConsistModels[k].Key);
+            if (s_ShuttleFill != null)
+            {
+                // A car shuttle (#1197): its carriers, counted from the car drawn first, as full as the vehicles on them; the simulation drives them off and on.
+                int carrier = 0, carriers = 0;
+                for (int k = 0; k < cars; k++)
+                {
+                    if (!s_Carries[k])
+                    {
+                        s_CarLoads[k] = float.NaN;
+                        continue;
+                    }
+
+                    s_CarLoads[k] = carrier < s_ShuttleCarriers ? s_ShuttleFill[carrier] : 0f;
+                    carrier++;
+                    carriers++;
+                }
+
+                return carriers > 0 ? s_CarLoads : null;
+            }
+
             return CarrierLoads.Fill(s_Carries, cars, share, stop, s_CarLoads) > 0 ? s_CarLoads : null;
         }
 
