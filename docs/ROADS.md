@@ -2391,6 +2391,20 @@ passes it with no shared node, on the same level and neither a bridge, a
 tunnel, a railway nor a path, is put on that street, so the two meet there
 instead of leaving the next junction as two arms over each other.
 
+The two one-way streets are paired by the way their traffic runs, not by how they are drawn (#1248): a `oneway=-1` way
+runs against its nodes, so beside a `oneway=yes` way drawn the same way it is the other carriageway, reversed and paired, not
+dropped. Two one-way streets running the same way are still one.
+
+**Pieces the import skips** (#1248; `RoadNetworkEditor.cs`, `StreetImportCommands.cs`): a piece between two joined
+nodes whose middle lies within 6 m of a segment already between them is skipped as a duplicate, but a one-way piece is
+a duplicate only of a segment running the same way (a two-way piece over any road, as before): the other carriageway of
+a motorway, or a link beside it, is built. A crossing is tied into a node within 16 m of it (a junction made earlier on
+the same road, or an end of the crossed road) only when the node stands within 1.5 m of the height the crossed road has
+there, or is closer than the shortest segment (8 m); a flyover near a gore is not tied into it. A piece built straight by
+straight with some straights refused counts as refused, not built (`PartialBuilds`): the straights built stay, and the
+audit's `import-refused-<reason>` warning for the piece says "built in part", how many straights and how many metres
+were refused, and why.
+
 Streets and caches downloaded before this keep no signal or crossing nodes
 and no tram ways: delete `Cache/osm/streets_*.osm` to fetch them again.
 
