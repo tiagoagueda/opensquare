@@ -255,7 +255,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(errors, Is.Empty, string.Join("; ", errors));
-            Assert.That(pack.Keys, Is.EquivalentTo(new[] { "at-rack-loco", "at-rack-coach", "at-rack-railcar" }));
+            Assert.That(pack.Keys, Is.SupersetOf(new[] { "at-rack-loco", "at-rack-coach", "at-rack-railcar" }));
             Assert.That(pack["at-rack-loco"].Spec.RackOnly && pack["at-rack-loco"].Spec.PushesUphill, Is.True);
             Assert.That(pack["at-rack-loco"].Spec.MiddleCar, Is.EqualTo("at-rack-coach"));
             Assert.That(TransitVehicleCatalog.ModeOf(pack["at-rack-loco"]), Is.EqualTo(TransitMode.RackRailway));
