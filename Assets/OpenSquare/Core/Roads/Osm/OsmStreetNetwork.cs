@@ -553,10 +553,12 @@ namespace OpenSquare.Core.Roads.Osm
             // A junction a metre off a street that passes it with no shared node is put on it (issue #1115, OsmStreetNetwork.Overlaps.cs).
             SnapNearJunctions(ways, positions);
             Lap("junctions beside streets");
-            FollowMovedJunctions(ways, positions, unmoved);   // OsmStreetNetwork.Junctions.cs
-            Lap("streets follow moved junctions");
+            // Streets are pushed apart first, then slip roads follow every junction that moved, the pushed ones too:
+            // the other way round a pushed gore left the slip road's next points where they were, a kink (#1247).
             KeepApart(ways, positions);   // streets beside each other (#1115), OsmStreetNetwork.Apart.cs
             Lap("streets side by side");
+            FollowMovedJunctions(ways, positions, unmoved);   // OsmStreetNetwork.Junctions.cs
+            Lap("streets follow moved junctions");
 
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;
