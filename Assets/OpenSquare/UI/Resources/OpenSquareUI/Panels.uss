@@ -538,6 +538,7 @@
 .os-narrow-fields .os-field > .os-row { flex-wrap: wrap; }
 .os-narrow-fields .os-field .unity-base-field { min-width: 0; flex-shrink: 1; }
 .os-slider-value { width: 50px; }
+.os-slider-value.os-slider-value-wide { width: 68px; }
 .os-input-narrow { width: 70px; }
 
 /* Modal sizes (pause menu pages) */
