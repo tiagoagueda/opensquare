@@ -209,6 +209,20 @@ namespace OpenSquare.Core.Assets
         /// </summary>
         public RunningGear RunningGear;
 
+        /// <summary>
+        /// Rail only: the road vehicles a car-shuttle wagon carries (#1197), key
+        /// <c>carries_vehicles</c>: one word a place, front to back, in the order its
+        /// <c>load-*</c> parts show ("car", "coach", "lorry"; a coach's place also
+        /// takes a car). The Channel Tunnel's double-deck carrier lists eight cars, its
+        /// single-deck one a car, a coach and a car, a lorry carrier one lorry. A train
+        /// whose formation has such wagons runs a car-shuttle service between the ends
+        /// of its line (Transit.ShuttleTrain). Empty for any other car.
+        /// </summary>
+        public string[] CarriesVehicles = Array.Empty<string>();
+
+        /// <summary>The words <c>carries_vehicles</c> takes.</summary>
+        public static readonly string[] CarriedVehicleWords = { "car", "coach", "lorry" };
+
         /// <summary>The words <c>line_kind</c> takes, as the line kinds read them.</summary>
         public static readonly string[] LineKindWords = { "tram", "light_rail", "metro", "commuter", "intercity", "high_speed", "rack", "maglev", "vacuum_tube" };
 
@@ -529,6 +543,16 @@ namespace OpenSquare.Core.Assets
                 s.Formation = cars.Select(c => ((string)c).Trim()).ToArray();
             }
 
+            if (vehicle.TryGetValue("carries_vehicles", out object carried))
+            {
+                if (!(carried is List<object> places) || places.Any(c => !(c is string word) || !CarriedVehicleWords.Contains(word.Trim())))
+                {
+                    throw new ModException($"{id}: \"carries_vehicles\" must be a list of the road vehicles a car-shuttle wagon carries, one a place ({string.Join(", ", CarriedVehicleWords)}), such as [\"car\", \"coach\", \"car\"]");
+                }
+
+                s.CarriesVehicles = places.Select(c => ((string)c).Trim()).ToArray();
+            }
+
             s.Coupler = str(vehicle, "coupler")?.Trim() ?? s.Coupler;
             s.TiltMaxDegrees = num(id, vehicle, "tilt_max_deg", s.TiltMaxDegrees);
             if (vehicle.TryGetValue("rack_only", out object rackOnly))
@@ -688,6 +712,7 @@ namespace OpenSquare.Core.Assets
             if (PushPull) w.Set("push_pull", true);
             if (Articulated) w.Set("articulated", true);
             if (RunningGear != RunningGear.Steel) w.Set("running_gear", RunningGearName(RunningGear));
+            if (CarriesVehicles.Length > 0) w.Set("carries_vehicles", CarriesVehicles);
 
             w.Table("vehicle_performance");
             w.Set("acceleration_ms2", AccelerationMs2);
