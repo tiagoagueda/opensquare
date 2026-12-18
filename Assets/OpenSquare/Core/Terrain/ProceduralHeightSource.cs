@@ -101,7 +101,7 @@ namespace OpenSquare.Core.Terrain
                 {
                     for (int i = 0; i < width; i++) raw[j * width + i] = Evaluate(s, d, d.Min + new float2(i, j) * cell);
                 });
-                TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, DrainageOptions.For(s.SeaShare));
+                TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, DrainageOptions.For(s.SeaShare, s.Shape));
                 m_Drainage = new DrainageCache { Size = size, Drainage = drainage };
                 return drainage;
             }

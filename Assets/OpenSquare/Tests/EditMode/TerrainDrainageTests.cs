@@ -249,6 +249,77 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheWaterLaysItsSedimentDownWhereItSlows()
+        {
+            float[] raw = Hills(128, 128, 3);
+            DrainageOptions o = Options();
+            Assert.That(o.Settling, Is.GreaterThan(0f), "maps made now lay sediment down");
+            Assert.That(DrainageOptions.For(0.5f, 1).Settling, Is.EqualTo(0f), "maps of the first worn shape keep their ground");
+            DrainageOptions bare = o;
+            bare.Settling = 0f;
+            TerrainDrainage settled = TerrainDrainage.Build(128, 128, Cell, 0f, raw, o);
+            TerrainDrainage cut = TerrainDrainage.Build(128, 128, Cell, 0f, raw, bare);
+
+            int raised = 0;
+            double gained = 0, lost = 0;
+            for (int c = 0; c < raw.Length; c++)
+            {
+                if (raw[c] <= 0f)
+                {
+                    Assert.That(settled.Ground[c], Is.EqualTo(raw[c]), $"cell {c}: the sea floor is never raised");
+                    continue;
+                }
+
+                Assert.That(settled.Ground[c], Is.LessThanOrEqualTo(raw[c] + o.MaxFill + 1f), $"cell {c}: filled no higher than allowed");
+                double change = settled.Ground[c] - cut.Ground[c];
+                if (change > 0) gained += change;
+                else lost -= change;
+                if (settled.CorrectionOf(c) > 0.3f) raised++;
+            }
+
+            Assert.That(raised, Is.GreaterThan(20), "sediment builds up the ground somewhere");
+            Assert.That(gained, Is.GreaterThan(lost * 0.1), "more ground stays than without sediment");
+
+            // It settles where the water slows: in the lowland, not on the steep slopes.
+            double low = 0, steep = 0;
+            int lowCount = 0, steepCount = 0;
+            for (int c = 0; c < raw.Length; c++)
+            {
+                int r = settled.Receiver[c];
+                if (raw[c] <= 1f || r < 0) continue;
+                float slope = (settled.Ground[c] - settled.Ground[r]) / Cell;
+                double change = settled.Ground[c] - cut.Ground[c];
+                if (slope < 0.01f && settled.Accumulation[c] >= 20 * Cell * Cell) { low += change; lowCount++; }
+                else if (slope > 0.2f) { steep += change; steepCount++; }
+            }
+
+            Assert.That(lowCount, Is.GreaterThan(0));
+            Assert.That(low / lowCount, Is.GreaterThan(steep / Math.Max(1, steepCount)), "more settles on gentle ground where water gathers");
+        }
+
+        [Test]
+        public void SedimentKeepsEveryRiverReachingTheSeaALakeOrTheEdge()
+        {
+            foreach (uint seed in new uint[] { 1, 2, 3 })
+            {
+                TerrainDrainage a = TerrainDrainage.Build(96, 96, Cell, 0f, Hills(96, 96, seed, 30f, 0.03f), Options());
+                TerrainDrainage b = TerrainDrainage.Build(96, 96, Cell, 0f, Hills(96, 96, seed, 30f, 0.03f), Options());
+                Assert.That(b.Ground, Is.EqualTo(a.Ground), $"seed {seed}: the same bytes");
+                foreach (DrainageRiver river in a.Rivers)
+                {
+                    int at = Array.IndexOf(a.Rivers.ToArray(), river), hops = 0;
+                    while (a.Rivers[at].End == DrainageEnd.Joins)
+                    {
+                        at = a.Rivers[at].Into;
+                        Assert.That(++hops, Is.LessThanOrEqualTo(a.Rivers.Count), $"seed {seed}: no loops");
+                    }
+
+                    Assert.That(a.Rivers[at].End, Is.AnyOf(DrainageEnd.Sea, DrainageEnd.Lake, DrainageEnd.Edge));
+                }
+            }
+        }
+
+        [Test]
         public void ABadGridIsRefused()
         {
             Assert.Throws<ArgumentException>(() => TerrainDrainage.Build(1, 5, Cell, 0f, new float[5], Options()));

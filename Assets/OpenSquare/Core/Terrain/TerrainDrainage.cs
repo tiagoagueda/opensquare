@@ -58,8 +58,24 @@ namespace OpenSquare.Core.Terrain
         /// <summary>A river that nothing joins and that rises on land is dropped when it is shorter than this, in cells.</summary>
         public int MinRiverCells;
 
-        /// <summary>The options for a water level from 0 to 1 (<see cref="ProceduralSettings.SeaShare"/>): more water, more rivers and lakes.</summary>
-        public static DrainageOptions For(float waterLevel)
+        /// <summary>
+        /// Sediment (issue #958): how much running water can carry, metres of ground over a cell, per square root
+        /// of the area drained (m) times the slope to the next cell down. 0 (or <see cref="Settling"/> 0) lays none down.
+        /// </summary>
+        public float Transport;
+
+        /// <summary>The share of what the water carries beyond what it can that settles in a cell, per round.</summary>
+        public float Settling;
+
+        /// <summary>The most sediment a cell gains in a round, metres, and in all, above the ground given.</summary>
+        public float FillPerStep, MaxFill;
+
+        /// <summary>
+        /// The options for a water level from 0 to 1 (<see cref="ProceduralSettings.SeaShare"/>): more water, more
+        /// rivers and lakes. <paramref name="shape"/> is the map's <see cref="ProceduralSettings.Shape"/>: from 2
+        /// the water lays its sediment down where it slows; 1 keeps the ground of the maps made before.
+        /// </summary>
+        public static DrainageOptions For(float waterLevel, int shape = ProceduralSettings.CurrentShape)
         {
             float w = waterLevel < 0f ? 0f : waterLevel > 1f ? 1f : waterLevel;
             return new DrainageOptions
@@ -73,6 +89,10 @@ namespace OpenSquare.Core.Terrain
                 LakeMinDepth = 2.5f,
                 LakeMinArea = 0.3e6f + (0.05e6f - 0.3e6f) * w,
                 MinRiverCells = 8,
+                Transport = 4f,
+                Settling = shape >= 2 ? 0.3f : 0f,
+                FillPerStep = 0.3f,
+                MaxFill = 6f,
             };
         }
     }
@@ -85,7 +105,9 @@ namespace OpenSquare.Core.Terrain
     /// <see cref="DrainageOptions.Talus"/> slump), then flow directions and the
     /// area each cell drains. Hollows deep and wide enough hold lakes at the
     /// level they spill at; cells that drain enough carry rivers, which join at
-    /// confluences and end in the sea, a lake or off the map. Everything runs in
+    /// confluences and end in the sea, a lake or off the map. What the water cuts
+    /// it carries down, and lays down where it slows: on the plains, in
+    /// hollows and at the foot of slopes (never in the sea). Everything runs in
     /// one thread in a fixed order with ties broken by the cell's index, so every
     /// machine makes the same bytes. Unity-free; tested in .NET
     /// (<c>TerrainDrainageTests</c>).
@@ -181,13 +203,17 @@ namespace OpenSquare.Core.Terrain
             var receiver = new int[n];
             var area = new float[n];
             var delta = new float[n];
+            bool settles = options.Settling > 0f && options.Transport > 0f && options.MaxFill > 0f;
+            float[] before = settles ? new float[n] : null, load = settles ? new float[n] : null;
 
             for (int step = 0; step < options.ErosionSteps; step++)
             {
                 d.Flood(d.Ground, Epsilon, filled, order);
                 d.Receivers(filled, receiver);
                 d.Accumulate(order, receiver, area);
+                if (settles) Array.Copy(d.Ground, before, n);
                 d.Incise(order, receiver, area, filled);
+                if (settles) d.Settle(order, receiver, area, filled, before, load);
                 d.Slump(delta);
             }
 
@@ -311,6 +337,49 @@ namespace OpenSquare.Core.Terrain
                 float raw = Raw[c];
                 float floor = Math.Max(raw - Math.Min(Options.MaxCut, Options.CutShare * (raw - SeaLevel)), Math.Min(raw, SeaLevel + 0.5f));
                 Ground[c] = Math.Min(h, Math.Max(cut, floor));
+            }
+        }
+
+        /// <summary>
+        /// Sediment (issue #958): from the highest cell down, the water carries what it cut in this round and what
+        /// came from above; where it can carry less (a gentler slope, standing water) a share of the rest settles,
+        /// at most <see cref="DrainageOptions.FillPerStep"/> a round, <see cref="DrainageOptions.MaxFill"/> in all
+        /// above the ground given, and in a hollow at most half the depth of the water over it (water deeper than
+        /// half a metre carries nothing on). What reaches the sea or the map's
+        /// edge is gone: the sea floor is never raised. Depths are metres over a cell, so the ground is conserved.
+        /// </summary>
+        void Settle(int[] order, int[] receiver, float[] area, float[] filled, float[] before, float[] load)
+        {
+            Array.Clear(load, 0, load.Length);
+            float diagonal = Cell * 1.41421356f;
+            for (int k = order.Length - 1; k >= 0; k--)
+            {
+                int c = order[k];
+                int r = receiver[c];
+                if (r < 0) continue;
+                float h = Ground[c];
+                float carried = load[c] + Math.Max(0f, before[c] - h);
+                if (h > SeaLevel && carried > 0f)
+                {
+                    float still = filled[c] - h; // the depth of water standing over it, in a hollow
+                    bool standing = still > 0.5f;
+                    bool straight = c % Width == r % Width || c / Width == r / Width;
+                    float slope = standing ? 0f : Math.Max(0f, before[c] - before[r]) / (straight ? Cell : diagonal); // the slope the water ran down this round
+                    float capacity = Options.Transport * (float)Math.Sqrt(area[c]) * slope;
+                    if (carried > capacity)
+                    {
+                        float room = Math.Min(Options.FillPerStep, Raw[c] + Options.MaxFill - h);
+                        if (still > 0.01f) room = Math.Min(room, 0.5f * still);
+                        float drop = Math.Min((carried - capacity) * Options.Settling, room);
+                        if (drop > 0f)
+                        {
+                            Ground[c] = h + drop;
+                            carried -= drop;
+                        }
+                    }
+                }
+
+                load[r] += carried;
             }
         }
 

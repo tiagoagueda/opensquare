@@ -110,8 +110,8 @@ namespace OpenSquare.Core.Terrain
         /// <summary>
         /// Which generator made the ground (issues #958, #959): 0 for every map made before it, raw noise, rivers
         /// only on maps laid out by side; from 1 (<see cref="CurrentShape"/>), a map laid out by the seed is worn by
-        /// water once (<see cref="TerrainDrainage"/>) and gets rivers and lakes where its water drains. Old maps keep
-        /// their number, so their ground never changes.
+        /// water once (<see cref="TerrainDrainage"/>) and gets rivers and lakes where its water drains; from 2, the
+        /// water also lays its sediment down where it slows. Old maps keep their number, so their ground never changes.
         /// </summary>
         public int Shape;
 
@@ -125,7 +125,7 @@ namespace OpenSquare.Core.Terrain
         public RiverSize Rivers;
 
         /// <summary>The <see cref="Shape"/> new maps are made with.</summary>
-        public const int CurrentShape = 1;
+        public const int CurrentShape = 2;
 
         /// <summary>
         /// The settings of a map made from now on: <see cref="Default"/> with the current <see cref="Shape"/>.
