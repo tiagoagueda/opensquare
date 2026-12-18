@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
@@ -139,6 +140,12 @@ namespace OpenSquare.Core.Transit
         /// each unit. See <see cref="TransitVehicleCatalog.Coupled"/>.
         /// </summary>
         public int Units = 1;
+
+        /// <summary>
+        /// Coupled trains: the id of the unit it is made of (<see cref="TransitVehicleCatalog.Coupled"/>,
+        /// #933), without any gauge; null for a train of one unit and anything else.
+        /// </summary>
+        public string UnitId;
 
         /// <summary>Cars of one of the coupled units (all of them for a train of one unit).</summary>
         public int CarsPerUnit => Math.Max(1, Cars / Math.Max(1, Units));
@@ -300,8 +307,117 @@ namespace OpenSquare.Core.Transit
             if (id == RailFreight.TypeId) return RailFreight.Train;
             // A freight yard's own train (#919), made when its service was built.
             if (id != null && id.StartsWith(FreightTrains.IdPrefix, StringComparison.Ordinal)) return FreightTrains.Find(id);
+            if (id != null && s_Coupled.TryGetValue(id, out TransitVehicleType made)) return made;
+            // Units of one model coupled (#933): the unit's id, '*' and how many, before any gauge.
+            int star = id?.LastIndexOf(UnitsMark) ?? -1;
+            if (star > 0 && int.TryParse(id.Substring(star + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int units))
+            {
+                TransitVehicleType coupled = WithUnits(Type(id.Substring(0, star)), units);
+                return coupled != null && coupled.Id == id ? coupled : null;
+            }
+
             int at = id?.LastIndexOf('@') ?? -1;
             return at > 0 && int.TryParse(id.Substring(at + 1), out int gauge) ? AtGauge(Type(id.Substring(0, at)), gauge) : null;
+        }
+
+        /// <summary>
+        /// Most units of one model a line runs coupled as one train (#933),
+        /// whatever more the model allows (<see cref="VehicleSpec.MaxUnits"/>):
+        /// real multiple working seldom goes beyond three or four.
+        /// </summary>
+        public const int MaxCoupledUnits = 4;
+
+        /// <summary>Between a unit's id and how many of it run coupled, in a coupled train's id ("pt-double-deck-emu*2").</summary>
+        public const char UnitsMark = '*';
+
+        /// <summary>Coupled trains made so far (<see cref="WithUnits"/>), by id: one object each, so a line's vehicles share it.</summary>
+        static readonly Dictionary<string, TransitVehicleType> s_Coupled = new Dictionary<string, TransitVehicleType>();
+
+        /// <summary>An id without its gauge ("x@1668" is "x").</summary>
+        static string WithoutGauge(string id)
+        {
+            int at = id.LastIndexOf('@');
+            return at > 0 ? id.Substring(0, at) : id;
+        }
+
+        /// <summary>
+        /// The unit a train is made of (#933): for coupled units one of them, at
+        /// the train's gauge; the type itself for anything else.
+        /// </summary>
+        public static TransitVehicleType UnitOf(TransitVehicleType type)
+        {
+            if (type?.UnitId == null) return type;
+            TransitVehicleType unit = Type(type.UnitId);
+            if (unit == null) return type;
+            return type.Id.IndexOf('@') >= 0 ? AtGauge(unit, type.GaugeMm) ?? unit : unit;
+        }
+
+        /// <summary>How many units run coupled in a train of this type (#933): 1 for one, and for anything but a train.</summary>
+        public static int UnitsOf(TransitVehicleType type)
+        {
+            TransitVehicleType unit = UnitOf(type);
+            return unit == null || unit == type ? 1 : Math.Max(1, type.Units / Math.Max(1, unit.Units));
+        }
+
+        /// <summary>
+        /// The most units of the train's model a line may run coupled (#933): its
+        /// model's <c>max_units</c>, or a coupled train the base table has of it
+        /// (two high-speed sets), at most <see cref="MaxCoupledUnits"/>; 1 for a
+        /// train that never couples and anything but a train.
+        /// </summary>
+        public static int MaxUnits(TransitVehicleType type)
+        {
+            TransitVehicleType unit = UnitOf(type);
+            if (unit == null || TrainRoutes.KindOf(unit.Mode) == null) return 1;
+            string bare = WithoutGauge(unit.Id);
+            int most = Math.Max(1, unit.Spec?.MaxUnits ?? 1);
+            foreach (TransitVehicleType t in s_All)
+            {
+                if (t.UnitId == bare) most = Math.Max(most, t.Units / Math.Max(1, unit.Units));
+            }
+
+            return Math.Min(most, MaxCoupledUnits);
+        }
+
+        /// <summary>
+        /// The train of <paramref name="units"/> units of <paramref name="type"/>'s
+        /// model coupled as one (#933), at its gauge: a coupled train the base
+        /// table has (highspeed.8car.x2), else one made by <see cref="Coupled"/>
+        /// under the unit's id with <see cref="UnitsMark"/> and the count, its
+        /// name the unit's. The unit itself for 1; null for more than
+        /// <see cref="MaxUnits"/>, for units whose couplers do not match
+        /// (<see cref="Couplers.CanCouple(string, VehicleSpec, string, VehicleSpec)"/>),
+        /// and when the id would not fit a line's save.
+        /// </summary>
+        public static TransitVehicleType WithUnits(TransitVehicleType type, int units)
+        {
+            TransitVehicleType unit = UnitOf(type);
+            if (unit == null || units < 1 || units > MaxUnits(unit)) return null;
+            if (units == 1) return unit;
+            int gauge = unit.Id.IndexOf('@') >= 0 ? unit.GaugeMm : 0;
+            TransitVehicleType bare = gauge != 0 ? Type(WithoutGauge(unit.Id)) : unit;
+            if (bare == null || !Couplers.CanCouple(bare.AssetId, bare.Spec, bare.AssetId, bare.Spec)) return null;
+            TransitVehicleType coupled = null;
+            foreach (TransitVehicleType t in s_All)
+            {
+                if (t.UnitId == bare.Id && t.Units == units * Math.Max(1, bare.Units))
+                {
+                    coupled = t;
+                    break;
+                }
+            }
+
+            if (coupled == null)
+            {
+                string id = bare.Id + UnitsMark + units.ToString(CultureInfo.InvariantCulture);
+                if (System.Text.Encoding.UTF8.GetByteCount(id) > MaxIdBytes) return null;
+                if (!s_Coupled.TryGetValue(id, out coupled) || coupled.AssetId != bare.AssetId)
+                {
+                    s_Coupled[id] = coupled = Coupled(bare, units, id, bare.Name);
+                }
+            }
+
+            return gauge != 0 ? AtGauge(coupled, gauge) : coupled;
         }
 
         /// <summary>Gauge variants made so far, by id: one object each, so a line's vehicles share it.</summary>
@@ -453,6 +569,7 @@ namespace OpenSquare.Core.Transit
 
             s_RefreshedFor = catalog;
             s_Gauged.Clear();
+            s_Coupled.Clear();
             FreightTrains.Clear(); // made again from the new catalog when the freight services are rebuilt (#919)
             var all = new List<TransitVehicleType>(BaseTypes);
             if (catalog != null)
@@ -717,6 +834,7 @@ namespace OpenSquare.Core.Transit
             t.LengthMetres = unit.LengthMetres * units;
             t.MaxSpeedKmh = unit.MaxSpeedKmh;
             t.CostPerHourCents = unit.CostPerHourCents;
+            t.UnitId = unit.UnitId ?? WithoutGauge(unit.Id);
             return t;
         }
 
@@ -731,6 +849,12 @@ namespace OpenSquare.Core.Transit
             foreach (TransitVehicleType t in s_All)
             {
                 if (t.Units > 1 && t.Cars == cars && t.AssetId == assetId) return t.CarsPerUnit;
+            }
+
+            // Units coupled on a line (#933): made when the line's type was looked up.
+            foreach (TransitVehicleType t in s_Coupled.Values)
+            {
+                if (t.Cars == cars && t.AssetId == assetId) return t.CarsPerUnit;
             }
 
             return cars;
