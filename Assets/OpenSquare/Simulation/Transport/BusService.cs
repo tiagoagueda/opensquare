@@ -2340,6 +2340,12 @@ namespace OpenSquare.Simulation.Transport
                 // A locomotive hauling its coaches runs round them at the terminus, longer with no loop there (#427, BusService.RunRound.cs).
                 layover += (ulong)line.RunRoundSecondsAt(index, run) * (ulong)SimConstants.TicksPerSecond;
 
+                // A vehicle close behind another stands a little longer after its layover, so they leave evenly (#718).
+                if (!line.Freight)
+                {
+                    layover += (ulong)math.ceil(BalancingHold(line, run, index, tick) * SimConstants.TicksPerSecond);
+                }
+
                 run.ReadyTick = math.max(run.ReadyTick, tick + layover);
                 if (run.VehicleId > 0 && Core.Transit.BusBatteries.HasBattery(line.Type))
                 {
@@ -2402,7 +2408,8 @@ namespace OpenSquare.Simulation.Transport
             run.ArrivedTick = tick;
             run.DwellSeconds = call.DwellSeconds;
             // A vehicle close behind the one ahead waits a little, so they spread out (#718, BusService.Headway.cs); the wait is not counted in the dwell the leg times learn.
-            float hold = BalancingHold(line, run, index, tick);
+            // At a terminus the hold comes after the layover instead (Serve).
+            float hold = line.IsTerminus(index) ? 0f : BalancingHold(line, run, index, tick);
             run.ReadyTick = tick + (ulong)math.ceil((call.DwellSeconds + hold) * SimConstants.TicksPerSecond);
         }
 

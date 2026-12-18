@@ -1841,8 +1841,11 @@ reads the lines' stops and headways each second it is open, and the
 simulation reads nothing of it. Cost: one pass over the lines' stops per
 refresh of one open card.
 
-Not yet: the time up and down to underground platforms on the card (the
-arithmetic takes it; the card passes none yet); timed connections.
+A line at an underground stop (here or near) adds the time up and down the
+stairs, escalators and gates (the quickest way in, as the journey planner has
+it) to the walk, and the row shows it beside the walk ("min on stairs").
+
+Not yet: timed connections.
 
 ### When a line pays off (issue #725)
 
@@ -1856,27 +1859,31 @@ riders covers the costs. `LineDayReport.BreakEvenBoardings` does it, and
 `LineDayReport.BreakEvenRidersPerWeekday` does the same for a planned fleet
 (`FleetEstimate`) from its year's costs.
 
-Not yet: the tile in the vehicle comparison before a line is built (the
-function is there).
+Each vehicle's card in the lines panel's comparison has the same figure for a
+weekday: the riders it needs for fares to cover its year (running and fleet
+costs over the days of a year) at the fare in force, in the riders tile's
+scaled units; nothing while fares are free.
+
+Not yet: the figure in the planner before a line is built.
 
 ### Headway balancing (issue #718)
 
-Vehicles of a bus, trolleybus, tram or light rail line spread out rather than
+Vehicles of a bus, trolleybus, tram, light rail, metro, commuter or heavy rail line spread out rather than
 bunch: a vehicle that stops at a place with another close ahead of it stands
 a little longer, so the gap behind it grows and the gap ahead shrinks, until
 the two are alike (`Core/Transit/HeadwayBalancing.cs`,
 `Simulation/Transport/BusService.Headway.cs`). Each vehicle is placed by the
 seconds along the round its line's legs give; the hold is half the
 difference between the gap behind and the gap ahead, never more than 60 s
-nor a quarter of the even headway, and nothing under 5 s. It applies at stops
-between the termini (the layover there already spaces them), only to
-vehicles in service, and not to trains, ferries or freight. The hold is not
+nor a quarter of the even headway, and nothing under 5 s. At a terminus the hold
+comes after the layover, on top of the timetable's headway. It applies only to
+vehicles in service, and not to high-speed, rack, maglev or tube trains,
+ferries or freight. The hold is not
 counted in the leg times the line learns. It reads only the vehicles' saved
 state, so every machine holds the same and no saved format changed. Cost: one
 pass over the line's vehicles at each stop call.
 
-Not yet: balancing at the termini (departures there follow the timetable);
-trains held for signals and slots; the player turning it off.
+Not yet: the player turning it off.
 
 ### Ridership (issue #674)
 
