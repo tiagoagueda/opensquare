@@ -2157,6 +2157,7 @@ namespace OpenSquare.Scripting
                     PoweredGuideway = c.Bool("powered_guideway", d.PoweredGuideway),
                     LevelCrossings = c.Bool("level_crossings", d.LevelCrossings),
                     ReturnRail = c.Bool("return_rail", d.ReturnRail),   // a fourth rail on its third-rail track (#1150)
+                    ThirdRailSide = ReadThirdRailSide(c, d.ThirdRailSide),   // which side of a double track its conductor rail lies (#1177)
                     ThirdRailFootCrossings = c.Bool("foot_crossings", d.ThirdRailFootCrossings),   // footpaths across its third-rail track, the rail gapped (#1150)
                     MaxTracks = (int)c.Integer("max_tracks", d.MaxTracks, 1, 4),
                     AlsoRunsOn = ReadKinds(c, "also_runs_on", d.AlsoRunsOn),
@@ -2182,6 +2183,25 @@ namespace OpenSquare.Scripting
                     }
 
                     return list.Count == 0 ? throw table.Error("'electrification' must name at least one") : list.Distinct().ToArray();
+                }
+
+                Core.Rail.ThirdRailPlacement ReadThirdRailSide(LuaTableReader table, Core.Rail.ThirdRailPlacement fallback)
+                {
+                    if (!table.Has("third_rail_side"))
+                    {
+                        return fallback;
+                    }
+
+                    string word = table.String("third_rail_side");
+                    return word switch
+                    {
+                        "outer" => Core.Rail.ThirdRailPlacement.Outer,
+                        "inner" => Core.Rail.ThirdRailPlacement.Inner,
+                        "left" => Core.Rail.ThirdRailPlacement.Left,
+                        "right" => Core.Rail.ThirdRailPlacement.Right,
+                        "away-from-platform" => Core.Rail.ThirdRailPlacement.AwayFromPlatform,
+                        _ => throw table.Error($"'third_rail_side' must be outer, inner, left, right or away-from-platform, not \"{word}\""),
+                    };
                 }
 
                 Core.Rail.RailKind[] ReadKinds(LuaTableReader table, string field, Core.Rail.RailKind[] fallback)

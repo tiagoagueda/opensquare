@@ -184,6 +184,21 @@ namespace OpenSquare.Presentation.Roads
             return ThirdRailLayout.HalfGapAt(railway, others, runsOn, footways, switchLength);
         }
 
+        /// <summary>The least distance between two neighbouring tracks of a section, metres; a large one where it has a single track.</summary>
+        static float TrackSpacing(CrossSection section)
+        {
+            float least = float.MaxValue, previous = float.NaN;
+            for (int lane = 0; lane < section.Lanes.Count; lane++)
+            {
+                if (section.Lanes[lane].Type != LaneType.Rail) continue;
+                float centre = section.LaneOffset(lane);
+                if (!float.IsNaN(previous)) least = math.min(least, math.abs(centre - previous));
+                previous = centre;
+            }
+
+            return least;
+        }
+
         void AddSegment(CrossSection section, in Bezier3 curve, float gapStart, float gapEnd)
         {
             float length = curve.Length();
@@ -195,7 +210,11 @@ namespace OpenSquare.Presentation.Roads
             float3 chord = curve.D - curve.A;
             int fallback = chord.x > 0f || (chord.x == 0f && chord.z >= 0f) ? 1 : -1;
             float railOffset = ThirdRailLayout.RailOffset(section.TrackGaugeMm);
-            bool rubberTyred = RailSections.RailOf(section) is RailCrossSection rail && rail.RubberTyred;
+            RailCrossSection kind = RailSections.RailOf(section);
+            bool rubberTyred = kind != null && kind.RubberTyred;
+            // Which side of the track the conductor rail lies (#1177): the kind's rule; the inner side only where the tracks leave room for it.
+            ThirdRailPlacement placement = kind != null ? kind.ThirdRailSide : ThirdRailPlacement.Outer;
+            if (placement == ThirdRailPlacement.Inner && !ThirdRailLayout.InnerFits(TrackSpacing(section), section.TrackGaugeMm)) placement = ThirdRailPlacement.Outer;
             for (int lane = 0; lane < section.Lanes.Count; lane++)
             {
                 if (section.Lanes[lane].Type != LaneType.Rail) continue;
@@ -213,7 +232,7 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
-                int side = ThirdRailLayout.Side(centre, fallback);
+                int side = ThirdRailLayout.Side(centre, fallback, placement);
                 foreach (ThirdRailPiece piece in pieces) AddPiece(curve, length, piece, centre + side * railOffset, side);
                 foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd)) AddJumper(curve, length, span, centre + side * railOffset);
                 if (!section.HasReturnRail) continue;

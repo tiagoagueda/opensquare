@@ -328,6 +328,12 @@ default: a ruleset turns it on for a kind's third-rail presets (`return_rail`
 in the kind's `rail` table, docs/RULESETS.md), and the lane editor has a switch
 for it on third-rail track.
 
+**Which side the conductor rail lies** (#1177): outer, away from the next track, unless a ruleset says
+otherwise for a kind (`third_rail_side` in its `rail` table: `outer`, `inner`, `left`, `right`
+or `away-from-platform`, docs/RULESETS.md). The inner side needs room for both rails and their
+clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer. Choosing
+it per segment, in the track picker and the saves, and the platform side at stations, are not built yet.
+
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
 road and survive mirroring and reversing. Trams and trolleybuses do not run yet.

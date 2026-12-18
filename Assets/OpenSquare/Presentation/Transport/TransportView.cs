@@ -169,6 +169,11 @@ namespace OpenSquare.Presentation.Transport
                 s_PlatformMiddles.Add((middle.x, middle.z));
             }
 
+            // Underground stations' platforms too (#1192): their boxes hold the platforms the trains stop at.
+            var underground = new List<Core.Underground.UndergroundVolume>();
+            Simulation.Underground.UndergroundStationEditor.AddPlatformVolumes(em, underground);
+            s_PlatformMiddles.AddRange(Core.Underground.UndergroundStations.PlatformSectionMiddles(underground));
+
             PlatformVersion++;
         }
 
