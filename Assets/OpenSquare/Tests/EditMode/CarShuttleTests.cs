@@ -224,6 +224,10 @@ namespace OpenSquare.Tests
             Assert.That(CarShuttles.BeatsRoad(q, 100_000f, 0, 1200), Is.True);
             Assert.That(CarShuttles.BeatsRoad(default, 0f, 0, 1200), Is.False);
 
+            // From far out of the way, with onTheWay no terminal is tried.
+            Assert.That(s.BestTrip(-9000f, 0f, -8000f, 0f, C, 1, Drive, 1200, 0, Tps, onTheWay: true).Ok, Is.False);
+            Assert.That(s.BestTrip(-100f, 0f, 2100f, 0f, C, 1, Drive, 1200, 0, Tps, onTheWay: true).Ok, Is.True);
+
             float NoRoad(float ax, float az, float bx, float bz) => -1f;
             ShuttleQuote none = s.BestTrip(-100f, 0f, 2100f, 0f, C, 1, NoRoad, 1200, 0, Tps);
             Assert.That(none.Ok, Is.False);

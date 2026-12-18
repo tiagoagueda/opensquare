@@ -485,7 +485,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// Closes the lines not seen for <see cref="GoneSeconds"/> (the line was taken away or
         /// no longer runs shuttle trains): the vehicles waiting and aboard are left behind. A line
-        /// read from a save and not yet seen counts from <paramref name="sinceTick"/>.
+        /// read from a save counts from the tick it was read at (<see cref="Read"/>, <see cref="SeeAll"/>).
         /// </summary>
         public int CloseGone(ulong nowTick, int ticksPerSecond)
         {
@@ -701,11 +701,15 @@ namespace OpenSquare.Core.Transit
         /// <paramref name="driveSeconds"/> gives the seconds of a drive between two points
         /// (negative where there is no way by road). Every running line both ways, in number
         /// order; the fewest generalised seconds (the fare at <paramref name="valueOfTimeCentsPerHour"/>)
-        /// wins, the first among equals. Not Ok when none takes the trip.
+        /// wins, the first among equals. Not Ok when none takes the trip. With
+        /// <paramref name="onTheWay"/>, only terminals on the way: the straight lines to the
+        /// first and from the other at most twice the trip's and 3 km more (no road searches
+        /// for a shuttle far out of the way).
         /// </summary>
         public ShuttleQuote BestTrip(float fromX, float fromZ, float toX, float toZ, ShuttleVehicle kind, int count,
-            Func<float, float, float, float, float> driveSeconds, long valueOfTimeCentsPerHour, ulong nowTick, int ticksPerSecond)
+            Func<float, float, float, float, float> driveSeconds, long valueOfTimeCentsPerHour, ulong nowTick, int ticksPerSecond, bool onTheWay = false)
         {
+            double direct = Math.Sqrt((toX - fromX) * (double)(toX - fromX) + (toZ - fromZ) * (double)(toZ - fromZ));
             var best = new ShuttleQuote { Line = 0, From = -1, GeneralisedSeconds = float.PositiveInfinity, Reason = NoneRuns };
             if (driveSeconds == null) return best;
             double centsPerSecond = Math.Max(1, valueOfTimeCentsPerHour) / 3600.0;
@@ -717,6 +721,12 @@ namespace OpenSquare.Core.Transit
                 {
                     float ax = from == 0 ? line.X0 : line.X1, az = from == 0 ? line.Z0 : line.Z1;
                     float bx = from == 0 ? line.X1 : line.X0, bz = from == 0 ? line.Z1 : line.Z0;
+                    if (onTheWay && Math.Sqrt((ax - fromX) * (double)(ax - fromX) + (az - fromZ) * (double)(az - fromZ))
+                        + Math.Sqrt((toX - bx) * (double)(toX - bx) + (toZ - bz) * (double)(toZ - bz)) > 2.0 * direct + 3000.0)
+                    {
+                        continue;
+                    }
+
                     float there = driveSeconds(fromX, fromZ, ax, az);
                     if (there < 0f) continue;
                     float on = driveSeconds(bx, bz, toX, toZ);
@@ -853,6 +863,12 @@ namespace OpenSquare.Core.Transit
             m_Lines.Clear();
             m_Lines.AddRange(lines);
             Stranded = stranded;
+        }
+
+        /// <summary>Marks every line seen at <paramref name="nowTick"/> (a game was loaded: its lines are kept while they are built again).</summary>
+        public void SeeAll(ulong nowTick)
+        {
+            foreach (ShuttleLine l in m_Lines) l.SeenTick = nowTick;
         }
 
         /// <summary>Forgets every line (a new game, or a save without car shuttles).</summary>
