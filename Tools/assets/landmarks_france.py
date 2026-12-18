@@ -173,7 +173,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
-from lowpoly import _cross, _norm, _sub  # noqa: E402
 from landmark_kit import Kit, coord, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
@@ -1094,7 +1093,7 @@ STR_PLATFORM = 66.0
 
 
 def strasbourg_real(m):
-    stone, stone_dark, roof = "sandstone_pink", "stone_dark", "slate_roof"
+    stone, roof = "sandstone_pink", "slate_roof"
     zf = 56.0
     # The nave: a central vessel 16 m wide and 32.6 m high under a roof to 41 m, two aisles 10.4 m wide at 20 m.
     nave_z0, nave_z1 = -20.5, zf - 15.0
@@ -1202,7 +1201,6 @@ def cordouan(m):
     # The enceinte: a ring wall 41 m across with a parapet, round the lighthouse's rock, and the keepers' house.
     for k in range(20):
         a0, a1 = 2 * math.pi * k / 20, 2 * math.pi * (k + 1) / 20
-        am = (a0 + a1) / 2
         m.beam("stone_grey", (20.0 * math.cos(a0), 3.2, 20.0 * math.sin(a0)), (20.0 * math.cos(a1), 3.2, 20.0 * math.sin(a1)), 2.6)
         m.beam("stone_grey", (20.2 * math.cos(a0), 0.4, 20.2 * math.sin(a0)), (20.2 * math.cos(a1), 0.4, 20.2 * math.sin(a1)), 0.8)
     m.frustum("stone_grey", 0, 0, 19.0, 19.0, 0.0, 1.2, seg=20)

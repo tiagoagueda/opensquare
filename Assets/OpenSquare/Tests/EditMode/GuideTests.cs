@@ -487,12 +487,19 @@ namespace OpenSquare.Tests
             return GuideCatalog.Build(new[] { package }, errors);
         }
 
+        // A broken checkout must fail on CI, not skip quietly (#1041).
+        static void IgnoreUnlessCi(string reason)
+        {
+            if (System.Environment.GetEnvironmentVariable("CI") != null) Assert.Fail(reason);
+            Assert.Ignore(reason);
+        }
+
         [Test]
         public void EveryShippedPageIsWellFormedAndItsLinksAndPlaceholdersResolve()
         {
             var errors = new List<string>();
             GuideCatalog catalog = ShippedGuide(errors);
-            if (catalog == null) Assert.Ignore("core.guide is not in this checkout yet");
+            if (catalog == null) IgnoreUnlessCi("core.guide is not in this checkout yet");
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
             Assert.That(catalog.Count, Is.GreaterThan(0));
             foreach (GuidePage page in catalog.All)
@@ -505,7 +512,7 @@ namespace OpenSquare.Tests
         public void EveryManagerPanelHasAGuidePage()
         {
             GuideCatalog catalog = ShippedGuide(new List<string>());
-            if (catalog == null || catalog.Count == 0) Assert.Ignore("core.guide has no pages in this checkout yet");
+            if (catalog == null || catalog.Count == 0) IgnoreUnlessCi("core.guide has no pages in this checkout yet");
             var missing = new List<string>();
             foreach (KeyValuePair<string, List<string>> file in ManagerFrames())
             {

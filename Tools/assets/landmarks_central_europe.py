@@ -170,7 +170,6 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import _cross, _norm, _sub  # noqa: E402
 from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
@@ -189,36 +188,6 @@ PACK = dict(
 # Extra asset.toml tables per asset id (after [lights]) and the lights themselves.
 LIGHTS = {}
 EXTRA = {}
-
-def landmark(id, name, description, real_name, location, broadcast=None, structure=None, storeys=1, jobs=0,
-             basement_levels=0, depth_m=8.0, recentre=False):
-    def wrap(fn):
-        PACK["assets"].append(dict(
-            id=id, name=name, description=description, type="landmark", zones=[], storeys=storeys,
-            households=0, jobs=jobs, visitors=0, basement_levels=basement_levels, depth_m=depth_m,
-            footing=None, icon="landmark", centred=False, recentre=recentre, build=fn,
-            real_name=real_name, location=location, broadcast=broadcast, structure=structure))
-        return fn
-    return wrap
-
-
-def banded(m, cx, cz, y0, y1, r, bands, seg=12):
-    """A cylinder in alternate aviation red and white bands, red at both ends."""
-    for k in range(bands):
-        ya = y0 + (y1 - y0) * k / bands
-        yb = y0 + (y1 - y0) * (k + 1) / bands
-        m.frustum("red_paint" if k % 2 == 0 else "trim_white", cx, cz, r, r, ya, yb, seg=seg)
-
-
-def dishes(m, y, r, count, size, start=0.3):
-    """Microwave link dishes (drums with a white radome face) around a radius at height y."""
-    for i in range(count):
-        a = start + 2 * math.pi * i / count
-        ca, sa = math.cos(a), math.sin(a)
-        m.tube("paint_grey", (r * ca, y, r * sa), ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), size / 2 * 0.95, size / 2, seg=10)
-        m.tube("trim_white", ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), ((r + size * 0.5) * ca, y, (r + size * 0.5) * sa),
-               size / 2, size / 2 * 0.9, seg=10)
-
 
 SHIFTS = {}
 KIT = Kit(LIGHTS, SHIFTS)
@@ -355,7 +324,7 @@ def pinnacle(m, x, z, y, h, r=0.9, mat="trim_white"):
     dict(latitude=PARL_LAT, longitude=PARL_LON, heading_deg=PARL_HEADING, osm="relation/3199085"),
     storeys=6, jobs=500, basement_levels=1, depth_m=8.0)
 def parliament(m):
-    hw, hd = PARL_HALF, PARL_DEPTH
+    hw = PARL_HALF
     wall, roof = "concrete_light", "slate"
     # The front (river) and back blocks, the whole length, with a steep roof and pinnacles on the ridge.
     for side in (1, -1):
@@ -1049,7 +1018,6 @@ def stephans_real(m):
     m.box(wall, -hw, hw, 0.0, eave, z_e + 12.0, z_w)
     m.box(wall, -hw + 2.0, hw - 2.0, 0.0, eave, z_e, z_e + 12.0)
     bands = int((STE_LEN - 12.0) // 5)
-    za = z_w
     for k in range(bands):
         zb = z_w - (STE_LEN - 12.0) * (k + 1) / bands
         zz = z_w - (STE_LEN - 12.0) * k / bands

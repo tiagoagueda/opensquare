@@ -245,7 +245,6 @@ def register(g):
     landmark = g["landmark"]
     to_game_axes = g["to_game_axes"]
     TABLES = g["TABLES"]
-    edge_box = g["edge_box"]
     ring_edges = g["ring_edges"]
 
     def attraction(asset_id, capacity, open_h=None, close_h=None, days=None, ticket=None, stay=45, outdoor=False):
@@ -341,7 +340,6 @@ def register(g):
                 pinnacle(m, STONE_LIGHT, -114.0 + sx * 8.0, 37.5 + sz * 8.0, h + 0.9, h + 4.0, 1.4, 2.6)
         # buttresses with pinnacles along the south wall, tall windows between them
         pitch = 9.0
-        k = 0
         for x in [xw - 4.0 - pitch * i for i in range(0, 9)]:
             if -125.5 <= x <= -105.5:
                 continue
@@ -693,7 +691,7 @@ def register(g):
               storeys=4, jobs=60, visitors=250, basement_levels=1, depth_m=5.0, icon="landmark")
     def campo_pequeno(m):
         cx, cz = RING_C
-        wall_h, tier = 22.0, (0.0, 4.5, 9.0, 13.5)
+        wall_h = 22.0
         seg = 32
         annulus(m, "brick_red", cx, cz, 35.5, RING_OUT, 0.0, wall_h, seg=seg, rot=math.pi / seg)
         annulus(m, "render_cream", cx, cz, 35.5, RING_OUT + 0.15, 15.0, 15.8, seg=seg, rot=math.pi / seg)
