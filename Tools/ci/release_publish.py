@@ -19,6 +19,11 @@ one "<sha-256>  <file name>" line per archive (sha256sum's format). The game's
 self-upgrade (issue #869) checks a download against it and against the same
 values in the Forgejo release's notes, which come from another server.
 
+--rehearse makes only reading calls and publishes nothing (issue #1021): it
+checks that both tokens work, that the repositories answer, whether the tag
+and commit are on GitHub, and what a real run would make or update. It needs
+only --tag, --version, --sha and --prerelease (no zip, no notes).
+
 Tokens come from the environment, never from arguments: GH_RELEASE_TOKEN (a
 fine-grained token with Contents: read and write on the mirror only) and
 FORGEJO_TOKEN (the workflow's own token). Neither is ever printed.
@@ -211,16 +216,59 @@ def publish_forgejo(args, body, token):
         print("Forgejo: release updated: %s" % release.get("html_url"))
 
 
+def rehearse(args, gh_token, fj_token):
+    """Reading calls only: what a real run would do, and whether its tokens work. Returns 0, or 1 on a problem."""
+    problems = []
+    repo = "%s/repos/%s" % (GITHUB_API, args.github_repo)
+    info = get_or_none(repo, gh_token, "Bearer")
+    if info is None:
+        problems.append("GitHub: the repository %s is not reachable with GH_RELEASE_TOKEN." % args.github_repo)
+    elif (info.get("permissions") or {}).get("push") is False:
+        problems.append("GitHub: GH_RELEASE_TOKEN cannot write to %s (it needs Contents: read and write)." % args.github_repo)
+    else:
+        print("GitHub: %s answers and the token may write." % args.github_repo)
+        tag_ref = get_or_none("%s/git/ref/tags/%s" % (repo, urllib.parse.quote(args.tag)), gh_token, "Bearer")
+        if tag_ref is not None:
+            print("GitHub: the tag %s is there." % args.tag)
+        elif get_or_none("%s/commits/%s" % (repo, args.sha), gh_token, "Bearer") is not None:
+            print("GitHub: the tag %s is not there yet, but its commit is; a real run makes the tag." % args.tag)
+        else:
+            problems.append("GitHub: neither the tag %s nor its commit %s is there: sync the push mirror." % (args.tag, args.sha))
+        releases = request("GET", repo + "/releases?per_page=100", gh_token, "Bearer") or []
+        release = next((r for r in releases if r.get("tag_name") == args.tag), None)
+        if release is None:
+            print("GitHub: a real run would make a draft release for %s, upload the files, then publish it%s."
+                  % (args.tag, " as a pre-release" if args.prerelease else ""))
+        else:
+            print("GitHub: a release for %s exists (%s, %s); a real run would update it."
+                  % (args.tag, release.get("id"), "draft" if release.get("draft") else "published"))
+    forgejo = "%s/api/v1/repos/%s" % (args.server.rstrip("/"), args.repo)
+    if not fj_token:
+        problems.append("Forgejo: FORGEJO_TOKEN is empty.")
+    elif get_or_none(forgejo, fj_token, "token") is None:
+        problems.append("Forgejo: the repository %s is not reachable with FORGEJO_TOKEN." % args.repo)
+    else:
+        existing = get_or_none("%s/releases/tags/%s" % (forgejo, urllib.parse.quote(args.tag)), fj_token, "token")
+        print("Forgejo: %s answers; a real run would %s the release for %s."
+              % (args.repo, "update" if existing else "make", args.tag))
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    print("Rehearsal %s; nothing was published." % ("found %d problem(s)" % len(problems) if problems else "is clean"))
+    return 1 if problems else 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--tag", required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--zip", required=True)
+    parser.add_argument("--zip")
     parser.add_argument("--asset", action="append", default=[],
                         help="another file for the release, such as the Linux archive (issue #847); repeat for more")
-    parser.add_argument("--notes", required=True)
+    parser.add_argument("--notes")
     parser.add_argument("--sha", required=True)
     parser.add_argument("--prerelease", choices=("true", "false"), required=True)
+    parser.add_argument("--rehearse", action="store_true",
+                        help="only read from both servers and say what a real run would do; publishes nothing")
     parser.add_argument("--wait-minutes", type=int, default=30)
     parser.add_argument("--github-repo", default=release_notes.GITHUB_REPO)
     parser.add_argument("--server", default=release_notes.FORGEJO_SERVER)
@@ -230,6 +278,15 @@ def main(argv=None):
 
     if release_notes.parse_version(args.version) is None or args.tag != "v" + args.version:
         print("The tag %r and version %r do not match." % (args.tag, args.version), file=sys.stderr)
+        return 1
+    if args.rehearse:
+        gh_token = os.environ.get("GH_RELEASE_TOKEN", "")
+        if not gh_token:
+            print("GH_RELEASE_TOKEN is empty: add the secret (docs/CI.md, \"Releases\").", file=sys.stderr)
+            return 1
+        return rehearse(args, gh_token, os.environ.get("FORGEJO_TOKEN", ""))
+    if not args.zip or not args.notes:
+        print("--zip and --notes are needed, except with --rehearse.", file=sys.stderr)
         return 1
     if os.path.basename(args.zip) != release_notes.zip_name(args.version):
         print("The zip is %s, not %s." % (os.path.basename(args.zip), release_notes.zip_name(args.version)),

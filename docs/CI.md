@@ -609,6 +609,8 @@ are not release builds.
    token expired), fix the cause and re-run the run's jobs; a manual run on the
    tag with "Dry run" unticked does the same.
 
+**A rehearsal that publishes nothing.** `python3 Tools/ci/release_publish.py --rehearse --tag v0.1.0-alpha --version 0.1.0-alpha --sha <commit> --prerelease true`, with `GH_RELEASE_TOKEN` and `FORGEJO_TOKEN` set, only reads from both servers: it checks that both tokens work, that the tag or its commit is on GitHub, and says whether a real run would make or update each release. Run it before tagging; it needs no zip or notes.
+
 **A rehearsal before the first public release** (issue #1005). The
 publishing half has run only against the fake servers of
 `test_release_publish.py`; once before the alpha, run it for real with a
@@ -669,7 +671,7 @@ of which runs them (issue #1035):
 | Check | What it reads | Settings |
 |---|---|---|
 | `ruff` | every Python file: syntax errors and every pyflakes rule (`E9`, `F`: undefined names, unused imports and variables, repeated keys) | `pyproject.toml`, `[tool.ruff]` |
-| `format` | the two tool projects, `OpenSquare.I18n` and `OpenSquare.Sign`, and the string tools' tests: `dotnet format --verify-no-changes` (whitespace, style, the `m_` and `s_` field names) | `.editorconfig`, `DotNet/.editorconfig` |
+| `format` | the two tool projects, `OpenSquare.I18n` and `OpenSquare.Sign`, the string tools' tests and the report relay (`Tools/report-relay/ReportRelay.slnx`): `dotnet format --verify-no-changes` (whitespace, style, the `m_` and `s_` field names) | `.editorconfig`, `DotNet/.editorconfig` |
 | `actionlint` | the workflows of both folders | `.github/actionlint.yaml` (the label `unity`) |
 | `shellcheck` | every `Tools/**/*.sh` | |
 | `powershell` | every `Tools/**/*.ps1` (PSScriptAnalyzer) | `Tools/ci/PSScriptAnalyzerSettings.psd1` |
@@ -679,10 +681,7 @@ The two tool projects also treat compiler warnings as errors
 (`TreatWarningsAsErrors`); the game's code follows when it is clean. The
 rest of the C# is not checked by `dotnet format` yet: it holds hundreds of
 existing differences. Widen `check_format` in `check.sh` as folders are
-tidied. Ruff's rules are `E9` and all of `F`. The landmark generators
-(`Tools/assets/landmarks_*.py`) still hold 24 unused names, left alone while
-the landmarks work changes them: `per-file-ignores` in `pyproject.toml` names
-them, and goes when they are fixed. `E` and `W` style rules, and `B`, widen
+tidied. Ruff's rules are `E9` and all of `F`; the landmark generators are clean too. `E` and `W` style rules, and `B`, widen
 later.
 
 ## Generated files outside the generators' check
