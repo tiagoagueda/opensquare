@@ -89,7 +89,7 @@ Assets/OpenSquare/
   UI/            menu, HUD and panels
   AssetEditor/   the separate asset editor
   Editor/        editor tooling and the build entry points
-  Tests/         edit-mode tests
+  Tests/         edit-mode and play-mode tests
 Assets/StreamingAssets/
   Packages/      the game's own content, as packages
   Languages/     the translation template and the language files
