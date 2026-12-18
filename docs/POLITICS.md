@@ -553,6 +553,20 @@ state's opinion takes the player's (supports or objects,
 proposal the player leaves is settled by the national government when its
 time runs out, as outside god mode.
 
+Three more cheats, chosen at the start like the others (issue #894), reach
+politics without making the player the state. **Rule by decree**
+(`RuleByDecree`): whatever the player's side proposes that the mayor, the
+assembly or a referendum would decide is enacted at once, with no vote,
+consultation or referendum; what the state decides, and another party's
+proposals, are not touched, and a no-confidence motion is never decreed.
+**The state's favour** (`StateGrantsRequests`): every request the mayor
+lobbies for is granted at once, without the score, the budget or the city's
+share checks. **Full demand** (`FullDemand`, see
+the zoning notes): developers build whatever the zones allow. None is
+saved with the politics: the game sets them from its setup each time it
+loads. Not built yet: always-popular, no debt limit, a money grant and the
+in-game skip-time button.
+
 **National assets** (issue #330). In god mode the player, as the state,
 also buys and sells national assets, outside the political process (no
 vote): `TransferNationalAssetCommand` (console `nationalassets`). Ownership in the

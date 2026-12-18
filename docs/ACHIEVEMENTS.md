@@ -162,7 +162,7 @@ allows_cheats = ["god_mode_disasters"]   # so do disasters by hand
 
 | Key | Names |
 |---|---|
-| `allows_cheats` | `unlimited_money`, `unlimited_resources`, `take_municipality_without_election`, `instant_construction`, `god_mode_disasters`, `god_mode_government`, `any_era_assets`, `fill_buildings`; `god_mode` for both god-mode cheats; `all` |
+| `allows_cheats` | `unlimited_money`, `unlimited_resources`, `take_municipality_without_election`, `instant_construction`, `god_mode_disasters`, `god_mode_government`, `any_era_assets`, `fill_buildings`, `rule_by_decree`, `state_grants_requests`, `full_demand`, `unlock_everything`; `god_mode` for both god-mode cheats; `all` |
 | `allows_mods` | `assets`, `lua`, `csharp` (the package kinds of a manifest); `all` |
 
 Both take a list or a single name. Leaving a key out allows nothing, so an
@@ -210,6 +210,9 @@ name = "Metropolis"
 condition = "population >= 250_000"
 unlocks = ["asset:core.europe-transit/metro-ml90", "feature:transport.metro"]
 ```
+
+The `unlock_everything` cheat opens every locked asset and feature, those
+the scenario locks too (it is a cheat, so achievements stop counting).
 
 - `asset:package/asset` names a package asset by its full id: a building,
   prop, tree or vehicle.

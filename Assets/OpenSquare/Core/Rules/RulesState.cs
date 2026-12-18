@@ -104,6 +104,8 @@ namespace OpenSquare.Core.Rules
         /// <summary>True when the scenario's rules keep the feature locked (achievements aside; never in sandbox).</summary>
         public static bool IsLockedByScenario(EntityManager em, string featureId)
         {
+            // The unlock cheat (issue #894).
+            if (OpenSquare.Core.Setup.GameSetup.Current?.Has(OpenSquare.Core.Setup.Cheats.UnlockEverything) ?? false) return false;
             if (!TryGet(em, out Entity e) || em.GetComponentData<RulesState>(e).Mode == UnlockMode.AllUnlocked)
             {
                 return false;

@@ -170,6 +170,20 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        /// <summary>
+        /// The numbers behind the ring and the dots, for the hint beside the cursor (issue #899): neighbouring homes, how
+        /// many are against, and the assembly's seats on today's count. Empty without a preview.
+        /// </summary>
+        public static string PermitNumbers(VotePreview v)
+        {
+            if (v == null) return string.Empty;
+            // TRANSLATORS: Shown while placing a mining or quarry permit. {0} is the number of homes in the ring, {1} how many of those households are against it.
+            string homes = Translations.T("Homes in the ring: {0}, against: {1}.", DisplayUnits.Count(v.NeighbourHouseholds), DisplayUnits.Count(v.NeighbourHouseholdsAgainst));
+            if (v.DecidedBy != Approver.Body || v.SeatsTotal <= 0) return homes;
+            // TRANSLATORS: Shown while placing a mining or quarry permit. {0} is the seats for, {1} the seats against, {2} all seats.
+            return homes + " " + Translations.T("Assembly today: {0} for, {1} against, of {2}.", DisplayUnits.Count(v.SeatsFor), DisplayUnits.Count(v.SeatsAgainst), DisplayUnits.Count(v.SeatsTotal));
+        }
+
         /// <summary>Makes the disc of the next permit larger or smaller.</summary>
         public void ResizePermit(bool larger) =>
             m_PermitRadius = ExtractionPermits.ClampRadius(m_PermitRadius + (larger ? 1 : -1) * (m_PermitRadius + (larger ? 0 : -1) >= 500 ? 100 : 50));
@@ -179,8 +193,10 @@ namespace OpenSquare.Presentation.Tools
         {
             if (m_Permit != null)
             {
-                return Translations.T("Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] change it). Politics decides; Esc cancels.",
+                string ask = Translations.T("Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] change it). Politics decides; Esc cancels.",
                     Translations.T(ExtractionPermits.Label(m_Permit)), DisplayUnits.Length(m_PermitRadius));
+                string numbers = PermitNumbers(m_Preview);
+                return numbers.Length > 0 ? ask + "\n" + numbers : ask;
             }
 
             string hint = GameSession.IsScenarioEditor

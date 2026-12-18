@@ -408,8 +408,12 @@ with their centre inside it. Forestry and fisheries need none.
   each neighbouring home is a dot (red where against); the legend says in a
   few lines how many homes count, how the assembly would vote today, and what
   would help: a site further from homes, or a smaller pit. The vote is
-  today's count; opinion and petitions move before it is taken. The game has
-  no buffer of trees yet, so none is offered.
+  today's count; opinion and petitions move before it is taken. The hint
+  beside the cursor gives the numbers behind the ring and the dots (homes in
+  the ring, how many are against, the assembly's seats for and against) and
+  follows the cursor. The vote does not count trees, so the game offers no
+  buffer of trees as advice; when a buffer counts, its advice can come
+  with it.
 - **Who decides.** Default ruleset: the assembly after 30 days of
   consultation. Portugal: the câmara after 30 days and the CCDR's opinion
   (licença de pedreira, Decreto-Lei 270/2001; the environmental impact

@@ -119,6 +119,8 @@ namespace OpenSquare.Scripting
             m_World = PoliticsSession.Start(m_Rules, clock.WorldSeed, clock.CalendarMs);
             m_World.PlayerKeepsOffice = GameSetup.Current.Has(Cheats.TakeMunicipalityWithoutElection);
             m_World.PlayerActsAsState = Rules.GodMode;
+            m_World.RuleByDecree = GameSetup.Current.Has(Cheats.RuleByDecree);
+            m_World.StateGrantsRequests = GameSetup.Current.Has(Cheats.StateGrantsRequests);
             m_World.News.Published += OnNews;
             m_World.Enacted += OnEnacted;
             m_World.Settled += OnSettled;

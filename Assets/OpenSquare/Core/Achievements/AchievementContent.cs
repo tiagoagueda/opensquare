@@ -161,6 +161,8 @@ namespace OpenSquare.Core.Achievements
         {
             get
             {
+                // The unlock cheat (issue #894): nothing is gated.
+                if (GameSetup.Current?.Has(Cheats.UnlockEverything) ?? false) return Empty;
                 AchievementCatalog catalog = AchievementCatalog.Current;
                 string[] have = GameSetup.Current?.Achievements;
                 if (!ReferenceEquals(catalog, s_CurrentCatalog) || !ReferenceEquals(have, s_CurrentHave))
