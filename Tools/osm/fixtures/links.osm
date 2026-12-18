@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="hand">
+ <node id="1" lat="38.720" lon="-9.140"/><node id="2" lat="38.720" lon="-9.139"/><node id="3" lat="38.720" lon="-9.138"/>
+ <node id="4" lat="38.720" lon="-9.137"/><node id="5" lat="38.720" lon="-9.136"/>
+ <node id="12" lat="38.7195" lon="-9.1375"/><node id="13" lat="38.719" lon="-9.1365"/>
+ <node id="14" lat="38.7197" lon="-9.1374"/><node id="15" lat="38.719" lon="-9.1355"/>
+ <node id="20" lat="38.721" lon="-9.139"/><node id="21" lat="38.7215" lon="-9.140"/>
+ <node id="30" lat="38.722" lon="-9.130"/><node id="31" lat="38.7225" lon="-9.131"/>
+ <way id="400"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="5"/>
+  <tag k="highway" v="motorway"/><tag k="lanes" v="2"/><tag k="maxspeed" v="120"/></way>
+ <!-- a good exit: starts on the road, heads east, ends on a ramp road (way 405) -->
+ <way id="401"><nd ref="3"/><nd ref="12"/><nd ref="13"/><tag k="highway" v="motorway_link"/><tag k="lanes" v="1"/></way>
+ <way id="405"><nd ref="13"/><nd ref="15"/><tag k="highway" v="primary"/></way>
+ <!-- an exit that leaves against the road's travel -->
+ <way id="402"><nd ref="4"/><nd ref="14"/><nd ref="12"/><tag k="highway" v="motorway_link"/><tag k="lanes" v="1"/></way>
+ <way id="403"><nd ref="2"/><nd ref="20"/><nd ref="21"/><tag k="highway" v="trunk_link"/></way>
+ <way id="404"><nd ref="30"/><nd ref="31"/><tag k="highway" v="motorway_link"/></way>
+</osm>

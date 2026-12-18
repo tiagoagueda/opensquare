@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="hand">
+ <node id="10" lat="38.72" lon="-9.140"/>
+ <node id="1" lat="38.72" lon="-9.139"><tag k="highway" v="motorway_junction"/><tag k="ref" v="12"/><tag k="destination" v="Sintra"/></node>
+ <node id="3" lat="38.72" lon="-9.138"><tag k="highway" v="motorway_junction"/></node>
+ <node id="4" lat="38.72" lon="-9.137"><tag k="highway" v="motorway_junction"/><tag k="noref" v="yes"/><tag k="exit_to" v="Oeiras"/></node>
+ <node id="11" lat="38.72" lon="-9.136"/>
+ <node id="5" lat="38.73" lon="-9.139"><tag k="highway" v="motorway_junction"/><tag k="ref" v="9"/><tag k="name" v="Loures"/></node>
+ <way id="100"><nd ref="10"/><nd ref="1"/><nd ref="3"/><nd ref="4"/><nd ref="11"/>
+  <tag k="highway" v="motorway"/><tag k="lanes" v="2"/><tag k="maxspeed" v="120"/></way>
+</osm>
