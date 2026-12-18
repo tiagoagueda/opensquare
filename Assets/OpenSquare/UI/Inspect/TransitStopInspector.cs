@@ -126,7 +126,7 @@ namespace OpenSquare.UI
                     else if (!nearby.ContainsKey(s.Stop) && em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
                         float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
-                        nearby[s.Stop] = new NearbyStop { X = at.x, Z = at.z, Lines = new List<StopLine>() };
+                        nearby[s.Stop] = new NearbyStop { X = at.x, Z = at.z, InsideSeconds = StairSeconds(em, service, s.Stop), Lines = new List<StopLine>() };
                     }
                 }
 
@@ -147,7 +147,7 @@ namespace OpenSquare.UI
 
             // A stop other lines call at only counts for lines that do not call here as well.
             var near = new List<NearbyStop>(nearby.Values);
-            List<TransferOption> options = StopTransfers.Options(facility.Position.x, facility.Position.z, here, near);
+            List<TransferOption> options = StopTransfers.Options(facility.Position.x, facility.Position.z, here, near, StairSeconds(em, service, stop));
             if (options.Count == 0)
             {
                 return;
@@ -165,6 +165,12 @@ namespace OpenSquare.UI
                     row.Add(Ui.Raw(Translations.T("{0} walk", DisplayUnits.Length(o.WalkMetres)), "os-note"));
                 }
 
+                if (o.StairSeconds > 0f)
+                {
+                    // TRANSLATORS: Row of a transit stop's inspector: time spent on stairs, escalators and gates to and from underground platforms. {0} is a number of minutes.
+                    row.Add(Ui.Raw(Translations.T("{0} min on stairs", DisplayUnits.Number(o.StairSeconds / 60.0, "0.#")), "os-note"));
+                }
+
                 row.Add(Ui.Box("os-grow"));
                 row.Add(Ui.Raw(o.TotalSeconds < 0f ? Translations.T("not running")
                     : Translations.T("{0} min", DisplayUnits.Number(o.TotalSeconds / 60.0, "0.#")), "os-inspect-value"));
@@ -173,6 +179,23 @@ namespace OpenSquare.UI
                     : Translations.T("The wait here for this line: half its headway, for a rider arriving at random");
                 view.Add(row);
             }
+        }
+
+        /// <summary>Seconds from the street down to the platforms of an underground stop by its quickest way in (stairs, escalators, gates); 0 for a stop above ground (issue #722).</summary>
+        static float StairSeconds(EntityManager em, BusService service, Entity stop)
+        {
+            if (service == null || !em.Exists(stop) || !service.StopAccess.TryGetValue((long)PersistentIds.Of(em, stop), out List<TransitGraph.StopEntrance> ways) || ways.Count == 0)
+            {
+                return 0f;
+            }
+
+            float best = float.PositiveInfinity;
+            foreach (TransitGraph.StopEntrance w in ways)
+            {
+                best = System.Math.Min(best, w.InsideSeconds);
+            }
+
+            return best;
         }
 
         /// <summary>The most departures a card shows, and the most from one line each way.</summary>

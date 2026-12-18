@@ -476,6 +476,15 @@ namespace OpenSquare.UI
             IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.Types.Where(t => TransitModes.GuidewayOf(t.Mode) == guideway &&
                 (t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)));
             if (!TransitVehicleCatalog.Types.Contains(info.Type)) choices = choices.Concat(new[] { info.Type });
+            // The fare riders pay on average, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
+            long averageFare = 0;
+            int ridersScale = service?.Book.TripsPerRider ?? 1;
+            if (TryWorld(out EntityManager fareEm, out _))
+            {
+                FareRules fares = FareState.Effective(fareEm, TransitRules.Current.Fares);
+                averageFare = fares.Kind == FareKind.Free ? 0 : fares.SingleCents;
+            }
+
             foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, choices))
             {
                 if (e.Type.Id == info.Type.Id)
@@ -483,7 +492,7 @@ namespace OpenSquare.UI
                     current = e;
                 }
 
-                cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id));
+                cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id, averageFare, ridersScale));
             }
 
             // Those an achievement still locks follow, greyed, saying which one unlocks them.
@@ -635,7 +644,7 @@ namespace OpenSquare.UI
             return card;
         }
 
-        VisualElement VehicleCard(int number, FleetEstimate e, bool chosen)
+        VisualElement VehicleCard(int number, FleetEstimate e, bool chosen, long averageFareCents = 0, int ridersScale = 1)
         {
             TransitVehicleType t = e.Type;
             string id = t.Id;
@@ -652,6 +661,15 @@ namespace OpenSquare.UI
             Hud.MarkCustomVehicle(card, id); // M13 w3 B4: the custom mark, as on the dock's tiles
             card.Add(Figure(IconKind.Money, Short(e.YearlyCents)));
             card.Add(Figure(IconKind.Environment, DisplayUnits.Number(e.YearlyCo2Tonnes, "0")));
+            long needs = LineDayReport.BreakEvenRidersPerWeekday(e, averageFareCents);
+            if (needs >= 0)
+            {
+                // The riders a weekday it takes for fares to cover this vehicle's year (#725).
+                var pays = Figure(IconKind.Ticket, DisplayUnits.Count(needs * Math.Max(1, ridersScale)));
+                pays.tooltip = Translations.T("Riders a weekday it needs for fares to cover its year, at today's average fare");
+                card.Add(pays);
+            }
+
             card.tooltip = Translations.T(
                 "{0}\n{1} seats, {2} places in all ({3} in comfort)\nFleet {4} ({5} in service and spares) · {6} places an hour at peak\nA year: {7} ({8} running, {9} fleet costs) · {10} of CO₂\nBuying the fleet: {11} · {12}",
                 Translations.T(t.Name) + ", " + DisplayUnits.Height(t.LengthMetres), t.Seats, t.Capacity, t.ComfortCapacity, e.Fleet, e.Vehicles, DisplayUnits.Count(e.PeakPlacesPerHour),

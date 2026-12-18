@@ -82,11 +82,11 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void BalancingAppliesToStreetAndTramModesOnly()
+        public void BalancingAppliesToStreetTramAndScheduledTrainModes()
         {
             Assert.That(HeadwayBalancing.Applies(TransitMode.Bus), Is.True);
             Assert.That(HeadwayBalancing.Applies(TransitMode.Tram), Is.True);
-            Assert.That(HeadwayBalancing.Applies(TransitMode.Metro), Is.False, "trains keep to their signals and slots");
+            Assert.That(HeadwayBalancing.Applies(TransitMode.HighSpeedRail), Is.False, "high-speed trains run to their own slots");
             Assert.That(HeadwayBalancing.Applies(TransitMode.Ferry), Is.False);
         }
 
@@ -154,6 +154,27 @@ namespace OpenSquare.Tests
             var near = new List<NearbyStop> { new NearbyStop { X = 100f, Z = 0f, InsideSeconds = 40f, Lines = new List<StopLine> { new StopLine { Line = 3, HeadwaySeconds = 240 } } } };
             TransferOption o = StopTransfers.Options(0f, 0f, null, near, insideSeconds: 20f).Single();
             Assert.That(o.WalkSeconds, Is.EqualTo(JourneyPlanner.WalkSeconds(100f) + 60f).Within(0.01f));
+            Assert.That(o.StairSeconds, Is.EqualTo(60f).Within(0.01f), "the stairs part is kept apart for the card (#722)");
+        }
+
+        [Test]
+        public void AboveGroundStopsHaveNoStairTime()
+        {
+            TransferOption o = StopTransfers.Options(0f, 0f, null, new List<NearbyStop> { Stop(100f, 0f, (3, 240)) }).Single();
+            Assert.That(o.StairSeconds, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void TrainsAndTerminiAreBalancedToo()
+        {
+            Assert.That(HeadwayBalancing.Applies(TransitMode.Metro), Is.True);
+            Assert.That(HeadwayBalancing.Applies(TransitMode.CommuterRail), Is.True);
+            Assert.That(HeadwayBalancing.Applies(TransitMode.HeavyRail), Is.True);
+            Assert.That(HeadwayBalancing.Applies(TransitMode.Ferry), Is.False);
+            Assert.That(HeadwayBalancing.Applies(TransitMode.Freight), Is.False);
+            Assert.That(HeadwayBalancing.Applies(TransitMode.Maglev), Is.False);
+            // At a terminus (phase 0) a train 30 s behind another (phase 30 is ahead of it) is held as anywhere else.
+            Assert.That(HeadwayBalancing.HoldSeconds(0.0, new List<double> { 30.0 }, 600.0), Is.GreaterThan(HeadwayBalancing.MinHoldSeconds));
         }
 
         // ------------------------------------------------------------ when a line pays off (#725)
