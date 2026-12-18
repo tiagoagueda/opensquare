@@ -462,7 +462,7 @@ namespace OpenSquare.Core.Zoning
         /// with a gable or turn the corner. False when no model fits what is
         /// left: the plot then takes a random frontage within the zone's rules.
         /// </summary>
-        static bool FrontageFor(PlotWidths widths, ZoneRules rules, ref Unity.Mathematics.Random random, int side, bool runStart, bool startCorner,
+        internal static bool FrontageFor(PlotWidths widths, ZoneRules rules, ref Unity.Mathematics.Random random, int side, bool runStart, bool startCorner,
             float remaining, bool endCorner, out float frontage)
         {
             frontage = 0f;
@@ -501,7 +501,7 @@ namespace OpenSquare.Core.Zoning
             {
                 if (n == fits.Length) break;
                 float f = w + gaps;
-                if (f > remaining || f > rules.MaxFrontage + 0.01f || (!attached && f < rules.MinFrontage - 0.01f)) continue;
+                if (f > remaining || f > rules.MaxFrontage * PackBuildings.WideModelFactor + 0.01f || (!attached && f < rules.MinFrontage - 0.01f)) continue;
                 fits[n++] = f;
             }
 
@@ -509,7 +509,7 @@ namespace OpenSquare.Core.Zoning
             frontage = fits[random.NextInt(n)];
             if (!attached)
             {
-                frontage = math.min(math.min(rules.MaxFrontage, remaining), frontage + math.round(random.NextFloat(0f, 1.5f) * 2f) * 0.5f);
+                frontage = math.min(math.min(math.max(rules.MaxFrontage, frontage), remaining), frontage + math.round(random.NextFloat(0f, 1.5f) * 2f) * 0.5f);
             }
 
             return true;

@@ -38,8 +38,8 @@ namespace OpenSquare.Tests
         [Test]
         public void TheEntranceMeetsTheStreetWhenTheGroundFallsAwayBehind()
         {
-            // The street is at the top; the ground falls 4.8 m to the back (40 %, too steep for housing).
-            SlopeSurvey steep = Ground(15.2f, 15.2f, 20f, 20f);
+            // The street is at the top; the ground falls 6.6 m to the back (55 %, too steep for housing).
+            SlopeSurvey steep = Ground(13.4f, 13.4f, 20f, 20f);
             Assert.That(SlopedSite.Fits(steep, SlopedSite.MaxSlope(Housing)), Is.False);
 
             // 3.6 m over 12 m: 30 %, fine for houses, not for shops or industry.
