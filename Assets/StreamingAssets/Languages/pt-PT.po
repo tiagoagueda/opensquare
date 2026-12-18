@@ -1061,6 +1061,7 @@ msgstr "Não há nenhum acordo com esse número."
 #: Assets/OpenSquare/Core/Economy/WaysOut.cs
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr "A cidade não o pode pagar."
 
@@ -1418,6 +1419,7 @@ msgstr "Não está a decorrer essa catástrofe."
 #: Assets/OpenSquare/Commands/DiseaseCommands.cs
 #: Assets/OpenSquare/Commands/LobbyServiceCommands.cs
 #: Assets/OpenSquare/Commands/ServiceCommands.cs
+#: Assets/OpenSquare/Core/Services/ServiceGrowth.cs
 #: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs
 msgid "There is no such public service."
 msgstr "Esse serviço público não existe."
@@ -2230,12 +2232,6 @@ msgid "There is a service or a utility in the way."
 msgstr "Há um serviço ou uma rede no caminho."
 
 #: Assets/OpenSquare/Commands/RailSpeedCommands.cs
-#, fuzzy
-#| msgid "There is no road there."
-msgid "There is no railway there."
-msgstr "Não há nenhuma estrada ali."
-
-#: Assets/OpenSquare/Commands/RailSpeedCommands.cs
 msgid "The track already runs at its line speed: a restriction is below it."
 msgstr ""
 
@@ -2244,6 +2240,20 @@ msgstr ""
 #| msgid "The coast is already evacuated, or the water has gone."
 msgid "The track is already restricted to that speed."
 msgstr "A costa já foi evacuada, ou a água já baixou."
+
+#. Tool hint of the speed restriction brush: why some railways under it are left alone.
+#: Assets/OpenSquare/Commands/RailSpeedCommands.cs
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.TrackRestriction.cs
+#, fuzzy
+#| msgid "The state's roads, motorways, footways and tracks keep their own speed limits."
+msgid "The state's railways keep their own speed restrictions."
+msgstr "As estradas, autoestradas, caminhos pedonais e vias férreas do Estado mantêm os seus próprios limites de velocidade."
+
+#: Assets/OpenSquare/Commands/RailSpeedCommands.cs
+#, fuzzy
+#| msgid "There is no road there."
+msgid "There is no railway there."
+msgstr "Não há nenhuma estrada ali."
 
 #: Assets/OpenSquare/Commands/ReservoirWaterCommands.cs
 msgid "The intake must lie between the bed and the full level."
@@ -2384,6 +2394,12 @@ msgstr "Proposta: um projeto contestado, é construído quando for aprovado."
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "Proposed: public works above the mayor's limit, built once approved."
 msgstr "Proposta: obras públicas acima do limite do presidente da câmara, construídas quando forem aprovadas."
+
+#: Assets/OpenSquare/Commands/ServiceCommands.cs
+#, fuzzy
+#| msgid "There is no such line."
+msgid "There is no such building."
+msgstr "Essa linha não existe."
 
 #: Assets/OpenSquare/Commands/SocialHousingCommands.cs
 #: Assets/OpenSquare/UI/Console/HousingConsole.cs
@@ -4162,6 +4178,38 @@ msgstr "Carros e pessoas deslocam-se à sua velocidade real a qualquer ritmo; to
 #, csharp-format
 msgid "Cars and people move at their real speed at any pace; one trip in {0} is made on the streets and stands for {0} in the figures."
 msgstr "Carros e pessoas deslocam-se à sua velocidade real a qualquer ritmo; uma viagem em cada {0} é feita nas ruas e vale por {0} nos números."
+
+#. Simulation detail in the pause menu, a button: fewer people's trips made on the streets, for a weaker computer.
+#: Assets/OpenSquare/Core/Calendar/SimulationDetail.cs
+#, fuzzy
+#| msgid "Reduced motion"
+msgid "Reduced"
+msgstr "Movimento reduzido"
+
+#. Simulation detail in the pause menu, a button: the fewest people's trips made on the streets, for a weak computer.
+#: Assets/OpenSquare/Core/Calendar/SimulationDetail.cs
+#, fuzzy
+#| msgid "light"
+msgid "Light"
+msgstr "ligeiro"
+
+#. Simulation detail in the pause menu, a button: every trip made on the streets (the default).
+#: Assets/OpenSquare/Core/Calendar/SimulationDetail.cs
+#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+msgid "Full"
+msgstr "Completo"
+
+#. Mouse-over of the Full simulation detail button in the pause menu. {0} is a number of residents.
+#: Assets/OpenSquare/Core/Calendar/SimulationDetail.cs
+#, csharp-format
+msgid "Every trip the pace sends out is made on the streets. Suits cities of up to about {0} residents on a modest computer."
+msgstr ""
+
+#. Mouse-over of the Reduced or Light simulation detail button in the pause menu. {0} is 2 or 4 (one trip in that many), {1} a number of residents.
+#: Assets/OpenSquare/Core/Calendar/SimulationDetail.cs
+#, csharp-format
+msgid "One in {0} of the trips the pace sends out is made on the streets, and stands for {0} in the figures. Suits cities of up to about {1} residents on a modest computer."
+msgstr ""
 
 #: Assets/OpenSquare/Core/Chronicle/CityChronicle.cs
 #, csharp-format
@@ -11231,6 +11279,11 @@ msgstr "Caminho de ferro de cremalheira, cremalheira em escada Riggenbach"
 msgid "Rack railway, Locher rack"
 msgstr "Caminho de ferro de cremalheira, sistema Locher"
 
+#. the reason shown when the player picks the conductor rail's inner side (between a double track's two tracks) and the tracks are too close.
+#: Assets/OpenSquare/Core/Rail/ThirdRailLayout.cs
+msgid "The tracks are too close together for the conductor rail to lie between them."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Roads/BuildProblemText.cs
 msgid "The street cannot be built there."
 msgstr "A rua não pode ser construída aí."
@@ -12240,6 +12293,16 @@ msgstr "Cólera"
 #: Assets/OpenSquare/Core/Services/Epidemic.cs
 msgid "Pandemic influenza"
 msgstr "Gripe pandémica"
+
+#: Assets/OpenSquare/Core/Services/ServiceGrowth.cs
+#, fuzzy
+#| msgid "There is no building to demolish there."
+msgid "This kind of building cannot be extended."
+msgstr "Não há nenhum edifício para demolir aí."
+
+#: Assets/OpenSquare/Core/Services/ServiceGrowth.cs
+msgid "It is as big as it gets: another building is needed."
+msgstr ""
 
 #. name of the achievement core.achievements/first-hundred.
 #: Assets/OpenSquare/Core/Setup/CareerMilestones.cs
@@ -13486,6 +13549,80 @@ msgstr "em espera: rota de voo de um aeroporto"
 msgid "no passengers"
 msgstr "sem passageiros"
 
+#. why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+#: Assets/OpenSquare/Core/Transit/CarShuttles.cs
+#, fuzzy
+#| msgid "No such canal."
+msgid "No such car shuttle."
+msgstr "Não existe esse canal."
+
+#. why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+#: Assets/OpenSquare/Core/Transit/CarShuttles.cs
+#, fuzzy
+#| msgid "The state does not co-fund that."
+msgid "The car shuttle does not run now."
+msgstr "O Estado não cofinancia isso."
+
+#. why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+#: Assets/OpenSquare/Core/Transit/CarShuttles.cs
+#, fuzzy
+#| msgid "This deck carries no railway."
+msgid "This shuttle carries no lorries."
+msgstr "Este tabuleiro não leva ferrovia."
+
+#. why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+#: Assets/OpenSquare/Core/Transit/CarShuttles.cs
+#, fuzzy
+#| msgid "This deck carries no railway."
+msgid "This shuttle carries only lorries."
+msgstr "Este tabuleiro não leva ferrovia."
+
+#. why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+#: Assets/OpenSquare/Core/Transit/CarShuttles.cs
+msgid "The shuttle terminal's queueing lanes are full."
+msgstr ""
+
+#. why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals): none is running.
+#: Assets/OpenSquare/Core/Transit/CarShuttles.cs
+#, fuzzy
+#| msgid "No sun on the panels now."
+msgid "No car shuttle runs now."
+msgstr "Não há sol nos painéis agora."
+
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+msgid "A train of coupled units needs two or more."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+#, fuzzy
+#| msgid "Run a train line."
+msgid "Only trains couple."
+msgstr "Tenha uma linha de comboio em serviço."
+
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+#, fuzzy
+#| msgid "That is more stations than one line calls at."
+msgid "That is more units than one of them may run coupled."
+msgstr "São mais estações do que aquelas em que uma linha para."
+
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+msgid "Units of different kinds of train do not run as one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+msgid "The units run on different gauges."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+msgid "The units take their power differently."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/CoupledFormations.cs
+#, fuzzy
+#| msgid "The two streets do not meet."
+msgid "Their couplers do not match."
+msgstr "As duas ruas não se encontram."
+
 #: Assets/OpenSquare/Core/Transit/FareZones.cs
 msgid "Too many fare zones."
 msgstr "Demasiadas zonas tarifárias."
@@ -13586,6 +13723,33 @@ msgstr "Essa locomotiva precisa de uma alimentação que a via do pátio não te
 #: Assets/OpenSquare/Core/Transit/FreightTrains.cs
 msgid "That stock is not on sale now."
 msgstr "Esse material não está à venda neste momento."
+
+#. why a funicular cannot be built, shown by the cursor in the funicular tool when it cannot be built there.
+#: Assets/OpenSquare/Core/Transit/Funiculars.cs
+#, fuzzy
+#| msgid "A cable car needs at least two stations."
+msgid "A funicular needs two stations."
+msgstr "Um teleférico precisa de pelo menos duas estações."
+
+#. why a funicular cannot be built: two points clicked at the same place; shown by the cursor in the funicular tool when it cannot be built there.
+#: Assets/OpenSquare/Core/Transit/Funiculars.cs
+#: Assets/OpenSquare/Core/Transit/Monorails.cs
+msgid "Two points of the line are on top of each other."
+msgstr "Dois pontos da linha estão um em cima do outro."
+
+#. why a funicular cannot be built: a bend turns more than a right angle; shown by the cursor in the funicular tool when it cannot be built there.
+#: Assets/OpenSquare/Core/Transit/Funiculars.cs
+#, fuzzy
+#| msgid "The line turns back on itself at a station."
+msgid "The track turns back on itself: a funicular bends a right angle at most."
+msgstr "A linha volta para trás numa estação."
+
+#. why a funicular cannot be built: the points are too close for its track to curve round the bend; shown by the cursor in the funicular tool when it cannot be built there.
+#: Assets/OpenSquare/Core/Transit/Funiculars.cs
+#, fuzzy
+#| msgid "A bend is too tight for the monorail: move the points further apart."
+msgid "A bend is too tight for this funicular: move the points further apart."
+msgstr "Uma curva é demasiado apertada para o monocarril: afaste mais os pontos."
 
 #: Assets/OpenSquare/Core/Transit/Funiculars.cs
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
@@ -13762,6 +13926,13 @@ msgstr "Uma linha suspensa faz os comboios inverter a marcha num laço depois da
 msgid "A switch cannot stand at a station's platform."
 msgstr "Não pode haver uma agulha no cais de uma estação."
 
+#. refusal in the monorail tool, where a new line would start at a switch that already has a branch on each side.
+#: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs
+#, fuzzy
+#| msgid "The state already has a request to change this line."
+msgid "This switch already has a branch to each side."
+msgstr "O Estado já tem um pedido para alterar esta linha."
+
 #: Assets/OpenSquare/Core/Transit/MonorailJunctions.cs
 msgid "The beam curves too tightly here for a switch."
 msgstr "A viga curva demasiado apertado aqui para uma agulha."
@@ -13806,10 +13977,6 @@ msgstr "Uma linha de monocarril começa e acaba numa estação."
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
 msgid "Too many stations for this monorail."
 msgstr "Demasiadas estações para este monocarril."
-
-#: Assets/OpenSquare/Core/Transit/Monorails.cs
-msgid "Two points of the line are on top of each other."
-msgstr "Dois pontos da linha estão um em cima do outro."
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
 msgid "A station must stand on a straight stretch of beam."
@@ -13875,6 +14042,13 @@ msgstr "Tipo de teleférico desconhecido."
 msgid "A cable car needs at least two stations."
 msgstr "Um teleférico precisa de pelo menos duas estações."
 
+#. why a cable car cannot be built: its first or last point is a bend, not a station; shown by the cursor in the cable car tool, and by the console.
+#: Assets/OpenSquare/Core/Transit/Ropeways.cs
+#, fuzzy
+#| msgid "A monorail line starts and ends at a station."
+msgid "A cable car line starts and ends at a station."
+msgstr "Uma linha de monocarril começa e acaba numa estação."
+
 #: Assets/OpenSquare/Core/Transit/Ropeways.cs
 msgid "Too many stations for this cable car."
 msgstr "Demasiadas estações para este teleférico."
@@ -13883,17 +14057,41 @@ msgstr "Demasiadas estações para este teleférico."
 msgid "The line turns back on itself at a station."
 msgstr "A linha volta para trás numa estação."
 
+#. why a cable car cannot be built: a bend turns more than its towers can, and this kind of lift has no angle stations (a station where the line turns, without passengers); shown by the cursor in the cable car tool, and by the console.
+#: Assets/OpenSquare/Core/Transit/Ropeways.cs
+msgid "Too sharp a turn for this lift's towers, and it has no angle stations."
+msgstr ""
+
+#. why a ski lift cannot be built: it was given a bend; shown by the cursor in the cable car tool, and by the console.
+#: Assets/OpenSquare/Core/Transit/Ropeways.cs
+msgid "This lift runs straight from station to station: it cannot turn."
+msgstr ""
+
+#. why a cable car cannot be built: a bend turns more than an angle station (a station where the line turns, without passengers) can; shown by the cursor in the cable car tool, and by the console.
+#: Assets/OpenSquare/Core/Transit/Ropeways.cs
+#, fuzzy
+#| msgid "The line turns back on itself at a station."
+msgid "The line turns too sharply for an angle station."
+msgstr "A linha volta para trás numa estação."
+
+#. why a cable car cannot be built: a bend clicked too near a station or another bend; shown by the cursor in the cable car tool, and by the console.
+#: Assets/OpenSquare/Core/Transit/Ropeways.cs
+#, fuzzy
+#| msgid "A junction is too close to the ring."
+msgid "A bend is too close to a station or another bend."
+msgstr "Um cruzamento está demasiado perto do anel."
+
 #: Assets/OpenSquare/Core/Transit/Ropeways.cs
 msgid "The line is too long for this lift."
 msgstr "A linha é demasiado longa para este teleférico."
 
 #: Assets/OpenSquare/Core/Transit/Ropeways.cs
-msgid "The rope cannot be strung between these stations: try them further apart or closer together."
-msgstr "Não é possível esticar o cabo entre estas estações: experimente-as mais afastadas ou mais próximas."
-
-#: Assets/OpenSquare/Core/Transit/Ropeways.cs
 msgid "The ground is too steep or rough for the rope here."
 msgstr "O terreno é demasiado íngreme ou acidentado para o cabo aqui."
+
+#: Assets/OpenSquare/Core/Transit/Ropeways.cs
+msgid "The rope cannot be strung between these stations: try them further apart or closer together."
+msgstr "Não é possível esticar o cabo entre estas estações: experimente-as mais afastadas ou mais próximas."
 
 #: Assets/OpenSquare/Core/Transit/SkiRuns.cs
 msgid "A ski run needs a top and a foot."
@@ -16130,6 +16328,20 @@ msgstr "{0} por {1}. Solte para ver o que está dentro."
 msgid "Drag a rectangle over the buildings to fill with households and workers, up to {0} a side (a cheat)."
 msgstr ""
 
+#. Shown while placing a mining or quarry permit. {0} is the number of homes in the ring, {1} how many of those households are against it.
+#: Assets/OpenSquare/Presentation/Tools/GeologyTool.cs
+#, fuzzy, csharp-format
+#| msgid "For {0}, against {1}"
+msgid "Homes in the ring: {0}, against: {1}."
+msgstr "A favor {0}, contra {1}"
+
+#. Shown while placing a mining or quarry permit. {0} is the seats for, {1} the seats against, {2} all seats.
+#: Assets/OpenSquare/Presentation/Tools/GeologyTool.cs
+#, fuzzy, csharp-format
+#| msgid "Assembly rejects {0} ({1} for, {2} against)"
+msgid "Assembly today: {0} for, {1} against, of {2}."
+msgstr "A assembleia municipal rejeita {0} ({1} a favor, {2} contra)"
+
 #: Assets/OpenSquare/Presentation/Tools/GeologyTool.cs
 #, csharp-format
 msgid "Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] change it). Politics decides; Esc cancels."
@@ -16323,6 +16535,15 @@ msgid_plural "{0} in the copy"
 msgstr[0] "{0} na fila"
 msgstr[1] "{0} na fila"
 
+#. Part of the prop tool hint, after the number of props in the copy. {0} is how many roads, tracks, utility lines and service buildings the copy also holds; can be 1.
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, fuzzy, csharp-format
+#| msgid "{0}: no service"
+msgid "{0} road, line or service"
+msgid_plural "{0} roads, lines and services"
+msgstr[0] "{0}: sem serviço"
+msgstr[1] "{0}: sem serviço"
+
 #. Added to the prop tool hint when the copied props are flipped like in a mirror. An adjective.
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, fuzzy
@@ -16334,11 +16555,12 @@ msgstr "Espelhar"
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, fuzzy, csharp-format
 #| msgid "Click to remove the props and trees within {0}. [ and ] change the reach."
-msgid "Click to copy the props, trees and placed buildings within {0}. [ and ] change the reach."
+msgid "Click to copy the props, trees, placed buildings, roads, utility lines and service buildings within {0}. [ and ] change the reach."
 msgstr "Clique para remover os adereços e árvores num raio de {0}. [ e ] mudam o alcance."
 
+#. Added to the prop tool hint in copy mode when the click found nothing to copy.
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
-msgid "Nothing there can be copied: only props, trees and placed buildings, not real landmarks."
+msgid "Nothing there can be copied: real landmarks and their decks stay where they are."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
@@ -16495,6 +16717,27 @@ msgstr "Cabe ao Estado construir: clique para o desenhar e depois peça-o ao Est
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.Switches.cs
 msgid "to suit the line's speed"
 msgstr "adequado à velocidade da linha"
+
+#. Tool hint of the speed restriction brush on railway track. [ and ] are keys.
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.TrackRestriction.cs
+#, fuzzy
+#| msgid "Hold the left button to take land out of its district. [ and ] change the brush."
+msgid "Hold the left button to lift the speed restrictions on the track. [ and ] change the brush."
+msgstr "Mantenha o botão esquerdo premido para retirar terreno do seu bairro. [ e ] mudam o pincel."
+
+#. Tool hint of the speed restriction brush on railway track. {0} is the restriction with its unit; [ and ] are keys.
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.TrackRestriction.cs
+#, fuzzy, csharp-format
+#| msgid "Hold the left button to sign streets at {0}. [ and ] change the brush."
+msgid "Hold the left button to restrict the trains on the track to {0}. [ and ] change the brush."
+msgstr "Mantenha o botão esquerdo premido para sinalizar as ruas a {0}. [ e ] mudam o pincel."
+
+#. Tool hint of the speed restriction brush, under the line above. {0} is how many stretches of railway the brush would change.
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.TrackRestriction.cs
+#, fuzzy, csharp-format
+#| msgid "{0} streets under the brush change."
+msgid "{0} stretches of track under the brush change."
+msgstr "{0} ruas debaixo do pincel mudam."
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
@@ -17077,10 +17320,13 @@ msgstr "O teleférico {0} está aberto."
 msgid "Cable car {0} was taken down."
 msgstr "O teleférico {0} foi desmontado."
 
+#. the cable car tool's hint; {0} the number of points clicked so far. A bend becomes a tower that turns the line, or an angle station where passengers cannot get on.
 #: Assets/OpenSquare/Presentation/Transport/RopewayTool.cs
-#, csharp-format
-msgid "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back."
-msgid_plural "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back."
+#, fuzzy, csharp-format
+#| msgid "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back."
+#| msgid_plural "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back."
+msgid "Click the stations in order ({0} so far); Ctrl-click for a bend. Enter builds the line. Right click takes a point back."
+msgid_plural "Click the stations in order ({0} so far); Ctrl-click for a bend. Enter builds the line. Right click takes a point back."
 msgstr[0] "Clique nas estações por ordem ({0} até agora); Enter constrói a linha. O clique direito retira uma estação."
 msgstr[1] "Clique nas estações por ordem ({0} até agora); Enter constrói a linha. O clique direito retira uma estação."
 
@@ -18671,6 +18917,7 @@ msgstr "O átrio exterior do terminal, do lado oposto à pista, precisa de uma e
 #: Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/RobotaxiConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/StreetLiftConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs
 #: Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs
@@ -21052,9 +21299,12 @@ msgstr "Mostra as pontes e os viadutos: o tabuleiro, a manutenção, o estado, e
 msgid "Bridges: {0} segments, {1} m² of deck · the city's upkeep {2} a year · worst at {3} condition · {4} being inspected, {5} due for repair, {6} being repaired, {7} waiting for money · inspections and repairs paid so far {8}"
 msgstr "Pontes: {0} segmentos, {1} m² de tabuleiro · manutenção a cargo da cidade {2} por ano · pior estado {3} · {4} em inspeção, {5} a precisar de reparação, {6} em reparação, {7} à espera de dinheiro · inspeções e reparações pagas até agora {8}"
 
+#. the cablecar console command's help, in the console's list of commands; keep ~x z as it is.
 #: Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs
-msgid "Lists the cable cars and ski lifts, builds one through stations at the points given (in order), or takes one down."
-msgstr "Lista os teleféricos e os meios mecânicos de esqui, constrói um através de estações nos pontos indicados (por ordem), ou desmonta um."
+#, fuzzy
+#| msgid "Lists the monorails, builds one through stations at the points given (in order; a point after 'via' is a bend, not a station), sets a line's trains, or takes one down."
+msgid "Lists the cable cars and ski lifts, builds one through stations at the points given (in order; a point written ~x z is a bend: a tower that turns the line, or an angle station without passengers), or takes one down."
+msgstr "Lista os monocarris, constrói um passando por estações nos pontos indicados (por ordem; um ponto depois de 'via' é uma curva, não uma estação), define os comboios de uma linha, ou desmonta um."
 
 #: Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs
 msgid "Use: cablecar run|run-snow <x1> <z1> <x2> <z2> [<x3> <z3>...], from the top down."
@@ -21860,12 +22110,18 @@ msgstr "a arremeter"
 msgid "climbing out"
 msgstr "a subir"
 
+#. the funicular console command's help, in the console's list of commands.
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
-msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points), or takes up the one there."
+#, fuzzy
+#| msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points), or takes up the one there."
+msgid "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there."
 msgstr "Lista os funiculares, constrói um a partir de onde a câmara olha (um rumo em graus e um comprimento em metros no mapa, ou dois pontos), ou remove o que lá estiver."
 
+#. the funicular console command's usage; keep the words in <> and the command words as they are: x and z are coordinates.
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
-msgid "Use: funicular street|hill <heading> <length>, or funicular street|hill <x1> <z1> <x2> <z2>."
+#, fuzzy
+#| msgid "Use: funicular street|hill <heading> <length>, or funicular street|hill <x1> <z1> <x2> <z2>."
+msgid "Use: funicular street|hill <heading> <length>, or funicular street|hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2>."
 msgstr "Uso: funicular street|hill <rumo> <comprimento>, ou funicular street|hill <x1> <z1> <x2> <z2>."
 
 #: Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
@@ -23291,6 +23547,28 @@ msgstr "A cidade paga {0}, até {1} por ano; este ano {2} para {3} casas."
 msgid "The city pays no subsidy."
 msgstr "A cidade não paga subsídio."
 
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, and those carried."
+msgstr ""
+
+#. console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+msgid "No car shuttles: open a rail line between two stations with a train that carries road vehicles (the Channel Tunnel's shuttles)."
+msgstr ""
+
+#. one line of the shuttle console command: {0} the rail line's number, {1} vehicle places a train, {2} and {3} vehicles queueing at its first and far terminal, {4} vehicles aboard its trains, {5} driven on, {6} driven off at the far end, {7} left behind when a train or the line stopped. {8} is " (not running now)" or nothing.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Line {0}: {1} places a train; queueing {2} and {3}; aboard {4}; driven on {5}, off {6}, left behind {7}{8}"
+msgstr ""
+
+#. added to a line of the shuttle console command when the shuttle does not run now; starts with a space.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, fuzzy
+#| msgid "not running"
+msgid " (not running now)"
+msgstr "sem circulação"
+
 #: Assets/OpenSquare/UI/Console/SkyConsoleCommands.cs
 #, csharp-format
 msgid "{0} {1} · sun {2}° · sunrise {3}, sunset {4} · moon {5}% lit, {6} · {7}"
@@ -24016,6 +24294,7 @@ msgstr ""
 
 #. Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
 #, fuzzy
 #| msgid "{0} beyond the map"
 msgid "beyond the map"
@@ -25425,6 +25704,13 @@ msgstr "Poucos clientes"
 msgid "Goods piling up unsold"
 msgstr ""
 
+#. Reason a firm is struggling, in the list of firms in need. {0} is the name of a good it makes things from and is running short of.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+#, csharp-format
+msgid "Short of {0}"
+msgstr "Falta de {0}"
+
 #. Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 #, fuzzy, csharp-format
@@ -25446,6 +25732,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Roads, rail, a port or an airport let its goods reach buyers."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "A maker of what it lacks, with roads, rail, a port or an airport between them, supplies it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
@@ -26712,6 +27002,30 @@ msgid "Fill buildings at once"
 msgstr "Encher os edifícios de imediato"
 
 #: Assets/OpenSquare/UI/GameFlow.cs
+msgid "Rule by decree"
+msgstr ""
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+#, fuzzy
+#| msgid "The state's"
+msgid "The state's favour"
+msgstr "Do Estado"
+
+#. Name of a cheat in the cheats list: the city always has full demand for homes, shops and jobs.
+#: Assets/OpenSquare/UI/GameFlow.cs
+#, fuzzy
+#| msgid "Full screen"
+msgid "Full demand"
+msgstr "Ecrã inteiro"
+
+#. Name of a cheat in the cheats list: every building, vehicle and tool is available at once.
+#: Assets/OpenSquare/UI/GameFlow.cs
+#, fuzzy
+#| msgid "Everything"
+msgid "Unlock everything"
+msgstr "Tudo"
+
+#: Assets/OpenSquare/UI/GameFlow.cs
 msgid "The budget never runs out."
 msgstr "O orçamento nunca se esgota."
 
@@ -26742,6 +27056,24 @@ msgstr "Edifícios, adereços e veículos de qualquer ano, seja qual for a data.
 #: Assets/OpenSquare/UI/GameFlow.cs
 msgid "A home gets its households and a workplace its workers at once, from the building's card. They are ordinary newcomers who age, move, work and vote."
 msgstr "Uma habitação recebe os seus agregados e um local de trabalho os seus trabalhadores de imediato, a partir do cartão do edifício. São recém-chegados comuns que envelhecem, se mudam, trabalham e votam."
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+msgid "Whatever your side proposes is enacted at once: works, loans, taxes, fees, plans and permits need no vote, and referendums are not held. The state's own decisions stay the state's."
+msgstr ""
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+msgid "The state grants every request you lobby for at once, without scores or money checks. You do not become the state."
+msgstr ""
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+#, fuzzy
+#| msgid "Nobody lives here yet: developers build whatever the zones allow."
+msgid "Developers build whatever the zones allow, whatever the demand says."
+msgstr "Ainda ninguém vive aqui: os promotores constroem tudo o que as zonas permitem."
+
+#: Assets/OpenSquare/UI/GameFlow.cs
+msgid "Features and assets that achievements or the scenario keep locked are open."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Guide/GuidePanel.cs
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
@@ -27643,6 +27975,149 @@ msgstr "Habitações"
 msgid "Area"
 msgstr "Área"
 
+#. Legend entry of the goods map (economy lens); {0} is a mass of goods already with its unit, for the colour of that step.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, csharp-format
+msgid "Goods starting or ending a trip here: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy
+#| msgid "No woods on the map."
+msgid "No goods on their way"
+msgstr "Não há bosques no mapa."
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy
+#| msgid "No woods on the map."
+msgid "Goods on their way"
+msgstr "Não há bosques no mapa."
+
+#. Legend entry of the out-commuters map (economy lens); {0} is a number of residents, for the colour of that step.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "Residents' parking permits"
+msgid "Residents working in other towns: {0}"
+msgstr "Dísticos de residente"
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+msgid "Nobody here works in another town"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy
+#| msgid "Residents' parking permits"
+msgid "Residents working in other towns"
+msgstr "Dísticos de residente"
+
+#. Legend entry of the firms-in-need map (economy lens); {0} is a number of needs (a firm short of workers, customers or supplies), for the colour of that step.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "New firm: {0}"
+msgid "Needs of firms here: {0}"
+msgstr "Nova empresa: {0}"
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy
+#| msgid "No farm has fields yet."
+msgid "No firm here needs help"
+msgstr "Nenhuma exploração agrícola tem campos ainda."
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+msgid "Firms that need help"
+msgstr ""
+
+#. Where a flow of goods starts or ends, in the note under the goods map (economy lens): {0} and {1} are the map's x and z coordinates, each a distance with its unit (from the map's centre).
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "{0}, {1} m"
+msgid "near x {0}, z {1}"
+msgstr "{0}, {1} m"
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy
+#| msgid "No woods on the map."
+msgid "No goods are on their way."
+msgstr "Não há bosques no mapa."
+
+#. First line of the note under the goods map (economy lens). {0} is a mass of goods leaving, {1} a mass arriving, both with their unit; {2} is a distance with its unit, the radius around the screen centre.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "Where the camera looks: {0}. Cleaning up {1} around costs {2}."
+msgid "Where the camera looks: {0} leaving and {1} arriving within {2}."
+msgstr "Onde a câmara olha: {0}. Descontaminar {1} em redor custa {2}."
+
+#. Second line of the note under the goods map (economy lens), the whole city. {0} to {4} are masses of goods already with their unit, carried by road, train, ship, air and pipeline.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, csharp-format
+msgid "Goods on their way: {0} by road, {1} by train, {2} by ship, {3} by air, {4} by pipeline."
+msgstr ""
+
+#. Last line of the note under the goods map (economy lens). {0} is a mass with its unit; {1} and {2} are the start and end, each a place ("near x .., z .. m") or "beyond the map".
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "The line's {0} cannot get from {1} to {2}."
+msgid "Heaviest flow: {0} from {1} to {2}."
+msgstr "Os {0} da linha não conseguem ir de {1} a {2}."
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy
+#| msgid "Nobody flies these for tourists yet."
+msgid "Nobody from the city works in another town."
+msgstr "Ainda ninguém faz estes voos para turistas."
+
+#. First line of the note under the out-commuters map (economy lens), when no resident nearby works in another town. {0} is a distance with its unit.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "Where the camera looks: nobody lives within {0}."
+msgid "Where the camera looks: nobody works in another town within {0}."
+msgstr "Onde a câmara olha: ninguém vive num raio de {0}."
+
+#. First line of the note under the out-commuters map (economy lens). {0} is a number of residents near the screen centre; can be 1 or more.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "Where the camera looks: no woods."
+msgid "Where the camera looks: {0} residents work in other towns."
+msgstr "Onde a câmara aponta: nenhum bosque."
+
+#. Line of the note under the out-commuters map (economy lens), one per town. {0} is the name of the town where they work; {1} is how many of the nearby residents work there.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "{0}: {1} on the line"
+msgid "{0}: {1} of them"
+msgstr "{0}: {1} na linha"
+
+#. Last line of the note under the out-commuters map (economy lens). {0} is the number of residents of the whole city who work in other towns.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "About {0} residents live there now."
+msgid "In all, {0} residents work in other towns."
+msgstr "Vivem lá agora cerca de {0} moradores."
+
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+msgid "No firm is short of workers, customers or supplies."
+msgstr ""
+
+#. First line of the note under the firms-in-need map (economy lens), when no firm nearby needs help. {0} is a distance with its unit.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "Where the camera looks: nobody lives within {0}."
+msgid "Where the camera looks: no firm needs help within {0}."
+msgstr "Onde a câmara olha: ninguém vive num raio de {0}."
+
+#. Second line of the note under the firms-in-need map (economy lens). {0} is the number of needs of all firms in the city.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, csharp-format
+msgid "In all, {0} needs of firms across the city."
+msgstr ""
+
+#. First line of the note under the firms-in-need map (economy lens); a list of the worst needs follows. {0} is a number of needs; {1} is a distance with its unit.
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, fuzzy, csharp-format
+#| msgid "Where the camera looks: nobody lives within {0}."
+msgid "Where the camera looks: {0} needs of firms within {1}:"
+msgstr "Onde a câmara olha: ninguém vive num raio de {0}."
+
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "Warnings"
@@ -27743,10 +28218,6 @@ msgstr "Básico"
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Standard"
 msgstr "Normal"
-
-#: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
-msgid "Full"
-msgstr "Completo"
 
 #: Assets/OpenSquare/UI/Hud/EvacuationHud.cs
 msgid "Until lifted"
@@ -28690,6 +29161,13 @@ msgstr "Velocidade de construção"
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 msgid "What is being built changes too: the share done stays, and the rest takes the new speed."
 msgstr "O que está a ser construído também muda: a parte feita mantém-se e o resto passa à nova velocidade."
+
+#. Heading in the pause menu over the Full, Reduced and Light buttons: how many people's trips are made on the streets.
+#: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
+#, fuzzy
+#| msgid "Build national rail"
+msgid "Simulation detail"
+msgstr "Construir a ferrovia nacional"
 
 #: Assets/OpenSquare/UI/Hud/Hud.PauseMenu.cs
 #: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
@@ -29931,6 +30409,22 @@ msgstr "Para usar: corte mais fundo ou mais à superfície para ver condutas, t�
 msgid "To use: zone land along roads for the buildings wanted there, each colour a kind of zone."
 msgstr "Para usar: zone terreno ao longo das estradas para os edifícios que quer lá, cada cor um tipo de zona."
 
+#: Assets/OpenSquare/UI/Hud/LensHelp.cs
+#, fuzzy
+#| msgid "To improve: keep industry and burning power plants away and downwind from homes, and take traffic off the streets people live on."
+msgid "To improve: give heavy flows a rail line, a port or a road of their own, and keep lorries off the streets people live on."
+msgstr "Para melhorar: mantenha a indústria e as centrais a combustão longe das casas e a sotavento delas, e tire o trânsito das ruas onde as pessoas vivem."
+
+#: Assets/OpenSquare/UI/Hud/LensHelp.cs
+#, fuzzy
+#| msgid "To improve: bring workplaces nearer to homes, and link them with public transport and direct paths for walking and cycling."
+msgid "To improve: zone workplaces near these homes, so residents can work in the city instead of leaving it."
+msgstr "Para melhorar: aproxime os empregos das casas e ligue-os com transportes públicos e percursos diretos a pé e de bicicleta."
+
+#: Assets/OpenSquare/UI/Hud/LensHelp.cs
+msgid "To improve: read each firm's need in its card, then bring it workers, customers or supplies, or restore its power, water or broadband."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LensTaxonomy.cs
 msgid "Land and planning"
 msgstr "Território e planeamento"
@@ -30317,8 +30811,25 @@ msgstr ""
 msgid "Units coupled in each train: {0} of at most {1}, {2} long"
 msgstr ""
 
+#. Second line of the tooltip above, for a train of units of different models. {0} is their names, front to back, joined by " + ".
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, fuzzy, csharp-format
+#| msgid "Buy it back: {0}"
+msgid "Front to back: {0}"
+msgstr "Resgatar: {0}"
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 msgid "One unit more in each train, coupled to the others"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+msgid "Couple a unit of another model behind"
+msgstr ""
+
+#. Tooltip of a button in the line panel. {0} is the name of a train model whose coupler matches the line's train; a unit of it is coupled behind.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "Couple a unit of {0} behind"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
@@ -30443,6 +30954,10 @@ msgstr "Qualquer cor, como #RRGGBB"
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Set colour"
 msgstr "Definir cor"
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a weekday it needs for fares to cover its year, at today's average fare"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 #, csharp-format
@@ -31889,8 +32404,11 @@ msgstr "Retirar {0}."
 msgid "Flight corridor {0} is taken away."
 msgstr "O corredor aéreo {0} foi retirado."
 
+#. the funicular tool's hint, under the tools; Shift and right click are the keys and mouse button.
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-msgid "Click one station, then the other: the lower becomes the bottom station. The track runs straight between them."
+#, fuzzy
+#| msgid "Click one station, then the other: the lower becomes the bottom station. The track runs straight between them."
+msgid "Click one station, then the other: the lower becomes the bottom station. Shift-click between them for a bend the track curves round. Right click takes a point back."
 msgstr "Clique numa estação e depois na outra: a mais baixa passa a ser a estação inferior. A via segue em linha reta entre elas."
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -31902,9 +32420,23 @@ msgstr "Este tipo de funicular não está nos conteúdos carregados."
 msgid "{0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}."
 msgstr "{0} de via a subir {1}, {2} % em média, {3} passageiros por hora, {4}."
 
+#. a funicular's track curving round bends; {0} the number of bends, {1} a radius such as "30 m".
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, fuzzy, csharp-format
+#| msgid "Round {0} of {1}: {2}."
+msgid "Round {0} bend of {1} radius."
+msgid_plural "Round {0} bends of {1} radius."
+msgstr[0] "Ronda {0} de {1}: {2}."
+msgstr[1] "Ronda {0} de {1}: {2}."
+
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "The funicular is open."
 msgstr "O funicular está aberto."
+
+#. why a funicular cannot be built: a station was clicked between its two ends; shown by the cursor in the funicular tool.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "A funicular has two stations, one at each end: Shift-click for a bend."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Click the stations in order; Shift-click for a bend that is not a station. Start on another monorail's station or beam to branch from it. Enter builds the line; right click takes a point back."
@@ -31913,6 +32445,13 @@ msgstr "Clique nas estações por ordem; Shift+clique para uma curva que não se
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "This kind of monorail is not in the loaded content."
 msgstr "Este tipo de monocarril não está nos conteúdos carregados."
+
+#. a monorail line starting on one line and ending on another; {0} and {1} the other lines' numbers, {2} a length such as "1.2 km", {3} to {5} counts, {6} a price.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, fuzzy, csharp-format
+#| msgid "Branches from monorail {0}: {1} of its own beam, {2} switches, {3} stations, {4} trains, {5}."
+msgid "Joins monorails {0} and {1}: {2} of its own beam, {3} switches, {4} stations, {5} trains, {6}."
+msgstr "Ramifica do monocarril {0}: {1} de viga própria, {2} agulhas, {3} estações, {4} comboios, {5}."
 
 #. a monorail line starting on another; {0} the other line's number, {1} a length such as "1.2 km", {2} to {4} counts, {5} a price.
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -33890,6 +34429,30 @@ msgstr "Chegadas amanhã, face a um dia médio: férias {0}, negócios {1}"
 #, csharp-format
 msgid "{0}: holiday {1}, business {2}"
 msgstr "{0}: férias {1}, negócios {2}"
+
+#: Assets/OpenSquare/UI/Hud/TrackRestrictionHud.cs
+#, fuzzy
+#| msgid "Speed zone: paint a speed limit over streets"
+msgid "Speed restriction: paint a speed limit over railway track"
+msgstr "Zona de velocidade: pintar um limite de velocidade sobre as ruas"
+
+#: Assets/OpenSquare/UI/Hud/TrackRestrictionHud.cs
+msgid "Lower the restriction the brush paints"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TrackRestrictionHud.cs
+msgid "The speed restriction the brush paints on track"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/TrackRestrictionHud.cs
+#, fuzzy
+#| msgid "Paint the district on the map"
+msgid "Raise the restriction the brush paints"
+msgstr "Pintar o bairro no mapa"
+
+#: Assets/OpenSquare/UI/Hud/TrackRestrictionHud.cs
+msgid "Lift the speed restrictions on the track under the brush"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TrafficHud.cs
 msgid "Ring: vehicles taken off in a gridlock in the last hour (wider for more)"
@@ -36301,11 +36864,6 @@ msgid "On its own this leaves {0} of its usual work"
 msgstr "Só por si, isto deixa {0} do seu trabalho habitual"
 
 #: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
-#, csharp-format
-msgid "Short of {0}"
-msgstr "Falta de {0}"
-
-#: Assets/OpenSquare/UI/Inspect/FirmInspector.cs
 msgid "Less than a day's worth in stock: it makes only what its inputs allow until deliveries arrive"
 msgstr "Menos de um dia de stock: só produz o que os seus consumos permitem até chegarem entregas"
 
@@ -36635,6 +37193,17 @@ msgid "{0} ramp, for vehicles"
 msgid_plural "{0} ramps, for vehicles"
 msgstr[0] "{0} rampa, para veículos"
 msgstr[1] "{0} rampas, para veículos"
+
+#: Assets/OpenSquare/UI/Inspect/HealthFacts.cs
+msgid "No beds: closed, or nobody on its staff"
+msgstr ""
+
+#. Row of a hospital's card. {0} is the number of beds taken, {1} the number of beds it has.
+#: Assets/OpenSquare/UI/Inspect/HealthFacts.cs
+#, fuzzy, csharp-format
+#| msgid "{0} of {1} homes taken"
+msgid "{0} of {1} beds taken"
+msgstr "{0} de {1} casas ocupadas"
 
 #: Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs
 msgid "At school"
@@ -37078,9 +37647,11 @@ msgstr "{0}, cerca de {1} min; há um carro livre para ela"
 msgid "{0}, about {1} min"
 msgstr "{0}, cerca de {1} min"
 
+#. Note under a household's trips in its inspector. {0} is a number: one trip in that many is driven, set by the pace and the simulation detail.
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
-#, csharp-format
-msgid "At this pace only one trip in {0} is driven on the roads; every trip is listed."
+#, fuzzy, csharp-format
+#| msgid "At this pace only one trip in {0} is driven on the roads; every trip is listed."
+msgid "At this pace and detail only one trip in {0} is driven on the roads; every trip is listed."
 msgstr "A este ritmo, só uma viagem em cada {0} é conduzida nas estradas; todas as viagens são listadas."
 
 #: Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs
@@ -38011,13 +38582,13 @@ msgstr "Ferrovia suburbana"
 msgid "High-speed railway"
 msgstr "Ferrovia de alta velocidade"
 
-#. Row of the track inspector. {0} is the speed trains slow to at this place, {1} the speed of the line, both with their unit.
+#. Track inspector row. {0} is the speed restriction signed on this stretch of railway, {1} the speed its track and curves allow; both with their unit.
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
 msgid "Trains slow to {0} here; the line speed is {1}"
 msgstr ""
 
-#. Row of the track inspector: the top speed of the rail line. {0} is a speed with its unit.
+#. Track inspector row. {0} is the speed this stretch of railway's track and curves allow, with its unit.
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, fuzzy, csharp-format
 #| msgid "Line {0}"
@@ -38436,6 +39007,86 @@ msgstr "Demoli-lo"
 msgid "Pull down"
 msgstr "Demolir"
 
+#. Row of a service building's card. {0} is the number of extensions built on it, {1} the most it takes.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} of {1} students"
+msgid "{0} of {1} extensions"
+msgstr "{0} de {1} estudantes"
+
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "It is full: extending it adds half its room again, for less than a new building costs."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "An extension adds half of the building's own room, staff and running cost, for less than a new building costs."
+msgstr ""
+
+#. Button on a service building's card: builds an extension onto the building (a school, a clinic). A verb.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "Extend"
+msgstr ""
+
+#. Tooltip of the Extend button of a service building. {0} is the price of the extension, with its currency.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#, fuzzy, csharp-format
+#| msgid "Exported to {0}"
+msgid "Extend it: {0}"
+msgstr "Exportado para {0}"
+
+#. Heading of the section of a hospital's card about the city's health service: beds, calls, ambulances.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#, fuzzy
+#| msgid "Health centre"
+msgid "Health service"
+msgstr "Centro de saúde"
+
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "Beds are its type's times its staff at work. Everyone else in its catchment takes some, and so do the emergencies it admits and any outbreak; when none are free, patients wait on trolleys in the corridor."
+msgstr ""
+
+#. Row of a hospital's card. {0} is a number of patients waiting on trolleys in a corridor for want of a bed.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} campaigns against the mayor"
+msgid "{0} patients in the corridor"
+msgstr "{0} faz campanha contra o presidente da câmara"
+
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "No bed was free when they were admitted; they are cared for worse until one is."
+msgstr ""
+
+#. Row of a hospital's card. {0} is the number of emergency calls waiting for an ambulance, {1} the number of ambulances out on a call.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} cases waiting, {1} months of hearings"
+msgid "{0} calls waiting, {1} ambulances out"
+msgstr "{0} processos pendentes, {1} meses de audiências"
+
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "Calls are for the whole city: every hospital's ambulances answer them, the nearest free one first."
+msgstr ""
+
+#. Row of a hospital's card. {0} is the number of emergencies in the month, {1} the number of people who died of them.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#, csharp-format
+msgid "{0} emergencies a month, {1} deaths"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "This month's, or last month's while this one has none yet."
+msgstr ""
+
+#. Row of a hospital's card. {0} is a percentage of emergencies the ambulances reached in time, {1} the average minutes they took.
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#, csharp-format
+msgid "{0}% reached in time, {1} min on average"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+msgid "Of the emergencies the city's own ambulances answered."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 #, csharp-format
 msgid "Ticket {0}"
@@ -38648,6 +39299,34 @@ msgstr "Locais de lazer"
 msgid "A place of worship"
 msgstr "Um local de culto"
 
+#. Title of the card of a rescue or police helicopter on a call. Two words: a noun phrase.
+#: Assets/OpenSquare/UI/Inspect/ServiceFlightInspector.cs
+#, fuzzy
+#| msgid "Police helicopter"
+msgid "Service helicopter"
+msgstr "Helicóptero da polícia"
+
+#. Section title in the inspector of a service vehicle (ambulance, fire engine...) heading what call it is answering; "call" is an emergency or help call, not a phone call.
+#: Assets/OpenSquare/UI/Inspect/ServiceFlightInspector.cs
+#, fuzzy
+#| msgid "Service coverage"
+msgid "Service call"
+msgstr "Cobertura de serviços"
+
+#. Row in the inspector of a service vehicle; {0} is the name of the service it belongs to (a station or depot type, e.g. a fire station).
+#: Assets/OpenSquare/UI/Inspect/ServiceFlightInspector.cs
+#, fuzzy, csharp-format
+#| msgid "For: {0}"
+msgid "From: {0}"
+msgstr "Para: {0}"
+
+#. Row in the inspector of a service vehicle; {0} is the address of the place that called for help.
+#: Assets/OpenSquare/UI/Inspect/ServiceFlightInspector.cs
+#, fuzzy, csharp-format
+#| msgid "This year: {0}"
+msgid "The call: {0}"
+msgstr "Este ano: {0}"
+
 #: Assets/OpenSquare/UI/Inspect/SolarPlantInspector.cs
 #, csharp-format
 msgid "{0} panels on {1}"
@@ -38823,6 +39502,13 @@ msgstr "Muros e canais"
 #| msgid "{0} k"
 msgid "{0} walk"
 msgstr "{0} mil"
+
+#. Row of a transit stop's inspector: time spent on stairs, escalators and gates to and from underground platforms. {0} is a number of minutes.
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#, fuzzy, csharp-format
+#| msgid "{0} min at most"
+msgid "{0} min on stairs"
+msgstr "{0} min no máximo"
 
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "A change to this line: the walk to its nearest stop and half its headway, the wait of a rider arriving at random"
@@ -39097,27 +39783,6 @@ msgstr "Faltam {0}"
 #, csharp-format
 msgid "On its way for {0} min"
 msgstr "A caminho há {0} min"
-
-#. Section heading in a service vehicle's inspector: the job (call) it was sent on, such as a fire or an ambulance call. A noun.
-#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
-#, fuzzy
-#| msgid "Service coverage"
-msgid "Service call"
-msgstr "Cobertura de serviços"
-
-#. Row of an emergency or service vehicle's inspector: the kind of station it came from. {0} is the name of that kind of service, for example a fire station.
-#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
-#, fuzzy, csharp-format
-#| msgid "For: {0}"
-msgid "From: {0}"
-msgstr "Para: {0}"
-
-#. Row of a service vehicle's inspector. {0} is the street address the vehicle was called to.
-#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
-#, fuzzy, csharp-format
-#| msgid "This year: {0}"
-msgid "The call: {0}"
-msgstr "Este ano: {0}"
 
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 msgid "Freight train"
@@ -40852,6 +41517,28 @@ msgstr "Mais larga"
 #| msgid "River intake"
 msgid "River width"
 msgstr "Captação no rio"
+
+#. a choice on the new-game page for how wooded the generated map is: no woods or heath at all, bare ground.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Bare"
+msgstr ""
+
+#. a choice on the new-game page for how wooded the generated map is: some woods, heath and wetland.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Some"
+msgstr ""
+
+#. a choice on the new-game page for how wooded the generated map is: much of the land is woods.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Much"
+msgstr ""
+
+#. label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#, fuzzy
+#| msgid "woods"
+msgid "Woods"
+msgstr "bosques"
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Another name"
@@ -49273,6 +49960,28 @@ msgstr "Táxi"
 msgid "A saloon in taxi livery with a roof sign."
 msgstr "Uma berlina com pintura de táxi e sinal no tejadilho."
 
+#. name of the asset core.europe-vehicles/timber-lorry.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/timber-lorry/asset.toml
+#, fuzzy
+#| msgid "Timber barn"
+msgid "Timber lorry"
+msgstr "Celeiro de madeira"
+
+#. description of the asset core.europe-vehicles/timber-lorry.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/timber-lorry/asset.toml
+msgid "A three-axle rigid lorry with stanchions for logs and its own knuckle crane at the back, folded while it drives, 9 tonnes of logs."
+msgstr ""
+
+#. name of the asset core.europe-vehicles/timber-lorry-artic.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/timber-lorry-artic/asset.toml
+msgid "Timber lorry with trailer"
+msgstr ""
+
+#. description of the asset core.europe-vehicles/timber-lorry-artic.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/timber-lorry-artic/asset.toml
+msgid "A tractor and a semi-trailer with stanchions for logs and a knuckle crane at the back, folded while it drives, at the 16.5 m limit, 25 tonnes of logs."
+msgstr ""
+
 #. description of the asset core.europe-vehicles/tram.
 #: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tram/asset.toml
 msgid "A 30 m low-floor tram in three sections, on standard-gauge street track."
@@ -55384,6 +56093,9 @@ msgstr "Vagão de poço para contentores em dupla pilha"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Um vagão de poço de 40 pés com dois contentores um sobre o outro, o de cima até 45 pés: só o grande gabarito norte-americano permite a passagem."
+
+#~ msgid "Lists the cable cars and ski lifts, builds one through stations at the points given (in order), or takes one down."
+#~ msgstr "Lista os teleféricos e os meios mecânicos de esqui, constrói um através de estações nos pontos indicados (por ordem), ou desmonta um."
 
 #, csharp-format
 #~ msgid "Strand {0}: the road cannot be built there ({1})."
