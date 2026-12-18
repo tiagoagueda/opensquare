@@ -714,6 +714,13 @@ namespace OpenSquare.UI
                 CrossSection chosen = RoadPresets.Get(presetId, GameSetup.Current.TrafficSides);
                 if (chosen == null) return;
                 RoadTool.Section = chosen;
+                // A maglev stands on its piers by default (#1178): elevated where high, its ends raised, unless already raised or dug in.
+                if (OpenSquare.Presentation.Roads.RoadMeshBuilder.IsMaglevGuideway(chosen) && !RoadTool.Vertical.Elevates())
+                {
+                    RoadTool.SetVertical(RoadVerticalMode.ConstantSlopeElevated);
+                    if (RoadTool.Elevation < Core.Rail.MaglevGuideway.UsualLowest) RoadTool.Elevation = Core.Rail.MaglevGuideway.DefaultElevation;
+                }
+
                 if (road.CurrentMode is RoadTool.Mode.None or RoadTool.Mode.Bulldoze) road.SetMode(RoadTool.Mode.StraightRoad);
             }
 
