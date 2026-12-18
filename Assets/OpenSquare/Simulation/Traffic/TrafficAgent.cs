@@ -56,6 +56,9 @@ namespace OpenSquare.Simulation.Traffic
         public int EndCars = 2;
         public string MiddleAssetKey;
 
+        /// <summary>Trains of units of different models coupled (#933): the train's type id, which names each unit (<c>TransitVehicleType.UnitIds</c>); null for any other.</summary>
+        public string FormationId;
+
         /// <summary>
         /// The kind of road vehicle it is (issue #166): <see cref="VehicleClasses.Lorry"/> for a goods
         /// vehicle over 3.5 t, <see cref="VehicleClasses.Car"/> for a car or van; none to tell by the

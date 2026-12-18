@@ -1227,6 +1227,7 @@ namespace OpenSquare.Simulation.Transport
             profile.Cars = System.Math.Max(1, type.Cars);
             profile.EndCars = type.EndCars;
             profile.MiddleAssetKey = type.MiddleAssetId;
+            profile.FormationId = type.UnitIds != null ? type.Id : null; // each unit drawn as its own model (#933)
             if (type.MaxSpeedKmh > 1f) profile.MaxSpeed = type.MaxSpeedKmh / 3.6f;
             if (type.AccelerationMs2 > 0f) profile.Accel = math.min(type.AccelerationMs2, 1.2f);
             if (Core.Rail.MovingBlock.Uses(type.Mode)) profile.MovingBlockMargin = Core.Rail.MovingBlock.MarginMetres; // braking distance behind the train ahead (#205)
