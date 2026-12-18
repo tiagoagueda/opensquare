@@ -418,6 +418,13 @@ namespace OpenSquare.UI
                     float3 point = Point(w, ref at);
                     return Fill(point, w.Length > at ? F(w[at]) : 50f, outcome);
                 }
+                case "fillarea":
+                {
+                    // The area version (#879): the rectangle from one corner to the opposite one.
+                    float3 from = Ground(new float2(F(w[1]), F(w[2])));
+                    float3 to = Ground(new float2(F(w[3]), F(w[4])));
+                    return FillRectangle(from.xz, to.xz, outcome);
+                }
                 case "dump-lanes":
                     DumpLanes(new float2(F(w[1]), F(w[2])), F(w[3]), w[4], outcome);
                     return null;
@@ -1651,6 +1658,15 @@ namespace OpenSquare.UI
         {
             var command = new FillBuildingsCommand(at, radius);
             CommandQueue.Enqueue(command);
+            for (int f = 0; f < 600 && command.Reason == null && command.HouseholdsSettled + command.Hired == 0; f++) yield return null;
+            if (command.Reason != null) outcome.Fail(command.Reason);
+            else outcome.Detail = $"{command.HouseholdsSettled} households ({command.PeopleSettled} people) moved in, {command.Hired} hired";
+        }
+
+        /// <summary>The fill cheat over a rectangle (issue #879), as the toolbar's area tool sends it; same outcome as <see cref="Fill"/>.</summary>
+        static IEnumerator FillRectangle(float2 from, float2 to, Outcome outcome)
+        {
+            FillBuildingsCommand command = Presentation.Tools.FillAreaTool.Fill(from, to);
             for (int f = 0; f < 600 && command.Reason == null && command.HouseholdsSettled + command.Hired == 0; f++) yield return null;
             if (command.Reason != null) outcome.Fail(command.Reason);
             else outcome.Detail = $"{command.HouseholdsSettled} households ({command.PeopleSettled} people) moved in, {command.Hired} hired";

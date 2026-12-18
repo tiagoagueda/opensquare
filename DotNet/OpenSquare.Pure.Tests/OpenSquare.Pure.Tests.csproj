@@ -502,6 +502,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ExtractionSitesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GasWellsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ExtractionPermitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FillAreaTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OpenPitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrenchesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LithologyMapTests.cs" />
