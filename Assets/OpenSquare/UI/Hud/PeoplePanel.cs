@@ -102,6 +102,9 @@ namespace OpenSquare.UI
 
         public void Toggle() => SetOpen(!IsOpen);
 
+        /// <summary>The language changed (#817): the figures' words are written again at the next frame.</summary>
+        public void Retranslate() => m_NextRefresh = 0f;
+
         public void SetOpen(bool open)
         {
             if (!open)

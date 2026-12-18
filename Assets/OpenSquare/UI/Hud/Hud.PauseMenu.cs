@@ -142,15 +142,9 @@ namespace OpenSquare.UI
             m_PauseMenu.Clear();
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-wide");
-            panel.Add(SettingsPage.Build(() =>
-            {
-                // The HUD rebuilds itself on the language change; reopen the menu on top
-                // (the modal layer is not rebuilt, so the old menu is taken out here).
-                m_PauseMenu?.RemoveFromHierarchy();
-                m_PauseMenu = null;
-                SetPauseMenu(true);
-                ShowSettings();
-            }));
+            // The HUD keeps itself on a language change (#817); only this page is written again, after the
+            // dropdown has closed, for its lists of names (languages, units) made when it was built.
+            panel.Add(SettingsPage.Build(() => m_PauseMenu?.schedule.Execute(() => ShowSettings())));
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", () =>
             {
                 m_PauseMenu.RemoveFromHierarchy();
