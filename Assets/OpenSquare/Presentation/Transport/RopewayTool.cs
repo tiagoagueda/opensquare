@@ -19,9 +19,11 @@ using UnityEngine.InputSystem;
 namespace OpenSquare.Presentation.Transport
 {
     /// <summary>
-    /// Building cable cars (issue #196): click the stations in order, Enter
-    /// builds the line (the towers go where the ground needs them, shown as
-    /// you go), right click takes the last station back; and taking a line
+    /// Building cable cars (issue #196): click the stations in order (Ctrl-click
+    /// for a bend: a tower that turns the line, or an angle station without
+    /// passengers where the turn is larger, #1144), Enter builds the line (the
+    /// towers go where the ground needs them, shown as you go), right click
+    /// takes the last point back; and taking a line
     /// down by clicking one of its stations or towers. Every change goes
     /// through a command; the preview uses the same layout and checks.
     /// </summary>
@@ -42,6 +44,9 @@ namespace OpenSquare.Presentation.Transport
         public string LastMessage { get; private set; }
 
         readonly List<float3> m_Stations = new List<float3>();
+
+        // Which of the points are bends, not stations (#1144).
+        readonly List<bool> m_Bends = new List<bool>();
         bool m_HasHover;
         float3 m_Hover;
         Vector2 m_RightPress;
@@ -51,6 +56,7 @@ namespace OpenSquare.Presentation.Transport
         readonly List<float3> m_Planned = new List<float3>();
         RopewayLayout m_Layout;
         string m_Reason;
+        bool m_PlannedBend;
         int m_RemoveLine;
 
         // The drawing aids (#598): this frame's aim from the last station.
@@ -111,6 +117,7 @@ namespace OpenSquare.Presentation.Transport
         {
             CurrentMode = Mode.None;
             m_Stations.Clear();
+            m_Bends.Clear();
             m_Layout = null;
         }
 
@@ -118,6 +125,7 @@ namespace OpenSquare.Presentation.Transport
         {
             CurrentMode = mode;
             m_Stations.Clear();
+            m_Bends.Clear();
             m_Layout = null;
             m_Planned.Clear();
             LastMessage = null;
@@ -128,7 +136,11 @@ namespace OpenSquare.Presentation.Transport
         bool StepBack()
         {
             if (CurrentMode == Mode.None) return false;
-            if (CurrentMode == Mode.Build && m_Stations.Count > 0) m_Stations.RemoveAt(m_Stations.Count - 1);
+            if (CurrentMode == Mode.Build && m_Stations.Count > 0)
+            {
+                m_Stations.RemoveAt(m_Stations.Count - 1);
+                m_Bends.RemoveAt(m_Bends.Count - 1);
+            }
             else Leave();
             return true;
         }
@@ -161,8 +173,9 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = world.EntityManager;
             if (CurrentMode == Mode.Build && KeyInput.Pressed(KeyIds.Confirm, keyboard) && m_Stations.Count >= 2)
             {
-                Send(new AddCableCarLineCommand(TypeId, m_Stations));
+                Send(new AddCableCarLineCommand(TypeId, m_Stations, m_Bends, GameSession.IsScenarioEditor));
                 m_Stations.Clear();
+                m_Bends.Clear();
                 m_Layout = null;
             }
 
@@ -197,15 +210,21 @@ namespace OpenSquare.Presentation.Transport
                 LineAids.Show(m_Aim, last, ground);
             }
 
-            // The line as it would be with a station at the cursor.
+            // The line as it would be with a station at the cursor. A bend (Ctrl, #1144) is checked once the point after it is
+            // under the cursor: what stands there, a turning tower or an angle station, follows from the turn.
+            bool bend = keyboard.ctrlKey.isPressed && m_Stations.Count > 0;
             var stations = new List<float3>(m_Stations) { ground };
-            if (!SameAs(stations))
+            var isStation = new List<bool>();
+            foreach (bool b in m_Bends) isStation.Add(!b);
+            isStation.Add(true);
+            if (!SameAs(stations) || bend != m_PlannedBend)
             {
                 m_Planned.Clear();
                 m_Planned.AddRange(stations);
+                m_PlannedBend = bend;
                 RopewayType type = RopewayCatalog.Type(TypeId);
-                m_Reason = stations.Count >= 2 ? RopewayEditor.Check(em, type, stations, GameSession.IsScenarioEditor, out m_Layout) : null;
-                if (stations.Count < 2)
+                m_Reason = stations.Count >= 2 && !bend ? RopewayEditor.Check(em, type, stations, isStation, GameSession.IsScenarioEditor, out m_Layout) : null;
+                if (stations.Count < 2 || bend)
                 {
                     m_Layout = null;
                 }
@@ -215,6 +234,7 @@ namespace OpenSquare.Presentation.Transport
             if (mouse.leftButton.wasPressedThisFrame && (m_Stations.Count == 0 || m_Reason == null))
             {
                 m_Stations.Add(ground);
+                m_Bends.Add(bend);
             }
         }
 
@@ -329,9 +349,10 @@ namespace OpenSquare.Presentation.Transport
             if (CurrentMode == Mode.Build && type != null)
             {
                 int bucket = m_Reason == null ? 0 : 1;
-                foreach (float3 s in m_Stations)
+                for (int i = 0; i < m_Stations.Count; i++)
                 {
-                    m_Builder.AddDisc(2, s, type.StationLength * 0.5f, 1f);
+                    // A bend's mark is smaller than a station's.
+                    m_Builder.AddDisc(2, m_Stations[i], m_Bends[i] ? type.StationLength * 0.2f : type.StationLength * 0.5f, 1f);
                 }
 
                 if (m_HasHover)
@@ -345,10 +366,18 @@ namespace OpenSquare.Presentation.Transport
                     for (int i = 0; i < s.Count; i++)
                     {
                         var at = new float3(s[i].X, s[i].Y, s[i].Z);
-                        if (!s[i].Station)
+                        float ground = MapSession.HasMap ? MapSession.GroundHeight(s[i].X, s[i].Z) : 0f;
+                        if (s[i].Angle)
                         {
-                            float ground = MapSession.HasMap ? MapSession.GroundHeight(s[i].X, s[i].Z) : 0f;
+                            // An angle station without passengers (#1144): its building, and the ring of its bullwheel.
+                            m_Builder.AddDisc(2, at, type.RopeGauge * 0.5f + 0.5f, 0.6f);
+                            m_Builder.AddBoxAt(bucket, at, ground, 0f, new float3(type.StationWidth * 0.6f, s[i].Y - ground, type.StationWidth * 0.6f));
+                        }
+                        else if (s[i].Tower)
+                        {
+                            // A tower; one that turns the line is marked with its sheaves' beam (#1144).
                             m_Builder.AddBoxAt(bucket, at, ground, 0f, new float3(1.5f, s[i].Y - ground, 1.5f));
+                            if (s[i].Turning) m_Builder.AddDisc(2, at, type.RopeGauge * 0.5f + 1f, 0.6f);
                         }
 
                         if (i > 0)
@@ -395,8 +424,9 @@ namespace OpenSquare.Presentation.Transport
                 case Mode.Build:
                 {
                     RopewayType type = RopewayCatalog.Type(TypeId);
-                    what = Translations.N(m_Stations.Count, "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back.",
-                        "Click the stations in order ({0} so far); Enter builds the line. Right click takes a station back.", m_Stations.Count);
+                    // TRANSLATORS: the cable car tool's hint; {0} the number of points clicked so far. A bend becomes a tower that turns the line, or an angle station where passengers cannot get on.
+                    what = Translations.N(m_Stations.Count, "Click the stations in order ({0} so far); Ctrl-click for a bend. Enter builds the line. Right click takes a point back.",
+                        "Click the stations in order ({0} so far); Ctrl-click for a bend. Enter builds the line. Right click takes a point back.", m_Stations.Count);
                     what += " " + Translations.T(type.Name) + " " + Translations.T("{0} people an hour each way.", type.CapacityPerHour);
                     // The rope's length, towers, time and price are on the card by the cursor (#463).
                     break;
