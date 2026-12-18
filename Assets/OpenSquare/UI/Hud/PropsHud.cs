@@ -139,6 +139,21 @@ namespace OpenSquare.UI
                 Toggle = () => tool.Toggle(PropTool.Mode.Move),
                 Hint = () => tool.Hint(),
             });
+            // The forest brush (#698) and the copy that turns and mirrors (#706).
+            HudRegistry.Register(new HudTool
+            {
+                Id = "props.brush", Group = Group, Order = Order, Name = "Paint a wood with a brush", Icon = IconKind.Paint, LucideIcon = "paintbrush",
+                IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Brush),
+                Toggle = () => tool.Toggle(PropTool.Mode.Brush),
+                Hint = () => tool.Hint(),
+            });
+            HudRegistry.Register(new HudTool
+            {
+                Id = "props.copy", Group = Group, Order = Order, Name = "Copy, turn and mirror placed props and buildings", Icon = IconKind.CopyDay, LucideIcon = "copy",
+                IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Copy),
+                Toggle = () => tool.Toggle(PropTool.Mode.Copy),
+                Hint = () => tool.Hint(),
+            });
 
             int order = 0;
             // Landmarks come after the street furniture; a unique one is refused once it stands on the map.
@@ -157,7 +172,10 @@ namespace OpenSquare.UI
                     Name = asset.Definition.Name, LucideIcon = IconOf(asset.Definition),
                     // A port's prop opens with ports: the same lock on the tile, the reason in its tooltip (M13 w3 E3).
                     Feature = asset.Definition.Port != null ? OpenSquare.Core.Rules.Features.Port : string.Empty,
-                    IsSelected = () => tool.AssetId == fullId && (tool.CurrentMode == PropTool.Mode.Single || tool.CurrentMode == PropTool.Mode.Line),
+                    // With the forest brush, every tree of the mix is selected (#698).
+                    IsSelected = () => tool.CurrentMode == PropTool.Mode.Brush
+                        ? tool.InMix(fullId) || tool.Mix.Count == 0 && tool.AssetId == fullId
+                        : tool.AssetId == fullId && (tool.CurrentMode == PropTool.Mode.Single || tool.CurrentMode == PropTool.Mode.Line),
                     Select = () => tool.Pick(fullId),
                 });
             }
@@ -204,6 +222,31 @@ namespace OpenSquare.UI
             {
                 Id = "props.spacing.more", Group = Group, Row = "precision", Order = 104, Name = "Further apart (])",
                 LucideIcon = "plus", Select = () => tool.SetSpacing(tool.Spacing + 0.5f),
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "props.mirror", Group = Group, Row = "precision", Order = 105, Name = "Mirror the copy (M)",
+                LucideIcon = "flip-horizontal-2", Select = () => tool.MirrorCopy(),
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "props.density.less", Group = Group, Row = "brush", Order = 110, Name = "Fewer trees a hectare (Shift+[)",
+                LucideIcon = "minus", Select = () => tool.StepDensity(-1),
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "props.density", Group = Group, Row = "brush", Order = 111, Name = "Trees a hectare the brush plants",
+                LucideIcon = "trees", Value = () => tool.Density.ToString("0", CultureInfo.InvariantCulture),
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "props.density.more", Group = Group, Row = "brush", Order = 112, Name = "More trees a hectare (Shift+])",
+                LucideIcon = "plus", Select = () => tool.StepDensity(1),
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "props.brush.size", Group = Group, Row = "brush", Order = 113, Name = "Width of the brush ([ and ])",
+                LucideIcon = "paintbrush", Value = () => DisplayUnits.Length(tool.BrushRadius * 2f), Select = () => tool.ScaleBrush(1.25f),
             });
         }
 
