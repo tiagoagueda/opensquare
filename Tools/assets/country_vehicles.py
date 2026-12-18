@@ -3411,7 +3411,7 @@ def uic_wagons(country, prefix, gauge, gauge_name, kinds, livs, years=None):
               speed=100, gauge=g, tare=25.0, payload=63.0, kind="timber", m3=103.0, loading=40, available=years.get("logs", "1975"), price=100_000)
     if "cars" in kinds:
         wagon(country, f"{prefix}-car-carrier", f"Car carrier, two decks{', ' + COUNTRIES[country][0]}",
-              f"An enclosed articulated car carrier{on}: two units on three bogies, two decks, about a dozen new cars.",
+              f"An enclosed articulated car carrier{on}: two units on three bogies, two decks, eight new cars.",
               car_carrier(27.0, 2.95, 1.0, 4.25, g, BUFFERS, livs["cars"], units=2),
               speed=120, gauge=g, tare=31.0, payload=22.0, kind="vehicles", m3=180.0, loading=40, axles=6,
               available=years.get("cars", "1990"), price=250_000)
