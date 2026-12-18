@@ -2660,6 +2660,16 @@ How to write UI text:
 | A name, a number, a key, a brand | `Ui.Raw(text)`; a literal with words in `Ui.Raw` needs `// i18n-ignore: why` on the line |
 | A note for translators | A `// TRANSLATORS: ...` comment on the line above |
 
+**Changing the language** keeps every screen as it is: nothing is built
+again (#817). Text made with the `Ui` builders is translated again in
+place. Text a screen writes straight from `Translations.T` must follow the
+change itself: write a tooltip set once through a `LanguageTexts`
+(`texts.Keep(() => el.tooltip = Translations.T("..."))`, then `RedoAll()`
+on `Translations.Changed`), and put `Translations.Language` in the key of
+any text cached until its figure changes. The HUD does both, and rebuilds
+only its dock and the two painting legends in place; the pause menu writes
+its settings page again.
+
 Rules of thumb: whole sentences, not pieces glued together (word order
 changes between languages); no text in images; leave room, since other
 languages run longer than English. Notification titles and bodies are

@@ -78,6 +78,12 @@ namespace OpenSquare.UI
         long m_MoneyShown = long.MinValue;
         int m_MoneyKindShown = -1;
         string m_LanguageShown;
+
+        /// <summary>Texts the HUD writes straight from <see cref="Translations"/>, written again when the language changes (#817).</summary>
+        readonly LanguageTexts m_LanguageTexts = new LanguageTexts();
+
+        VisualElement m_LandUseLegend;
+        VisualElement m_GeologyLegend;
         VisualElement m_Submenu;
         ScrollView m_SubmenuRows; // the submenu's option rows, under its tools (#875)
         float m_SubmenuRowsMax = -1f;
@@ -147,7 +153,7 @@ namespace OpenSquare.UI
             ToolCoordinator.PointerOverUi = screen => Ui.IsPointerOver(m_Root, screen) || HudLayout.IsPointerOverModal(screen);
             GameFlow.AskBeforeLeaving = AskToSave;
             HudRegistry.Changed += MarkToolbarDirty;
-            Translations.Changed += Rebuild;
+            Translations.Changed += OnLanguageChanged;
 
             // "Run until something needs me" (#635) does not stop for advisors the player muted, and shows what stopped it.
             // Nor for alerts snoozed on the timeline (#679).
@@ -195,7 +201,7 @@ namespace OpenSquare.UI
             AudioSystem.CoveredByMenu = false;
             if (GameFlow.AskBeforeLeaving == (System.Action<System.Action>)AskToSave) GameFlow.AskBeforeLeaving = null;
             HudRegistry.Changed -= MarkToolbarDirty;
-            Translations.Changed -= Rebuild;
+            Translations.Changed -= OnLanguageChanged;
             Commands.BuildUndo.Changed -= RefreshDockUndo; // the dock's Undo button (#460)
             RunUntil.Stopped -= OnRunStopped;
             RunUntil.Wanted = null;
@@ -240,19 +246,59 @@ namespace OpenSquare.UI
             return list;
         }
 
-        void Rebuild()
+        /// <summary>
+        /// The language changed (#817): the HUD stays as it is (open panels, the dock, the tool in hand, the pause
+        /// menu) and only its words change. Text made with the <c>Ui</c> builders is translated again by
+        /// <c>Ui</c> itself; here, the texts the HUD wrote straight from <see cref="Translations"/> are written again,
+        /// the figures' cached texts are forgotten so the next frame writes them, the dock and its tooltips are
+        /// rebuilt in place (as when a tool is registered), and the two legends, which keep their notes, are made
+        /// again where they stand.
+        /// </summary>
+        void OnLanguageChanged()
         {
             if (m_Root == null)
             {
                 return;
             }
 
-            bool timelineOpen = m_Timeline != null && m_Timeline.IsOpen;
-            Build();
-            if (timelineOpen)
-            {
-                m_Timeline.SetOpen(true);
-            }
+            m_LanguageTexts.RedoAll();
+            ForgetShownTexts();
+            MarkToolbarDirty();
+            RebuildLensPalette();
+            m_Search?.Close(); // its rows are named when it opens
+            m_Timeline?.Retranslate();
+            m_People?.Retranslate();
+            if (m_LandUseTool != null) m_LandUseLegend = ReplaceInPlace(m_LandUseLegend, LandUseLegend.Build(m_LandUseTool));
+            if (m_GeologyTool != null) m_GeologyLegend = ReplaceInPlace(m_GeologyLegend, GeologyLegend.Build(m_GeologyTool));
+        }
+
+        /// <summary>Every text the HUD keeps until its figure changes is written again at the next frame.</summary>
+        void ForgetShownTexts()
+        {
+            m_LanguageShown = null;
+            m_SpeedKey = null;
+            m_CheatsShown = ~GameSetup.Current.Cheats; // anything but what is shown now
+            m_TimeOffset = int.MinValue;
+            m_TimeZoneId = null;
+            m_PaceTooltipShown = null;
+            m_RunUntilShown = null;
+            m_WeatherHourShown = long.MinValue;
+            m_TrendKey = null;
+            m_NextVitals = 0f;
+            m_ApprovalShown = int.MinValue;
+            for (int i = 0; i < m_DemandShown.Length; i++) m_DemandShown[i] = -1;
+            foreach (var tile in m_RailTiles) tile.button.userData = null; // the Manage rail's tooltips
+        }
+
+        /// <summary>Puts <paramref name="fresh"/> where <paramref name="old"/> stands (or at the end of the HUD), and takes the old one out.</summary>
+        VisualElement ReplaceInPlace(VisualElement old, VisualElement fresh)
+        {
+            VisualElement parent = old?.parent ?? m_PanelLayer;
+            if (parent == null) return old;
+            int at = old != null && old.parent == parent ? parent.IndexOf(old) : parent.childCount;
+            old?.RemoveFromHierarchy();
+            parent.Insert(at, fresh);
+            return fresh;
         }
 
         // ---------- Built-in tools and overlays ----------
@@ -261,6 +307,7 @@ namespace OpenSquare.UI
         {
             m_Root.Clear();
             m_ToolButtons.Clear();
+            m_LanguageTexts.Clear();
             var hud = Ui.Box("os-hud", "os-fill");
             hud.pickingMode = PickingMode.Ignore;
             m_Root.Add(hud);
@@ -282,12 +329,12 @@ namespace OpenSquare.UI
 
             if (m_LandUseTool != null)
             {
-                hud.Add(LandUseLegend.Build(m_LandUseTool));
+                hud.Add(m_LandUseLegend = LandUseLegend.Build(m_LandUseTool));
             }
 
             if (m_GeologyTool != null)
             {
-                hud.Add(GeologyLegend.Build(m_GeologyTool));
+                hud.Add(m_GeologyLegend = GeologyLegend.Build(m_GeologyTool));
             }
 
             m_OpenMenu = null;

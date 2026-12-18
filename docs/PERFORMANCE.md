@@ -956,6 +956,15 @@ the first ten seconds after loading a city of 2 000 buildings.
     byte-identical** (`fc /b`). The processor and the time go to the log. In
     the editor, `-executeMethod OpenSquare.Simulation.Traffic.TrafficStateTrace.RunInEditor -quit`
     with the same switch does the same.
+    Each tick's line also carries a hash of each part of every agent's
+    state (#981): its place, speed, step, the turn it asked for, and
+    admission (let through, why it waits). When two files differ,
+    `python3 Tools/ci/state_hash_compare.py first.txt second.txt` names the
+    first tick that differs in each grid and the part of the step that wrote
+    it: place and step (moving), speed (car following), turn (requests),
+    admission. The release workflow runs the trace in the Windows and the
+    Linux player of every release, dry runs included, and fails when they
+    differ ([CI.md](CI.md), "Releases").
     `TheStateHashTraceIsTheSameTwiceAndMatchesTheManagedStep` runs it twice for
     300 ticks.
 
@@ -969,7 +978,8 @@ the first ten seconds after loading a city of 2 000 buildings.
      must be byte-identical.
 
   If 1 passes and round 6 beats round 5 in 2, set `BurstAdmissionByDefault`
-  to true. A Linux player for the two-machine check is for M14.
+  to true. The Linux player's check runs in the release workflow (#981):
+  start a dry run (Actions > Release > Run workflow) to get both files.
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n

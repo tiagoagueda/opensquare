@@ -541,7 +541,10 @@ items 3 and 4):
    check and 40-second smoke test as `unity.yml`, with `OPENSQUARE_VERSION` and
    `OPENSQUARE_RELEASE=1` set; the build log must say it built that version
    as a release build. It zips the player, without Unity's `*_DoNotShip`
-   debug folders, as `OpenSquare-<version>-windows-x64.zip`. The edit-mode tests
+   debug folders, as `OpenSquare-<version>-windows-x64.zip`. Then it runs the
+   traffic state-hash trace in the player for 3,000 ticks
+   (`Tools/ci/player-state-hash.ps1`) and keeps the file as the artifact
+   `state-hash-windows`. The edit-mode tests
    do not run again: the first job has already checked that the commit's
    `unity.yml` run is green.
 3. *Linux player (build)* (label `unity`, after the Windows job): the same
@@ -553,7 +556,13 @@ items 3 and 4):
    as an artifact.
 4. *Linux player (start it, pack it)* (Linux runner, a plain Debian
    container): starts the player with `-batchmode -nographics` for 40 seconds
-   and fails if it exits or logs a crash, then packs
+   and fails if it exits or logs a crash. Then it runs the same state-hash
+   trace in the Linux player and compares the file with the Windows player's
+   (`Tools/ci/state_hash_compare.py`, issue #981). The two must be
+   byte-identical, or Linux and Windows players would drift apart in a
+   multiplayer game; if not, the job fails and names the first tick that
+   differs, in each test grid, and the part of the traffic step that wrote
+   it. The Linux file and log are kept as `state-hash-linux`. Then it packs
    `OpenSquare-<version>-linux-x64.tar.gz` (one folder inside, the executable
    bit kept, which a zip made on Windows would lose). The player is started
    but not played: the first alpha names Linux as tried on one distribution.

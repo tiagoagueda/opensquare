@@ -546,6 +546,17 @@ namespace OpenSquare.Tests
                 string[] lines = File.ReadAllLines(first);
                 Assert.That(lines.Length, Is.GreaterThan(900), "a line a tick for each grid");
                 Assert.That(lines[lines.Length - 1], Does.StartWith("end: every grid identical"));
+
+                // #981: each tick line carries the whole hash and one hash for each part of the step, which
+                // Tools/ci/state_hash_compare.py reads to name the part that first differs between two machines.
+                Assert.That(lines[1], Does.StartWith("columns: grid tick agents hash place speed step turn admission"));
+                string[] tick = lines[2].Split(' ');
+                Assert.That(tick.Length, Is.EqualTo(4 + TrafficStateTrace.PartNames.Length), lines[2]);
+                Assert.That(tick[0], Is.EqualTo("busy"));
+                Assert.That(tick[1], Is.EqualTo("1"));
+                Assert.That(tick[3].Length, Is.EqualTo(16));
+                Assert.That(tick[4].Length, Is.EqualTo(8));
+                Assert.That(TrafficStateTrace.TickLine("g", 7, 3, 0xabUL, new[] { 0x1_0000_0002UL }), Is.EqualTo("g 7 3 00000000000000ab 00000003"));
             }
             finally
             {
