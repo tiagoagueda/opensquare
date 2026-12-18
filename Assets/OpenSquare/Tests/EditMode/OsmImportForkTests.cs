@@ -143,6 +143,46 @@ namespace OpenSquare.Tests
             Assert.That(slip.Any(p => Vector2.Distance(p.A, positions[20]) < 0.01f), Is.True, "far from the junction it is where OSM drew it");
         }
 
+        [Test]
+        public void ASlipRoadKeepsItsDirectionAtAGoreWhoseCarriagewayIsPushedAside()
+        {
+            // #1247: two motorway carriageways 6 m apart are pushed clear of each other (#1201), the later one east.
+            // A slip road leaves it at a gore. The pass that bends slip roads to a moved junction ran before the
+            // push, so the gore moved and the slip road's next points stayed: a kink where it leaves.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, -300), [2] = new Vector2(0, 0), [3] = new Vector2(0, 300),
+                [4] = new Vector2(6, -300), [5] = new Vector2(6, 0), [6] = new Vector2(6, 300),
+                [21] = new Vector2(12.5f, 25), [22] = new Vector2(19, 50), [23] = new Vector2(45, 150),
+            };
+            OsmStreetProfile carriageway = Street("highway", "motorway", "oneway", "yes", "lanes", "3");
+            OsmStreetNetwork n = Network(positions,
+                (60L, carriageway, new long[] { 1, 2, 3 }),
+                (61L, carriageway, new long[] { 4, 5, 6 }),
+                (62L, Street("highway", "motorway_link", "oneway", "yes", "lanes", "1"), new long[] { 5, 21, 22, 23 }));
+            Assert.That(n.PushedApart, Is.GreaterThan(0), "the carriageway is pushed aside");
+            Assert.That(n.FollowedPoints, Is.GreaterThan(0), "and the slip road follows its gore");
+            OsmStreetPiece[] slip = n.Pieces.Where(p => p.WayId == 62).OrderBy(p => p.Index).ToArray();
+            var line = new List<Vector2>();
+            foreach (OsmStreetPiece p in slip)
+            {
+                foreach (Vector2 q in p.Points)
+                {
+                    if (line.Count == 0 || Vector2.DistanceSquared(line[line.Count - 1], q) > 1e-6f) line.Add(q);
+                }
+            }
+
+            float turn = 0f;
+            for (int k = 1; k < line.Count - 1; k++)
+            {
+                Vector2 a = Vector2.Normalize(line[k] - line[k - 1]), b = Vector2.Normalize(line[k + 1] - line[k]);
+                turn = Math.Max(turn, (float)(Math.Acos(Math.Clamp(Vector2.Dot(a, b), -1f, 1f)) * 180.0 / Math.PI));
+            }
+
+            Assert.That(turn, Is.LessThan(12f), "no kink: it eases away from the gore (about 9 degrees a bend over 50 m; 22 before the fix)");
+            Assert.That(slip.Min(TightestRadius), Is.GreaterThan(60f), "no sharp bend where it leaves");
+        }
+
         // ---------------------------------------------------------------- #1115: Alcântara
 
         [Test]
