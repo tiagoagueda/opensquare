@@ -2393,7 +2393,13 @@ the number of shipments, and the tonnes by carrier first. Goods coming in from
 or leaving for beyond the map say so in place of a square. Equal weights are
 listed in a fixed order, so every machine shows the same. The arithmetic is
 `Core/Transit/CargoFlows.cs` over `EconomyWorld.ShipmentsOnTheWay`; it only
-reads. Not yet: the same as a lens on the map.
+reads. The map mode "Goods on their way" (`cargo-flows`, `CargoLensMap` in
+`Core/Economy/EconomyLenses.cs`, drawn by `UI/Hud/EconomyLensOverlay.cs`)
+colours the ground within 150 m of where a load starts or ends a trip by the
+tonnes touching it; its legend gives the tonnes leaving and arriving where the
+camera looks, the tonnes by carrier and the heaviest flow. It is built at most
+every five seconds of real time. Not yet: the flows drawn as lines between
+places, and a choice of one kind of goods or carrier.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,

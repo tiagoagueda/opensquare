@@ -73,6 +73,9 @@ namespace OpenSquare.UI
             ["transit.lines"] = Translations.Mark("To improve: add lines where homes and jobs are far from a stop, and more vehicles where lines are full."),
             ["underground"] = Translations.Mark("To use: cut deeper or shallower to see pipes, tunnels and basements at each depth."),
             ["zoning"] = Translations.Mark("To use: zone land along roads for the buildings wanted there, each colour a kind of zone."),
+            ["cargo-flows"] = Translations.Mark("To improve: give heavy flows a rail line, a port or a road of their own, and keep lorries off the streets people live on."),
+            ["out-commuters"] = Translations.Mark("To improve: zone workplaces near these homes, so residents can work in the city instead of leaving it."),
+            ["firms-in-need"] = Translations.Mark("To improve: read each firm's need in its card, then bring it workers, customers or supplies, or restore its power, water or broadband."),
         };
 
         /// <summary>
