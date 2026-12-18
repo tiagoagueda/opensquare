@@ -37,13 +37,14 @@ namespace OpenSquare.Simulation.Transport
     /// (<see cref="FreightYardTrack"/>, issue #919; older yards take the track nearest them);
     /// version 15 the park-and-ride ticket price in the player's fares
     /// (<see cref="Core.Transit.FarePolicy.ParkAndRideTicketCents"/>, issue #720;
-    /// older games keep the ruleset's).
+    /// older games keep the ruleset's); version 16 the top speed the player set for
+    /// a train line (<see cref="BusLine.TopSpeedKmh"/>, issue #1002; older lines have none).
     /// </summary>
     [SaveSection]
     public sealed class TransportSaveSection : SaveSection
     {
         public override string Id => "transport.facilities";
-        public override int Version => 15;
+        public override int Version => 16;
 
         /// <summary>After the roads and utilities they stand beside.</summary>
         public override int Order => 160;
@@ -165,6 +166,20 @@ namespace OpenSquare.Simulation.Transport
                 w.WriteEntity(e);
                 w.Out.Write(track.GaugeMm);
                 w.Out.Write((byte)((track.Wired ? 1 : 0) | (track.ThirdRail ? 2 : 0)));
+            }
+
+            // Version 16: train lines' top speeds (#1002), in line order, only those that have one.
+            var limited = new List<Entity>();
+            foreach (Entity e in lines)
+            {
+                if (em.GetComponentData<BusLine>(e).TopSpeedKmh > 0) limited.Add(e);
+            }
+
+            w.Out.Write(limited.Count);
+            foreach (Entity e in limited)
+            {
+                w.WriteEntity(e);
+                w.Out.Write(em.GetComponentData<BusLine>(e).TopSpeedKmh);
             }
         }
 
@@ -353,6 +368,11 @@ namespace OpenSquare.Simulation.Transport
                 ReadFreightYardTracks(r);
             }
 
+            if (r.Version >= 16)
+            {
+                ReadTopSpeeds(r);
+            }
+
             if (r.Version < 11)
             {
                 // The roads (and landmark decks) load before this section, so each stop's deck is there (#824).
@@ -378,6 +398,23 @@ namespace OpenSquare.Simulation.Transport
                 if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<TransportFacility>(e)) continue;
                 if (!Core.Transit.FreightTrains.ValidId(locomotive) || !Core.Transit.FreightTrains.ValidId(wagons)) continue;
                 em.AddComponentData(e, new FreightYardTrain { Locomotive = locomotive, Wagons = wagons });
+            }
+        }
+
+        /// <summary>Train lines' top speeds (#1002); a damaged entry, or one on what is no line, is dropped.</summary>
+        static void ReadTopSpeeds(SaveReader r)
+        {
+            EntityManager em = r.EntityManager;
+            int count = r.ReadCount(6, what: "the lines' top speeds");
+            for (int i = 0; i < count; i++)
+            {
+                Entity e = r.ReadEntity();
+                ushort kmh = r.In.ReadUInt16();
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<BusLine>(e)) continue;
+                if (kmh > Core.Rail.RailSpeedLimits.MaxTopSpeedKmh) continue;
+                BusLine line = em.GetComponentData<BusLine>(e);
+                line.TopSpeedKmh = kmh < Core.Rail.RailSpeedLimits.MinKmh ? (ushort)0 : kmh;
+                em.SetComponentData(e, line);
             }
         }
 

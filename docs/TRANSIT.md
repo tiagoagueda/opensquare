@@ -1237,15 +1237,58 @@ Iberian-gauge track wired at 25 kV 50 Hz.
 **Coupled units** (#933). Units declare a `coupler` type and `max_units`,
 and `Couplers.CanCouple` says which may run together; at each unit's ends
 the headlights and tail lights follow the train's direction, and the noses
-where two units meet stay dark (`ModelMotion.CarLamps`). Running them
-coupled on a line is #933.
+where two units meet stay dark (`ModelMotion.CarLamps`).
 
-**Later.** Coupled versions of the country packs' high-speed trains (they
-carry `max_units = 2`) with names of their own; a station model as long as
+A train line runs its units coupled: the lines panel shows, under the
+vehicle cards, how many units each train has (×1, ×2...), with a step fewer
+and a step more, for any train whose model has `max_units` above 1 (or a
+coupled train in the base table, as the high-speed pair), at most four
+(`TransitVehicleCatalog.MaxCoupledUnits`). Only units of the same model
+couple, so their couplers always match. `TransitVehicleCatalog.WithUnits(type, n)`
+makes the train with `Coupled`, its id the unit's with `*` and the count
+(`pt-double-deck-emu*2`, before any gauge: `x*2@1668`); `Type` resolves such
+an id, so the line saves only its vehicle id as before (nothing new in the
+save format). Seats, places, mass, power, price, maintenance and energy grow
+with the units; the crew's hourly cost is one train's. The step more is
+greyed before the click where the coupled train would not fit a station's
+platform, naming the stop and both lengths (`RailStations.FirstTooShort`),
+and the line refuses it the same way (`TransportEditor`). The trains are
+drawn as their units, each with its own doors, pantographs and tilt.
+
+**Later.** Units of different models coupled (couplers that match, as the
+CP 3500 and the articulated unit); coupled versions of the country packs'
+high-speed trains with names of their own; a station model as long as
 its platform (the building is the ordinary station's, the platform drawn
 in 20 m sections); several platforms and through tracks in one station, so
 a non-stopping train passes a stopping one; lines passing through the map
 (in by one edge, out by another) and through-running between two lines.
+
+## Speed restrictions and line top speeds (issue #1002)
+
+A train runs at the lowest of its own top speed, its line's top speed, the
+line speed of the track under it (the railway preset's, or the imported
+railway's `maxspeed`) and a restriction signed there. Both are set in steps
+of 10 km/h (`Core/Rail/RailSpeedLimits.cs`, tested by `RailSpeedLimitsTests`
+in .NET), from 10 km/h, and never above what they lower.
+
+**On a stretch of track.** The track inspector shows the line speed and
+any restriction, with a step slower and a step faster
+(`SetTrackRestrictionCommand`, addressed by position; the roads office
+decides, the state on its own railways). A restriction signs every track of
+that stretch of railway at its own limit (`TrackRestrictions`, the lanes'
+own limits of #923, saved with the railway as before), at most 200 km/h; the
+stretch's line speed is not changed, so its switches keep the size they were
+laid for. Lifting it takes the tracks' limits away.
+
+**On a line.** The lines panel shows a train line's top speed beside its
+units, a step lower and a step higher (`SetLineTopSpeedCommand`), below
+the fastest of its trains; its trains' profiles keep to it, so running
+times and the timetable's vehicles follow. Saved with the line
+(`transport.facilities` version 16).
+
+**Later.** Trains braking to a restriction before it starts, not as they
+reach it; signs at each end of a restriction; a tool to sign a restriction
+over several stretches at once; steps in mph where the region signs in mph.
 
 **Platforms beside the track** (#1121). A surface station's platforms are
 laid in 20 m sections along its front, each beside the railway that runs

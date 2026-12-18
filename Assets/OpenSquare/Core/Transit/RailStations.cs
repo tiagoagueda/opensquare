@@ -30,6 +30,22 @@ namespace OpenSquare.Core.Transit
             train == null || TrainRoutes.KindOf(train.Mode) == null || Fits(station, train.LengthMetres);
 
         /// <summary>
+        /// The first of a line's stations, in calling order, whose platform is
+        /// shorter than its trains (#933: coupled units need the whole coupled
+        /// length at every station); -1 when every one takes them.
+        /// </summary>
+        public static int FirstTooShort(IReadOnlyList<TransportFacilityType> stations, TransitVehicleType train)
+        {
+            if (stations == null) return -1;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                if (!Fits(stations[i], train)) return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
         /// Whether a line of this kind may call at the station (issue #420): a
         /// vacuum tube's pods only where there are airlocks between the tube and
         /// the platform (<see cref="Rail.RailKindRules.Airlocks"/>,

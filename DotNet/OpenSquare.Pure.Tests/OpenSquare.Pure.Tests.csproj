@@ -43,6 +43,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\CommandWireTrustTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RailLinksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HighSpeedRailTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CoupledUnitsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RailSpeedLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RailFreightTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrackEndsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HomeSignalsTests.cs" />
