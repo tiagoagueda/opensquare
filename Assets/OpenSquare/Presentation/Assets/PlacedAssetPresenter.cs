@@ -1,5 +1,6 @@
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Rendering;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
@@ -19,10 +20,37 @@ namespace OpenSquare.Presentation.Assets
     /// approach viaduct, #1110) is drawn only as far as the map goes: its
     /// still parts cut along the map's edge (<see cref="MapEdgeClip"/>), its
     /// lamps beyond the edge left out, as its decks are built only that far.
+    /// The rest are kept in map chunks (issue #698, <see cref="PropDrawing"/>): a
+    /// chunk no camera sees costs nothing, a far one is drawn still from batches
+    /// made once, and only the near ones are drawn tree by tree, swaying.
     /// </summary>
     public sealed class PlacedAssetPresenter : MonoBehaviour
     {
         readonly List<(uint key, Matrix4x4 world)> m_Instances = new List<(uint, Matrix4x4)>();
+
+        /// <summary>One map chunk of <see cref="m_Instances"/> (issue #698): its run of <see cref="m_Ordered"/>, its bounds, and its still drawing for afar.</summary>
+        sealed class Chunk
+        {
+            public int Start, Count;
+            public Bounds Bounds;
+
+            /// <summary>What its instances were when <see cref="Still"/> was filled: unchanged, its batches are kept (a dab of the brush elsewhere makes none again).</summary>
+            public ulong Signature;
+            public readonly ModelSet Still = new ModelSet { Still = true };
+        }
+
+        readonly List<Chunk> m_Chunks = new List<Chunk>();
+        readonly Dictionary<(int x, int z), Chunk> m_ChunkAt = new Dictionary<(int x, int z), Chunk>();
+        readonly HashSet<(int x, int z)> m_ChunksSeen = new HashSet<(int x, int z)>();
+        readonly List<(int x, int z)> m_ChunksGone = new List<(int x, int z)>();
+        readonly List<(uint key, Matrix4x4 world)> m_Ordered = new List<(uint, Matrix4x4)>();
+        readonly List<(float reach, float height)> m_Extents = new List<(float, float)>();
+        readonly InstanceChunks m_Grouping = new InstanceChunks();
+        readonly List<float> m_X = new List<float>(), m_Z = new List<float>();
+
+        /// <summary>Chunks drawn in the last frame, near and far (for the timings and the debug overlay).</summary>
+        public int NearChunksDrawn { get; private set; }
+        public int FarChunksDrawn { get; private set; }
         uint m_BuiltVersion = uint.MaxValue;
         TerrainMap m_BuiltMap;
         int m_BuiltModels = -1, m_BuiltCatalog = -1;
@@ -98,10 +126,7 @@ namespace OpenSquare.Presentation.Assets
             }
 
             ModelPose pose = ModelPose.Standing(m_Clock.TryGetSingleton(out SimClock clock) ? clock : default);
-            foreach ((uint key, Matrix4x4 m) in m_Instances)
-            {
-                AssetModels.Draw(key, m, pose);
-            }
+            DrawChunks(pose);
 
             foreach (Clipped c in m_ClippedNow)
             {
@@ -112,6 +137,7 @@ namespace OpenSquare.Presentation.Assets
         void Rebuild(EntityManager em)
         {
             m_Instances.Clear();
+            m_Extents.Clear();
             m_ClippedNow.Clear();
             m_Seen.Clear();
             m_WaitingForModels = false;
@@ -121,7 +147,7 @@ namespace OpenSquare.Presentation.Assets
                 // On the ground, but for a structure drawn in heights above sea level (a bridge, a viaduct).
                 AssetDefinition definition = AssetCatalog.Current?.Find(a.AssetKey)?.Definition;
                 float y = StructureSpec.BaseHeight(definition, MapSession.GroundHeight(a.Position.x, a.Position.y), map.SeaLevel);
-                Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one) * FrameMatrix(a.Frame);
+                Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one * a.SizeFactor) * FrameMatrix(a.Frame);
                 bool cut = CutAtEdge(definition);
                 if (cut && !AssetModels.TryGet(a.AssetKey, out _)) m_WaitingForModels = true;
                 if (cut && TryClip(a, world, map, out Clipped clipped))
@@ -132,7 +158,11 @@ namespace OpenSquare.Presentation.Assets
                 }
 
                 m_Instances.Add((a.AssetKey, world));
+                (double width, double depth, double height) = definition != null ? (definition.WidthMetres, definition.DepthMetres, definition.HeightMetres) : (0.0, 0.0, 0.0);
+                m_Extents.Add((PropDrawing.Reach(width, depth, a.SizeFactor), PropDrawing.Height(height, a.SizeFactor)));
             }
+
+            GroupChunks();
 
             // Forget the cut meshes of structures taken away, or now wholly on the map.
             m_Gone.Clear();
@@ -145,6 +175,99 @@ namespace OpenSquare.Presentation.Assets
             {
                 Release(m_Clipped[id]);
                 m_Clipped.Remove(id);
+            }
+        }
+
+        /// <summary>Sorts the instances into map chunks (<see cref="InstanceChunks"/>), each with bounds that hold its models and a still drawing of them.</summary>
+        void GroupChunks()
+        {
+            m_X.Clear();
+            m_Z.Clear();
+            foreach ((uint _, Matrix4x4 m) in m_Instances)
+            {
+                m_X.Add(m.m03);
+                m_Z.Add(m.m23);
+            }
+
+            m_Grouping.Group(m_X, m_Z, m_Instances.Count, PropDrawing.ChunkSize);
+            int[] order = m_Grouping.Order;
+            m_Ordered.Clear();
+            for (int i = 0; i < order.Length; i++) m_Ordered.Add(m_Instances[order[i]]);
+            m_Chunks.Clear();
+            m_ChunksSeen.Clear();
+            foreach (InstanceChunks.Chunk run in m_Grouping.Chunks)
+            {
+                var cell = (run.X, run.Z);
+                m_ChunksSeen.Add(cell);
+                if (!m_ChunkAt.TryGetValue(cell, out Chunk c)) m_ChunkAt[cell] = c = new Chunk();
+                m_Chunks.Add(c);
+                c.Start = run.Start;
+                c.Count = run.Count;
+                ulong signature = 1469598103934665603UL;
+                for (int n = run.Start; n < run.Start + run.Count; n++)
+                {
+                    (uint key, Matrix4x4 m) = m_Ordered[n];
+                    signature = Mix(signature, key);
+                    signature = Mix(signature, (uint)m.m03.GetHashCode());
+                    signature = Mix(signature, (uint)m.m13.GetHashCode());
+                    signature = Mix(signature, (uint)m.m23.GetHashCode());
+                    signature = Mix(signature, (uint)m.m00.GetHashCode());
+                    signature = Mix(signature, (uint)m.m02.GetHashCode());
+                }
+
+                bool refill = signature != c.Signature || c.Still.Count != run.Count;
+                c.Signature = signature;
+                if (refill) c.Still.Clear();
+                Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue), max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+                for (int n = run.Start; n < run.Start + run.Count; n++)
+                {
+                    (uint key, Matrix4x4 m) = m_Ordered[n];
+                    (float reach, float height) = m_Extents[order[n]];
+                    min = Vector3.Min(min, new Vector3(m.m03 - reach, m.m13 - 1f, m.m23 - reach));
+                    max = Vector3.Max(max, new Vector3(m.m03 + reach, m.m13 + height, m.m23 + reach));
+                    if (refill) c.Still.Add(key, m);
+                }
+
+                c.Bounds = new Bounds((min + max) * 0.5f, max - min);
+            }
+
+            // Chunks left empty go, with their batches.
+            m_ChunksGone.Clear();
+            foreach ((int x, int z) cell in m_ChunkAt.Keys)
+            {
+                if (!m_ChunksSeen.Contains(cell)) m_ChunksGone.Add(cell);
+            }
+
+            foreach ((int x, int z) cell in m_ChunksGone) m_ChunkAt.Remove(cell);
+        }
+
+        static ulong Mix(ulong h, uint v) => (h ^ v) * 1099511628211UL;
+
+        /// <summary>
+        /// Draws the chunks some camera sees: near ones model by model, posed and swaying;
+        /// far ones (<see cref="PropDrawing.DrawStill"/>) from their still batches.
+        /// </summary>
+        void DrawChunks(in ModelPose pose)
+        {
+            NearChunksDrawn = 0;
+            FarChunksDrawn = 0;
+            foreach (Chunk c in m_Chunks)
+            {
+                if (!ViewCulling.InView(c.Bounds)) continue;
+                if (PropDrawing.DrawStill(ViewCulling.Distance(c.Bounds)))
+                {
+                    c.Still.Draw(pose);
+                    FarChunksDrawn++;
+                    continue;
+                }
+
+                for (int n = c.Start; n < c.Start + c.Count; n++)
+                {
+                    (uint key, Matrix4x4 m) = m_Ordered[n];
+                    AssetModels.Draw(key, m, pose);
+                }
+
+                NearChunksDrawn++;
             }
         }
 

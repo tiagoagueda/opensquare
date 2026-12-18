@@ -84,6 +84,9 @@ namespace OpenSquare.Simulation.Zoning
         uint m_PlanRevision;
         ForestStands m_Synced;
 
+        /// <summary><see cref="OpenSquare.Simulation.Assets.PlacedAssets.Version"/> the painted woods were last counted at (issue #698).</summary>
+        uint m_PlacedVersion = uint.MaxValue;
+
         protected override void OnCreate() => RequireForUpdate<SimClock>();
 
         protected override void OnUpdate()
@@ -93,7 +96,8 @@ namespace OpenSquare.Simulation.Zoning
             ForestStands stands = ForestrySession.Current;
             TerrainMap map = MapSession.Current;
             CategoryLayer plan = map.LandUsePlan;
-            bool planChanged = stands != m_Synced || plan.Revision != m_PlanRevision;
+            uint placed = OpenSquare.Simulation.Assets.PlacedAssets.Version(EntityManager);
+            bool planChanged = stands != m_Synced || plan.Revision != m_PlanRevision || placed != m_PlacedVersion;
 
             // On a growth day the layout first catches up with the plan and the soil, then the trees grow:
             // a loaded game (which syncs on its first tick) then grows exactly as the saved one would.
@@ -105,12 +109,27 @@ namespace OpenSquare.Simulation.Zoning
                 float half = ForestStands.CellMetres * 0.5f;
                 Func<float, float, float> fertility = null;
                 if (soil != null) fertility = (x, z) => soil.Mean(new LayerArea(x - half, z - half, x + half, z + half));
-                stands.Sync((x, z) => plan.At(new float2(x, z)), fertility, climate);
+                stands.Sync((x, z) => plan.At(new float2(x, z)), fertility, climate, stands.PaintedWoods(PaintedTrees(EntityManager)));
                 m_Synced = stands;
                 m_PlanRevision = plan.Revision;
+                m_PlacedVersion = placed;
             }
 
             stands.StepDay(today);
+        }
+
+        /// <summary>Where every tree placed by hand stands (painted with the forest brush or one by one), for the painted woods (issue #698).</summary>
+        static System.Collections.Generic.IEnumerable<(float x, float z)> PaintedTrees(EntityManager em)
+        {
+            var trees = new System.Collections.Generic.List<(float x, float z)>();
+            OpenSquare.Core.Assets.AssetCatalog catalog = OpenSquare.Core.Assets.AssetCatalog.Current;
+            if (catalog == null) return trees;
+            foreach (OpenSquare.Simulation.Assets.PlacedAsset a in OpenSquare.Simulation.Assets.PlacedAssets.All(em))
+            {
+                if (OpenSquare.Core.Assets.LivingMotion.SwaysAsTree(catalog.Find(a.AssetKey)?.Definition)) trees.Add((a.Position.x, a.Position.y));
+            }
+
+            return trees;
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

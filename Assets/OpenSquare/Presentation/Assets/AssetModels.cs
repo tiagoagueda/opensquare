@@ -1281,6 +1281,15 @@ namespace OpenSquare.Presentation.Assets
         readonly List<Matrix4x4> m_Lamps = new List<Matrix4x4>(), m_Beacons = new List<Matrix4x4>();
         bool m_Dirty = true;
         int m_BuiltVersion = int.MinValue;
+        int m_BuiltLook = int.MinValue;
+
+        /// <summary>
+        /// Drawn still (issue #698, far props and trees): trees that sway stand still in the
+        /// batches, seasonal models in the look they had when the batches were made (made again
+        /// when <see cref="SeasonalModels.LookToken"/> changes), snow only while it shows. Other
+        /// moving parts (swings, gates) still move.
+        /// </summary>
+        public bool Still { get; set; }
 
         static readonly Dictionary<(Mesh, int, Material, long), List<Matrix4x4>> s_Groups = new Dictionary<(Mesh, int, Material, long), List<Matrix4x4>>();
 
@@ -1321,7 +1330,7 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public void Draw(in ModelPose pose, Func<int, ModelPose> poseOf = null)
         {
-            if (m_Dirty || m_BuiltVersion != AssetModels.Version) Build();
+            if (m_Dirty || m_BuiltVersion != AssetModels.Version || Still && m_BuiltLook != SeasonalModels.LookToken) Build();
             if (m_Instances.Count == 0) return;
             foreach ((int index, bool whole) in m_Live)
             {
@@ -1342,6 +1351,13 @@ namespace OpenSquare.Presentation.Assets
         {
             m_Dirty = false;
             m_BuiltVersion = AssetModels.Version;
+            bool snowShows = true;
+            if (Still)
+            {
+                m_BuiltLook = SeasonalModels.LookToken;
+                snowShows = SeasonalModels.SnowShows;
+            }
+
             m_Live.Clear();
             m_Batches.Clear();
             m_Lamps.Clear();
@@ -1351,22 +1367,32 @@ namespace OpenSquare.Presentation.Assets
             for (int index = 0; index < m_Instances.Count; index++)
             {
                 Instance i = m_Instances[index];
-                // Seasonal looks change with the day of the year and the place: drawn whole each frame.
-                if (seasons != null && seasons.HasLooks(i.Key))
+                uint key = i.Key;
+                // Seasonal looks change with the day of the year and the place: drawn whole each frame, or still in today's look.
+                if (seasons != null && seasons.HasLooks(key))
                 {
-                    m_Live.Add((index, true));
-                    continue;
+                    if (!Still)
+                    {
+                        m_Live.Add((index, true));
+                        continue;
+                    }
+
+                    key = SeasonalModels.Pick(key, i.World);
                 }
 
-                if (!AssetModels.TryGet(i.Key, out AssetModel model)) continue;
+                if (!AssetModels.TryGet(key, out AssetModel model)) continue;
                 bool posed = false;
+                // Drawn still, a tree's swaying crown is baked in; a model with other moving parts too is posed as a whole, so no part is drawn twice.
+                bool bakeSway = Still && OnlySways(model);
                 foreach (AssetModel.Part part in model.Parts)
                 {
-                    if (AssetModels.IsPosed(part))
+                    if (AssetModels.IsPosed(part) && !(bakeSway && WindSway.Sways(part)))
                     {
                         posed = true;
                         continue;
                     }
+
+                    if (Still && !snowShows && SeasonalModels.IsSnow(part.Material)) continue;
 
                     Material material = AssetModels.MaterialFor(part.Material, i.Wear, i.Fire);
                     if (material == null || part.Mesh == null) continue;
@@ -1396,6 +1422,18 @@ namespace OpenSquare.Presentation.Assets
 
             // The groups are shared scratch: drop the ones left empty so they do not pile up across sets.
             if (s_Groups.Count > 4096) s_Groups.Clear();
+        }
+
+        /// <summary>Whether every moving part of a model only sways in the wind (a tree), and it has no living effects.</summary>
+        static bool OnlySways(AssetModel model)
+        {
+            if (AssetModels.IsLiving(model)) return false;
+            foreach (AssetModel.Part part in model.Parts)
+            {
+                if (AssetModels.IsPosed(part) && !WindSway.Sways(part)) return false;
+            }
+
+            return true;
         }
 
         /// <summary>Draws the cached batches in view. Called by <see cref="AssetModels.Flush"/> in a frame the set was drawn.</summary>

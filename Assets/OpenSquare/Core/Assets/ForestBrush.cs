@@ -14,12 +14,16 @@ namespace OpenSquare.Core.Assets
         /// <summary>Degrees clockwise from north, 0 to 360.</summary>
         public readonly float Yaw;
 
-        public BrushTree(float x, float z, int species, float yaw)
+        /// <summary>Its size against the model's, <see cref="ForestBrush.MinSize"/> to <see cref="ForestBrush.MaxSize"/>, to a hundredth (issue #698).</summary>
+        public readonly float Size;
+
+        public BrushTree(float x, float z, int species, float yaw, float size = 1f)
         {
             X = x;
             Z = z;
             Species = species;
             Yaw = yaw;
+            Size = size;
         }
     }
 
@@ -34,6 +38,17 @@ namespace OpenSquare.Core.Assets
     public static class ForestBrush
     {
         public const float MinRadius = 10f, MaxRadius = 200f, DefaultRadius = 20f;
+
+        /// <summary>How much smaller or larger than its model a painted tree may stand (issue #698): 15 % either way.</summary>
+        public const float MinSize = 0.85f, MaxSize = 1.15f;
+
+        /// <summary>A size kept to a hundredth, within <see cref="MinSize"/> and <see cref="MaxSize"/>; 1 for anything not a number.</summary>
+        public static float SnapSize(float size)
+        {
+            if (float.IsNaN(size) || float.IsInfinity(size)) return 1f;
+            float s = (float)Math.Round(size * 100.0) / 100f;
+            return Math.Max(MinSize, Math.Min(MaxSize, s));
+        }
 
         /// <summary>Trees per hectare: a sparse wood to a dense plantation.</summary>
         public const float MinDensity = 50f, MaxDensity = 800f, DefaultDensity = 300f;
@@ -71,7 +86,8 @@ namespace OpenSquare.Core.Assets
         /// <see cref="MinGap"/> from the others and from <paramref name="standing"/>
         /// (trunks already there, null for none), at most <paramref name="max"/>.
         /// Each one's species is drawn by the <paramref name="weights"/> of the mix
-        /// (one per species, at least one), its heading at random.
+        /// (one per species, at least one), its heading at random, and its size
+        /// within 15 % of its model's (<see cref="MinSize"/>, <see cref="MaxSize"/>).
         /// </summary>
         public static List<BrushTree> Scatter(float cx, float cz, float radius, float perHectare, IReadOnlyList<float> weights,
             ulong seed, IReadOnlyList<(float x, float z)> standing, int max)
@@ -112,9 +128,10 @@ namespace OpenSquare.Core.Assets
                 float z = cz + (float)(r * Math.Cos(a));
                 double pick = rng.Next01() * total;
                 float yaw = (float)(rng.Next01() * 360.0);
+                float size = SnapSize(MinSize + (float)(rng.Next01() * (MaxSize - MinSize)));
                 if (TooClose(cells, gap, x, z)) continue;
                 Add(cells, gap, x, z);
-                trees.Add(new BrushTree(x, z, Species(weights, pick), yaw));
+                trees.Add(new BrushTree(x, z, Species(weights, pick), yaw, size));
             }
 
             return trees;

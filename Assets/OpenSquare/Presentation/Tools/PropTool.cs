@@ -365,14 +365,18 @@ namespace OpenSquare.Presentation.Tools
                     {
                         return Translations.T("Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go.") +
                                // TRANSLATORS: Part of the prop tool hint. {0} is the number of props held in the copy; can be 1.
-                               "\n" + Translations.N(Held.Count, "{0} in the copy", "{0} in the copy", Held.Count) + ", " + Held.Turned.ToString("0.#", CultureInfo.InvariantCulture) + "°" +
+                               "\n" + Translations.N(Held.Count, "{0} in the copy", "{0} in the copy", Held.Count) +
+                               // TRANSLATORS: Part of the prop tool hint, after the number of props in the copy. {0} is how many roads, tracks, utility lines and service buildings the copy also holds; can be 1.
+                               (Held.PieceCount > 0 ? ", " + Translations.N(Held.PieceCount, "{0} road, line or service", "{0} roads, lines and services", Held.PieceCount) : string.Empty) +
+                               ", " + Held.Turned.ToString("0.#", CultureInfo.InvariantCulture) + "°" +
                                // TRANSLATORS: Added to the prop tool hint when the copied props are flipped like in a mirror. An adjective.
                                (Held.Mirrored ? ", " + Translations.T("mirrored") : string.Empty);
                     }
 
                     // TRANSLATORS: Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
-                    string copy = Translations.T("Click to copy the props, trees and placed buildings within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
-                    return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: only props, trees and placed buildings, not real landmarks.") : copy;
+                    string copy = Translations.T("Click to copy the props, trees, placed buildings, roads, utility lines and service buildings within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
+                    // TRANSLATORS: Added to the prop tool hint in copy mode when the click found nothing to copy.
+                    return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: real landmarks and their decks stay where they are.") : copy;
                 case Mode.Remove:
                     // Why something here may not be removed is on the card by the cursor (#463).
                     return Translations.T("Click to remove the props and trees within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
@@ -432,51 +436,67 @@ namespace OpenSquare.Presentation.Tools
             List<BrushTree> trees = ForestBrush.Scatter(centre.x, centre.y, BrushRadius, Density, weights, seed, standing, PlaceAssetsCommand.MaxCopies);
             var points = new List<float2>[species.Count];
             var yaws = new List<float>[species.Count];
+            var sizes = new List<float>[species.Count];
             foreach (BrushTree t in trees)
             {
                 var p = new float2(t.X, t.Z);
                 if (MapSession.Current.IsWater(p)) continue;
                 points[t.Species] ??= new List<float2>();
                 yaws[t.Species] ??= new List<float>();
+                sizes[t.Species] ??= new List<float>();
                 points[t.Species].Add(p);
                 yaws[t.Species].Add(t.Yaw);
+                sizes[t.Species].Add(t.Size);
                 m_StrokeTrunks.Add((t.X, t.Z));
             }
 
             for (int i = 0; i < species.Count; i++)
             {
                 if (points[i] == null) continue;
-                CommandQueue.Enqueue(new PlaceAssetsCommand(species[i].FullId, points[i].ToArray(), yaws[i].ToArray()));
+                // Each tree 15 % smaller or larger than its model, as the brush drew it (#698).
+                CommandQueue.Enqueue(new PlaceAssetsCommand(species[i].FullId, points[i].ToArray(), yaws[i].ToArray()) { Sizes = sizes[i].ToArray() });
             }
         }
 
-        /// <summary>Copies the placed assets within reach of a point (issue #706): those whose package is loaded and that may be placed again (not a real landmark).</summary>
+        /// <summary>
+        /// Copies the placed assets within reach of a point (issue #706): those whose package is loaded and that may be
+        /// placed again (not a real landmark), each at its size; with them the roads and tracks, utility lines and
+        /// service buildings within reach (<see cref="CopyPieces"/>).
+        /// </summary>
         bool CopyNear(Unity.Entities.EntityManager em, float2 centre)
         {
-            var picked = new List<(string assetId, float x, float z, float yaw)>();
+            var picked = new List<(string assetId, float x, float z, float yaw, float size)>();
             m_HeldAssets.Clear();
             foreach (PlacedAsset placed in PlacedAssets.All(em))
             {
                 if (math.distancesq(placed.Position, centre) > RemoveRadius * RemoveRadius) continue;
                 CatalogAsset a = AssetCatalog.Current.Find(placed.AssetKey);
                 if (a == null || a.Definition.Unique || !PlaceAssetsCommand.CanPlace(a.Definition)) continue;
-                picked.Add((a.FullId, placed.Position.x, placed.Position.y, placed.Yaw));
+                picked.Add((a.FullId, placed.Position.x, placed.Position.y, placed.Yaw, placed.SizeFactor));
                 m_HeldAssets[a.FullId] = a;
                 if (picked.Count >= PlacedGroup.MaxItems) break;
             }
 
-            Held = picked.Count > 0 ? PlacedGroup.Of(picked) : null;
+            List<(string id, float x, float z, float yaw)> services = CopyPieces.Services(em, centre, RemoveRadius);
+            foreach (var service in services)
+            {
+                if (AssetCatalog.Current.Find(service.id) is CatalogAsset model) m_HeldAssets[service.id] = model;
+            }
+
+            PlacedGroup group = PlacedGroup.Of(picked, CopyPieces.Roads(em, centre, RemoveRadius), CopyPieces.Wires(em, centre, RemoveRadius), services);
+            Held = group.IsEmpty ? null : group;
             return Held != null;
         }
 
-        /// <summary>Puts the copy held down with its middle at a point: one place command per asset.</summary>
+        /// <summary>Puts the copy held down with its middle at a point: its roads, lines and service buildings first, then one place command per asset.</summary>
         void PutCopyDown(float2 centre)
         {
-            foreach ((string assetId, List<(float x, float z)> pts, List<float> headings) in Held.Batches(centre.x, centre.y))
+            CopyPieces.Enqueue(Held, centre);
+            foreach ((string assetId, List<(float x, float z)> pts, List<float> headings, List<float> sizes) in Held.SizedBatches(centre.x, centre.y))
             {
                 var points = new float2[pts.Count];
                 for (int i = 0; i < points.Length; i++) points[i] = new float2(pts[i].x, pts[i].z);
-                CommandQueue.Enqueue(new PlaceAssetsCommand(assetId, points, headings.ToArray()));
+                CommandQueue.Enqueue(new PlaceAssetsCommand(assetId, points, headings.ToArray()) { Sizes = sizes.ToArray() });
             }
         }
 
@@ -761,10 +781,47 @@ namespace OpenSquare.Presentation.Tools
             // The copy held: each model where it would stand (#706).
             if (CurrentMode == Mode.Copy)
             {
-                foreach ((string assetId, float x, float z, float yaw) in Held.At(Hover.x, Hover.y))
+                foreach (PlacedGroup.Item it in Held.Items)
                 {
-                    if (!m_HeldAssets.TryGetValue(assetId, out CatalogAsset held)) continue;
-                    AssetModels.Draw(held.Key, new Vector3(x, MapSession.GroundHeight(x, z), z), yaw);
+                    if (!m_HeldAssets.TryGetValue(it.AssetId, out CatalogAsset held)) continue;
+                    float x = Hover.x + it.Dx, z = Hover.y + it.Dz;
+                    AssetModels.Draw(held.Key, Matrix4x4.TRS(new Vector3(x, MapSession.GroundHeight(x, z), z), Quaternion.Euler(0f, it.Yaw, 0f), Vector3.one * it.Size));
+                }
+
+                foreach (PlacedGroup.Service sv in Held.Services)
+                {
+                    if (!m_HeldAssets.TryGetValue(sv.Id, out CatalogAsset held)) continue;
+                    float x = Hover.x + sv.Dx, z = Hover.y + sv.Dz;
+                    AssetModels.Draw(held.Key, new Vector3(x, MapSession.GroundHeight(x, z), z), sv.Yaw);
+                }
+
+                // Its roads and lines as marks along the ground where they will run.
+                if (Held.Roads.Count > 0 || Held.Wires.Count > 0)
+                {
+                    m_Ring.Clear();
+                    foreach (PlacedGroup.Road road in Held.Roads)
+                    {
+                        float[] p = PlacedGroup.RoadAt(road, Hover.x, Hover.y);
+                        var curve = new OpenSquare.Core.Roads.Bezier3(new float3(p[0], 0f, p[2]), new float3(p[3], 0f, p[5]), new float3(p[6], 0f, p[8]), new float3(p[9], 0f, p[11]));
+                        for (int k = 0; k <= 8; k++)
+                        {
+                            float3 at = curve.Position(k / 8f);
+                            m_Ring.AddRing(new float3(at.x, MapSession.GroundHeight(at.x, at.z), at.z), 1.5f, 0.4f, 0.3f);
+                        }
+                    }
+
+                    foreach (PlacedGroup.Wire w in Held.Wires)
+                    {
+                        for (int k = 0; k <= 4; k++)
+                        {
+                            float t = k / 4f;
+                            float x = Hover.x + w.Ax + (w.Bx - w.Ax) * t, z = Hover.y + w.Az + (w.Bz - w.Az) * t;
+                            m_Ring.AddRing(new float3(x, MapSession.GroundHeight(x, z), z), 0.8f, 0.25f, 0.3f);
+                        }
+                    }
+
+                    m_Ring.ToMesh(m_RingMesh);
+                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
                 }
 
                 return;

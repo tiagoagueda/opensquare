@@ -144,5 +144,34 @@ namespace OpenSquare.Tests
             Assert.That(ForestBrush.StepDensity(50f, -1), Is.EqualTo(50f));
             Assert.That(ForestBrush.StepDensity(250f, 1), Is.EqualTo(400f));
         }
+
+        [Test]
+        public void EachTreeIsDrawnWithinFifteenPercentOfItsModel()
+        {
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 60f, 400f, OneSpecies, 9UL, null, 2000);
+            float least = float.MaxValue, most = float.MinValue;
+            foreach (BrushTree t in trees)
+            {
+                Assert.That(t.Size, Is.InRange(ForestBrush.MinSize, ForestBrush.MaxSize));
+                Assert.That(t.Size * 100f, Is.EqualTo((float)System.Math.Round(t.Size * 100f)).Within(1e-3f), "to a hundredth");
+                least = System.Math.Min(least, t.Size);
+                most = System.Math.Max(most, t.Size);
+            }
+
+            Assert.That(least, Is.LessThan(0.9f), "some smaller");
+            Assert.That(most, Is.GreaterThan(1.1f), "some larger");
+            List<BrushTree> again = ForestBrush.Scatter(0f, 0f, 60f, 400f, OneSpecies, 9UL, null, 2000);
+            for (int i = 0; i < trees.Count; i++) Assert.That(again[i].Size, Is.EqualTo(trees[i].Size), "the same on every machine");
+        }
+
+        [Test]
+        public void ASizeIsSnappedAndKeptWithinTheSpread()
+        {
+            Assert.That(ForestBrush.SnapSize(1.234f), Is.EqualTo(1.15f));
+            Assert.That(ForestBrush.SnapSize(0.5f), Is.EqualTo(0.85f));
+            Assert.That(ForestBrush.SnapSize(1.0449f), Is.EqualTo(1.04f).Within(1e-6f));
+            Assert.That(ForestBrush.SnapSize(float.NaN), Is.EqualTo(1f));
+            Assert.That(ForestBrush.SnapSize(float.PositiveInfinity), Is.EqualTo(1f));
+        }
     }
 }

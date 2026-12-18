@@ -19,7 +19,20 @@ namespace OpenSquare.Commands
     public sealed class PlaceAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks), FramesProblem(Frames, Positions));
+        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks), FramesProblem(Frames, Positions), SizesProblem(Sizes, Positions));
+
+        /// <summary>Why <see cref="Sizes"/> is not one size a copy, each within 15 % of the model's (issue #698); null when fine.</summary>
+        public static string SizesProblem(float[] sizes, float2[] positions)
+        {
+            if (sizes == null) return null;
+            if (positions == null || sizes.Length != positions.Length) return "Sizes must hold one number for each position";
+            foreach (float s in sizes)
+            {
+                if (!(s >= ForestBrush.MinSize - 0.001f && s <= ForestBrush.MaxSize + 0.001f)) return "Sizes must stay within 15 % of the model's";
+            }
+
+            return null;
+        }
 
         /// <summary>Why <see cref="Frames"/> is not what a real map gives: four numbers a copy, each within <see cref="PlacementFrame.MaxDeviation"/> (issue #951); null when fine.</summary>
         public static string FramesProblem(float[] frames, float2[] positions)
@@ -56,6 +69,14 @@ namespace OpenSquare.Commands
         /// (<see cref="EnqueueRealWorld"/>); null for none, as by hand.
         /// </summary>
         public float[] Frames { get; set; }
+
+        /// <summary>
+        /// Each copy's size against its model's (issue #698): the forest brush
+        /// draws its trees 15 % smaller or larger (<see cref="ForestBrush.MinSize"/>
+        /// to <see cref="ForestBrush.MaxSize"/>), kept to a hundredth; null for
+        /// the model's own size everywhere.
+        /// </summary>
+        public float[] Sizes { get; set; }
 
         /// <summary>Copies placed; -1 when the asset is unknown, -2 when it cannot be placed by hand, -3 when it is unique and already on the map, -4 when the calendar does not offer it today (not yet available, or discontinued).</summary>
         public int Placed { get; private set; }
@@ -169,7 +190,7 @@ namespace OpenSquare.Commands
                 }
 
                 PlacementFrame frame = FrameAt(i);
-                int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i], frame);
+                int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i], frame, SizeAt(i));
                 if (Decks != null && asset.Definition.Decks.Count > 0) PlacedDeckChoices.Set(entityManager, id, asset.Definition, Decks); // #823
                 if (asset.Definition.Decks.Count > 0)
                 {
@@ -185,6 +206,9 @@ namespace OpenSquare.Commands
                 if (unique) break; // a real landmark exists once
             }
         }
+
+        /// <summary>The size of copy <paramref name="i"/> (<see cref="Sizes"/>), snapped; the model's own (1) when none is given.</summary>
+        float SizeAt(int i) => Sizes != null && Sizes.Length == Positions.Length ? PlacedAssets.SnapSize(Sizes[i]) : 1f;
 
         /// <summary>The frame of copy <paramref name="i"/> (<see cref="Frames"/>), or none.</summary>
         PlacementFrame FrameAt(int i) =>
