@@ -226,8 +226,11 @@ namespace OpenSquare.UI
             List<int[]> skews = Crossings(step).Select(c => new[] { c[0] }).ToList();
             var grades = new List<int[]>();
             for (int g = step; g <= MaxFunicularGrade; g += step) grades.Add(new[] { g });
+            // A funicular round a bend (#1144): every turn from the step to the most it may bend.
+            var turns = new List<int[]>();
+            for (int t = step; t <= MaxFunicularTurn; t += step) turns.Add(new[] { t });
             List<int[]> switchAngles = SwitchAngles(step);
-            List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? grades : Mover(kind) != null ? shapes
+            List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? (kind.EndsWith("@bend", StringComparison.Ordinal) ? turns : grades) : Mover(kind) != null ? shapes
                 : IsSwitch(kind) ? switchAngles : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
 
             // Bridges dig their own gaps and movers raise their own hills: those are built on level ground only, as are kinds too long to tilt.
@@ -1123,6 +1126,12 @@ namespace OpenSquare.UI
         /// <summary>How far a funicular climbs across the map from bottom to top station, metres.</summary>
         const float FunicularRun = 200f;
 
+        /// <summary>The sharpest turn a funicular bend cell asks for, degrees: the most a funicular may bend (#1144).</summary>
+        const int MaxFunicularTurn = 90;
+
+        /// <summary>The grade a funicular bend cell climbs at, percent: within both base types' limits.</summary>
+        const float FunicularBendGrade = 20f;
+
         /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station|@branch]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
         static string Mover(string kind)
         {
@@ -1142,7 +1151,9 @@ namespace OpenSquare.UI
         /// runs straight through the centre and each further arm branches off its beam there at a switch, at the arm's
         /// angle; every monorail line has a crossover (a loop, suspended) at each end. A funicular cell: a ridge raised
         /// to the cell's grade, a funicular up one side to a top station on the crest and a second down the other side
-        /// from the same place.
+        /// from the same place. <c>@bend</c> (#1144): a cable car turns at the centre on a tower with deflection sheaves
+        /// or, where the turn is larger, at an angle station without passengers; a funicular climbs a ramp at
+        /// <see cref="FunicularBendGrade"/> round a bend there, its shapes every turn from the step to 90 degrees.
         /// </summary>
         static bool QueueMover(Cell cell)
         {
@@ -1152,6 +1163,9 @@ namespace OpenSquare.UI
             if (atStation) type = type.Substring(0, type.Length - "@station".Length);
             bool branch = mode == "monorail" && type.EndsWith("@branch", StringComparison.Ordinal);
             if (branch) type = type.Substring(0, type.Length - "@branch".Length);
+            // A bend at the centre (#1144): a cable car's turning tower or angle station without passengers, a funicular's curve.
+            bool bend = mode != "monorail" && type.EndsWith("@bend", StringComparison.Ordinal);
+            if (bend) type = type.Substring(0, type.Length - "@bend".Length);
             bool known = mode == "monorail" ? OpenSquare.Core.Transit.MonorailCatalog.Type(type) != null
                 : mode == "cablecar" ? OpenSquare.Core.Transit.RopewayCatalog.Type(type) != null : OpenSquare.Core.Transit.Funiculars.Type(type) != null;
             if (!known)
@@ -1168,7 +1182,8 @@ namespace OpenSquare.UI
 
             if (mode == "funicular")
             {
-                QueueFunicular(cell, type);
+                if (bend) QueueFunicularBend(cell, type);
+                else QueueFunicular(cell, type);
                 return true;
             }
 
@@ -1186,7 +1201,7 @@ namespace OpenSquare.UI
             {
                 branch
                     ? (new[] { ends[0], centre, Ground(centre * 2f - ends[0]) }, new[] { true, false, true })
-                    : (new[] { ends[0], centre, ends[1] }, new[] { true, mode == "cablecar" || atStation, true }),
+                    : (new[] { ends[0], centre, ends[1] }, new[] { true, (mode == "cablecar" && !bend) || atStation, true }),
             };
             for (int k = branch ? 1 : 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
 
@@ -1199,7 +1214,7 @@ namespace OpenSquare.UI
                 }
                 else
                 {
-                    var add = new AddCableCarLineCommand(type, points, true);
+                    var add = new AddCableCarLineCommand(type, points, System.Array.ConvertAll(stations, station => !station), true);
                     QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
                 }
             }
@@ -1235,6 +1250,34 @@ namespace OpenSquare.UI
             QueueOther(cell, up, () => up.Placed != Entity.Null, () => up.Reason);
             var down = new PlaceFunicularCommand(type, crest, east, true);
             QueueOther(cell, down, () => down.Placed != Entity.Null, () => down.Reason);
+        }
+
+        /// <summary>
+        /// A funicular round a bend at the centre (#1144): a ramp raised at <see cref="FunicularBendGrade"/> along
+        /// x to the centre, then on along the cell's turn, and a funicular from its foot up round the bend to its top.
+        /// </summary>
+        static void QueueFunicularBend(Cell cell, string type)
+        {
+            float turn = math.radians(cell.Gaps[0]), leg = FunicularRun * 0.5f, grade = FunicularBendGrade / 100f;
+            float2 start = cell.Centre.xz - new float2(leg, 0f), centre = cell.Centre.xz, end = centre + new float2(math.cos(turn), math.sin(turn)) * leg;
+            float top = cell.Centre.y + grade * 2f * leg;
+            const float Radius = 12f, Spacing = 5f;
+            int passes = (int)math.ceil((top - cell.Centre.y) / Terraformer.MaxStepPerApplication) + 1;
+            for (int pass = 0; pass < passes; pass++)
+            {
+                float cap = math.min(top, cell.Centre.y + (pass + 1) * Terraformer.MaxStepPerApplication);
+                for (float s = Spacing; s <= 2f * leg + 0.1f; s += Spacing)
+                {
+                    float2 at = s <= leg ? math.lerp(start, centre, s / leg) : math.lerp(centre, end, (s - leg) / leg);
+                    float target = math.min(cap, cell.Centre.y + grade * s);
+                    if (target <= cell.Centre.y + 0.05f) continue;
+                    var brush = new TerraformBrush { Centre = at, Radius = Radius, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = target };
+                    CommandQueue.EnqueueFromRules(new TerraformCommand(brush, TerraformContext.ScenarioEditor));
+                }
+            }
+
+            var up = new PlaceFunicularCommand(type, new float3(start.x, cell.Centre.y, start.y), new float3(end.x, top, end.y), new[] { cell.Centre }, true);
+            QueueOther(cell, up, () => up.Placed != Entity.Null, () => up.Reason);
         }
 
         static void QueueOther(Cell cell, ISimCommand command, Func<bool> built, Func<string> why)

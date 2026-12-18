@@ -3133,7 +3133,23 @@ cars, one tool per funicular type, named as the type is (#610)
 (click one station, then the other; the lower becomes the bottom station).
 The preview says the track's length, climb and average gradient, the riders
 an hour it can carry and its price, or why it cannot go there
-(`FunicularLines.Check`); the second click sends `PlaceFunicularCommand`.
+(`FunicularLines.Check`); the second station's click sends `PlaceFunicularCommand`.
+
+**Bends** (issue #1144). Shift-click between the stations for a bend, as
+many as sixteen: hill lines bend round the slope, street lines follow their
+street (Lavra turns, Bica follows its street's slight bend). The track runs
+straight between the points and round each bend on an arc of the type's
+least radius (`min_radius_m`: 30 m for the street type, 120 m for the hill
+type), with a straight berth a car long at each station
+(`FunicularTrack.Plan`). A bend may turn the track 90° at most. The ground
+is surveyed along the curved track, so its grade, dips and earthworks are
+checked where the track really runs, and water, buildings and other
+funiculars along every piece of it. The cars still meet half way along the
+track, so the passing loop stays at the middle of the length. Refused, with
+the reason by the cursor, when a bend is too tight for the points' spacing
+("move the points further apart") or turns back on itself. The track's
+points in plan are kept as built (`FunicularTrackPoint`); a straight line
+keeps none.
 "Take up a funicular" takes up the one whose track passes within 20 m of the
 click (`RemoveFunicularCommand`). The tools are `PathTool` specs in
 `UI/Hud/PathToolsHud.cs`.
@@ -3300,7 +3316,8 @@ scenarios lock it with the feature `transport.cable_car`.
 
 **Building.** Click the stations in order (two to eight, at least 150 m
 apart; six, 300 m apart for the tricable; no hairpins back at a station) and press
-Enter. The line runs straight from station to station; the towers go where
+Enter. The line runs straight from station to station and through the
+bends between them; the towers go where
 the ground needs them (`RopewayLayout.Plan`): the rope runs straight from
 support to support, sagging 3 % (4 %) of the span in the middle, and must
 keep 8 m (10 m) over the ground or water, less on the 120 m approach to a
@@ -3314,6 +3331,30 @@ cable car station, water or protected land, or a tower on a road, building
 or water. The preview shows the towers and ropes as they would be, with the
 length, towers, end-to-end time and price. The line is kept as built: later
 terraforming does not move its towers.
+
+**Bends** (issue #1144). Ctrl-click for a bend between stations. What
+stands there follows from how far the line turns (`RopewayLayout.Plan`):
+
+- up to `max_tower_turn_degrees` (4° for the gondola, 3° for the
+  chairlifts, none for the tricable, whose cabins run on fixed track ropes,
+  and the drag lift and magic carpet), a **tower with deflection sheaves**,
+  as tall as the rope needs to reach it, drawn with the beam of wheels
+  across the turn;
+- further, up to `max_angle_station_turn_degrees` (90° for the gondola and
+  detachable chairlift, 60° for the tricable, 45° for the fixed-grip
+  chairlift, none for the drag lift and magic carpet), an **angle station
+  without passengers**: the rope runs round a bullwheel and the cabins are
+  carried round on rails, doors shut, in half the time through a station
+  (`angle_station_seconds`). It stands on a station's footprint, checked as
+  one, but has no platform and is not a stop; it costs three quarters of a
+  station to build (`angle_station_cents`) and half one's upkeep
+  (`angle_station_upkeep_year_cents`), and the journey planner adds its time
+  to its section.
+- Sharper, or on a type with none, the line is refused with the reason.
+
+A bend stands at least half a station's length and a step from the next
+station or bend. The preview marks a turning tower with a ring and an angle
+station with its building.
 
 **Riders.** Each line is a two-way line of the journey planner
 (`RopewayRun.GraphLine`): its stations are stops (people walk up to 800 m to
