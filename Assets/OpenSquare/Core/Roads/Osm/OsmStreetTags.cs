@@ -56,6 +56,13 @@ namespace OpenSquare.Core.Roads.Osm
         public string Highway;
         public RoadClass Class;
 
+        /// <summary>
+        /// A slip road (issue #1244): OSM's <c>motorway_link</c>, <c>trunk_link</c>, <c>primary_link</c> and the other
+        /// <c>*_link</c> ways. It takes its road's class, but its own grade limit, design speed and surface rank
+        /// (<see cref="CrossSection.Link"/>, which the import sets from it).
+        /// </summary>
+        public bool Link => Rail == null && Highway != null && Highway.EndsWith("_link", StringComparison.Ordinal);
+
         /// <summary>Metres per second.</summary>
         public float SpeedLimit;
 
@@ -184,6 +191,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (Tram) text.Append(" +tram");
+            if (Link) text.Append(" link");
             if (Lit.HasValue) text.Append(" lit:").Append(Lit.Value);
             return text.ToString();
         }

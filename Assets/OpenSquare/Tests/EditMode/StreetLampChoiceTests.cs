@@ -128,7 +128,7 @@ namespace OpenSquare.Tests
             Entity road = Build(RoadPresets.RuralRoad, new float3(0f, 0f, -1700f), new float3(600f, 0f, -1700f));
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, Sections, warnings);
-            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(12));
+            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(13));
             WorldSaver.Restore(Em, chunks, Sections, warnings);
             Assert.That(warnings, Is.Empty);
             Assert.That(At(middle).Lamps, Is.EqualTo(LampChoice.Auto), "saved");

@@ -20,14 +20,15 @@ namespace OpenSquare.Simulation.Roads
     /// parking layout when the two kerbs differ (older saves have one layout per road); per node (version 10, #1147) the size of
     /// railway switch the player chose (older saves: the game's); per segment (version 11, #1139, #1150) the centre line the player chose
     /// and whether its third-rail track has a return rail (older saves: the rules' line, no return rail); per segment (version 12, #1146) its
-    /// street lamps as lit, dark or automatic, in the byte that held "lamps off" (older saves: lit or dark, as they were). Kept apart from core.roads so each can change on its own;
+    /// street lamps as lit, dark or automatic, in the byte that held "lamps off" (older saves: lit or dark, as they were); per segment (version 13,
+    /// #1244) whether it is a slip road, an OSM <c>*_link</c> way (older saves: none is). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 12;
+        public override int Version => 13;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -123,7 +124,7 @@ namespace OpenSquare.Simulation.Roads
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                     if (info.Overhead != OverheadWires.None || info.TrackGaugeMm != 0 || !info.Kerb.Equals(default(KerbParking)) ||
                         info.NoiseWalls != NoiseWallSides.None || info.Lamps != LampChoice.Lit || info.KerbPerSide ||
-                        info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail)
+                        info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail || info.Link)
                     {
                         wired.Add(segment);
                     }
@@ -152,6 +153,8 @@ namespace OpenSquare.Simulation.Roads
                 // Version 11 (#1139, #1150): the centre line the player chose, and a return rail.
                 w.Out.Write((byte)info.CentreLine);
                 w.Out.Write(info.ReturnRail);
+                // Version 13 (#1244): a slip road.
+                w.Out.Write(info.Link);
             }
         }
 
@@ -293,6 +296,9 @@ namespace OpenSquare.Simulation.Roads
                     returnRail = r.In.ReadBoolean();
                 }
 
+                // Version 13 (#1244): a slip road; older saves have none.
+                bool link = r.Version >= 13 && r.In.ReadBoolean();
+
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
@@ -306,6 +312,7 @@ namespace OpenSquare.Simulation.Roads
                     info.Lamps = lamps;
                     info.CentreLine = centreLine;
                     info.ReturnRail = returnRail && (wires & OverheadWires.ThirdRail) != 0;
+                    info.Link = link;
                     em.SetComponentData(segment, info);
                 }
             }

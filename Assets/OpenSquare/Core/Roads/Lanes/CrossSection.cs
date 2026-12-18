@@ -232,6 +232,16 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public bool ReturnRail;
 
+        /// <summary>
+        /// A slip road (issue #1244): an imported OSM <c>*_link</c> way (<c>motorway_link</c>, <c>trunk_link</c>,
+        /// <c>primary_link</c>...). It keeps its road's <see cref="Class"/>, but climbs to the ruleset's link grade
+        /// (<see cref="RoadEngineering.MaxGrade(RoadClass, bool)"/>), is designed for the link design speed
+        /// (<see cref="RoadCurves.LinkDesignSpeedKmh"/>) and lies below its carriageway where they overlap
+        /// (<see cref="RoadSurfaceOrder.Rank(RoadClass, int, bool)"/>). Ask this, not the class and lane count, to tell a
+        /// link. Saved by the core.junctions section (version 13); older saves and every road the player draws: false.
+        /// </summary>
+        public bool Link;
+
         /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
         public bool HasReturnRail => ReturnRail && (Overhead & OverheadWires.ThirdRail) != 0;
 
@@ -269,7 +279,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
                 Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
-                BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail,
+                BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail, Link = Link,
             };
             copy.Modules.AddRange(Modules);
             return copy;
@@ -704,6 +714,11 @@ namespace OpenSquare.Core.Roads.Lanes
             if (HasReturnRail)
             {
                 text.Append(" return rail");
+            }
+
+            if (Link)
+            {
+                text.Append(" link");
             }
 
             return text.ToString();
