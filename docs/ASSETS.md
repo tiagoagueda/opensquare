@@ -1032,7 +1032,13 @@ fits, a building is generated as before.
 **Props and trees are placed by hand** with the props tool (toolbar button
 with the trees pictogram, or T): one at a time, or a row at an exact
 spacing; turned in 15° or 1° steps; snapped to a 0.5 to 5 m grid if wanted;
-the hint reads out position, heading, spacing and count. Any asset that is
+the hint reads out position, heading, spacing and count. A prop at least a
+metre wide and twice as wide as it is deep (a hedge, a railing, a stretch of
+wall) is a run piece: a row of it is a fence, wall or hedge, its pieces laid
+end to end along the line, their long side along it, as many as cover the
+line without a gap (the last ones overlap a little), and the next line
+carries on from the end of this one (`RunPieces`, issue #703). R turns them
+half a turn to face the other way. Any asset that is
 not a vehicle or a growable building can be placed this way
 (`PlaceAssetsCommand`); the menu lists the `prop` type, landmarks, port
 facilities and assets that say `props_menu = true`. The menu's move tool
@@ -1050,7 +1056,39 @@ a road skips the points that fall on the road and keeps its spacing on both
 sides; the ghost marks each skipped point with a red ring and the card by the
 cursor counts them, and one prop on a road is refused with its reason before the
 click. Real landmarks, structures with decks, port facilities and vehicles are
-not checked. Placed assets are
+not checked.
+
+**The forest brush** (issue #698) paints woods. Its radius is 10 to 200 m
+(`[` and `]`) and its density 50 to 800 trees a hectare (Shift+`[` and
+Shift+`]`, or the menu). Clicking tree tiles in the menu while the brush is
+in hand puts them into the mix or takes them out; the brush plants the mix in
+equal shares, or the tree picked last when the mix is empty. Holding the
+button plants a dab where it is pressed and another each time the brush has
+moved three quarters of its radius. Trunks keep a minimum distance (half the
+mean spacing, at least 1.5 m) from each other and from anything placed by
+hand, trees already in the circle count towards the density, and points on
+water are left out; the place commands leave out roads, tracks, buildings and
+facilities as for any prop. Each tree gets a random heading. Points come from
+a seeded stream (`ForestBrush`) and travel in ordinary place commands, one
+per species, at most 2000 trees a dab; each is undone as props are. With Ctrl
+held, the brush thins the hand-placed trees under it down to its density
+(`ThinPlacedTreesCommand`): which trees go is drawn from the command's seed
+and each tree's id, so every machine takes the same ones; props and
+structures stay. Not yet: a size spread per tree, painted woods as forestry
+stands that are felled and replanted (decided for #698), and drawing the
+placed trees in chunks, so a wood of tens of thousands stays cheap.
+
+**Copy** (issue #706) takes every hand-placed prop, tree and placed building
+within the reach of a click (`[` and `]`), except real landmarks, and holds
+the copy at the cursor. R turns it as a whole about its middle (15°, or 1°
+with Shift), M mirrors it across its north–south line, and each click puts
+a copy down (one place command per asset, each skipping what is in the way,
+as placing by hand does); right-click or Esc lets it go. Mirroring flips the
+layout and the headings; a model itself is not mirrored, so a lamp's arm
+still reaches the same way from its post (`PlacedGroup`). Not yet: roads,
+lines and services in a copy, and saved blueprints (#688).
+
+Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
 the package keeps them, hidden, until it is back.
 
@@ -3501,6 +3539,7 @@ achievement that allows asset packages.
 | `Tests/EditMode/CoreAssetUseTests.cs` | Every core asset is used (grown, chosen by its tables, named by code or content) or listed as props-menu-only or not placed yet (#436) |
 | `Presentation/Assets/PlacedAssetPresenter.cs` | Draws the placed props |
 | `Presentation/Tools/PropTool.cs`, `UI/Hud/PropsHud.cs` | The props tool, its menu and console commands |
+| `Core/Assets/ForestBrush.cs`, `RunPieces.cs`, `PlacedGroup.cs` | The forest brush's scatter and thinning, fences laid end to end, and copies that turn and mirror (Unity-free, tested in .NET) |
 | `Tests/EditMode/AssetCatalogTests.cs`, `PackAssetsInGameTests.cs` | The catalog, fitting models to plots, placing and saving props |
 | `Core/Assets/GltfInfo.cs` | Size, triangles, files and extensions of a `.glb`/`.gltf` without loading it; throws only `FormatException`, and walks the nodes with an explicit stack and a budget of `MaxVisits` (200,000) nodes and parts, so repeated children or a 100,000-node chain neither hang nor overflow (`Tests/EditMode/ParserFuzzTests.cs`) |
 | `Core/Assets/JsonLite.cs` | The JSON reader `GltfInfo` uses |

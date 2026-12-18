@@ -353,11 +353,13 @@ rules (no two actions share a key while both can be listening).
 | Ctrl+S (parallel) | Save the template as your own |
 | Right click, Esc (parallel) | Drop the path being drawn; again, leave the tool |
 | T | Props and trees: place one at a time (pick the prop in the props menu on the toolbar) |
-| Left button (props) | Place the prop; in a row, click the start, then the end (the next row carries on from there); remove takes the props within the reach |
-| R, Shift+R (props) | Turn the prop 15°, or 1°; in a row, turn every prop from the row's direction |
+| Left button (props) | Place the prop; in a row, click the start, then the end (the next row carries on from there; a fence, wall or hedge is laid end to end); remove takes the props within the reach; copy takes them, then puts the copy down at each click |
+| Left button held (forest brush) | Plant trees as the brush moves; with Ctrl, thin the trees under it down to the density |
+| R, Shift+R (props) | Turn the prop 15°, or 1°; in a row, turn every prop from the row's direction; a copy turns as a whole |
+| M (props) | Mirror the copy held |
 | G (props) | Snap the position to a grid: none, 0.5, 1, 2 or 5 m |
-| [ and ] (props) | Closer or further apart in a row (0.5 m steps, 1 m above 10 m); for remove, a smaller or bigger reach |
-| Right click, Esc (props) | Drop the row being drawn; again, leave the tool |
+| [ and ] (props) | Closer or further apart in a row (0.5 m steps, 1 m above 10 m); for remove and copy, a smaller or bigger reach; for the forest brush, a smaller or bigger brush, and with Shift, fewer or more trees a hectare |
+| Right click, Esc (props) | Drop the row being drawn or the copy held; again, leave the tool |
 | Left button (public services) | Put up the service building picked in the public services menu, where its footprint shows green; in pull-down mode, pull down the building under the cursor |
 | R, Shift+R (public services) | Turn the building 15°, or 1° (it stops facing the road by itself) |
 | O (public services) | Turn the building to face the nearest road again |
