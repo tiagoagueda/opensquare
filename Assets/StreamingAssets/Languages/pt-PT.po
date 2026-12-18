@@ -13481,6 +13481,14 @@ msgid "Those are not freight wagons."
 msgstr "Esses não são vagões de mercadorias."
 
 #: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Only stock built for the vacuum tube works a yard on one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Stock built for a vacuum tube works only yards on one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
 msgid "That stock is not built for the yard's gauge."
 msgstr "Esse material não foi construído para a bitola do pátio."
 
@@ -52937,6 +52945,58 @@ msgstr "Elétrico longo de piso rebaixado, França"
 msgid "A 43 m seven-section low-floor tram for the busiest standard-gauge lines."
 msgstr "Um elétrico de piso rebaixado de 43 m com sete módulos para as linhas de bitola normal mais movimentadas."
 
+#. name of the asset core.vehicles-future/fu-vacuum-flat-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-flat-wagon/asset.toml
+#, fuzzy
+#| msgid "Hooklift container"
+msgid "Vacuum-tube container flat"
+msgstr "Contentor de gancho"
+
+#. description of the asset core.vehicles-future/fu-vacuum-flat-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-flat-wagon/asset.toml
+#, fuzzy
+#| msgid "A 20 m four-axle flat wagon on 1067 mm gauge carrying five 12 ft containers, 110 km/h."
+msgid "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 600 km/h."
+msgstr "Um vagão plataforma de quatro eixos e 20 m em bitola de 1067 mm com cinco contentores de 12 pés, 110 km/h."
+
+#. name of the asset core.vehicles-future/fu-vacuum-freight-capsule.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-freight-capsule/asset.toml
+#, fuzzy
+#| msgid "Vacuum tube station"
+msgid "Vacuum-tube container train"
+msgstr "Estação de tubo de vácuo"
+
+#. description of the asset core.vehicles-future/fu-vacuum-freight-capsule.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-freight-capsule/asset.toml
+msgid "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 600 km/h; from 2045."
+msgstr ""
+
+#. name of the asset core.vehicles-future/fu-vacuum-train-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-car/asset.toml
+#, fuzzy
+#| msgid "High-speed train, middle car"
+msgid "Vacuum-tube train, middle car"
+msgstr "Comboio de alta velocidade, carruagem intermédia"
+
+#. description of the asset core.vehicles-future/fu-vacuum-train-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-car/asset.toml
+#, fuzzy
+#| msgid "A middle car of the high-speed train, for the cars between its ends."
+msgid "A middle car of the vacuum-tube train, with two doors a side."
+msgstr "Uma carruagem intermédia do comboio de alta velocidade, para as carruagens entre as extremidades."
+
+#. name of the asset core.vehicles-future/fu-vacuum-train-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-end/asset.toml
+#, fuzzy
+#| msgid "Vacuum tube station"
+msgid "Vacuum-tube train"
+msgstr "Estação de tubo de vácuo"
+
+#. description of the asset core.vehicles-future/fu-vacuum-train-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-end/asset.toml
+msgid "A four-car train for a low-pressure tube, 1000 km/h: a streamlined end car at each end of middle cars joined by gangways; from 2045."
+msgstr ""
+
 #. name of the asset core.vehicles-future/fu-vacuum-tube-pod.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-tube-pod/asset.toml
 msgid "Vacuum-tube pod"
@@ -52944,7 +53004,9 @@ msgstr "Cápsula de tubo de vácuo"
 
 #. description of the asset core.vehicles-future/fu-vacuum-tube-pod.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-tube-pod/asset.toml
-msgid "A 28-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h; from 2045."
+#, fuzzy
+#| msgid "A 28-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h; from 2045."
+msgid "A 24-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h, a nose at each end; from 2045."
 msgstr "Uma cápsula de 28 lugares para um tubo de baixa pressão, levitada e impulsionada pelos motores lineares do tubo a 1000 km/h; a partir de 2045."
 
 #. name of the asset core.vehicles-germany/de-car-carrier.
