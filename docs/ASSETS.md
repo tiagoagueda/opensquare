@@ -1096,25 +1096,48 @@ moved three quarters of its radius. Trunks keep a minimum distance (half the
 mean spacing, at least 1.5 m) from each other and from anything placed by
 hand, trees already in the circle count towards the density, and points on
 water are left out; the place commands leave out roads, tracks, buildings and
-facilities as for any prop. Each tree gets a random heading. Points come from
+facilities as for any prop. Each tree gets a random heading and a size up to
+15 % smaller or larger than its model, kept to a hundredth (the place
+command's sizes, saved with each placed asset). Points come from
 a seeded stream (`ForestBrush`) and travel in ordinary place commands, one
 per species, at most 2000 trees a dab; each is undone as props are. With Ctrl
 held, the brush thins the hand-placed trees under it down to its density
 (`ThinPlacedTreesCommand`): which trees go is drawn from the command's seed
 and each tree's id, so every machine takes the same ones; props and
-structures stay. Not yet: a size spread per tree, painted woods as forestry
-stands that are felled and replanted (decided for #698), and drawing the
-placed trees in chunks, so a wood of tens of thousands stays cheap.
+structures stay.
+
+A painted wood is a forest stand. Any 64 m stand holding at least 41
+hand-placed trees (100 a hectare) is a managed stand even on land the plan
+gives to neither nature nor a reserve: it starts at age 0 and grows, and once
+mature a forestry firm within reach fells and replants it, as any managed
+woodland (`ForestStands.PaintedWoods`, docs/design/FORESTRY.md). The trees
+themselves stay standing when it is felled. Thinned below 41, or cleared, the
+stand goes. On natural or protected land the stand is already there and
+nothing changes.
+
+Placed props and trees are drawn by 256 m chunk (`PropDrawing`): a chunk no
+camera sees costs nothing; a chunk more than 700 m from every camera is drawn
+from batches made once, its trees standing still in the season's look (made
+again every four days of the year, or when snow comes or goes); only nearer
+chunks are drawn tree by tree, swaying in the wind. Painting elsewhere keeps
+the batches of chunks that did not change.
 
 **Copy** (issue #706) takes every hand-placed prop, tree and placed building
-within the reach of a click (`[` and `]`), except real landmarks, and holds
+within the reach of a click (`[` and `]`), except real landmarks, with the
+roads and tracks and the utility lines that have both ends in the reach and
+the service buildings standing in it (at most 200 of these), and holds
 the copy at the cursor. R turns it as a whole about its middle (15°, or 1°
 with Shift), M mirrors it across its north–south line, and each click puts
-a copy down (one place command per asset, each skipping what is in the way,
-as placing by hand does); right-click or Esc lets it go. Mirroring flips the
-layout and the headings; a model itself is not mirrored, so a lamp's arm
-still reaches the same way from its post (`PlacedGroup`). Not yet: roads,
-lines and services in a copy, and saved blueprints (#688).
+a copy down: its roads first (one road command per segment, joining as drawn
+roads do), then its lines and service buildings, each built, priced and
+refused as by its own tool, then one place command per asset, each skipping
+what is in the way, as placing by hand does; right-click or Esc lets it go.
+Heights are kept above the ground, so a copy follows the ground where it
+lands. Mirroring flips the layout and the headings; a model itself is not
+mirrored, so a lamp's arm still reaches the same way from its post, and a
+road keeps its cross-section, so traffic keeps to its side (`PlacedGroup`,
+`CopyPieces`). A landmark's own decks stay with it. Not yet: saved
+blueprints (#688).
 
 Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
