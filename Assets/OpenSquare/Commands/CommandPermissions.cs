@@ -152,6 +152,8 @@ namespace OpenSquare.Commands
             { typeof(BuildSolarPlantCommand), Permissions.UtilitiesBuild },
             { typeof(BuildUtilityLineCommand), Permissions.UtilitiesBuild },
             { typeof(LayRoadUtilityCommand), Permissions.UtilitiesBuild },
+            { typeof(FillAreaMainsCommand), Permissions.UtilitiesBuild }, // #739
+            { typeof(ConnectToNetworkCommand), Permissions.UtilitiesBuild }, // #697
             { typeof(RemoveUtilityCommand), Permissions.UtilitiesRemove },
             { typeof(SetUtilityOperatorCommand), Permissions.UtilitiesOperator },
             // Concessions of one project, buying one back, renewing one (M13 decision 6); a project is built too (ConcedeFacilityCommand.PermissionsIn).

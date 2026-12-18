@@ -64,6 +64,10 @@ namespace OpenSquare.Presentation.Utilities
         string m_Reason;
         float m_Yaw;
         Entity m_LastModuleSegment;
+
+        /// <summary>Dragging a rectangle (Ctrl) to lay the utility along every street inside it (issue #739), and where the drag began.</summary>
+        bool m_Filling;
+        float3 m_FillFrom;
         Vector2 m_RightPress;
         ISimCommand m_Pending;
         long m_GalleryCost;
@@ -345,6 +349,7 @@ namespace OpenSquare.Presentation.Utilities
             CurrentMode = Mode.None;
             TypeId = null;
             m_HasStart = false;
+            m_Filling = false;
             m_Corners.Clear();
             m_RedrawAt = null;
         }
@@ -484,6 +489,29 @@ namespace OpenSquare.Presentation.Utilities
 
                 case Mode.RoadModule:
                 {
+                    // Ctrl and drag a rectangle: the cable or main (and the other of power and water) along every street inside it (#739).
+                    if (keyboard.ctrlKey.isPressed || m_Filling)
+                    {
+                        m_Valid = true;
+                        if (mouse.leftButton.wasPressedThisFrame && !m_Filling)
+                        {
+                            m_Filling = true;
+                            m_FillFrom = ground;
+                        }
+                        else if (m_Filling && mouse.leftButton.wasReleasedThisFrame)
+                        {
+                            m_Filling = false;
+                            FillKinds(out UtilityKind[] kinds, out ushort[] ratings);
+                            Send(new FillAreaMainsCommand(m_FillFrom.x, m_FillFrom.z, ground.x, ground.z, 0f, kinds, ratings, !keyboard.shiftKey.isPressed) { AsState = AsState });
+                        }
+                        else if (m_Filling && !mouse.leftButton.isPressed)
+                        {
+                            m_Filling = false;   // let go over a panel: no rectangle
+                        }
+
+                        break;
+                    }
+
                     Entity segment = RoadNetworkEditor.FindSegment(em, ground, RoadSpec.HalfWidth + 4f, out _);
                     m_Reason = segment == Entity.Null ? Translations.Mark("No road here.")
                         : UtilityEditor.CheckRoadModule(em, ground, ModuleKind, ModuleRating, !keyboard.shiftKey.isPressed, editor, AsState);
@@ -692,6 +720,25 @@ namespace OpenSquare.Presentation.Utilities
             }
         }
 
+        /// <summary>What a drag over an area lays (issue #739): the chosen cable or main, with the other of power and water at the size last picked for it.</summary>
+        void FillKinds(out UtilityKind[] kinds, out ushort[] ratings)
+        {
+            var k = new System.Collections.Generic.List<UtilityKind> { ModuleKind };
+            var r = new System.Collections.Generic.List<ushort> { ModuleRating };
+            if (ModuleKind == UtilityKind.Power || ModuleKind == UtilityKind.Water)
+            {
+                UtilityKind other = ModuleKind == UtilityKind.Power ? UtilityKind.Water : UtilityKind.Power;
+                if (ModuleSizes(other).Length > 0)
+                {
+                    k.Add(other);
+                    r.Add(PickedModuleSize(other));
+                }
+            }
+
+            kinds = k.ToArray();
+            ratings = r.ToArray();
+        }
+
         void Send(ISimCommand command)
         {
             SentCommands.Send(command); // in a session the copy that applies carries the result (issue #544)
@@ -717,6 +764,12 @@ namespace OpenSquare.Presentation.Utilities
                     break;
                 case PlaceUtilityFacilityCommand place when place.Placed != Entity.Null || place.Reason != null:
                     LastMessage = (place.Reason != null ? Translations.T(place.Reason) : null) ?? (place.CostCents > 0 ? DisplayUnits.Money(place.CostCents / 100.0) : null);
+                    m_Pending = null;
+                    break;
+                case FillAreaMainsCommand fill when fill.Laid > 0 || fill.Reason != null:
+                    LastMessage = fill.Reason != null ? Translations.T(fill.Reason)
+                        : Translations.T("{0} streets done.", fill.Laid) + (fill.LeftOut > 0 ? " " + Translations.T("{0} more are left for another drag.", fill.LeftOut) : string.Empty)
+                          + (fill.CostCents > 0 ? " " + DisplayUnits.Money(fill.CostCents / 100.0) : string.Empty);
                     m_Pending = null;
                     break;
                 case BuildSolarPlantCommand solar when solar.Built != Entity.Null || solar.Reason != null:
@@ -846,6 +899,17 @@ namespace OpenSquare.Presentation.Utilities
                     m_Builder.AddDisc(bucket, m_Hover, 3f, 0.9f);
                     break;
                 }
+                case Mode.RoadModule when m_Filling:
+                {
+                    // The rectangle being dragged.
+                    var b = new float3(m_Hover.x, 0f, m_FillFrom.z);
+                    var d = new float3(m_FillFrom.x, 0f, m_Hover.z);
+                    m_Builder.AddRibbon(2, m_FillFrom, b, 0.8f, 0.6f);
+                    m_Builder.AddRibbon(2, b, m_Hover, 0.8f, 0.6f);
+                    m_Builder.AddRibbon(2, m_Hover, d, 0.8f, 0.6f);
+                    m_Builder.AddRibbon(2, d, m_FillFrom, 0.8f, 0.6f);
+                    break;
+                }
                 default:
                     m_Builder.AddDisc(bucket, m_Hover, 8f, 1f);
                     break;
@@ -958,6 +1022,7 @@ namespace OpenSquare.Presentation.Utilities
                         UtilityKind.Heating => Translations.T("Click or drag along roads to lay district heating pipes under them (Shift takes them out)."),
                         _ => Translations.T("Click or drag along roads to lay a water main under them (Shift takes it out)."),
                     } + " " + (ModuleKind == UtilityKind.Power ? UtilityCatalog.Voltage(ModuleRating) : LineName(UtilityCatalog.ForModule(ModuleKind, ModuleRating)));
+                    what += "\n" + Translations.T("Hold Ctrl and drag a rectangle to lay it along every street inside it.");
                     break;
                 case Mode.Remove:
                     what = Translations.T("Click a utility facility, line or gallery to remove it.");
