@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Calendar
     /// into statistics (docs/PEOPLE.md, "Sampling and statistics").
     ///
     /// <para>At the default pace every planned trip is handed out. At faster
-    /// paces one trip in <see cref="SampleEvery"/> is, and it carries that
+    /// paces one trip in <see cref="SampleEvery(CalendarPace)"/> is, and it carries that
     /// number as its weight: the real trips it stands for. Every statistic of
     /// trips (trips made, travel time, mode share, transit ridership, fares)
     /// adds the weight, not 1. What a trip does to the city as an agent
@@ -27,6 +27,13 @@ namespace OpenSquare.Core.Calendar
             CalendarPace.QuarterPerHour => 90,
             _ => 1,
         };
+
+        /// <summary>
+        /// One trip in this many is handed out at this pace and simulation
+        /// detail (#816): the pace's rate times the detail's factor, so Full
+        /// detail is the pace's rate alone.
+        /// </summary>
+        public static int SampleEvery(CalendarPace pace, SimulationDetail detail) => SampleEvery(pace) * SimulationDetails.TripFactor(detail);
 
         /// <summary>
         /// The real trips one trip stands for: its own weight, or

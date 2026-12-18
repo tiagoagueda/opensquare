@@ -490,6 +490,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\DepartureBoardTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TripSamplingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PaceExplanationTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SimulationDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\UtilityModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransmissionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EnergyNetworksModelTests.cs" />

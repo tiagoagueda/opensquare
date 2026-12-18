@@ -46,6 +46,42 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Changes the simulation detail (<see cref="SimClock.Detail"/>, #816):
+    /// how many of the pace's trips are made on the streets. A command, like
+    /// the pace, because it changes what the simulation does. Trips already
+    /// planned keep their weights; the next day's plan takes the new detail.
+    /// </summary>
+    public sealed class SetSimulationDetailCommand : ISimCommand, IValidatedCommand
+    {
+        public readonly SimulationDetail Detail;
+
+        public SetSimulationDetailCommand(SimulationDetail detail)
+        {
+            Detail = detail;
+        }
+
+        public string Validate() => SimulationDetails.IsValid(Detail) ? null : $"simulation detail {(byte)Detail} is not known";
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            if (!SimulationDetails.IsValid(Detail))
+            {
+                return;
+            }
+
+            using EntityQuery query = entityManager.CreateEntityQuery(typeof(SimClock));
+            if (!query.TryGetSingletonEntity<SimClock>(out Entity entity))
+            {
+                return;
+            }
+
+            SimClock clock = entityManager.GetComponentData<SimClock>(entity);
+            clock.Detail = Detail;
+            entityManager.SetComponentData(entity, clock);
+        }
+    }
+
+    /// <summary>
     /// Changes how long building takes (<see cref="GameSetup.ConstructionSpeed"/>,
     /// #714) from the pause menu. What is being built takes the new speed too:
     /// the share done stays and what is left gets shorter or longer

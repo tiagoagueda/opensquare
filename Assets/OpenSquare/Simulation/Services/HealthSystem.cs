@@ -22,7 +22,7 @@ namespace OpenSquare.Simulation.Services
     /// heat or cold from the weather, issue #339) at times through the day;</item>
     /// <item>every tick, calls an ambulance (<see cref="ServiceDispatcher"/>,
     /// emergency) for each emergency that is due. At the faster paces one in
-    /// <see cref="TripSampling.SampleEvery"/> drives; the others take the
+    /// <see cref="Core.SimClock.TripSampleEvery"/> drives; the others take the
     /// month's mean response time.</item>
     /// </list>
     /// Overcrowded hospitals give the homes they serve less healthcare
@@ -129,7 +129,7 @@ namespace OpenSquare.Simulation.Services
                 heatCold = Core.Sky.WeatherEffects.HeatColdMortalityPercent(outlook);
             }
 
-            int sampleEvery = TripSampling.SampleEvery(clock.Pace);
+            int sampleEvery = clock.TripSampleEvery;
             long dayStart = clock.DayNumber * GameCalendar.MsPerDay;
             using NativeArray<Entity> households = HouseholdOps.SortedHouseholds(EntityManager, Allocator.Temp);
             foreach (Entity e in households)

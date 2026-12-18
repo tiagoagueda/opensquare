@@ -269,6 +269,7 @@ namespace OpenSquare.Commands
             // The game itself: the host's.
             { typeof(SetCalendarPaceCommand), Permissions.GamePace },
             { typeof(SetConstructionSpeedCommand), Permissions.GamePace }, // how long building takes (#714)
+            { typeof(SetSimulationDetailCommand), Permissions.GamePace }, // how many trips are agents (#816)
             { typeof(SetGameSpeedCommand), Permissions.GamePace }, // a multiplayer game's shared pace (#371)
             { typeof(SetWeatherCommand), Permissions.GameWeather },
             { typeof(SetDisastersCommand), Permissions.GamePace }, // which disasters happen and how often (#765)

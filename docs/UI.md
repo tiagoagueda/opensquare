@@ -3022,6 +3022,14 @@ the highlighted button while there is no save to continue.
   three buttons (issue #714), which send `SetConstructionSpeedCommand`; in a
   shared game only an office with `game.pace` can press them. See
   [design/LAND.md](design/LAND.md) "Construction speed".
+- **Simulation detail** (issue #816): the pause menu's Full, Reduced and
+  Light buttons, under the construction speed, send
+  `SetSimulationDetailCommand`; in a shared game only an office with
+  `game.pace` can press them, and the mouse-over says why not. Each button's
+  mouse-over says how many of the pace's trips it makes on the streets and
+  the city it suits on a modest computer (`Core/Calendar/SimulationDetail.cs`,
+  [PERFORMANCE.md](PERFORMANCE.md) "Simulation detail"). A new game starts at
+  Full; the setting is the city's, saved with it.
 - **Package lists are read once** (issue #813). Rulesets, scenarios,
   tutorials, the content counts and the packages' maps are kept between
   visits (`Core/Modding/PackageListingCache`) until a file in the shipped or
