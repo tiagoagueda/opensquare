@@ -88,14 +88,16 @@ namespace OpenSquare.Core.Roads
         /// Fills <paramref name="kerb"/> and <paramref name="back"/> with as many
         /// points each, from a's end to b's: the kerb line and the back of the
         /// pavement, point by point across from each other. <paramref name="nose"/>
-        /// lets the kerbs of an inside corner run on to meet.
+        /// lets the kerbs of an inside corner run on to meet; <paramref name="runBack"/>
+        /// lets them run back further than <see cref="Reach"/> half-widths
+        /// (metres), as far as the node behind arms cut back far (#1200).
         /// </summary>
-        public static void Corner(in Side a, in Side b, Vector2 node, float gap, bool nose, List<Vector2> kerb, List<Vector2> back)
+        public static void Corner(in Side a, in Side b, Vector2 node, float gap, bool nose, List<Vector2> kerb, List<Vector2> back, float runBack = 0f)
         {
             kerb.Clear();
             back.Clear();
             Vector2 ka = a.KerbEnd, kb = b.KerbEnd, ba = a.BackEnd, bb = b.BackEnd;
-            float limit = Reach * Math.Max(Math.Max(Math.Abs(a.Back), Math.Abs(b.Back)), 0.5f);
+            float limit = Math.Max(runBack, Reach * Math.Max(Math.Max(Math.Abs(a.Back), Math.Abs(b.Back)), 0.5f));
             kerb.Add(ka);
             back.Add(ba);
 

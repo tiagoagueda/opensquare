@@ -674,6 +674,10 @@ namespace OpenSquare.Presentation.Roads
             /// </summary>
             public Bezier3 Stub;
             public bool HasStub;
+
+            /// <summary>Where <see cref="HasWarp"/>, the arm is one piece of a carriageway splitting, pushed sideways as its mesh is (#1200): so is its stub.</summary>
+            public ForkWarp Warp;
+            public bool HasWarp;
         }
 
         /// <summary>

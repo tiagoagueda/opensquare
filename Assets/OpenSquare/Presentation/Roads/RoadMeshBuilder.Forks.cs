@@ -39,14 +39,21 @@ namespace OpenSquare.Presentation.Roads
         {
             for (int i = 0; i < ForkWarps.Count; i++)
             {
-                ForkWarp w = ForkWarps[i];
-                float distance = math.dot(p.xz - w.Node, w.Along);
-                float shift = RoadForks.Shift(w.Side, distance);
-                if (shift > 0f)
-                {
-                    p.x += w.Side.Push.X * shift;
-                    p.z += w.Side.Push.Y * shift;
-                }
+                p = Pushed(ForkWarps[i], p);
+            }
+
+            return p;
+        }
+
+        /// <summary>A point pushed sideways by one fork, as a forked segment's mesh is.</summary>
+        public static float3 Pushed(in ForkWarp w, float3 p)
+        {
+            float distance = math.dot(p.xz - w.Node, w.Along);
+            float shift = RoadForks.Shift(w.Side, distance);
+            if (shift > 0f)
+            {
+                p.x += w.Side.Push.X * shift;
+                p.z += w.Side.Push.Y * shift;
             }
 
             return p;

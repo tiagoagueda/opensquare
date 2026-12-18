@@ -1212,7 +1212,28 @@ pieces of a road meeting almost in line), the rest of it, to where its own
 mesh starts, is a strip of its carriageway along its own curve, so a ramp
 curving away is followed, not cut across. Each road's edge is square to its
 own line where the surface stops, as its mesh is. Where two roads still
-overlap where they are cut back, no kerb or pavement runs between them.
+overlap where they are cut back, no kerb or pavement runs between them, and
+each is surfaced only up to a line in the middle of their overlap, so the
+ground they share is laid once. Nearly straight on (within 30 degrees), the
+kerb between two roads follows both edges back to where they meet by the
+node, so the outer edge runs on without a notch.
+
+A carriageway splitting (#1200; a motorway's diverge or merge): where
+exactly three one-way roads meet, two at a sharp angle and the third within
+30 degrees of straight on from them, the pair is not pushed side by side
+as a fork is, which made them wider than the road they leave. Each is
+pushed out only as far as puts the pair's outer edges on the third's
+(not at all on a viaduct or in a tunnel), so the three read as one
+carriageway splitting. Both are drawn from where they have parted, each
+end square and clear of the other; up to there the junction's surface
+covers them once, and a painted gore opens from that point until it is
+2 m wide.
+
+Two pieces of a road in line (within 30 degrees) of different widths, a
+lane more or fewer, meet without a step (#1200): the wider is drawn from 8
+m back for each metre an edge moves sideways, and the junction's surface,
+or the strips carried through, taper from the narrower's edges to its own,
+within its own width.
 
 A junction is surfaced as its roads are (#1128): where only paths with no
 carriageway meet (pedestrian streets, footpaths) it is paved like them, at
