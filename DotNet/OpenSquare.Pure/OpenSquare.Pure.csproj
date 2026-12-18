@@ -304,6 +304,7 @@
     <Compile Include="$(OsDir)UI\Inspect\VehicleFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\HouseholdFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ServiceFacts.cs" />
+    <Compile Include="$(OsDir)UI\Inspect\ServiceCallFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\FirmFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ProblemFacts.cs" />
     <Compile Include="$(OsDir)UI\Markers\MarkerMaths.cs" />

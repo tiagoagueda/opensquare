@@ -138,6 +138,7 @@ closes. Commands are not case sensitive.
 | `rooftop_solar [subsidy <percent> [yearly cap in euros]]` | Homes with rooftop solar, what a home's panels and heat pump cost this year, the state's and the city's subsidies (issue #36); `subsidy` sets the share of the cost the city pays medium- and low-income households and its yearly cap (0 for none; `subsidy 0` ends it) | `subsidy` through `SetRooftopSolarSubsidyCommand` |
 | `water` | Water delivered and asked for, and how many buildings are fine, dry, short, at low or high pressure, or not connected | Read only |
 | `sewage` | Sewage let out, collected, treated and spilled untreated, how many buildings are fine, backing up, on sewers leading nowhere or not connected, and what soaks into the ground | Read only |
+| `outage` | What failed in a blackout, a dry spell or a sewage backup and why (lines tripped on overload, supply short, works without power, wells run dry, mains too small, sewers backed up or leading nowhere), with what to do; the same lines go into the Blackout and "without water" notifications | Read only |
 | `unconnected` | How many buildings the electricity grid, water mains or sewers the city has have never reached (an outage later does not count), for each | Read only |
 | `gas` | Gas burned and available, how many buildings get gas, are cut or not connected | Read only |
 | `heating` | District heat delivered and what the plants make, buildings heated, cut or not connected, and how many buildings are cold for want of gas or district heat | Read only |
@@ -334,6 +335,7 @@ rules (no two actions share a key while both can be listening).
 | [ and ] (utility tools) | Change the voltage, pipe size or facility type of the utility tool that is on (also sewer and storm drain sizes, treatment works, outfalls and basins); the same variants are the named buttons in the utility's menu while the family is on |
 | R (utility tools) | Turn the facility being placed by 15° |
 | Shift + click (cables and mains under roads) | Take the cable or main out of the road |
+| Ctrl + drag (cables and mains under roads) | Drag a rectangle: the chosen cable or main, and the other of power and water at the size last picked for it, are laid under every street wholly inside it (up to 500 streets a go; a street that has the utility already keeps it, whatever its size; Shift with Ctrl takes it out). Each street is priced and refused as when laid by hand, and the hint says how many were done |
 | Click (parking and bus tools) | Place the car park, depot or stop shown; car parks and depots turn to face the nearest road, stops snap beside it |
 | R (parking and bus tools) | Turn the car park or depot by 15° (it then stops facing the road by itself) |
 | [ and ] (underground car park) | Fewer or more basement levels (1 to 5), with the spaces, depth and price in the hint |

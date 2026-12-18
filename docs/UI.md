@@ -953,7 +953,12 @@ building or demolition stage and date, floor area by use, parking and size,
 homes and jobs, the firm in its premises (`FirmSiteSlot`) with its workers
 (living in the city or commuting in), last month's profit and what holds it
 back, each utility with an outage told from a building never connected
-(`UtilityService`, `UtilityHookup.Missing`), heating, broadband and
+(`UtilityService`, `UtilityHookup.Missing`), with a Connect button
+when electricity, water or sewers do not reach it at all (`ConnectRow`,
+`ConnectToNetworkCommand`: one click lays what is missing under the streets,
+from the street it fronts to the nearest street that has it, at the size of
+that cable or main and at low voltage for power; a refusal says why by the
+pointer), heating, broadband and
 television, the land-use plan where it stands, quality of life and
 healthcare there, and the harm of sewage and floods nearby. The texts are in
 `BuildingFacts`, also Unity-free. Its homes list the households living
@@ -981,6 +986,12 @@ population panel (each click the next household by id), and from its own
 links. It is not registered for clicks on the map: someone travelling is in
 a car or on foot in traffic, which the vehicle inspector picks; it can open
 the traveller's household with `HouseholdInspector.Open(household, personId)`.
+The vehicle inspector also picks a service vehicle (an ambulance, a fire
+engine, a police car, a refuse lorry, a hearse, a post van) and adds a
+"Service call" section (issue #744, `ServiceCallFacts`): the building it came
+from, what it is doing (on its way to the call, at the call, or driving
+back), why it was sent, whether it has blue lights, and the address of the
+call, with "Go to" on the card taking the camera there.
 Not covered: picking pedestrians, and showing each trip's chosen mode and
 real travel time (the panel estimates it from the distance).
 

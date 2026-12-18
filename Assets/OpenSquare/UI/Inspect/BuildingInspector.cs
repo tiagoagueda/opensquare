@@ -375,6 +375,10 @@ namespace OpenSquare.UI
             view.Row(IconKind.Water, BuildingFacts.Water(s.Water, (missing & HookupNetworks.Water) != 0),
                 s.WaterPressureKpa > 0 ? Translations.T("Water, at {0} kPa", s.WaterPressureKpa) : Translations.T("Water"));
             view.Row(IconKind.Sewage, BuildingFacts.Sewage(s.Sewage, (missing & HookupNetworks.Sewage) != 0), Translations.T("Sewage"));
+            if (em.HasComponent<UtilityConsumer>(e))
+            {
+                ConnectRow.Add(view, em.GetComponentData<UtilityConsumer>(e).ServicePoint, ConnectPlan.Missing(s.Power, s.Water, s.Sewage));   // #697
+            }
             if (FloodDamageSession.TryGetBuilding(e, out FloodDamageRecord flood) && flood.ChargedDepthMm > 0)
             {
                 // A flood got in (issue #241): how deep and what it did, or how long the repairs still take.
