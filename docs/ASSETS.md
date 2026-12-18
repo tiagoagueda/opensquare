@@ -962,7 +962,12 @@ small places, the 16 and 24 ones. Code: `Core/Pictures/GlyphNames.cs`,
 scene built from the core packages' own models, so it follows the art: re-run
 the script and commit the PNGs when a model it shows changes. It is not one
 of the byte-stable generators `check_generated.py` runs, since it needs
-Blender. A mod restyles any of them by shipping a picture of the same id.
+Blender. Each run records which models each picture imported, with their
+hashes, in `Tools/assets/pictures-sources.json`; `Tools/ci/check_pictures.py`
+(no Blender) fails in CI when a model changed and names the pictures to render
+again (docs/CI.md, "Generated files outside the generators' check"). The sounds
+of `core.audio` (`Tools/audio/synth.py`) are stamped the same way:
+`synth.sha256` beside the script. A mod restyles any of them by shipping a picture of the same id.
 
 - The dock, managers, advisors and lenses: three-quarter view, flat-shaded,
   transparent background, 256 pixels.
