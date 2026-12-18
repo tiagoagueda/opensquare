@@ -255,6 +255,9 @@ namespace OpenSquare.UI
             public LineGeometry Geometry;
             public List<float3> Stops = new List<float3>();
 
+            /// <summary>What each stop is, in calling order (#933: whose platform takes the trains).</summary>
+            public List<TransportFacilityType> Stations = new List<TransportFacilityType>();
+
             /// <summary>Its mixed fleet (#190): the other types it runs and how many.</summary>
             public List<(string type, int count)> Mix;
         }
@@ -278,6 +281,7 @@ namespace OpenSquare.UI
                 if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                 {
                     info.Stops.Add(em.GetComponentData<TransportFacility>(s.Stop).Position);
+                    info.Stations.Add(TransportCatalog.Type(em.GetComponentData<TransportFacility>(s.Stop).Type.ToString()));
                 }
             }
 
@@ -468,8 +472,11 @@ namespace OpenSquare.UI
             Guideway guideway = TransitModes.GuidewayOf(info.Mode);
             // Only vehicles on the market today can be chosen; the one the line runs stays listed.
             long? today = AssetCalendar.Now();
-            foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, TransitVehicleCatalog.Types.Where(t => TransitModes.GuidewayOf(t.Mode) == guideway &&
-                         (t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)))))
+            // Units coupled on the line (#933) are not in the catalog's list: the one it runs is shown too.
+            IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.Types.Where(t => TransitModes.GuidewayOf(t.Mode) == guideway &&
+                (t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)));
+            if (!TransitVehicleCatalog.Types.Contains(info.Type)) choices = choices.Concat(new[] { info.Type });
+            foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, choices))
             {
                 if (e.Type.Id == info.Type.Id)
                 {
@@ -491,6 +498,7 @@ namespace OpenSquare.UI
             }
 
             m_Detail.Add(cards);
+            BuildTrain(number, info, today); // units coupled (#933) and top speed (#1002)
 
             // Buses running, against what the timetable needs.
             var fleet = Ui.Box("os-row", "os-lines-section");
