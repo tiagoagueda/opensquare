@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: OpenSquare\n"
 "Report-Msgid-Bugs-To: https://source.tiagoagueda.com/tiagoagueda/opensquare/issues\n"
-"PO-Revision-Date: 2026-12-17 10:26+0000\n"
+"PO-Revision-Date: 2026-12-18 08:26+0000\n"
 "Last-Translator: Tiago Águeda <tiago.agueda@tiagoagueda.com>\n"
 "Language-Team: Portuguese (Portugal) <https://translate.tiagoagueda.com/projects/opensquare/game/pt_PT/>\n"
 "Language: pt-PT\n"
@@ -8962,99 +8962,82 @@ msgid "Two rows of trees"
 msgstr "Duas filas de árvores"
 
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy
-#| msgid "There is no pit here."
 msgid "there is no path"
-msgstr "Não há nenhuma cava aqui."
+msgstr "não existe caminho"
 
 #. why a parallel build is refused; {0} is the most pieces a drawn path may have.
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy, csharp-format
-#| msgid "the change to {0} line"
-#| msgid_plural "the change to {0} lines"
+#, csharp-format
 msgid "a path has at most {0} piece"
 msgid_plural "a path has at most {0} pieces"
-msgstr[0] "a alteração a {0} linha"
-msgstr[1] "a alteração a {0} linhas"
+msgstr[0] "um caminho tem no máximo {0} troço"
+msgstr[1] "um caminho tem no máximo {0} troços"
 
 #. why a parallel build is refused; {0} is the longest a drawn path may be (a length).
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy, csharp-format
-#| msgid "A ski run can be at most {0} long."
+#, csharp-format
 msgid "a path is at most {0} long"
-msgstr "Uma pista de esqui pode ter no máximo {0} de comprimento."
+msgstr "um caminho tem no máximo {0} de comprimento"
 
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy
-#| msgid "There is no map."
 msgid "there is no template"
-msgstr "Não há mapa."
+msgstr "não há modelo"
 
 #. why a parallel build is refused; {0} is the most strands a template may have.
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
 #, csharp-format
 msgid "a template has at most {0} strand"
 msgid_plural "a template has at most {0} strands"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "um modelo tem no máximo {0} fiada"
+msgstr[1] "um modelo tem no máximo {0} fiadas"
 
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy
-#| msgid "Gas transmission"
 msgid "a strand is missing"
-msgstr "Transporte de gás"
+msgstr "falta uma fiada"
 
 #. why a parallel strand is refused; {0} is the id of a preset the game does not know.
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy, csharp-format
-#| msgid "Unknown road preset '{0}'."
+#, csharp-format
 msgid "unknown preset '{0}'"
-msgstr "Predefinição de estrada desconhecida '{0}'."
+msgstr "predefinição '{0}' desconhecida"
 
 #. why a parallel strand is refused; {0} is how far it is from the drawn path, {1} the furthest allowed (lengths).
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
 #, csharp-format
 msgid "{0} from the path, beyond the {1} limit"
-msgstr ""
+msgstr "{0} do caminho, além do limite de {1}"
 
 #. why a parallel strand is refused; {0} is the least spacing between props (a length).
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
 #, csharp-format
 msgid "a row of props needs a spacing of at least {0}"
-msgstr ""
+msgstr "uma fila de adereços precisa de um espaçamento de pelo menos {0}"
 
 #. why a parallel strand is refused; {0} is the shortest span between a line's poles (a length).
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy, csharp-format
-#| msgid "A pipeline needs its ends at least {0} apart."
+#, csharp-format
 msgid "a line needs spans of at least {0}"
-msgstr "Um oleoduto precisa de ter as pontas a pelo menos {0} uma da outra."
+msgstr "uma linha precisa de vãos de pelo menos {0}"
 
 #. why a parallel strand is refused; {0} is the radius of the tightest bend in the path, {1} the room the strand needs from the bend's centre (lengths).
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy, csharp-format
-#| msgid "Too tight a curve for this metro: {0} radius, the least is {1}."
+#, csharp-format
 msgid "the bend is too tight for this offset: radius {0}, the strand needs over {1}"
-msgstr "Curva demasiado apertada para este metro: raio de {0}, o mínimo é {1}."
+msgstr "a curva é demasiado apertada para este desvio: raio {0}, a fiada precisa de mais de {1}"
 
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy
-#| msgid "The climb is too high for this lift."
 msgid "the bend is too tight for this offset"
-msgstr "O desnível é demasiado alto para este elevador."
+msgstr "a curva é demasiado apertada para este desvio"
 
 #. why a parallel strand is refused; {0} is the number of the strand it overlaps, {1} by how much (a length).
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy, csharp-format
-#| msgid "Strand {0}: {1}"
+#, csharp-format
 msgid "overlaps strand {0} by {1}"
-msgstr "Troço {0}: {1}"
+msgstr "sobrepõe-se à fiada {0} em {1}"
 
 #: Assets/OpenSquare/Core/Networks/Parallel/StrandProblem.cs
-#, fuzzy
-#| msgid "Strand {0} cannot be laid: {1}"
 msgid "the strand cannot be laid"
-msgstr "O troço {0} não pode ser instalado: {1}"
+msgstr "não é possível dispor a fiada"
 
 #: Assets/OpenSquare/Core/Networks/ParallelStrandCatalog.cs
 #, csharp-format
@@ -13390,10 +13373,8 @@ msgid "grounded: thunderstorm"
 msgstr "em terra: trovoada"
 
 #: Assets/OpenSquare/Core/Transit/AirTours.cs
-#, fuzzy
-#| msgid "Waiting at a red light"
 msgid "waiting: an airport's flight path"
-msgstr "À espera no sinal vermelho"
+msgstr "em espera: rota de voo de um aeroporto"
 
 #: Assets/OpenSquare/Core/Transit/AirTours.cs
 msgid "no passengers"
@@ -13482,11 +13463,11 @@ msgstr "Esses não são vagões de mercadorias."
 
 #: Assets/OpenSquare/Core/Transit/FreightTrains.cs
 msgid "Only stock built for the vacuum tube works a yard on one."
-msgstr ""
+msgstr "Só o material construído para o tubo de vácuo pode servir um pátio em tubo."
 
 #: Assets/OpenSquare/Core/Transit/FreightTrains.cs
 msgid "Stock built for a vacuum tube works only yards on one."
-msgstr ""
+msgstr "O material construído para um tubo de vácuo só pode servir pátios em tubo."
 
 #: Assets/OpenSquare/Core/Transit/FreightTrains.cs
 msgid "That stock is not built for the yard's gauge."
@@ -21579,17 +21560,13 @@ msgstr "a descolar"
 
 #. what a plane is doing in the console's list of planes: circling in a holding pattern beyond the edge of the map, waiting its turn to land.
 #: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
-#, fuzzy
-#| msgid "the edge of the map"
 msgid "holding off the map's edge"
-msgstr "o limite do mapa"
+msgstr "em espera além do limite do mapa"
 
 #. what a plane is doing in the console's list of planes: aborting its landing and climbing away to try again (an aviation go-around).
 #: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
-#, fuzzy
-#| msgid "Nothing found."
 msgid "going around"
-msgstr "Nada encontrado."
+msgstr "a arremeter"
 
 #: Assets/OpenSquare/UI/Console/FlightConsoleCommands.cs
 msgid "climbing out"
@@ -22592,10 +22569,8 @@ msgid "Lifting protection ({0}) within {1} m of {2}, {3}."
 msgstr "A levantar a proteção ({0}) num raio de {1} m de {2}, {3}."
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-#, fuzzy
-#| msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it."
 msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it."
-msgstr "Escolhe a predefinição ferroviária: tipo (light, metro, commuter, heavy, hs), vias (single, double, triple, quad), eletrificação (none, overhead, third), alimentação (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC) e bitola (standard, iberian, dual), por qualquer ordem. Sem argumentos, mostra-a."
+msgstr "Escolhe a predefinição ferroviária: tipo (light, metro, commuter, heavy, hs), vias (single, double, triple, quad), eletrificação (none, overhead, third), sistema de alimentação (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), bitola (standard, iberian, dual) e, para metro de terceiro carril, rubber (pneus) ou steel (aço), por qualquer ordem. Sem argumentos, mostra-a."
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
 msgid "No railway preset matches."
@@ -22608,10 +22583,9 @@ msgstr "{0} predefinições"
 
 #. console error for the rail command when a word is not understood; {0} is the word typed. "Running gear" is steel wheels or rubber tyres.
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-#, fuzzy, csharp-format
-#| msgid "'{0}' is not a kind, number of tracks, electrification, power system, gauge or preset."
+#, csharp-format
 msgid "'{0}' is not a kind, number of tracks, electrification, power system, gauge, running gear or preset."
-msgstr "'{0}' não é um tipo, número de vias, eletrificação, sistema de alimentação, bitola ou predefinição."
+msgstr "'{0}' não é um tipo, número de vias, eletrificação, sistema de alimentação, bitola, rodado ou predefinição."
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
 msgid "The rules offer no such track: the track tool keeps the one it had."
@@ -22641,10 +22615,8 @@ msgid "{0} mm gauge"
 msgstr "bitola de {0} mm"
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-#, fuzzy
-#| msgid "Automated rubber-tyred metro"
 msgid "for rubber-tyred trains"
-msgstr "Metro automático sobre pneus"
+msgstr "para comboios sobre pneus"
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
 #, csharp-format
@@ -29730,7 +29702,7 @@ msgstr "Agora sem partidas."
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Others.cs
 #, csharp-format
 msgid "Running {0} min late: its vessels gave way to other boats."
-msgstr ""
+msgstr "A circular com {0} min de atraso: as suas embarcações deram passagem a outros barcos."
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Others.cs
 #, csharp-format
@@ -31858,11 +31830,11 @@ msgstr "{0} adereços e árvores colocados à mão, de {1} tipos."
 
 #: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
 msgid "Rubber-tyred: rolling tracks and guide bars beside the rails, for rubber-tyred trains; steel-wheeled trains run here too"
-msgstr ""
+msgstr "Sobre pneus: pistas de rolamento e barras de guiamento junto aos carris, para comboios sobre pneus; os comboios de rodas de aço também circulam aqui"
 
 #: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
 msgid "Steel rails only: rubber-tyred trains cannot run here"
-msgstr ""
+msgstr "Só carris de aço: os comboios sobre pneus não podem circular aqui"
 
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
 #, csharp-format
@@ -39966,30 +39938,27 @@ msgstr "Uma grelha de {0}: {1} milhões de amostras de altura, cerca de {2} MB e
 
 #. a button on the new-game page when a map of the chosen name already exists: {0} is a free name for the new map (e.g. "Lisboa 2").
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#, fuzzy, csharp-format
-#| msgid "Canal {0}"
+#, csharp-format
 msgid "Call it {0}"
-msgstr "Canal {0}"
+msgstr "Chamar-lhe {0}"
 
 #. mouse-over of the "Call it {0}" button when a map of the chosen name exists: {0} is the free name the new map gets instead.
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "Builds this place as a new map called {0}."
-msgstr ""
+msgstr "Cria este lugar como um novo mapa chamado {0}."
 
 #. why a new map cannot be started under this name: {0} is a saved map's name, and that map is not a real place (made by hand).
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#, fuzzy, csharp-format
-#| msgid "{0} is not offered in this game."
+#, csharp-format
 msgid "{0} is already a map, not of this place."
-msgstr "{0} não é oferecido neste jogo."
+msgstr "{0} já é um mapa, mas não deste lugar."
 
 #. why a new map cannot be started under this name: {0} is a saved map's name, of a different real place.
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
-#, fuzzy, csharp-format
-#| msgid "It is already in another hub."
+#, csharp-format
 msgid "{0} is already a map of another place."
-msgstr "Já está noutra interface."
+msgstr "{0} já é um mapa de outro lugar."
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Grid spacing"
@@ -51541,405 +51510,393 @@ msgstr "Uma automotora diesel de via métrica, de uma só unidade, com roda dent
 #. name of the asset core.vehicles-channel-tunnel/ct-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-car-carrier/asset.toml
 msgid "Car carrier through the Channel Tunnel"
-msgstr ""
+msgstr "Vagão porta-automóveis através do Túnel da Mancha"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-car-carrier/asset.toml
-#, fuzzy
-#| msgid "An enclosed two-deck car carrier for new cars, wide and tall for the Chinese loading gauge."
 msgid "An enclosed two-deck articulated car carrier for new cars between the factories of Britain and the Continent."
-msgstr "Um vagão porta-automóveis fechado de dois pisos para automóveis novos, largo e alto para o gabarito chinês."
+msgstr "Um vagão porta-automóveis articulado, fechado e de dois pisos, para automóveis novos entre as fábricas da Grã-Bretanha e do Continente."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-cargowaggon.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-cargowaggon/asset.toml
 msgid "Cargowaggon sliding-wall van"
-msgstr ""
+msgstr "Vagão de paredes deslizantes Cargowaggon"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-cargowaggon.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-cargowaggon/asset.toml
 msgid "A bogie van whose walls slide open, built for pallets between Britain and the Continent (1977 on), through the Channel Tunnel since 1994."
-msgstr ""
+msgstr "Um vagão de bogies com paredes que deslizam para abrir, construído para paletes entre a Grã-Bretanha e o Continente (desde 1977), através do Túnel da Mancha desde 1994."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class0001.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0001/asset.toml
 msgid "Class 0001 rescue and works diesel"
-msgstr ""
+msgstr "Locomotiva diesel de socorro e obras Class 0001"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class0001.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0001/asset.toml
 msgid "Eurotunnel's centre-cab diesel-electric locomotive that rescues trains in the Channel Tunnel and hauls its works trains, 960 kW, 100 km/h."
-msgstr ""
+msgstr "A locomotiva diesel-elétrica de cabina central da Eurotunnel que socorre os comboios no Túnel da Mancha e puxa os seus comboios de obras, 960 kW, 100 km/h."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class0031.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0031/asset.toml
 msgid "Class 0031 works shunter"
-msgstr ""
+msgstr "Locomotiva de manobras de obras Class 0031"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class0031.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class0031/asset.toml
 msgid "A small four-wheeled diesel of Eurotunnel's, built for the tunnel's construction and rebuilt to standard gauge, for works trains and the depots, 50 km/h."
-msgstr ""
+msgstr "Uma pequena locomotiva diesel de quatro rodas da Eurotunnel, construída para a obra do túnel e reconstruída em bitola normal, para comboios de obras e depósitos, 50 km/h."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class373.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373/asset.toml
 msgid "Eurostar Class 373, 1994 livery"
-msgstr ""
+msgstr "Eurostar Class 373, libré de 1994"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class373.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373/asset.toml
 msgid "The Eurostar trains through the Channel Tunnel (1994 to 2015): two power cars and eighteen articulated coaches, 394 m, 300 km/h, for 25 kV, 3 kV DC and 1.5 kV DC and, until 2007, 750 V DC third rail."
-msgstr ""
+msgstr "Os comboios Eurostar através do Túnel da Mancha (1994 a 2015): duas motoras e dezoito carruagens articuladas, 394 m, 300 km/h, para 25 kV, 3 kV DC e 1,5 kV DC e, até 2007, terceiro carril de 750 V DC."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class373-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-coach/asset.toml
 msgid "Eurostar Class 373, 1994 livery, coach"
-msgstr ""
+msgstr "Eurostar Class 373, libré de 1994, carruagem"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class373-coach.
 #. description of the asset core.vehicles-channel-tunnel/ct-class373-e300-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-coach/asset.toml
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-coach/asset.toml
 msgid "An articulated 18.7 m coach of the Class 373, on bogies shared with the next."
-msgstr ""
+msgstr "Uma carruagem articulada de 18,7 m da Class 373, sobre bogies partilhados com a seguinte."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class373-e300.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300/asset.toml
 msgid "Eurostar Class 373 (e300)"
-msgstr ""
+msgstr "Eurostar Class 373 (e300)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class373-e300.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300/asset.toml
 msgid "The Eurostar trains through the Channel Tunnel (2015 on): two power cars and eighteen articulated coaches, 394 m, 300 km/h, for 25 kV, 3 kV DC and 1.5 kV DC."
-msgstr ""
+msgstr "Os comboios Eurostar através do Túnel da Mancha (desde 2015): duas motoras e dezoito carruagens articuladas, 394 m, 300 km/h, para 25 kV, 3 kV DC e 1,5 kV DC."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class373-e300-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-coach/asset.toml
 msgid "Eurostar Class 373 (e300), coach"
-msgstr ""
+msgstr "Eurostar Class 373 (e300), carruagem"
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class373-e300-end-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-end-coach/asset.toml
 msgid "Eurostar Class 373 (e300), end coach"
-msgstr ""
+msgstr "Eurostar Class 373 (e300), carruagem de extremidade"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class373-e300-end-coach.
 #. description of the asset core.vehicles-channel-tunnel/ct-class373-end-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-e300-end-coach/asset.toml
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-end-coach/asset.toml
 msgid "The coach next to a power car of the Class 373, 21.845 m, its outer bogie powered."
-msgstr ""
+msgstr "A carruagem junto a uma motora da Class 373, 21,845 m, com o bogie exterior motorizado."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class373-end-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-end-coach/asset.toml
 msgid "Eurostar Class 373, 1994 livery, end coach"
-msgstr ""
+msgstr "Eurostar Class 373, libré de 1994, carruagem de extremidade"
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class373-nol.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-nol/asset.toml
 msgid "Eurostar Class 373, North of London"
-msgstr ""
+msgstr "Eurostar Class 373, North of London"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class373-nol.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class373-nol/asset.toml
 msgid "The shorter Class 373 sets for services north of London (1995 to 2014): two power cars and fourteen articulated coaches, 312 m; they ran from London to York and Leeds and in northern France instead."
-msgstr ""
+msgstr "As composições Class 373 mais curtas para serviços a norte de Londres (1995 a 2014): duas motoras e catorze carruagens articuladas, 312 m; circulavam de Londres a York e Leeds e, em vez disso, no norte de França."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class374.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374/asset.toml
 msgid "Eurostar Class 374 (e320)"
-msgstr ""
+msgstr "Eurostar Class 374 (e320)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class374.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374/asset.toml
 msgid "The sixteen-car Eurostar trains (2015 on): 400 m, 902 seats, 320 km/h, for 25 kV, 1.5 kV DC and 3 kV DC, eight of their cars motored."
-msgstr ""
+msgstr "Os comboios Eurostar de dezasseis carruagens (desde 2015): 400 m, 902 lugares, 320 km/h, para 25 kV, 1,5 kV DC e 3 kV DC, com oito das carruagens motorizadas."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class374-motor.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-motor/asset.toml
 msgid "Eurostar Class 374 (e320), motor car"
-msgstr ""
+msgstr "Eurostar Class 374 (e320), carruagem motora"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class374-motor.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-motor/asset.toml
 msgid "A 24.2 m motor car of the Class 374, a pantograph on its roof."
-msgstr ""
+msgstr "Uma carruagem motora de 24,2 m da Class 374, com um pantógrafo no teto."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class374-trailer.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-trailer/asset.toml
 msgid "Eurostar Class 374 (e320), trailer car"
-msgstr ""
+msgstr "Eurostar Class 374 (e320), carruagem reboque"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class374-trailer.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class374-trailer/asset.toml
 msgid "A 24.2 m trailer car of the Class 374."
-msgstr ""
+msgstr "Uma carruagem reboque de 24,2 m da Class 374."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class92.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92/asset.toml
-#, fuzzy
-#| msgid "That is not a freight locomotive."
 msgid "Class 92 freight locomotive"
-msgstr "Isso não é uma locomotiva de mercadorias."
+msgstr "Locomotiva de mercadorias Class 92"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-class92.
 #. description of the asset core.vehicles-channel-tunnel/ct-class92-red.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92/asset.toml
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92-red/asset.toml
 msgid "The dual-voltage electric locomotive of the freight trains through the Channel Tunnel: 25 kV wires and 750 V DC third rail, six axles, 5 MW, 140 km/h."
-msgstr ""
+msgstr "A locomotiva elétrica de dupla tensão dos comboios de mercadorias através do Túnel da Mancha: catenária de 25 kV e terceiro carril de 750 V DC, seis eixos, 5 MW, 140 km/h."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-class92-red.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-class92-red/asset.toml
-#, fuzzy
-#| msgid "Multi-system freight locomotive, Germany"
 msgid "Class 92 freight locomotive, red"
-msgstr "Locomotiva de mercadorias multissistema, Alemanha"
+msgstr "Locomotiva de mercadorias Class 92, vermelha"
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel/asset.toml
 msgid "Lorry carrier wagon (Arbel, roofed)"
-msgstr ""
+msgstr "Vagão porta-camiões (Arbel, com teto)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: side frames and four roof sections over the lorry."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade da frente de um vaivém de camiões, com um camião: estruturas laterais e quatro secções de teto sobre o camião."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-b/asset.toml
 msgid "Lorry carrier wagon (Arbel, roofed), back half"
-msgstr ""
+msgstr "Vagão porta-camiões (Arbel, com teto), metade de trás"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-b/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: side frames and four roof sections over the lorry."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade de trás de um vaivém de camiões, com um camião: estruturas laterais e quatro secções de teto sobre o camião."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open/asset.toml
 msgid "Lorry carrier wagon (Arbel)"
-msgstr ""
+msgstr "Vagão porta-camiões (Arbel)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: side frames and a short roof over the lorry's cab only, the other roof sections taken off."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade da frente de um vaivém de camiões, com um camião: estruturas laterais e um teto curto apenas sobre a cabina do camião, sem as outras secções de teto."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open-b/asset.toml
 msgid "Lorry carrier wagon (Arbel), back half"
-msgstr ""
+msgstr "Vagão porta-camiões (Arbel), metade de trás"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-arbel-open-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-arbel-open-b/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: side frames and a short roof over the lorry's cab only, the other roof sections taken off."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade de trás de um vaivém de camiões, com um camião: estruturas laterais e um teto curto apenas sobre a cabina do camião, sem as outras secções de teto."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda/asset.toml
 msgid "Lorry carrier wagon (Breda)"
-msgstr ""
+msgstr "Vagão porta-camiões (Breda)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: lattice sides that carry the load, and a roof."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade da frente de um vaivém de camiões, com um camião: laterais de treliça que suportam a carga, e um teto."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda-b/asset.toml
 msgid "Lorry carrier wagon (Breda), back half"
-msgstr ""
+msgstr "Vagão porta-camiões (Breda), metade de trás"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-breda-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-breda-b/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: lattice sides that carry the load, and a roof."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade de trás de um vaivém de camiões, com um camião: laterais de treliça que suportam a carga, e um teto."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn/asset.toml
 msgid "Lorry carrier wagon (WBN)"
-msgstr ""
+msgstr "Vagão porta-camiões (WBN)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's front half, one lorry on it: a low roadway between raised walkways, open to the sky."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade da frente de um vaivém de camiões, com um camião: uma faixa baixa entre passadiços elevados, a céu aberto."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn-b/asset.toml
 msgid "Lorry carrier wagon (WBN), back half"
-msgstr ""
+msgstr "Vagão porta-camiões (WBN), metade de trás"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-carrier-wbn-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-carrier-wbn-b/asset.toml
 msgid "A 20 m carrier wagon of a lorry shuttle's back half, one lorry on it: a low roadway between raised walkways, open to the sky."
-msgstr ""
+msgstr "Um vagão porta-camiões de 20 m da metade de trás de um vaivém de camiões, com um camião: uma faixa baixa entre passadiços elevados, a céu aberto."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-club-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-club-car/asset.toml
 msgid "Club car of the lorry shuttle"
-msgstr ""
+msgstr "Carruagem club do vaivém de camiões"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-club-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-club-car/asset.toml
 msgid "The coach behind the leading locomotive of a lorry shuttle (1994 on), where the lorry drivers ride: 52 seats, a bar and the train chief's post."
-msgstr ""
+msgstr "A carruagem logo atrás da locomotiva da frente de um vaivém de camiões (desde 1994), onde viajam os motoristas: 52 lugares, um bar e o posto do chefe do comboio."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-loader.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader/asset.toml
-#, fuzzy
-#| msgid "Hopper wagon"
 msgid "Lorry loader wagon"
-msgstr "Vagão tremonha"
+msgstr "Vagão de carga de camiões"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-loader.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader/asset.toml
 msgid "A flat loader wagon of a lorry shuttle (1994 on): the lorries drive across it from the platform over side flaps that fold down onto the edge, propping jacks steadying it."
-msgstr ""
+msgstr "Um vagão plataforma de carga de um vaivém de camiões (desde 1994): os camiões atravessam-no desde o cais por abas laterais que descem sobre a berma, com macacos de apoio a estabilizá-lo."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn/asset.toml
 msgid "Lorry loader wagon (WBN), end"
-msgstr ""
+msgstr "Vagão de carga de camiões (WBN), extremidade"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn/asset.toml
 msgid "A WBN loader wagon at an end of a lorry shuttle (2017 on), 25.2 m: side flaps to the platform and propping jacks."
-msgstr ""
+msgstr "Um vagão de carga WBN numa extremidade de um vaivém de camiões (desde 2017), 25,2 m: abas laterais para o cais e macacos de apoio."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn-middle.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn-middle/asset.toml
 msgid "Lorry loader wagon (WBN), middle"
-msgstr ""
+msgstr "Vagão de carga de camiões (WBN), meio"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-loader-wbn-middle.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-loader-wbn-middle/asset.toml
 msgid "The WBN loader wagon in the middle of a lorry shuttle (2017 on), 24.85 m, where the second line of lorries drives on."
-msgstr ""
+msgstr "O vagão de carga WBN no meio de um vaivém de camiões (desde 2017), 24,85 m, onde entra a segunda fila de camiões."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel/asset.toml
 msgid "Lorry shuttle (Arbel, roofed)"
-msgstr ""
+msgstr "Vaivém de camiões (Arbel, com teto)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel/asset.toml
 msgid "The shuttle for lorries through the Channel Tunnel with Arbel, roofed carrier wagons (2000 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 15 carriers, each behind a loader, 140 km/h, 25 kV."
-msgstr ""
+msgstr "O vaivém de camiões através do Túnel da Mancha com vagões porta-camiões Arbel com teto (desde 2000): uma locomotiva Class 9 em cada ponta, a carruagem club para os motoristas, e duas metades de 15 vagões porta-camiões, cada uma atrás de um vagão de carga, 140 km/h, 25 kV."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel-open.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel-open/asset.toml
 msgid "Lorry shuttle (Arbel)"
-msgstr ""
+msgstr "Vaivém de camiões (Arbel)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-arbel-open.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-arbel-open/asset.toml
 msgid "The shuttle for lorries through the Channel Tunnel with Arbel carrier wagons (2008 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 15 carriers, each behind a loader, 140 km/h, 25 kV."
-msgstr ""
+msgstr "O vaivém de camiões através do Túnel da Mancha com vagões porta-camiões Arbel (desde 2008): uma locomotiva Class 9 em cada ponta, a carruagem club para os motoristas, e duas metades de 15 vagões porta-camiões, cada uma atrás de um vagão de carga, 140 km/h, 25 kV."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-breda.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-breda/asset.toml
 msgid "Lorry shuttle (Breda)"
-msgstr ""
+msgstr "Vaivém de camiões (Breda)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-breda.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-breda/asset.toml
 msgid "The shuttle for lorries through the Channel Tunnel with Breda carrier wagons (1994 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 14 carriers, each behind a loader, 140 km/h, 25 kV."
-msgstr ""
+msgstr "O vaivém de camiões através do Túnel da Mancha com vagões porta-camiões Breda (desde 1994): uma locomotiva Class 9 em cada ponta, a carruagem club para os motoristas, e duas metades de 14 vagões porta-camiões, cada uma atrás de um vagão de carga, 140 km/h, 25 kV."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-wbn.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-wbn/asset.toml
 msgid "Lorry shuttle (WBN)"
-msgstr ""
+msgstr "Vaivém de camiões (WBN)"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-hgv-shuttle-wbn.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-hgv-shuttle-wbn/asset.toml
 msgid "The shuttle for lorries through the Channel Tunnel with WBN carrier wagons (2017 on): a Class 9 locomotive at each end, the club car for the drivers, and two halves of 16 carriers, each behind a loader, 140 km/h, 25 kV."
-msgstr ""
+msgstr "O vaivém de camiões através do Túnel da Mancha com vagões porta-camiões WBN (desde 2017): uma locomotiva Class 9 em cada ponta, a carruagem club para os motoristas, e duas metades de 16 vagões porta-camiões, cada uma atrás de um vagão de carga, 140 km/h, 25 kV."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-megafret.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-megafret/asset.toml
 msgid "Megafret low-floor container wagon"
-msgstr ""
+msgstr "Vagão de contentores de piso rebaixado Megafret"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-megafret.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-megafret/asset.toml
 msgid "A twin articulated container wagon on three bogies of small wheels, its deck 825 mm over the rails so 9 ft 6 in boxes go through the Channel Tunnel; 36.44 m."
-msgstr ""
+msgstr "Um vagão de contentores duplo articulado sobre três bogies de rodas pequenas, com o piso a 825 mm dos carris para que contentores de 9 pés e 6 polegadas passem no Túnel da Mancha; 36,44 m."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-multifret.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-multifret/asset.toml
-#, fuzzy
-#| msgid "Hooklift container"
 msgid "Multifret container flat"
-msgstr "Contentor de gancho"
+msgstr "Vagão plataforma para contentores Multifret"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-multifret.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-multifret/asset.toml
 msgid "A four-axle flat wagon for swap bodies and containers through the Channel Tunnel, its deck 945 mm over the rails."
-msgstr ""
+msgstr "Um vagão plataforma de quatro eixos para caixas móveis e contentores através do Túnel da Mancha, com o piso a 945 mm dos carris."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-pax-dd-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-carrier/asset.toml
-#, fuzzy
-#| msgid "Double-deck regional unit, Italy"
 msgid "Double-deck carrier wagon, passenger shuttle"
-msgstr "Automotora regional de dois pisos, Itália"
+msgstr "Vagão porta-automóveis de dois pisos, vaivém de passageiros"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-pax-dd-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-carrier/asset.toml
 msgid "A double-deck wagon of a passenger shuttle's back half: cars on two decks, fire barriers at the ends of each."
-msgstr ""
+msgstr "Um vagão de dois pisos da metade de trás de um vaivém de passageiros: automóveis em dois pisos, com barreiras corta-fogo nos topos de cada um."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-pax-dd-loader.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-loader/asset.toml
 msgid "Double-deck loader wagon, passenger shuttle"
-msgstr ""
+msgstr "Vagão de carga de dois pisos, vaivém de passageiros"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-pax-dd-loader.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-dd-loader/asset.toml
 msgid "A loader wagon at each end of a passenger shuttle's double-deck half: two sliding doors a side, onto the lower deck and onto the ramp up to the upper deck, with bridging plates to the platform."
-msgstr ""
+msgstr "Um vagão de carga em cada extremo da metade de dois pisos de um vaivém de passageiros: duas portas de correr de cada lado, para o piso inferior e para a rampa até ao piso superior, com placas de ligação ao cais."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-pax-sd-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-carrier/asset.toml
 msgid "Single-deck carrier wagon, passenger shuttle"
-msgstr ""
+msgstr "Vagão porta-automóveis de piso único, vaivém de passageiros"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-pax-sd-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-carrier/asset.toml
 msgid "A tall single-deck wagon of a passenger shuttle's front half: a coach with a car or van ahead of it and behind it, fire barriers at its ends."
-msgstr ""
+msgstr "Um vagão alto de piso único da metade da frente de um vaivém de passageiros: um autocarro com um automóvel ou uma carrinha à frente e atrás, com barreiras corta-fogo nos topos."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-pax-sd-loader.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-loader/asset.toml
 msgid "Single-deck loader wagon, passenger shuttle"
-msgstr ""
+msgstr "Vagão de carga de piso único, vaivém de passageiros"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-pax-sd-loader.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-sd-loader/asset.toml
 msgid "A loader wagon at each end of a passenger shuttle's single-deck half: coaches and tall vehicles drive in through its long side door over a bridging plate, under the hood over its end."
-msgstr ""
+msgstr "Um vagão de carga em cada extremo da metade de piso único de um vaivém de passageiros: autocarros e veículos altos entram pela sua longa porta lateral sobre uma placa de ligação, sob a cobertura sobre o topo."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-pax-shuttle.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-shuttle/asset.toml
 msgid "Passenger shuttle for cars and coaches"
-msgstr ""
+msgstr "Vaivém de passageiros para automóveis e autocarros"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-pax-shuttle.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-pax-shuttle/asset.toml
 msgid "The car and coach shuttle through the Channel Tunnel (1994 on): a Class 9 locomotive at each end, a single-deck half for coaches and tall vehicles and a double-deck half for cars, 775 m, 140 km/h, 25 kV."
-msgstr ""
+msgstr "O vaivém de automóveis e autocarros através do Túnel da Mancha (desde 1994): uma locomotiva Class 9 em cada ponta, uma metade de piso único para autocarros e veículos altos e uma metade de dois pisos para automóveis, 775 m, 140 km/h, 25 kV."
 
 #. name of the asset core.vehicles-channel-tunnel/ct-works-flat.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-works-flat/asset.toml
 msgid "Works wagon, Channel Tunnel"
-msgstr ""
+msgstr "Vagão de obras, Túnel da Mancha"
 
 #. description of the asset core.vehicles-channel-tunnel/ct-works-flat.
 #: Assets/StreamingAssets/Packages/core.vehicles-channel-tunnel/assets/ct-works-flat/asset.toml
 msgid "A flat wagon with low sides for the rails, sleepers and tools of the tunnel's maintenance possessions."
-msgstr ""
+msgstr "Um vagão plataforma de bordos baixos para os carris, travessas e ferramentas das interdições de manutenção do túnel."
 
 #. name of the asset core.vehicles-china/cn-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-car-carrier/asset.toml
@@ -52294,560 +52251,522 @@ msgstr "Um vagão aberto de quatro eixos com taipais altos, para sucata, madeira
 #. name of the asset core.vehicles-france/fr-paris-1900.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900/asset.toml
 msgid "Paris metro wooden train (1900)"
-msgstr ""
+msgstr "Comboio de madeira do metro de Paris (1900)"
 
 #. description of the asset core.vehicles-france/fr-paris-1900.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900/asset.toml
 msgid "The first trains of 1900: a two-axle wooden motor car with one cab and three two-axle trailers, 600 V from the third rail; it leads its trailers round the terminus loops."
-msgstr ""
+msgstr "Os primeiros comboios de 1900: uma automotora de madeira de dois eixos com uma cabina e três reboques de dois eixos, 600 V por terceiro carril; conduz os reboques nos laços dos terminais."
 
 #. name of the asset core.vehicles-france/fr-paris-1900-first.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-first/asset.toml
 msgid "Paris metro wooden first-class trailer (1900)"
-msgstr ""
+msgstr "Reboque de 1.ª classe de madeira do metro de Paris (1900)"
 
 #. description of the asset core.vehicles-france/fr-paris-1900-first.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-first/asset.toml
 msgid "The two-axle wooden first-class trailer in the middle of the first trains of 1900."
-msgstr ""
+msgstr "O reboque de 1.ª classe de madeira de dois eixos no meio dos primeiros comboios de 1900."
 
 #. name of the asset core.vehicles-france/fr-paris-1900-trailer.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-trailer/asset.toml
 msgid "Paris metro wooden trailer (1900)"
-msgstr ""
+msgstr "Reboque de madeira do metro de Paris (1900)"
 
 #. description of the asset core.vehicles-france/fr-paris-1900-trailer.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-1900-trailer/asset.toml
 msgid "A two-axle wooden trailer of the first trains of 1900, second class."
-msgstr ""
+msgstr "Um reboque de madeira de dois eixos dos primeiros comboios de 1900, de 2.ª classe."
 
 #. name of the asset core.vehicles-france/fr-paris-ma51.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51/asset.toml
-#, fuzzy
-#| msgid "Articulated commuter unit"
 msgid "MA 51 articulated metro unit"
-msgstr "Automotora suburbana articulada"
+msgstr "Unidade articulada de metro MA 51"
 
 #. description of the asset core.vehicles-france/fr-paris-ma51.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51/asset.toml
 msgid "An articulated element of three bodies on four bogies (1952-1994): two end cars with Paul Arzens's rounded nose and a short first-class middle car; two run coupled, 73 m."
-msgstr ""
+msgstr "Um elemento articulado de três caixas sobre quatro bogies (1952-1994): duas carruagens de extremidade com o nariz arredondado de Paul Arzens e uma carruagem intermédia curta de 1.ª classe; circulam duas acopladas, 73 m."
 
 #. name of the asset core.vehicles-france/fr-paris-ma51-middle.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51-middle/asset.toml
 msgid "MA 51 middle car"
-msgstr ""
+msgstr "Carruagem intermédia MA 51"
 
 #. description of the asset core.vehicles-france/fr-paris-ma51-middle.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-ma51-middle/asset.toml
 msgid "The short first-class middle body of an MA 51 element, carried on the end cars' shared bogies."
-msgstr ""
+msgstr "A caixa intermédia curta de 1.ª classe de um elemento MA 51, apoiada nos bogies partilhados das carruagens de extremidade."
 
 #. name of the asset core.vehicles-france/fr-paris-mf01.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01/asset.toml
-#, fuzzy
-#| msgid "Metro entrance"
 msgid "MF 01 metro train"
-msgstr "Entrada do metro"
+msgstr "Comboio de metro MF 01"
 
 #. description of the asset core.vehicles-france/fr-paris-mf01.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01/asset.toml
 msgid "The steel-wheeled trains of lines 2, 5 and 9 from 2008: five cars open from end to end, longer trailer end cars with the cabs and three motor cars, three wide doors a side, 70 km/h."
-msgstr ""
+msgstr "Os comboios de rodas de aço das linhas 2, 5 e 9 desde 2008: cinco carruagens com intercomunicação total, carruagens de extremidade reboque mais compridas com as cabinas e três automotoras, três portas largas de cada lado, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mf01-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01-n/asset.toml
 msgid "MF 01 motor car"
-msgstr ""
+msgstr "Automotora MF 01"
 
 #. description of the asset core.vehicles-france/fr-paris-mf01-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf01-n/asset.toml
 msgid "A motor car from the middle of an MF 01 train."
-msgstr ""
+msgstr "Uma automotora do meio de um comboio MF 01."
 
 #. name of the asset core.vehicles-france/fr-paris-mf19-4.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-4/asset.toml
-#, fuzzy
-#| msgid "Metro train, 4 cars"
 msgid "MF 19 metro train, 4 cars"
-msgstr "Comboio de metro, 4 carruagens"
+msgstr "Comboio de metro MF 19, 4 carruagens"
 
 #. description of the asset core.vehicles-france/fr-paris-mf19-4.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-4/asset.toml
 msgid "The MF 19 in four cars for the short lines 3 bis and 7 bis, from 2026: 61 m, 70 km/h."
-msgstr ""
+msgstr "O MF 19 com quatro carruagens para as linhas curtas 3 bis e 7 bis, desde 2026: 61 m, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mf19-5.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-5/asset.toml
-#, fuzzy
-#| msgid "Metro train, 4 cars"
 msgid "MF 19 metro train, 5 cars"
-msgstr "Comboio de metro, 4 carruagens"
+msgstr "Comboio de metro MF 19, 5 carruagens"
 
 #. description of the asset core.vehicles-france/fr-paris-mf19-5.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-5/asset.toml
 msgid "The new steel-wheeled trains from 2025, line 10 first: five cars open from end to end, 76 m, faceted sides and a lit ring round the front window, 70 km/h."
-msgstr ""
+msgstr "Os novos comboios de rodas de aço desde 2025, primeiro na linha 10: cinco carruagens com intercomunicação total, 76 m, laterais facetadas e um anel luminoso à volta do vidro frontal, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mf19-long.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long/asset.toml
-#, fuzzy
-#| msgid "Metro train, 4 cars"
 msgid "MF 19 metro train, 5 long cars"
-msgstr "Comboio de metro, 4 carruagens"
+msgstr "Comboio de metro MF 19, 5 carruagens longas"
 
 #. description of the asset core.vehicles-france/fr-paris-mf19-long.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long/asset.toml
 msgid "The MF 19 in its longer five-car form for lines 7, 8 and 13, from 2027: 77.4 m, 70 km/h."
-msgstr ""
+msgstr "O MF 19 na sua forma mais longa de cinco carruagens para as linhas 7, 8 e 13, desde 2027: 77,4 m, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mf19-long-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long-n/asset.toml
 msgid "MF 19 long motor car"
-msgstr ""
+msgstr "Automotora longa MF 19"
 
 #. description of the asset core.vehicles-france/fr-paris-mf19-long-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-long-n/asset.toml
 msgid "A motor car from the middle of a long MF 19 train."
-msgstr ""
+msgstr "Uma automotora do meio de um comboio MF 19 longo."
 
 #. name of the asset core.vehicles-france/fr-paris-mf19-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-n/asset.toml
 msgid "MF 19 motor car"
-msgstr ""
+msgstr "Automotora MF 19"
 
 #. description of the asset core.vehicles-france/fr-paris-mf19-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf19-n/asset.toml
 msgid "A motor car from the middle of an MF 19 train."
-msgstr ""
+msgstr "Uma automotora do meio de um comboio MF 19."
 
 #. name of the asset core.vehicles-france/fr-paris-mf67.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67/asset.toml
-#, fuzzy
-#| msgid "Metro entrance"
 msgid "MF 67 metro train"
-msgstr "Entrada do metro"
+msgstr "Comboio de metro MF 67"
 
 #. description of the asset core.vehicles-france/fr-paris-mf67.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67/asset.toml
 msgid "The steel-wheeled trains of most lines from 1967: five cars with an angular front, four double doors a side, delivered in light grey-blue; 70 km/h."
-msgstr ""
+msgstr "Os comboios de rodas de aço da maioria das linhas desde 1967: cinco carruagens com frente angulosa, quatro portas duplas de cada lado, entregues em cinzento-azulado claro; 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mf67-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-b/asset.toml
-#, fuzzy
-#| msgid "Metro entrance"
 msgid "MF 67 metro trailer"
-msgstr "Entrada do metro"
+msgstr "Reboque de metro MF 67"
 
 #. description of the asset core.vehicles-france/fr-paris-mf67-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-b/asset.toml
 msgid "A second-class trailer of an MF 67 metro train."
-msgstr ""
+msgstr "Um reboque de 2.ª classe de um comboio de metro MF 67."
 
 #. name of the asset core.vehicles-france/fr-paris-mf67-na.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-na/asset.toml
 msgid "MF 67 metro first-class motor car"
-msgstr ""
+msgstr "Automotora de 1.ª classe de metro MF 67"
 
 #. description of the asset core.vehicles-france/fr-paris-mf67-na.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-na/asset.toml
 msgid "The motor car in the middle of an MF 67 metro train, first class until 1991."
-msgstr ""
+msgstr "A automotora do meio de um comboio de metro MF 67, de 1.ª classe até 1991."
 
 #. name of the asset core.vehicles-france/fr-paris-mf67-zebulon.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon/asset.toml
 msgid "MF 67 Zébulon train"
-msgstr ""
+msgstr "Comboio MF 67 Zébulon"
 
 #. description of the asset core.vehicles-france/fr-paris-mf67-zebulon.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon/asset.toml
 msgid "The MF 67 prototype train of 1968 in bare stainless steel, nicknamed Zébulon, that ran with passengers on lines 3, 7 and 9."
-msgstr ""
+msgstr "O comboio protótipo MF 67 de 1968 em aço inoxidável sem pintura, alcunhado Zébulon, que circulou com passageiros nas linhas 3, 7 e 9."
 
 #. name of the asset core.vehicles-france/fr-paris-mf67-zebulon-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-b/asset.toml
 msgid "MF 67 Zébulon trailer"
-msgstr ""
+msgstr "Reboque MF 67 Zébulon"
 
 #. description of the asset core.vehicles-france/fr-paris-mf67-zebulon-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-b/asset.toml
 msgid "A second-class trailer of an MF 67 Zébulon train."
-msgstr ""
+msgstr "Um reboque de 2.ª classe de um comboio MF 67 Zébulon."
 
 #. name of the asset core.vehicles-france/fr-paris-mf67-zebulon-na.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-na/asset.toml
 msgid "MF 67 Zébulon first-class motor car"
-msgstr ""
+msgstr "Automotora de 1.ª classe MF 67 Zébulon"
 
 #. description of the asset core.vehicles-france/fr-paris-mf67-zebulon-na.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf67-zebulon-na/asset.toml
 msgid "The motor car in the middle of an MF 67 Zébulon train, first class until 1991."
-msgstr ""
+msgstr "A automotora do meio de um comboio MF 67 Zébulon, de 1.ª classe até 1991."
 
 #. name of the asset core.vehicles-france/fr-paris-mf77.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77/asset.toml
-#, fuzzy
-#| msgid "Metro entrance"
 msgid "MF 77 metro train"
-msgstr "Entrada do metro"
+msgstr "Comboio de metro MF 77"
 
 #. description of the asset core.vehicles-france/fr-paris-mf77.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77/asset.toml
 msgid "The wide barrel-sided trains of lines 7, 8 and 13 from 1978: five cars in royal blue and white, three wide doors a side, built for the suburban extensions."
-msgstr ""
+msgstr "Os comboios largos de laterais abauladas das linhas 7, 8 e 13 desde 1978: cinco carruagens em azul-real e branco, três portas largas de cada lado, construídos para os prolongamentos suburbanos."
 
 #. name of the asset core.vehicles-france/fr-paris-mf77-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-b/asset.toml
 msgid "MF 77 trailer"
-msgstr ""
+msgstr "Reboque MF 77"
 
 #. description of the asset core.vehicles-france/fr-paris-mf77-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-b/asset.toml
-#, fuzzy
-#| msgid "A train line runs from a train depot."
 msgid "A trailer of an MF 77 train."
-msgstr "Uma linha de comboio parte de um depósito de comboios."
+msgstr "Um reboque de um comboio MF 77."
 
 #. name of the asset core.vehicles-france/fr-paris-mf77-na.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-na/asset.toml
-#, fuzzy
-#| msgid "Straddle monorail car"
 msgid "MF 77 middle motor car"
-msgstr "Carruagem de monocarril sobre viga"
+msgstr "Automotora intermédia MF 77"
 
 #. description of the asset core.vehicles-france/fr-paris-mf77-na.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf77-na/asset.toml
 msgid "The motor car in the middle of an MF 77 train, first class until 1991."
-msgstr ""
+msgstr "A automotora do meio de um comboio MF 77, de 1.ª classe até 1991."
 
 #. name of the asset core.vehicles-france/fr-paris-mf88.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88/asset.toml
-#, fuzzy
-#| msgid "Metro entrance"
 msgid "MF 88 metro train"
-msgstr "Entrada do metro"
+msgstr "Comboio de metro MF 88"
 
 #. description of the asset core.vehicles-france/fr-paris-mf88.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88/asset.toml
 msgid "Line 7 bis's three-car trains (1993-2026), open from end to end, on single steered axles instead of bogies; held to 40 km/h."
-msgstr ""
+msgstr "Os comboios de três carruagens da linha 7 bis (1993-2026), com intercomunicação total, sobre eixos simples direcionais em vez de bogies; limitados a 40 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mf88-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88-b/asset.toml
 msgid "MF 88 trailer"
-msgstr ""
+msgstr "Reboque MF 88"
 
 #. description of the asset core.vehicles-france/fr-paris-mf88-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mf88-b/asset.toml
 msgid "The middle trailer of an MF 88 train."
-msgstr ""
+msgstr "O reboque do meio de um comboio MF 88."
 
 #. name of the asset core.vehicles-france/fr-paris-mp05.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 05 driverless rubber-tyred metro train"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Comboio de metro automático sobre pneus MP 05"
 
 #. description of the asset core.vehicles-france/fr-paris-mp05.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05/asset.toml
 msgid "The driverless rubber-tyred trains that automated line 1 from 2011: six air-conditioned cars open from end to end, a window for the passengers at each end, 80 km/h."
-msgstr ""
+msgstr "Os comboios automáticos sobre pneus que automatizaram a linha 1 desde 2011: seis carruagens climatizadas com intercomunicação total, uma janela para os passageiros em cada extremidade, 80 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp05-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05-n/asset.toml
 msgid "MP 05 motor car"
-msgstr ""
+msgstr "Automotora MP 05"
 
 #. description of the asset core.vehicles-france/fr-paris-mp05-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp05-n/asset.toml
 msgid "A motor car of an MP 05 train, open at both ends to the next."
-msgstr ""
+msgstr "Uma automotora de um comboio MP 05, aberta nas duas pontas para a seguinte."
 
 #. name of the asset core.vehicles-france/fr-paris-mp14-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-b/asset.toml
 msgid "MP 14 trailer"
-msgstr ""
+msgstr "Reboque MP 14"
 
 #. description of the asset core.vehicles-france/fr-paris-mp14-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-b/asset.toml
 msgid "The trailer in the middle of the eight-car MP 14 train."
-msgstr ""
+msgstr "O reboque do meio do comboio MP 14 de oito carruagens."
 
 #. name of the asset core.vehicles-france/fr-paris-mp14-ca6.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca6/asset.toml
 msgid "MP 14 driverless rubber-tyred metro train, 6 cars"
-msgstr ""
+msgstr "Comboio de metro automático sobre pneus MP 14, 6 carruagens"
 
 #. description of the asset core.vehicles-france/fr-paris-mp14-ca6.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca6/asset.toml
 msgid "The MP 14 in six driverless cars, as line 4 runs it since 2022: 90 m, 80 km/h."
-msgstr ""
+msgstr "O MP 14 com seis carruagens automáticas, como a linha 4 o explora desde 2022: 90 m, 80 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp14-ca8.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca8/asset.toml
 msgid "MP 14 driverless rubber-tyred metro train, 8 cars"
-msgstr ""
+msgstr "Comboio de metro automático sobre pneus MP 14, 8 carruagens"
 
 #. description of the asset core.vehicles-france/fr-paris-mp14-ca8.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-ca8/asset.toml
 msgid "Line 14's driverless trains from 2020: eight cars open from end to end, 120 m, faceted sides and a lit ring round the front window, 80 km/h."
-msgstr ""
+msgstr "Os comboios automáticos da linha 14 desde 2020: oito carruagens com intercomunicação total, 120 m, laterais facetadas e um anel luminoso à volta do vidro frontal, 80 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp14-cc5.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-cc5/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 14 CC rubber-tyred metro train, 5 cars"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Comboio de metro sobre pneus MP 14 CC, 5 carruagens"
 
 #. description of the asset core.vehicles-france/fr-paris-mp14-cc5.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-cc5/asset.toml
 msgid "The MP 14 with drivers in five cars, as line 11 runs it since 2023: 75 m, a cab behind the lit front, 80 km/h."
-msgstr ""
+msgstr "O MP 14 com maquinistas e cinco carruagens, como a linha 11 o explora desde 2023: 75 m, uma cabina atrás da frente luminosa, 80 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp14-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-n/asset.toml
 msgid "MP 14 motor car"
-msgstr ""
+msgstr "Automotora MP 14"
 
 #. description of the asset core.vehicles-france/fr-paris-mp14-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp14-n/asset.toml
 msgid "A motor car of an MP 14 train, open at both ends to the next."
-msgstr ""
+msgstr "Uma automotora de um comboio MP 14, aberta nas duas pontas para a seguinte."
 
 #. name of the asset core.vehicles-france/fr-paris-mp51.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp51/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 51 rubber-tyred prototype car"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Carruagem protótipo sobre pneus MP 51"
 
 #. description of the asset core.vehicles-france/fr-paris-mp51.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp51/asset.toml
 msgid "The first rubber-tyred metro car (1952-1956): one car with a cab at each end, four double doors a side, tried with passengers on a shuttle line."
-msgstr ""
+msgstr "A primeira carruagem de metro sobre pneus (1952-1956): uma carruagem com cabina em cada extremidade, quatro portas duplas de cada lado, experimentada com passageiros numa linha de vaivém."
 
 #. name of the asset core.vehicles-france/fr-paris-mp55.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 55 rubber-tyred metro train"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Comboio de metro sobre pneus MP 55"
 
 #. description of the asset core.vehicles-france/fr-paris-mp55.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55/asset.toml
 msgid "Line 11's rubber-tyred trains (1956-1999): four cars in light blue with yellow stripes, a yellow first-class car, four double doors a side, 60 km/h."
-msgstr ""
+msgstr "Os comboios sobre pneus da linha 11 (1956-1999): quatro carruagens em azul-claro com riscas amarelas, uma carruagem de 1.ª classe amarela, quatro portas duplas de cada lado, 60 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp55-ab.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-ab/asset.toml
 msgid "MP 55 first-class trailer"
-msgstr ""
+msgstr "Reboque de 1.ª classe MP 55"
 
 #. description of the asset core.vehicles-france/fr-paris-mp55-ab.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-ab/asset.toml
 msgid "The yellow first-class trailer of an MP 55 train."
-msgstr ""
+msgstr "O reboque amarelo de 1.ª classe de um comboio MP 55."
 
 #. name of the asset core.vehicles-france/fr-paris-mp55-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-n/asset.toml
 msgid "MP 55 motor car"
-msgstr ""
+msgstr "Automotora MP 55"
 
 #. description of the asset core.vehicles-france/fr-paris-mp55-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp55-n/asset.toml
 msgid "An MP 55 motor car without a cab."
-msgstr ""
+msgstr "Uma automotora MP 55 sem cabina."
 
 #. name of the asset core.vehicles-france/fr-paris-mp59.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 59 rubber-tyred metro train"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Comboio de metro sobre pneus MP 59"
 
 #. description of the asset core.vehicles-france/fr-paris-mp59.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59/asset.toml
 msgid "The rubber-tyred trains of lines 1, 4 and 11 (1963-2024): six cars in blue with a cream first-class car, four double doors a side, 70 km/h."
-msgstr ""
+msgstr "Os comboios sobre pneus das linhas 1, 4 e 11 (1963-2024): seis carruagens em azul com uma carruagem de 1.ª classe creme, quatro portas duplas de cada lado, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp59-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-a/asset.toml
 msgid "MP 59 first-class trailer"
-msgstr ""
+msgstr "Reboque de 1.ª classe MP 59"
 
 #. description of the asset core.vehicles-france/fr-paris-mp59-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-a/asset.toml
 msgid "The cream first-class trailer of an MP 59 train."
-msgstr ""
+msgstr "O reboque creme de 1.ª classe de um comboio MP 59."
 
 #. name of the asset core.vehicles-france/fr-paris-mp59-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-b/asset.toml
 msgid "MP 59 trailer"
-msgstr ""
+msgstr "Reboque MP 59"
 
 #. description of the asset core.vehicles-france/fr-paris-mp59-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-b/asset.toml
 msgid "A blue second-class trailer of an MP 59 train."
-msgstr ""
+msgstr "Um reboque azul de 2.ª classe de um comboio MP 59."
 
 #. name of the asset core.vehicles-france/fr-paris-mp59-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-n/asset.toml
 msgid "MP 59 motor car"
-msgstr ""
+msgstr "Automotora MP 59"
 
 #. description of the asset core.vehicles-france/fr-paris-mp59-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp59-n/asset.toml
 msgid "An MP 59 motor car without a cab."
-msgstr ""
+msgstr "Uma automotora MP 59 sem cabina."
 
 #. name of the asset core.vehicles-france/fr-paris-mp73.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 73 rubber-tyred metro train"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Comboio de metro sobre pneus MP 73"
 
 #. description of the asset core.vehicles-france/fr-paris-mp73.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73/asset.toml
 msgid "Line 6's rubber-tyred trains (1974-2026), quiet on its viaducts: five cars, royal blue below and light grey above, four double doors a side, 70 km/h."
-msgstr ""
+msgstr "Os comboios sobre pneus da linha 6 (1974-2026), silenciosos nos seus viadutos: cinco carruagens, azul-real em baixo e cinzento-claro em cima, quatro portas duplas de cada lado, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp73-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-a/asset.toml
 msgid "MP 73 first-class trailer"
-msgstr ""
+msgstr "Reboque de 1.ª classe MP 73"
 
 #. description of the asset core.vehicles-france/fr-paris-mp73-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-a/asset.toml
 msgid "The middle trailer of an MP 73 train, first class until 1991."
-msgstr ""
+msgstr "O reboque do meio de um comboio MP 73, de 1.ª classe até 1991."
 
 #. name of the asset core.vehicles-france/fr-paris-mp73-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-b/asset.toml
 msgid "MP 73 trailer"
-msgstr ""
+msgstr "Reboque MP 73"
 
 #. description of the asset core.vehicles-france/fr-paris-mp73-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-b/asset.toml
 msgid "A second-class trailer of an MP 73 train."
-msgstr ""
+msgstr "Um reboque de 2.ª classe de um comboio MP 73."
 
 #. name of the asset core.vehicles-france/fr-paris-mp73-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-n/asset.toml
 msgid "MP 73 motor car"
-msgstr ""
+msgstr "Automotora MP 73"
 
 #. description of the asset core.vehicles-france/fr-paris-mp73-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp73-n/asset.toml
 msgid "An MP 73 motor car without a cab."
-msgstr ""
+msgstr "Uma automotora MP 73 sem cabina."
 
 #. name of the asset core.vehicles-france/fr-paris-mp89-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89-n/asset.toml
 msgid "MP 89 motor car"
-msgstr ""
+msgstr "Automotora MP 89"
 
 #. description of the asset core.vehicles-france/fr-paris-mp89-n.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89-n/asset.toml
 msgid "A motor car of an MP 89 or MP 05 train, open at both ends to the next."
-msgstr ""
+msgstr "Uma automotora de um comboio MP 89 ou MP 05, aberta nas duas pontas para a seguinte."
 
 #. name of the asset core.vehicles-france/fr-paris-mp89ca.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89ca/asset.toml
 msgid "MP 89 CA driverless rubber-tyred metro train"
-msgstr ""
+msgstr "Comboio de metro automático sobre pneus MP 89 CA"
 
 #. description of the asset core.vehicles-france/fr-paris-mp89ca.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89ca/asset.toml
 msgid "The driverless rubber-tyred trains that opened line 14 in 1998: six cars open from end to end, a window for the passengers at each end, 80 km/h."
-msgstr ""
+msgstr "Os comboios automáticos sobre pneus que inauguraram a linha 14 em 1998: seis carruagens com intercomunicação total, uma janela para os passageiros em cada extremidade, 80 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp89cc.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 89 CC rubber-tyred metro train, 6 cars"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Comboio de metro sobre pneus MP 89 CC, 6 carruagens"
 
 #. description of the asset core.vehicles-france/fr-paris-mp89cc.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc/asset.toml
 msgid "The rubber-tyred trains with drivers of lines 1 and 4 (1997 on): six aluminium cars open from end to end, Roger Tallon's raked front, three wide doors a side, 70 km/h."
-msgstr ""
+msgstr "Os comboios sobre pneus com maquinistas das linhas 1 e 4 (desde 1997): seis carruagens de alumínio com intercomunicação total, a frente inclinada de Roger Tallon, três portas largas de cada lado, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-mp89cc-5.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc-5/asset.toml
-#, fuzzy
-#| msgid "Rubber-tyred metro car"
 msgid "MP 89 CC rubber-tyred metro train, 5 cars"
-msgstr "Carruagem de metro sobre pneus"
+msgstr "Comboio de metro sobre pneus MP 89 CC, 5 carruagens"
 
 #. description of the asset core.vehicles-france/fr-paris-mp89cc-5.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-mp89cc-5/asset.toml
 msgid "The MP 89 with a driver in five cars, as line 6 runs it since 2023: 75 m, three wide doors a side, 70 km/h."
-msgstr ""
+msgstr "O MP 89 com maquinista e cinco carruagens, como a linha 6 o explora desde 2023: 75 m, três portas largas de cada lado, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-nord-sud.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud/asset.toml
 msgid "Nord-Sud metro train (1910)"
-msgstr ""
+msgstr "Comboio de metro Nord-Sud (1910)"
 
 #. description of the asset core.vehicles-france/fr-paris-nord-sud.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud/asset.toml
 msgid "The Nord-Sud company's trains of 1910 for its own lines: five cars in blue and pearl grey, first class red and straw, 600 V from a wire through a pantograph and from a third rail, 750 V from the third rail after 1969."
-msgstr ""
+msgstr "Os comboios da companhia Nord-Sud de 1910 para as suas próprias linhas: cinco carruagens em azul e cinzento-pérola, 1.ª classe em vermelho e palha, 600 V por um fio através de pantógrafo e por terceiro carril, 750 V por terceiro carril após 1969."
 
 #. name of the asset core.vehicles-france/fr-paris-nord-sud-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-a/asset.toml
 msgid "Nord-Sud first-class trailer"
-msgstr ""
+msgstr "Reboque de 1.ª classe Nord-Sud"
 
 #. description of the asset core.vehicles-france/fr-paris-nord-sud-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-a/asset.toml
 msgid "The red and straw first-class trailer in the middle of a Nord-Sud train."
-msgstr ""
+msgstr "O reboque de 1.ª classe vermelho e palha no meio de um comboio Nord-Sud."
 
 #. name of the asset core.vehicles-france/fr-paris-nord-sud-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-b/asset.toml
 msgid "Nord-Sud trailer"
-msgstr ""
+msgstr "Reboque Nord-Sud"
 
 #. description of the asset core.vehicles-france/fr-paris-nord-sud-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-nord-sud-b/asset.toml
 msgid "A blue and pearl-grey second-class trailer of a Nord-Sud train."
-msgstr ""
+msgstr "Um reboque de 2.ª classe azul e cinzento-pérola de um comboio Nord-Sud."
 
 #. name of the asset core.vehicles-france/fr-paris-sprague.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague/asset.toml
 msgid "Sprague-Thomson metro train"
-msgstr ""
+msgstr "Comboio de metro Sprague-Thomson"
 
 #. description of the asset core.vehicles-france/fr-paris-sprague.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague/asset.toml
 msgid "The steel trains that ran every steel-wheeled line from 1908 to 1983: five cars, a motor car with a cab at each end and three trailers, first class red in the middle, 600 V then 750 V from the third rail, 70 km/h."
-msgstr ""
+msgstr "Os comboios de aço que serviram todas as linhas de rodas de aço de 1908 a 1983: cinco carruagens, uma automotora com cabina em cada extremidade e três reboques, 1.ª classe vermelha no meio, 600 V e depois 750 V por terceiro carril, 70 km/h."
 
 #. name of the asset core.vehicles-france/fr-paris-sprague-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-a/asset.toml
 msgid "Sprague-Thomson first-class trailer"
-msgstr ""
+msgstr "Reboque de 1.ª classe Sprague-Thomson"
 
 #. description of the asset core.vehicles-france/fr-paris-sprague-a.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-a/asset.toml
 msgid "The red first-class trailer in the middle of a Sprague-Thomson train."
-msgstr ""
+msgstr "O reboque vermelho de 1.ª classe no meio de um comboio Sprague-Thomson."
 
 #. name of the asset core.vehicles-france/fr-paris-sprague-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-b/asset.toml
 msgid "Sprague-Thomson trailer"
-msgstr ""
+msgstr "Reboque Sprague-Thomson"
 
 #. description of the asset core.vehicles-france/fr-paris-sprague-b.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-paris-sprague-b/asset.toml
 msgid "A green second-class trailer of a Sprague-Thomson train."
-msgstr ""
+msgstr "Um reboque verde de 2.ª classe de um comboio Sprague-Thomson."
 
 #. name of the asset core.vehicles-france/fr-regional-bimode.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-regional-bimode/asset.toml
@@ -52947,55 +52866,43 @@ msgstr "Um elétrico de piso rebaixado de 43 m com sete módulos para as linhas 
 
 #. name of the asset core.vehicles-future/fu-vacuum-flat-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-flat-wagon/asset.toml
-#, fuzzy
-#| msgid "Hooklift container"
 msgid "Vacuum-tube container flat"
-msgstr "Contentor de gancho"
+msgstr "Vagão plataforma para contentores de tubo de vácuo"
 
 #. description of the asset core.vehicles-future/fu-vacuum-flat-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-flat-wagon/asset.toml
-#, fuzzy
-#| msgid "A 20 m four-axle flat wagon on 1067 mm gauge carrying five 12 ft containers, 110 km/h."
 msgid "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 600 km/h."
-msgstr "Um vagão plataforma de quatro eixos e 20 m em bitola de 1067 mm com cinco contentores de 12 pés, 110 km/h."
+msgstr "Um vagão plataforma para o tubo de vácuo sobre patins de levitação, com um contentor de 40 pés, 600 km/h."
 
 #. name of the asset core.vehicles-future/fu-vacuum-freight-capsule.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-freight-capsule/asset.toml
-#, fuzzy
-#| msgid "Vacuum tube station"
 msgid "Vacuum-tube container train"
-msgstr "Estação de tubo de vácuo"
+msgstr "Comboio de contentores de tubo de vácuo"
 
 #. description of the asset core.vehicles-future/fu-vacuum-freight-capsule.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-freight-capsule/asset.toml
 msgid "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 600 km/h; from 2045."
-msgstr ""
+msgstr "Uma cápsula motora sem janelas para um comboio de contentores num tubo de baixa pressão, uma em cada ponta dos seus vagões plataforma, 600 km/h; a partir de 2045."
 
 #. name of the asset core.vehicles-future/fu-vacuum-train-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-car/asset.toml
-#, fuzzy
-#| msgid "High-speed train, middle car"
 msgid "Vacuum-tube train, middle car"
-msgstr "Comboio de alta velocidade, carruagem intermédia"
+msgstr "Comboio de tubo de vácuo, carruagem intermédia"
 
 #. description of the asset core.vehicles-future/fu-vacuum-train-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-car/asset.toml
-#, fuzzy
-#| msgid "A middle car of the high-speed train, for the cars between its ends."
 msgid "A middle car of the vacuum-tube train, with two doors a side."
-msgstr "Uma carruagem intermédia do comboio de alta velocidade, para as carruagens entre as extremidades."
+msgstr "Uma carruagem intermédia do comboio de tubo de vácuo, com duas portas de cada lado."
 
 #. name of the asset core.vehicles-future/fu-vacuum-train-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-end/asset.toml
-#, fuzzy
-#| msgid "Vacuum tube station"
 msgid "Vacuum-tube train"
-msgstr "Estação de tubo de vácuo"
+msgstr "Comboio de tubo de vácuo"
 
 #. description of the asset core.vehicles-future/fu-vacuum-train-end.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-end/asset.toml
 msgid "A four-car train for a low-pressure tube, 1000 km/h: a streamlined end car at each end of middle cars joined by gangways; from 2045."
-msgstr ""
+msgstr "Um comboio de quatro carruagens para um tubo de baixa pressão, 1000 km/h: uma carruagem de extremidade aerodinâmica em cada ponta de carruagens intermédias unidas por passagens; a partir de 2045."
 
 #. name of the asset core.vehicles-future/fu-vacuum-tube-pod.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-tube-pod/asset.toml
@@ -53004,10 +52911,8 @@ msgstr "Cápsula de tubo de vácuo"
 
 #. description of the asset core.vehicles-future/fu-vacuum-tube-pod.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-tube-pod/asset.toml
-#, fuzzy
-#| msgid "A 28-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h; from 2045."
 msgid "A 24-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h, a nose at each end; from 2045."
-msgstr "Uma cápsula de 28 lugares para um tubo de baixa pressão, levitada e impulsionada pelos motores lineares do tubo a 1000 km/h; a partir de 2045."
+msgstr "Uma cápsula de 24 lugares para um tubo de baixa pressão, levitada e impulsionada pelos motores lineares do tubo a 1000 km/h, com um nariz em cada ponta; a partir de 2045."
 
 #. name of the asset core.vehicles-germany/de-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-car-carrier/asset.toml
