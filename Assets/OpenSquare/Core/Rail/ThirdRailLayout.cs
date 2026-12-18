@@ -170,6 +170,7 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>Why the inner side cannot be chosen for tracks <paramref name="spacing"/> apart (English, marked for translation), or null when it fits.</summary>
         public static string InnerRefusal(float spacing, int gaugeMm, ThirdRailContact contact = ThirdRailContact.Top) =>
+            // TRANSLATORS: the reason shown when the player picks the conductor rail's inner side (between a double track's two tracks) and the tracks are too close.
             InnerFits(spacing, gaugeMm, contact) ? null : Translations.Mark("The tracks are too close together for the conductor rail to lie between them.");
 
         /// <summary>
