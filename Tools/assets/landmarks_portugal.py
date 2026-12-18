@@ -224,9 +224,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh, write_glb  # noqa: E402
 from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
-from europe_starter import REPO, num, quote, write_metas  # noqa: E402
+from europe_starter import REPO, num, quote  # noqa: E402
 from track_sleepers import sleepers, sleepers_z  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
@@ -363,10 +362,10 @@ def transmitter_tower(m, t):
         dishes(m, y, r, n, size)
 
     # Steel sections: (sides, y0, y1, r0, r1, bays, panel rows or 0).
-    for sides, y0, y1, ra, rb, bays, rows in t["steel"]:
+    for sides, y0, y1, ra, rb, bays, panel_rows in t["steel"]:
         lattice(m, "steel", sides, y0, y1, ra, rb, bays)
-        if rows:
-            panels(m, "paint_grey", sides, y0, y1, min(ra, rb), rows)
+        if panel_rows:
+            panels(m, "paint_grey", sides, y0, y1, min(ra, rb), panel_rows)
 
     # Mast and UHF sleeve to the top.
     my0, my1, mr = t["mast"]

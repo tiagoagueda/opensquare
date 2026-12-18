@@ -82,7 +82,6 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import _mean  # noqa: E402
 from landmark_kit import Kit, coord, lerp_table, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
@@ -324,7 +323,6 @@ def ahb_deck_truss(m, za, zb):
     top = lambda z: ahb_road(z) - 1.8
     bot = lambda z: ahb_soffit(z) + 0.5
     panels = max(2, int(round((zb - za) / 15.0)))
-    step = (zb - za) / panels
     deep = min(top(z) - bot(z) for z in (za + 0.6, (za + zb) / 2, zb - 0.6)) > 2.0
     zz = [za + 0.6 + (zb - za - 1.2) * k / panels for k in range(panels + 1)]
     for x in (-AHB_DECK_TRUSS_X, AHB_DECK_TRUSS_X):
