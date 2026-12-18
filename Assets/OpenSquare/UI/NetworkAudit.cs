@@ -128,6 +128,9 @@ namespace OpenSquare.UI
                 }
             }
 
+            // The drive pass (#1240, -osnetauditdrive, NetworkAudit.Drive.cs) runs here, after the route pass: the exits and
+            // entries it sampled are in m_ExitSamples and its routes in m_RouteSamples (NetworkAudit.Routes.cs).
+
             if (failure == null && DrivePassWanted) yield return Guard(DrivePass(), e => Debug.LogError(LogPrefix + "drive pass failed: " + e)); // #1240: NetworkAudit.Drive.cs
             yield return Guard(Pictures(), e => Debug.LogError(LogPrefix + "pictures failed: " + e));
             if (JunctionPassWanted) yield return Guard(JunctionPictures(), e => Debug.LogError(LogPrefix + "junction pictures failed: " + e));

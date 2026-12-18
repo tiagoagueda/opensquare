@@ -2647,7 +2647,9 @@ What it checks:
 - Segments: geometry that is not a number, a missing or looping end node,
   zero or very short length, a stored length that is out of date, an end
   off its node, a curve that folds back on itself, no lanes. Curves tighter
-  than `RoadCurves` or the railway rules allow, grades over the limit (rail
+  than `RoadCurves` or the railway rules allow (a road's radius is read as the
+  city import reads it, over 40 m of road, and a slip road, by OSM's
+  `_link` tag, is held to its own speed: `ImportCurves`, #1240), grades over the limit (rail
   by its kind; a road steeper only because the ground is is info), roads
   above or below the ground off any structure (only roads that can stand on
   structures: a road on the ground is drawn on it, so where its curve's
@@ -2660,7 +2662,9 @@ What it checks:
   under what its line speed needs, trains only slow for it
   (`rail-curve-slows`, info) (#1116).
 - Nodes: arms that do not match the segments, nodes with no segment, many
-  arms, arms at a sharp angle, kinks (railways over 6 degrees, roads over
+  arms, arms at a sharp angle (not at a gore, where three one-way roads meet,
+  one in and two out or two in and one out: those meet sharply by design,
+  #1240), kinks (railways over 6 degrees, roads over
   60), dead ends (at the map's edge; where OSM joins two or more pieces and
   the game has one: `dead-end-lost-join`; where the piece that goes on was
   refused by the import, whose `import-refused-*` warning says why:
@@ -2674,7 +2678,10 @@ What it checks:
   traffic lanes no turn leaves or enters at a junction of two or more arms,
   and islands: for cars, trams and trains, every lane outside the largest
   strongly connected part, with its shape (source, sink, through or
-  isolated). A two-way railway track counts once for each way. Trains change
+  isolated). For cars they are one line of `summary.txt` (how many, their
+  shapes, how many lie by a dead end, the biggest), not a finding each
+  (#1240): thousands are normal on one-way roads cut by the map's edge, and
+  only the largest part's share means much. A two-way railway track counts once for each way. Trains change
   ends on any track, so each way of a railway segment reaches the other
   (`TrackReversals`, #1111): without that, every one-way piece of a working
   double-track line counted as an island. Track islands, for trains and
@@ -2712,14 +2719,22 @@ so many, spread over the map; all when not given.
   or all lead out (`junction-all-in`, `junction-all-out`), an arm whose only
   way on is a U-turn (`junction-uturn-only`), and two lanes of one approach
   whose turns cross (`junction-turns-cross`; turns from different arms cross
-  where the junction controls them, and that is not a finding).
+  where the junction controls them, and that is not a finding). Turns cross
+  only when their lanes swap sides, lane i left of lane j where they start
+  but right of it where they end (#1216): a split of 3 lanes into 2 + 2 keeps
+  its order though the curves may touch.
 - **Routes through it.** For each way through (16 at most, U-turns last), the
   traffic's own pathfinder (`Pathfinder`, free-flowing traffic) is asked for a
   car's route from about 1 km up the arm in (or its far end) to about 1 km down
   the arm out, following each arm straight on. Findings: no route
   (`junction-route-none`), a route through the junction twice: it leaves and
   comes back (`junction-route-loops`), and one over 3 times the way along the
-  arms (`junction-route-detour`).
+  arms (`junction-route-detour`). A walk along an arm that stops short of
+  1 km, at a dead end, a loop or too many short lanes, is
+  `junction-walk-short` (info, #1240): that route is shorter than it says.
+- **Plain joins.** Nodes of two car arms of one class and the same lanes are
+  not routed or pictured, but their turn coverage is checked as above, with
+  "plain join" in the finding (#1240).
 - **Exits and entries.** Then routes between every pair of up to 200 of the
   motorway's exits and entries (`-osnetauditjunctionsample n`, 0 for none):
   where a motorway or trunk road's slip road meets another road, or the map's
@@ -2729,6 +2744,26 @@ so many, spread over the map; all when not given.
   (`junction-sample-detour`). The pairs are taken in an order spread over all
   the points, and stop after an hour; the summary says how many were tried.
   With no city import in the game there is no sample.
+  For each pair, a breadth-first search over the traffic lanes from every lane
+  leaving the exit (car turns, and the lane changes the pathfinder allows). If
+  it reaches a lane arriving at the entry, the pathfinder is asked for that
+  route; when it finds none, the pathfinder is at fault, and it is asked again
+  without its hierarchy. If the search reaches none, the network is at fault:
+  OSM's way between the two is walked piece by piece (`OsmRoadGraph`: by
+  edges, no U-turn but at a dead end, no turn restrictions; without the
+  pieces the import refused where it can) to the first piece the reached
+  lanes no longer follow. The cause there is one of `refused-piece`,
+  `lost-join`, `one-sided-gore`, `skipped-duplicate`, `partial-build`,
+  `missing-turn`, `missing-lane-change` or `unknown` (`RouteBreaks`), and
+  the finding is placed there, not at the route's start (#1240).
+  `breaks.tsv` has one line a place and cause, most routes cut first: rank,
+  x, z, cause, routes cut, the game's node, the segments before and after,
+  OSM's ways before and after, `osm_qa` (for the OSM QA tool's word on the
+  place, #1241; `-` until it is joined in) and detail. `segments.tsv` has the
+  routes found along each segment and the routes cut on it, with its class
+  and whether it is mainline or link (by OSM's `_link` tag). `summary.txt`
+  gives the breakdown: found, pathfinder at fault, network at fault by cause,
+  refused (OSM joins the two only through refused pieces), and OSM data.
 - **Pictures.** `junctions/NNNN-<x>_<z>-top.png`, straight down, framed to
   the junction's outline and turns and 60 m round them, and `-low.png`, 30
   degrees up, from out along its busiest arm, in photo mode's light at 13:00
@@ -2751,10 +2786,11 @@ OpenSquare.exe -osrealmap "38.72,-9.14,78000,78000,Lisboa 78 km" -osrealmaplayer
   -osimportcity -osnetaudit D:/audit/lisboa -osnetauditjunctions -osnetauditquit
 ```
 
-The checks are `JunctionCoverage`, `LaneWalk`, `JunctionRoutes` and
-`OsmRoadGraph` in `Core/Roads/Audit`, tested without Unity
-(`JunctionAuditTests`); `UI/NetworkAudit.Junctions.cs` reads the lanes,
-builds the traffic's network from them and moves the camera.
+The checks are `JunctionCoverage`, `LaneWalk`, `JunctionRoutes`,
+`OsmRoadGraph` and `RouteBreaks` in `Core/Roads/Audit`, tested without Unity
+(`JunctionAuditTests`, `RouteBreaksTests`); `UI/NetworkAudit.Junctions.cs` and
+`NetworkAudit.Routes.cs` read the lanes, build the traffic's network from them
+and move the camera.
 
 ### The drive pass
 
