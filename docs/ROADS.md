@@ -1235,6 +1235,20 @@ m back for each metre an edge moves sideways, and the junction's surface,
 or the strips carried through, taper from the narrower's edges to its own,
 within its own width.
 
+No piece of road is laid over another at one height (#1203). A junction's
+surface is laid once: its strips stop at a line in the middle of any
+neighbour less than a right angle away they still overlap (a ramp curving
+off the road it leaves), and a kerb run back to the node is kept only where
+the fan to it does not fold over itself. Where two roads' own meshes still
+overlap, because a short piece cannot be cut back past 45 % of its length,
+each road is raised by its rank (`RoadSurfaceOrder`): streets not at all,
+collectors 1.1 cm, avenues and rural roads 2.2 cm, trunk roads and
+motorways 3.3 cm, one step more for three driving lanes or more and two for
+five, so the main road lies on top, each step higher than markings stand
+above the asphalt, so the lower road's lane lines do not show through. A
+junction lies at the rank of its highest road, over the ends of lesser
+ones; level with the track where track crosses, so the rails run on.
+
 A junction is surfaced as its roads are (#1128): where only paths with no
 carriageway meet (pedestrian streets, footpaths) it is paved like them, at
 the pavement's height; where only tram track on grass meets, it is grass,

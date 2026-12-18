@@ -395,6 +395,8 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 List<RoadBridgeSpan> bridges = elevated ? RoadNetworkEditor.BridgeSpans(em, entities[i]) : null;
+                // Where pieces still overlap at a node, the main road lies on top (#1203).
+                m_Builder.SurfaceBias = SurfaceBias(section);
                 if (!elevated && RoundaboutDesign.IsRing(section))
                 {
                     // A roundabout's ring: its wedge of the island, and spiral markings where a road leaves at its end.
@@ -405,6 +407,8 @@ namespace OpenSquare.Presentation.Roads
                 {
                     m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
                 }
+
+                m_Builder.SurfaceBias = 0f;
                 if (bridges != null && bridges.Count > 0)
                 {
                     var path = new BridgePath(RoadGrading.CurveProfile(s.Curve));
@@ -584,7 +588,8 @@ namespace OpenSquare.Presentation.Roads
 
                 // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837).
                 OpenSquare.Core.Rail.TrackLook look = OpenSquare.Core.Rail.TrackLook.Ballasted;
-                bool anyDeck = false;
+                bool anyDeck = false, anyTrack = false;
+                float bias = 0f;
                 for (int k = 0; k < buffer.Length; k++)
                 {
                     RoadSegment s = em.GetComponentData<RoadSegment>(buffer[k].Segment);
@@ -595,6 +600,8 @@ namespace OpenSquare.Presentation.Roads
                     look = k == 0 || armLook == look ? armLook : OpenSquare.Core.Rail.TrackLook.Ballasted;
                     float2 carriageway = section.CarriagewayEdges();
                     float half = section.HalfWidth;
+                    anyTrack |= section.Network != TrackNetwork.Road;
+                    bias = math.max(bias, SurfaceBias(section));
                     if (math.all(carriageway == float2.zero))
                     {
                         carriageway = new float2(-0.01f, 0.01f); // A footway: all pavement.
@@ -620,6 +627,9 @@ namespace OpenSquare.Presentation.Roads
                 m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
 
                 m_Builder.Clear();
+                // The junction's surface at the highest road's rank, over any end of a lesser one (#1203); level with
+                // the track where track crosses, so the rails run on without a step.
+                m_Builder.SurfaceBias = anyTrack ? 0f : bias;
                 // Where elevated roads meet in the air, the junction is a deck at the node's height; where every road
                 // is drawn on the ground, so is the junction, wherever the ground has gone since (#1205).
                 float3 at = nodes[i].Position;
@@ -637,6 +647,14 @@ namespace OpenSquare.Presentation.Roads
             }
 
             RemoveUnseen(m_Nodes);
+        }
+
+        /// <summary>How far a road's mesh is raised by its rank (<see cref="OpenSquare.Core.Roads.RoadSurfaceOrder"/>, #1203); track is not.</summary>
+        static float SurfaceBias(CrossSection section)
+        {
+            if (section == null || section.Network != TrackNetwork.Road) return 0f;
+            int lanes = section.Count(LaneType.Driving, LaneDirection.Forward) + section.Count(LaneType.Driving, LaneDirection.Backward);
+            return OpenSquare.Core.Roads.RoadSurfaceOrder.Bias(OpenSquare.Core.Roads.RoadSurfaceOrder.Rank(section.Class, lanes));
         }
 
         LaneNetwork m_LanesFor;

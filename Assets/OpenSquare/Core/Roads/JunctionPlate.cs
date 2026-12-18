@@ -181,7 +181,7 @@ namespace OpenSquare.Core.Roads
                 Arm arm = arms[i], next = arms[(i + 1) % n];
                 Vector2 end = shape.CutEnd[i], away = shape.CutAway[i];
                 Vector2 right = StripJoints.RightOf(away);
-                Vector2 edges = Edges(arms, i, shape.CutAlong[i], shape);
+                Vector2 edges = Edges(arms, i, shape.CutAlong[i], shape, strip: false);
                 Add(shape, end + right * edges.Y, i);
                 Add(shape, end + right * edges.X, i);
 
@@ -198,9 +198,14 @@ namespace OpenSquare.Core.Roads
                 float gap = JunctionCorners.Gap(arm.Direction, next.Direction);
                 // Nearly straight on (a carriageway's stem and one of its branches, #1200), the kerb follows both edges to where they meet, by the node.
                 bool straightOn = gap < Math.PI && gap > Math.PI - StraightOnDegrees * Math.PI / 180.0;
-                bool nose = n == 2 || gap < JunctionCorners.NoseGapDegrees * Math.PI / 180.0 || straightOn;
+                bool plainNose = n == 2 || gap < JunctionCorners.NoseGapDegrees * Math.PI / 180.0;
                 float runBack = straightOn ? Math.Max(shape.CutAlong[i], shape.CutAlong[j]) + 1f : 0f;
-                JunctionCorners.Corner(a, b, node, gap, nose, shape.KerbScratch, shape.BackScratch, runBack);
+                JunctionCorners.Corner(a, b, node, gap, plainNose || straightOn, shape.KerbScratch, shape.BackScratch, runBack);
+                if (straightOn && !plainNose && !SeenFromNode(node, shape.KerbScratch))
+                {
+                    // A branch already curving away: the edges meet behind its end, inside the fan, which would fold over itself (#1203).
+                    JunctionCorners.Corner(a, b, node, gap, false, shape.KerbScratch, shape.BackScratch);
+                }
                 shape.Kerbs.AddRange(shape.KerbScratch);
                 shape.Backs.AddRange(shape.BackScratch);
                 shape.CornerCount[i] = shape.KerbScratch.Count;
@@ -211,6 +216,18 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        /// <summary>Whether a kerb line turns counter-clockwise round the node all along, so the fan to it never folds over itself.</summary>
+        static bool SeenFromNode(Vector2 node, List<Vector2> kerb)
+        {
+            for (int k = 1; k < kerb.Count; k++)
+            {
+                Vector2 a = kerb[k - 1] - node, b = kerb[k] - node;
+                if (a.X * b.Y - a.Y * b.X < -1e-4f) return false;
+            }
+
+            return true;
+        }
+
         /// <summary>Within this many degrees of straight on, the kerb between two arms follows their edges back to where they meet.</summary>
         public const float StraightOnDegrees = 30f;
 
@@ -219,9 +236,13 @@ namespace OpenSquare.Core.Roads
         /// path (offsets to its right, x the left), each cut back to where it
         /// meets the neighbour it still overlaps (#1200, #1203): two carriageways
         /// splitting share the ground between them, each up to a line in the
-        /// middle of their overlap, so the surface is laid once, not twice.
+        /// middle of their overlap, so the surface is laid once, not twice. Where
+        /// the fan stops, only beside a neighbour it overlaps there (no kerb
+        /// between them); along a <paramref name="strip"/>, beside any neighbour
+        /// less than a right angle away, as a ramp curving off overlaps the road
+        /// it leaves for a while though their kerbs meet behind both.
         /// </summary>
-        public static Vector2 Edges(IReadOnlyList<Arm> arms, int i, float along, Shape shape)
+        public static Vector2 Edges(IReadOnlyList<Arm> arms, int i, float along, Shape shape, bool strip)
         {
             int n = arms.Count;
             Vector2 edges = arms[i].Carriageway;
@@ -229,7 +250,7 @@ namespace OpenSquare.Core.Roads
             Vector2 p = AtExtended(arms[i].Path, along, out Vector2 away);
             Vector2 right = StripJoints.RightOf(away);
             int left = (i + 1) % n, before = (i + n - 1) % n;
-            if (!shape.CornerKerbed[i] && left != i)
+            if (left != i && (strip ? Sharp(arms[i], arms[left]) : !shape.CornerKerbed[i]))
             {
                 // Measured towards the left: this arm spans [-Y, -X], the neighbour from its right edge on.
                 Vector2 q = AtExtended(arms[left].Path, along, out _);
@@ -238,7 +259,7 @@ namespace OpenSquare.Core.Roads
                 edges.X = -middle;
             }
 
-            if (!shape.CornerKerbed[before] && before != i)
+            if (before != i && (strip ? Sharp(arms[before], arms[i]) : !shape.CornerKerbed[before]))
             {
                 Vector2 q = AtExtended(arms[before].Path, along, out _);
                 float distance = Vector2.Dot(q - p, right);
@@ -248,6 +269,9 @@ namespace OpenSquare.Core.Roads
 
             return edges;
         }
+
+        /// <summary>Whether <paramref name="next"/> is less than a right angle counter-clockwise of <paramref name="arm"/>.</summary>
+        static bool Sharp(in Arm arm, in Arm next) => JunctionCorners.Gap(arm.Direction, next.Direction) < Math.PI * 0.5;
 
         static float Clamp(float v, float low, float high) => v < low ? low : v > high ? high : v;
 
@@ -360,7 +384,7 @@ namespace OpenSquare.Core.Roads
                 float along = from + (to - from) * k / steps;
                 Vector2 p = At(arms[i].Path, along, out Vector2 away);
                 Vector2 right = StripJoints.RightOf(away);
-                Vector2 edges = Edges(arms, i, along, shape);
+                Vector2 edges = Edges(arms, i, along, shape, strip: true);
                 shape.StripRight.Add(p + right * edges.Y);
                 shape.StripLeft.Add(p + right * edges.X);
                 shape.StripAlong.Add(along);

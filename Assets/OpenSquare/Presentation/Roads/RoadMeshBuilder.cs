@@ -43,7 +43,7 @@ namespace OpenSquare.Presentation.Roads
 
         public const float AsphaltY = 0.25f;
         public const float PavementY = 0.4f;
-        const float MarkingY = AsphaltY + 0.01f;
+        const float MarkingY = AsphaltY + RoadSurfaceOrder.MarkingLift;
         const float MarkingHalfWidth = 0.08f;
         const float DashLength = 3f;
         const float DashGap = 6f;
@@ -75,6 +75,7 @@ namespace OpenSquare.Presentation.Roads
             m_Uvs.Clear();
             m_PatternAlong = new float2(0f, 1f);
             ForkWarps.Clear();
+            SurfaceBias = 0f;
             m_PlateKind = NoPlate;
             foreach (List<int> list in m_Triangles)
             {
@@ -1091,8 +1092,23 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>A point's texture coordinates: metres across and along <see cref="m_PatternAlong"/>.</summary>
         Vector2 PatternUv(float3 p) => new Vector2(p.x * m_PatternAlong.y - p.z * m_PatternAlong.x, p.x * m_PatternAlong.x + p.z * m_PatternAlong.y);
 
+        /// <summary>
+        /// How far everything drawn from now on is raised, metres: a road's rank
+        /// (<see cref="RoadSurfaceOrder"/>, #1203), so where two pieces still
+        /// overlap at a node the main road lies on top instead of flickering
+        /// against the other. Cleared with the mesh.
+        /// </summary>
+        public float SurfaceBias;
+
         void AddTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
+            if (SurfaceBias != 0f)
+            {
+                p0.y += SurfaceBias;
+                p1.y += SurfaceBias;
+                p2.y += SurfaceBias;
+            }
+
             // A road in a fork is pushed aside near its node (#1125, RoadMeshBuilder.Forks.cs).
             if (ForkWarps.Count > 0)
             {

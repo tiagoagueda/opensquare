@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Tests
 {
@@ -502,6 +503,50 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(OutsideEverywhere(shape, three, two), Is.EqualTo(0f));
+        }
+
+        // ---------- surfaces laid once, or in a fixed order (#1203) ----------
+
+        [Test]
+        public void EveryJunctionsSurfaceIsLaidOnce()
+        {
+            // The fan's triangles and the strips beyond it never lie over each other, at a crossroads, a fork, a ramp,
+            // two roads still overlapping at their ends, and a wide road meeting a narrow ramp.
+            var cases = new List<(string Name, JunctionPlate.Arm[] Arms)>
+            {
+                ("crossroads", new[] { Straight(0f, 6.5f, 3.5f, 6f), Straight(90f, 6.5f, 3.5f, 6f), Straight(180f, 6.5f, 3.5f, 6f), Straight(-90f, 6.5f, 3.5f, 6f) }),
+                ("T", new[] { Straight(0f, 6.5f, 3.5f, 6f), Straight(90f, 6.5f, 3.5f, 6f), Straight(180f, 6.5f, 3.5f, 6f) }),
+                ("ramp curving away", new[] { Straight(0f, 80f, TrunkKerb, TrunkOuter), Curved(10f, 60f, 80f, RampKerb, RampOuter), Straight(180f, TrunkOuter, TrunkKerb, TrunkOuter) }),
+                ("overlapping ends", new[] { Straight(0f, 20f, TrunkKerb, TrunkOuter + 2f), Straight(10f, 20f, RampKerb, RampOuter + 2f), Straight(180f, TrunkOuter, TrunkKerb, TrunkOuter + 2f) }),
+                ("viaduct fork cut back far", new[] { Straight(0f, 90f, TrunkKerb, TrunkOuter), Straight(6f, 90f, RampKerb, RampOuter), Straight(180f, TrunkOuter, TrunkKerb, TrunkOuter) }),
+            };
+            foreach (float degrees in new[] { 5f, 10f, 20f })
+            {
+                float trim = ForkTrim(TrunkOuter, RampOuter, degrees);
+                cases.Add(($"fork at {degrees}", new[] { Straight(0f, trim, TrunkKerb, TrunkOuter), Straight(degrees, trim, RampKerb, RampOuter), Straight(180f, TrunkOuter, TrunkKerb, TrunkOuter) }));
+            }
+
+            foreach ((string name, JunctionPlate.Arm[] arms) in cases)
+            {
+                float twice = Overlap(Build(arms));
+                Assert.That(twice, Is.LessThanOrEqualTo(Slack), $"{name}: {twice:0.0} m² of the surface is laid twice");
+            }
+        }
+
+        [Test]
+        public void WhereRoadsStillOverlapTheMainRoadLiesOnTop()
+        {
+            // A motorway's ramp still overlapping the motorway where it cannot be cut back further: the motorway is raised above it
+            // by more than the ramp's markings stand, so neither flickers and the ramp's lane lines do not show through.
+            int motorway = RoadSurfaceOrder.Rank(RoadClass.Motorway, 3), ramp = RoadSurfaceOrder.Rank(RoadClass.Motorway, 1);
+            int street = RoadSurfaceOrder.Rank(RoadClass.Local, 2), avenue = RoadSurfaceOrder.Rank(RoadClass.Arterial, 4);
+            Assert.That(motorway, Is.GreaterThan(ramp));
+            Assert.That(avenue, Is.GreaterThan(street));
+            Assert.That(RoadSurfaceOrder.Bias(motorway) - RoadSurfaceOrder.Bias(ramp), Is.GreaterThan(RoadSurfaceOrder.MarkingLift));
+            Assert.That(RoadSurfaceOrder.Step, Is.GreaterThan(RoadSurfaceOrder.MarkingLift));
+            Assert.That(RoadSurfaceOrder.Bias(street), Is.EqualTo(0f), "ordinary streets stay where they were");
+            Assert.That(RoadSurfaceOrder.Bias(RoadSurfaceOrder.Rank(RoadClass.Motorway, 8)), Is.LessThanOrEqualTo(0.06f), "never a step to see");
+            Assert.That(RoadSurfaceOrder.Rank(RoadClass.Trunk, 3), Is.EqualTo(RoadSurfaceOrder.Rank(RoadClass.Trunk, 3)), "the same order every time");
         }
     }
 }
