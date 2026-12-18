@@ -13,7 +13,7 @@ namespace OpenSquare.Presentation.Terrain
     /// Opens a map when the scene starts, until there is a main menu:
     ///
     ///   -osmap folder                  a map folder written by MapStorage or the importer
-    ///   -osnewmap width,length[,seed[,sides[,middle[,water[,hills[,mountains]]]]]]
+    ///   -osnewmap width,length[,seed[,sides[,middle[,water[,hills[,mountains[,scale[,base[,coast[,rivers]]]]]]]]]]
     ///                                  a new invented map, sizes in metres; the layout (issue #892) is four letters
     ///                                  for the north, east, south and west sides (l land, s sea, r river, m mountains)
     ///                                  or "any" (the default), the middle (land or lake), the water level 0 to 1, and
@@ -150,12 +150,12 @@ namespace OpenSquare.Presentation.Terrain
                 }
             }
 
-            ProceduralSettings ground = ProceduralSettings.Default(seed);
+            ProceduralSettings ground = ProceduralSettings.Fresh(seed); // worn by water, with rivers and lakes (#959)
             string[] layout = spec?.Split(',');
             if (layout != null && layout.Length > 3 && !MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
-                ground = ProceduralSettings.Default(seed);
+                ground = ProceduralSettings.Fresh(seed);
             }
 
             MapDefinition definition = MapDefinition.Create(width, length);
