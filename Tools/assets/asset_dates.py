@@ -168,7 +168,6 @@ DATES = {
     "courthouse": ("1800", None),
     "fire-station-large": ("1960", None),
     "fire-station-small": ("1950", None),
-    "heliport": ("1970", None),                 # air ambulance bases (Christoph 1, Munich, 1970)
     "medical-clinic": ("1980", None),
     "modern-church": ("1950", None),
     "mosque": ("1960", None),

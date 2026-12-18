@@ -22,7 +22,7 @@ import sys
 import time
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PACKAGES = os.path.join(ROOT, "Assets", "StreamingAssets", "Packages")

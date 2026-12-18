@@ -31,7 +31,6 @@ repository.
 """
 
 import argparse
-import math
 import os
 import shutil
 import sys

@@ -467,7 +467,7 @@ def bicycle(m):
     r = 0.35
     for z in (-0.53, 0.53):
         spin_wheel(m, "tyre", 0, r, z, r, 0.04, seg=14)
-    seat, bars = (0, 0.95, -0.2), (0, 1.0, 0.42)
+    bars = (0, 1.0, 0.42)
     crank = (0, 0.3, -0.05)
     m.beam("blue_paint", (0, r, -0.53), crank, 0.035)
     m.beam("blue_paint", crank, (0, 0.85, -0.18), 0.04)

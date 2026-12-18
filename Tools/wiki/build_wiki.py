@@ -387,7 +387,7 @@ def asset_section(a, by_full):
                 parts.append(f"**{title}**\n\n" + table([(nice_key(k), value(x)) for k, x in sec.items()]))
         out.append("<details><summary><b>Full vehicle specification</b></summary>\n\n" + "\n\n".join(parts) + "\n\n</details>\n")
 
-    out.append(f"<sub>[↑ back to the pictures](#pictures)</sub>")
+    out.append("<sub>[↑ back to the pictures](#pictures)</sub>")
     out.append("")
     return "\n".join(out)
 
@@ -516,7 +516,7 @@ def catalog_page(pkgs, assets):
         if counts[t]:
             out.append(f"| [{label}]({type_page(t)}) | {counts[t]} | {blurb} |")
     out.append("")
-    out.append(f"*Rebuilt with `Tools/wiki/render_previews.py` (Blender) and `Tools/wiki/build_wiki.py`.*")
+    out.append("*Rebuilt with `Tools/wiki/render_previews.py` (Blender) and `Tools/wiki/build_wiki.py`.*")
     return "\n".join(out)
 
 
@@ -707,7 +707,6 @@ def road_image(preset, path):
         dr.rectangle([x, y0, x + w, bot], fill=col, outline=(255, 255, 255))
         if kind == "planting":
             dr.ellipse([x + w / 2 - 12, top - 18, x + w / 2 + 12, top + 6], fill=(70, 128, 60))
-        arrow = {"forward": "↑", "backward": "↓", "both": "↕"}.get(direction, "")
         light = sum(col) > 450
         tc = (40, 40, 40) if light else (255, 255, 255)
         cx = x + w / 2
@@ -749,7 +748,6 @@ def roads_page(pkgs, wiki):
            f"adding presets in a package: [MODDING.md]({REPO}/src/branch/{BRANCH}/docs/MODDING.md), \"Road and rail presets\".", "",
            "Arrows show each lane's direction (up is forward, both arrows both ways); widths in metres. A road signed at its class's usual limit takes "
            "the ruleset's limit for that class.", ""]
-    rows = []
     by_class = collections.OrderedDict()
     for pid, pr in presets.items():
         by_class.setdefault(pr.get("class", "other"), []).append((pid, pr))
