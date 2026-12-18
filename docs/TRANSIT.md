@@ -4085,6 +4085,76 @@ ferry lines from GTFS (`route_type` 4) and OSM (`route=ferry`) are
 recognised but left out of the import (`RealLines.Supported`), not opened
 as ferry lines.
 
+## Car shuttles
+
+Car shuttles (issue #1197) carry road vehicles on trains between two
+road-rail terminals: they queue at one end, drive onto a train, ride and
+drive off at the other. The Channel Tunnel's shuttles are the model; the
+Alpine car trains, the Sylt shuttle and the old motorail trains work the
+same way. Code: `Core/Transit/CarShuttles.cs` (the carriers, terminals,
+queues, loading and unloading, quotes and the save; tested by
+`CarShuttleTests`), `Simulation/Transport/CarShuttleSystem.cs`,
+`CarShuttleSaveSection.cs`, `TransitDemandSystem.Shuttles.cs`, console
+`shuttle`.
+
+**The line.** Any two-way rail line whose trains have vehicle carriers is a
+car shuttle: wagons whose asset lists `carries_vehicles`
+([ASSETS.md](ASSETS.md)), such as `core.vehicles-channel-tunnel`'s. Its first
+and far stops are its terminals; stops between are passed with the vehicles
+aboard. The train decides what it carries: the passenger shuttle takes cars
+and coaches (132 places: a car, a coach and a car on each of its 12
+single-deck carriers, eight cars on each of its 12 double-deck ones; a
+coach's place takes a car when no coach needs it, a coach never goes on a
+double deck), a lorry shuttle one lorry a carrier (28 to 32), so cars and
+lorries travel on separate shuttles. A mixed fleet's train carries what its
+own wagons do.
+
+**The terminal.** Each end has a check-in (6 booths, 30 seconds a vehicle)
+and queueing lanes (2.5 km of lane: a car takes 7 m, a coach 16 m, a lorry
+20 m). Vehicles go through check-in in the order they were booked, then wait
+in the lanes. While one of the line's trains stands at the platform (not
+short of it, not waiting for a bay), the vehicles aboard bound for this end
+drive off first, two at a time every 5 seconds, from the front carrier back;
+then the vehicles through check-in drive on, two at a time every 8 seconds,
+first come first served, each onto the front-most carrier with a place for
+it. One that finds no place (a third coach for two coach places) waits for
+the next train, and the vehicles behind it still board. The train leaves at
+its timetable's time with whoever is aboard. Its carriers' `load-*` parts
+show the vehicles really on each carrier.
+
+**Demand.** For each car trip, `TransitDemandSystem` asks the shuttles for
+the best way by car with one (`CarShuttles.BestTrip`): the drive to a
+terminal on the way (straight lines at most twice the trip and 3 km more),
+check-in, the trains that the vehicles already queued fill (each the
+headway), half a headway, the run (the line's leg times), half a train
+driving off ahead, and the drive on, with the fare at the value of time. It
+is the trip's car time and charge when it beats the road (or there is no
+road) and beats the car ferry the trip could take. A full queue, a line not
+running or a train that does not take cars gives no quote, with its reason.
+A trip that takes the shuttle books its cars (the sampled trip's weight) at
+the terminal, arriving after the drive there, and pays the fare (EUR 30 a
+car, 150 a coach, 120 a lorry, people included) to the line
+(`BusService.ChargeFare`, the line's operator's terms). Its trip reports back
+at once with the quoted time, as a car ferry's does.
+
+**Saves and multiplayer.** The queues, the vehicles on each train's carriers
+and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
+everything follows the lines, the clock and the trips in a fixed order, so
+every machine of a multiplayer game does the same. A line no longer running
+shuttle trains (removed, given other trains) is closed after 30 seconds and
+its vehicles left behind (counted). Undoing the line's removal opens a new
+shuttle with empty queues.
+
+**Not yet.** No terminal building or tool of its own (the terminal is the
+line's end station; its check-in, lanes and ramps are figures, not drawn);
+the drives to and from the terminals are not driven through traffic (the
+vehicles appear in the lanes and leave the train without road vehicles on
+the streets); coaches and lorries do not book shuttles yet (only people's
+car trips do; the queues and trains take them); no panel or map layer shows
+the queues (console `shuttle` lists them); a train's dwell does not wait for
+its loading; fares and terminal figures are the same everywhere, not set by
+the ruleset.
+
 ## Real lines from GTFS and OpenStreetMap
 
 On a map of a real place the city's real lines and stops can be opened
