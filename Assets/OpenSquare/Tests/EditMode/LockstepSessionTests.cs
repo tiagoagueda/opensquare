@@ -1182,9 +1182,13 @@ namespace OpenSquare.Tests
             RealTcp(SessionKind.Star);
         }
 
+        /// <summary>Longest each real-TCP wait may take before the test fails (#1040).</summary>
+        const int WindowMs = 60_000;
+
         void RealTcp(SessionKind kind)
         {
-            var settings = new SessionSettings { Kind = kind, TimeoutMs = 5000, HeartbeatMs = 200 };
+            // A long timeout: a busy runner may stall a machine for seconds, and a passing run never waits for it (#1040).
+            var settings = new SessionSettings { Kind = kind, TimeoutMs = 20_000, HeartbeatMs = 200 };
             var listeners = new List<TcpNetListener>();
             TcpNetListener NewListener()
             {
@@ -1202,8 +1206,10 @@ namespace OpenSquare.Tests
                 Machine one = Add("one", LockstepSession.Join(address, Me("One"), dialer, kind == SessionKind.Mesh ? NewListener() : null));
                 Machine two = Add("two", LockstepSession.Join(address, Me("Two"), dialer, kind == SessionKind.Mesh ? NewListener() : null));
                 Action chatter = Chatter(5);
+                // Each wait ends as soon as its condition holds; the windows are only there so a broken
+                // session fails rather than hangs, and are wide for the slow runners (#1040).
                 var watch = System.Diagnostics.Stopwatch.StartNew();
-                while (watch.ElapsedMilliseconds < 20_000 && !(one.S.Phase == SessionPhase.Active && two.S.Phase == SessionPhase.Active && one.S.NextTick > one.StartTick + 60 && two.S.NextTick > two.StartTick + 60))
+                while (watch.ElapsedMilliseconds < WindowMs && !(one.S.Phase == SessionPhase.Active && two.S.Phase == SessionPhase.Active && one.S.NextTick > one.StartTick + 60 && two.S.NextTick > two.StartTick + 60))
                 {
                     foreach (Machine m in m_Machines)
                     {
@@ -1215,11 +1221,13 @@ namespace OpenSquare.Tests
                 }
 
                 Assert.That(one.S.Phase, Is.EqualTo(SessionPhase.Active), one.S.EndText);
+                Assert.That(one.S.NextTick > one.StartTick + 60 && two.S.NextTick > two.StartTick + 60, Is.True, "both clients ran 60 ticks within the window");
                 Assert.That(two.S.Phase, Is.EqualTo(SessionPhase.Active), two.S.EndText);
 
                 // Let everyone reach the same tick, then compare.
                 ulong target = m_Machines.Max(m => m.S.NextTick) + 30;
-                while (watch.ElapsedMilliseconds < 25_000 && m_Machines.Any(m => m.S.NextTick < target))
+                watch.Restart();
+                while (watch.ElapsedMilliseconds < WindowMs && m_Machines.Any(m => m.S.NextTick < target))
                 {
                     foreach (Machine m in m_Machines)
                     {
@@ -1236,6 +1244,7 @@ namespace OpenSquare.Tests
                     System.Threading.Thread.Sleep(2);
                 }
 
+                Assert.That(m_Machines.All(m => m.S.NextTick >= target), Is.True, "every machine reached the same tick within the window");
                 AssertSameStreams(host, one, two);
                 foreach (Machine m in m_Machines)
                 {

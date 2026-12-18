@@ -188,10 +188,20 @@ namespace OpenSquare.Tests
                     udp.Send(new byte[] { 9 }, 1, to);
                 }
 
-                System.Threading.Thread.Sleep(200);
-                browser.Poll(0);
-                Assert.That(browser.Ignored, Is.LessThanOrEqualTo(LanBrowser.MaxDatagramsPerPoll));
-                Assert.That(browser.Ignored, Is.GreaterThan(0));
+                // Poll until they have all been read, rather than sleeping a fixed time first (#1040):
+                // whenever they arrive, no single poll reads more than its bound.
+                var watch = Stopwatch.StartNew();
+                int polls = 0;
+                while (browser.Ignored < sent && watch.ElapsedMilliseconds < 15000)
+                {
+                    int before = browser.Ignored;
+                    browser.Poll(0);
+                    polls++;
+                    Assert.That(browser.Ignored - before, Is.LessThanOrEqualTo(LanBrowser.MaxDatagramsPerPoll), "poll " + polls);
+                    System.Threading.Thread.Sleep(1);
+                }
+
+                Assert.That(browser.Ignored, Is.GreaterThan(LanBrowser.MaxDatagramsPerPoll), "more than one poll's worth arrived");
             }
         }
     }
