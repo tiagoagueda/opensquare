@@ -2088,6 +2088,18 @@ then the other bridges and tunnels (one even grade between their ends,
 which the editor carries on viaducts or digs where it runs high or deep);
 then everything else, main roads first.
 
+Built first, a bridge's piers once stood wherever its spans fell, as it
+knew only what was already built: a street coming later under it could
+meet a pier and was refused (a Pier refusal; 118 in the 78 km Lisbon test,
+#1188). Each piece of a bridge or lifted street now carries the streets of
+a lower OSM level that cross under it later (#1246,
+`OsmStreetNetwork.Under.cs`, `OsmStreetPiece.Under`), whichever batch they
+come in, and its bridge keeps its piers off them as off a street already
+built there. They ask nothing of the deck's height, which the import has
+planned. The order stays: built the other way round, a street on the
+ground would fix the height of the junction it shares with the bridge's
+approach, and the bridge would come down to it.
+
 **Building** (`ImportStreetsCommand`). Each piece goes through
 `RoadNetworkEditor.BuildRoad` in the scenario-editor context (the city is
 already there: nothing is paid), with ends joining existing nodes only

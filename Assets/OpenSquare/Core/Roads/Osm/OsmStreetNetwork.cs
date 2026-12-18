@@ -71,6 +71,12 @@ namespace OpenSquare.Core.Roads.Osm
         /// few OSM points make.
         /// </summary>
         public bool Turnout;
+
+        /// <summary>
+        /// On a piece on piers, the streets of the import built after it that pass under it (issue #1246,
+        /// <c>OsmStreetNetwork.Under.cs</c>): its bridge keeps its piers off them. Null for none.
+        /// </summary>
+        public OsmStreetUnder[] Under;
     }
 
     /// <summary>
@@ -797,6 +803,8 @@ namespace OpenSquare.Core.Roads.Osm
                 return c != 0 ? c : x.Index.CompareTo(y.Index);
             });
             Lap("order");
+            MarkStreetsUnder();   // the streets still to come under each bridge, for its piers (#1246, OsmStreetNetwork.Under.cs)
+            Lap("streets under bridges");
         }
 
         static int Rank(OsmStreetPiece p)

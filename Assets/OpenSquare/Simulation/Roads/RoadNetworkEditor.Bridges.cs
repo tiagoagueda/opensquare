@@ -194,6 +194,8 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            AddRoadsToCome(curve, path, obstacles);   // the import's streets still to come under it (#1246)
+
             // Buildings under it.
             float4 bounds = curve.BoundsXZ();
             float reach = math.max(1f, halfWidth - 0.5f); // Under the deck, not merely beside it.
@@ -278,6 +280,64 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return obstacles;
+        }
+
+        /// <summary>
+        /// The roads the city import builds later under the road being built (issue #1246): a short
+        /// straight stretch of each through its crossing, on the map's XZ, and its half width. Null
+        /// outside <see cref="WithRoadsToCome{T}"/>.
+        /// </summary>
+        static IReadOnlyList<(float2 a, float2 d, float halfWidth)> s_RoadsToCome;
+
+        /// <summary>
+        /// Builds with the roads still to come under it known (issue #1246): the bridges designed
+        /// inside keep their piers off them, as off a road already built there, so those roads are not
+        /// refused for a pier when they come. They ask no clearance of the deck: the import planned its
+        /// heights (<c>ImportHeights</c>), and the road under keeps the editor's own crossing checks.
+        /// </summary>
+        public static T WithRoadsToCome<T>(IReadOnlyList<(float2 a, float2 d, float halfWidth)> roads, System.Func<T> build)
+        {
+            IReadOnlyList<(float2 a, float2 d, float halfWidth)> was = s_RoadsToCome;
+            s_RoadsToCome = roads != null && roads.Count > 0 ? roads : null;
+            try
+            {
+                return build();
+            }
+            finally
+            {
+                s_RoadsToCome = was;
+            }
+        }
+
+        /// <summary>
+        /// A stretch no pier may stand on wherever a road still to come (<see cref="s_RoadsToCome"/>)
+        /// crosses under the road: its width across the deck at the crossing's angle, with the room
+        /// <see cref="PierInTheWay"/> asks besides the pier margin. Crossings at the road's own ends are junctions.
+        /// </summary>
+        static void AddRoadsToCome(in Bezier3 curve, BridgePath path, List<BridgeObstacle> obstacles)
+        {
+            if (s_RoadsToCome == null) return;
+            float length = path.Length;
+            var found = new List<RoadGeometry.Crossing>();
+            foreach ((float2 a, float2 d, float halfWidth) road in s_RoadsToCome)
+            {
+                var line = Bezier3.Line(new float3(road.a.x, 0f, road.a.y), new float3(road.d.x, 0f, road.d.y));
+                found.Clear();
+                RoadGeometry.FindCrossings(curve, length, line, math.distance(road.a, road.d), found);
+                foreach (RoadGeometry.Crossing c in found)
+                {
+                    float along = path.AlongAt(c.TA);
+                    if (along < RoadSpec.SnapRadius || length - along < RoadSpec.SnapRadius)
+                    {
+                        continue;
+                    }
+
+                    float sine = math.abs(math.cross(path.DirectionAt(along), line.Direction(c.TB)).y);
+                    // The metre PierInTheWay asks, and one for the curve the road is built on, fitted to the OSM line.
+                    float half = (road.halfWidth + 2f) / math.max(0.3f, sine);
+                    obstacles.Add(new BridgeObstacle(ObstacleKind.Road, along - half, along + half, float.MinValue, noPiers: true));
+                }
+            }
         }
 
         /// <summary>
