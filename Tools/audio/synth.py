@@ -9,6 +9,10 @@ Usage, from the repository root (needs numpy and ffmpeg with libvorbis):
     python Tools/audio/synth.py            # everything
     python Tools/audio/synth.py ui music   # only some groups
 
+A full run also writes Tools/audio/synth.sha256, the hash of this script and the number of sounds;
+Tools/ci/check_audio.py compares it in plain Python (no numpy or ffmpeg), so CI notices a script that
+changed without the sounds being made again (issue #1036).
+
 Writes Ogg Vorbis files into Assets/StreamingAssets/Packages/core.audio.
 The output is deterministic: each sound has its own random seed.
 
@@ -16,6 +20,8 @@ Loops are made seamless by building them only from circular operations
 (filtering in the frequency domain, events that wrap around the end), so the
 last sample runs straight into the first.
 """
+import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -26,6 +32,7 @@ import numpy as np
 
 RATE = 44100
 OUT = os.path.join("Assets", "StreamingAssets", "Packages", "core.audio")
+STAMP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "synth.sha256")
 
 
 # ---------------------------------------------------------------------------- basics
@@ -476,7 +483,6 @@ def make_wind():
 def make_sea():
     r = rng("sea")
     n = seconds(LOOP)
-    t = timeline(n)
     bed = spectrum_filter(stereo_noise(r, n, "pink", 0.7), bandpass(60, 2500, 1))
     x = bed * 0.35
     # Waves: a swell of low noise rising to a crash of bright foam, then the wash running back.
@@ -592,7 +598,6 @@ VOWELS = [(730, 1090, 2440), (270, 2290, 3010), (530, 1840, 2480), (570, 840, 24
 
 def voice(r, n):
     """One far-away voice: a buzzing throat through mouth resonances that change every syllable."""
-    t = timeline(n)
     female = r.uniform() < 0.5
     f0 = (r.uniform(170, 240) if female else r.uniform(95, 140)) * (1 + 0.12 * slow_random(r, n, 1.5))
     phase = 2 * np.pi * np.cumsum(f0) / RATE
@@ -989,11 +994,33 @@ GROUPS = {"ui": make_ui, "city": make_city, "ambience": make_ambience, "music": 
           "actions": make_actions, "alerts": make_alerts}
 
 
+def source_hash():
+    """SHA-256 of this script with LF line endings: the sounds are a function of it (and of numpy and ffmpeg)."""
+    with open(os.path.abspath(__file__), "rb") as f:
+        return hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def sound_files():
+    found = []
+    for folder, _, names in os.walk(OUT):
+        found += [n for n in names if n.endswith(".ogg")]
+    return len(found)
+
+
+def write_stamp():
+    """Records which version of this script made the sounds now in core.audio (a full run only). Keep in step with Tools/ci/check_audio.py."""
+    with open(STAMP, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"synth.py": source_hash(), "sounds": sound_files()}, f, indent=1)
+        f.write("\n")
+
+
 def main(args):
     if not os.path.isdir(OUT):
         sys.exit(f"Run from the repository root: {OUT} not found")
     for name in args or list(GROUPS):
         GROUPS[name]()
+    if not args:
+        write_stamp()
 
 
 if __name__ == "__main__":

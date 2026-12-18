@@ -50,7 +50,6 @@ the same bytes on every run. Original work, MIT like the rest of the repository.
 """
 
 import argparse
-import math
 import os
 import shutil
 import sys

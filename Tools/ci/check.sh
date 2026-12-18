@@ -25,13 +25,14 @@ CHECKS=(
   "i18n|translation problems (warnings only)|warn"
   "pure-sources|Unity-free files not covered yet|strict"
   "generated|asset generators reproduce the packages|strict"
+  "generated-extras|pictures, sounds, icon and demography tables match their sources|strict"
   "mirror-readme|the GitHub mirror's README is up to date|strict"
   "workflows|no pull request can reach a host-mode runner|strict"
   "ci-tools|release, health check, third-party list and package index tools|strict"
   "bitcoin-qr|the Bitcoin QR code's SVGs match the code|strict"
   "website|the website builds|strict"
   "relay|the report relay's tests, and a publish as its Dockerfile does it|strict"
-  "ruff|Python: syntax errors and undefined names (ruff)|strict"
+  "ruff|Python: syntax errors, undefined and unused names (ruff)|strict"
   "format|C#: dotnet format of the tool projects|strict"
   "actionlint|workflows (actionlint)|strict"
   "shellcheck|shell scripts (shellcheck)|strict"
@@ -101,6 +102,12 @@ check_pure_sources() { bash Tools/ci/check-pure-sources.sh; }
 
 check_generated() { need "${py:-python3}" "Python 3.11 or later" || return $?; "$py" Tools/assets/check_generated.py; }
 
+# What check_generated.py cannot run (issue #1036): pictures need Blender, sounds numpy and ffmpeg. Each check
+# compares hashes or text in plain Python; docs/CI.md, "Generated files".
+check_generated_extras() { need "${py:-python3}" "Python 3.11 or later" || return $?
+  "$py" Tools/ci/test_check_generated_extras.py && "$py" Tools/ci/check_pictures.py && "$py" Tools/ci/check_audio.py \
+    && "$py" Tools/icon/draw_icon.py --check && "$py" Tools/people/tables.py --check; }
+
 check_mirror_readme() { need "${py:-python3}" "Python 3.11 or later" || return $?; "$py" Tools/ci/github_readme.py --check; }
 
 check_workflows() { need "${py:-python3}" "Python 3.11 or later" || return $?
@@ -108,7 +115,7 @@ check_workflows() { need "${py:-python3}" "Python 3.11 or later" || return $?
 
 check_ci_tools() { need "${py:-python3}" "Python 3.11 or later" || return $?
   "$py" Tools/ci/test_release_notes.py && "$py" Tools/ci/test_release_publish.py \
-    && "$py" Tools/ci/test_health_check.py && "$py" Tools/ci/test_check_third_party.py \
+    && "$py" Tools/ci/test_health_check.py && "$py" Tools/ci/test_bench_history.py && "$py" Tools/ci/test_check_third_party.py \
     && "$py" Tools/ci/check_third_party.py && "$py" Tools/modding/test_build_index.py; }
 
 check_bitcoin_qr() { need "${py:-python3}" "Python 3.11 or later" || return $?; "$py" Tools/ci/bitcoin_qr.py --check; }

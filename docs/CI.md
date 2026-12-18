@@ -17,13 +17,15 @@ tab.
 | --- | --- |
 | `DotNet/OpenSquare.Pure.sln` | Builds the Unity-free game code as plain .NET and runs its tests with NUnit, including the string and translation checks. No Unity, no license, about a minute. |
 | `Tools/ci/unity.sh`, `Tools/ci/unity.ps1` | Run Unity in batch mode: edit-mode tests, or a Linux, Windows or macOS player of the game (`build`) or of the asset editor (`asset-editor`). Same commands on every OS. |
-| `Tests/EditMode/*Benchmarks.cs` | Benchmark tests (category `Benchmark`) of the hot paths. They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. See [PERFORMANCE.md](PERFORMANCE.md). |
+| `Tests/EditMode/*Benchmarks.cs`, and benchmarks inside some test classes | Benchmark tests (category `Benchmark`) of the hot paths; the full list is in [PERFORMANCE.md](PERFORMANCE.md). They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. On pegasus, runs of `main` also write `bench.csv`, and `Tools/ci/bench_history.py` warns when a median is more than twice that of the last ten runs (issue #1040). |
+| `Tools/ci/check_pictures.py`, `check_audio.py`, `Tools/icon/draw_icon.py --check`, `Tools/people/tables.py --check` | What `check_generated.py` cannot run: the check `generated-extras` (issue #1036; [Generated files](#generated-files-outside-the-generators-check)). |
 | `Tools/ci/check-pure-sources.sh` | Lists Unity-free files that the .NET build does not cover yet. |
 | `Tools/assets/check_generated.py` | Runs every asset generator in a temporary copy and lists the package files that come out different from the repository's (issue #440; [ASSETS.md](ASSETS.md)). |
 | `Tools/ci/github_readme.py` | Writes `.github/README.md` from `README.md`; `--check` fails when it is out of date (issue #622; [The GitHub mirror](#the-github-mirror)). |
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
 | `DotNet/OpenSquare.Pure.Tests/TestCulture.cs` | Runs the .NET tests under the culture `OPENSQUARE_TEST_CULTURE` names (`pt-PT` in CI). |
 | `Assets/OpenSquare/Editor/PlayerBuild.cs`, `AssetEditorBuild.cs` | The build entry points the scripts and workflows call (game, asset editor). |
+| Tests with the category `Timing` | Tests that use real sockets or processes and so depend on real-time deadlines (the LAN browser, the TCP transport, the lockstep sessions over TCP, the process-killing test). Each also has `[Retry(2)]`, since a timing failure costs a long run on the slower runner; their deadlines are 15 s, and a passing run leaves as soon as it can. Give a new test of this kind both attributes (issue #1040). |
 | `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, the release and index tools' tests, the report relay's tests (.NET 10 serves both) and the static checks, all through `Tools/ci/check.sh`. |
 | `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
 | `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issues #1005, #1032). |
@@ -657,7 +659,7 @@ of which runs them (issue #1035):
 
 | Check | What it reads | Settings |
 |---|---|---|
-| `ruff` | every Python file: syntax errors and undefined names (`E9`, `F63`, `F7`, `F82`) | `pyproject.toml`, `[tool.ruff]` |
+| `ruff` | every Python file: syntax errors and every pyflakes rule (`E9`, `F`: undefined names, unused imports and variables, repeated keys) | `pyproject.toml`, `[tool.ruff]` |
 | `format` | the two tool projects, `OpenSquare.I18n` and `OpenSquare.Sign`, and the string tools' tests: `dotnet format --verify-no-changes` (whitespace, style, the `m_` and `s_` field names) | `.editorconfig`, `DotNet/.editorconfig` |
 | `actionlint` | the workflows of both folders | `.github/actionlint.yaml` (the label `unity`) |
 | `shellcheck` | every `Tools/**/*.sh` | |
@@ -668,9 +670,28 @@ The two tool projects also treat compiler warnings as errors
 (`TreatWarningsAsErrors`); the game's code follows when it is clean. The
 rest of the C# is not checked by `dotnet format` yet: it holds hundreds of
 existing differences. Widen `check_format` in `check.sh` as folders are
-tidied. Ruff's rules also widen later: unused imports and variables (`F401`,
-`F841`, `F811`) show 40 findings, 33 of them in `Tools/assets`; add `"F"` to
-`select` in `pyproject.toml` once they are fixed.
+tidied. Ruff's rules are `E9` and all of `F`. The landmark generators
+(`Tools/assets/landmarks_*.py`) still hold 24 unused names, left alone while
+the landmarks work changes them: `per-file-ignores` in `pyproject.toml` names
+them, and goes when they are fixed. `E` and `W` style rules, and `B`, widen
+later.
+
+## Generated files outside the generators' check
+
+`check_generated.py` runs the generators that write into the packages. Four
+generated things cannot run in the Linux job, so each has a check that needs
+only Python and compares what the generator recorded (check `generated-extras`
+of `check.sh`; its tests are `Tools/ci/test_check_generated_extras.py`):
+
+| Generated | Why not run | The check |
+|---|---|---|
+| The HUD's pictures (`core.pictures`) | They need Blender, and a new Blender may shade a pixel differently. | `render_pictures.py` records, for each picture, the models it imported and the SHA-256 of each `model.glb` in `Tools/assets/pictures-sources.json`. `check_pictures.py` compares them with the models now in the repository and names the pictures to render again; it also fails on a missing PNG. A model that is a Git LFS pointer is hashed by the pointer's oid, so a checkout with or without LFS agrees. A change to the render script itself is not detected: render the pictures by hand. |
+| The sounds (`core.audio`) | They need numpy and ffmpeg, whose versions decide the bytes. | A full run of `synth.py` writes `Tools/audio/synth.sha256` (the script's hash and the number of `.ogg` files). `check_audio.py` fails when `synth.py` changed or a sound came or went since. |
+| The icon (`Branding/Icon/*.svg`) | Nothing: it is plain Python. | `Tools/icon/draw_icon.py --check` redraws and compares. The PNG, ICO and ICNS files (`export_icons.py`, which needs Pillow) are not checked. |
+| The demography tables in `Core/People/Demography.cs` | They are pasted by hand. | `Tools/people/tables.py --check` computes the three arrays and compares them with the C#. |
+
+`Tools/tides/build_tide_table.py` is left out: its input is a NetCDF file of
+tide data that is not in the repository.
 
 **In CI** the job installs the tools with `Tools/ci/install-linters.sh`: ruff
 and shellcheck from Python wheels pinned with hashes

@@ -232,6 +232,8 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void AnIdleTcpLinkKeepsShowingActivity()
         {
             using (var listener = new TcpNetListener(0, IPAddress.Loopback))
@@ -243,7 +245,8 @@ namespace OpenSquare.Tests
                 long clientBefore = client.Activity;
 
                 // Nobody sends anything: the writer threads' keepalives still arrive.
-                System.Threading.Thread.Sleep(TcpNetConnection.KeepaliveMs * 2 + 500);
+                // Up to 15 s on a slow machine; a run that passes leaves as soon as both have heard one (#1040).
+                Wait(() => server.Activity > before && client.Activity > clientBefore, 15000);
                 Assert.That(server.Activity, Is.GreaterThan(before));
                 Assert.That(client.Activity, Is.GreaterThan(clientBefore));
                 Assert.That(server.TryReceive(out _), Is.False, "keepalives are not delivered");

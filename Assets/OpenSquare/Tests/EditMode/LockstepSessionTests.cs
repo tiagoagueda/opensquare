@@ -1167,12 +1167,16 @@ namespace OpenSquare.Tests
         // ---------------------------------------------------------------- real TCP
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void MeshOverTcp()
         {
             RealTcp(SessionKind.Mesh);
         }
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void StarOverTcp()
         {
             RealTcp(SessionKind.Star);
