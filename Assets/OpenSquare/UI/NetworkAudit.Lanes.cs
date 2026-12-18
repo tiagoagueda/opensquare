@@ -230,6 +230,10 @@ namespace OpenSquare.UI
             yield return null;
 
             var shapes = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
+            // Car islands are one line of summary.txt, not a finding each (#1240): on a road map thousands are normal
+            // (one-way roads cut by the map's edge); only the largest part's share means much. Track islands stay findings.
+            bool summaryOnly = mask == VehicleMask.Car;
+            var islands = new IslandTally();
             int reported = 0;
             for (int c = 0; c < parts.Length; c++)
             {
@@ -245,6 +249,12 @@ namespace OpenSquare.UI
                 AuditSeverity severity = (part.Size > 1 && !deadEnd) || mask == VehicleMask.Train || mask == VehicleMask.Tram
                     ? AuditSeverity.Warning
                     : AuditSeverity.Info;
+                if (summaryOnly)
+                {
+                    islands.Add(part.Shape, part.Size, deadEnd);
+                    continue;
+                }
+
                 float3 p = Middle(lane);
                 Report("lane-island-" + mode, severity, EntityOfLane(lane.Segment), p.x, p.y, p.z,
                     part.Shape + ", " + part.Size + " lane ends" + (deadEnd ? ", by a dead end" : string.Empty) + ", " + lane.Type + " lane " + lane.Index + " of network segment " + lane.Segment);
@@ -256,7 +266,8 @@ namespace OpenSquare.UI
             Line("Lane graph, {0}: {1} lane ends, {2} links, {3} parts; the largest has {4} ({5:0.0} %){6}",
                 mode, graph.VertexCount, graph.EdgeCount, count, largest >= 0 ? parts[largest].Size : 0,
                 largest >= 0 ? 100.0 * parts[largest].Size / graph.VertexCount : 0.0, shapeText.ToString());
-            Debug.Log(LogPrefix + $"lane graph {mode}: {graph.VertexCount} lane ends, {count} parts, {reported} islands");
+            if (summaryOnly) Line(islands.Line(mode));
+            Debug.Log(LogPrefix + $"lane graph {mode}: {graph.VertexCount} lane ends, {count} parts, {(summaryOnly ? islands.Count : reported)} islands");
         }
 
         /// <summary>The vertex of a lane arriving at a junction, -1 when it does not.</summary>
