@@ -3096,7 +3096,11 @@ beyond the body. The electric rail vehicles of `core.europe-vehicles` and
 of the rolling stock packs by country have their pantographs as moving
 parts, declared with the `wire` driver. `-osmotiondemo` shows them all at
 rest and moving, the moving row under wires.
-Trains open their doors at their stops on the platform side, as buses do.
+Trains open their doors at their stops on the side of the platform laid beside
+them (one side, or both where platforms stand on both sides; an island platform
+is on the inner side of each of its two tracks). Only where no platform is
+known (an underground station, or track with no platform laid) do they guess:
+the outer side of a double track, both sides on a single track.
 Named in `core.europe-ports`, `-airports` and `-railways`: `boom`, `jib`,
 `ramp`, `barrier` (hinge about the horizontal axis through the origin,
 positive raises the tip), `slew` and `vane` (turn about Y), `trolley`

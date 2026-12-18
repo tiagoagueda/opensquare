@@ -406,9 +406,9 @@ namespace OpenSquare.Presentation.Traffic
                     float3 front = OnGround(path.PointAt(d));
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
-                    sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d));
                     // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
                     AgentProfile profile = line.ProfileFor(run);
+                    sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d), profile.Length);
                     // A freight train's wagons emptied and filled one by one while it is worked (#939).
                     float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
                     // A passenger train's vehicles driven off and on its carriers through the stop (#1196); waiting short of it, they stay aboard.
@@ -648,14 +648,17 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Platform side of each railway lane where a train stands, worked out once per network (<see cref="DoorSide"/>).</summary>
         readonly Dictionary<int, sbyte> m_PlatformSide = new();
         TrafficNetwork m_PlatformSideFor;
+        int m_PlatformSideLaid = -1;
 
         /// <summary>
         /// Which side a vehicle standing at a stop opens its doors: a bus or tram
-        /// towards its stop, beside the kerb or the track; a train towards its
-        /// platform, on the outer side of a double track, away from the other
-        /// track (both sides on a single track, platforms on either hand).
+        /// towards its stop, beside the kerb or the track; a train towards the
+        /// platform really laid beside it (#1192: on one side, or both where
+        /// there are platforms on both), and only where none is known the guess
+        /// from the next track: the outer side of a double track, away from the
+        /// other track (both sides on a single track).
         /// </summary>
-        sbyte DoorSide(TrafficNetwork network, Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, float3 front, float3 direction)
+        sbyte DoorSide(TrafficNetwork network, Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, float3 front, float3 direction, float trainMetres)
         {
             if (line.Travel != TravelMode.Train)
             {
@@ -663,10 +666,12 @@ namespace OpenSquare.Presentation.Traffic
                 return ModelMotion.SideOf(front.x, front.z, direction.x, direction.z, stop.x, stop.y);
             }
 
-            if (m_PlatformSideFor != network)
+            // Worked out again when the network changes or the platforms are laid again.
+            if (m_PlatformSideFor != network || m_PlatformSideLaid != OpenSquare.Presentation.Transport.TransportView.PlatformVersion)
             {
                 m_PlatformSide.Clear();
                 m_PlatformSideFor = network;
+                m_PlatformSideLaid = OpenSquare.Presentation.Transport.TransportView.PlatformVersion;
             }
 
             int key = run.Lane * 4096 + (int)math.clamp(run.Distance / 10f, 0f, 4095f);
@@ -693,7 +698,8 @@ namespace OpenSquare.Presentation.Traffic
                 }
             }
 
-            sbyte side = ModelMotion.PlatformSide(front.x, front.z, direction.x, direction.z, found, ox, oz);
+            sbyte guess = ModelMotion.PlatformSide(front.x, front.z, direction.x, direction.z, found, ox, oz);
+            sbyte side = ModelMotion.PlatformSideAt(front.x, front.z, direction.x, direction.z, trainMetres, OpenSquare.Presentation.Transport.TransportView.PlatformMiddles, guess);
             m_PlatformSide[key] = side;
             return side;
         }

@@ -52,6 +52,14 @@ namespace OpenSquare.Presentation.Transport
         uint m_PlatformRoads = uint.MaxValue;
         TerrainMap m_PlatformMap;
 
+        static readonly List<(float x, float z)> s_PlatformMiddles = new();
+
+        /// <summary>The middle of every platform section laid now, on the ground plane: where trains open their doors (#1192, <c>ModelMotion.PlatformSideAt</c>).</summary>
+        public static IReadOnlyList<(float x, float z)> PlatformMiddles => s_PlatformMiddles;
+
+        /// <summary>Counts up each time the platforms are laid again, so a reader of <see cref="PlatformMiddles"/> knows its answers are stale.</summary>
+        public static int PlatformVersion { get; private set; }
+
         /// <summary>The car models parked cars are drawn as, for <see cref="m_CarsFor"/> and <see cref="m_CarsSide"/>.</summary>
         CatalogAsset[] m_CarModels = System.Array.Empty<CatalogAsset>();
         int m_CarsFor = -1;
@@ -153,6 +161,15 @@ namespace OpenSquare.Presentation.Transport
                     LaySection(em, across, across, yaw, track, canopy, out _, out _);
                 }
             }
+
+            s_PlatformMiddles.Clear();
+            foreach (Matrix4x4 m in m_Platforms)
+            {
+                Vector4 middle = m.GetColumn(3);
+                s_PlatformMiddles.Add((middle.x, middle.z));
+            }
+
+            PlatformVersion++;
         }
 
         /// <summary>
