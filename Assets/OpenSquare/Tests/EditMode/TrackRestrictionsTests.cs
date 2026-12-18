@@ -7,6 +7,8 @@ using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Scripting;
+using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -23,20 +25,32 @@ namespace OpenSquare.Tests
         static CrossSection Railway() => RailSections.FromRail(RailPresets.Get(RailPresets.Default));
 
         // The railways are the town's, whatever ruleset an earlier test or the
-        // editor left loaded: a brush leaves the state's alone (#1002).
+        // editor left loaded: a brush leaves the state's alone (#1002). Both ways
+        // a railway's owner is looked up are the town's: by its kind (the rail
+        // rules) and, for a section no preset knows, by its road class.
         [SetUp]
         public void SetUp()
         {
-            RailRules.Current = RailRules.Default();
+            Rules.Clear();
             NationalAssets.Reset();
+            RailRules rail = RailRules.Default();
+            foreach (RailKind kind in System.Enum.GetValues(typeof(RailKind))) rail.SetOwner(kind, TransportOwner.Municipal);
+            RailRules.Current = rail;
+            RoadCostRules roads = RoadCostRules.Default();
+            for (int i = 0; i < roads.Owners.Length; i++) roads.Owners[i] = TransportOwner.Municipal;
+            RoadCostRules.Current = roads;
         }
 
         [TearDown]
         public void TearDown()
         {
-            RailRules.Current = null;
+            Rules.Clear();
             NationalAssets.Reset();
         }
+
+        /// <summary>Who owns a railway as the brush sees it, and why, for a failure's message.</summary>
+        static string OwnerOf(CrossSection section) =>
+            $"owner {RoadCosts.OwnerOf(section)}, preset {(RailSections.RailOf(section) is RailCrossSection r ? r.Kind.ToString() : "none")}, class {section?.Class}, changer {RailSections.IsGaugeChanger(section)}";
 
         [Test]
         public void ARestrictionSignsEveryTrackBelowTheLineSpeed()
@@ -127,7 +141,7 @@ namespace OpenSquare.Tests
             var brush = new SetTrackRestrictionCommand(new float3(200f, 0f, 20f), 80, 60f);
             Assert.That(brush.Validate(), Is.Null);
             brush.Apply(em, 1);
-            Assert.That(brush.Reason, Is.Null);
+            Assert.That(brush.Reason, Is.Null, OwnerOf(Railway()));
             Assert.That(brush.Changed, Is.EqualTo(2), "both railways, not the road");
             foreach (float z in new[] { 0f, 40f })
             {
