@@ -811,19 +811,36 @@ namespace OpenSquare.Presentation.Traffic
             EnsureConsistModels(profile.Cars);
 
             double modelled = 0;
+            // Units of different models coupled (#933): each unit's cars are its own model's.
+            System.Collections.Generic.List<Core.Transit.TransitVehicleType> mixed = profile.FormationId == null ? null
+                : Core.Transit.TransitVehicleCatalog.UnitsIn(Core.Transit.TransitVehicleCatalog.Type(profile.FormationId));
+            if (mixed != null && mixed.Count < 2) mixed = null;
+            int unit = 0, unitStart = 0;
             for (int k = 0; k < profile.Cars; k++)
             {
-                int inUnit = k % unitCars;
-                bool reversed = (profile.EndCars >= 2 && inUnit == unitCars - 1) || pushPullBack;
-                bool end = locoBehind || pushPullBack ? inUnit == unitCars - 1 : inUnit == 0 || reversed;
-                string key = middle;
-                if (end) key = profile.AssetKey;
-                else if (formation != null)
+                int inUnit = k % unitCars, uCars = unitCars;
+                string uEnd = profile.AssetKey, uMiddle = middle;
+                string[] uFormation = formation;
+                if (mixed != null)
+                {
+                    while (unit < mixed.Count - 1 && k >= unitStart + System.Math.Max(1, mixed[unit].Cars)) unitStart += System.Math.Max(1, mixed[unit++].Cars);
+                    uCars = System.Math.Max(1, mixed[unit].Cars);
+                    inUnit = System.Math.Min(k - unitStart, uCars - 1);
+                    uEnd = mixed[unit].AssetId;
+                    uMiddle = mixed[unit].MiddleAssetId ?? uEnd;
+                    uFormation = FormationKeys(AssetCatalog.Current.Find(uEnd));
+                }
+
+                bool reversed = (profile.EndCars >= 2 && inUnit == uCars - 1) || pushPullBack;
+                bool end = locoBehind || pushPullBack ? inUnit == uCars - 1 : inUnit == 0 || reversed;
+                string key = uMiddle;
+                if (end) key = uEnd;
+                else if (uFormation != null)
                 {
                     // The formation's car at this place between the end cars; a unit with a cab each end has its back half turned round.
                     int between = inUnit - (locoBehind || pushPullBack || profile.EndCars < 1 ? 0 : 1);
-                    if ((uint)between < (uint)formation.Length) key = formation[between];
-                    if (Core.Transit.TransitVehicleCatalog.FormationCarTurned(inUnit, unitCars, profile.EndCars)) reversed = true;
+                    if ((uint)between < (uint)uFormation.Length) key = uFormation[between];
+                    if (Core.Transit.TransitVehicleCatalog.FormationCarTurned(inUnit, uCars, profile.EndCars)) reversed = true;
                 }
 
                 if (AssetCatalog.Current.Find(key) is not CatalogAsset model) return false;

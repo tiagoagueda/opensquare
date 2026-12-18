@@ -147,6 +147,12 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public string UnitId;
 
+        /// <summary>
+        /// A formation of units of different models (#933, <see cref="TransitVehicleCatalog.Formation"/>):
+        /// each unit's id, front to back, at no gauge of its own; null for any other train.
+        /// </summary>
+        public string[] UnitIds;
+
         /// <summary>Cars of one of the coupled units (all of them for a train of one unit).</summary>
         public int CarsPerUnit => Math.Max(1, Cars / Math.Max(1, Units));
 
@@ -243,7 +249,7 @@ namespace OpenSquare.Core.Transit
     /// standing room, a driver costs €28 an hour with overheads, and insurance
     /// and inspection €3 000 a year.
     /// </summary>
-    public static class TransitVehicleCatalog
+    public static partial class TransitVehicleCatalog
     {
         public const string VehiclesPack = "core.europe-vehicles";
 
@@ -308,6 +314,15 @@ namespace OpenSquare.Core.Transit
             // A freight yard's own train (#919), made when its service was built.
             if (id != null && id.StartsWith(FreightTrains.IdPrefix, StringComparison.Ordinal)) return FreightTrains.Find(id);
             if (id != null && s_Coupled.TryGetValue(id, out TransitVehicleType made)) return made;
+            // Units of different models coupled (#933): found again among the formations the catalog's units make.
+            if (id != null && id.Length > 1 && id[0] == MixMark && id.IndexOf('@') < 0)
+            {
+                if (s_MixMisses.Contains(id)) return null;
+                TransitVehicleType mixed = FindMixed(id);
+                if (mixed == null) s_MixMisses.Add(id);
+                return mixed;
+            }
+
             // Units of one model coupled (#933): the unit's id, '*' and how many, before any gauge.
             int star = id?.LastIndexOf(UnitsMark) ?? -1;
             if (star > 0 && int.TryParse(id.Substring(star + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int units))
@@ -332,6 +347,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Coupled trains made so far (<see cref="WithUnits"/>), by id: one object each, so a line's vehicles share it.</summary>
         static readonly Dictionary<string, TransitVehicleType> s_Coupled = new Dictionary<string, TransitVehicleType>();
+
+        /// <summary>Formation ids no formation of the catalog's units has (a pack gone), so each is searched for once.</summary>
+        static readonly HashSet<string> s_MixMisses = new HashSet<string>();
 
         /// <summary>An id without its gauge ("x@1668" is "x").</summary>
         static string WithoutGauge(string id)
@@ -507,6 +525,17 @@ namespace OpenSquare.Core.Transit
             if (type.Autonomous && AutonomousPolicy.CityPermit == AutonomousPermit.Banned) return false;
             catalog ??= AssetCatalog.Current;
             if (catalog == null) return true;
+            if (type.UnitIds != null)
+            {
+                // A formation of different models (#933): every unit on sale.
+                foreach (string unit in type.UnitIds)
+                {
+                    if (!Offered(Type(unit), calendarMs, catalog)) return false;
+                }
+
+                return true;
+            }
+
             return AssetAvailability.IsAvailable(catalog.Find(type.AssetId), calendarMs) &&
                 (type.MiddleAssetId == null || AssetAvailability.IsAvailable(catalog.Find(type.MiddleAssetId), calendarMs));
         }
@@ -570,6 +599,7 @@ namespace OpenSquare.Core.Transit
             s_RefreshedFor = catalog;
             s_Gauged.Clear();
             s_Coupled.Clear();
+            s_MixMisses.Clear();
             FreightTrains.Clear(); // made again from the new catalog when the freight services are rebuilt (#919)
             var all = new List<TransitVehicleType>(BaseTypes);
             if (catalog != null)
@@ -854,7 +884,7 @@ namespace OpenSquare.Core.Transit
             // Units coupled on a line (#933): made when the line's type was looked up.
             foreach (TransitVehicleType t in s_Coupled.Values)
             {
-                if (t.Cars == cars && t.AssetId == assetId) return t.CarsPerUnit;
+                if (t.UnitIds == null && t.Cars == cars && t.AssetId == assetId) return t.CarsPerUnit; // a formation of different models is drawn unit by unit
             }
 
             return cars;

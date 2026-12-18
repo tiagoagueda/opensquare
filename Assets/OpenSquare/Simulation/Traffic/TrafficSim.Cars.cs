@@ -533,7 +533,8 @@ namespace OpenSquare.Simulation.Traffic
                     v0 = FreeSpeed(cars.Agents[car], trav); // TrafficSim.cs
                     cars.FreeSpeed[car] = v0;
                     cars.FreeTrav[car] = trav;
-                    cars.FreeEpoch[car] = keep ? m_CarEpoch : -1; // kept only while no emergency vehicle is about
+                    // Kept only while no emergency vehicle is about; a train's changes as it brakes ahead (#1002, TrafficSim.TrainBraking.cs).
+                    cars.FreeEpoch[car] = keep && cars.Agents[car].Mode != TravelMode.Train ? m_CarEpoch : -1;
                 }
 
                 float v = c.Speed;

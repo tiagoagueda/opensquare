@@ -127,5 +127,66 @@ namespace OpenSquare.Tests
             Assert.That(RailStations.FirstTooShort(new List<TransportFacilityType> { hs, hs }, two), Is.EqualTo(-1));
             Assert.That(RailStations.FirstTooShort(null, two), Is.EqualTo(-1));
         }
+
+        [Test]
+        public void UnitsOfDifferentModelsCoupleWhereTheirCouplersMatch()
+        {
+            using ModPackage package = ModPackage.Open(PackFolder());
+            AssetCatalog catalog = AssetCatalog.Build(new[] { package });
+            TransitVehicleCatalog.Refresh(catalog);
+            TransitVehicleType deck = TransitVehicleCatalog.Type(Unit);
+            TransitVehicleType articulated = TransitVehicleCatalog.Type("pt-articulated-emu");
+            TransitVehicleType tilting = TransitVehicleCatalog.Type("pt-tilting-emu");
+            Assert.That(deck, Is.Not.Null);
+            Assert.That(articulated, Is.Not.Null);
+            Assert.That(tilting, Is.Not.Null);
+            Assert.That(deck.Spec.Coupler, Is.EqualTo(articulated.Spec.Coupler), "both Scharfenberg type 10");
+
+            Assert.That(TransitVehicleCatalog.CouplesWith(deck), Has.Member(articulated));
+            Assert.That(TransitVehicleCatalog.CouplesWith(deck), Has.No.Member(tilting), "a Pendolino coupler does not take a Scharfenberg");
+            Assert.That(TransitVehicleCatalog.CouplesWith(deck), Has.No.Member(deck), "its own model is the plus button's");
+
+            TransitVehicleType pair = TransitVehicleCatalog.Formation(new List<TransitVehicleType> { deck, articulated });
+            Assert.That(pair, Is.Not.Null);
+            Assert.That(pair.Id[0], Is.EqualTo(TransitVehicleCatalog.MixMark));
+            Assert.That(System.Text.Encoding.UTF8.GetByteCount(pair.Id), Is.LessThanOrEqualTo(TransitVehicleCatalog.MaxIdBytes), "fits a line's save");
+            Assert.That(pair.UnitIds, Is.EqualTo(new[] { deck.Id, articulated.Id }), "front to back");
+            Assert.That(TransitVehicleCatalog.Type(pair.Id), Is.SameAs(pair));
+            Assert.That(TransitVehicleCatalog.UnitsIn(pair), Is.EqualTo(new[] { deck, articulated }));
+            Assert.That(TransitVehicleCatalog.UnitsOf(pair), Is.EqualTo(2));
+
+            // Places, mass, power and price of both; the slower's top speed; the front unit's name.
+            Assert.That(pair.Seats, Is.EqualTo(deck.Seats + articulated.Seats));
+            Assert.That(pair.Capacity, Is.EqualTo(deck.Capacity + articulated.Capacity));
+            Assert.That(pair.Cars, Is.EqualTo(deck.Cars + articulated.Cars));
+            Assert.That(pair.LengthMetres, Is.EqualTo(deck.LengthMetres + articulated.LengthMetres).Within(1e-3f));
+            Assert.That(pair.Spec.GrossMassTonnes, Is.EqualTo(deck.Spec.GrossMassTonnes + articulated.Spec.GrossMassTonnes).Within(1e-6));
+            Assert.That(pair.Spec.PowerKw, Is.EqualTo(deck.Spec.PowerKw + articulated.Spec.PowerKw).Within(1e-6));
+            Assert.That(pair.PurchaseCents, Is.EqualTo(deck.PurchaseCents + articulated.PurchaseCents).Within(2));
+            Assert.That(pair.MaxSpeedKmh, Is.EqualTo(System.Math.Min(deck.MaxSpeedKmh, articulated.MaxSpeedKmh)));
+            Assert.That(pair.Name, Is.EqualTo(deck.Name));
+            Assert.That(pair.AssetId, Is.EqualTo(deck.AssetId), "drawn from the front unit, each unit as its own");
+            Assert.That(TransitVehicleCatalog.CarsPerUnit(pair.AssetId, pair.Cars), Is.Not.EqualTo(0));
+
+            // The other way round is another train; more units than the double-deck unit runs in is refused; so is a Pendolino.
+            TransitVehicleType reversed = TransitVehicleCatalog.Formation(new List<TransitVehicleType> { articulated, deck });
+            Assert.That(reversed.Id, Is.Not.EqualTo(pair.Id));
+            Assert.That(TransitVehicleCatalog.Formation(new List<TransitVehicleType> { deck, articulated, articulated }), Is.Null, "the double-deck unit runs two at most");
+            Assert.That(TransitVehicleCatalog.MixRefusal(new List<TransitVehicleType> { deck, articulated, articulated }), Is.Not.Null);
+            Assert.That(TransitVehicleCatalog.Formation(new List<TransitVehicleType> { deck, tilting }), Is.Null);
+            Assert.That(TransitVehicleCatalog.MixRefusal(new List<TransitVehicleType> { deck, tilting }), Is.Not.Null);
+            Assert.That(TransitVehicleCatalog.Formation(new List<TransitVehicleType> { deck, deck }), Is.SameAs(TransitVehicleCatalog.WithUnits(deck, 2)), "one model: as before");
+
+            // A saved line finds its train again in a new catalog; an id no formation has is none, every time.
+            string saved = pair.Id;
+            TransitVehicleCatalog.Refresh(AssetCatalog.Build(new[] { package }));
+            TransitVehicleType again = TransitVehicleCatalog.Type(saved);
+            Assert.That(again, Is.Not.Null);
+            Assert.That(again.UnitIds, Is.EqualTo(pair.UnitIds));
+            Assert.That(again.Seats, Is.EqualTo(pair.Seats));
+            Assert.That(TransitVehicleCatalog.Type("+00000000"), Is.Null);
+            Assert.That(TransitVehicleCatalog.Type("+00000000"), Is.Null);
+            Assert.That(TransitVehicleCatalog.Type("+"), Is.Null);
+        }
     }
 }
