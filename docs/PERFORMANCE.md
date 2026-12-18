@@ -1127,8 +1127,13 @@ measured: launch to menu and menu to city in the player.
 
 All benchmark tests carry the NUnit category `Benchmark`. They live in
 `Tests/EditMode/`: `CoreBenchmarks.cs` (Unity-free, also in the .NET
-solution), `SimulationBenchmarks.cs` (Unity only) and the helper
-`Benchmark.cs`.
+solution), `SimulationBenchmarks.cs` (Unity only), `CityImportBenchmarks.cs`,
+`GeofabrikCutBenchmarks.cs`, `LampDrawBenchmarks.cs` and
+`TerrainDetailBenchmarks.cs`, and some inside test classes that also hold
+ordinary tests: `OsmStreetImportTests.cs`, `PathfinderHierarchyTests.cs`,
+`RoadSpatialGridTests.cs`, `RouteOverlayTests.cs` and `TrafficBurstTests.cs`.
+The helper is `Benchmark.cs`. To list them all:
+`grep -rl "Benchmark.Measure(" Assets/OpenSquare/Tests`.
 
 ```
 dotnet test DotNet/OpenSquare.Pure.sln -c Release --filter TestCategory=Benchmark --logger "console;verbosity=normal"
@@ -1157,6 +1162,20 @@ every runtime) and never touch the game's own state; they don't change how
 the simulation behaves. Each also checks its scenario is meaningful (most of
 the town is powered, nearly every trip has a route, the streets are busy) so
 a benchmark cannot pass by timing nothing.
+
+## Benchmarks over time
+
+A benchmark fails only far over budget, so a path ten times slower than it
+was can still pass. To see that, `main`'s runs on **pegasus**, the reference
+machine, set `OPENSQUARE_BENCH_REPORT` (in `.forgejo/workflows/unity.yml`),
+and each leaves `bench.csv` in its folder of the runner's results folder; the
+run's artifact `editmode-results` carries it too. A short script,
+`Tools/ci/bench_history.py`, then compares each benchmark's median with the
+median of the same benchmark in the last ten earlier runs, and the step's log
+shows a `WARNING benchmark ...` line for each that is more than twice as slow
+(it needs three earlier runs, and never fails the run). Runs on other
+machines, or of other branches, write no report, so the history compares like
+with like. Python must be on the runner; without it the step says so.
 
 ## Adding a benchmark
 
