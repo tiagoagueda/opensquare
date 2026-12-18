@@ -158,9 +158,11 @@ namespace OpenSquare.Core.Assets
                 return results;
             }
 
+            string packageId = string.Empty;
             try
             {
                 ModManifestDraft manifest = ReadManifest(folder);
+                packageId = manifest.Id ?? string.Empty;
                 manifestProblems.AddRange(manifest.Validate().Select(p => new CheckResult(CheckSeverity.Error, "manifest", p)));
                 if ((manifest.Kind & ModKind.Assets) == 0)
                 {
@@ -201,6 +203,9 @@ namespace OpenSquare.Core.Assets
                 GltfInfo model = ReadModel(folder, asset, missing);
                 results[asset.Id] = AssetChecks.Run(asset, model, missing);
                 results[asset.Id].AddRange(AssetPictures.Check(AssetFolder(folder, asset.Id), asset));
+                // The located assets it stands in for, among the packages the game has loaded (#977).
+                AssetCatalog loaded = AssetCatalog.Current;
+                results[asset.Id].AddRange(AssetChecks.StandIns(asset, AssetDefinition.FullId(packageId, asset.Id), id => loaded?.Find(id)?.Definition));
             }
 
             return results;

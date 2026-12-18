@@ -469,6 +469,7 @@ namespace OpenSquare.Core.Assets
                 if (!double.IsNaN(Location.HeadingDegrees)) w.Set("heading_deg", Location.HeadingDegrees);
                 if (!double.IsNaN(Location.ElevationMetres)) w.Set("elevation_m", Round(Location.ElevationMetres));
                 if (Location.Osm.Length > 0) w.Set("osm", Location.Osm);
+                if (Location.StandsInFor.Count > 0) w.Set("stands_in_for", Location.StandsInFor);
             }
 
             if (Broadcast != null && Broadcast.IsSet)
@@ -676,7 +677,12 @@ namespace OpenSquare.Core.Assets
                     HeadingDegrees = Num(a.Id, loc, "heading_deg", double.NaN),
                     ElevationMetres = Num(a.Id, loc, "elevation_m", double.NaN),
                     Osm = Str(loc, "osm") ?? string.Empty,
+                    StandsInFor = Strings(a.Id, loc, "stands_in_for"),
                 };
+                if (a.Location.StandsInFor.Count > AssetLocation.MaxStandsInFor)
+                {
+                    throw new ModException($"{a.Id}: [location] stands_in_for names at most {AssetLocation.MaxStandsInFor} assets");
+                }
             }
 
             if (t.ContainsKey("broadcast"))
