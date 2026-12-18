@@ -144,7 +144,9 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     long key = PeopleMovers.StationKey(PeopleMoverKind.Monorail, line.Number, station++);
-                    if (i == 0 && line.Shared > 0 && stops.TryGetValue((s.X, s.Z), out long shared))
+                    // A station shared with the line it starts or ends on is one stop (#1145).
+                    bool sharedStop = (i == 0 && line.Shared > 0) || (i == built.Supports.Count - 1 && line.EndShared > 0);
+                    if (sharedStop && stops.TryGetValue((s.X, s.Z), out long shared))
                     {
                         key = shared;
                     }

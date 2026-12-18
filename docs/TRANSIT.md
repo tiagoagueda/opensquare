@@ -3104,9 +3104,16 @@ crosshead under both. Where the beam comes within 1 m of the ground there
 is no pier, and where maglev beams meet in the air no deck either. The
 running surface is at the same height on the ground and in the air, so the
 trains sit on it as before. On a river bridge the bridge carries the beams.
-Not yet: a single bending beam at a switch (each track's beam is drawn
-through it), a closed end block at a dead end, and the Japanese trough
-guideway. **Airlocks:** a
+A switch is one steel beam that bends (`MaglevGuideway.BeamsThrough`), not
+two beams lying over each other: of the roads that leave or meet at the
+same end only the straight one is drawn, as the switch's darker steel beam
+in its rest position, on drives about every 15 m (low steel housings beside
+it on the ground, steel heads on their own columns in the air); a crossover
+is a switch beam on each track. A dead end is closed by a concrete end
+block on the last 3 m of each beam, standing 0.9 m over the running
+surface, and gets no buffer stop (`TrackEnds.EndPieceFor`; a package can
+still set one). Not yet: the Japanese trough guideway, and lower levels of
+detail (the road meshes have none yet). **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
@@ -3925,6 +3932,26 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   straddle line, `MonorailJunctions.BranchSlowSeconds`), added to the
   branch's cycle (`MonorailLayout.CycleSeconds`). The other line's trains
   run straight on and do not slow.
+- *Three-way switches.* A new line started within a switch's length of a
+  branch's switch, heading the same way along the beam and leaving to the
+  other side, leaves at that same switch, which then swings three ways
+  (`MonorailJunctions.JoinAt`, `MonorailSwitchKind.ThreeWay`,
+  `MonorailSwitchAt`); it pays for its own tongues on each beam, as a
+  branch does. To the same side, or heading the other way, it is still too
+  close; a three-way switch takes no fourth way ("This switch already has
+  a branch to each side.").
+- *Lines joining at both ends.* A new line whose first point is on one
+  line and whose last is on another (or the same one) links them
+  (`MonorailEditor.JoinAtEnd`, `MonorailLayout.Plan` with two joins): each
+  end is as a branch's start, its own beam leaving and joining the other
+  beams at their height on the type's least radius, and sharing their beams
+  to the stations behind the switches, where its trains turn back (over
+  those lines' crossovers when they are their termini, else over its own).
+  It pays for its own beam and both junctions, its trains slow through
+  both switches, and it shares both lines' junctions, so each must have
+  room for its trains. Neither line can be taken down while it runs on
+  them. The tool says "Joins monorails 1 and 2: ...". Saved in
+  `transport.monorails` v3 (`MonorailLine.EndHost`, `EndShared`, `EndJoin`).
 - *Shown.* The view draws a branch's moving beam sections with their drives
   and a pier, a crossover's section from one beam to the other, and a loop
   round on portals; the click tool marks every built switch, crossover and
@@ -3990,9 +4017,7 @@ or more (`SetMonorailTrainsCommand`) and taking it down.
 **Not yet.** No crowding
 (the trains' places do not limit the riders), curves do not slow the trains,
 no depots (trains are kept nowhere; a depot reached through a switch, with
-a pivot or traverser, is still to do, #1145), no three-way switches (two
-branches cannot leave at one place), a line may start on another at one
-end only, a branch's trains do not slow through its own switch, no
+a pivot or traverser, is still to do, #1145), no
 operators or
 concessions, no ruleset part of its own (types and prices are package data,
 `core.transport/transport/monorails.toml`;

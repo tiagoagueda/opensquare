@@ -257,6 +257,111 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASecondBranchToTheOtherSideMakesTheSwitchThreeWay()
+        {
+            MonorailType type = Straddle;
+            List<MonorailSupport> host = Host(type);
+            MonorailJoin first = Join(host, 0f, 510f, 400f, 1300f);
+            MonorailLayout right = MonorailLayout.Plan(type, first, new[] { S(0f, 510f), S(400f, 1300f) }, Flat);
+            Assert.That(right.Ok, Is.True, right.Problem);
+            MonorailSwitch branch = right.Switches(type).Find(w => w.Kind == MonorailSwitchKind.Branch);
+            var on = new List<MonorailSwitchAt> { MonorailSwitchAt.Of(branch) };
+
+            // Started a few metres on, leaving to the left the same way: it leaves at the same switch, now three-way.
+            MonorailJoin left = MonorailJunctions.JoinAt(type, host, 0, -2f, 518f, -400f, 1300f, on);
+            Assert.That(left.Ok, Is.True, left.Problem);
+            Assert.That(left.Z, Is.EqualTo(510f).Within(0.01f), "at the first branch's switch");
+            Assert.That(left.Flags & MonorailJunctions.JoinThreeWay, Is.EqualTo(MonorailJunctions.JoinThreeWay));
+            MonorailLayout other = MonorailLayout.Plan(type, left, new[] { S(-2f, 518f), S(-400f, 1300f) }, Flat);
+            Assert.That(other.Ok, Is.True, other.Problem);
+            MonorailSwitch three = other.Switches(type).Find(w => w.Kind == MonorailSwitchKind.ThreeWay);
+            Assert.That(three.Kind, Is.EqualTo(MonorailSwitchKind.ThreeWay));
+            Assert.That(three.Side, Is.EqualTo(-1f), "to the left");
+            other.CountSwitches(type, out int switches, out int _);
+            Assert.That(switches, Is.EqualTo(4), "its tongues on each beam and its far crossover, priced as a branch's");
+
+            // To the same side, or heading back down the line, it is still too close; and a three-way switch takes no fourth way.
+            Assert.That(MonorailJunctions.JoinAt(type, host, 0, 2f, 518f, 400f, 1200f, on).Problem, Is.EqualTo("Another switch is too close."));
+            Assert.That(MonorailJunctions.JoinAt(type, host, 0, -2f, 518f, -400f, 100f, on).Problem, Is.EqualTo("Another switch is too close."));
+            on.Add(MonorailSwitchAt.Of(three));
+            on[0] = new MonorailSwitchAt { X = on[0].X, Z = on[0].Z, DirX = on[0].DirX, DirZ = on[0].DirZ, SideX = on[0].SideX, SideZ = on[0].SideZ, ThreeWay = true };
+            Assert.That(MonorailJunctions.JoinAt(type, host, 0, -2f, 518f, -400f, 1300f, on).Problem, Is.EqualTo("This switch already has a branch to each side."));
+        }
+
+        [Test]
+        public void ALineMayJoinOtherLinesAtBothEnds()
+        {
+            MonorailType type = Straddle;
+            List<MonorailSupport> a = Host(type);
+            MonorailLayout other = MonorailLayout.Plan(type, new[] { S(1000f, 0f), S(1000f, 1000f), S(1000f, 2000f) }, Flat);
+            Assert.That(other.Ok, Is.True, other.Problem);
+            List<MonorailSupport> b = other.Supports;
+
+            // From a switch on the first line at 510 m, through a station of its own, to a switch on the second at 1490 m.
+            MonorailWaypoint[] points = { S(0f, 510f), S(500f, 1000f), S(1000f, 1490f) };
+            MonorailJoin start = Join(a, 0f, 510f, 500f, 1000f);
+            MonorailJoin end = MonorailJunctions.Join(type, b, 0, 1000f, 1490f, 500f, 1000f, null);
+            Assert.That(start.Ok && end.Ok, Is.True, start.Problem ?? end.Problem);
+            MonorailLayout link = MonorailLayout.Plan(type, start, end, points, Flat);
+            Assert.That(link.Ok, Is.True, link.Problem);
+            Assert.That(link.Shared, Is.EqualTo(start.Shared.Count));
+            Assert.That(link.EndShared, Is.EqualTo(end.Shared.Count));
+            Assert.That(link.Stations, Is.EqualTo(3));
+            Assert.That(link.OwnStations, Is.EqualTo(1));
+            Assert.That(link.SectionMetres.Count, Is.EqualTo(2));
+
+            // It ends at the second line's last station, over its beam from the switch, its own beam joining at that beam's height with no pier of its own.
+            MonorailSupport last = link.Supports[link.Supports.Count - 1];
+            Assert.That(last.Station, Is.True);
+            Assert.That(last.X, Is.EqualTo(1000f).Within(0.01f));
+            Assert.That(last.Z, Is.EqualTo(2000f).Within(0.01f));
+            MonorailSupport q = link.Supports[link.OwnLast];
+            Assert.That(q.Z, Is.EqualTo(1490f).Within(0.01f));
+            Assert.That(q.Y, Is.EqualTo(end.Y).Within(0.01f));
+            Assert.That(q.Pier, Is.False);
+            MonorailSupport before = link.Supports[link.OwnLast - 1];
+            Assert.That(Math.Abs(before.X - q.X), Is.LessThan(Math.Abs(before.Z - q.Z) * 0.1f), "tangent to the second line's beam");
+            for (int i = 1; i < link.Supports.Count; i++)
+            {
+                MonorailSupport p0 = link.Supports[i - 1], p1 = link.Supports[i];
+                double d = Math.Sqrt((p1.X - p0.X) * (p1.X - p0.X) + (p1.Z - p0.Z) * (p1.Z - p0.Z));
+                Assert.That(d, Is.GreaterThan(0.005), "no point twice, at " + i);
+                Assert.That(d, Is.LessThanOrEqualTo(type.MaxSpanM + 0.01), "spans at " + i);
+            }
+
+            // Both lines' end stations are their termini: their crossovers serve, and it pays for the two junctions only.
+            List<MonorailSwitch> switches = link.Switches(type);
+            Assert.That(switches.FindAll(w => w.Kind == MonorailSwitchKind.Branch).Count, Is.EqualTo(2));
+            Assert.That(switches.Find(w => w.AtEnd).Z, Is.EqualTo(1490f).Within(0.01f));
+            Assert.That(switches.Find(w => w.AtEnd).Side, Is.EqualTo(1f), "heading down the second line, the line leaves to its right (-x)");
+            link.CountSwitches(type, out int count, out int _);
+            Assert.That(count, Is.EqualTo(4));
+            Assert.That(link.BranchSwitches, Is.EqualTo(2));
+            Assert.That(link.CycleSeconds(type), Is.EqualTo(Monorails.CycleSeconds(type, link.SectionMetres) + 4 * MonorailJunctions.BranchSlowSeconds(type)).Within(1e-6));
+            Assert.That(link.OwnBeamMetres, Is.LessThan(link.BeamMetres - 1000f), "the shared stretches are not paid for again");
+
+            // Read back as built, the same.
+            MonorailLayout built = MonorailLayout.Of(link.Supports, link.Shared, link.JoinFlags, link.EndShared, link.EndJoinFlags);
+            Assert.That(built.OwnStations, Is.EqualTo(1));
+            Assert.That(built.OwnPiers, Is.EqualTo(link.OwnPiers));
+            Assert.That(built.Switches(type).Count, Is.EqualTo(switches.Count));
+
+            // Its trains run from one line's station to the other's, smoothly.
+            var run = new MonorailRun(type, link.Supports, 2, link.BranchSwitches);
+            Assert.That(run.TrainAt(0, 0.0, out float px, out float py, out float pz, out float _), Is.True);
+            const double dt = 0.5;
+            for (double t = dt; t < run.CycleSeconds; t += dt)
+            {
+                run.TrainAt(0, t, out float x, out float y, out float z, out float _);
+                float step = (float)Math.Sqrt((x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz));
+                Assert.That(step, Is.LessThanOrEqualTo(type.TopSpeedMs * dt + 0.5f), "no jumps at t = " + t);
+                px = x;
+                py = y;
+                pz = z;
+            }
+        }
+
+        [Test]
         public void ABranchsTrainsSlowThroughItsSwitch()
         {
             MonorailType type = Straddle;

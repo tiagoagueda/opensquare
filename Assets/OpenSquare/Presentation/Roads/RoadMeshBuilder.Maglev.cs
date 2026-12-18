@@ -48,11 +48,15 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>One track's beam along a section, <paramref name="middle"/> to the right of its centre line.</summary>
-        void AddMaglevBeam(in Bezier3 centre, float length, float middle, bool elevated, float speedMs)
+        /// <summary>
+        /// One track's beam along a section, <paramref name="middle"/> to the
+        /// right of its centre line: concrete, or steel for a switch's bending
+        /// beam (<paramref name="beamSubMesh"/>).
+        /// </summary>
+        void AddMaglevBeam(in Bezier3 centre, float length, float middle, bool elevated, float speedMs, int beamSubMesh = ConcreteSubMesh)
         {
             (float X, float Y)[] outline = MaglevGuideway.Outline(elevated);
-            SweepMaglev(centre, 0f, 1f, length, middle, outline, closed: elevated, ConcreteSubMesh, speedMs);
+            SweepMaglev(centre, 0f, 1f, length, middle, outline, closed: elevated, beamSubMesh, speedMs);
 
             // The stator packs under the lips, and the guidance rails on their outer faces: dark steel.
             float lip = MaglevGuideway.RunningHeight - MaglevGuideway.LipDepth;
@@ -205,6 +209,141 @@ namespace OpenSquare.Presentation.Roads
             }
 
             return arms.Count > 0;
+        }
+
+        // ------------------------------------------------------------------ switches and ends (#1178)
+
+        /// <summary>
+        /// The guideway through a junction of maglev track, from its railway
+        /// turns (their curves, and whether each takes a switch's diverging
+        /// road): each track's beam once, and at a switch a single steel beam
+        /// that bends, drawn lined up with the straight road and standing on
+        /// its drives, not two beams lying over each other
+        /// (<see cref="MaglevGuideway.BeamsThrough"/>). With
+        /// <paramref name="deck"/> at the curves' own heights, in the air.
+        /// </summary>
+        public void AddMaglevThrough(List<(Bezier3 Curve, bool Diverging)> turns, bool deck)
+        {
+            if (turns == null || turns.Count == 0)
+            {
+                return;
+            }
+
+            var tracks = new List<SleeperTrack>(turns.Count);
+            foreach ((Bezier3 curve, bool diverging) in turns)
+            {
+                var path = new List<System.Numerics.Vector3>(9);
+                for (int i = 0; i <= 8; i++)
+                {
+                    float3 p = curve.Position(i / 8f);
+                    path.Add(new System.Numerics.Vector3(p.x, p.y, p.z));
+                }
+
+                tracks.Add(new SleeperTrack { Path = path, Diverging = diverging, GaugeMetres = 1.435f });
+            }
+
+            bool onDeck = m_OnDeck;
+            m_OnDeck = deck;
+            try
+            {
+                float speed = MaglevSpeed(RailKind.Maglev);
+                foreach (MaglevGuideway.ThroughBeam beam in MaglevGuideway.BeamsThrough(tracks))
+                {
+                    Bezier3 curve = turns[beam.Track].Curve;
+                    float length = math.max(0.1f, curve.Length());
+                    if (!beam.Switch)
+                    {
+                        AddMaglevBeam(curve, length, 0f, elevated: deck, speed);
+                        continue;
+                    }
+
+                    AddMaglevBeam(curve, length, 0f, elevated: deck, speed, RailSubMesh);
+                    AddMaglevDrives(curve, length, deck);
+                }
+            }
+            finally
+            {
+                m_OnDeck = onDeck;
+            }
+        }
+
+        /// <summary>
+        /// The drives a switch's beam stands on, evenly along it: in the air
+        /// each a steel head under the beam on its own column down to the
+        /// ground; on the ground a low steel housing on each side of the beam.
+        /// </summary>
+        void AddMaglevDrives(in Bezier3 curve, float length, bool deck)
+        {
+            int count = MaglevGuideway.SwitchDrives(length);
+            for (int i = 0; i < count; i++)
+            {
+                float t = math.saturate(MaglevGuideway.DriveAlong(i, count, length) / length);
+                float3 p = curve.Position(t);
+                float3 along = curve.Direction(t) * MaglevGuideway.DriveHalfAlong;
+                float3 right = curve.Right(t);
+                if (!deck)
+                {
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        float3 at = p + right * (side * (MaglevGuideway.TopHalfWidth + MaglevGuideway.DriveHalfAcross));
+                        float g = MapSession.GroundHeight(at.x, at.z);
+                        AddBox(RailSubMesh, new float3(at.x, 0f, at.z), along, right * MaglevGuideway.DriveHalfAcross, g, g + AsphaltY + MaglevGuideway.DriveHeight);
+                    }
+
+                    continue;
+                }
+
+                float underside = p.y + AsphaltY + MaglevGuideway.UndersideHeight;
+                float head = underside - MaglevGuideway.DriveHeight;
+                AddBox(RailSubMesh, new float3(p.x, 0f, p.z), along, right * (MaglevGuideway.FootHalfWidth + MaglevGuideway.DriveHalfAcross), head, underside);
+                float ground = MapSession.GroundHeight(p.x, p.z);
+                if (MaglevGuideway.PierHeight(head, ground) > 0f)
+                {
+                    AddBox(PavementSubMesh, new float3(p.x, 0f, p.z), curve.Direction(t) * MaglevGuideway.ColumnHalfAlong, right * MaglevGuideway.ColumnHalfAcross,
+                        ground - 0.5f, head);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Where a maglev's guideway ends with nothing beyond (a junction of
+        /// one arm), a closed concrete end block on the last metres of each
+        /// beam, standing over the running surface, instead of a buffer stop
+        /// (<see cref="OpenSquare.Core.Rail.TrackEnds.EndPieceFor"/> gives none).
+        /// </summary>
+        void AddMaglevEnd(JunctionArm arm, bool deck)
+        {
+            if (arm.Section == null)
+            {
+                return;
+            }
+
+            float3 dir = math.normalizesafe(new float3(arm.Direction.x, 0f, arm.Direction.z), new float3(0f, 0f, 1f));
+            float3 right = Bezier3.RightOf(dir);
+            float3 halfAlong = dir * (MaglevGuideway.EndBlockLength * 0.5f);
+            float3 halfAcross = right * (MaglevGuideway.TopHalfWidth + MaglevGuideway.EndBlockOverhang);
+            for (int k = 0; k < arm.Section.Lanes.Count; k++)
+            {
+                if (arm.Section.Lanes[k].Type != LaneType.Rail) continue;
+                float2 edges = arm.Section.LaneEdges(k);
+                float3 at = arm.End + right * ((edges.x + edges.y) * 0.5f) + halfAlong;
+                // In the air at the beam's own height; on the ground standing on it, as the beam does.
+                float baseY = deck ? arm.End.y : MapSession.GroundHeight(at.x, at.z);
+                float top = baseY + AsphaltY + MaglevGuideway.RunningHeight + MaglevGuideway.EndBlockRise;
+                float bottom = deck ? baseY + AsphaltY + MaglevGuideway.UndersideHeight : baseY;
+                AddBox(ConcreteSubMesh, new float3(at.x, 0f, at.z), halfAlong, halfAcross, bottom, top);
+                AddCapTop(at, halfAlong, halfAcross, top);
+            }
+        }
+
+        /// <summary>The top of a box, facing up.</summary>
+        void AddCapTop(float3 mid, float3 halfAlong, float3 halfAcross, float y)
+        {
+            bool onDeck = m_OnDeck;
+            m_OnDeck = true;
+            float3 c = new float3(mid.x, y, mid.z);
+            AddQuadUp(ConcreteSubMesh, c - halfAlong - halfAcross, c + halfAlong - halfAcross, c + halfAlong + halfAcross, c - halfAlong + halfAcross);
+            m_OnDeck = onDeck;
         }
 
         /// <summary>The underside of a crosshead, facing down.</summary>

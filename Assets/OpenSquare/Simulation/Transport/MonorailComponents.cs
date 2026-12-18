@@ -67,6 +67,16 @@ namespace OpenSquare.Simulation.Transport
         public int Shared;
         public byte Join;
 
+        /// <summary>
+        /// The line it ends on (issue #1145), by number, or 0: its last
+        /// <see cref="EndShared"/> beam points are that line's (from the
+        /// switch to the station its trains end at), joined as
+        /// <see cref="EndJoin"/> says (the same flags as <see cref="Join"/>).
+        /// </summary>
+        public int EndHost;
+        public int EndShared;
+        public byte EndJoin;
+
         public readonly string TypeId => Type.IsEmpty ? MonorailCatalog.Straddle : Type.ToString();
 
         public readonly int ColourRgb => LineColours.Of(Colour, Number);

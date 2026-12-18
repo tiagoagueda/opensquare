@@ -699,6 +699,20 @@ namespace OpenSquare.Presentation.Roads
                 anyRoad |= !m_LanesFor.Lanes[turn.From].Type.IsTrack() && m_LanesFor.Lanes[turn.From].Type.IsForMovingVehicles();
             }
 
+            // A maglev's switch is one beam that bends, not two beams lying over each other (#1178, RoadMeshBuilder.Maglev.cs).
+            if (!anyRoad && look == OpenSquare.Core.Rail.TrackLook.Guideway)
+            {
+                m_GuidewayTurns.Clear();
+                for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
+                {
+                    NetTurn turn = m_LanesFor.Turns[t];
+                    if (m_LanesFor.Lanes[turn.From].Type == LaneType.Rail && m_LanesFor.Lanes[turn.To].Type == LaneType.Rail) m_GuidewayTurns.Add((turn.Curve, turn.Diverging));
+                }
+
+                m_Builder.AddMaglevThrough(m_GuidewayTurns, deck);
+                return;
+            }
+
             // Railway track on ballast: its sleepers and switch timbers laid once for the whole junction, each track's rails once (#1176).
             m_SleeperTracks.Clear();
             m_SleeperTurns.Clear();
@@ -744,6 +758,7 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        readonly List<(Bezier3 Curve, bool Diverging)> m_GuidewayTurns = new List<(Bezier3 Curve, bool Diverging)>();
         readonly List<OpenSquare.Core.Rail.SleeperTrack> m_SleeperTracks = new List<OpenSquare.Core.Rail.SleeperTrack>();
         readonly List<int> m_SleeperTurns = new List<int>();
         readonly HashSet<int> m_SleeperDrawn = new HashSet<int>();

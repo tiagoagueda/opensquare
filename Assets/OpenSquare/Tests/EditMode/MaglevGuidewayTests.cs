@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
 
@@ -122,6 +124,61 @@ namespace OpenSquare.Tests
             Assert.That(MaglevGuideway.PierHeight(10.5f, 10f), Is.EqualTo(0f));
             Assert.That(MaglevGuideway.PierHeight(9f, 10f), Is.EqualTo(0f));
             Assert.That(MaglevGuideway.PierHeight(16f, 10f), Is.EqualTo(6f));
+        }
+    
+
+        static SleeperTrack Track(float x0, float z0, float x1, float z1, bool diverging = false)
+        {
+            var path = new List<Vector3>();
+            for (int i = 0; i <= 8; i++)
+            {
+                float f = i / 8f;
+                path.Add(new Vector3(x0 + (x1 - x0) * f, 0f, z0 + (z1 - z0) * f));
+            }
+
+            return new SleeperTrack { Path = path, Diverging = diverging, GaugeMetres = 1.435f };
+        }
+
+        [Test]
+        public void ASwitchIsOneBendingBeamNotTwoLyingOverEachOther()
+        {
+            // A switch: the straight road and the diverging one leave from the same end; drawn once, as the switch's beam on the straight road.
+            List<MaglevGuideway.ThroughBeam> beams = MaglevGuideway.BeamsThrough(new[] { Track(0f, 0f, 3f, 60f, diverging: true), Track(0f, 0f, 0f, 60f) });
+            Assert.That(beams.Count, Is.EqualTo(1));
+            Assert.That(beams[0].Track, Is.EqualTo(1), "the straight road");
+            Assert.That(beams[0].Switch, Is.True);
+
+            // The same where the two meet (a trailing switch), and where one track is run both ways.
+            beams = MaglevGuideway.BeamsThrough(new[] { Track(0f, 0f, 0f, 60f), Track(3f, 0f, 0f, 60f, diverging: true), Track(0f, 60f, 0f, 0f) });
+            Assert.That(beams.Count, Is.EqualTo(1));
+            Assert.That(beams[0].Switch, Is.True);
+
+            // A crossover between the two tracks of a double line, 5.1 m apart: a switch beam on each track, the crossing road not drawn.
+            beams = MaglevGuideway.BeamsThrough(new[] { Track(0f, 0f, 0f, 80f), Track(5.1f, 0f, 5.1f, 80f), Track(0f, 0f, 5.1f, 80f, diverging: true) });
+            Assert.That(beams.Count, Is.EqualTo(2));
+            Assert.That(beams[0].Switch && beams[1].Switch, Is.True);
+
+            // Two tracks side by side, and a plain joint, are beams of their own with no switch.
+            beams = MaglevGuideway.BeamsThrough(new[] { Track(0f, 0f, 0f, 20f), Track(5.1f, 0f, 5.1f, 20f) });
+            Assert.That(beams.Count, Is.EqualTo(2));
+            Assert.That(beams[0].Switch || beams[1].Switch, Is.False);
+            Assert.That(MaglevGuideway.BeamsThrough(null), Is.Empty);
+        }
+
+        [Test]
+        public void ASwitchBeamStandsOnDrivesEvenlyAlongIt()
+        {
+            Assert.That(MaglevGuideway.SwitchDrives(10f), Is.EqualTo(MaglevGuideway.MinSwitchDrives));
+            Assert.That(MaglevGuideway.SwitchDrives(78f), Is.InRange(5, 6), "Transrapid's shortest switch");
+            Assert.That(MaglevGuideway.SwitchDrives(148f), Is.InRange(9, 11), "and its longest");
+            int n = MaglevGuideway.SwitchDrives(90f);
+            Assert.That(MaglevGuideway.DriveAlong(0, n, 90f), Is.EqualTo(45f / n).Within(1e-4f), "half a step in");
+            Assert.That(MaglevGuideway.DriveAlong(n - 1, n, 90f), Is.EqualTo(90f - 45f / n).Within(1e-3f));
+
+            // A dead end's block stands over the running surface and wider than the beam's top.
+            Assert.That(MaglevGuideway.EndBlockRise, Is.GreaterThan(0f));
+            Assert.That(MaglevGuideway.EndBlockOverhang, Is.GreaterThan(0f));
+            Assert.That(MaglevGuideway.EndBlockLength, Is.InRange(1f, 6f));
         }
     }
 }
