@@ -571,6 +571,48 @@ namespace OpenSquare.Core.Assets
         public static sbyte PlatformSide(float fx, float fz, float dx, float dz, bool hasOther, float ox, float oz) =>
             hasOther ? (sbyte)-SideOf(fx, fz, dx, dz, ox, oz) : (sbyte)0;
 
+        /// <summary>How near to the train's middle line a platform's middle may be and still be a platform of its own, and how far, metres (#1192).</summary>
+        public const float PlatformNearMetres = 1f, PlatformFarMetres = 8f;
+
+        /// <summary>How far past a platform section's middle (half of one 20 m section) a train's end may reach and still stand at it, metres.</summary>
+        public const float PlatformHalfSection = 10f;
+
+        /// <summary>
+        /// The side a train's doors open at a station, from the platforms really laid
+        /// beside it (#1192): a platform whose middle lies within
+        /// <see cref="PlatformFarMetres"/> across the train, along its length (a train
+        /// standing with its front at (<paramref name="fx"/>, <paramref name="fz"/>) facing
+        /// (<paramref name="dx"/>, <paramref name="dz"/>), <paramref name="trainMetres"/> long).
+        /// Platforms on its right only: +1; on its left only: -1; on both sides (the
+        /// Spanish solution, or a twin platform across a single track): 0, both sides.
+        /// With no platform known beside it, <paramref name="fallback"/> (the guess from
+        /// the next track, <see cref="PlatformSide"/>). An island platform is a platform
+        /// beside each of its two tracks, so each train sees it on its own inner side.
+        /// </summary>
+        public static sbyte PlatformSideAt(float fx, float fz, float dx, float dz, float trainMetres,
+            System.Collections.Generic.IReadOnlyList<(float x, float z)> platforms, sbyte fallback)
+        {
+            float length = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (platforms == null || platforms.Count == 0 || !(length > 1e-6f)) return fallback;
+            dx /= length;
+            dz /= length;
+            float behind = -Math.Max(0f, trainMetres) - PlatformHalfSection;
+            bool right = false, left = false;
+            for (int i = 0; i < platforms.Count; i++)
+            {
+                float rx = platforms[i].x - fx, rz = platforms[i].z - fz;
+                float along = rx * dx + rz * dz;
+                if (along < behind || along > PlatformHalfSection) continue;
+                float across = rx * dz - rz * dx; // positive: on the train's right
+                float away = Math.Abs(across);
+                if (away < PlatformNearMetres || away > PlatformFarMetres) continue;
+                if (across > 0f) right = true;
+                else left = true;
+            }
+
+            return right && left ? (sbyte)0 : right ? (sbyte)1 : left ? (sbyte)-1 : fallback;
+        }
+
         /// <summary>
         /// How open the doors are, 0 to 1, for a vehicle that pulled in at
         /// <paramref name="arrivedTick"/> and leaves at <paramref name="leavesTick"/>:
