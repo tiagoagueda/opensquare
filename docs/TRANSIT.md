@@ -1243,8 +1243,7 @@ A train line runs its units coupled: the lines panel shows, under the
 vehicle cards, how many units each train has (×1, ×2...), with a step fewer
 and a step more, for any train whose model has `max_units` above 1 (or a
 coupled train in the base table, as the high-speed pair), at most four
-(`TransitVehicleCatalog.MaxCoupledUnits`). Only units of the same model
-couple, so their couplers always match. `TransitVehicleCatalog.WithUnits(type, n)`
+(`TransitVehicleCatalog.MaxCoupledUnits`). `TransitVehicleCatalog.WithUnits(type, n)`
 makes the train with `Coupled`, its id the unit's with `*` and the count
 (`pt-double-deck-emu*2`, before any gauge: `x*2@1668`); `Type` resolves such
 an id, so the line saves only its vehicle id as before (nothing new in the
@@ -1255,8 +1254,25 @@ platform, naming the stop and both lengths (`RailStations.FirstTooShort`),
 and the line refuses it the same way (`TransportEditor`). The trains are
 drawn as their units, each with its own doors, pantographs and tilt.
 
-**Later.** Units of different models coupled (couplers that match, as the
-CP 3500 and the articulated unit); coupled versions of the country packs'
+**Units of different models.** Beside the step more, the panel has a
+coupling button for each other model whose coupler matches the last unit's
+(its name on mouse-over), which couples a unit of it behind: the double-deck
+unit and the articulated unit, both Scharfenberg type 10, run as one train;
+a Pendolino coupler takes neither. `TransitVehicleCatalog.Formation(units)`
+makes the train, front to back, refused (`MixRefusal`) unless the units are
+trains of one mode, gauge and power, every coupler matches the next, and
+there are no more units than any of their models runs in. Seats, places,
+mass, power, price, maintenance and energy are the units' sums; the top
+speed is the slowest unit's; the crew's hourly cost and the name are the
+front unit's. Two ids rarely fit a line's save, so a formation's id is `+`
+and eight hex digits, a hash of its units' ids; `Type` finds it again by
+trying the formations the catalog's units can make (`Core/Transit/CoupledFormations.cs`,
+tested by `CoupledUnitsTests` in .NET). Each unit is drawn as its own model,
+its end cars at its ends (`AgentProfile.FormationId`). The platform check
+and the step fewer work on formations as on units of one model. A tilting
+unit behind a front unit that does not tilt is drawn upright.
+
+**Later.** Coupled versions of the country packs'
 high-speed trains with names of their own; a station model as long as
 its platform (the building is the ordinary station's, the platform drawn
 in 20 m sections); several platforms and through tracks in one station, so
@@ -1268,8 +1284,23 @@ a non-stopping train passes a stopping one; lines passing through the map
 A train runs at the lowest of its own top speed, its line's top speed, the
 line speed of the track under it (the railway preset's, or the imported
 railway's `maxspeed`) and a restriction signed there. Both are set in steps
-of 10 km/h (`Core/Rail/RailSpeedLimits.cs`, tested by `RailSpeedLimitsTests`
-in .NET), from 10 km/h, and never above what they lower.
+of 10 km/h, or of 5 mph where the player's units are imperial
+(`Core/Rail/RailSpeedLimits.cs`, tested by `RailSpeedLimitsTests` in .NET),
+from one step, and never above what they lower. The commands carry the
+speed in the units it was asked in (`Kmh` or `Mph`), so every machine signs
+the same step; a line's top speed in mph is kept to the nearest whole km/h.
+
+**Braking ahead.** A train is down to a lower speed where it starts, not
+slowing only once there: at any point it runs no faster than the speed from
+which its braking (the profile's 0.9 m/s² for trains) brings it down to
+each lower speed further along its route, √(v² + 2·b·d), for a restriction,
+a switch or slower track alike (`Core/Rail/RailBraking.cs`,
+`Simulation/Traffic/TrafficSim.TrainBraking.cs`). It looks along its route
+only as far as it would take to stop. A train moved by events, on a lane
+not followed tick by tick, runs it at the one speed that keeps the braking
+at its end in its running time, so timetables and running times follow
+either way (`TrainBrakingRunTests`). A few dozen route steps a train a
+tick; nothing for other vehicles.
 
 **On a stretch of track.** The track inspector shows the line speed and
 any restriction, with a step slower and a step faster
@@ -1280,15 +1311,28 @@ own limits of #923, saved with the railway as before), at most 200 km/h; the
 stretch's line speed is not changed, so its switches keep the size they were
 laid for. Lifting it takes the tracks' limits away.
 
+**Several stretches at once.** The tracks menu's speed restriction brush is
+the speed zone brush on railway track: holding the left button signs the
+restriction chosen beside it (a step lower, a step higher, or lifting them)
+on every stretch of railway the brush takes, each below its own line speed;
+the state's railways are left alone, and the stretches it would change are
+drawn under the ring (`SetTrackRestrictionCommand` with a radius).
+
+**Signs.** A speed board stands at each end of a restriction: where a
+stretch is entered at another speed than the railways it comes from, a
+board of its speed beside the track a little in, on the side trains run on,
+facing them (`TrackRestrictions.NeedsBoard`, drawn by the junction
+furniture). The road speed signs' look stands in for rail boards until a
+region's pack has some; a speed it has no sign for is not drawn.
+
 **On a line.** The lines panel shows a train line's top speed beside its
 units, a step lower and a step higher (`SetLineTopSpeedCommand`), below
 the fastest of its trains; its trains' profiles keep to it, so running
 times and the timetable's vehicles follow. Saved with the line
 (`transport.facilities` version 16).
 
-**Later.** Trains braking to a restriction before it starts, not as they
-reach it; signs at each end of a restriction; a tool to sign a restriction
-over several stretches at once; steps in mph where the region signs in mph.
+**Later.** Rail speed boards of their own in the region packs; trains
+keeping to a restriction until their last car has left it.
 
 **Platforms beside the track** (#1121). A surface station's platforms are
 laid in 20 m sections along its front, each beside the railway that runs
