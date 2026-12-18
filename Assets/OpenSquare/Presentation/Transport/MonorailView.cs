@@ -332,6 +332,7 @@ namespace OpenSquare.Presentation.Transport
             switch (w.Kind)
             {
                 case MonorailSwitchKind.Branch:
+                case MonorailSwitchKind.ThreeWay:   // the second branch's section, swinging to the other side over the first's (#1145)
                     for (int side = -1; side <= 1; side += 2)
                     {
                         float3 beam = at + right * (half * side);

@@ -2866,7 +2866,8 @@ state road is not refused for want of permission.
   first line runs straight through the centre, and each further arm
   branches off its beam there at a switch, at the arm's angle (a branch
   turning more than 120°, or too near another switch, is refused with the
-  reason). Every monorail line has a crossover (a turning loop, suspended)
+  reason; two arms leaving the same way to opposite sides share one
+  three-way switch). Every monorail line has a crossover (a turning loop, suspended)
   at each end. Today a cable car bends only at a station, not at a tower
   (#1144).
 - `funicular:<type>`: a ridge raised along x to the cell's grade (shapes

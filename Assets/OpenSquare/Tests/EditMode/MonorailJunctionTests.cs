@@ -257,6 +257,38 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASecondBranchToTheOtherSideMakesTheSwitchThreeWay()
+        {
+            MonorailType type = Straddle;
+            List<MonorailSupport> host = Host(type);
+            MonorailJoin first = Join(host, 0f, 510f, 400f, 1300f);
+            MonorailLayout right = MonorailLayout.Plan(type, first, new[] { S(0f, 510f), S(400f, 1300f) }, Flat);
+            Assert.That(right.Ok, Is.True, right.Problem);
+            MonorailSwitch branch = right.Switches(type).Find(w => w.Kind == MonorailSwitchKind.Branch);
+            var on = new List<MonorailSwitchAt> { MonorailSwitchAt.Of(branch) };
+
+            // Started a few metres on, leaving to the left the same way: it leaves at the same switch, now three-way.
+            MonorailJoin left = MonorailJunctions.JoinAt(type, host, 0, -2f, 518f, -400f, 1300f, on);
+            Assert.That(left.Ok, Is.True, left.Problem);
+            Assert.That(left.Z, Is.EqualTo(510f).Within(0.01f), "at the first branch's switch");
+            Assert.That(left.Flags & MonorailJunctions.JoinThreeWay, Is.EqualTo(MonorailJunctions.JoinThreeWay));
+            MonorailLayout other = MonorailLayout.Plan(type, left, new[] { S(-2f, 518f), S(-400f, 1300f) }, Flat);
+            Assert.That(other.Ok, Is.True, other.Problem);
+            MonorailSwitch three = other.Switches(type).Find(w => w.Kind == MonorailSwitchKind.ThreeWay);
+            Assert.That(three.Kind, Is.EqualTo(MonorailSwitchKind.ThreeWay));
+            Assert.That(three.Side, Is.EqualTo(-1f), "to the left");
+            other.CountSwitches(type, out int switches, out int _);
+            Assert.That(switches, Is.EqualTo(4), "its tongues on each beam and its far crossover, priced as a branch's");
+
+            // To the same side, or heading back down the line, it is still too close; and a three-way switch takes no fourth way.
+            Assert.That(MonorailJunctions.JoinAt(type, host, 0, 2f, 518f, 400f, 1200f, on).Problem, Is.EqualTo("Another switch is too close."));
+            Assert.That(MonorailJunctions.JoinAt(type, host, 0, -2f, 518f, -400f, 100f, on).Problem, Is.EqualTo("Another switch is too close."));
+            on.Add(MonorailSwitchAt.Of(three));
+            on[0] = new MonorailSwitchAt { X = on[0].X, Z = on[0].Z, DirX = on[0].DirX, DirZ = on[0].DirZ, SideX = on[0].SideX, SideZ = on[0].SideZ, ThreeWay = true };
+            Assert.That(MonorailJunctions.JoinAt(type, host, 0, -2f, 518f, -400f, 1300f, on).Problem, Is.EqualTo("This switch already has a branch to each side."));
+        }
+
+        [Test]
         public void ABranchsTrainsSlowThroughItsSwitch()
         {
             MonorailType type = Straddle;

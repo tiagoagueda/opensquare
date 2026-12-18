@@ -158,15 +158,35 @@ namespace OpenSquare.Simulation.Transport
             return tph;
         }
 
-        /// <summary>The middles of the branch switches standing on line <paramref name="number"/>'s beam.</summary>
-        public static List<(float X, float Z)> SwitchesOn(EntityManager em, int number)
+        /// <summary>
+        /// The branch switches standing on line <paramref name="number"/>'s
+        /// beam: their middles, the way each branch heads and the side it
+        /// leaves to, so a branch to the other side can make one three-way.
+        /// </summary>
+        public static List<MonorailSwitchAt> SwitchesOn(EntityManager em, int number)
         {
-            var list = new List<(float X, float Z)>();
+            var list = new List<MonorailSwitchAt>();
             foreach ((Entity e, MonorailLine l) in Lines(em))
             {
                 if (l.Host != number || l.Shared <= 0 || (l.Join & MonorailJunctions.JoinSwitch) == 0) continue;
-                DynamicBuffer<MonorailBeamPoint> beam = em.GetBuffer<MonorailBeamPoint>(e, true);
-                if (l.Shared < beam.Length) list.Add((beam[l.Shared].Position.x, beam[l.Shared].Position.z));
+                MonorailType type = MonorailCatalog.Type(l.TypeId);
+                foreach (MonorailSwitch w in Built(em, e).Switches(type))
+                {
+                    if (w.Kind == MonorailSwitchKind.Branch || w.Kind == MonorailSwitchKind.ThreeWay) list.Add(MonorailSwitchAt.Of(w));
+                }
+            }
+
+            // A branch made three-way by a later one is three-way too.
+            for (int i = 0; i < list.Count; i++)
+            {
+                for (int j = 0; j < list.Count; j++)
+                {
+                    float dx = list[i].X - list[j].X, dz = list[i].Z - list[j].Z;
+                    if (i == j || !list[j].ThreeWay || dx * dx + dz * dz > 1f) continue;
+                    MonorailSwitchAt w = list[i];
+                    w.ThreeWay = true;
+                    list[i] = w;
+                }
             }
 
             return list;
@@ -220,7 +240,7 @@ namespace OpenSquare.Simulation.Transport
                     return new MonorailJoin { Problem = Translations.Mark("A monorail can only start on another of its own kind.") };
                 }
 
-                return MonorailJunctions.Join(type, bestSupports, bestLine.Shared, p.X, p.Z, next.X, next.Z, SwitchesOn(em, host));
+                return MonorailJunctions.JoinAt(type, bestSupports, bestLine.Shared, p.X, p.Z, next.X, next.Z, SwitchesOn(em, host));
             }
 
             return null;

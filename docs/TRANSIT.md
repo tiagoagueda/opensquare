@@ -3878,6 +3878,14 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   straddle line, `MonorailJunctions.BranchSlowSeconds`), added to the
   branch's cycle (`MonorailLayout.CycleSeconds`). The other line's trains
   run straight on and do not slow.
+- *Three-way switches.* A new line started within a switch's length of a
+  branch's switch, heading the same way along the beam and leaving to the
+  other side, leaves at that same switch, which then swings three ways
+  (`MonorailJunctions.JoinAt`, `MonorailSwitchKind.ThreeWay`,
+  `MonorailSwitchAt`); it pays for its own tongues on each beam, as a
+  branch does. To the same side, or heading the other way, it is still too
+  close; a three-way switch takes no fourth way ("This switch already has
+  a branch to each side.").
 - *Shown.* The view draws a branch's moving beam sections with their drives
   and a pier, a crossover's section from one beam to the other, and a loop
   round on portals; the click tool marks every built switch, crossover and
@@ -3943,9 +3951,8 @@ or more (`SetMonorailTrainsCommand`) and taking it down.
 **Not yet.** No crowding
 (the trains' places do not limit the riders), curves do not slow the trains,
 no depots (trains are kept nowhere; a depot reached through a switch, with
-a pivot or traverser, is still to do, #1145), no three-way switches (two
-branches cannot leave at one place), a line may start on another at one
-end only, a branch's trains do not slow through its own switch, no
+a pivot or traverser, is still to do, #1145), a line may start on another
+at one end only, no
 operators or
 concessions, no ruleset part of its own (types and prices are package data,
 `core.transport/transport/monorails.toml`;
