@@ -51,10 +51,12 @@ namespace OpenSquare.UI
             }
 
             int top = info.Line.TopSpeedKmh;
-            int slower = RailSpeedLimits.Slower(ceiling, top, RailSpeedLimits.MaxTopSpeedKmh);
-            int faster = RailSpeedLimits.Faster(ceiling, top, RailSpeedLimits.MaxTopSpeedKmh);
-            Button down = Ui.IconButton(IconKind.Minus, "A lower top speed for the line's trains", () => CommandQueue.Enqueue(new SetLineTopSpeedCommand(number, slower)));
-            down.SetEnabled(slower > 0 && (top == 0 || slower < top));
+            // In steps of the player's units: 10 km/h, or 5 mph (#1002).
+            UnitSystem shownIn = DisplayUnits.System;
+            float slower = RailSpeedLimits.Slower(ceiling, top, RailSpeedLimits.MaxTopSpeedKmh, shownIn);
+            float faster = RailSpeedLimits.Faster(ceiling, top, RailSpeedLimits.MaxTopSpeedKmh, shownIn);
+            Button down = Ui.IconButton(IconKind.Minus, "A lower top speed for the line's trains", () => CommandQueue.Enqueue(SetLineTopSpeedCommand.InUnits(number, slower, shownIn)));
+            down.SetEnabled(slower > 0f && (top == 0 || slower < top - 0.5f));
             row.Add(down);
             var speed = Ui.Box("os-row", "os-lines-stat");
             speed.Add(new Icon("gauge").Classes("os-lead-sm"));
@@ -66,7 +68,7 @@ namespace OpenSquare.UI
                 // TRANSLATORS: Line panel note. {0} is a speed with its unit: the top speed of the line's trains.
                 : Translations.T("The line's trains run as fast as they and the track allow: {0} at most", DisplayUnits.Speed(ceiling));
             row.Add(speed);
-            Button up = Ui.IconButton(IconKind.Plus, "A higher top speed for the line's trains", () => CommandQueue.Enqueue(new SetLineTopSpeedCommand(number, faster)));
+            Button up = Ui.IconButton(IconKind.Plus, "A higher top speed for the line's trains", () => CommandQueue.Enqueue(SetLineTopSpeedCommand.InUnits(number, faster, shownIn)));
             up.SetEnabled(top > 0);
             row.Add(up);
             m_Detail.Add(row);

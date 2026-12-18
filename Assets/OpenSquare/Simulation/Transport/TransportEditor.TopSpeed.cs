@@ -1,5 +1,6 @@
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
 using Unity.Entities;
 
@@ -9,12 +10,13 @@ namespace OpenSquare.Simulation.Transport
     {
         /// <summary>
         /// Sets a train line's top speed, km/h (#1002): its trains run no faster,
-        /// wherever the track would let them. In steps of <see cref="RailSpeedLimits.StepKmh"/>,
+        /// wherever the track would let them. In steps of <see cref="RailSpeedLimits.StepKmh"/>
+        /// (or of 5 mph where the <paramref name="units"/> are imperial),
         /// below its trains' own top speed (<see cref="RailSpeedLimits.TopSpeed"/>);
         /// 0, or as fast as they go, takes it away. Null when done, else why not
         /// (English, marked for translation).
         /// </summary>
-        public static string SetLineTopSpeed(EntityManager em, int number, int kmh)
+        public static string SetLineTopSpeed(EntityManager em, int number, float kmh, UnitSystem units = UnitSystem.Metric)
         {
             Entity e = FindLine(em, number);
             if (e == Entity.Null)
@@ -29,7 +31,8 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("Only a train line has a top speed of its own.");
             }
 
-            line.TopSpeedKmh = (ushort)RailSpeedLimits.TopSpeed(TopSpeedCeiling(em, e, type), kmh);
+            // Kept to a whole km/h: 45 mph runs at 72 km/h (#1002).
+            line.TopSpeedKmh = (ushort)System.Math.Round(RailSpeedLimits.TopSpeed(TopSpeedCeiling(em, e, type), kmh, units));
             em.SetComponentData(e, line);
             Bump(em);
             return null;

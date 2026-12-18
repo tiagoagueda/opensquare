@@ -295,19 +295,21 @@ namespace OpenSquare.UI
         static void TrackSpeedRow(CrossSection section, float3 at, InspectView view)
         {
             float line = TrackRestrictions.LineKmh(section);
-            int now = TrackRestrictions.Of(section);
-            VisualElement row = view.Row(IconKind.Train, now > 0
-                    // TRANSLATORS: Row of the track inspector. {0} is the speed trains slow to at this place, {1} the speed of the line, both with their unit.
+            float now = TrackRestrictions.OfKmh(section);
+            VisualElement row = view.Row(IconKind.Train, now > 0f
+                    // TRANSLATORS: Track inspector row. {0} is the speed restriction signed on this stretch of railway, {1} the speed its track and curves allow; both with their unit.
                     ? Translations.T("Trains slow to {0} here; the line speed is {1}", DisplayUnits.Speed(now), DisplayUnits.Speed(line))
-                    // TRANSLATORS: Row of the track inspector: the top speed of the rail line. {0} is a speed with its unit.
+                    // TRANSLATORS: Track inspector row. {0} is the speed this stretch of railway's track and curves allow, with its unit.
                     : Translations.T("Line speed {0}", DisplayUnits.Speed(line)),
-                null, now > 0 ? FactTone.Warning : FactTone.Normal);
-            int slower = Core.Rail.RailSpeedLimits.Slower(line, now), faster = Core.Rail.RailSpeedLimits.Faster(line, now);
-            Button less = Ui.IconButton(IconKind.Minus, "Restrict the trains here a step more", () => CommandQueue.Enqueue(new SetTrackRestrictionCommand(at, slower)));
-            less.SetEnabled(slower > 0 && (now == 0 || slower < now));
+                null, now > 0f ? FactTone.Warning : FactTone.Normal);
+            // In steps of the player's units: 10 km/h, or 5 mph (#1002).
+            UnitSystem units = DisplayUnits.System;
+            float slower = Core.Rail.RailSpeedLimits.Slower(line, now, units: units), faster = Core.Rail.RailSpeedLimits.Faster(line, now, units: units);
+            Button less = Ui.IconButton(IconKind.Minus, "Restrict the trains here a step more", () => CommandQueue.Enqueue(SetTrackRestrictionCommand.InUnits(at, slower, units)));
+            less.SetEnabled(slower > 0f && (now <= 0f || slower < now - 0.5f));
             row.Add(less);
-            Button more = Ui.IconButton(IconKind.Plus, "Let the trains here run a step faster, up to the line speed", () => CommandQueue.Enqueue(new SetTrackRestrictionCommand(at, faster)));
-            more.SetEnabled(now > 0);
+            Button more = Ui.IconButton(IconKind.Plus, "Let the trains here run a step faster, up to the line speed", () => CommandQueue.Enqueue(SetTrackRestrictionCommand.InUnits(at, faster, units)));
+            more.SetEnabled(now > 0f);
             row.Add(more);
         }
 

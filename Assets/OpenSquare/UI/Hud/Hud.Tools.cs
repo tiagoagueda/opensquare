@@ -124,6 +124,7 @@ namespace OpenSquare.UI
                 SpeedZoneHud.Register(road); // painting a speed limit over an area (#734)
 
                 RegisterTracks(road);
+                TrackRestrictionHud.Register(road); // the speed restriction brush on track (#1002)
 
                 // Roundabout sizes, the real width beside the pictogram, in the player's units (#776).
                 void RoundaboutOption(string id, [Localised] string name, string icon, RoundaboutSize size, int acrossM, int order) => HudRegistry.Register(new HudMenuOption

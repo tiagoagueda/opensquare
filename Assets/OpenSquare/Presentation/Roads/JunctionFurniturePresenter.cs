@@ -148,6 +148,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             PlaceSpeedSigns(em, leftHand);
+            PlaceTrackRestrictionBoards(em); // a board at each end of a speed restriction on railway track (#1002)
         }
 
         /// <summary>
@@ -198,6 +199,89 @@ namespace OpenSquare.Presentation.Roads
                     AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, -ap.Away, ap.Lift);
                 }
             }
+        }
+
+        /// <summary>How far into a stretch of railway its speed board stands, metres, and how far outside the formation.</summary>
+        const float BoardBack = 6f, BoardAside = 1f;
+
+        /// <summary>
+        /// Speed boards at each end of a speed restriction on railway track
+        /// (#1002, <see cref="TrackRestrictions.NeedsBoard"/>): where a stretch is
+        /// entered at another speed than the railways it comes from, a board of
+        /// its speed stands beside it a little in, on the side trains run on,
+        /// facing them; so one where a restriction starts and the line speed's
+        /// where it ends. The road signs' look (the player's units) stands in for
+        /// rail boards; nothing is drawn for a speed it has no model of.
+        /// </summary>
+        void PlaceTrackRestrictionBoards(EntityManager em)
+        {
+            var keys = new Dictionary<string, uint>();
+            SpeedSignStyle style = SpeedSignStyles.For(Core.Setup.DisplayUnits.System);
+            bool leftRunning = Core.Setup.GameSetup.Current?.TrafficSides.HeavyRail != Core.Setup.TrafficSide.Right;
+            var arms = new List<(Entity segment, float kmh)>();
+            var others = new List<float>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>(), ComponentType.ReadOnly<NodeSegment>());
+            using NativeArray<Entity> nodes = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity node in nodes)
+            {
+                DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+                if (buffer.Length < 2) continue;
+                arms.Clear();
+                bool restricted = false;
+                for (int i = 0; i < buffer.Length; i++)
+                {
+                    Entity segment = buffer[i].Segment;
+                    if (!em.Exists(segment)) continue;
+                    CrossSection section = SegmentCrossSection.Read(em, segment);
+                    if (section == null || section.Network != TrackNetwork.Rail) continue;
+                    restricted |= TrackRestrictions.OfKmh(section) > 0f;
+                    arms.Add((segment, TrackRestrictions.EffectiveKmh(section)));
+                }
+
+                if (!restricted || arms.Count < 2) continue;
+                for (int i = 0; i < arms.Count; i++)
+                {
+                    others.Clear();
+                    for (int j = 0; j < arms.Count; j++)
+                    {
+                        if (j != i) others.Add(arms[j].kmh);
+                    }
+
+                    if (!TrackRestrictions.NeedsBoard(arms[i].kmh, true, others)) continue;
+                    string model = style.ModelFor(arms[i].kmh / 3.6f);
+                    if (model == null) continue;
+                    if (!keys.TryGetValue(model, out uint key)) keys[model] = key = Key(model);
+                    if (key == 0 || !TrackMouth(em, node, arms[i].segment, out float3 end, out float3 away, out float halfWidth, out float lift)) continue;
+                    // Trains entering head away from the node: the board stands on their running side, facing them.
+                    float3 right = Bezier3.RightOf(away);
+                    float side = leftRunning ? -1f : 1f;
+                    AddSign(key, end + away * BoardBack + right * side * (halfWidth + BoardAside), -away, lift);
+                }
+            }
+        }
+
+        /// <summary>Where a railway meets a node, looking away from it: its end, which way it leaves, its half width and how high its deck stands; false where it is in a tunnel.</summary>
+        static bool TrackMouth(EntityManager em, Entity node, Entity segment, out float3 end, out float3 away, out float halfWidth, out float lift)
+        {
+            end = away = float3.zero;
+            halfWidth = lift = 0f;
+            if (!em.HasComponent<RoadSegment>(segment)) return false;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            if (s.Start != node && s.End != node) return false;
+            bool atStart = s.Start == node;
+            float3 d = RoadGeometry.ArmDirection(s.Curve, atStart);
+            away = math.normalizesafe(new float3(d.x, 0f, d.z), new float3(0f, 0f, 1f));
+            float t = atStart ? s.StartT : s.EndT;
+            end = s.Curve.Position(t);
+            halfWidth = SegmentCrossSection.HalfWidth(em, segment);
+            if (MapSession.HasMap)
+            {
+                float ground = MapSession.GroundHeight(end.x, end.z);
+                if (s.InTunnelAt(t, ground, OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, segment))) return false;
+                if (s.OnStructureAt(t, ground)) lift = end.y - ground;
+            }
+
+            return true;
         }
 
         /// <summary>

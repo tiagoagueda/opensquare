@@ -1624,12 +1624,13 @@ namespace OpenSquare.Simulation.Roads
         /// <see cref="TrackRestrictions.With"/>): only signs change, so nothing is
         /// built, graded or paid; the lanes are made again at both ends.
         /// </summary>
-        public static void SetTrackRestrictions(EntityManager em, IReadOnlyList<(Entity segment, int kmh)> changes)
+        public static void SetTrackRestrictions(EntityManager em, IReadOnlyList<(Entity segment, float kmh)> changes)
         {
             var touched = new HashSet<Entity>();
-            foreach ((Entity segment, int kmh) in changes)
+            foreach ((Entity segment, float kmh) in changes)
             {
-                SegmentCrossSection.Write(em, segment, TrackRestrictions.With(SegmentCrossSection.Read(em, segment), kmh));
+                // Already on a step of the units it was asked in (#1002): signed as it is.
+                SegmentCrossSection.Write(em, segment, TrackRestrictions.Signed(SegmentCrossSection.Read(em, segment), kmh));
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                 touched.Add(data.Start);
                 touched.Add(data.End);
