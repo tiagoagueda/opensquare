@@ -74,6 +74,22 @@ namespace OpenSquare.Core.Assets
         }
 
         /// <summary>
+        /// The projection's local linear map at the point (issue #951), placed
+        /// turned <paramref name="mapYawDegrees"/> (the yaw it is placed with,
+        /// <see cref="MapHeading"/> snapped): what a model must be drawn
+        /// through, beyond its turn, for its every point to land where
+        /// <see cref="ToMap"/> puts the real place under it. A step of e metres
+        /// east and n north moves the map point by (e - lean n, n), lean as in
+        /// <see cref="MapHeading"/>; the identity on a map that is not geographic.
+        /// </summary>
+        public PlacementFrame MapFrame(double centreLatitude, double centreLongitude, double mapYawDegrees)
+        {
+            if (double.IsNaN(centreLongitude) || double.IsNaN(centreLatitude) || !IsValid) return PlacementFrame.Identity;
+            double lean = (Longitude - centreLongitude) * Math.PI / 180.0 * Math.Sin(Latitude * Math.PI / 180.0);
+            return PlacementFrame.Of(Heading, mapYawDegrees, 1.0, -lean, 0.0, 1.0);
+        }
+
+        /// <summary>
         /// The map position when the point lies on a geographic map of the given
         /// size (centred on the origin) with <paramref name="margin"/> metres to
         /// spare at the edges; false when it is off the map or the map is not
@@ -994,7 +1010,14 @@ namespace OpenSquare.Core.Assets
         /// world Y <paramref name="baseY"/>; the model's x mirrored as the game
         /// draws glTF models (x negated), as <see cref="ClearanceSpec.Place"/>.
         /// </summary>
-        public List<(double X, double Y, double Z)> Place(double x, double z, double yawDegrees, double baseY)
+        public List<(double X, double Y, double Z)> Place(double x, double z, double yawDegrees, double baseY) => Place(x, z, yawDegrees, baseY, PlacementFrame.Identity);
+
+        /// <summary>
+        /// <see cref="Place(double, double, double, double)"/> through a real
+        /// map's projection at the asset's place (issue #951, <see cref="PlacementFrame"/>),
+        /// so pieces of a long structure meet end to end on any map.
+        /// </summary>
+        public List<(double X, double Y, double Z)> Place(double x, double z, double yawDegrees, double baseY, PlacementFrame frame)
         {
             double a = yawDegrees * Math.PI / 180.0;
             double fx = Math.Sin(a), fz = Math.Cos(a);
@@ -1002,7 +1025,8 @@ namespace OpenSquare.Core.Assets
             var world = new List<(double, double, double)>(Line.Count);
             foreach ((double mx, double my, double mz) in Line)
             {
-                world.Add((x + rx * -mx + fx * mz, baseY + my, z + rz * -mx + fz * mz));
+                (double gx, double gz) = frame.Apply(-mx, mz);
+                world.Add((x + rx * gx + fx * gz, baseY + my, z + rz * gx + fz * gz));
             }
 
             return world;

@@ -219,9 +219,11 @@ namespace OpenSquare.Simulation.Roads
         /// snap radius across and <see cref="LandmarkDeckJoinHeight"/> up or
         /// down; a road or railway passing there is split for it), so a bridge
         /// and its approach viaduct, placed one after the other, make one road.
-        /// Returns the segments made.
+        /// Returns the segments made. A located asset a real map placed has its
+        /// decks placed through the map's projection at its place (issue #951,
+        /// <paramref name="frame"/>), so pieces of a long structure meet.
         /// </summary>
-        public static int BuildLandmarkDecks(EntityManager em, int assetId, AssetDefinition asset, float2 position, float yawDegrees, float baseY)
+        public static int BuildLandmarkDecks(EntityManager em, int assetId, AssetDefinition asset, float2 position, float yawDegrees, float baseY, PlacementFrame frame = default)
         {
             if (asset == null || asset.Decks == null || asset.Decks.Count == 0)
             {
@@ -236,7 +238,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 // The player's choice for the deck where it has one (#823), kept when the asset is moved.
                 StructureDeck deck = OpenSquare.Simulation.Assets.PlacedDeckChoices.Applied(em, assetId, asset, d);
-                List<(double X, double Y, double Z)> points = deck.Place(position.x, position.y, yawDegrees, baseY);
+                List<(double X, double Y, double Z)> points = deck.Place(position.x, position.y, yawDegrees, baseY, frame);
                 // An end that runs into the ground (the Ponte viaduct's railway into the hillside) stops where
                 // its line comes out of it, for a cutting or tunnel built on to take it up.
                 if (MapSession.HasMap)

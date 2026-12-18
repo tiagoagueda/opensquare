@@ -19,7 +19,20 @@ namespace OpenSquare.Commands
     public sealed class PlaceAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks));
+        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks), FramesProblem(Frames, Positions));
+
+        /// <summary>Why <see cref="Frames"/> is not what a real map gives: four numbers a copy, each within <see cref="PlacementFrame.MaxDeviation"/> (issue #951); null when fine.</summary>
+        public static string FramesProblem(float[] frames, float2[] positions)
+        {
+            if (frames == null) return null;
+            if (positions == null || frames.Length != positions.Length * 4) return "Frames must hold four numbers for each position";
+            for (int i = 0; i < frames.Length; i += 4)
+            {
+                if (!new PlacementFrame(frames[i], frames[i + 1], frames[i + 2], frames[i + 3]).IsPlausible) return "Frames must stay within a hundredth of no frame";
+            }
+
+            return null;
+        }
 
         /// <summary>Most copies one command places (a long avenue of trees).</summary>
         public const int MaxCopies = 2000;
@@ -35,6 +48,14 @@ namespace OpenSquare.Commands
         /// choice its asset does not offer is left out.
         /// </summary>
         public string[] Decks { get; set; }
+
+        /// <summary>
+        /// A real map's projection at each copy's place (issue #951): four
+        /// numbers a copy (<see cref="PlacementFrame"/>'s Dxx, Dxz, Dzx, Dzz),
+        /// set when a new game on a real map places its located assets
+        /// (<see cref="EnqueueRealWorld"/>); null for none, as by hand.
+        /// </summary>
+        public float[] Frames { get; set; }
 
         /// <summary>Copies placed; -1 when the asset is unknown, -2 when it cannot be placed by hand, -3 when it is unique and already on the map, -4 when the calendar does not offer it today (not yet available, or discontinued).</summary>
         public int Placed { get; private set; }
@@ -84,7 +105,11 @@ namespace OpenSquare.Commands
             int count = 0;
             foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(d.CentreLatitude, d.CentreLongitude, d.Width, d.Length))
             {
-                CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading));
+                var place = new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading);
+                // Drawn and built through the map's projection at its place, so pieces of a long structure meet (#951).
+                PlacementFrame frame = asset.Definition.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, place.Yaws[0]);
+                if (!frame.IsIdentity && frame.IsPlausible) place.Frames = new[] { frame.Dxx, frame.Dxz, frame.Dzx, frame.Dzz };
+                CommandQueue.Enqueue(place);
                 count++;
             }
 
@@ -143,7 +168,8 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i]);
+                PlacementFrame frame = FrameAt(i);
+                int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i], frame);
                 if (Decks != null && asset.Definition.Decks.Count > 0) PlacedDeckChoices.Set(entityManager, id, asset.Definition, Decks); // #823
                 if (asset.Definition.Decks.Count > 0)
                 {
@@ -151,7 +177,7 @@ namespace OpenSquare.Commands
                     float ground = MapSession.HasMap ? MapSession.GroundHeight(p.x, p.y) : 0f;
                     float sea = MapSession.HasMap ? MapSession.Current.Definition.SeaLevel : 0f;
                     Simulation.Roads.RoadNetworkEditor.BuildLandmarkDecks(entityManager, id, asset.Definition, p, Yaws[i],
-                        StructureSpec.BaseHeight(asset.Definition, ground, sea));
+                        StructureSpec.BaseHeight(asset.Definition, ground, sea), frame);
                 }
 
                 if (Placed == 0) FirstId = id;
@@ -159,6 +185,10 @@ namespace OpenSquare.Commands
                 if (unique) break; // a real landmark exists once
             }
         }
+
+        /// <summary>The frame of copy <paramref name="i"/> (<see cref="Frames"/>), or none.</summary>
+        PlacementFrame FrameAt(int i) =>
+            Frames != null && Frames.Length == Positions.Length * 4 ? new PlacementFrame(Frames[i * 4], Frames[i * 4 + 1], Frames[i * 4 + 2], Frames[i * 4 + 3]) : PlacementFrame.Identity;
 
         /// <summary>Whether a structure placed at <paramref name="p"/> has decks running onto the map (<see cref="LandmarkMapFit.DeckOnMap"/>).</summary>
         static bool DecksOnMap(AssetDefinition d, float2 p, float yaw, float2 min, float2 max)

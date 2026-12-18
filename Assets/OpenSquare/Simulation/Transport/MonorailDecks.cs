@@ -52,7 +52,7 @@ namespace OpenSquare.Simulation.Transport
                     // Placed as the asset's other decks are (AssetCommands): its base on the ground, or at sea level.
                     float ground = MapSession.HasMap ? MapSession.GroundHeight(placed.Position.x, placed.Position.y) : 0f;
                     float sea = MapSession.HasMap ? MapSession.Current.Definition.SeaLevel : 0f;
-                    decks.Add(deck.Place(placed.Position.x, placed.Position.y, placed.Yaw, StructureSpec.BaseHeight(asset, ground, sea)));
+                    decks.Add(deck.Place(placed.Position.x, placed.Position.y, placed.Yaw, StructureSpec.BaseHeight(asset, ground, sea), placed.MapFrame));
                 }
             }
 

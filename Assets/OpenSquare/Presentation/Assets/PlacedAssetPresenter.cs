@@ -121,7 +121,7 @@ namespace OpenSquare.Presentation.Assets
                 // On the ground, but for a structure drawn in heights above sea level (a bridge, a viaduct).
                 AssetDefinition definition = AssetCatalog.Current?.Find(a.AssetKey)?.Definition;
                 float y = StructureSpec.BaseHeight(definition, MapSession.GroundHeight(a.Position.x, a.Position.y), map.SeaLevel);
-                Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one);
+                Matrix4x4 world = Matrix4x4.TRS(new Vector3(a.Position.x, y, a.Position.y), Quaternion.Euler(0f, a.Yaw, 0f), Vector3.one) * FrameMatrix(a.Frame);
                 bool cut = CutAtEdge(definition);
                 if (cut && !AssetModels.TryGet(a.AssetKey, out _)) m_WaitingForModels = true;
                 if (cut && TryClip(a, world, map, out Clipped clipped))
@@ -146,6 +146,23 @@ namespace OpenSquare.Presentation.Assets
                 Release(m_Clipped[id]);
                 m_Clipped.Remove(id);
             }
+        }
+
+        /// <summary>
+        /// A real map's projection at a located asset's place (issue #951,
+        /// <see cref="PlacedAsset.Frame"/>) in the model's own axes, so its
+        /// model and lamps land where the real place is on the map; the
+        /// identity for everything else.
+        /// </summary>
+        internal static Matrix4x4 FrameMatrix(Unity.Mathematics.float4 frame)
+        {
+            if (frame.Equals(Unity.Mathematics.float4.zero)) return Matrix4x4.identity;
+            Matrix4x4 m = Matrix4x4.identity;
+            m.m00 = 1f + frame.x;
+            m.m02 = frame.y;
+            m.m20 = frame.z;
+            m.m22 = 1f + frame.w;
+            return m;
         }
 
         /// <summary>Whether an asset is cut at the map's edge when it runs past it: landmarks and structures with decks, not trees or benches.</summary>

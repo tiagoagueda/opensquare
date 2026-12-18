@@ -730,13 +730,23 @@ turned to `heading_deg` as the map draws north there: the map scales each
 point's longitude by its own latitude, so away from the map's middle
 meridian true north leans by a few hundredths of a degree, and the heading
 leans with it (`AssetLocation.MapHeading`, issue #945). Placed assets keep
-their heading to a hundredth of a degree (`PlacementSnap`). A real structure
-in several pieces still opens a little at its joins on a map centred some
-kilometres away, along the line (the projection stretches it by up to 0.03 %
-there): its generator should let each piece reach a little under the next,
-as the Ponte Vasco da Gama's do (1.5 m), and close every surface at the
-piece's ends: a road drawn as a sheet over a hollow shows that hollow through
-a join that opens, as a faint line across the deck (issue #979).
+their heading to a hundredth of a degree (`PlacementSnap`). The projection
+also stretches and shears the map a little away from that meridian (up to
+0.03 % along the Ponte Vasco da Gama on a map centred on Lisbon), which a
+rigid model cannot follow, so the asset also keeps the projection's local
+map at its place (issue #951, `AssetLocation.MapFrame`, `PlacementFrame`: a
+2 x 2 matrix within a thousandth of a turn), and its model, lamps,
+clearance and decks are drawn and built through it. The pieces of a long
+structure then meet end to end on any map of the place: the Vasco da
+Gama's joins within 2 cm, and 5 cm at one join from its files' own rounding,
+on maps centred on the bridge, on Lisbon and 20 km around it (rigid, they
+opened by 0.4 to 1.5 m). The frame is set only when a new game on a real
+map places the asset; moved by the player, or placed by hand, an asset is
+rigid. Close every surface at a piece's ends all the same: a road drawn as
+a sheet over a hollow shows that hollow through any gap, as a faint line
+across the deck (issue #979). The Vasco da Gama's pieces still reach 1.5 m
+under each other (#945); that sleeve can go once the joins are seen whole
+in the game.
 
 A real structure longer than the map (issue #1110: the Ponte 25 de Abril's
 north viaduct, nearly a kilometre, on a map 500 m across) stands on every

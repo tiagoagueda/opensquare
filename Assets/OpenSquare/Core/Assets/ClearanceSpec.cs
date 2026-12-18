@@ -198,12 +198,25 @@ namespace OpenSquare.Core.Assets
         /// world Y <paramref name="baseY"/>. The model's x is mirrored as the
         /// game draws glTF models (x negated).
         /// </summary>
-        public void Place(float x, float z, float yawDegrees, float baseY, List<ClearanceSolid> solids, List<ClearanceDeckPiece> deck)
+        public void Place(float x, float z, float yawDegrees, float baseY, List<ClearanceSolid> solids, List<ClearanceDeckPiece> deck) =>
+            Place(x, z, yawDegrees, baseY, PlacementFrame.Identity, solids, deck);
+
+        /// <summary>
+        /// <see cref="Place(float, float, float, float, List{ClearanceSolid}, List{ClearanceDeckPiece})"/>
+        /// through a real map's projection at the asset's place (issue #951):
+        /// the solids' middles and the deck's points move with it; the solids
+        /// keep their sizes and turn, which it changes by well under a thousandth.
+        /// </summary>
+        public void Place(float x, float z, float yawDegrees, float baseY, PlacementFrame frame, List<ClearanceSolid> solids, List<ClearanceDeckPiece> deck)
         {
             double a = yawDegrees * Math.PI / 180.0;
             float fx = (float)Math.Sin(a), fz = (float)Math.Cos(a);
             float rx = fz, rz = -fx; // the model's game-space +x (glTF -x)
-            (float, float) World(double mx, double mz) => (x + rx * (float)-mx + fx * (float)mz, z + rz * (float)-mx + fz * (float)mz);
+            (float, float) World(double mx, double mz)
+            {
+                (double gx, double gz) = frame.Apply(-mx, mz);
+                return (x + rx * (float)gx + fx * (float)gz, z + rz * (float)gx + fz * (float)gz);
+            }
             if (solids != null)
             {
                 foreach ((double sx, double sz, double hx, double hz, double top) in Solids)
