@@ -21,6 +21,9 @@ the project:
 - **The splash screen** is the game's own, with no Unity logo
   (`PlayerBuild.ApplySplash`).
 
+`FirstLaunchPrivacyTests` fails if any of these settings is switched on again,
+or if the unused AI and Animation modules come back.
+
 To check a build: start it with a traffic monitor running (Wireshark, or
 `Get-NetTCPConnection -OwningProcess (Get-Process OpenSquare).Id` on
 Windows), go to the menu and into a new city on an invented map. There
