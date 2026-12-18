@@ -258,6 +258,67 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Extends a service building in place (issue #740, docs/design/SERVICES.md
+    /// "Extending a building"): one more wing adds half its type's capacity,
+    /// staff, beds and upkeep, for <see cref="ServiceGrowth.WingCostBp"/> of the
+    /// build cost, up to <see cref="ServiceGrowth.MaxWings"/> times. Needs
+    /// <c>services.build</c> (<c>state.services</c> for a state-run service).
+    /// Refused, with <see cref="Reason"/>, when the type cannot grow, it is
+    /// as big as it gets or the city cannot afford it.
+    /// </summary>
+    public sealed class ExpandServiceBuildingCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand
+    {
+        public readonly int Id;
+
+        public bool Done { get; private set; }
+
+        /// <summary>Why it was refused (translatable, <see cref="Translations.Mark"/>), or null.</summary>
+        public string Reason { get; private set; }
+
+        public long CostCents { get; private set; }
+
+        public ExpandServiceBuildingCommand(int id) => Id = id;
+
+        public string PermissionIn(EntityManager em) => ServiceOwnership.BuildPermission(ServiceCommandTypes.Of(em, Id));
+
+        public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) => ServiceCommandTypes.PlaceOf(em, Id);
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            if (!ServiceBuildings.TryFind(entityManager, Id, out _, out ServiceBuilding b))
+            {
+                Reason = Translations.Mark("There is no such building.");
+                return;
+            }
+
+            if (!ServiceCommandTypes.PlayerRuns(entityManager, Id))
+            {
+                Reason = Translations.Mark("The state runs this service.");
+                return;
+            }
+
+            ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+            Reason = ServiceGrowth.Refusal(type, b.Wings);
+            if (Reason != null) return;
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            long cost = GameSession.IsScenarioEditor ? 0 : ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.CostCents(type));
+            if (budget != null && cost > 0 && !budget.CanAfford(cost))
+            {
+                Reason = Translations.Mark("The city cannot afford it.");
+                return;
+            }
+
+            Done = ServiceBuildings.AddWing(entityManager, Id);
+            if (Done && budget != null && cost > 0)
+            {
+                CostCents = cost;
+                budget.Pay("construction:services", cost);
+                budget.ReportProject(cost, new ProjectSite(type.Name, b.Position.x, b.Position.y), ProjectTags.ForService(type.CategoryId));
+            }
+        }
+    }
+
+    /// <summary>
     /// Opens or closes a service building, by its id. A closed one serves
     /// nobody and costs nothing. Running a service: needs <c>services.level</c>
     /// (<c>state.services</c> for a state-run service).
