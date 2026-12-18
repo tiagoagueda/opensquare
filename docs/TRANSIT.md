@@ -3076,9 +3076,24 @@ vehicle the calendar offers, so vacuum tubes come only in games from 2045
 2034.
 
 **Drawn** by the kind's look (`RailKindRules.Look`, `TrackLook`;
-`RoadMeshBuilder.Guideways.cs`): a maglev's track as a raised concrete
-beam with its stators along the top edges, a vacuum tube as a closed steel
-tube on saddles every 25 m, instead of rails on sleepers. **Airlocks:** a
+`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a closed steel tube on
+saddles every 25 m, instead of rails on sleepers. A maglev's guideway
+(#1178, `MaglevGuideway`, `RoadMeshBuilder.Maglev.cs`) is a concrete beam
+for each track with a T-shaped top 2.8 m wide that the vehicle wraps round,
+the long-stator packs under the top's edges and the guidance rails on them;
+it banks into curves as much as a train at the kind's design speed needs,
+up to 12°. On the ground it stands on the formation. Elevated (the
+"elevated where high" slope, which the track menu picks with ends 10 m up
+when a maglev preset is chosen) it has no deck: a slim box beam 1.8 m deep
+on single piers, never more than 31 m apart, half a span in from each
+end, with a joint over each; a double line's beams share one pier with a
+crosshead under both. Where the beam comes within 1 m of the ground there
+is no pier, and where maglev beams meet in the air no deck either. The
+running surface is at the same height on the ground and in the air, so the
+trains sit on it as before. On a river bridge the bridge carries the beams.
+Not yet: a single bending beam at a switch (each track's beam is drawn
+through it), a closed end block at a dead end, and the Japanese trough
+guideway. **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
@@ -3849,7 +3864,13 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   journey planner: changing there is a walk along the platform. A line
   another starts on cannot be taken down until that one is
   (`RemoveMonorailLineCommand.Reason`; the take-down tool and the lines
-  panel say so before the click).
+  panel say so before the click). A branch's trains slow through its
+  switch onto the branch, on the way out and on the way back: down from
+  their top speed to the switch's and up again, and the whole train
+  through the switch at the switch's speed (about 18 s each time on a
+  straddle line, `MonorailJunctions.BranchSlowSeconds`), added to the
+  branch's cycle (`MonorailLayout.CycleSeconds`). The other line's trains
+  run straight on and do not slow.
 - *Shown.* The view draws a branch's moving beam sections with their drives
   and a pier, a crossover's section from one beam to the other, and a loop
   round on portals; the click tool marks every built switch, crossover and
@@ -3862,7 +3883,8 @@ better; `SetMonorailTrainsCommand` (permission `transport.lines`) sets how
 many it runs, from one to a train every 2 minutes (90 s) round its cycle,
 buying the new ones (nothing comes back for trains taken off). The cycle is
 every section both ways (speeding up, at speed, slowing down), a dwell at
-each station on the way and the turn back at both ends; the trains are
+each station on the way, the turn back at both ends and, on a branch, the
+time lost through its switch; the trains are
 spaced evenly round it, so the headway is the cycle over the trains, and
 where each is follows from the movement clock alone (`MonorailRun`, nothing
 to save). Overnight they wait where they stopped.

@@ -112,6 +112,25 @@ namespace OpenSquare.Core.Transit
             type == null ? 0 : type.SwitchThrowSeconds + (type.SwitchLengthM + type.TrainLengthM) / type.SwitchSpeedMs;
 
         /// <summary>
+        /// Seconds a train loses each time it takes a branch's switch onto
+        /// the branch (issue #1145): slowing from its top speed to the
+        /// switch's and back up, (v - u)² / (a v), and the whole train through
+        /// the switch at the switch's speed instead of its top speed. Trains
+        /// running straight on along the other line do not slow.
+        /// </summary>
+        public static double BranchSlowSeconds(MonorailType type)
+        {
+            if (type == null || type.TopSpeedMs <= 0f || type.AccelerationMs2 <= 0f || type.SwitchSpeedMs <= 0f || type.SwitchSpeedMs >= type.TopSpeedMs)
+            {
+                return 0;
+            }
+
+            double v = type.TopSpeedMs, u = type.SwitchSpeedMs;
+            double through = type.SwitchLengthM + type.TrainLengthM;
+            return (v - u) * (v - u) / (type.AccelerationMs2 * v) + through * (1.0 / u - 1.0 / v);
+        }
+
+        /// <summary>
         /// The closest trains may follow each other: the signalling's least
         /// headway, and on a straddle line no closer than the crossover at
         /// each end allows (thrown for each train coming in and back for the

@@ -188,7 +188,8 @@ namespace OpenSquare.Presentation.Transport
 
                 List<MonorailSupport> supports = MonorailEditor.Supports(em, e);
                 AddLine(type, supports, decks, line.Shared);
-                foreach (MonorailSwitch w in MonorailEditor.Built(em, e).Switches(type))
+                MonorailLayout built = MonorailEditor.Built(em, e);
+                foreach (MonorailSwitch w in built.Switches(type))
                 {
                     AddSwitch(type, w);
                 }
@@ -197,7 +198,7 @@ namespace OpenSquare.Presentation.Transport
                 m_Lines.Add(new LineView
                 {
                     Type = type,
-                    Run = new MonorailRun(type, supports, line.Trains),
+                    Run = new MonorailRun(type, supports, line.Trains, built.BranchSwitches),
                     Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),
                 });
             }

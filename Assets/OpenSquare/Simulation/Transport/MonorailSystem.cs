@@ -132,7 +132,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                MonorailLayout built = MonorailLayout.Of(MonorailEditor.Supports(em, e));
+                MonorailLayout built = MonorailEditor.Built(em, e);
                 var keys = new List<long>();
                 int station = 0;
                 for (int i = 0; i < built.Supports.Count; i++)
@@ -162,7 +162,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                double cycle = Monorails.CycleSeconds(type, built.SectionMetres);
+                double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
                 m_Lines[line.Number] = new Running
                 {
