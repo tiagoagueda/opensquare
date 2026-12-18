@@ -68,6 +68,7 @@ namespace OpenSquare.UI
         static bool JunctionPassWanted => DevCommandLine.Has("-osnetauditjunctions");
 
         StreamWriter m_JunctionTsv;
+        int m_ShortWalks;
         readonly AuditTally m_JunctionTally = new AuditTally();
         readonly StringBuilder m_JunctionText = new StringBuilder();
 
@@ -125,6 +126,7 @@ namespace OpenSquare.UI
             TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(m_JLanes);
             m_Traffic = built.Network;
             m_TrafficOf = built.TrafficLane;
+            m_RoadLaneOf = built.RoadLane;
             m_Finder = new Pathfinder(m_Traffic);
             yield return null;
 
@@ -150,6 +152,12 @@ namespace OpenSquare.UI
                 m_JunctionText.AppendLine(string.Format(CultureInfo.InvariantCulture,
                     "Junction pass (#1188): {0} junctions checked of {1} (3 or more arms with cars, or 2 where the class or lanes change); {2} routes asked, {3} found, in {4:0.0} min",
                     chosen.Count, candidates, tried, found, watch.Elapsed.TotalMinutes));
+                m_JunctionText.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "  routes whose arm walks stop short of {0:0} m (junction-walk-short): {1}", ArmReach, m_ShortWalks));
+
+                watch.Restart();
+                yield return PlainJoins();
+                Timed("plain joins", watch);
 
                 watch.Restart();
                 yield return SampleRoutes();
@@ -162,6 +170,7 @@ namespace OpenSquare.UI
                 m_Finder = null;
                 m_Traffic = null;
                 m_TrafficOf = null;
+                m_RoadLaneOf = null;
                 m_JLanes = null;
                 m_JSingleton = null;
                 if (CityImport.Last != null) CityImport.Last.OsmPieces = null; // kept for the sample; let them go
@@ -275,27 +284,7 @@ namespace OpenSquare.UI
             // The car turns through it, with their arms and paths.
             var turns = new List<JunctionTurn>();
             var turnIds = new List<int>();
-            for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
-            {
-                NetTurn turn = m_JLanes.Turns[t];
-                if ((turn.Allowed & VehicleMask.Car) == 0 || turn.From < 0 || turn.To < 0) continue;
-                NetLane from = m_JLanes.Lanes[turn.From], to = m_JLanes.Lanes[turn.To];
-                if (!IsTraffic(from) || !IsTraffic(to)) continue;
-                int fromArm = ArmOf(j, from.Pocket ? m_JLanes.Lanes[from.PocketParent] : from, true);
-                int toArm = ArmOf(j, to, false);
-                if (fromArm < 0 || toArm < 0) continue;
-                var path = new float[16];
-                for (int k = 0; k < 8; k++)
-                {
-                    float3 p = turn.Curve.Position(k / 7f);
-                    path[2 * k] = p.x;
-                    path[2 * k + 1] = p.z;
-                }
-
-                turns.Add(new JunctionTurn(fromArm, toArm, turn.From, turn.To, path));
-                turnIds.Add(t);
-            }
-
+            CarTurns(j, turns, turnIds);
             JunctionCoverage coverage = JunctionCoverage.Check(arms, turns);
             foreach (JunctionFinding f in coverage.Findings) JReport(f.Kind, f.Severity, entity, at, f.Detail + "; " + JunctionText(j, arms), kinds);
 
@@ -311,7 +300,17 @@ namespace OpenSquare.UI
 
                 if (t < 0) continue;
                 tried++;
-                string verdict = RouteThrough(j, m_JLanes.Turns[t], out double metres, out double along);
+                string verdict = RouteThrough(j, m_JLanes.Turns[t], out double metres, out double along, out float walkedUp, out WalkStop upStop, out float walkedDown, out WalkStop downStop);
+                if (upStop != WalkStop.Far || downStop != WalkStop.Far)
+                {
+                    // The walk along an arm stopped short (#1240): the route checked is shorter than ArmReach each way.
+                    m_ShortWalks++;
+                    JReport(JunctionRoutes.WalkShort, AuditSeverity.Info, entity, at, string.Format(CultureInfo.InvariantCulture,
+                        "arm {0} to arm {1}: up {2:0} m{3}, down {4:0} m{5}, of {6:0} m; {7}", fromArm, toArm,
+                        walkedUp, upStop != WalkStop.Far ? " (" + LaneWalk.Why(upStop) + ")" : string.Empty,
+                        walkedDown, downStop != WalkStop.Far ? " (" + LaneWalk.Why(downStop) + ")" : string.Empty, ArmReach, JunctionText(j, arms)), kinds);
+                }
+
                 if (verdict != JunctionRoutes.None) found++;
                 if (verdict == null) continue;
                 if (verdict == JunctionRoutes.None) none++;
@@ -336,6 +335,63 @@ namespace OpenSquare.UI
                 JunctionTsv.Routes(tried, found, none, detours, loops), kinds));
             m_JunctionShots.Add((index, at, Extent(j), LowYaw(j, arms)));
             return (tried, found);
+        }
+
+        /// <summary>The car turns through junction <paramref name="j"/>, with their arms and paths, and their ids in the lane network.</summary>
+        void CarTurns(int j, List<JunctionTurn> turns, List<int> turnIds)
+        {
+            NetJunction junction = m_JLanes.Junctions[j];
+            turns.Clear();
+            turnIds.Clear();
+            for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
+            {
+                NetTurn turn = m_JLanes.Turns[t];
+                if ((turn.Allowed & VehicleMask.Car) == 0 || turn.From < 0 || turn.To < 0) continue;
+                NetLane from = m_JLanes.Lanes[turn.From], to = m_JLanes.Lanes[turn.To];
+                if (!IsTraffic(from) || !IsTraffic(to)) continue;
+                int fromArm = ArmOf(j, from.Pocket ? m_JLanes.Lanes[from.PocketParent] : from, true);
+                int toArm = ArmOf(j, to, false);
+                if (fromArm < 0 || toArm < 0) continue;
+                var path = new float[16];
+                for (int k = 0; k < 8; k++)
+                {
+                    float3 p = turn.Curve.Position(k / 7f);
+                    path[2 * k] = p.x;
+                    path[2 * k + 1] = p.z;
+                }
+
+                turns.Add(new JunctionTurn(fromArm, toArm, turn.From, turn.To, path));
+                turnIds.Add(t);
+            }
+        }
+
+        /// <summary>
+        /// The plain joins (#1240): nodes of two car arms of one class and the same lanes, which the pass does not route or
+        /// picture. Their ways through are checked as a junction's are; what is wrong is reported with "plain join".
+        /// </summary>
+        IEnumerator PlainJoins()
+        {
+            var turns = new List<JunctionTurn>();
+            var turnIds = new List<int>();
+            int joins = 0, flagged = 0;
+            Phase("plain joins", m_JLanes.Junctions.Length);
+            for (int j = 0; j < m_JLanes.Junctions.Length; j++)
+            {
+                m_PhaseDone = j;
+                if (OutOfTime()) yield return null;
+                JunctionArm[] arms = ArmsOf(j);
+                if (!JunctionCoverage.IsPlainJoin(arms)) continue;
+                joins++;
+                CarTurns(j, turns, turnIds);
+                JunctionCoverage coverage = JunctionCoverage.Check(arms, turns);
+                if (coverage.Findings.Count == 0) continue;
+                flagged++;
+                int entity = NodeEntityOf(j);
+                float3 at = m_JLanes.Junctions[j].Position;
+                foreach (JunctionFinding f in coverage.Findings) JReport(f.Kind, f.Severity, entity, at, "plain join: " + f.Detail + "; " + JunctionText(j, arms));
+            }
+
+            m_JunctionText.AppendLine(string.Format(CultureInfo.InvariantCulture, "Plain joins (two car arms, one class, the same lanes): {0} checked, {1} with findings", joins, flagged));
         }
 
         /// <summary>The arms in brief for a finding's detail: each arm's class and car lanes in and out.</summary>
@@ -490,15 +546,21 @@ namespace OpenSquare.UI
         /// A route from about <see cref="ArmReach"/> up the turn's arm in to about as far down its arm out, and the verdict
         /// on it (null when fine). <paramref name="along"/> is the way along the arms and through the turn.
         /// </summary>
-        string RouteThrough(int j, in NetTurn turn, out double metres, out double along)
+        /// <remarks>
+        /// It says how far each arm's walk went and why it stopped (#1240): a walk that stops short of
+        /// <see cref="ArmReach"/> checks a shorter route than it says.
+        /// </remarks>
+        string RouteThrough(int j, in NetTurn turn, out double metres, out double along, out float walkedUp, out WalkStop upStop, out float walkedDown, out WalkStop downStop)
         {
             metres = along = 0;
+            walkedUp = walkedDown = 0f;
+            upStop = downStop = WalkStop.Far;
             int into = TrafficLaneOf(turn.From), outOf = TrafficLaneOf(turn.To);
             if (into < 0 || outOf < 0) return null;
             var up = new List<int>();
             var down = new List<int>();
-            float walkedUp = LaneWalk.Walk(into, ArmReach, l => m_Traffic.Lanes[l].Length, l => NextLane(l, j, true), WalkLanes, up);
-            float walkedDown = LaneWalk.Walk(outOf, ArmReach, l => m_Traffic.Lanes[l].Length, l => NextLane(l, j, false), WalkLanes, down);
+            walkedUp = LaneWalk.Walk(into, ArmReach, l => m_Traffic.Lanes[l].Length, l => NextLane(l, j, true), WalkLanes, up, out upStop);
+            walkedDown = LaneWalk.Walk(outOf, ArmReach, l => m_Traffic.Lanes[l].Length, l => NextLane(l, j, false), WalkLanes, down, out downStop);
             int start = up[up.Count - 1], end = down[down.Count - 1];
             float startAlong = LaneWalk.StartAlong(walkedUp, m_Traffic.Lanes[start].Length, ArmReach);
             float endAlong = LaneWalk.EndAlong(walkedDown, m_Traffic.Lanes[end].Length, ArmReach);
@@ -506,165 +568,6 @@ namespace OpenSquare.UI
             Route route = FindRoute(start, startAlong, end, endAlong);
             metres = RouteMetres(route);
             return JunctionRoutes.Judge(route != null, metres, along, route != null ? TimesThrough(route, j) : 0);
-        }
-
-        // ---------- Routes between exits and entries ----------
-
-        /// <summary>
-        /// Routes between every pair of a sample of the motorway's exits and entries (where a motorway or trunk road's
-        /// slip road meets another road, or the map's edge, in OSM): none where OSM joins them, and detours.
-        /// </summary>
-        IEnumerator SampleRoutes()
-        {
-            int wanted = SampleCap();
-            IReadOnlyList<OsmStreetPiece> pieces = CityImport.Last?.OsmPieces;
-            if (wanted < 2 || pieces == null)
-            {
-                m_JunctionText.AppendLine(wanted < 2 ? "Exits and entries: no sample asked for" : "Exits and entries: no OSM pieces (no city import in this game), no sample");
-                yield break;
-            }
-
-            // OSM's roads, by its one-way rules.
-            var osm = new OsmRoadGraph();
-            foreach (OsmStreetPiece piece in pieces)
-            {
-                OsmStreetProfile p = piece.Profile;
-                if (p == null || p.Rail != null || p.Class == RoadClass.Footway) continue;
-                bool forward = false, backward = false;
-                foreach (OsmLane lane in p.Lanes)
-                {
-                    if (lane.Type != LaneType.Driving) continue;
-                    forward |= lane.Direction != LaneDirection.Backward;
-                    backward |= lane.Direction != LaneDirection.Forward;
-                }
-
-                if (!forward && !backward) continue;
-                bool link = ImportCurves.IsRamp(p.Highway) && (p.Highway.StartsWith("motorway", StringComparison.Ordinal) || p.Highway.StartsWith("trunk", StringComparison.Ordinal));
-                osm.Add(piece.A.X, piece.A.Y, piece.D.X, piece.D.Y, forward, backward, link);
-                if (OutOfTime()) yield return null;
-            }
-
-            MapDefinition d = m_Map.Definition;
-            List<int> ends = osm.ExitsAndEntries(d.Min.x, d.Min.y, d.Max.x, d.Max.y, MapEdge);
-
-            // The game's junction at each, with the car lanes leaving and arriving there.
-            var junctionAt = new Dictionary<long, List<int>>();
-            for (int j = 0; j < m_JLanes.Junctions.Length; j++)
-            {
-                float3 p = m_JLanes.Junctions[j].Position;
-                long key = JunctionSquare((long)math.floor(p.x / 50f), (long)math.floor(p.z / 50f));
-                if (!junctionAt.TryGetValue(key, out List<int> list)) junctionAt[key] = list = new List<int>(2);
-                list.Add(j);
-            }
-
-            var points = new List<(int osm, int junction)>();
-            var seen = new HashSet<int>();
-            foreach (int k in JunctionRoutes.Spread(ends.Count, wanted * 2))
-            {
-                if (points.Count >= wanted) break;
-                int n = ends[k];
-                int j = NearestJunction(junctionAt, osm.X(n), osm.Z(n));
-                if (j >= 0 && seen.Add(j)) points.Add((n, j));
-            }
-
-            var departs = new Dictionary<int, List<int>>();
-            var arrives = new Dictionary<int, List<int>>();
-            foreach ((int osmNode, int j) in points)
-            {
-                departs[j] = new List<int>();
-                arrives[j] = new List<int>();
-            }
-
-            for (int i = 0; i < m_Traffic.Lanes.Count; i++)
-            {
-                TrafficLane lane = m_Traffic.Lanes[i];
-                if (lane.PocketOf >= 0 || !TrafficNet.Allows(lane, TravelMode.Car)) continue;
-                if (departs.TryGetValue(lane.From, out List<int> leaving)) leaving.Add(i);
-                if (arrives.TryGetValue(lane.To, out List<int> coming)) coming.Add(i);
-            }
-
-            points.RemoveAll(p => departs[p.junction].Count == 0 || arrives[p.junction].Count == 0);
-            Debug.Log(LogPrefix + $"exits and entries: {ends.Count} in OSM, {points.Count} sampled; {points.Count * (points.Count - 1)} routes at most");
-            Phase("exit routes", points.Count * Math.Max(0, points.Count - 1));
-
-            var reach = new Dictionary<int, bool[]>();
-            var clock = Stopwatch.StartNew();
-            int tried = 0, found = 0, missing = 0, missingOsmToo = 0, detours = 0;
-            bool cut = false;
-            foreach ((int a, int b) in JunctionRoutes.PairOrder(points.Count))
-            {
-                if (clock.Elapsed.TotalMinutes > SampleMinutes)
-                {
-                    cut = true;
-                    break;
-                }
-
-                m_PhaseDone = tried;
-                if (OutOfTime()) yield return null;
-                tried++;
-                (int osmA, int ja) = points[a];
-                (int osmB, int jb) = points[b];
-                Route route = null;
-                List<int> from = departs[ja], to = arrives[jb];
-                // A route from one lane leaving the first to one arriving at the second; a few more pairs of lanes before giving up.
-                for (int attempt = 0; attempt < 4 && route == null; attempt++)
-                {
-                    int start = from[attempt % from.Count], end = to[(attempt / 2) % to.Count];
-                    if (attempt > 0 && start == from[0] && end == to[0]) continue;
-                    route = FindRoute(start, 0f, end, m_Traffic.Lanes[end].Length);
-                }
-
-                float3 pa = m_JLanes.Junctions[ja].Position, pb = m_JLanes.Junctions[jb].Position;
-                double straight = math.distance(pa.xz, pb.xz);
-                bool osmConnects = false;
-                if (route == null)
-                {
-                    if (!reach.TryGetValue(osmA, out bool[] r)) reach[osmA] = r = osm.Reach(osmA);
-                    osmConnects = r[osmB];
-                }
-
-                double metres = RouteMetres(route);
-                if (route != null) found++;
-                string verdict = JunctionRoutes.JudgeSample(route != null, metres, straight, osmConnects);
-                if (route == null && !osmConnects) missingOsmToo++;
-                if (verdict == null) continue;
-                if (verdict == JunctionRoutes.SampleNone) missing++;
-                else detours++;
-                JReport(verdict, verdict == JunctionRoutes.SampleNone ? AuditSeverity.Error : AuditSeverity.Warning, NodeEntityOf(ja), pa,
-                    string.Format(CultureInfo.InvariantCulture, "to the exit or entry at {0:0},{1:0} (node {2}), {3:0} m in a straight line{4}",
-                        pb.x, pb.z, NodeEntityOf(jb), straight, route != null ? $", the route {metres:0} m" : ", OSM joins them"));
-            }
-
-            m_JunctionText.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                "Exits and entries: {0} in OSM, {1} sampled; {2} of {3} routes tried{4} in {5:0.0} min: {6} found, {7} none where OSM joins them, {8} none where OSM has no way either, {9} detours over {10}x the straight line",
-                ends.Count, points.Count, tried, points.Count * Math.Max(0, points.Count - 1), cut ? $" (stopped after {SampleMinutes:0} min)" : string.Empty,
-                clock.Elapsed.TotalMinutes, found, missing, missingOsmToo, detours, JunctionRoutes.DetourFactor));
-        }
-
-        int NearestJunction(Dictionary<long, List<int>> junctionAt, float x, float z)
-        {
-            long cx = (long)math.floor(x / 50f), cz = (long)math.floor(z / 50f);
-            int best = -1;
-            float bestD = SampleSnap * SampleSnap;
-            for (long i = -1; i <= 1; i++)
-            {
-                for (long k = -1; k <= 1; k++)
-                {
-                    if (!junctionAt.TryGetValue(JunctionSquare(cx + i, cz + k), out List<int> list)) continue;
-                    foreach (int j in list)
-                    {
-                        float3 p = m_JLanes.Junctions[j].Position;
-                        float dd = math.distancesq(p.xz, new float2(x, z));
-                        if (dd < bestD)
-                        {
-                            bestD = dd;
-                            best = j;
-                        }
-                    }
-                }
-            }
-
-            return best;
         }
 
         // ---------- Pictures ----------

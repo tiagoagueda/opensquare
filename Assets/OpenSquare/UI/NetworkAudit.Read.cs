@@ -72,6 +72,16 @@ namespace OpenSquare.UI
         float[] m_SegClearance;
         float[] m_SegLength;
         float[] m_MidX, m_MidZ;
+        int[] m_SegLanesAhead, m_SegLanesBack; // car driving lanes running from Start to End, and back (#1240: gores)
+        int m_GoresSkipped; // nodes acute-arms leaves alone: gores meet at a sharp angle by design
+
+        // Where OSM's pieces run, and whether each is a motorway or trunk road's slip road (#1240): for the curve check
+        // and for telling a segment mainline or link until the segments carry it themselves.
+        AuditPointGrid m_OsmLinks;
+        bool[] m_OsmPieceLink;
+
+        /// <summary>How far from a segment's middle an OSM piece may run and be the one it was built from, metres.</summary>
+        const float OsmLinkReach = 12f;
 
         // Entity index -> dense index, -1 for none.
         int[] m_NodeByIndex, m_SegByIndex;
@@ -99,6 +109,7 @@ namespace OpenSquare.UI
             Timed("read entities", watch);
             yield return null;
 
+            BuildOsmLinks();
             watch.Restart();
             Phase("segments", m_SegmentCount);
             yield return CheckSegments();
@@ -199,6 +210,8 @@ namespace OpenSquare.UI
             m_SegLength = new float[n];
             m_MidX = new float[n];
             m_MidZ = new float[n];
+            m_SegLanesAhead = new int[n];
+            m_SegLanesBack = new int[n];
             m_NodeRefs = new int[m_NodeCount];
             m_NodeDegree = new int[m_NodeCount];
             m_Lines = new AuditPolylines();
@@ -314,6 +327,13 @@ namespace OpenSquare.UI
                 DynamicBuffer<SegmentLane> lanes = m_Em.GetBuffer<SegmentLane>(e, isReadOnly: true);
                 laneCount = lanes.Length;
                 net = NetworkOf(lanes);
+                for (int i = 0; i < lanes.Length; i++)
+                {
+                    LaneSpec lane = lanes[i].Lane;
+                    if (lane.Type != LaneType.Driving) continue;
+                    if (lane.Direction != LaneDirection.Backward) m_SegLanesAhead[s]++;
+                    if (lane.Direction != LaneDirection.Forward) m_SegLanesBack[s]++;
+                }
             }
 
             string preset = hasInfo ? info.PresetId.ToString() : "(none)";
@@ -414,13 +434,17 @@ namespace OpenSquare.UI
                 }
                 else if (net == TrackNetwork.Road && info.Class != RoadClass.Footway && hasInfo)
                 {
+                    // As the city import reads a road's radius and limit (#1240, ImportCurves): over 40 m of road, not at
+                    // its tightest point, and a slip road for its own speed.
                     float kmh = info.SpeedLimit * 3.6f;
-                    float least = RoadCurves.MinRadius(info.Class, kmh);
-                    if (radius < least * 0.98f)
+                    bool ramp = SegmentIsLink(s) == true;
+                    float read = AuditGeometry.ImportRadius(curve);
+                    float least = ImportCurves.LeastRadius(info.Class, kmh, ramp);
+                    if (read < least * 0.98f)
                     {
                         bool strict = RoadCurves.Strict(info.Class);
                         Report(strict ? "curve-too-tight" : "curve-under-design-radius", strict ? AuditSeverity.Warning : AuditSeverity.Info, id, mid.X, mid.Y, mid.Z,
-                            $"radius {F(radius)} m under {F(least)} m for {info.Class} at {F(kmh)} km/h");
+                            $"radius {F(read)} m over {F(ImportCurves.Window)} m of road (tightest point {F(radius)} m) under {F(least)} m for {info.Class}{(ramp ? " slip road" : string.Empty)} at {F(kmh)} km/h");
                     }
                 }
             }
@@ -592,6 +616,53 @@ namespace OpenSquare.UI
             var histogram = new List<string>();
             for (int d = 0; d < degrees.Length; d++) histogram.Add((d == ManyArms + 1 ? ">" + ManyArms : d.ToString(CultureInfo.InvariantCulture)) + ": " + degrees[d]);
             Line("Nodes by arms: " + string.Join(", ", histogram) + $"; dead ends {deadEnds}");
+            Line("Acute arms: {0} gores (one-way arms, one in and two out or two in and one out) left alone", m_GoresSkipped);
+        }
+
+        /// <summary>Whether a node's arms make a gore (#1240): three one-way car roads, one in and two out, or two in and one out.</summary>
+        bool IsGore(Entity node, List<int> arms)
+        {
+            var shape = new JunctionArm[arms.Count];
+            for (int i = 0; i < arms.Count; i++)
+            {
+                int s = arms[i];
+                if (m_SegNet[s] != TrackNetwork.Road) continue;
+                bool endsHere = m_Seg[s].End == node;
+                shape[i] = new JunctionArm(endsHere ? m_SegLanesAhead[s] : m_SegLanesBack[s], endsHere ? m_SegLanesBack[s] : m_SegLanesAhead[s]);
+            }
+
+            return JunctionCoverage.IsGore(shape);
+        }
+
+        /// <summary>The OSM pieces' places, a few points each, and which are slip roads (#1240).</summary>
+        void BuildOsmLinks()
+        {
+            IReadOnlyList<OsmStreetPiece> pieces = CityImport.Last?.OsmPieces;
+            if (pieces == null) return;
+            m_OsmLinks = new AuditPointGrid(20f);
+            m_OsmPieceLink = new bool[pieces.Count];
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                OsmStreetPiece p = pieces[i];
+                if (p.Profile == null || p.Profile.Rail != null) continue;
+                m_OsmPieceLink[i] = IsMotorwayLink(p.Profile.Highway);
+                for (int k = 1; k <= 4; k++)
+                {
+                    PieceAt(p, k / 5f, true, out float x, out float z, out float hx, out float hz);
+                    m_OsmLinks.Add(x, z, hx, hz, i);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether a segment is a motorway or trunk road's slip road, by the OSM piece nearest its middle (its <c>highway</c>
+        /// tag ends in <c>_link</c>); null when no OSM piece is near or none are known.
+        /// </summary>
+        bool? SegmentIsLink(int s)
+        {
+            if (m_OsmLinks == null || float.IsNaN(m_MidX[s])) return null;
+            int piece = m_OsmLinks.Nearest(m_MidX[s], m_MidZ[s], OsmLinkReach);
+            return piece < 0 ? (bool?)null : m_OsmPieceLink[piece];
         }
 
         void BuildOsmEnds()
@@ -673,7 +744,11 @@ namespace OpenSquare.UI
             }
 
             float least = AuditGeometry.MinArmAngle(dx, dz);
-            if (least < AcuteArms)
+            if (least < AcuteArms && IsGore(e, arms))
+            {
+                m_GoresSkipped++; // a diverge or merge: its arms meet at a sharp angle by design (#1240)
+            }
+            else if (least < AcuteArms)
             {
                 Report("acute-arms", AuditSeverity.Warning, id, p.x, p.y, p.z, $"{F(least)} degrees between two of its {degree} arms");
             }
