@@ -74,7 +74,7 @@ namespace OpenSquare.Simulation.Roads
 
             float road = TunnelProfiles.WiredClearance(RoadEngineering.MinClearance(section.Class),
                 (section.Overhead & OverheadWires.Trolleybus) != 0, (section.Overhead & OverheadWires.TramCatenary) != 0);
-            return new DeckUse(false, section.TotalWidth, road, RoadEngineering.MaxGrade(section.Class));
+            return new DeckUse(false, section.TotalWidth, road, RoadEngineering.MaxGrade(section.Class, section.Link));
         }
 
         /// <summary>Whether a segment is a deck carried by a structure that still stands.</summary>

@@ -517,15 +517,17 @@ return {
     -- JAE design norm: tightest curve per design speed.
     min_curve_radius = { [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
     -- Speed limits from art. 27.º (cars; heavy goods vehicles), grades
-    -- approximately from the JAE norm.
+    -- approximately from the JAE norm. link_* are the slip roads' own (#1244).
     road_classes = {
       { id = "zona_30",    name = "Zona 30",                 owner = "municipality", urban = true, speed_limit = 30,  design_speed = 30,  max_grade = 0.12, min_curve_radius = 25 },
       { id = "arruamento", name = "Arruamento",              owner = "municipality", urban = true, game_class = "local", speed_limit = 50,  design_speed = 40,  max_grade = 0.12 },
       { id = "avenida",    name = "Avenida",                 owner = "municipality", urban = true, game_class = "arterial", speed_limit = 50,  design_speed = 60,  max_grade = 0.08 },
       { id = "em",         name = "Estrada municipal",       owner = "municipality", game_class = "rural", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 60,  max_grade = 0.08 },
-      { id = "en",         name = "Estrada nacional",        owner = "state",        game_class = "trunk", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 80,  max_grade = 0.07 },
+      { id = "en",         name = "Estrada nacional",        owner = "state",        game_class = "trunk", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 80,  max_grade = 0.07,
+        link_max_grade = 0.08, link_design_speed = 50 },   -- ramos de ligação (#1244): steeper and slower than the road
       { id = "ic",         name = "Itinerário complementar", owner = "state",        speed_limit = 100, heavy_speed_limit = 80, design_speed = 100, max_grade = 0.05 },
       { id = "autoestrada", name = "Autoestrada",            owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0,
+        link_max_grade = 0.08, link_design_speed = 60,   -- ramos de nó (#1244): about 8 %, designed for 60 km/h
         lorry_offside_ban_from = 3 },   -- pesados de mercadorias keep out of the leftmost lane with three or more each way
     },
   },

@@ -72,7 +72,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 Bezier3 centre = seg.Curve.Sub(t0, math.max(t0, t1));
                 // Road traffic keeps to the advised speed on a curve tighter than the class's least radius (m/s, +inf for none).
                 float curveSpeed = RailSections.RailOf(seg.Section) == null
-                    ? RoadCurves.AdvisedSpeedKmh(seg.Section.Class, RailSections.MinRadius(centre, 16), seg.Section.SpeedLimit * 3.6f) / 3.6f
+                    ? RoadCurves.AdvisedSpeedKmh(seg.Section.Class, RailSections.MinRadius(centre, 16), seg.Section.SpeedLimit * 3.6f, seg.Section.Link) / 3.6f
                     : float.PositiveInfinity;
                 // A structure's advisory speed (#591) is a target as a curve's is.
                 if (seg.AdvisorySpeed > 0f && RailSections.RailOf(seg.Section) == null)

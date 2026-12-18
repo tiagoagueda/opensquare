@@ -415,7 +415,7 @@ namespace OpenSquare.UI
                 else if (net == TrackNetwork.Road && info.Class != RoadClass.Footway && hasInfo)
                 {
                     float kmh = info.SpeedLimit * 3.6f;
-                    float least = RoadCurves.MinRadius(info.Class, kmh);
+                    float least = RoadCurves.MinRadius(info.Class, kmh, info.Link);
                     if (radius < least * 0.98f)
                     {
                         bool strict = RoadCurves.Strict(info.Class);
@@ -552,7 +552,7 @@ namespace OpenSquare.UI
             float grade = AuditGeometry.SteepestGrade(surface, GradeWindow);
             float limit = rail != null ? RailRules.Current.MaxGradeOf(rail)
                 : net == TrackNetwork.Tram ? RailRules.Current.Kind(RailKind.LightRail).MaxGrade
-                : RoadEngineering.MaxGrade(info.Class);
+                : RoadEngineering.MaxGrade(info.Class, info.Link);
             if (grade > limit + 0.005f && landmarkDeck)
             {
                 // A landmark's deck is the real structure's, as surveyed (#1110): its grade is the structure's own, not a build error.

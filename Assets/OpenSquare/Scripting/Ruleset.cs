@@ -800,6 +800,19 @@ namespace OpenSquare.Scripting
                     rc.MinCurveRadiusCm = match.Key != 0 ? match.Value : radii.Count > 0 ? radii.Last().Value : 0;
                 }
 
+                // Slip roads of the class (issue #1244): their own grade, design speed and curve; left out, the class's grade and the game's link speed.
+                rc.LinkMaxGradeBp = (int)c.Fixed("link_max_grade", 10_000, 0, 0, 5_000);
+                rc.LinkDesignSpeedKmh = (int)c.Integer("link_design_speed", 0, 0, 300);
+                if (c.Has("link_min_curve_radius"))
+                {
+                    rc.LinkMinCurveRadiusCm = c.Fixed("link_min_curve_radius", 100, 0, 0, 10_000_000);
+                }
+                else if (rc.LinkDesignSpeedKmh > 0)
+                {
+                    // As the class's: the radius for the link's design speed, or the next faster speed listed.
+                    KeyValuePair<long, long> linkMatch = radii.FirstOrDefault(p => p.Key >= rc.LinkDesignSpeedKmh);
+                    rc.LinkMinCurveRadiusCm = linkMatch.Key != 0 ? linkMatch.Value : radii.Count > 0 ? radii.Last().Value : 0;
+                }
                 classes.Add(rc);
             }
 
