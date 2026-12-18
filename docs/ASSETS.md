@@ -2307,6 +2307,11 @@ sizes, the `.osmod` reads back).
   stands and where each wire hangs (rail contact wire 5.5 m, messenger
   6.7 m; tram 6 m; trolleybus 5.8 m, span-wire eye 7 m). The road wire
   presenter stands the span-wire pole along streets with trolleybus wires.
+  Railway masts come in families by the wire's power system (#967,
+  `CatenaryFamilies`): 25 kV 50/60 Hz, 15 kV 16.7 Hz, 3 kV DC, 1.5 kV DC and the US
+  bridges; a family's models are `<family>-rail-...` and any missing one falls back to the
+  original set. Only the original set is drawn so far; the other families' models and the
+  presenter's choice of family are still to do.
   On streets with tram wires only it stands a centre pole between two
   tracks on a reservation (a median, planting or buffer between them, or
   tram track of its own), otherwise a side pole at the kerb for each track;

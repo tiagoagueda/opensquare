@@ -203,6 +203,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\EuropeSignsPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeUtilitiesPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeCatenaryPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CatenaryFamiliesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeUndergroundPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeWastePackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EuropeServicesPackTests.cs" />
