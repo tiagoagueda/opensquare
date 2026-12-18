@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Rail
 {
@@ -14,6 +15,25 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>The shoe runs under a rail that is hooded all round.</summary>
         Bottom,
+    }
+
+    /// <summary>Where a conductor rail lies across a double track (#1177): a region's rules choose it for a kind of railway.</summary>
+    public enum ThirdRailPlacement : byte
+    {
+        /// <summary>On the side away from the other track (the default, as most systems lay it).</summary>
+        Outer,
+
+        /// <summary>Between the two tracks, as on some systems.</summary>
+        Inner,
+
+        /// <summary>Always on the left of the segment's direction, wherever the other track lies.</summary>
+        Left,
+
+        /// <summary>Always on the right of the segment's direction.</summary>
+        Right,
+
+        /// <summary>On the side opposite the platform edge where a station's platform is known, as many metros do; elsewhere outer.</summary>
+        AwayFromPlatform,
     }
 
     /// <summary>One length of conductor rail along a segment, metres from the segment's start (#1150).</summary>
@@ -104,6 +124,53 @@ namespace OpenSquare.Core.Rail
             if (trackOffset > 0.5f) return 1;
             return fallback < 0 ? -1 : 1;
         }
+
+        /// <summary>
+        /// The side a conductor rail lies by a placement rule (#1177): -1 left, +1 right, looking from the
+        /// segment's start. <see cref="ThirdRailPlacement.Outer"/> is <see cref="Side(float, int)"/>;
+        /// <see cref="ThirdRailPlacement.Inner"/> the side towards the other track (a track in the middle
+        /// or alone takes <paramref name="fallback"/>); left and right are fixed;
+        /// <see cref="ThirdRailPlacement.AwayFromPlatform"/> is opposite <paramref name="platformSide"/>
+        /// (-1, +1 the platform's side of the track, 0 none known: then outer).
+        /// </summary>
+        public static int Side(float trackOffset, int fallback, ThirdRailPlacement placement, int platformSide = 0)
+        {
+            switch (placement)
+            {
+                case ThirdRailPlacement.Inner:
+                    return trackOffset < -0.5f ? 1 : trackOffset > 0.5f ? -1 : (fallback < 0 ? -1 : 1);
+                case ThirdRailPlacement.Left:
+                    return -1;
+                case ThirdRailPlacement.Right:
+                    return 1;
+                case ThirdRailPlacement.AwayFromPlatform:
+                    return platformSide < 0 ? 1 : platformSide > 0 ? -1 : Side(trackOffset, fallback);
+                default:
+                    return Side(trackOffset, fallback);
+            }
+        }
+
+        /// <summary>The least gap kept between two inner conductor rails of neighbouring tracks, metres, edge to edge: room for the shoes and their cover boards.</summary>
+        public const float InnerRailsApart = 0.9f;
+
+        /// <summary>
+        /// Whether the conductor rails of two neighbouring tracks <paramref name="spacing"/> apart (centre to
+        /// centre, metres) fit between them when both lie on the inner side (#1177): each rail keeps its
+        /// <see cref="ConductorClearance"/> from the next track's running rail, and the two keep
+        /// <see cref="InnerRailsApart"/> from each other.
+        /// </summary>
+        public static bool InnerFits(float spacing, int gaugeMm, ThirdRailContact contact = ThirdRailContact.Top)
+        {
+            float own = RailOffset(gaugeMm, contact);
+            float headEdge = (gaugeMm > 0 ? gaugeMm : 1435) / 2000f + RailHeadHalfWidth;
+            bool fromOtherTrack = spacing - own - headEdge >= ConductorClearance + ConductorWidth * 0.5f;
+            bool fromEachOther = spacing - 2f * own - ConductorWidth >= InnerRailsApart;
+            return fromOtherTrack && fromEachOther;
+        }
+
+        /// <summary>Why the inner side cannot be chosen for tracks <paramref name="spacing"/> apart (English, marked for translation), or null when it fits.</summary>
+        public static string InnerRefusal(float spacing, int gaugeMm, ThirdRailContact contact = ThirdRailContact.Top) =>
+            InnerFits(spacing, gaugeMm, contact) ? null : Translations.Mark("The tracks are too close together for the conductor rail to lie between them.");
 
         /// <summary>
         /// The lengths of conductor rail along a segment: its two ends take a gap

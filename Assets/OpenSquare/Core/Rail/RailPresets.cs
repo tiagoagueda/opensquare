@@ -495,6 +495,7 @@ namespace OpenSquare.Core.Rail
                 // #1150: the region's rules say; rubber-tyred track returns the current through its rails (#1189).
                 ReturnRail = e == Electrification.ThirdRail && k.ReturnRail && !rubberTyred,
                 RubberTyred = rubberTyred, // #1189
+                ThirdRailSide = k.ThirdRailSide, // #1177
             };
         }
     }

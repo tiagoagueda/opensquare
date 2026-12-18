@@ -108,6 +108,13 @@ namespace OpenSquare.Core.Rail
         public bool ReturnRail;
 
         /// <summary>
+        /// Which side of a double track its third rail lies (#1177): outer by default; a region's ruleset
+        /// chooses another (<c>third_rail_side</c>: outer, inner, left, right or away-from-platform).
+        /// Where the tracks are too close for the inner side, it is drawn outer.
+        /// </summary>
+        public ThirdRailPlacement ThirdRailSide;
+
+        /// <summary>
         /// Whether a footpath may cross its third-rail track on the level (#1150), the conductor rail gapped
         /// where the path crosses, as on many of Britain's third-rail lines. Roads never may. Off by default;
         /// a region's ruleset turns it on (<c>foot_crossings</c>). Track of a kind that allows no level
