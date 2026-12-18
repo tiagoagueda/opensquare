@@ -654,6 +654,53 @@ namespace OpenSquare.Tests
             Assert.That(v["at-log-wagon"].Spec.GaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
         }
 
+        /// <summary>
+        /// Every freight wagon shows its load in stages (#944), or is one that carries what
+        /// cannot be seen (tanks, covered wagons, covered hoppers, works wagons), which has no
+        /// load part. Its load parts are named for distinct shares, none shows empty and all
+        /// show full, and the more it carries the more it shows: a container a slot, a heap
+        /// in layers, a car a place on a carrier.
+        /// </summary>
+        [Test]
+        public void EveryFreightWagonShowsItsLoadInStagesOrHasNone()
+        {
+            string[] none = { "-tank-wagon", "-tank-car", "-covered-wagon", "-covered-hopper", "-boxcar", "-cargowaggon", "-works-flat" };
+            int shown = 0, unseen = 0;
+            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future" }))
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
+                foreach (AssetDefinition w in ReadAssets(package).Where(FreightTrains.IsWagon))
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{w.Id}/{w.Model}"));
+                    List<float> shares = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load)
+                        .Select(n => ModelMotion.LoadShare(n)).OrderBy(x => x).ToList();
+                    if (none.Any(k => w.Id.EndsWith(k, StringComparison.Ordinal)))
+                    {
+                        Assert.That(shares, Is.Empty, $"{w.Id}: carries what cannot be seen");
+                        unseen++;
+                        continue;
+                    }
+
+                    Assert.That(shares, Is.Not.Empty, $"{w.Id}: shows its load");
+                    Assert.That(shares.Distinct().Count(), Is.EqualTo(shares.Count), $"{w.Id}: each part from its own share");
+                    Assert.That(shares.Count(x => ModelMotion.LoadShown(x, 0f)), Is.EqualTo(0), $"{w.Id}: empty shows nothing");
+                    Assert.That(shares.Count(x => ModelMotion.LoadShown(x, 1f)), Is.EqualTo(shares.Count), $"{w.Id}: full shows all");
+                    int before = 0;
+                    for (float fill = 0.1f; fill <= 1.0001f; fill += 0.1f)
+                    {
+                        int now = shares.Count(x => ModelMotion.LoadShown(x, fill));
+                        Assert.That(now, Is.GreaterThanOrEqualTo(before), $"{w.Id}: never less as it fills");
+                        before = now;
+                    }
+
+                    shown++;
+                }
+            }
+
+            Assert.That(shown, Is.GreaterThan(40), "the wagons that show a load");
+            Assert.That(unseen, Is.GreaterThan(15), "the wagons that carry what cannot be seen");
+        }
+
         /// <summary>A stanchion wagon's load in four layers, each named for the share of a full load it shows from (#939).</summary>
         static void Layers(ModPackage package, AssetDefinition w)
         {
