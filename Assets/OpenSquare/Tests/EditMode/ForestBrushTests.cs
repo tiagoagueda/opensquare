@@ -66,11 +66,11 @@ namespace OpenSquare.Tests
             var standing = new List<(float x, float z)>();
             for (int i = -10; i <= 10; i++)
             {
-                for (int j = -10; j <= 10; j++) standing.Add((i * 3f, j * 3f));
+                for (int j = -10; j <= 10; j++) standing.Add((i * 6f, j * 6f));
             }
 
-            float gap = ForestBrush.MinGap(1000f);
-            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 20f, 1000f, OneSpecies, 5UL, standing, 2000);
+            float gap = ForestBrush.MinGap(800f);
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 20f, 800f, OneSpecies, 5UL, standing, 2000);
             foreach (BrushTree t in trees)
             {
                 foreach ((float x, float z) in standing)
@@ -81,9 +81,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TreesAlreadyInsideCountTowardsTheDensity()
+        {
+            // 38 aimed for; ten already stand in the disc, so about 28 more.
+            var standing = new List<(float x, float z)>();
+            for (int i = 0; i < 10; i++) standing.Add((-15f + 3f * i, 0f));
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 20f, 300f, OneSpecies, 3UL, standing, 2000);
+            Assert.That(trees.Count, Is.LessThanOrEqualTo(28));
+            Assert.That(trees.Count, Is.GreaterThanOrEqualTo(20));
+
+            // A wood already as dense as the brush gets nothing more.
+            var full = new List<(float x, float z)>();
+            for (int i = 0; i < 40; i++) full.Add((0f, 0f));
+            Assert.That(ForestBrush.Scatter(0f, 0f, 20f, 300f, OneSpecies, 3UL, full, 2000), Is.Empty);
+        }
+
+        [Test]
         public void TheMixFollowsItsWeightsAndTheCapHolds()
         {
-            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 100f, 1000f, new[] { 3f, 0f, 1f }, 9UL, null, 500);
+            List<BrushTree> trees = ForestBrush.Scatter(0f, 0f, 100f, 800f, new[] { 3f, 0f, 1f }, 9UL, null, 500);
             Assert.That(trees.Count, Is.EqualTo(500));
             int[] counts = new int[3];
             foreach (BrushTree t in trees) counts[t.Species]++;
@@ -101,22 +117,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ThinningTakesAboutTheShareTheSameWayEverywhere()
+        public void ThinningLeavesTheDensityTheSameWayEverywhere()
         {
             var ids = new List<int>();
             for (int i = 1; i <= 1000; i++) ids.Add(i);
-            List<int> taken = ForestBrush.Thin(ids, 0.5f, 77UL);
-            Assert.That(taken.Count, Is.InRange(420, 580));
-            Assert.That(ForestBrush.Thin(ids, 0.5f, 77UL), Is.EqualTo(taken));
+            List<int> taken = ForestBrush.Thin(ids, 400, 77UL);
+            Assert.That(taken.Count, Is.EqualTo(600));
+            Assert.That(ForestBrush.Thin(ids, 400, 77UL), Is.EqualTo(taken));
+            Assert.That(ForestBrush.Thin(ids, 400, 78UL), Is.Not.EqualTo(taken), "another seed, other trees");
 
             // The order they are listed in does not change which go.
             var reversed = new List<int>(ids);
             reversed.Reverse();
-            List<int> again = ForestBrush.Thin(reversed, 0.5f, 77UL);
-            again.Sort();
-            Assert.That(again, Is.EqualTo(taken));
-            Assert.That(ForestBrush.Thin(ids, 0f, 77UL), Is.Empty);
-            Assert.That(ForestBrush.Thin(ids, 1f, 77UL).Count, Is.EqualTo(1000));
+            Assert.That(ForestBrush.Thin(reversed, 400, 77UL), Is.EqualTo(taken));
+            Assert.That(ForestBrush.Thin(ids, 1000, 77UL), Is.Empty);
+            Assert.That(ForestBrush.Thin(ids, 2000, 77UL), Is.Empty);
+            Assert.That(ForestBrush.Thin(ids, 0, 77UL).Count, Is.EqualTo(1000));
         }
 
         [Test]
@@ -124,7 +140,7 @@ namespace OpenSquare.Tests
         {
             Assert.That(ForestBrush.StepDensity(300f, 1), Is.EqualTo(400f));
             Assert.That(ForestBrush.StepDensity(300f, -1), Is.EqualTo(200f));
-            Assert.That(ForestBrush.StepDensity(1000f, 1), Is.EqualTo(1000f));
+            Assert.That(ForestBrush.StepDensity(800f, 1), Is.EqualTo(800f));
             Assert.That(ForestBrush.StepDensity(50f, -1), Is.EqualTo(50f));
             Assert.That(ForestBrush.StepDensity(250f, 1), Is.EqualTo(400f));
         }

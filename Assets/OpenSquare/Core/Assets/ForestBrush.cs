@@ -33,16 +33,13 @@ namespace OpenSquare.Core.Assets
     /// </summary>
     public static class ForestBrush
     {
-        public const float MinRadius = 5f, MaxRadius = 100f, DefaultRadius = 20f;
+        public const float MinRadius = 10f, MaxRadius = 200f, DefaultRadius = 20f;
 
         /// <summary>Trees per hectare: a sparse wood to a dense plantation.</summary>
-        public const float MinDensity = 50f, MaxDensity = 1000f, DefaultDensity = 300f;
+        public const float MinDensity = 50f, MaxDensity = 800f, DefaultDensity = 300f;
 
         /// <summary>The steps of the density the brush offers, trees per hectare.</summary>
-        public static readonly float[] Densities = { 50f, 100f, 200f, 300f, 400f, 600f, 800f, 1000f };
-
-        /// <summary>Share of the trees a thinning dab takes.</summary>
-        public const float ThinShare = 0.5f;
+        public static readonly float[] Densities = { 50f, 100f, 200f, 300f, 400f, 600f, 800f };
 
         /// <summary>How close two trunks may stand at a density, metres: half the mean spacing, at least 1.5 m.</summary>
         public static float MinGap(float perHectare)
@@ -69,7 +66,8 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>
         /// The trees of one dab centred on (<paramref name="cx"/>, <paramref name="cz"/>):
-        /// about <see cref="Target"/> of them, uniformly over the disc, each at least
+        /// about <see cref="Target"/> of them less the trunks already inside the disc (they
+        /// count towards the density), uniformly over it, each at least
         /// <see cref="MinGap"/> from the others and from <paramref name="standing"/>
         /// (trunks already there, null for none), at most <paramref name="max"/>.
         /// Each one's species is drawn by the <paramref name="weights"/> of the mix
@@ -82,7 +80,7 @@ namespace OpenSquare.Core.Assets
             if (weights == null || weights.Count == 0 || max <= 0) return trees;
             radius = Clamp(radius, MinRadius, MaxRadius);
             float gap = MinGap(perHectare);
-            int target = Math.Min(max, Target(radius, perHectare));
+            int target = Target(radius, perHectare);
             double total = 0;
             for (int i = 0; i < weights.Count; i++) total += Math.Max(0f, weights[i]);
             if (target <= 0 || total <= 0) return trees;
@@ -94,9 +92,15 @@ namespace OpenSquare.Core.Assets
                 float reach = radius + gap;
                 foreach ((float x, float z) in standing)
                 {
-                    if ((x - cx) * (x - cx) + (z - cz) * (z - cz) <= reach * reach) Add(cells, gap, x, z);
+                    float d2 = (x - cx) * (x - cx) + (z - cz) * (z - cz);
+                    if (d2 > reach * reach) continue;
+                    Add(cells, gap, x, z);
+                    if (d2 <= radius * radius) target--;
                 }
             }
+
+            target = Math.Min(max, target);
+            if (target <= 0) return trees;
 
             var rng = new SplitMix(seed);
             int attempts = target * 30;
@@ -117,21 +121,27 @@ namespace OpenSquare.Core.Assets
         }
 
         /// <summary>
-        /// Which of <paramref name="ids"/> (the trees under a thinning dab, in id order) are
-        /// taken: each one whose seeded draw falls below <paramref name="share"/>, so the
-        /// same seed takes the same trees on every machine, whatever order they are listed in.
+        /// Which of <paramref name="ids"/> (the trees under a thinning dab) are taken so
+        /// that <paramref name="keep"/> stay: those with the lowest seeded draws, so the same
+        /// seed takes the same trees on every machine, whatever order they are listed in.
+        /// Returned in id order; none when no more than <paramref name="keep"/> stand.
         /// </summary>
-        public static List<int> Thin(IReadOnlyList<int> ids, float share, ulong seed)
+        public static List<int> Thin(IReadOnlyList<int> ids, int keep, ulong seed)
         {
             var taken = new List<int>();
-            if (ids == null) return taken;
-            share = Clamp(share, 0f, 1f);
+            if (ids == null || ids.Count <= Math.Max(0, keep)) return taken;
+            var drawn = new List<(double draw, int id)>(ids.Count);
             foreach (int id in ids)
             {
                 var rng = new SplitMix(seed ^ ((ulong)(uint)id * 0x9E3779B97F4A7C15UL));
-                if (rng.Next01() < share) taken.Add(id);
+                drawn.Add((rng.Next01(), id));
             }
 
+            // Ties (never in practice) fall to the lower id, so the order is total.
+            drawn.Sort((a, b) => a.draw != b.draw ? a.draw.CompareTo(b.draw) : a.id.CompareTo(b.id));
+            int take = ids.Count - Math.Max(0, keep);
+            for (int i = 0; i < take; i++) taken.Add(drawn[i].id);
+            taken.Sort();
             return taken;
         }
 

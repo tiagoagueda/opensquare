@@ -474,4 +474,67 @@ namespace OpenSquare.Commands
             Removed = PlacedAssets.RemoveAll(entityManager);
         }
     }
+
+    /// <summary>
+    /// Thins the trees standing within a radius of a map point down to a
+    /// density (the forest brush, issue #698): of the hand-placed trees there,
+    /// as many go as stand above <see cref="Density"/>, picked from
+    /// <see cref="Seed"/> and each tree's id (<see cref="ForestBrush.Thin"/>),
+    /// so every machine takes the same ones. Only trees: props, structures
+    /// and their decks stay.
+    /// </summary>
+    public sealed class ThinPlacedTreesCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    {
+        /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
+        public string Validate() => CommandLimits.First(CommandLimits.Range("Radius", Radius, 0.1f, ForestBrush.MaxRadius), CommandLimits.Range("Density", Density, ForestBrush.MinDensity, ForestBrush.MaxDensity));
+
+        public readonly float2 Centre;
+        public readonly float Radius;
+
+        /// <summary>Trees a hectare left standing.</summary>
+        public readonly float Density;
+
+        public readonly int Seed;
+
+        public int Removed { get; private set; }
+
+        public ThinPlacedTreesCommand(float2 centre, float radius, float density, int seed)
+        {
+            Centre = PlacedAssets.Snap(centre);
+            Radius = math.clamp(radius, 0.1f, ForestBrush.MaxRadius);
+            Density = math.clamp(density, ForestBrush.MinDensity, ForestBrush.MaxDensity);
+            Seed = seed;
+        }
+
+        /// <summary>The hand-placed trees within the radius, by id.</summary>
+        public static System.Collections.Generic.List<PlacedAsset> TreesNear(EntityManager em, float2 centre, float radius)
+        {
+            var trees = new System.Collections.Generic.List<PlacedAsset>();
+            AssetCatalog catalog = AssetCatalog.Current;
+            if (catalog == null) return trees;
+            foreach (PlacedAsset a in PlacedAssets.All(em))
+            {
+                if (math.distancesq(a.Position, centre) > radius * radius) continue;
+                if (Core.Terrain.Layers.GreenCover.IsTree(catalog.Find(a.AssetKey)?.Definition)) trees.Add(a);
+            }
+
+            return trees;
+        }
+
+        /// <summary>The centre and every tree it may take: an office may thin only in its district.</summary>
+        public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            var places = new System.Collections.Generic.List<float2> { Centre };
+            foreach (PlacedAsset a in TreesNear(em, Centre, Radius)) places.Add(a.Position);
+            return places;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            var ids = new System.Collections.Generic.List<int>();
+            foreach (PlacedAsset a in TreesNear(entityManager, Centre, Radius)) ids.Add(a.Id);
+            System.Collections.Generic.List<int> taken = ForestBrush.Thin(ids, ForestBrush.Target(Radius, Density), (ulong)(uint)Seed);
+            Removed = PlacedAssets.Remove(entityManager, taken);
+        }
+    }
 }
