@@ -432,34 +432,7 @@ namespace OpenSquare.UI
                 return;
             }
 
-            ServiceJob job = dispatcher.Job(vehicle.Job);
-            ServiceType type = ServiceRegistry.Current.Find(vehicle.TypeId);
-            // TRANSLATORS: Section heading in a service vehicle's inspector: the job (call) it was sent on, such as a fire or an ambulance call. A noun.
-            view.Section(IconKind.Warning, Translations.T("Service call"));
-            if (type != null)
-            {
-                // TRANSLATORS: Row of an emergency or service vehicle's inspector: the kind of station it came from. {0} is the name of that kind of service, for example a fire station.
-                view.Row(IconKind.Building, Translations.T("From: {0}", Translations.T(type.Name)));
-            }
-
-            view.Row(vehicle.Leg == ServiceVehicleLeg.Returning ? IconKind.Home : IconKind.Pace, Translations.T(ServiceCallFacts.Doing(vehicle.Leg)), null,
-                ServiceCallFacts.DoingTone(vehicle.Leg, job != null && job.Call.Emergency));
-            if (job == null)
-            {
-                return;
-            }
-
-            view.Row(IconKind.Info, Translations.T(ServiceCallFacts.Why(job.Call)), Translations.T(ServiceCallFacts.Urgency(job.Call)),
-                job.Call.Emergency ? FactTone.Warning : FactTone.Normal);
-            var at = new float3(job.Call.X, MapSession.GroundHeight(job.Call.X, job.Call.Z), job.Call.Z);
-            string address = Addresses.Of(em, at, at);
-            if (!string.IsNullOrEmpty(address))
-            {
-                // TRANSLATORS: Row of a service vehicle's inspector. {0} is the street address the vehicle was called to.
-                view.Row(IconKind.Home, Translations.T("The call: {0}", address));
-            }
-
-            view.GoTo(at);
+            ServiceCallPanel.Rows(em, dispatcher, vehicle, view);
         }
 
         /// <summary>A line's vehicle: the line, the next stop and the terminus it heads for, the load, a trolleybus's battery.</summary>
