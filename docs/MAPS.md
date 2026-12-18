@@ -355,6 +355,7 @@ Under the sliders for water, hills and mountains, the New game page offers:
 | Base elevation | How high the land stands away from the shore, 0 to 1 500 m: it rises to it over the first 1.5 km inland; a map with no sea is a plateau. The climate follows, as it does any height (colder by 6.5 °C a km). For maps laid out by the seed only: with a layout by side the slider is greyed and its tooltip says why | `BaseElevation` |
 | Coast | **Beach**, low and gentle, as before; **Cliffs**, a rise of 20 to 80 m (the noise picks) between 12 and 40 m from the water over a narrow shore at 1.5 m, the sea deep close in; **Rocky**, a rise of 3 to 10 m over the first 20 m, broken by boulders; **Inlets**, long winding bays cut into the land, deep at sea | `Coast` |
 | River width | **With the water** (from the water level, as before), or narrow, medium or wide whatever the water level: 30, 80 or 160 m for a layout's rivers, 8, 15 or 30 m at the source for the rivers where the water drains (they widen downstream) | `Rivers` |
+| Woods | **Bare** (no natural land, as every map made before), **Some** (the default) or **Much**: the woods, heath, wetland and rock the map starts with ("Woods, heath and rock on invented maps" below, issue #956) | `Woods` |
 
 On a map laid out by the seed, a coast other than a beach (or a base
 elevation) shapes the ground by its distance from the shore, worked out from
@@ -426,6 +427,50 @@ that runs into a lake carries on down the river that leaves it.
 
 Not yet: maps laid out by side worn by water with the drainage choosing
 their rivers' courses.
+
+### Woods, heath and rock on invented maps (issue #956)
+
+A map made with **Woods** some or much starts with natural land in its
+land-use plan (`Core/Terrain/LandCover.cs`, tested in .NET by
+`LandCoverTests`; on real ground by `InventedLandCoverTests`):
+
+- **The ground** is sampled once on a coarse grid (256 cells across the
+  longer side, at least 16 m; `LandCoverGround`): the height, the slope,
+  where water stands (the sea, lakes and rivers) and the distance to it.
+- **Each 16 m cell of the plan** gets a cover from that ground, the geology
+  ([GEOLOGY.md](GEOLOGY.md)), the soil's natural fertility and the map's
+  climate (its station, or its own `climate.json`), broken up by the seed's
+  noise so outlines follow the ground and never the grid:
+  - **bare rock** on cliffs (steeper than about 1 in 1), where the warmest
+    month is under 5 °C, above the tree line on slopes, and on crags of hard
+    rock;
+  - **wetland** on bog and marsh ground, and on low, flat land beside the
+    water (under 4 m above the sea);
+  - **heath** above the tree line (a warmest month under 10 °C);
+  - **woods** where the rain allows (none under 250 mm a year), more on
+    slopes too steep to farm and along valleys, less on the best soil: about
+    30 % of the land that suits trees with some, 60 % with much;
+  - **heath and scrub** on poor or dry ground (desert scrub where it is
+    driest) and on the high moors;
+  - **grassland** everywhere else.
+- **The plan** gets Natural for woods, heath, wetland and rock; grassland
+  and water stay unplanned, so they can be zoned. Forest stands, tree cover,
+  wildfire, dam clearing and the ambience sounds then read it as they read a
+  real map's. The quick start's starter area is planned over it. Its kinds of
+  tree come from the climate, as on real maps ([design/FORESTRY.md](design/FORESTRY.md)).
+- **Saved as changes only**: the plan from the seed is worked out again when
+  the map opens (`GeneratedLandUseSource`), as the geology is; a map made
+  with woods is `map.json` version 3. `-osnewmap` maps stay bare unless its
+  `woods` part asks.
+
+Cost: one grid of 66 000 ground samples the first time the plan is read
+(about as much as the drainage), then a few dozen operations a plan cell
+as tiles load; nothing a frame.
+
+Not yet: woods, scattered trees and rocks drawn on the ground (the stands
+are still not drawn, on any map); a reserve setting for `Protected` land;
+the road to the outside kept clear of natural land; seasonal looks for
+broadleaf woods.
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
