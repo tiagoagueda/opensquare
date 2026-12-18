@@ -716,18 +716,26 @@ namespace OpenSquare.UI
 
             var sb = new StringBuilder();
             long[] byMode = CargoFlows.MassByMode(all);
+            // TRANSLATORS: Console line (developer command) summing goods in transit. {0} to {4} are masses of goods, already with their unit, carried by road, train, ship, air and pipeline.
             sb.Append(Translations.T("Goods on their way: {0} by road, {1} by train, {2} by ship, {3} by air, {4} by pipeline (tonnes)",
                 byMode[0] / 1000, byMode[1] / 1000, byMode[2] / 1000, byMode[3] / 1000, byMode[4] / 1000));
             for (int i = 0; i < all.Count && i < CargoFlowRows; i++)
             {
                 CargoFlow f = all[i];
+                // TRANSLATORS: Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
                 string from = f.FromOutside ? Translations.T("beyond the map") : Translations.T("near x {0} m, z {1} m", f.FromCellX * cell, f.FromCellZ * cell);
                 string to = f.ToOutside ? Translations.T("beyond the map") : Translations.T("near x {0} m, z {1} m", f.ToCellX * cell, f.ToCellZ * cell);
+                // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural ("lorries" is trucks), used after "by".
                 string how = f.Mode == TransportMode.Road ? Translations.T("lorries")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural, used as "by {3}" in the line "{0} t from {1} to {2} by {3}".
                     : f.Mode == TransportMode.Rail ? Translations.T("freight trains")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural (vessels at sea), used after "by".
                     : f.Mode == TransportMode.Sea ? Translations.T("ships")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural (aeroplanes), used after "by".
                     : f.Mode == TransportMode.Air ? Translations.T("planes")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport (an oil or gas pipeline), used after "by".
                     : Translations.T("pipeline");
+                // TRANSLATORS: Console line (developer command) about one flow of goods. {0} is a mass in tonnes, {1} and {2} places, {3} a means of transport (lorries, ships...), {4} a number of shipments.
                 sb.Append('\n').Append(Translations.T("{0} t from {1} to {2} by {3}, {4} shipments", f.MassKg / 1000, from, to, how, f.Shipments));
             }
 

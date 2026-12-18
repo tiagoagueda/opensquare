@@ -820,6 +820,7 @@ namespace OpenSquare.AssetEditor
                 c.Add(IconRow(IconKind.Train, "What it runs on: steel wheels on rails, or rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it)",
                     Ui.Segmented(new List<(RunningGear, string)>
                     {
+                        // TRANSLATORS: Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
                         (RunningGear.Steel, Translations.Mark("Steel")), (RunningGear.RubberTyred, Translations.Mark("Rubber tyres")),
                     }, () => s.RunningGear, v =>
                     {

@@ -297,7 +297,9 @@ namespace OpenSquare.UI
             float line = TrackRestrictions.LineKmh(section);
             int now = TrackRestrictions.Of(section);
             VisualElement row = view.Row(IconKind.Train, now > 0
+                    // TRANSLATORS: Row of the track inspector. {0} is the speed trains slow to at this place, {1} the speed of the line, both with their unit.
                     ? Translations.T("Trains slow to {0} here; the line speed is {1}", DisplayUnits.Speed(now), DisplayUnits.Speed(line))
+                    // TRANSLATORS: Row of the track inspector: the top speed of the rail line. {0} is a speed with its unit.
                     : Translations.T("Line speed {0}", DisplayUnits.Speed(line)),
                 null, now > 0 ? FactTone.Warning : FactTone.Normal);
             int slower = Core.Rail.RailSpeedLimits.Slower(line, now), faster = Core.Rail.RailSpeedLimits.Faster(line, now);

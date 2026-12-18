@@ -79,7 +79,9 @@ namespace OpenSquare.Presentation.Tools
         public string Hint()
         {
             return Dragging
+                // TRANSLATORS: Hint of the fill-area cheat tool while dragging a rectangle. {0} and {1} are its two sides, lengths with their unit.
                 ? Translations.T("{0} by {1}. Let go to fill every building inside.", DisplayUnits.Length(m_Area.Width), DisplayUnits.Length(m_Area.Depth))
+                // TRANSLATORS: Hint of the fill-area cheat tool. {0} is a distance with its unit, the longest side allowed.
                 : Translations.T("Drag a rectangle over the buildings to fill with households and workers, up to {0} a side (a cheat).",
                     DisplayUnits.Length(AreaSelection.MaxSide));
         }

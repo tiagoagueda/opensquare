@@ -89,12 +89,14 @@ namespace OpenSquare.UI
             if (v == null) return string.Empty;
             var lines = new List<string>
             {
+                // TRANSLATORS: Preview of a vote on a mining or quarry permit. {0} is a number of homes (singular or plural form), {1} a distance with its unit, {2} the number of those households that are against it.
                 Translations.N(v.NeighbourHouseholds,
                     "{0} home within {1} of the pit's edge; {2} against.", "{0} homes within {1} of the pit's edge; {2} against.",
                     DisplayUnits.Count(v.NeighbourHouseholds), DisplayUnits.Length(ExtractionPermits.NeighbourhoodM), DisplayUnits.Count(v.NeighbourHouseholdsAgainst)),
             };
             if (v.DecidedBy == Approver.Body && v.SeatsTotal > 0)
             {
+                // TRANSLATORS: Preview of a vote on a mining or quarry permit. {0} is a number of seats for, {1} a number against, {2} the total seats of the assembly, {3} a sentence saying whether it would pass.
                 lines.Add(Translations.T("The assembly today: {0} seats for, {1} against, of {2}. {3}",
                     DisplayUnits.Count(v.SeatsFor), DisplayUnits.Count(v.SeatsAgainst), DisplayUnits.Count(v.SeatsTotal),
                     v.WouldPass ? Translations.T("It would pass.") : Translations.T("It would be turned down.")));

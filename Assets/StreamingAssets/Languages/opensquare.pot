@@ -545,10 +545,12 @@ msgstr ""
 msgid "What it runs on: steel wheels on rails, or rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it)"
 msgstr ""
 
+#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Steel"
 msgstr ""
 
+#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Rubber tyres"
 msgstr ""
@@ -14076,6 +14078,7 @@ msgstr ""
 msgid "The nearest one is too far to join in one go."
 msgstr ""
 
+#. Headline of a power outage cause in the outage list. {0} is a number of buildings, {1} a number of power lines or transformers.
 #: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
 #, csharp-format
 msgid "Buildings without power: {0}. Lines or transformers tripped on overload: {1}."
@@ -14085,6 +14088,7 @@ msgstr ""
 msgid "Lay a second or a thicker cable where they tripped, or put a substation nearer the load."
 msgstr ""
 
+#. Headline of a power outage cause: the power supply is too small, so buildings are cut off in turns (rolling blackouts). {0} is a number of buildings.
 #: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
 #, csharp-format
 msgid "Buildings shed in rolling blackouts: {0}. The plants and connections cannot supply all that is asked."
@@ -14094,6 +14098,7 @@ msgstr ""
 msgid "Build more generation or an outside connection, or add storage."
 msgstr ""
 
+#. Headline of a water outage cause. {0} is a number of buildings, {1} a number of pumps or treatment works that have no power.
 #: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
 #, csharp-format
 msgid "Buildings without water: {0}. Pumps or treatment works without power: {1}."
@@ -14103,6 +14108,7 @@ msgstr ""
 msgid "Bring a power line to the pumps and works, or mend the one that tripped."
 msgstr ""
 
+#. Headline of a water outage cause. {0} is a number of wells that have run dry.
 #: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
 #, csharp-format
 msgid "Wells run dry: {0}. The groundwater is pumped faster than it recharges."
@@ -14112,6 +14118,7 @@ msgstr ""
 msgid "Draw less from them, add a source, or let the ground recover."
 msgstr ""
 
+#. Headline of a water outage cause. {0} is a number of buildings. The mains are the large water pipes under the streets.
 #: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
 #, csharp-format
 msgid "Buildings with too little water or none: {0}. The mains or sources are too small, or the ground is too high for the pressure."
@@ -14121,6 +14128,7 @@ msgstr ""
 msgid "Lay thicker mains, add a source, or raise the pressure with a pump or a tower."
 msgstr ""
 
+#. Headline of a sewage problem. {0} is a number of buildings whose sewage cannot drain.
 #: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
 #, csharp-format
 msgid "Buildings where sewage backs up: {0}. More flows in than the sewers take."
@@ -14130,6 +14138,7 @@ msgstr ""
 msgid "Lay wider sewers or a second outlet."
 msgstr ""
 
+#. Headline of a sewage problem. {0} is a number of buildings; an outfall is the pipe end where cleaned or raw sewage leaves the network.
 #: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
 #, csharp-format
 msgid "Buildings on sewers that lead to no treatment works or outfall: {0}."
@@ -15272,11 +15281,13 @@ msgstr ""
 msgid "{0} from the centre"
 msgstr ""
 
+#. Hint of the fill-area cheat tool while dragging a rectangle. {0} and {1} are its two sides, lengths with their unit.
 #: Assets/OpenSquare/Presentation/Tools/FillAreaTool.cs
 #, csharp-format
 msgid "{0} by {1}. Let go to fill every building inside."
 msgstr ""
 
+#. Hint of the fill-area cheat tool. {0} is a distance with its unit, the longest side allowed.
 #: Assets/OpenSquare/Presentation/Tools/FillAreaTool.cs
 #, csharp-format
 msgid "Drag a rectangle over the buildings to fill with households and workers, up to {0} a side (a cheat)."
@@ -15421,6 +15432,7 @@ msgstr ""
 msgid "{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid."
 msgstr ""
 
+#. Part of the prop tool hint, about props placed along a line. {0} is a length with its unit: how long each piece is.
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
 msgid "end to end, pieces of {0}"
@@ -15448,6 +15460,7 @@ msgstr ""
 msgid "Hold the button to plant trees, Ctrl to thin them to the density. [ and ] change the brush, Shift+[ and Shift+] the density. Pick trees in the menu to mix them."
 msgstr ""
 
+#. Hint of the tree brush. {0} is the width of the brush as a length with its unit, {1} a number of trees per hectare, {2} a short list of the tree kinds in the mix.
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
 msgid "{0} across, {1} trees a hectare, {2}"
@@ -15457,6 +15470,7 @@ msgstr ""
 msgid "Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go."
 msgstr ""
 
+#. Part of the prop tool hint. {0} is the number of props held in the copy; can be 1.
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
 msgid "{0} in the copy"
@@ -15464,10 +15478,12 @@ msgid_plural "{0} in the copy"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Added to the prop tool hint when the copied props are flipped like in a mirror. An adjective.
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 msgid "mirrored"
 msgstr ""
 
+#. Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 #, csharp-format
 msgid "Click to copy the props, trees and placed buildings within {0}. [ and ] change the reach."
@@ -16537,11 +16553,13 @@ msgstr ""
 msgid "Buys the concession back first"
 msgstr ""
 
+#. Result of laying utilities along streets by dragging. {0} is the number of streets that were done.
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 #, csharp-format
 msgid "{0} streets done."
 msgstr ""
 
+#. Result of laying utilities along streets by dragging. {0} is the number of streets that were done.
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 #, csharp-format
 msgid "{0} more are left for another drag."
@@ -22897,40 +22915,49 @@ msgstr ""
 msgid "No goods on their way."
 msgstr ""
 
+#. Console line (developer command) summing goods in transit. {0} to {4} are masses of goods, already with their unit, carried by road, train, ship, air and pipeline.
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "Goods on their way: {0} by road, {1} by train, {2} by ship, {3} by air, {4} by pipeline (tonnes)"
 msgstr ""
 
+#. Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "beyond the map"
 msgstr ""
 
+#. Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "near x {0} m, z {1} m"
 msgstr ""
 
+#. Console line (developer command) about goods in transit; a means of transport, plural ("lorries" is trucks), used after "by".
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "lorries"
 msgstr ""
 
+#. Console line (developer command) about goods in transit; a means of transport, plural, used as "by {3}" in the line "{0} t from {1} to {2} by {3}".
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "freight trains"
 msgstr ""
 
+#. Console line (developer command) about goods in transit; a means of transport, plural (vessels at sea), used after "by".
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "ships"
 msgstr ""
 
+#. Console line (developer command) about goods in transit; a means of transport, plural (aeroplanes), used after "by".
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "planes"
 msgstr ""
 
+#. Console line (developer command) about goods in transit; a means of transport (an oil or gas pipeline), used after "by".
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "pipeline"
 msgstr ""
 
+#. Console line (developer command) about one flow of goods. {0} is a mass in tonnes, {1} and {2} places, {3} a means of transport (lorries, ships...), {4} a number of shipments.
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "{0} t from {1} to {2} by {3}, {4} shipments"
@@ -24238,6 +24265,7 @@ msgstr[1] ""
 msgid "Take it into social housing"
 msgstr ""
 
+#. Reason a firm is struggling, in the list of firms in need. {0} is the number of workers it lacks; can be 1.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 #, csharp-format
 msgid "{0} worker short"
@@ -24245,6 +24273,7 @@ msgid_plural "{0} workers short"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Reason a firm is struggling, in the list of firms in need: not enough people buy from it.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 msgid "Few customers"
 msgstr ""
@@ -24253,6 +24282,7 @@ msgstr ""
 msgid "Goods piling up unsold"
 msgstr ""
 
+#. Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 #, csharp-format
 msgid "Held back: {0}"
@@ -24298,6 +24328,7 @@ msgstr ""
 msgid "Nobody from the city works outside it."
 msgstr ""
 
+#. Tooltip on a region whose residents commute out to work. {0} is an amount of money: the wages all those commuters earn together in a month.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
 #, csharp-format
 msgid "Pay together each month: {0}"
@@ -26546,6 +26577,7 @@ msgstr ""
 msgid "For {0} within {1} of ({2}, {3})."
 msgstr ""
 
+#. Preview of a vote on a mining or quarry permit. {0} is a number of homes (singular or plural form), {1} a distance with its unit, {2} the number of those households that are against it.
 #: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
 #, csharp-format
 msgid "{0} home within {1} of the pit's edge; {2} against."
@@ -26553,6 +26585,7 @@ msgid_plural "{0} homes within {1} of the pit's edge; {2} against."
 msgstr[0] ""
 msgstr[1] ""
 
+#. Preview of a vote on a mining or quarry permit. {0} is a number of seats for, {1} a number against, {2} the total seats of the assembly, {3} a sentence saying whether it would pass.
 #: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
 #, csharp-format
 msgid "The assembly today: {0} seats for, {1} against, of {2}. {3}"
@@ -28953,6 +28986,7 @@ msgstr ""
 msgid "One unit fewer in each train"
 msgstr ""
 
+#. Tooltip in the line panel. {0} is the number of units (cars or sets) coupled into one train, {1} the most that may be coupled, {2} the length of the train with its unit.
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 #, csharp-format
 msgid "Units coupled in each train: {0} of at most {1}, {2} long"
@@ -28966,11 +29000,13 @@ msgstr ""
 msgid "A lower top speed for the line's trains"
 msgstr ""
 
+#. Line panel note. {0} is the speed the trains keep to now and {1} the speed they could reach, both with their unit.
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 #, csharp-format
 msgid "The line's trains keep to {0}; they could run at {1}"
 msgstr ""
 
+#. Line panel note. {0} is a speed with its unit: the top speed of the line's trains.
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 #, csharp-format
 msgid "The line's trains run as fast as they and the track allow: {0} at most"
@@ -28980,11 +29016,13 @@ msgstr ""
 msgid "A higher top speed for the line's trains"
 msgstr ""
 
+#. Line panel warning. {0} is the length of the coupled train, {1} the number of a stop on the line, {2} the length of its platform; both lengths with their unit.
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 #, csharp-format
 msgid "The trains would be {0} long; the platform at stop {1} is {2}."
 msgstr ""
 
+#. Line panel warning. {0} is the name of a train type that is not yet available at the game date.
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
 #, csharp-format
 msgid "{0} is not on sale yet."
@@ -34378,6 +34416,7 @@ msgstr ""
 msgid "Lays what is missing under the streets from here to the nearest street that has it"
 msgstr ""
 
+#. Button on a building's utilities row: connects the building to the nearby electricity, water or sewer network. A verb.
 #: Assets/OpenSquare/UI/Inspect/ConnectRow.cs
 msgid "Connect"
 msgstr ""
@@ -36502,11 +36541,13 @@ msgstr ""
 msgid "High-speed railway"
 msgstr ""
 
+#. Row of the track inspector. {0} is the speed trains slow to at this place, {1} the speed of the line, both with their unit.
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
 msgid "Trains slow to {0} here; the line speed is {1}"
 msgstr ""
 
+#. Row of the track inspector: the top speed of the rail line. {0} is a speed with its unit.
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 #, csharp-format
 msgid "Line speed {0}"
@@ -37283,6 +37324,7 @@ msgstr ""
 msgid "Waits and changes"
 msgstr ""
 
+#. Row of a transit stop's inspector: how far it is on foot to another stop or line. {0} is a length with its unit.
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 #, csharp-format
 msgid "{0} walk"
@@ -37556,15 +37598,18 @@ msgstr ""
 msgid "On its way for {0} min"
 msgstr ""
 
+#. Section heading in a service vehicle's inspector: the job (call) it was sent on, such as a fire or an ambulance call. A noun.
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 msgid "Service call"
 msgstr ""
 
+#. Row of an emergency or service vehicle's inspector: the kind of station it came from. {0} is the name of that kind of service, for example a fire station.
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "From: {0}"
 msgstr ""
 
+#. Row of a service vehicle's inspector. {0} is the street address the vehicle was called to.
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "The call: {0}"

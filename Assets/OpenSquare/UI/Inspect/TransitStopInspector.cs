@@ -161,6 +161,7 @@ namespace OpenSquare.UI
                 row.Add(LineBadge(em, entities[o.Line], colours[o.Line]));
                 if (o.WalkMetres > 0f)
                 {
+                    // TRANSLATORS: Row of a transit stop's inspector: how far it is on foot to another stop or line. {0} is a length with its unit.
                     row.Add(Ui.Raw(Translations.T("{0} walk", DisplayUnits.Length(o.WalkMetres)), "os-note"));
                 }
 

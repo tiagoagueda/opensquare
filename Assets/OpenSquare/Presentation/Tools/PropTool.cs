@@ -340,6 +340,7 @@ namespace OpenSquare.Presentation.Tools
                            $"\n{at}, {heading}, {grid}" + PortHint(asset);
                 case Mode.Line:
                     // How many and how long are on the card by the cursor (#463, #598); a fence or hedge goes end to end (#703).
+                    // TRANSLATORS: Part of the prop tool hint, about props placed along a line. {0} is a length with its unit: how long each piece is.
                     string every = RunPiece(asset) is float piece ? Translations.T("end to end, pieces of {0}", DisplayUnits.Length(piece))
                         : Translations.T("every {0}", DisplayUnits.Length(Spacing));
                     string row = LineStart.HasValue ? every : Translations.T("click where the row starts") + ", " + every;
@@ -357,15 +358,19 @@ namespace OpenSquare.Presentation.Tools
                     return m_LastMove?.Reason is string why ? moved + "\n" + Translations.T(why) : moved;
                 case Mode.Brush:
                     return Translations.T("Hold the button to plant trees, Ctrl to thin them to the density. [ and ] change the brush, Shift+[ and Shift+] the density. Pick trees in the menu to mix them.") +
+                           // TRANSLATORS: Hint of the tree brush. {0} is the width of the brush as a length with its unit, {1} a number of trees per hectare, {2} a short list of the tree kinds in the mix.
                            "\n" + Translations.T("{0} across, {1} trees a hectare, {2}", DisplayUnits.Length(BrushRadius * 2f), Density.ToString("0", CultureInfo.InvariantCulture), MixText());
                 case Mode.Copy:
                     if (Held != null)
                     {
                         return Translations.T("Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go.") +
+                               // TRANSLATORS: Part of the prop tool hint. {0} is the number of props held in the copy; can be 1.
                                "\n" + Translations.N(Held.Count, "{0} in the copy", "{0} in the copy", Held.Count) + ", " + Held.Turned.ToString("0.#", CultureInfo.InvariantCulture) + "°" +
+                               // TRANSLATORS: Added to the prop tool hint when the copied props are flipped like in a mirror. An adjective.
                                (Held.Mirrored ? ", " + Translations.T("mirrored") : string.Empty);
                     }
 
+                    // TRANSLATORS: Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
                     string copy = Translations.T("Click to copy the props, trees and placed buildings within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
                     return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: only props, trees and placed buildings, not real landmarks.") : copy;
                 case Mode.Remove:

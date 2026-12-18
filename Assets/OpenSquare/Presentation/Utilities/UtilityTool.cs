@@ -768,6 +768,8 @@ namespace OpenSquare.Presentation.Utilities
                     break;
                 case FillAreaMainsCommand fill when fill.Laid > 0 || fill.Reason != null:
                     LastMessage = fill.Reason != null ? Translations.T(fill.Reason)
+                        // TRANSLATORS: Result of laying utilities along streets by dragging. {0} is a number of streets that did not fit and are left for another drag. Follows "{0} streets done."
+                        // TRANSLATORS: Result of laying utilities along streets by dragging. {0} is the number of streets that were done.
                         : Translations.T("{0} streets done.", fill.Laid) + (fill.LeftOut > 0 ? " " + Translations.T("{0} more are left for another drag.", fill.LeftOut) : string.Empty)
                           + (fill.CostCents > 0 ? " " + DisplayUnits.Money(fill.CostCents / 100.0) : string.Empty);
                     m_Pending = null;

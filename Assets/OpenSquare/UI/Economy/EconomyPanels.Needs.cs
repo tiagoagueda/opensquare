@@ -19,9 +19,12 @@ namespace OpenSquare.UI.Economy
 
         static string NeedText(FirmNeed n) => n.Kind switch
         {
+            // TRANSLATORS: Reason a firm is struggling, in the list of firms in need. {0} is the number of workers it lacks; can be 1.
             FirmNeedKind.Workers => Translations.N(n.Missing, "{0} worker short", "{0} workers short"),
+            // TRANSLATORS: Reason a firm is struggling, in the list of firms in need: not enough people buy from it.
             FirmNeedKind.Customers => Translations.T("Few customers"),
             FirmNeedKind.Buyers => Translations.T("Goods piling up unsold"),
+            // TRANSLATORS: Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
             _ => Translations.T("Held back: {0}", n.Firm.Hindered != null ? Translations.T(n.Firm.Hindered) : string.Empty),
         };
 
@@ -72,6 +75,7 @@ namespace OpenSquare.UI.Economy
             {
                 string name = r.RegionId >= 0 && r.RegionId < world.Regions.Count ? world.Regions[r.RegionId].Name : string.Empty;
                 string tip = name
+                    // TRANSLATORS: Tooltip on a region whose residents commute out to work. {0} is an amount of money: the wages all those commuters earn together in a month.
                     + "\n" + Translations.T("Pay together each month: {0}", Money(r.MonthlyWagesCents))
                     + "\n" + Translations.T("They leave by road or rail and use no road capacity at the edge of the map.");
                 VisualElement row = Line(new Icon(IconKind.Residents), tip,

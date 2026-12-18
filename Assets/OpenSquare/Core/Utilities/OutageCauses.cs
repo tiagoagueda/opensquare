@@ -75,6 +75,7 @@ namespace OpenSquare.Core.Utilities
             if (f.BuildingsTripped > 0)
             {
                 causes.Add(new OutageCause(UtilityKind.Power, "power.tripped", f.BuildingsTripped,
+                    // TRANSLATORS: Headline of a power outage cause in the outage list. {0} is a number of buildings, {1} a number of power lines or transformers.
                     Translations.Mark("Buildings without power: {0}. Lines or transformers tripped on overload: {1}."),
                     Translations.Mark("Lay a second or a thicker cable where they tripped, or put a substation nearer the load."), f.LinesTripped));
             }
@@ -82,6 +83,7 @@ namespace OpenSquare.Core.Utilities
             if (f.BuildingsShed > 0)
             {
                 causes.Add(new OutageCause(UtilityKind.Power, "power.shed", f.BuildingsShed,
+                    // TRANSLATORS: Headline of a power outage cause: the power supply is too small, so buildings are cut off in turns (rolling blackouts). {0} is a number of buildings.
                     Translations.Mark("Buildings shed in rolling blackouts: {0}. The plants and connections cannot supply all that is asked."),
                     Translations.Mark("Build more generation or an outside connection, or add storage.")));
             }
@@ -89,6 +91,7 @@ namespace OpenSquare.Core.Utilities
             if (f.WorksWithoutPower > 0 && f.BuildingsDry > 0)
             {
                 causes.Add(new OutageCause(UtilityKind.Water, "water.nopower", f.BuildingsDry,
+                    // TRANSLATORS: Headline of a water outage cause. {0} is a number of buildings, {1} a number of pumps or treatment works that have no power.
                     Translations.Mark("Buildings without water: {0}. Pumps or treatment works without power: {1}."),
                     Translations.Mark("Bring a power line to the pumps and works, or mend the one that tripped."), f.WorksWithoutPower));
             }
@@ -96,6 +99,7 @@ namespace OpenSquare.Core.Utilities
             if (f.WellsDry > 0 && f.BuildingsDry > 0)
             {
                 causes.Add(new OutageCause(UtilityKind.Water, "water.wells", f.WellsDry,
+                    // TRANSLATORS: Headline of a water outage cause. {0} is a number of wells that have run dry.
                     Translations.Mark("Wells run dry: {0}. The groundwater is pumped faster than it recharges."),
                     Translations.Mark("Draw less from them, add a source, or let the ground recover.")));
             }
@@ -103,6 +107,7 @@ namespace OpenSquare.Core.Utilities
             if (f.BuildingsDry > 0 && f.WorksWithoutPower == 0 && f.WellsDry == 0)
             {
                 causes.Add(new OutageCause(UtilityKind.Water, "water.short", f.BuildingsDry,
+                    // TRANSLATORS: Headline of a water outage cause. {0} is a number of buildings. The mains are the large water pipes under the streets.
                     Translations.Mark("Buildings with too little water or none: {0}. The mains or sources are too small, or the ground is too high for the pressure."),
                     Translations.Mark("Lay thicker mains, add a source, or raise the pressure with a pump or a tower.")));
             }
@@ -110,6 +115,7 @@ namespace OpenSquare.Core.Utilities
             if (f.SewersBackedUp > 0)
             {
                 causes.Add(new OutageCause(UtilityKind.Sewage, "sewage.backedup", f.SewersBackedUp,
+                    // TRANSLATORS: Headline of a sewage problem. {0} is a number of buildings whose sewage cannot drain.
                     Translations.Mark("Buildings where sewage backs up: {0}. More flows in than the sewers take."),
                     Translations.Mark("Lay wider sewers or a second outlet.")));
             }
@@ -117,6 +123,7 @@ namespace OpenSquare.Core.Utilities
             if (f.SewersNoOutlet > 0)
             {
                 causes.Add(new OutageCause(UtilityKind.Sewage, "sewage.nooutlet", f.SewersNoOutlet,
+                    // TRANSLATORS: Headline of a sewage problem. {0} is a number of buildings; an outfall is the pipe end where cleaned or raw sewage leaves the network.
                     Translations.Mark("Buildings on sewers that lead to no treatment works or outfall: {0}."),
                     Translations.Mark("Join the sewers to a treatment works or an outfall.")));
             }

@@ -28,6 +28,7 @@ namespace OpenSquare.UI
             VisualElement row = view.Row(IconKind.Cable, Translations.T("Connect to the nearest network"),
                 Translations.T("Lays what is missing under the streets from here to the nearest street that has it"));
             row.Add(Ui.Box("os-grow"));
+            // TRANSLATORS: Button on a building's utilities row: connects the building to the nearby electricity, water or sewer network. A verb.
             row.Add(Ui.Plain(new Button(() => SentCommands.Send(new ConnectToNetworkCommand(at, kinds))) { text = Translations.T("Connect") }));
         }
     }

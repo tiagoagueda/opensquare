@@ -32,6 +32,7 @@ namespace OpenSquare.UI
                 var stat = Ui.Box("os-row", "os-lines-stat");
                 stat.Add(new Icon(IconKind.Join).Classes("os-lead-sm"));
                 stat.Add(Ui.Raw("×" + units.ToString(Translations.Culture), "os-stat-value"));
+                // TRANSLATORS: Tooltip in the line panel. {0} is the number of units (cars or sets) coupled into one train, {1} the most that may be coupled, {2} the length of the train with its unit.
                 stat.tooltip = Translations.T("Units coupled in each train: {0} of at most {1}, {2} long", units, most, DisplayUnits.Length(info.Type.LengthMetres));
                 row.Add(stat);
                 Button plus = Ui.IconButton(IconKind.Plus, "One unit more in each train, coupled to the others", () => SetUnits(number, more));
@@ -60,7 +61,9 @@ namespace OpenSquare.UI
             speed.Add(Ui.Raw(DisplayUnits.Speed(top > 0 ? top : ceiling), "os-stat-value"));
             speed.EnableInClassList("os-lines-warn", top > 0);
             speed.tooltip = top > 0
+                // TRANSLATORS: Line panel note. {0} is the speed the trains keep to now and {1} the speed they could reach, both with their unit.
                 ? Translations.T("The line's trains keep to {0}; they could run at {1}", DisplayUnits.Speed(top), DisplayUnits.Speed(ceiling))
+                // TRANSLATORS: Line panel note. {0} is a speed with its unit: the top speed of the line's trains.
                 : Translations.T("The line's trains run as fast as they and the track allow: {0} at most", DisplayUnits.Speed(ceiling));
             row.Add(speed);
             Button up = Ui.IconButton(IconKind.Plus, "A higher top speed for the line's trains", () => CommandQueue.Enqueue(new SetLineTopSpeedCommand(number, faster)));
@@ -81,11 +84,13 @@ namespace OpenSquare.UI
             int at = RailStations.FirstTooShort(info.Stations, coupled);
             if (at >= 0)
             {
+                // TRANSLATORS: Line panel warning. {0} is the length of the coupled train, {1} the number of a stop on the line, {2} the length of its platform; both lengths with their unit.
                 return Translations.T("The trains would be {0} long; the platform at stop {1} is {2}.",
                     DisplayUnits.Length(coupled.LengthMetres), at + 1, DisplayUnits.Length(info.Stations[at].PlatformMetres));
             }
 
             return today.HasValue && !TransitVehicleCatalog.Offered(coupled, today.Value)
+                // TRANSLATORS: Line panel warning. {0} is the name of a train type that is not yet available at the game date.
                 ? Translations.T("{0} is not on sale yet.", Translations.T(coupled.Name))
                 : null;
         }
