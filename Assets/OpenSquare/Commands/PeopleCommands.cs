@@ -89,6 +89,8 @@ namespace OpenSquare.Commands
     /// posts stay open and homes are free elsewhere, by newcomers settled in
     /// the free homes nearest. They are ordinary people: they age, move, work
     /// and vote like the rest. Refused without the cheat; the scenario editor may.
+    /// The second constructor fills a dragged rectangle instead of a disc (the area
+    /// version, <see cref="FillArea"/>): the same rules, over the buildings inside it.
     /// </summary>
     public sealed class FillBuildingsCommand : ISimCommand, IValidatedCommand
     {
@@ -104,6 +106,10 @@ namespace OpenSquare.Commands
         public readonly float3 Centre;
         public readonly float Radius;
 
+        /// <summary>True for a dragged rectangle: <see cref="FromX"/>... are its corners and <see cref="Angle"/> its turn; <see cref="Centre"/> and <see cref="Radius"/> then hold its middle and half diagonal.</summary>
+        public readonly bool IsRectangle;
+        public readonly float FromX, FromZ, ToX, ToZ, Angle;
+
         public int HouseholdsSettled { get; private set; }
         public int PeopleSettled { get; private set; }
         public int Hired { get; private set; }
@@ -117,10 +123,30 @@ namespace OpenSquare.Commands
             Radius = radius;
         }
 
+        /// <summary>Every building inside the rectangle dragged from (<paramref name="fromX"/>, <paramref name="fromZ"/>) to the opposite corner, turned by <paramref name="angleDegrees"/>.</summary>
+        public FillBuildingsCommand(float fromX, float fromZ, float toX, float toZ, float angleDegrees)
+        {
+            FillArea area = FillArea.Rectangle(fromX, fromZ, toX, toZ, angleDegrees);
+            IsRectangle = true;
+            FromX = fromX;
+            FromZ = fromZ;
+            ToX = toX;
+            ToZ = toZ;
+            Angle = angleDegrees;
+            Centre = new float3(area.CentreX, 0f, area.CentreZ);
+            Radius = area.Reach;
+        }
+
+        /// <summary>The ground it covers: the rectangle, or the disc.</summary>
+        FillArea Area() => IsRectangle ? FillArea.Rectangle(FromX, FromZ, ToX, ToZ, Angle) : FillArea.Disc(Centre.x, Centre.z, Radius);
+
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.First(
             CommandLimits.Range("x", Centre.x, -1e6f, 1e6f), CommandLimits.Range("z", Centre.z, -1e6f, 1e6f),
-            CommandLimits.Range("radius", Radius, 0f, MaxRadius));
+            CommandLimits.Range("radius", Radius, 0f, MaxRadius),
+            CommandLimits.Range("fromX", FromX, -1e6f, 1e6f), CommandLimits.Range("fromZ", FromZ, -1e6f, 1e6f),
+            CommandLimits.Range("toX", ToX, -1e6f, 1e6f), CommandLimits.Range("toZ", ToZ, -1e6f, 1e6f),
+            CommandLimits.Range("angle", Angle, -360f, 360f));
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -158,10 +184,11 @@ namespace OpenSquare.Commands
             // Every vacant home in the area, buildings in home number order.
             var buildings = new List<int>();
             market.HomeNumbers(buildings);
-            float radiusSq = Radius * Radius;
+            FillArea area = Area();
             foreach (int homeId in buildings)
             {
-                if (math.distancesq(market.Get(homeId).Position.xz, Centre.xz) > radiusSq) continue;
+                float2 at2 = market.Get(homeId).Position.xz;
+                if (!area.Contains(at2.x, at2.y)) continue;
                 while (market.TryMoveInto(homeId, out HomeOffer home)) Bring(HouseholdOps.NextHouseholdId(entityManager), home);
             }
 
@@ -172,8 +199,9 @@ namespace OpenSquare.Commands
                 var at = new MapPoint((int)math.round(Centre.x), (int)math.round(Centre.z));
                 long reach = (long)math.ceil(Radius);
                 var open = new int[GoodDef.SkillCount];
-                Hired += economy.StaffNow(at, reach);
-                for (int round = 0; round < WorkerRounds && economy.OpenPostsWithin(at, reach, open) > 0; round++)
+                System.Func<MapPoint, bool> inside = IsRectangle ? pt => area.Contains(pt.X, pt.Z) : (System.Func<MapPoint, bool>)null;
+                Hired += economy.StaffNow(at, reach, inside);
+                for (int round = 0; round < WorkerRounds && economy.OpenPostsWithin(at, reach, open, inside) > 0; round++)
                 {
                     int wanted = 0;
                     foreach (int n in open) wanted += n;
@@ -187,7 +215,7 @@ namespace OpenSquare.Commands
                         Bring(search.HouseholdId, home);
                     }
 
-                    Hired += economy.StaffNow(at, reach);
+                    Hired += economy.StaffNow(at, reach, inside);
                     if (brought == 0) break;
                 }
             }
