@@ -729,6 +729,7 @@ namespace OpenSquare.UI
                 slider.AddToClassList("os-grow");
                 Label value = Ui.Raw(format(get()), "os-dim");
                 value.AddToClassList("os-slider-value");
+                value.AddToClassList("os-slider-value-wide"); // "10.0 km", "1,500 ft" (#960)
                 slider.RegisterValueChangedCallback(e =>
                 {
                     set(e.newValue);

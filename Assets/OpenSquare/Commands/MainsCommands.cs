@@ -157,7 +157,7 @@ namespace OpenSquare.Commands
                 coordinates,
                 CommandLimits.Count("Kinds", Kinds, MaxKinds, nullable: false),
                 CommandLimits.Count("Ratings", Ratings, MaxKinds, nullable: false),
-                Kinds.Length == Ratings.Length ? null : "Kinds and Ratings are not the same length");
+                Kinds == null || Ratings == null || Kinds.Length == Ratings.Length ? null : "Kinds and Ratings are not the same length");
         }
 
         /// <summary><c>state.grid</c> when asked of the state, else the municipality's <c>utilities.build</c>; each street is checked on its own as for one street.</summary>
