@@ -328,6 +328,12 @@ namespace OpenSquare.Core.Transit
             }
         }
 
+        /// <summary>The branch switches its own trains take onto the branch where it leaves another line (issue #1145): one or none.</summary>
+        public int BranchSwitches => Shared > 0 && Shared < Supports.Count && (JoinFlags & MonorailJunctions.JoinSwitch) != 0 ? 1 : 0;
+
+        /// <summary>Seconds a train takes to go out and back, slowed through its branch switch each way (<see cref="Monorails.CycleSeconds(MonorailType, IReadOnlyList{float}, int)"/>).</summary>
+        public double CycleSeconds(MonorailType type) => Monorails.CycleSeconds(type, SectionMetres, BranchSwitches);
+
         /// <summary>What building it with this many trains costs, cents: its own beam, piers and stations, its switches and loops, and the trains.</summary>
         public long BuildCents(MonorailType type, int trains)
         {
@@ -943,6 +949,18 @@ namespace OpenSquare.Core.Transit
             return 2 * trips + 2.0 * (sectionMetres.Count - 1) * type.DwellSeconds + 2.0 * MonorailJunctions.TerminusSeconds(type);
         }
 
+        /// <summary>
+        /// As <see cref="CycleSeconds(MonorailType, IReadOnlyList{float})"/>,
+        /// for a line with <paramref name="branchSwitches"/> branch switches
+        /// its trains take onto the branch: each slowed through on the way out
+        /// and on the way back (<see cref="MonorailJunctions.BranchSlowSeconds"/>, issue #1145).
+        /// </summary>
+        public static double CycleSeconds(MonorailType type, IReadOnlyList<float> sectionMetres, int branchSwitches)
+        {
+            double cycle = CycleSeconds(type, sectionMetres);
+            return cycle > 0 && branchSwitches > 0 ? cycle + 2.0 * branchSwitches * MonorailJunctions.BranchSlowSeconds(type) : cycle;
+        }
+
         /// <summary>Most trains a line can run: one every <see cref="MonorailJunctions.MinHeadwaySeconds"/> (the signalling, and the crossovers' throw) round the cycle, at least one.</summary>
         public static int MaxTrains(MonorailType type, double cycleSeconds)
         {
@@ -1040,6 +1058,9 @@ namespace OpenSquare.Core.Transit
         readonly List<Piece> m_Pieces = new List<Piece>();
         readonly MonorailType m_Type;
 
+        /// <summary>Seconds lost each way through branch switches, spent at the turn back.</summary>
+        readonly double m_BranchSeconds;
+
         /// <summary>Seconds for a train to go out and back.</summary>
         public double CycleSeconds { get; }
 
@@ -1050,8 +1071,18 @@ namespace OpenSquare.Core.Transit
         public int HeadwaySeconds => Monorails.HeadwaySeconds(CycleSeconds, Trains);
 
         /// <summary>The line's run with <paramref name="trains"/> trains (0 or less: the default for its length).</summary>
-        public MonorailRun(MonorailType type, IReadOnlyList<MonorailSupport> supports, int trains)
+        public MonorailRun(MonorailType type, IReadOnlyList<MonorailSupport> supports, int trains) : this(type, supports, trains, 0)
         {
+        }
+
+        /// <summary>
+        /// As <see cref="MonorailRun(MonorailType, IReadOnlyList{MonorailSupport}, int)"/>, its
+        /// trains taking <paramref name="branchSwitches"/> branch switches each way (issue #1145):
+        /// the time lost slowing through them is spent at each end's turn back, so the cycle is the line's.
+        /// </summary>
+        public MonorailRun(MonorailType type, IReadOnlyList<MonorailSupport> supports, int trains, int branchSwitches)
+        {
+            m_BranchSeconds = branchSwitches > 0 ? branchSwitches * MonorailJunctions.BranchSlowSeconds(type) : 0;
             m_Type = type;
             if (type == null || supports == null || supports.Count < 2)
             {
@@ -1143,7 +1174,7 @@ namespace OpenSquare.Core.Transit
                 m_Pieces.Add(new Piece
                 {
                     Path = -1,
-                    Seconds = last ? (float)MonorailJunctions.TerminusSeconds(m_Type) : m_Type.DwellSeconds,
+                    Seconds = last ? (float)(MonorailJunctions.TerminusSeconds(m_Type) + m_BranchSeconds) : m_Type.DwellSeconds,
                     FromX = p.X[end], FromY = p.Y[end], FromZ = p.Z[end],
                     ToX = then.X[0], ToY = then.Y[0], ToZ = then.Z[0],
                     Yaw = YawAtEnd(p),

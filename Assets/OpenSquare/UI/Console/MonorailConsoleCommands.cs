@@ -115,7 +115,7 @@ namespace OpenSquare.UI
                 return Translations.T(check);
             }
 
-            double cycle = Monorails.CycleSeconds(type, layout.SectionMetres);
+            double cycle = layout.CycleSeconds(type);
             int trains = Monorails.DefaultTrains(type, cycle);
             int headway = Monorails.HeadwaySeconds(cycle, trains);
             CommandQueue.Enqueue(new AddMonorailLineCommand(type.Id, points, stations));
@@ -135,8 +135,8 @@ namespace OpenSquare.UI
                     continue;
                 }
 
-                MonorailLayout built = MonorailLayout.Of(MonorailEditor.Supports(Em, e));
-                double cycle = Monorails.CycleSeconds(type, built.SectionMetres);
+                MonorailLayout built = MonorailEditor.Built(Em, e);
+                double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
                 sb.Append(Translations.T("Monorail {0}, {1}: {2} stations, {3:0} m, {4} trains every {5} s; {6} riders this month ({7} last month), fares {8}, running costs {9} this month.",
                     line.Number, Translations.T(type.Name), built.Stations, built.BeamMetres, trains, Monorails.HeadwaySeconds(cycle, trains),

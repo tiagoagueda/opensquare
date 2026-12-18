@@ -151,7 +151,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 MonorailType t = MonorailCatalog.Type(l.TypeId);
                 if (t == null) continue;
-                double cycle = Monorails.CycleSeconds(t, MonorailLayout.Of(Supports(em, e)).SectionMetres);
+                double cycle = Built(em, e).CycleSeconds(t);
                 tph += MonorailJunctions.TrainsPerHour(cycle, Monorails.ClampTrains(t, cycle, l.Trains));
             }
 
@@ -229,7 +229,7 @@ namespace OpenSquare.Simulation.Transport
         public static MonorailRun Run(EntityManager em, Entity e)
         {
             MonorailLine line = em.GetComponentData<MonorailLine>(e);
-            return new MonorailRun(MonorailCatalog.Type(line.TypeId), Supports(em, e), line.Trains);
+            return new MonorailRun(MonorailCatalog.Type(line.TypeId), Supports(em, e), line.Trains, Built(em, e).BranchSwitches);
         }
 
         /// <summary>The ground under the beam: the terrain, or the water over it (0 without a map).</summary>
@@ -474,7 +474,7 @@ namespace OpenSquare.Simulation.Transport
             if (layout.Shared > 0)
             {
                 // Its trains share the junctions with the other line's: there must be room for one more round its cycle.
-                double cycle = Monorails.CycleSeconds(type, layout.SectionMetres);
+                double cycle = layout.CycleSeconds(type);
                 if (MonorailJunctions.JunctionTrainsPerHour(type) - FamilyTrainsPerHour(em, layout.Host, true) < MonorailJunctions.TrainsPerHour(cycle, 1) - 1e-6)
                 {
                     return Translations.Mark("The shared beams have no room for another line's trains: run fewer trains on the other line first.");
@@ -578,7 +578,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>As <see cref="TrainsFor(MonorailType, IReadOnlyList{float}, int)"/>, within what the junctions it shares with other lines leave it (issue #1145).</summary>
         public static int TrainsFor(EntityManager em, MonorailType type, MonorailLayout layout, int trains, int number = 0)
         {
-            int count = TrainsFor(type, layout.SectionMetres, trains);
+            int count = Monorails.ClampTrains(type, layout.CycleSeconds(type), trains);
             int family = number != 0 ? number : layout.Shared > 0 ? layout.Host : 0;
             if (family == 0)
             {
@@ -592,7 +592,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             double others = FamilyTrainsPerHour(em, family, number == 0);
-            return math.min(count, MonorailJunctions.MaxTrains(type, Monorails.CycleSeconds(type, layout.SectionMetres), others));
+            return math.min(count, MonorailJunctions.MaxTrains(type, layout.CycleSeconds(type), others));
         }
 
         public static Entity FindLine(EntityManager em, int number)

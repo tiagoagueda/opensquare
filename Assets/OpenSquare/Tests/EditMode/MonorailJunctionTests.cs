@@ -257,6 +257,45 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABranchsTrainsSlowThroughItsSwitch()
+        {
+            MonorailType type = Straddle;
+
+            // Down from top speed to the switch's and back up, and the whole train through the switch slowly.
+            double v = type.TopSpeedMs, u = type.SwitchSpeedMs;
+            double slow = (v - u) * (v - u) / (type.AccelerationMs2 * v) + (type.SwitchLengthM + type.TrainLengthM) * (1.0 / u - 1.0 / v);
+            Assert.That(MonorailJunctions.BranchSlowSeconds(type), Is.EqualTo(slow).Within(1e-9));
+            Assert.That(slow, Is.InRange(5.0, 60.0), "some seconds each time");
+            Assert.That(MonorailJunctions.BranchSlowSeconds(null), Is.EqualTo(0));
+
+            // The branch's trains take it out and back: twice round its cycle.
+            List<MonorailSupport> host = Host(type);
+            MonorailJoin join = Join(host, 0f, 510f, 400f, 1300f);
+            MonorailLayout branch = MonorailLayout.Plan(type, join, new[] { S(0f, 510f), S(400f, 1300f) }, Flat);
+            Assert.That(branch.Ok, Is.True, branch.Problem);
+            Assert.That(branch.BranchSwitches, Is.EqualTo(1));
+            Assert.That(branch.CycleSeconds(type), Is.EqualTo(Monorails.CycleSeconds(type, branch.SectionMetres) + 2 * slow).Within(1e-6));
+            MonorailLayout built = MonorailLayout.Of(branch.Supports, branch.Shared, branch.JoinFlags);
+            Assert.That(built.CycleSeconds(type), Is.EqualTo(branch.CycleSeconds(type)).Within(1e-6), "as built, the same");
+
+            // The host's trains run straight on: no slowing, and a line carried on past another's end has no switch either.
+            MonorailLayout main = MonorailLayout.Of(host);
+            Assert.That(main.BranchSwitches, Is.EqualTo(0));
+            Assert.That(main.CycleSeconds(type), Is.EqualTo(Monorails.CycleSeconds(type, main.SectionMetres)));
+            MonorailJoin past = Join(host, 0f, 2000f, 0f, 3000f);
+            Assert.That(past.Ok, Is.True, past.Problem);
+            Assert.That(past.Switch, Is.False);
+            MonorailLayout onward = MonorailLayout.Plan(type, past, new[] { S(0f, 2000f), S(0f, 3000f) }, Flat);
+            Assert.That(onward.Ok, Is.True, onward.Problem);
+            Assert.That(onward.BranchSwitches, Is.EqualTo(0));
+
+            // The trains in motion lose the same time each way, so their cycle is the line's.
+            var plain = new MonorailRun(type, branch.Supports, 2);
+            var slowed = new MonorailRun(type, branch.Supports, 2, branch.BranchSwitches);
+            Assert.That(slowed.CycleSeconds - plain.CycleSeconds, Is.EqualTo(2 * slow).Within(1e-3));
+        }
+
+        [Test]
         public void ABranchCannotClimbOffTheBeamTooSteeply()
         {
             MonorailType type = Straddle;

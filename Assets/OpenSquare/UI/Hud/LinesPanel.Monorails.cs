@@ -118,7 +118,7 @@ namespace OpenSquare.UI
             if (type != null)
             {
                 MonorailLayout built = MonorailEditor.Built(em, e);
-                double cycle = Monorails.CycleSeconds(type, built.SectionMetres);
+                double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
                 m_Detail.Add(Ui.Raw(Translations.T("{0} stations, {1} of beam, {2} trains, one every {3} s, {4} people an hour each way.",
                     built.Stations, DisplayUnits.Length(built.BeamMetres), trains, Monorails.HeadwaySeconds(cycle, trains),
