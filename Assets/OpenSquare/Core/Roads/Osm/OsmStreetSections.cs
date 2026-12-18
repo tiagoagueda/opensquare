@@ -55,6 +55,8 @@ namespace OpenSquare.Core.Roads.Osm
             var section = new CrossSection(Id, Translations.Mark("Street from OpenStreetMap"), profile.Class, profile.SpeedLimit, lanes);
             // Its lamps as OSM's lit tag says, or its kind's default where the way says nothing (issue #1146).
             section.Lamps = profile.Lit ?? LampRules.DefaultFor(profile.Class);
+            // A slip road keeps being one (issue #1244): its own grade limit, design speed and surface rank.
+            section.Link = profile.Link;
             // Tram tracks in the street (issue #566): the street's own tram option, as the road tool adds it.
             return profile.Tram && profile.Class != RoadClass.Motorway && profile.Class != RoadClass.Footway ? section.WithTramTracks(true) : section;
         }

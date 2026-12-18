@@ -490,7 +490,7 @@ namespace OpenSquare.Simulation.Roads
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
             plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
-                : RoadEngineering.MaxGrade(section.Class);
+                : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
             if (section.Validate().Count > 0)
             {
                 plan.Issue = RoadPlan.Problem.BadCrossSection;
@@ -516,14 +516,15 @@ namespace OpenSquare.Simulation.Roads
                 // an urban street may, and traffic slows to the advised speed there (RoadCurves).
                 float limitKmh = section.SpeedLimit * 3.6f;
                 plan.Radius = RailSections.MinRadius(curve);
-                plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh);
-                if (s_ImportCurve.HasValue ? ImportCurveRefuses(curve, section, limitKmh, plan) : RoadCurves.Refuses(section.Class, plan.Radius, limitKmh))
+                // A slip road (#1244) is designed for the link design speed, not its road's.
+                plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh, section.Link);
+                if (s_ImportCurve.HasValue ? ImportCurveRefuses(curve, section, limitKmh, plan) : RoadCurves.Refuses(section.Class, plan.Radius, limitKmh, section.Link))
                 {
                     plan.Issue = RoadPlan.Problem.TooTightCurve;
                     return plan;
                 }
 
-                plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh);
+                plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh, section.Link);
             }
 
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;

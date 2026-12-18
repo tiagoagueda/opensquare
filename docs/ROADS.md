@@ -571,6 +571,14 @@ street's. Without a ruleset the limits are 10 % and 4.5 m. A constant slope
 steeper than its limit is refused; following the terrain caps the profile at
 it instead.
 
+**Slip roads** (issue #1244): an imported OSM `*_link` way (`motorway_link`,
+`trunk_link`, `primary_link`...) takes its road's kind but stays a slip road
+(`CrossSection.Link`, saved with the road). It climbs to its class's `link_max_grade`,
+is designed for `link_design_speed` (curves, advised speeds; 60 km/h by default) and its
+surface lies one rank below its class (`RoadSurfaceOrder`), so below its carriageway where
+the two overlap at a gore. Code that must tell a link asks `CrossSection.Link` (or
+`RoadCrossSectionInfo.Link` on a segment), not the class and lane count.
+
 **Curves** (`RoadCurves`): each class has a design speed and a least curve
 radius (`min_curve_radius`, or R = V² / (127 (e + f)) without one: about 55 m
 at 40 km/h, 130 m at 60, 700 m at 120). A road signed slower than its class's

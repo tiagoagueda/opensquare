@@ -51,6 +51,9 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>A fourth rail between the running rails of its third-rail track (issue #1150; saved by the core.junctions section, version 11).</summary>
         public bool ReturnRail;
+
+        /// <summary>A slip road, an OSM <c>*_link</c> way (issue #1244, <see cref="CrossSection.Link"/>; saved by the core.junctions section, version 13).</summary>
+        public bool Link;
     }
 
     /// <summary>One strip of a segment's cross-section, left to right looking from Start to End.</summary>
@@ -94,6 +97,7 @@ namespace OpenSquare.Core.Roads
                 Lamps = info.Lamps,
                 CentreLine = info.CentreLine,
                 ReturnRail = info.ReturnRail,
+                Link = info.Link,
             };
 
             DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, isReadOnly: true);
@@ -167,6 +171,7 @@ namespace OpenSquare.Core.Roads
                 Lamps = section.Lamps,
                 CentreLine = section.CentreLine,
                 ReturnRail = section.HasReturnRail,
+                Link = section.Link,
             };
 
             if (em.HasComponent<RoadCrossSectionInfo>(segment))

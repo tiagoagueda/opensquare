@@ -83,13 +83,13 @@ namespace OpenSquare.Commands
             return true;
         }
 
-        /// <summary>The grade a section may climb, as the road editor holds it to: a railway its kind's, a road its class's.</summary>
+        /// <summary>The grade a section may climb, as the road editor holds it to: a railway its kind's, a road its class's (a slip road its class's link grade, #1244).</summary>
         static double GradeOf(CrossSection section)
         {
             if (section == null) return RoadEngineering.MaxGrade(RoadClass.Local);
             return RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail)
-                : RoadEngineering.MaxGrade(section.Class);
+                : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
         }
 
         /// <summary>How high a lifted street stands over the ground per level, as the import has it: the most any road needs below a deck, the deck, and a margin.</summary>

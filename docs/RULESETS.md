@@ -908,6 +908,12 @@ with at least that many driving lanes one way: the leftmost where traffic
 keeps right (Portugal's `autoestrada` and France's `autoroute`: 3). Routes and
 lane changes for lorries then leave that lane alone (issue #166, see
 design/TRAFFIC.md, "Lorries").
+`link_max_grade`, `link_design_speed` (km/h) and `link_min_curve_radius` (metres) are
+the class's slip roads' own limits (issue #1244): imported OSM `motorway_link`, `trunk_link`,
+`primary_link` and other `*_link` ways keep their road's kind, but climb to `link_max_grade`
+(left out: the class's `max_grade`), are designed for `link_design_speed` (left out: 60 km/h,
+never above the class's `design_speed`) and curve to `link_min_curve_radius` (left out: the
+standard radius of that speed).
 `lamps` (`"lit"`, `"auto"` or `"dark"`) gives new roads of that kind their
 street lamps (issue #1146): lit the whole way, automatic (lit through towns,
 near junctions and in tunnels, dark across open country) or none. Left out,
