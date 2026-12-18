@@ -507,6 +507,12 @@ driven. At 1 week per hour only 1 in 7 trips is handed to traffic, at 1 month
 per hour 1 in 30, each with `Weight` 7 or 30 for statistics (see the roadmap
 Decisions). A person's trip out and trip home are sampled together, by a draw
 from the person's own seeded stream, so replays sample the same trips.
+The **simulation detail** (issue #816, `SimClock.Detail`) multiplies this
+rate: Full by 1, Reduced by 2, Light by 4 (so 1 in 2 trips at 1 day per hour
+on Reduced, 1 in 120 at 1 month per hour on Light), with the weights to
+match (`TripSampling.SampleEvery(pace, detail)`, `SimClock.TripSampleEvery`).
+Ambulance calls are sampled at the same rate. A change applies from the next
+day's plan; trips already planned keep their weights.
 
 ### Sampling and statistics
 

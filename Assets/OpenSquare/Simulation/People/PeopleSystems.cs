@@ -259,7 +259,7 @@ namespace OpenSquare.Simulation.People
             EntityManager em = EntityManager;
             Entity singleton = SystemAPI.GetSingletonEntity<PeopleSingleton>();
             TripExchange exchange = em.GetComponentData<TripExchange>(singleton);
-            int sampleEvery = DayPlanner.SampleEvery(clock.Pace);
+            int sampleEvery = clock.TripSampleEvery; // the pace and the simulation detail (#816)
 
             // The epidemic response (issue #353): shut schools are a holiday every day; a lockdown keeps people in.
             Core.Services.EpidemicResponse response = OpenSquare.Simulation.Services.DiseaseSystem.Of(World)?.Response ?? Core.Services.EpidemicResponse.None;

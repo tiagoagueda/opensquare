@@ -48,9 +48,14 @@ From that:
 
 - **Frame**: 60 frames a second (16.7 ms) at 1x on the reference machine;
   never under 30 (33 ms) at 4x or in the busiest moment of a milestone's
-  largest city. At 8x and 16x a frame stops running ticks after 20 ms of
-  them (`FrameTickBudget`, issue #635): a city too heavy for the speed runs
-  slower than asked rather than stalling.
+  largest city. At every speed a frame runs one tick whatever it costs and
+  then stops running ticks after 20 ms of them (`FrameTickBudget`, issues
+  #635 and #1031): a city too heavy for the speed runs slower than asked
+  rather than stalling, and the speed button shows the speed reached. Before
+  #1031 a frame always ran four, so ticks over about 33 ms took the picture
+  down to 6 to 8 frames a second; now such a city keeps about one frame per
+  tick and its game time falls behind. Not yet measured: the tick time of a
+  mid-size city on the minimum machine (frigg).
 - **Average tick**: the simulation's share of the main thread, every system
   in `SimulationTickGroup` together. At most 4 ms from M2 on (2 ms in M1), so
   two ticks at 4x take at most half a frame.
@@ -84,6 +89,25 @@ full detail at once; everyone else is summed (see the roadmap decisions on
 | M9. Natural disasters | Up to 200 km | 250 000 | 20 000 | A disaster's worst tick may reach 33 ms while it lasts | 4 ms | 16 ms (33 ms in a disaster) | 20 s |
 | M10. Plugins | Up to 200 km | 250 000 | 20 000 | All plugins' Lua together at most 1 ms a tick | 4 ms | 16 ms | 20 s |
 | M11. Multiplayer | Up to 200 km | 250 000 over up to 4 municipalities | 20 000 | State hash for desync checks at most 5 ms | 4 ms | 16 ms | 25 s |
+
+## Simulation detail
+
+Fewer agents on a weaker machine (issue #816): the pause menu's simulation
+detail makes one in 1, 2 or 4 of the trips the pace samples on the streets,
+each standing for the others in the figures (`Core/Calendar/SimulationDetail.cs`,
+[PEOPLE.md](PEOPLE.md) "Sampling"). It is the city's setting, saved and sent
+as a command, so every machine of a shared game runs the same agents.
+
+| Setting | Trips on the streets | Suits, on a machine near the minimum |
+| --- | --- | --- |
+| Full (default) | All the pace samples | Up to about 125,000 residents |
+| Reduced | One in 2 | Up to about 250,000 |
+| Light | One in 4 | Up to about 500,000 |
+
+The sizes are design figures, not yet measured: each step halves the
+vehicles and people on the streets, so a city twice the size keeps them
+within the 20,000 agents of the targets above. The rest of the simulation
+(households, firms, the economy) does not shrink with it.
 
 ## Hot-path budgets and benchmarks
 

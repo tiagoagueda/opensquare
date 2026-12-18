@@ -35,6 +35,9 @@ namespace OpenSquare.Core
         /// <summary>Current pace. Changed only by a command, so replays and multiplayer agree.</summary>
         public CalendarPace Pace;
 
+        /// <summary>How many of the pace's trips are made on the streets (#816). Changed only by a command, like the pace.</summary>
+        public SimulationDetail Detail;
+
         public static SimClock Create(uint worldSeed, long calendarStartMs, CalendarPace pace = GameCalendar.ClockPace) =>
             new SimClock
             {
@@ -49,6 +52,9 @@ namespace OpenSquare.Core
         public readonly double MovementSeconds => Tick / (double)SimConstants.TicksPerSecond;
 
         public readonly int CalendarMsPerTick => GameCalendar.MsPerTick(Pace);
+
+        /// <summary>One trip in this many is handed out today: the pace's and the detail's sampling together (<see cref="TripSampling"/>).</summary>
+        public readonly int TripSampleEvery => TripSampling.SampleEvery(Pace, Detail);
 
         public readonly CalendarDate Date => GameCalendar.ToDate(CalendarMs);
 

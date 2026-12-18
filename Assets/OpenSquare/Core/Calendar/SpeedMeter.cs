@@ -1,10 +1,12 @@
 using System;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Calendar
 {
     /// <summary>
-    /// The speed the game actually reaches (#828). At 8× and 16× a city whose
-    /// ticks are slow runs fewer ticks than asked (<see cref="FrameTickBudget"/>);
+    /// The speed the game actually reaches (#828). A city whose ticks are
+    /// slow runs fewer ticks than asked (<see cref="FrameTickBudget"/>), at
+    /// any speed since #1031;
     /// this counts the ticks each frame ran against the real time it took,
     /// over the last <see cref="WindowSeconds"/>, so the HUD can say so. It
     /// only watches: it never changes how many ticks run.
@@ -53,19 +55,26 @@ namespace OpenSquare.Core.Calendar
         public double? Multiplier => m_Seconds < MinSeconds ? (double?)null : m_Ticks / m_Seconds / SimConstants.TicksPerSecond;
 
         /// <summary>
-        /// The speed to show beside the one asked for: the reached speed,
-        /// rounded and at least 1×, when it is clearly lower; null when the
-        /// game keeps up (or the meter has not seen enough yet).
+        /// The speed to show beside the one asked for, when it is clearly
+        /// lower: at a fast speed the reached speed rounded and at least 1×;
+        /// at 1× (#1031) in tenths, at least 0.1×. Null when the game keeps up
+        /// (or the meter has not seen enough yet).
         /// </summary>
-        public static int? Behind(double? reached, int asked)
+        public static double? Behind(double? reached, int asked)
         {
-            if (reached == null || asked <= 1 || reached.Value >= asked * ShownBelow)
+            if (reached == null || asked < 1 || double.IsNaN(reached.Value) || reached.Value >= asked * ShownBelow)
             {
                 return null;
             }
 
-            int shown = Math.Max(1, (int)Math.Round(reached.Value));
-            return shown >= asked ? (int?)null : shown;
+            double shown = asked == 1
+                ? Math.Max(0.1, Math.Round(reached.Value, 1, MidpointRounding.AwayFromZero))
+                : Math.Max(1, Math.Round(reached.Value, MidpointRounding.AwayFromZero));
+            return shown >= asked ? (double?)null : shown;
         }
+
+        /// <summary>A speed as the speed button writes it, without the ×: "11", or "0.6" under 1×, in the player's numbers.</summary>
+        public static string Figure(double speed) =>
+            speed < 1 ? speed.ToString("0.0", Translations.Culture) : Math.Round(speed, MidpointRounding.AwayFromZero).ToString("0", Translations.Culture);
     }
 }

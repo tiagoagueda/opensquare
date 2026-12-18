@@ -1704,15 +1704,15 @@ button's tooltip (which also names F6 and the next pace), in the timeline
 entry posted when the pace changes, and from the console's `pace`.
 
 **Speed** steps are 1×, 2×, 4×, 8× and 16× (issue #635). A frame stops running
-ticks once they have used 20 ms (`FrameTickBudget`, after four ticks, all that
-1× ever asks for) and drops what is left over, so on a city whose ticks are
-slow a fast speed runs slower than asked instead of stalling the picture. How
+ticks once they have used 20 ms (`FrameTickBudget`, after the first tick,
+#1031) and drops what is left over, so on a city whose ticks are slow any
+speed, 1× included, runs slower than asked instead of stalling the picture. How
 many ticks a frame runs never changes what they do. In a multiplayer game the
 speed is the shared pace ([MULTIPLAYER.md](MULTIPLAYER.md), "Pace"); a machine
 that cannot keep up catches up as it can and the others wait for it. For
 running until a notification, see "Pausing". When the frame budget holds the
 game back, the lit speed button shows the speed actually reached in amber
-("~11×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
+("~11×", or in tenths at 1×: "~0.7×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
 `PaceExplanationTests`): the tick loop counts each frame's ticks against its
 real time over the last 2 s, and the figure shows once it is under 90 % of
 the speed asked for.
@@ -3022,6 +3022,14 @@ the highlighted button while there is no save to continue.
   three buttons (issue #714), which send `SetConstructionSpeedCommand`; in a
   shared game only an office with `game.pace` can press them. See
   [design/LAND.md](design/LAND.md) "Construction speed".
+- **Simulation detail** (issue #816): the pause menu's Full, Reduced and
+  Light buttons, under the construction speed, send
+  `SetSimulationDetailCommand`; in a shared game only an office with
+  `game.pace` can press them, and the mouse-over says why not. Each button's
+  mouse-over says how many of the pace's trips it makes on the streets and
+  the city it suits on a modest computer (`Core/Calendar/SimulationDetail.cs`,
+  [PERFORMANCE.md](PERFORMANCE.md) "Simulation detail"). A new game starts at
+  Full; the setting is the city's, saved with it.
 - **Package lists are read once** (issue #813). Rulesets, scenarios,
   tutorials, the content counts and the packages' maps are kept between
   visits (`Core/Modding/PackageListingCache`) until a file in the shipped or
