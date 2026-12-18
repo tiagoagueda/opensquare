@@ -37,6 +37,7 @@ namespace OpenSquare.Core.Multiplayer
             "statistics.networks", // traffic and utility history: each machine's traffic totals restart when it loads (issue #590)
             "statistics.chronicle", // the events marked on charts and the year in review: of this machine's municipality (#672, #655)
             "statistics.session", // where this machine's last session of play began, for the summary on loading (#804)
+            "statistics.growth", // the timelapse of the city: of this machine's own record (#712)
             "tutorial.run", // the tutorial this machine's player was playing, and its step (#642)
         };
 

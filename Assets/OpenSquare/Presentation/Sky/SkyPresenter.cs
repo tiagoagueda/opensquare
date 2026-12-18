@@ -177,7 +177,7 @@ namespace OpenSquare.Presentation.Sky
             }
 
             // Photo mode may show another moment and weather; the simulation keeps its own.
-            long calendarMs = m_Preview ? m_PreviewMs : clock.CalendarMs;
+            long calendarMs = m_Preview ? m_PreviewMs : StreetClock.ShownMs(clock.CalendarMs, clock.Pace, clock.Tick, StreetClock.FirstHourMs);
             SkyNow sky = SkySession.SkyAt(calendarMs);
             Sky = sky;
             WeatherState weather = WeatherReport.HasWeather ? WeatherReport.Current : new WeatherState { Visibility = 30000f, Temperature = 15f };

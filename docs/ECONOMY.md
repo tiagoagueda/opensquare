@@ -1331,6 +1331,24 @@ lists the latest eight, each with its books and a "Go to" button. Not yet:
 what lay behind a reason (an outage, a rent or tax rise, a lost supplier),
 and closures charted over time.
 
+### Firms that need help (issue #753)
+
+`EconomyWorld.FirmsInNeed` (`FirmNeeds.cs`; read only) lists the active firms
+short of workers or customers, with what would help each. A firm is short of
+workers when it has under nine tenths of its posts filled; each skill level
+that is short is a line, with how many are missing. If nobody of that skill is
+looking for work the help is homes for such people or schooling; if people are
+looking, it is roads or transit between their homes and the firm. A shop,
+service or office whose trade is weak (the review's own test) is short of
+customers: homes and better roads or transit nearby help; a factory or farm
+whose stock piles up needs freight links to its buyers. A firm held back by an
+outage is listed with what to restore. Firms under a month old are not judged
+on custom. The list is worst first (most workers missing), then by kind and
+firm id, so every machine lists it alike. The economy panel shows the first
+eight, each with a "Go to" button and the help in its tooltip. Not yet: a lens
+that colours the firms on the map, the firms' lack of inputs or a supplier, and
+a list longer than eight.
+
 ### Budget forecast (issue #667)
 
 `MunicipalBudget.Forecast` (`BudgetForecast.cs`; read only) projects twelve
@@ -1416,9 +1434,9 @@ loops to Burst jobs is the path if cities of hundreds of thousands need it.
 - Commuting out: out-commuters use no road capacity at the edge (in-commuters
   fill the morning peak inward, they go the other way); a city post is filled
   by an in-commuter before a resident working outside is called back, which
-  only happens at the month's end; the Economy panel and statistics do not
-  show out-commuters yet (`SkillMarket.OutCommuters`, `EconomyWorld.OutsideJobs`
-  have the figures); regions' jobs do not move with whom they hire from the city.
+  only happens at the month's end; the Economy panel lists them by neighbouring
+  region with their pay together (`EconomyWorld.OutCommutersByRegion`, issue
+  #682); the statistics and a map lens do not show them yet; regions' jobs do not move with whom they hire from the city.
 - A governed neighbour (#305) retires its region, but its coarse residents
   and jobs do not yet become households and firms of their own (see
   "Governed neighbours" in [PEOPLE.md](PEOPLE.md)); in-commuters it lent
