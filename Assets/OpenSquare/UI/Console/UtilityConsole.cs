@@ -46,6 +46,13 @@ namespace OpenSquare.UI
 
             ConsoleCommands.Register(new ConsoleCommand
             {
+                Name = "outage",
+                Help = "Says what failed in a blackout, a dry spell or a sewage backup and why, with what to do about it, from the last check of the networks.",
+                Run = _ => UtilityStatus.SolvedAtMs == 0 ? "No utility networks yet." : UtilityHud.OutageSummary(),
+            });
+
+            ConsoleCommands.Register(new ConsoleCommand
+            {
                 Name = "gas",
                 Help = "Shows gas burned and available, and buildings whose gas is cut, from the last check of the network.",
                 Run = _ => UtilityStatus.SolvedAtMs == 0 ? "No gas network yet." : UtilityHud.GasSummary(),
