@@ -3091,9 +3091,16 @@ crosshead under both. Where the beam comes within 1 m of the ground there
 is no pier, and where maglev beams meet in the air no deck either. The
 running surface is at the same height on the ground and in the air, so the
 trains sit on it as before. On a river bridge the bridge carries the beams.
-Not yet: a single bending beam at a switch (each track's beam is drawn
-through it), a closed end block at a dead end, and the Japanese trough
-guideway. **Airlocks:** a
+A switch is one steel beam that bends (`MaglevGuideway.BeamsThrough`), not
+two beams lying over each other: of the roads that leave or meet at the
+same end only the straight one is drawn, as the switch's darker steel beam
+in its rest position, on drives about every 15 m (low steel housings beside
+it on the ground, steel heads on their own columns in the air); a crossover
+is a switch beam on each track. A dead end is closed by a concrete end
+block on the last 3 m of each beam, standing 0.9 m over the running
+surface, and gets no buffer stop (`TrackEnds.EndPieceFor`; a package can
+still set one). Not yet: the Japanese trough guideway, and lower levels of
+detail (the road meshes have none yet). **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
