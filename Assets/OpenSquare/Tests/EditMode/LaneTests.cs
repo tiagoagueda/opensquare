@@ -592,5 +592,19 @@ namespace OpenSquare.Tests
 
             Assert.That(network.Junctions.Count(j => j.Control == IntersectionControl.Uncontrolled), Is.EqualTo(9));
         }
+
+        [Test]
+        public void ADirtFootpathAndAGravelCycleLaneTakeTheirSurfaceAndSlowCycling()
+        {
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet);
+            CrossSection trail = street.SetSurface(LaneType.Sidewalk, Surface.Dirt);
+            foreach (LaneSpec lane in trail.Lanes)
+            {
+                if (lane.Type == LaneType.Sidewalk) Assert.That(lane.Surface, Is.EqualTo(Surface.Dirt));
+            }
+
+            Assert.That(SurfaceInfo.Of(Surface.Gravel).SpeedFactor, Is.LessThan(SurfaceInfo.Of(Surface.Asphalt).SpeedFactor));
+            Assert.That(SurfaceInfo.Of(Surface.Dirt).SpeedFactor, Is.LessThan(SurfaceInfo.Of(Surface.Gravel).SpeedFactor));
+        }
     }
 }

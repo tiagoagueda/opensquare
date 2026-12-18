@@ -162,7 +162,7 @@ namespace OpenSquare.Presentation.Roads
                 // Ballast lies low, like the carriageway: no kerbs between a railway's strips, nor in a tram corridor (#1134).
                 raised[k] = IsRaisedStrip(section, k);
                 // Raised strips are pavement behind kerbs; low ones (carriageway, shoulders, track) show their surface.
-                subMesh[k] = raised[k] ? PavementSubMesh : SurfaceSubMesh(lane.Surface);
+                subMesh[k] = StripSubMesh(section, k);
             }
 
             int steps = math.max(1, (int)math.ceil(length / 3f));
@@ -576,6 +576,19 @@ namespace OpenSquare.Presentation.Roads
             DirtSubMesh => 6,
             _ => 7,
         };
+
+        /// <summary>
+        /// The submesh strip <paramref name="k"/> is drawn in: its surface when it lies low, pavement
+        /// grey when it stands behind a kerb, except a walking strip of gravel or dirt, which shows
+        /// its own surface so a footpath reads as a trail (#1138).
+        /// </summary>
+        public static int StripSubMesh(CrossSection section, int k)
+        {
+            LaneSpec lane = section.Lanes[k];
+            if (!IsRaisedStrip(section, k)) return SurfaceSubMesh(lane.Surface);
+            bool natural = lane.Type == LaneType.Sidewalk && (lane.Surface == Surface.Gravel || lane.Surface == Surface.Dirt);
+            return natural ? SurfaceSubMesh(lane.Surface) : PavementSubMesh;
+        }
 
         /// <summary>Strips that sit on a kerb above the carriageway.</summary>
         static bool IsRaised(LaneType type) =>
