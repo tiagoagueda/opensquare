@@ -1709,7 +1709,17 @@ layers (`load-25` to `load-100`, the hopper's heap inside its rim and the open w
 to the top of its sides, so neither is taller than when empty), and a car carrier a car for
 each place on its decks, the lower deck first. Tanks, covered wagons, boxcars, covered
 hoppers and the works flat carry what cannot be seen and have no load parts. Not done yet:
-doors or hatches that open while a covered wagon loads, and lorries' loads on the road.
+doors or hatches that open while a covered wagon loads.
+
+**Timber lorries** (#943, #944). Road lorries show a load only where it can be seen. A timber lorry
+(`timber-lorry`, a three-axle rigid with 9 t of logs, and `timber-lorry-artic`, a tractor and
+semi-trailer with 25 t) has a stanchion bed, the logs in four layers (`load-25` to `load-100`, as on the
+log wagons) and a rear knuckle crane folded over the load. Shipments of timber by road go in them
+(`LorryLoads.TimberAsset`), and each is drawn as full as its payload (`LorryLoads.Share`), so a lorry
+that leaves a camp shows its logs. They have the role `other`, so ordinary lorry traffic never picks
+them. Box lorries, vans, tankers and refuse lorries carry what cannot be seen and have no load parts.
+Not done yet: the crane working and the logs appearing layer by layer while a lorry loads at the
+bay.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
