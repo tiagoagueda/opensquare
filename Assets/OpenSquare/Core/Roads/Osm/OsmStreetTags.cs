@@ -214,7 +214,14 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Railways = true;
         public RailRules RailRules;
 
-        public static OsmStreetOptions Default => new OsmStreetOptions();
+        /// <summary>
+        /// Only these <c>highway</c> classes (and their links) become streets, or null for all of them
+        /// (<c>-osrealmaphighways</c>, issue #1239). Railways and trams are not affected.
+        /// </summary>
+        public Terrain.Import.RealMapHighways Highways;
+
+        /// <summary>The default options: the road-class filter of the command line, if there is one, else every class.</summary>
+        public static OsmStreetOptions Default => new OsmStreetOptions { Highways = Terrain.Import.RealMapHighways.Current };
     }
 
     /// <summary>
@@ -247,6 +254,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             bool link = highway.EndsWith("_link", StringComparison.Ordinal);
             string kind = link ? highway.Substring(0, highway.Length - 5) : highway;
+            if (options.Highways != null && !options.Highways.Keeps(highway)) return null; // #1239
             RoadClass roadClass;
             switch (kind)
             {

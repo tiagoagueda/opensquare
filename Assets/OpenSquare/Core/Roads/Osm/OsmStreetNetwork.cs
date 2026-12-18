@@ -199,24 +199,34 @@ namespace OpenSquare.Core.Roads.Osm
         /// <see cref="StreetsAndRailsFileName"/>; <see cref="Merge"/> reads it
         /// as it reads the two files of older caches.
         /// </summary>
-        public static string StreetsAndRailsQuery(double west, double south, double east, double north)
+        public static string StreetsAndRailsQuery(double west, double south, double east, double north, Terrain.Import.RealMapHighways highways = null)
         {
             string box = Box(west, south, east, north);
             return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
-                   "(" + StreetStatements(box) + RailStatements(box) + ");out geom;";
+                   "(" + StreetStatements(box, highways) + RailStatements(box) + ");out geom;";
         }
 
         /// <summary>Cache file of a square's streets and railways downloaded together (issue #1082), on the same grid as <see cref="TileFileName"/>.</summary>
         public static string StreetsAndRailsFileName(double west, double south) =>
             string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}.osm", west, south, TileDegrees);
 
+        /// <summary>
+        /// Cache file of a square asked for with only some road classes (<c>-osrealmaphighways</c>, issue #1239): a
+        /// file of its own, so a square cached with every class is never replaced by a partial one. Without a filter, <see cref="StreetsAndRailsFileName(double, double)"/>.
+        /// </summary>
+        public static string StreetsAndRailsFileName(double west, double south, Terrain.Import.RealMapHighways highways) =>
+            highways == null
+                ? StreetsAndRailsFileName(west, south)
+                : string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}_hw-{3}.osm", west, south, TileDegrees, highways.FileKey);
+
         /// <summary>An Overpass bounding box (south, west, north, east).</summary>
         static string Box(double west, double south, double east, double north) =>
             string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
 
-        static string StreetStatements(string box) =>
-            "way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
-            "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$\"]" + box + ";" +
+        static string StreetStatements(string box, Terrain.Import.RealMapHighways highways = null) =>
+            "way[\"highway\"~\"^(" + (highways != null ? highways.QueryPattern :
+            "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
+            "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link") + ")$\"]" + box + ";" +
             // Signals and crossings, and tram ways the streets carry (issue #566).
             "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";way[\"railway\"=\"tram\"]" + box + ";";
 
@@ -249,7 +259,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// once: a way that runs across squares is in each of their downloads.
         /// Returns how many ways it wrote.
         /// </summary>
-        public static int Merge(IEnumerable<string> inputs, string output)
+        public static int Merge(IEnumerable<string> inputs, string output, Terrain.Import.RealMapHighways highways = null)
         {
             var ways = new HashSet<string>();
             var nodes = new HashSet<string>();
@@ -272,8 +282,24 @@ namespace OpenSquare.Core.Roads.Osm
                         if (reader.NodeType == XmlNodeType.Element && (reader.Name == "way" || reader.Name == "node"))
                         {
                             string id = reader.GetAttribute("id") ?? string.Empty;
-                            if ((reader.Name == "way" ? ways : nodes).Add(id)) writer.WriteNode(reader, true);
-                            else reader.Skip();
+                            bool isWay = reader.Name == "way";
+                            if (!(isWay ? ways : nodes).Add(id)) reader.Skip();
+                            else if (isWay && highways != null)
+                            {
+                                // Only the classes asked for (#1239): squares cached before hold every class. A way with no highway tag (a railway) stays.
+                                var doc = new XmlDocument();
+                                using (XmlReader subtree = reader.ReadSubtree()) doc.Load(subtree);
+                                reader.Read(); // past the way's end
+                                string highway = null;
+                                foreach (XmlNode child in doc.DocumentElement.ChildNodes)
+                                {
+                                    if (child is XmlElement tag && tag.Name == "tag" && tag.GetAttribute("k") == "highway") highway = tag.GetAttribute("v");
+                                }
+
+                                if (highway == null || highways.Keeps(highway)) doc.DocumentElement.WriteTo(writer);
+                                else ways.Remove(id);
+                            }
+                            else writer.WriteNode(reader, true);
                         }
                         else if (reader.NodeType == XmlNodeType.Element)
                         {
