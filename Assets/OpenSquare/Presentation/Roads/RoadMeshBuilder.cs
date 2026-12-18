@@ -132,6 +132,13 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = deck;
             try
             {
+                // A maglev in the air is its beams on their own piers, with no deck (#1178, RoadMeshBuilder.Maglev.cs).
+                if (deck && TrackLookOf(section) == OpenSquare.Core.Rail.TrackLook.Guideway)
+                {
+                    AddMaglevViaduct(centre, length, section, piers);
+                    return;
+                }
+
                 AddSegmentStrips(centre, length, section);
                 if (deck)
                 {
@@ -694,7 +701,8 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         public void AddJunction(float3 centre, List<JunctionArm> arms, bool deck)
         {
-            if (arms.Count < 2)
+            // Where maglev beams meet in the air there is no deck: the beams run on through it (#1178).
+            if (arms.Count < 2 || (deck && MaglevOnly(arms)))
             {
                 return;
             }
