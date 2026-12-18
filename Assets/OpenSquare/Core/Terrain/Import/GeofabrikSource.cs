@@ -265,6 +265,7 @@ namespace OpenSquare.Core.Terrain.Import
 
         public DownloadResult Fetch(string url, string path, bool resume, long maxBytes, Action<long, long> progress, CancellationToken cancel)
         {
+            OfflineMode.ThrowIfOffline(url); // -osoffline (#1239): no connection is opened
             string validatorPath = path + ".validator";
             string validator = resume && File.Exists(validatorPath) ? File.ReadAllText(validatorPath).Trim() : null;
             long have = validator != null && File.Exists(path) ? new FileInfo(path).Length : 0;
@@ -397,6 +398,7 @@ namespace OpenSquare.Core.Terrain.Import
         readonly string m_IndexUrl;
         readonly IFileDownload m_Web;
         readonly Func<DateTime> m_Now;
+        readonly string m_LocalExtract;
         double m_West, m_South, m_East, m_North;
         OsmExtract m_Data;
 
@@ -414,9 +416,14 @@ namespace OpenSquare.Core.Terrain.Import
         /// <param name="indexUrl">Geofabrik's list of regions; <see cref="MapServices.DefaultExtractIndex"/> when null.</param>
         /// <param name="web">The web; <see cref="ResumableDownload.Shared"/> when null.</param>
         /// <param name="nowUtc">The clock, for the age of cached files.</param>
+        /// <param name="localExtract">
+        /// A <c>.osm.pbf</c> file that answers every query (<c>-osextract</c>, issue #1239): no list of regions
+        /// is read, nothing is downloaded and no age is checked. Cuts of it are kept as for a downloaded region.
+        /// </param>
         public GeofabrikSource(string cacheFolder, double west, double south, double east, double north,
-            string indexUrl = null, IFileDownload web = null, Func<DateTime> nowUtc = null)
+            string indexUrl = null, IFileDownload web = null, Func<DateTime> nowUtc = null, string localExtract = null)
         {
+            m_LocalExtract = string.IsNullOrWhiteSpace(localExtract) ? null : localExtract.Trim();
             m_Folder = Path.Combine(cacheFolder ?? throw new ArgumentNullException(nameof(cacheFolder)), FolderName);
             m_IndexUrl = string.IsNullOrWhiteSpace(indexUrl) ? MapServices.DefaultExtractIndex : indexUrl.Trim();
             m_Web = web ?? ResumableDownload.Shared;
@@ -469,10 +476,19 @@ namespace OpenSquare.Core.Terrain.Import
         OsmExtract Load(CancellationToken cancel)
         {
             Directory.CreateDirectory(m_Folder);
-            List<GeofabrikRegion> regions = GeofabrikIndex.Choose(Regions(cancel), m_West, m_South, m_East, m_North);
-            if (regions.Count == 0) throw new GeofabrikUnavailableException("no OpenStreetMap extract covers this place");
             var files = new List<string>();
-            foreach (GeofabrikRegion region in regions) files.Add(Extract(region, cancel));
+            if (m_LocalExtract != null)
+            {
+                // -osextract (#1239): the one file given, as it is; the list of regions is not read.
+                if (!File.Exists(m_LocalExtract)) throw new GeofabrikUnavailableException("the file given with -osextract is not there: " + m_LocalExtract);
+                files.Add(m_LocalExtract);
+            }
+            else
+            {
+                List<GeofabrikRegion> regions = GeofabrikIndex.Choose(Regions(cancel), m_West, m_South, m_East, m_North);
+                if (regions.Count == 0) throw new GeofabrikUnavailableException("no OpenStreetMap extract covers this place");
+                foreach (GeofabrikRegion region in regions) files.Add(Extract(region, cancel));
+            }
 
             double west = m_West - MarginDegrees, south = m_South - MarginDegrees, east = m_East + MarginDegrees, north = m_North + MarginDegrees;
             string cutPath = CutPath(west, south, east, north);
@@ -542,9 +558,11 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 string folder = Path.GetDirectoryName(path);
                 Directory.CreateDirectory(folder);
+                // A fixed extract or an offline run keeps what it has: the cuts are its only copy of the work (#1239).
+                bool keepAll = m_LocalExtract != null || OfflineMode.Enabled;
                 foreach (string old in Directory.GetFiles(folder, "cut-*"))
                 {
-                    if (!Fresh(File.GetLastWriteTimeUtc(old), CutLifetime)) SystemHttp.DeleteQuietly(old);
+                    if (!keepAll && !Fresh(File.GetLastWriteTimeUtc(old), CutLifetime)) SystemHttp.DeleteQuietly(old);
                 }
 
                 data.Save(path, key);
@@ -572,9 +590,11 @@ namespace OpenSquare.Core.Terrain.Import
         List<GeofabrikRegion> Regions(CancellationToken cancel)
         {
             string path = Path.Combine(m_Folder, IndexFileName);
-            bool fresh = File.Exists(path) && Fresh(File.GetLastWriteTimeUtc(path), IndexLifetime);
+            // Offline (#1239), the list kept serves whatever its age; without one, the download is refused.
+            bool fresh = File.Exists(path) && (OfflineMode.Enabled || Fresh(File.GetLastWriteTimeUtc(path), IndexLifetime));
             if (!fresh)
             {
+                OfflineMode.ThrowIfOffline("Geofabrik's list of OpenStreetMap regions (" + m_IndexUrl + ")");
                 string partial = path + ".part";
                 try
                 {
@@ -615,7 +635,8 @@ namespace OpenSquare.Core.Terrain.Import
         string Extract(GeofabrikRegion region, CancellationToken cancel)
         {
             string path = Path.Combine(m_Folder, GeofabrikIndex.FileName(region.Id));
-            if (File.Exists(path) && Fresh(File.GetLastWriteTimeUtc(path), ExtractLifetime)) return path;
+            if (File.Exists(path) && (OfflineMode.Enabled || Fresh(File.GetLastWriteTimeUtc(path), ExtractLifetime))) return path;
+            OfflineMode.ThrowIfOffline("the OpenStreetMap file of " + region.Name + " (" + region.PbfUrl + ")"); // #1239
             string partial = path + ".part";
             try
             {

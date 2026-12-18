@@ -45,6 +45,7 @@ namespace OpenSquare.UI
         static readonly HashSet<string> s_Failed = new HashSet<string>();
         static readonly Queue<(string key, int z, int x, int y)> s_Queue = new Queue<(string, int, int, int)>();
         static int s_Downloads;
+        static bool s_OfflineLogged;
         static event Action TileArrived;
 
         double m_Latitude = 38.72, m_Longitude = -9.14;
@@ -428,6 +429,16 @@ namespace OpenSquare.UI
                 (string key, int z, int x, int y) = s_Queue.Dequeue();
                 string url = UserSettings.Current.TileServer
                     .Replace("{z}", z.ToString()).Replace("{x}", x.ToString()).Replace("{y}", y.ToString());
+                if (Core.Terrain.Import.OfflineMode.TryRefuse("the map tile " + url, out string refusal))
+                {
+                    // -osoffline (#1239): the tile is not asked for; one line in the log for the first of them.
+                    s_Loading.Remove(key);
+                    s_Failed.Add(key); // not asked for again this session
+                    if (!s_OfflineLogged) Debug.Log("OpenSquare: " + refusal + " (and the other map tiles)");
+                    s_OfflineLogged = true;
+                    continue;
+                }
+
                 UnityWebRequest request = UnityWebRequest.Get(url);
                 request.SetRequestHeader("User-Agent", UserAgent);
                 request.timeout = 20;

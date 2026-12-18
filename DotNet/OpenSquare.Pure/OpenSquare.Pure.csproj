@@ -209,6 +209,9 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\GeoTiff.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GridSpacing.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\RealMapLayers.cs" />
+    <!-- -osoffline and -osrealmaphighways (#1239). -->
+    <Compile Include="$(OsDir)Core\Terrain\Import\OfflineMode.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\RealMapHighways.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapReuse.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportRules.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapServices.cs" />

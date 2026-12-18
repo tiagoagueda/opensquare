@@ -60,6 +60,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfReaderTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikSourceTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OfflineImportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapSourceChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportResumeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikCutBenchmarks.cs" />
