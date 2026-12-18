@@ -317,7 +317,7 @@ namespace OpenSquare.Tests
                         Assert.That(++hops, Is.LessThanOrEqualTo(a.Rivers.Count), $"seed {seed}: no loops");
                     }
 
-                    Assert.That(a.Rivers[at].End, Is.AnyOf(DrainageEnd.Sea, DrainageEnd.Lake, DrainageEnd.Edge));
+                    Assert.That(new[] { DrainageEnd.Sea, DrainageEnd.Lake, DrainageEnd.Edge }, Has.Member(a.Rivers[at].End));
                 }
             }
         }
