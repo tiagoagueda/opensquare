@@ -905,7 +905,9 @@ namespace OpenSquare.UI
             Cheats.FillBuildings => Translations.T("Fill buildings at once"),
             Cheats.RuleByDecree => Translations.T("Rule by decree"),
             Cheats.StateGrantsRequests => Translations.T("The state's favour"),
+            // TRANSLATORS: Name of a cheat in the cheats list: the city always has full demand for homes, shops and jobs.
             Cheats.FullDemand => Translations.T("Full demand"),
+            // TRANSLATORS: Name of a cheat in the cheats list: every building, vehicle and tool is available at once.
             Cheats.UnlockEverything => Translations.T("Unlock everything"),
             _ => cheat.ToString(),
         };

@@ -97,9 +97,11 @@ namespace OpenSquare.UI
         {
             ServiceJob job = dispatcher.Job(vehicle.Job);
             ServiceType type = ServiceRegistry.Current.Find(vehicle.TypeId);
+            // TRANSLATORS: Section title in the inspector of a service vehicle (ambulance, fire engine...) heading what call it is answering; "call" is an emergency or help call, not a phone call.
             view.Section(IconKind.Warning, Translations.T("Service call"));
             if (type != null)
             {
+                // TRANSLATORS: Row in the inspector of a service vehicle; {0} is the name of the service it belongs to (a station or depot type, e.g. a fire station).
                 view.Row(IconKind.Building, Translations.T("From: {0}", Translations.T(type.Name)));
             }
 
@@ -116,6 +118,7 @@ namespace OpenSquare.UI
             string address = Addresses.Of(em, at, at);
             if (!string.IsNullOrEmpty(address))
             {
+                // TRANSLATORS: Row in the inspector of a service vehicle; {0} is the address of the place that called for help.
                 view.Row(IconKind.Home, Translations.T("The call: {0}", address));
             }
 
