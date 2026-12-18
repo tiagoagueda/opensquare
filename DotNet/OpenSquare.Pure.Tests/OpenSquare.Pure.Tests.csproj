@@ -595,6 +595,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportJoinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportForkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportSmoothJoinTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsUnderBridgesTests.cs" />
     <!-- Reversible lanes and roads taken in turns (#926). -->
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
