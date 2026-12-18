@@ -28,7 +28,33 @@ namespace OpenSquare.Core.Roads.Lanes
         /// only through one; other trains cannot pass. Unelectrified: trains
         /// coast through. Laid like any railway, a few dozen metres long.
         /// </summary>
-        public static CrossSection GaugeChanger() => new CrossSection(GaugeChangerId, Localization.Translations.Mark("Gauge changer"), RoadClass.Rural, GaugeChangerSpeed, new[]
+        public static CrossSection GaugeChanger() => GaugeChangerOf(GaugeChangerId, Localization.Translations.Mark("Gauge changer"), RailRules.StandardGaugeMm);
+
+        /// <summary>
+        /// A gauge changer between two gauges (#1151, <see cref="GaugeChangers"/>): Spain's between standard
+        /// and Iberian gauge, Poland's between standard and Russian gauge. Track of another gauge cannot run
+        /// into it. Null for gauges that are not a pair.
+        /// </summary>
+        public static CrossSection GaugeChanger(int firstMm, int secondMm)
+        {
+            string id = GaugeChangers.Id(firstMm, secondMm);
+            if (!GaugeChangers.TryParse(id, out int first, out _)) return null;
+            string name = Localization.Translations.Mark("Gauge changer") + " " +
+                          firstMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + secondMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + " mm";
+            return GaugeChangerOf(id, name, first);
+        }
+
+        /// <summary>The gauge changer a preset id names (plain or with a pair of gauges), or null for any other id.</summary>
+        public static CrossSection GaugeChangerById(string id)
+        {
+            if (id == GaugeChangerId) return GaugeChanger();
+            return GaugeChangers.TryParse(id, out int first, out int second) ? GaugeChanger(first, second) : null;
+        }
+
+        /// <summary>Whether a section is a gauge changer, plain or with a pair of gauges.</summary>
+        public static bool IsGaugeChanger(CrossSection section) => section != null && GaugeChangers.IsChanger(section.Id);
+
+        static CrossSection GaugeChangerOf(string id, string name, int trackGaugeMm) => new CrossSection(id, name, RoadClass.Rural, GaugeChangerSpeed, new[]
         {
             new LaneSpec(LaneType.Buffer, LaneDirection.Both, 2f, Surface.Concrete),
             new LaneSpec(LaneType.Rail, LaneDirection.Backward, 4.5f, Surface.Concrete),
@@ -36,7 +62,7 @@ namespace OpenSquare.Core.Roads.Lanes
             new LaneSpec(LaneType.Buffer, LaneDirection.Both, 2f, Surface.Concrete),
         })
         {
-            TrackGaugeMm = 1435,
+            TrackGaugeMm = trackGaugeMm,
         };
 
         /// <summary>

@@ -174,7 +174,7 @@ namespace OpenSquare.Commands
         /// <summary>The asset key a road or railway of this cross-section belongs to (as <see cref="RoadCosts.OwnerOf"/> decides its owner).</summary>
         public static string KeyOf(CrossSection section)
         {
-            if (section?.Id == RailSections.GaugeChangerId) return NationalAssets.RailKey(RailKind.HighSpeed);
+            if (RailSections.IsGaugeChanger(section)) return NationalAssets.RailKey(RailKind.HighSpeed);
             return RailSections.RailOf(section) is RailCrossSection rail
                 ? NationalAssets.RailKey(rail.Kind)
                 : NationalAssets.RoadKey(section?.Class ?? RoadClass.Local);

@@ -62,6 +62,19 @@ namespace OpenSquare.Core.Roads.Lanes
                    Transit.Traction.TrackGauge(rail.GaugeMm) == Transit.Traction.TrackGauge(tram.GaugeMm);
         }
 
+        /// <summary>
+        /// Whether railway lane <paramref name="a"/> runs on into <paramref name="b"/> (#1151): track of one
+        /// gauge or of its family, any track through a plain gauge changer, and through a changer between two
+        /// gauges only track of those two (Spain's Talgo changers, Poland's SUW 2000).
+        /// </summary>
+        static bool RailJoins(in NetLane a, in NetLane b)
+        {
+            if (a.GaugeChanger && b.GaugeChanger) return true;
+            if (a.GaugeChanger) return Rail.GaugeChangers.Joins(a.GaugeMm, a.ChangerSecondMm, b.GaugeMm);
+            if (b.GaugeChanger) return Rail.GaugeChangers.Joins(b.GaugeMm, b.ChangerSecondMm, a.GaugeMm);
+            return Transit.Traction.GaugeFits(a.GaugeMm, b.GaugeMm);
+        }
+
         /// <summary>The least curve radius of a railway lane's line, metres; 0 when its kind is unknown (tram track in a street).</summary>
         static float LeastRadius(in NetLane lane) =>
             lane.Type == LaneType.Rail && lane.RailKind > 0 ? RailRules.Current.MinCurveRadius((RailKind)(lane.RailKind - 1), 0f, lane.GaugeMm) : 0f;

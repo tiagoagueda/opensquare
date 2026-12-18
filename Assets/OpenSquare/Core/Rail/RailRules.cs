@@ -1077,6 +1077,8 @@ namespace OpenSquare.Core.Rail
             {
                 new LoadingGauge { GaugeMm = RussianGaugeMm, Width = 3.75, Height = 5.3 },
                 new LoadingGauge { GaugeMm = IndianGaugeMm, Width = 3.66, Height = 4.27 },
+                // Ireland's, wider than Britain's (an estimate: Irish Rail's Mark 4 coaches are 2.9 m wide, its freight about 3.2 m).
+                new LoadingGauge { GaugeMm = IrishGaugeMm, Width = 3.2, Height = 4.3 },
             });
             r.SetKind(RailKind.LightRail, new RailKindRules
             {
