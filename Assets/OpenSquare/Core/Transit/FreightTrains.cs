@@ -9,8 +9,10 @@ namespace OpenSquare.Core.Transit
 {
     /// <summary>
     /// The track at a freight yard as its trains find it (#919): the gauge and
-    /// power of the main-line or commuter track nearest it. A yard with no
-    /// track near it is taken as unwired track of the rules' main-line gauge.
+    /// power of the main-line or commuter track nearest it, or (#1228) a vacuum
+    /// tube, whose own container trains work the yard (<see cref="Kind"/>). A
+    /// yard with no track near it is taken as unwired track of the rules'
+    /// main-line gauge.
     /// </summary>
     public readonly struct YardTrack : IEquatable<YardTrack>
     {
@@ -25,27 +27,39 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public readonly PowerSystem Power;
 
+        /// <summary>
+        /// The kind of track (#1228): <see cref="RailKind.Heavy"/> for main-line and
+        /// commuter track, else track whose freight trains are its own
+        /// (<see cref="TrainRoutes.OwnFreightTrack"/>: a vacuum tube).
+        /// </summary>
+        public readonly RailKind Kind;
+
+        /// <summary>Whether it is track with freight trains of its own (#1228: a vacuum tube), where gauge and power are the guideway's.</summary>
+        public bool OwnTrains => TrainRoutes.OwnFreightTrack(Kind);
+
         /// <summary>The narrowest and widest gauge a yard may be set to, millimetres.</summary>
         public const int MinGaugeMm = 300, MaxGaugeMm = 3000;
 
-        public YardTrack(int gaugeMm, bool wired, bool thirdRail, PowerSystem power = default)
+        public YardTrack(int gaugeMm, bool wired, bool thirdRail, PowerSystem power = default, RailKind kind = RailKind.Heavy)
         {
             GaugeMm = gaugeMm;
             Wired = wired;
             ThirdRail = thirdRail;
             Power = wired || thirdRail ? power : default;
+            Kind = TrainRoutes.OwnFreightTrack(kind) ? kind : RailKind.Heavy;
         }
 
         /// <summary>Unwired track of the rules' main-line gauge: what a yard with no track near it offers.</summary>
         public static YardTrack Unwired(RailRules rules) => new YardTrack((rules ?? RailRules.Current).Kind(RailKind.Heavy).GaugeMm, false, false);
 
-        public bool Equals(YardTrack other) => GaugeMm == other.GaugeMm && Wired == other.Wired && ThirdRail == other.ThirdRail && Power == other.Power;
+        public bool Equals(YardTrack other) => GaugeMm == other.GaugeMm && Wired == other.Wired && ThirdRail == other.ThirdRail && Power == other.Power && Kind == other.Kind;
 
         public override bool Equals(object obj) => obj is YardTrack other && Equals(other);
 
-        public override int GetHashCode() => (GaugeMm * 4 + (Wired ? 2 : 0) + (ThirdRail ? 1 : 0)) * 31 + Power.GetHashCode();
+        public override int GetHashCode() => ((GaugeMm * 4 + (Wired ? 2 : 0) + (ThirdRail ? 1 : 0)) * 31 + Power.GetHashCode()) * 31 + (int)Kind;
 
-        public override string ToString() => $"{GaugeMm} mm{(Wired ? ", wired" : string.Empty)}{(ThirdRail ? ", third rail" : string.Empty)}{(Power.IsNone ? string.Empty : ", " + Power)}";
+        public override string ToString() => $"{GaugeMm} mm{(Wired ? ", wired" : string.Empty)}{(ThirdRail ? ", third rail" : string.Empty)}{(Power.IsNone ? string.Empty : ", " + Power)}" +
+                                             (Kind == RailKind.Heavy ? string.Empty : ", " + Kind.Key());
     }
 
     /// <summary>
@@ -57,7 +71,12 @@ namespace OpenSquare.Core.Transit
     /// train has (<see cref="VehicleSpec.TrainCars"/>, else
     /// <see cref="RailFreight.Wagons"/>), and carries their payload
     /// (<see cref="TransitVehicleType.CargoKg"/>). Its type id is a hash of the
-    /// two asset ids, so every machine makes the same one.
+    /// two asset ids, so every machine makes the same one. A locomotive with a
+    /// cab at each end of its train (<c>end_cars = 2</c>, #1228: a vacuum tube's
+    /// container train) runs one at each end of its wagons, so the train just
+    /// reverses at a terminus (<see cref="TwoEnded"/>). Stock built for a vacuum
+    /// tube (<see cref="TrainRoutes.FreightKind"/>) works only yards on one, and
+    /// ordinary stock only yards on main-line or commuter track (<see cref="OnTrack"/>).
     /// </summary>
     public static class FreightTrains
     {
@@ -104,12 +123,21 @@ namespace OpenSquare.Core.Transit
             return list;
         }
 
-        /// <summary>Whether a locomotive may work a yard on <paramref name="track"/>: its gauge, and its power (wire or third rail at a system it takes, or its own diesel).</summary>
+        /// <summary>
+        /// Whether freight stock stands on a yard's track (#1228): it is built for
+        /// that kind of track (<see cref="TrainRoutes.FreightKind"/>: a vacuum tube's
+        /// stock for a tube, the rest for main-line track), and on its gauge, unless
+        /// the track is a guideway of its own that carries whatever is built for it.
+        /// </summary>
+        public static bool OnTrack(AssetDefinition a, YardTrack track) =>
+            a != null && TrainRoutes.FreightKind(a.Spec) == track.Kind && (track.OwnTrains || OnGauge(a, track.GaugeMm));
+
+        /// <summary>Whether a locomotive may work a yard on <paramref name="track"/>: its kind of track and gauge (<see cref="OnTrack"/>), and its power (wire or third rail at a system it takes, or its own diesel).</summary>
         public static bool Fits(AssetDefinition loco, YardTrack track)
         {
-            if (!IsLocomotive(loco) || !OnGauge(loco, track.GaugeMm)) return false;
+            if (!IsLocomotive(loco) || !OnTrack(loco, track)) return false;
             TransitVehicleType probe = TransitVehicleCatalog.FromSpec("probe", loco.Name, TransitMode.Freight, "probe/" + loco.Id, loco.Spec);
-            return TrainRoutes.CanRun(probe, track.GaugeMm, (byte)(RailKind.Heavy + 1), track.GaugeMm, track.Wired, track.ThirdRail, false, track.Power);
+            return TrainRoutes.CanRun(probe, track.GaugeMm, (byte)(track.Kind + 1), track.GaugeMm, track.Wired, track.ThirdRail, false, track.Power);
         }
 
         /// <summary>
@@ -130,14 +158,18 @@ namespace OpenSquare.Core.Transit
             return list;
         }
 
-        /// <summary>The freight wagons a yard on a <paramref name="gaugeMm"/> track may choose: loaded, on sale, on its gauge; by full id.</summary>
-        public static List<CatalogAsset> Wagons(AssetCatalog catalog, int gaugeMm, long? calendarMs = null)
+        /// <summary>The freight wagons a yard on main-line track of <paramref name="gaugeMm"/> may choose: loaded, on sale, on its gauge; by full id.</summary>
+        public static List<CatalogAsset> Wagons(AssetCatalog catalog, int gaugeMm, long? calendarMs = null) =>
+            Wagons(catalog, new YardTrack(gaugeMm, false, false), calendarMs);
+
+        /// <summary>The freight wagons a yard on <paramref name="track"/> may choose: loaded, on sale, standing on it (<see cref="OnTrack"/>); by full id.</summary>
+        public static List<CatalogAsset> Wagons(AssetCatalog catalog, YardTrack track, long? calendarMs = null)
         {
             var list = new List<CatalogAsset>();
             if (catalog == null) return list;
             foreach (CatalogAsset a in catalog.Vehicles)
             {
-                if (IsWagon(a.Definition) && OnGauge(a.Definition, gaugeMm) && OnSale(a, calendarMs)) list.Add(a);
+                if (IsWagon(a.Definition) && OnTrack(a.Definition, track) && OnSale(a, calendarMs)) list.Add(a);
             }
 
             list.Sort((x, y) => string.CompareOrdinal(x.FullId, y.FullId));
@@ -167,10 +199,14 @@ namespace OpenSquare.Core.Transit
         /// (<see cref="Wagons"/>), the first by full id that carries that kind (the
         /// stanchion wagon for timber); null when none does.
         /// </summary>
-        public static CatalogAsset WagonFor(AssetCatalog catalog, int gaugeMm, string cargoKind, long? calendarMs = null)
+        public static CatalogAsset WagonFor(AssetCatalog catalog, int gaugeMm, string cargoKind, long? calendarMs = null) =>
+            WagonFor(catalog, new YardTrack(gaugeMm, false, false), cargoKind, calendarMs);
+
+        /// <summary>The same for a yard on <paramref name="track"/> (#1228: a vacuum tube's yard takes only its own wagons).</summary>
+        public static CatalogAsset WagonFor(AssetCatalog catalog, YardTrack track, string cargoKind, long? calendarMs = null)
         {
             if (string.IsNullOrEmpty(cargoKind)) return null;
-            foreach (CatalogAsset a in Wagons(catalog, gaugeMm, calendarMs))
+            foreach (CatalogAsset a in Wagons(catalog, track, calendarMs))
             {
                 if (a.Definition.Spec.CargoKind == cargoKind) return a;
             }
@@ -240,7 +276,7 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public static TransitVehicleType TimberTrain(AssetCatalog catalog, YardTrack track, string chosenLocomotive, string chosenWagons, long? calendarMs = null)
         {
-            CatalogAsset wagon = WagonFor(catalog, track.GaugeMm, "timber", calendarMs);
+            CatalogAsset wagon = WagonFor(catalog, track, "timber", calendarMs);
             if (wagon == null) return null;
             if (wagon.FullId == chosenWagons) return null;
             CatalogAsset loco = string.IsNullOrEmpty(chosenLocomotive) ? null : catalog.Find(chosenLocomotive);
@@ -280,7 +316,14 @@ namespace OpenSquare.Core.Transit
             if (loco == null || wagon == null) return Translations.Mark("No such rolling stock is loaded.");
             if (!IsLocomotive(loco.Definition)) return Translations.Mark("That is not a freight locomotive.");
             if (!IsWagon(wagon.Definition)) return Translations.Mark("Those are not freight wagons.");
-            if (!OnGauge(loco.Definition, track.GaugeMm) || !OnGauge(wagon.Definition, track.GaugeMm)) return Translations.Mark("That stock is not built for the yard's gauge.");
+            if (TrainRoutes.FreightKind(loco.Definition.Spec) != track.Kind || TrainRoutes.FreightKind(wagon.Definition.Spec) != track.Kind)
+            {
+                return track.OwnTrains
+                    ? Translations.Mark("Only stock built for the vacuum tube works a yard on one.")
+                    : Translations.Mark("Stock built for a vacuum tube works only yards on one.");
+            }
+
+            if (!OnTrack(loco.Definition, track) || !OnTrack(wagon.Definition, track)) return Translations.Mark("That stock is not built for the yard's gauge.");
             if (!Fits(loco.Definition, track)) return Translations.Mark("That locomotive needs power the yard's track does not have.");
             if (!OnSale(loco, calendarMs) || !OnSale(wagon, calendarMs)) return Translations.Mark("That stock is not on sale now.");
             return null;
@@ -295,7 +338,7 @@ namespace OpenSquare.Core.Transit
         {
             CatalogAsset loco = catalog?.Find(locomotive ?? string.Empty), wagon = catalog?.Find(wagons ?? string.Empty);
             if (loco == null || wagon == null) return true;
-            return OnGauge(wagon.Definition, track.GaugeMm) && Fits(loco.Definition, track);
+            return OnTrack(wagon.Definition, track) && Fits(loco.Definition, track);
         }
 
         /// <summary>The type id of a train of this locomotive and these wagons: <see cref="IdPrefix"/> and a 64-bit hash of both ids, in hex.</summary>
@@ -321,14 +364,52 @@ namespace OpenSquare.Core.Transit
         /// <summary>Forgets the trains made (the asset catalog changed; tests).</summary>
         public static void Clear() => s_Made.Clear();
 
-        /// <summary>Wagons behind a locomotive: its usual train's (<c>train_cars</c> less the locomotive), else <see cref="RailFreight.Wagons"/>.</summary>
-        public static int WagonsBehind(AssetDefinition loco) => loco != null && loco.Spec.TrainCars > 1 ? loco.Spec.TrainCars - 1 : RailFreight.Wagons;
+        /// <summary>
+        /// Whether a freight locomotive runs one at each end of its wagons (#1228):
+        /// its usual train has two end cars (<c>end_cars = 2</c>) and wagons between
+        /// them, as a vacuum tube's container train has a power capsule at each end.
+        /// Such a train reverses at a terminus with no run-round, as a multiple unit does.
+        /// </summary>
+        public static bool TwoEnded(AssetDefinition loco) => loco != null && loco.Spec.EndCars == 2 && loco.Spec.TrainCars > 2;
+
+        /// <summary>Locomotives in a train of this one: two for a two-ended train (<see cref="TwoEnded"/>), else one.</summary>
+        public static int LocomotivesOf(AssetDefinition loco) => TwoEnded(loco) ? 2 : 1;
+
+        /// <summary>Wagons behind a locomotive: its usual train's (<c>train_cars</c> less the locomotive, or both of a two-ended train's), else <see cref="RailFreight.Wagons"/>.</summary>
+        public static int WagonsBehind(AssetDefinition loco) => loco != null && loco.Spec.TrainCars > 1 ? loco.Spec.TrainCars - LocomotivesOf(loco) : RailFreight.Wagons;
+
+        /// <summary>
+        /// The train a yard on <paramref name="track"/> sends when the player chose none
+        /// (#1228): on a vacuum tube, its own container train, the first locomotive
+        /// that fits (by full id) with its usual wagons when they stand on the track,
+        /// else the first wagons that do; null on main-line track, where the container
+        /// train (<see cref="RailFreight.Train"/>) goes, and when no stock fits.
+        /// </summary>
+        public static TransitVehicleType DefaultTrain(AssetCatalog catalog, YardTrack track, long? calendarMs = null)
+        {
+            if (catalog == null || !track.OwnTrains) return null;
+            List<CatalogAsset> wagons = Wagons(catalog, track, calendarMs);
+            if (wagons.Count == 0) return null;
+            foreach (CatalogAsset loco in Locomotives(catalog, track, calendarMs))
+            {
+                string own = loco.Package != null && loco.Definition.Spec.MiddleCar.Length > 0 ? AssetDefinition.FullId(loco.Package.Id, loco.Definition.Spec.MiddleCar) : null;
+                CatalogAsset usual = own == null ? null : wagons.Find(w => w.FullId == own);
+                if (usual != null) return Make(loco, usual);
+            }
+
+            List<CatalogAsset> locos = Locomotives(catalog, track, calendarMs);
+            return locos.Count > 0 ? Make(locos[0], wagons[0]) : null;
+        }
 
         /// <summary>
         /// The freight train of a locomotive and its wagons: the consist's masses,
         /// prices, upkeep and energy (the locomotive's), its length, the lower top
         /// speed of the two and of <see cref="RailFreight.MaxSpeedKmh"/>, and the
-        /// wagons' payload. Made once for each pair and kept for <see cref="Find"/>.
+        /// wagons' payload. A two-ended locomotive (<see cref="TwoEnded"/>, #1228)
+        /// is at each end, its wagons between; stock on track of its own (a vacuum
+        /// tube, <see cref="TrainRoutes.OwnFreightTrack"/>) shares it with no
+        /// passenger train, so it keeps its own top speed. Made once for each pair
+        /// and kept for <see cref="Find"/>.
         /// </summary>
         public static TransitVehicleType Make(CatalogAsset loco, CatalogAsset wagon)
         {
@@ -337,7 +418,7 @@ namespace OpenSquare.Core.Transit
             if (s_Made.TryGetValue(id, out TransitVehicleType made)) return made;
 
             AssetDefinition l = loco.Definition, w = wagon.Definition;
-            int wagons = WagonsBehind(l);
+            int wagons = WagonsBehind(l), locos = LocomotivesOf(l);
             VehicleSpec s = l.Spec.Clone();
             VehicleSpec ws = w.Spec;
             s.Seats = 0;
@@ -345,19 +426,20 @@ namespace OpenSquare.Core.Transit
             s.WheelchairSpaces = 0;
             s.Doors = 0;
             s.Crew = Math.Max(1, l.Spec.Crew);
-            s.EmptyMassTonnes = l.Spec.EmptyMassTonnes + ws.EmptyMassTonnes * wagons;
-            s.GrossMassTonnes = l.Spec.GrossMassTonnes + ws.GrossMassTonnes * wagons;
-            s.Axles = l.Spec.Axles + ws.Axles * wagons;
-            s.PriceEuros = l.Spec.PriceEuros + ws.PriceEuros * wagons;
-            s.MaintenanceEurosPerKm = l.Spec.MaintenanceEurosPerKm + ws.MaintenanceEurosPerKm * wagons;
-            s.MaintenanceEurosPerYear = l.Spec.MaintenanceEurosPerYear + ws.MaintenanceEurosPerYear * wagons;
+            s.EmptyMassTonnes = l.Spec.EmptyMassTonnes * locos + ws.EmptyMassTonnes * wagons;
+            s.GrossMassTonnes = l.Spec.GrossMassTonnes * locos + ws.GrossMassTonnes * wagons;
+            s.Axles = l.Spec.Axles * locos + ws.Axles * wagons;
+            s.PriceEuros = l.Spec.PriceEuros * locos + ws.PriceEuros * wagons;
+            s.MaintenanceEurosPerKm = l.Spec.MaintenanceEurosPerKm * locos + ws.MaintenanceEurosPerKm * wagons;
+            s.MaintenanceEurosPerYear = l.Spec.MaintenanceEurosPerYear * locos + ws.MaintenanceEurosPerYear * wagons;
 
             TransitVehicleType t = TransitVehicleCatalog.FromSpec(id, l.Name, TransitMode.Freight, loco.FullId, s);
-            t.Cars = wagons + 1;
-            t.EndCars = 1;
+            t.Cars = wagons + locos;
+            t.EndCars = locos;
             t.MiddleAssetId = wagon.FullId;
-            t.LengthMetres = (float)(l.DepthMetres + w.DepthMetres * wagons);
-            t.MaxSpeedKmh = (float)Math.Min(RailFreight.MaxSpeedKmh, Math.Min(l.MaxSpeedKmh, w.MaxSpeedKmh));
+            t.LengthMetres = (float)(l.DepthMetres * locos + w.DepthMetres * wagons);
+            float top = (float)Math.Min(l.MaxSpeedKmh, w.MaxSpeedKmh);
+            t.MaxSpeedKmh = TrainRoutes.OwnFreightTrack(TrainRoutes.FreightKind(l.Spec)) ? top : Math.Min(RailFreight.MaxSpeedKmh, top);
             t.CargoKg = (long)Math.Round(w.CargoTonnes * 1000.0) * wagons;
             t.CargoKind = ws.CargoKind ?? string.Empty;
             t.WagonKg = (long)Math.Round(w.CargoTonnes * 1000.0);

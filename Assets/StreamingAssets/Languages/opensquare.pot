@@ -12772,6 +12772,14 @@ msgid "Those are not freight wagons."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Only stock built for the vacuum tube works a yard on one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
+msgid "Stock built for a vacuum tube works only yards on one."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FreightTrains.cs
 msgid "That stock is not built for the yard's gauge."
 msgstr ""
 
@@ -51386,6 +51394,46 @@ msgstr ""
 msgid "A 43 m seven-section low-floor tram for the busiest standard-gauge lines."
 msgstr ""
 
+#. name of the asset core.vehicles-future/fu-vacuum-flat-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-flat-wagon/asset.toml
+msgid "Vacuum-tube container flat"
+msgstr ""
+
+#. description of the asset core.vehicles-future/fu-vacuum-flat-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-flat-wagon/asset.toml
+msgid "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 600 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-future/fu-vacuum-freight-capsule.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-freight-capsule/asset.toml
+msgid "Vacuum-tube container train"
+msgstr ""
+
+#. description of the asset core.vehicles-future/fu-vacuum-freight-capsule.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-freight-capsule/asset.toml
+msgid "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 600 km/h; from 2045."
+msgstr ""
+
+#. name of the asset core.vehicles-future/fu-vacuum-train-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-car/asset.toml
+msgid "Vacuum-tube train, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-future/fu-vacuum-train-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-car/asset.toml
+msgid "A middle car of the vacuum-tube train, with two doors a side."
+msgstr ""
+
+#. name of the asset core.vehicles-future/fu-vacuum-train-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-end/asset.toml
+msgid "Vacuum-tube train"
+msgstr ""
+
+#. description of the asset core.vehicles-future/fu-vacuum-train-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-train-end/asset.toml
+msgid "A four-car train for a low-pressure tube, 1000 km/h: a streamlined end car at each end of middle cars joined by gangways; from 2045."
+msgstr ""
+
 #. name of the asset core.vehicles-future/fu-vacuum-tube-pod.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-tube-pod/asset.toml
 msgid "Vacuum-tube pod"
@@ -51393,7 +51441,7 @@ msgstr ""
 
 #. description of the asset core.vehicles-future/fu-vacuum-tube-pod.
 #: Assets/StreamingAssets/Packages/core.vehicles-future/assets/fu-vacuum-tube-pod/asset.toml
-msgid "A 28-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h; from 2045."
+msgid "A 24-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h, a nose at each end; from 2045."
 msgstr ""
 
 #. name of the asset core.vehicles-germany/de-car-carrier.

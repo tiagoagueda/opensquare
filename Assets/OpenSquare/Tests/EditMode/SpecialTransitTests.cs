@@ -174,6 +174,10 @@ namespace OpenSquare.Tests
                 ["core.vehicles-china/cn-maglev"] = ("maglev", 2004),
                 ["core.vehicles-japan/jp-maglev"] = ("maglev", 2034),
                 ["core.vehicles-future/fu-vacuum-tube-pod"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-train-end"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-train-car"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-freight-capsule"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-flat-wagon"] = ("vacuum_tube", 2045),
             };
             foreach ((string fullId, (string kind, int year)) in vehicles)
             {

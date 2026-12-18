@@ -79,7 +79,7 @@ COUNTRIES = {
     # Not a country: the rolling stock of the Channel Tunnel between Britain and France (#1196).
     "channel-tunnel": ("Channel Tunnel", "Everything that runs through the Channel Tunnel: the shuttles for cars, coaches and lorries with their Class 9 locomotives, loader and carrier wagons and the drivers' club car, the Eurostar trains (Class 373 and Class 374), the Class 92 and the wagons of the through freight, and the diesels for works and rescue."),
     # Not a country: concept vehicles of future rail (issue #420), offered from their dates on.
-    "future": ("Future concepts", "Vacuum-tube pods for hyperloop-style lines at 1000 km/h, from 2045: future rail for future and sandbox games."),
+    "future": ("Future concepts", "Vacuum-tube stock for hyperloop-style lines at 1000 km/h, from 2045: a pod, a four-car passenger train and a container train on flat wagons; future rail for future and sandbox games."),
 }
 
 # The ISO 3166 code each pack's manifest names (country = "US"): the asset checks
@@ -2849,10 +2849,6 @@ tram(JP, "jp-tram", "Low-floor tram, Japan", "A 30 m five-section low-floor tram
 
 # --- Future concepts (issue #420) -------------------------------------------
 FU = "future"
-maglev(FU, "fu-vacuum-tube-pod", "Vacuum-tube pod", "A 28-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h; from 2045.",
-       cars=1, speed=1000, liv=dict(body="paint_white", band="livery_charcoal", front="livery_charcoal", lower="paint_grey"), L=30.0, W=2.7, H=2.8,
-       nose=8.0, seats=28, doors=1, kind="vacuum_tube", kwh_car=9.0, power_kw=4000, price=6_000_000, life_km=20_000_000, noise=60,
-       available="2045")
 
 
 # =============================================================================
@@ -4511,6 +4507,173 @@ def manifest(country):
             'game = ">=0.1"\n'
             'kind = ["assets"]\n'
             'category = "vehicles"\n')
+
+
+# --- Vacuum-tube stock (issues #420, #1228) ----------------------------------
+#
+# Three kinds for the vacuum tube, all one round-shouldered capsule section
+# (2.7 m wide, 3.0 m tall over a 0.3 m levitation gap), drawn to clear the
+# tube's 2.05 m inner radius about its centre 1.9 m over the running level
+# with room to spare; a 2.44 m by 2.59 m container on a flat deck 0.6 m up
+# clears it too, so freight runs in the same tube:
+#   the pod: one short capsule with a nose at each end, a door a side;
+#   the passenger train: an end car with a long nose at each end of middle
+#     cars, joined by short gangways, two doors a side on the middle cars;
+#   the container train: a windowless power capsule at each end of flat
+#     wagons, each carrying a 40 ft container, every car on levitation skids,
+#     at 600 km/h (a heavy train in the tube; the passenger stock 1000).
+# A window band runs along the passenger cars (a glazed tube shows the pods
+# running); the lamps are parts by end (headlight±z, taillight±z, #932).
+# Figures: estimates for a concept.
+
+VAC_W, VAC_H, VAC_GAP = 2.7, 3.0, 0.3
+
+
+def vac_section(a, h, y0):
+    """The capsule's section, its right half from the bottom up then the left half back down: (x, y, part)
+    for each corner, the part naming the face from this corner to the next."""
+    right = [(0.38 * a, 0.0, "lower"), (0.86 * a, 0.05, "lower"), (a, 0.17, "band"), (a, 0.40, "glass"),
+             (a, 0.70, "body"), (a, 0.82, "body"), (0.80 * a, 0.95, "roof"), (0.40 * a, 1.0, "roof")]
+    n = len(right)
+    left = [(-x, f, None) for x, f, _ in reversed(right)]
+    # Face i runs from corner i to i + 1: the right side's own, the roof across, then the left side's mirrored, the floor.
+    parts = [p for _, _, p in right[:-1]] + ["roof"] + [right[n - 2 - k][2] for k in range(n - 1)] + ["lower"]
+    return [(x, y0 + f * h, p) for (x, f, _), p in zip(right + left, parts)]
+
+
+def vac_body(m, z0, z1, liv, sec, *, windows, nose0=0.0, nose1=0.0, yc=None):
+    """The capsule from z0 to z1, a nose `nose0` long at the z0 end and `nose1` at the z1 end (0: cut square)."""
+    yc = yc if yc is not None else VAC_GAP + 0.32 * VAC_H
+    n = len(sec)
+
+    def mat(part, in_nose):
+        if part == "glass":
+            return "glass" if windows and not in_nose else liv["body"]
+        return liv.get(part, liv["body"])
+
+    def ring(s, z):
+        return [(x * s, yc + (y - yc) * s, z) for x, y, _ in sec]
+
+    def band(r0, r1, in_nose):
+        za = (r0[0][2] + r1[0][2]) / 2
+        for i in range(n):
+            j = (i + 1) % n
+            m.face(mat(sec[i][2], in_nose), [r0[i], r0[j], r1[j], r1[i]], (0.0, yc, za))
+
+    def nose(zb, length, sgn):
+        steps = 7
+        rings = []
+        for k in range(steps + 1):
+            t = k / steps
+            s = max(0.09, (1 - t ** 1.8) ** 0.75)
+            rings.append(ring(s, zb + sgn * t * length))
+        for k in range(steps):
+            band(rings[k], rings[k + 1], True)
+        tip = rings[-1]
+        m.face(liv.get("front", liv["body"]), tip, (0.0, yc, zb))
+        return zb + sgn * length
+
+    a, b = z0 + nose0, z1 - nose1
+    band(ring(1.0, a), ring(1.0, b), False)
+    for zb, length, sgn, cut in ((a, nose0, -1, z0), (b, nose1, 1, z1)):
+        if length > 0:
+            tip = nose(zb, length, sgn)
+            name = "+z" if sgn > 0 else "-z"
+            for sx in (-1, 1):
+                head = m.child("headlight" + name, (sx * 0.42, yc + 0.05, tip - sgn * 0.55))
+                head.box("light_head", -0.13, 0.13, -0.05, 0.05, -0.2, 0.2)
+                tail = m.child("taillight" + name, (sx * 0.42, yc - 0.12, tip - sgn * 0.55))
+                tail.box("light_tail", -0.13, 0.13, -0.03, 0.03, -0.2, 0.2)
+        else:
+            m.face(liv["body"], ring(1.0, cut), (0.0, yc, cut - sgn))
+
+
+def vac_skids(m, zs, length=3.2):
+    """The levitation skids under the car, at each given z: the frame over the tube floor's guide strip."""
+    for z in zs:
+        m.box("livery_charcoal", -0.75, 0.75, 0.04, VAC_GAP + 0.02, z - length / 2, z + length / 2)
+        m.box("steel", -0.6, 0.6, 0.0, 0.05, z - length / 2 + 0.2, z + length / 2 - 0.2)
+
+
+def vac_gangway(m, z, sgn):
+    """Half the flexible gangway between two cars, at this car's square end."""
+    m.box("paint_black", -0.95, 0.95, VAC_GAP + 0.35, VAC_GAP + 2.75, *sorted((z, z + sgn * 0.35)))
+
+
+def vac_car(L, liv, *, nose0, nose1, door_zs, windows=True):
+    def build(m):
+        hl = L / 2
+        sec = vac_section(VAC_W / 2, VAC_H, VAC_GAP)
+        vac_body(m, -hl + (0 if nose0 else 0.35), hl - (0 if nose1 else 0.35), liv, sec, windows=windows, nose0=nose0, nose1=nose1)
+        if not nose0:
+            vac_gangway(m, -hl + 0.35, -1)
+        if not nose1:
+            vac_gangway(m, hl - 0.35, 1)
+        for zc in door_zs:
+            for sx in (-1, 1):
+                door(m, sx * VAC_W / 2, zc, 1.2, VAC_GAP + 0.17 * VAC_H + 0.02, VAC_GAP + 0.82 * VAC_H - 0.04, leaf=liv["body"])
+        vac_skids(m, [-hl + max(nose0, 2.0) + 1.0, hl - max(nose1, 2.0) - 1.0])
+    return build
+
+
+def vac_flat(L, box_mat, deck=0.6):
+    """A flat wagon for the tube: a low deck on two levitation skids, faired down the sides, one 40 ft container
+    held by its corner castings."""
+    def build(m):
+        hl = L / 2
+        # The deck and its fairings kept within the tube's round floor: 0.13 m clear of the wall at their lower edge.
+        m.box("livery_charcoal", -1.25, 1.25, deck - 0.18, deck, -hl + 0.3, hl - 0.3)
+        for sx in (-1, 1):
+            m.box("paint_grey", *sorted((sx * 1.25, sx * 1.28)), deck - 0.12, deck, -hl + 0.5, hl - 0.5)
+        for zs in (-1, 1):
+            m.box("paint_black", -0.5, 0.5, deck - 0.4, deck - 0.1, *sorted((zs * (hl - 0.3), zs * hl)))
+        vac_skids(m, [-hl + 2.4, hl - 2.4], length=2.8)
+        bl, bw, bh = 12.19, 2.44, 2.59
+        m.box(box_mat, -bw / 2, bw / 2, deck, deck + bh, -bl / 2, bl / 2)
+        for zz in (-bl / 2 + 0.05, bl / 2 - 0.05):
+            for sx in (-1, 1):
+                m.box("paint_black", sx * bw / 2 - 0.06, sx * bw / 2 + 0.06, deck, deck + bh, zz - 0.05, zz + 0.05)
+        for k in range(1, 12):  # the corrugation, drawn as ribs
+            z = -bl / 2 + k * bl / 12
+            for sx in (-1, 1):
+                m.box(box_mat, *sorted((sx * bw / 2, sx * (bw / 2 + 0.02))), deck + 0.15, deck + bh - 0.15, z - 0.08, z + 0.08)
+    return build
+
+
+VAC_LIV = dict(body="paint_white", band="livery_turquoise", lower="paint_grey", roof="paint_white", front="livery_charcoal")
+VAC_CARGO = dict(body="livery_charcoal", band="livery_orange", lower="paint_grey", roof="livery_charcoal", front="livery_orange")
+VAC = dict(kind="vacuum_tube", gauge=STANDARD, power=("20kV 50Hz",), primary="overhead_wire", wheelchair=1, step_free=True,
+           boarding=2.5, turn=400.0, grade=10.0, life_y=30, age_share=0.4, noise=60, available="2045")
+
+add(FU, "fu-vacuum-tube-pod", "Vacuum-tube pod",
+    "A 24-seat pod for a low-pressure tube, levitated and driven by the tube's linear motors at 1000 km/h, a nose at each end; from 2045.",
+    "train", 1000, vac_car(20.0, VAC_LIV, nose0=4.5, nose1=4.5, door_zs=[0.0]),
+    **dict(VAC, seats=24, doors=1, cars=1, max_units=2, acc=1.0, brake=0.9, emergency=1.2, power_kw=2500, per_km=6.0,
+           empty=22.0, gross=24.5, axles=4, price=5_000_000, life_km=20_000_000, maint_km=2.0, maint_y=60_000, mdbf=150_000))
+add(FU, "fu-vacuum-train-end", "Vacuum-tube train",
+    "A four-car train for a low-pressure tube, 1000 km/h: a streamlined end car at each end of middle cars joined by gangways; from 2045.",
+    "train", 1000, vac_car(24.0, VAC_LIV, nose0=0.0, nose1=7.0, door_zs=[-7.5]),
+    **dict(VAC, seats=40, doors=1, cars=4, middle="fu-vacuum-train-car", max_units=2, acc=0.8, brake=0.8, emergency=1.2,
+           power_kw=8000, per_km=26.0, empty=30.0, gross=33.5, axles=4, price=7_000_000, life_km=20_000_000, maint_km=2.5,
+           maint_y=70_000, mdbf=150_000))
+add(FU, "fu-vacuum-train-car", "Vacuum-tube train, middle car",
+    "A middle car of the vacuum-tube train, with two doors a side.",
+    "train", 1000, vac_car(22.0, VAC_LIV, nose0=0.0, nose1=0.0, door_zs=[6.5, -6.5]),
+    **dict(VAC, seats=56, doors=2, crew=0, max_units=6, acc=0.0, power_kw=0.0, empty=27.0, gross=32.0, axles=4,
+           price=5_000_000, life_km=20_000_000, maint_km=1.5, maint_y=40_000, mdbf=300_000))
+add(FU, "fu-vacuum-freight-capsule", "Vacuum-tube container train",
+    "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 600 km/h; from 2045.",
+    "locomotive", 600, vac_car(14.0, VAC_CARGO, nose0=0.0, nose1=6.0, door_zs=[], windows=False),
+    **dict(VAC, seats=0, doors=0, crew=0, wheelchair=0, step_free=False, boarding=0.0, system="freight", cars=10, end_cars=2,
+           middle="fu-vacuum-flat-wagon", max_units=2, acc=0.5, brake=0.6, emergency=1.0, power_kw=12000, per_km=40.0,
+           empty=20.0, gross=20.0, axles=4, price=6_000_000, life_km=20_000_000, maint_km=2.0, maint_y=60_000, mdbf=150_000))
+add(FU, "fu-vacuum-flat-wagon", "Vacuum-tube container flat",
+    "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 600 km/h.",
+    "wagon", 600, vac_flat(13.6, BOXES[1]),
+    **dict(VAC, seats=0, standing=0, wheelchair=0, crew=0, doors=0, step_free=False, boarding=0.0, system="freight", max_units=8,
+           acc=0.0, brake=0.6, emergency=1.0, power_kw=0, empty=7.0, gross=33.5, axles=4, cargo_t=26.5, cargo_m3=67.0,
+           cargo_kind="container", loading=20, price=600_000, life_km=20_000_000, residual=3, maint_km=0.3, maint_y=8_000,
+           mdbf=300_000, noise=0))
 
 
 def write_country(country, out, listing):
