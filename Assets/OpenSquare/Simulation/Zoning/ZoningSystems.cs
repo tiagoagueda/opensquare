@@ -936,6 +936,8 @@ namespace OpenSquare.Simulation.Zoning
         /// </summary>
         public static DevelopmentDemand Demand(EntityManager em)
         {
+            // The full demand cheat (issue #894): developers build whatever the zone allows.
+            if (GameSetup.Current?.Has(Cheats.FullDemand) ?? false) return DevelopmentDemand.Everything();
             using EntityQuery people = em.CreateEntityQuery(ComponentType.ReadOnly<People.PeopleSingleton>(),
                 ComponentType.ReadOnly<Core.People.PopulationStats>(), ComponentType.ReadOnly<Core.People.PeopleSettings>());
             if (!people.TryGetSingletonEntity<People.PeopleSingleton>(out Entity singleton)) return DevelopmentDemand.Everything();
