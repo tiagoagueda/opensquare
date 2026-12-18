@@ -118,7 +118,7 @@ namespace OpenSquare.Tests
                 RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _), Is.EqualTo(1));
             Assume.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-100, 0, 12), new float3(100, 0, 12)), null,
                 RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _,
-                shape: new Core.Roads.Bridges.RoadShape(Core.Roads.Bridges.BridgeStyle.Auto, 3f, 3f)), Is.EqualTo(1));
+                shape: new RoadShape(Core.Roads.Bridges.BridgeStyle.Auto, 3f, 3f)), Is.EqualTo(1));
 
             int made = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0, 0, -60), new float3(0, 0, 60)), null,
                 RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor, out _, out _);
