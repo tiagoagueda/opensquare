@@ -3042,8 +3042,13 @@ the highlighted button while there is no save to continue.
   draws them from the shapes). Under it, two more pictures: **as the seed
   makes it** (every map made before #892, the default) and a **lake in the
   middle** (a toggle). Then three sliders: **Water level** (0 to 100 %),
-  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Every change
-  redraws the preview. The choices last while the page is open; see
+  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Then the shape of
+  the land (issue #960): sliders for **Terrain scale** (1.5 to 10 km,
+  `newgame.scale`) and **Base elevation** (0 to 1,500 m, `newgame.base`;
+  greyed with its reason on mouse-over for a map laid out by side), and two
+  rows of buttons, **Coast** (beach, cliffs, rocky, inlets, `newgame.coast`)
+  and **River width** (with the water, narrow, medium, wide,
+  `newgame.rivers`). Every change redraws the preview. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips

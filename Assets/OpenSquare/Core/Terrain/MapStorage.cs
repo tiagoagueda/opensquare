@@ -281,6 +281,14 @@ namespace OpenSquare.Core.Terrain
         /// other ground from it. Every other map stays at version 1.
         /// </summary>
         const int LayoutMapVersion = 2;
+
+        /// <summary>
+        /// The <c>map.json</c> version of an invented map made by a newer generator or with the New game page's
+        /// terrain choices (issues #958, #959, #960: <see cref="ProceduralSettings.Shape"/> from 1, a base
+        /// elevation, a coast or a river width chosen): a game from before refuses it rather than making other ground
+        /// from it. The newest version this game reads.
+        /// </summary>
+        const int ShapedMapVersion = 3;
         const uint Layer1Magic = 0x314C534F; // "OSL1"
 
         [Serializable]
@@ -736,12 +744,17 @@ namespace OpenSquare.Core.Terrain
             return JsonUtility.ToJson(Stamp(file), prettyPrint: true);
         }
 
-        // An invented map with a layout is version 2; an older game cannot make its ground.
+        // An invented map with a layout is version 2, one with the newer generator or terrain choices 3; an older game cannot make its ground.
         static MapFile Stamp(MapFile file)
         {
             if (file.Source == "procedural" && file.Procedural.Layout != MapLayout.Any) file.Version = LayoutMapVersion;
+            if (file.Source == "procedural" && IsShaped(file.Procedural)) file.Version = ShapedMapVersion;
             return file;
         }
+
+        // Ground an older game would make otherwise (issues #958 to #960).
+        static bool IsShaped(in ProceduralSettings s) =>
+            (s.Shape > 0 && s.Layout == MapLayout.Any) || s.BaseElevation != 0f || s.Coast != CoastKind.Beach || s.Rivers != RiverSize.WithWater;
 
         /// <summary>True when a map described by this <c>map.json</c> text keeps layer 0 in tile files.</summary>
         public static bool NeedsFolder(string json) => JsonUtility.FromJson<MapFile>(json)?.Source == "tiles";
@@ -754,7 +767,7 @@ namespace OpenSquare.Core.Terrain
         public static TerrainMap FromDescription(string json, string folder, out string name)
         {
             MapFile file = JsonUtility.FromJson<MapFile>(json);
-            if (file == null || file.Version > LayoutMapVersion)
+            if (file == null || file.Version > ShapedMapVersion)
             {
                 throw new InvalidDataException($"{folder ?? "This"} is not a map this version can read.");
             }

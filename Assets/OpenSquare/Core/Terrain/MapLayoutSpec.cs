@@ -14,7 +14,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// Brings remembered ground settings within what the page offers: a layout, side or middle that is not
-        /// known goes back to the default, and the water level, hills and mountains keep to their ranges. The seed is kept.
+        /// known goes back to the default, and the water level, hills, mountains, terrain scale and base elevation keep
+        /// to their ranges (issue #960); a coast or river width not known goes back to a beach and the water level's.
+        /// A generator not known (<see cref="ProceduralSettings.Shape"/>) becomes the current one. The seed is kept.
         /// </summary>
         public static ProceduralSettings Clean(ProceduralSettings s)
         {
@@ -29,6 +31,11 @@ namespace OpenSquare.Core.Terrain
             s.HillHeight = Finite(s.HillHeight, 0f, ProceduralSettings.MaxHillHeight, fresh.HillHeight);
             s.MountainHeight = Finite(s.MountainHeight, 0f, ProceduralSettings.MaxMountainHeight, fresh.MountainHeight);
             if (!(s.FeatureSize > 0f)) s.FeatureSize = fresh.FeatureSize;
+            s.FeatureSize = Finite(s.FeatureSize, ProceduralSettings.MinFeatureSize, ProceduralSettings.MaxFeatureSize, fresh.FeatureSize);
+            s.BaseElevation = Finite(s.BaseElevation, 0f, ProceduralSettings.MaxBaseElevation, 0f);
+            if (!Enum.IsDefined(typeof(CoastKind), s.Coast)) s.Coast = CoastKind.Beach;
+            if (!Enum.IsDefined(typeof(RiverSize), s.Rivers)) s.Rivers = RiverSize.WithWater;
+            if (s.Shape < 0 || s.Shape > ProceduralSettings.CurrentShape) s.Shape = ProceduralSettings.CurrentShape;
             return s;
         }
 
@@ -40,7 +47,10 @@ namespace OpenSquare.Core.Terrain
         /// <c>sides[,middle[,water[,hills[,mountains]]]]</c>. <c>sides</c> is four letters for north, east, south and west,
         /// each <c>l</c> (land), <c>s</c> (sea), <c>r</c> (river) or <c>m</c> (mountains), or <c>any</c> for land and sea
         /// wherever the seed puts them. <c>middle</c> is <c>land</c> or <c>lake</c>; <c>water</c> is 0 to 1; hills and
-        /// mountains are heights in metres. Anything left out keeps the default in <paramref name="settings"/>.
+        /// mountains are heights in metres. Then (issue #960) <c>scale</c>, the terrain scale in metres;
+        /// <c>base</c>, the base elevation in metres; <c>coast</c>, one of <c>beach</c>, <c>cliffs</c>, <c>rocky</c>,
+        /// <c>inlets</c>; and <c>rivers</c>, one of <c>water</c> (from the water level), <c>narrow</c>, <c>medium</c>,
+        /// <c>wide</c>. Anything left out keeps the default in <paramref name="settings"/>.
         /// Returns false, with <paramref name="error"/> saying why, when a part cannot be read.
         /// </summary>
         public static bool TryParse(string[] parts, int first, ref ProceduralSettings settings, out string error)
@@ -90,7 +100,30 @@ namespace OpenSquare.Core.Terrain
             if (!Number(parts, first + 2, n > 2, "water", ref s.SeaShare, out error)) return false;
             if (!Number(parts, first + 3, n > 3, "hills", ref s.HillHeight, out error)) return false;
             if (!Number(parts, first + 4, n > 4, "mountains", ref s.MountainHeight, out error)) return false;
+            if (!Number(parts, first + 5, n > 5, "scale", ref s.FeatureSize, out error)) return false;
+            if (!Number(parts, first + 6, n > 6, "base", ref s.BaseElevation, out error)) return false;
+            if (!Word(parts, first + 7, n > 7, "coast", CoastWords, ref s.Coast, out error)) return false;
+            if (!Word(parts, first + 8, n > 8, "rivers", RiverWords, ref s.Rivers, out error)) return false;
             settings = Clean(s);
+            return true;
+        }
+
+        /// <summary>The words for <see cref="CoastKind"/> and <see cref="RiverSize"/>, in the order of their numbers.</summary>
+        static readonly string[] CoastWords = { "beach", "cliffs", "rocky", "inlets" }, RiverWords = { "water", "narrow", "medium", "wide" };
+
+        static bool Word<T>(string[] parts, int at, bool present, string name, string[] words, ref T value, out string error) where T : Enum
+        {
+            error = null;
+            if (!present || parts[at].Trim().Length == 0) return true;
+            string word = parts[at].Trim().ToLowerInvariant();
+            int index = Array.IndexOf(words, word);
+            if (index < 0)
+            {
+                error = name + " '" + word + "': use " + string.Join(", ", words);
+                return false;
+            }
+
+            value = (T)Enum.ToObject(typeof(T), index);
             return true;
         }
 
