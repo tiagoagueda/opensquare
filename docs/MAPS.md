@@ -734,6 +734,20 @@ reuses nor replaces the 8 m map of the same place. From the command line,
 `-osimport-cell` sets it for the importer and a sixth field for
 `-osrealmap`: `-osrealmap 38.72,-9.14,20000,20000,Lisbon,4`.
 
+A map folder is named after the map, so the name decides which folder a
+real place is built in or opened from (#1222). A finished map opens again
+only for the same place: the same centre (within one grid cell), width,
+length, grid spacing and layers (water, land use and the rest, recorded as
+`Layers` in `map.json`; a map built before that is compared on the rest).
+A map of another place under the name is neither opened nor replaced. On
+the "A real place" tab the name follows the place: the name from the search,
+with a number when a map of another place has it ("Lisboa 2"), or the
+numbered name whose map is this very place. A name the player types is
+kept; when it holds a map of another place, Start is greyed with the reason
+beside it and on mouse-over, and a button offers the numbered name.
+`MapReuse` (Unity-free, `MapReuseTests`) decides; `MapCreation.CheckRealPlace`
+reads the folders.
+
 ### Real landmarks
 
 Assets with a real-world `[location]` (the base game's Monsanto and Monte da

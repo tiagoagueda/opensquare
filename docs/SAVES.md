@@ -348,6 +348,13 @@ changes anything:
 4. Leave the running city if there is one, make a fresh ECS world, open the
    map, restore every section, and open the city, paused.
 
+A real place's `map.json` records the layers it was built with
+(`Layers`, #1222), so a new game opens a built map only for the same place
+([MAPS.md](MAPS.md)). The field is optional: maps built before have none
+and load as before, and an older game ignores it, so `map.json` stays at
+version 1. It is written once, when the map is built, so the `map.json` a
+save keeps still finds the folder.
+
 A multiplayer game sends its city to a joiner as a save in memory and opens
 it the same way, quietly (`GameFlow.OpenSessionSave`: nothing posted to the
 timeline). Such a save comes from another machine, so it is read with a
