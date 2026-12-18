@@ -2719,6 +2719,38 @@ The checks are `JunctionCoverage`, `LaneWalk`, `JunctionRoutes` and
 (`JunctionAuditTests`); `UI/NetworkAudit.Junctions.cs` reads the lanes,
 builds the traffic's network from them and moves the camera.
 
+### The drive pass
+
+`-osnetauditdrive N`, with `-osnetaudit`, goes on after the route passes and
+drives the network (#1240): the pathfinder finding a route says nothing about
+cars managing it.
+
+- **The cars.** N trips on the running traffic, each from just inside the start
+  of one lane to just inside the end of another, between lanes of motorway and
+  trunk roads (any car lane when the network has fewer than two). The pairs and
+  the departures (spread over the first five game minutes) are drawn from the
+  world seed, so the same game gives the same cars. A pair with no route is a
+  row of its own.
+- **The run.** The game runs at its fastest speed for `-osnetauditdrivetime`
+  minutes of game time (30 by default), or until every car is done, or for two
+  hours of real time. Whatever is still on the road is then taken off, so the
+  pictures show empty roads.
+- **`drive.tsv`**, one row a car: the lanes and places, the route (`found` or
+  `none`), the outcome, why a car was removed, when it left, the seconds it took,
+  the pathfinder's free-flow estimate for its first route, their ratio, the
+  route's metres and the longest time it stood still.
+- **Outcomes.** `arrived`; `stuck`, still on the road at the end and not moving
+  for 120 game seconds or more (a car that stood still that long and moved on
+  again is not stuck, but its `still_s` shows it); `removed`, taken off by the
+  traffic, with the reason from the traffic's own counters (`traffic stats`):
+  `traffic-stuck-removal` (ten minutes without moving), `gridlock-removal`,
+  `road-edit-removal`, `flood-removal`, or `unknown`; `moving`; `not-left`;
+  `no-route`. When counters of two kinds rise in one look, the counts are right
+  but which car got which reason is a guess.
+- **`summary.txt`** gets arrivals (a percent of the cars asked), stuck, removed
+  by reason, and the median and 95th percentile of the delay ratio over the
+  cars that arrived.
+
 ## Street lamps and signals
 
 Where street furniture stands (#1132, #1152). The rule is plain C# in

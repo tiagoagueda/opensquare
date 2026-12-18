@@ -128,6 +128,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            if (failure == null && DrivePassWanted) yield return Guard(DrivePass(), e => Debug.LogError(LogPrefix + "drive pass failed: " + e)); // #1240: NetworkAudit.Drive.cs
             yield return Guard(Pictures(), e => Debug.LogError(LogPrefix + "pictures failed: " + e));
             if (JunctionPassWanted) yield return Guard(JunctionPictures(), e => Debug.LogError(LogPrefix + "junction pictures failed: " + e));
             WriteSummary();
