@@ -697,6 +697,7 @@ longitude = -9.1890835   # WGS 84 degrees, east positive
 heading_deg = 0.0        # optional: where the model's front (+Z) faces, clockwise from north (default north)
 elevation_m = 187.0      # optional: ground above sea level there, for reference only
 osm = "node/1165292664"  # optional: the OpenStreetMap object it stands for
+stands_in_for = []       # optional: full ids of located assets this one replaces on real maps (#977)
 
 [broadcast]
 antenna_height_m = 116.0 # highest transmitting antenna above the ground (default: the model's height)
@@ -747,6 +748,23 @@ a sheet over a hollow shows that hollow through any gap, as a faint line
 across the deck (issue #979). The Vasco da Gama's pieces still reach 1.5 m
 under each other (#945); that sleeve can go once the joins are seen whole
 in the game.
+
+**Standing in for a shipped landmark** (issue #977). A located asset may
+name, in `[location] stands_in_for`, the full ids of other located assets
+it replaces: a what-if rebuild of a real landmark, at the shipped one's
+place. While its package is on, a new game on a real map places it and
+none of those it names (`AssetCatalog.StoodIn`, `LocatedOn`); with its
+package off, the shipped ones come back. Package `replaces` and
+`former_id` are for saves and renames; this is only about what a real map
+places. Several stand-ins naming one asset are decided by load order: the
+first takes it, and a later one that names any asset already taken is not
+placed at all (reported with the package errors), so every machine in a
+multiplayer game places the same set. A stand-in may name several assets
+(nine new pieces for eight shipped ones), up to 64. The checks refuse an
+entry that is not a full id (`package/asset`), an asset that names itself,
+and a named asset that has no location; they warn when the two stand more
+than 1 km apart. A named asset that is not loaded is passed over. A saved
+game keeps what was placed.
 
 A real structure longer than the map (issue #1110: the Ponte 25 de Abril's
 north viaduct, nearly a kilometre, on a map 500 m across) stands on every

@@ -663,6 +663,16 @@ namespace OpenSquare.Core.Assets
                 {
                     add(CheckSeverity.Warning, "location", T("An asset with a real-world location stands for one real thing; make it unique so it is not placed twice."));
                 }
+
+                // Issue #977: the located assets it stands in for, each named by its full id.
+                foreach (string named in l.StandsInFor)
+                {
+                    if (!IsFullId(named))
+                    {
+                        // TRANSLATORS: an asset check; stands_in_for is a key in the asset file, kept as written; {0} is what the file gives.
+                        add(CheckSeverity.Error, "stands-in", T("stands_in_for names assets by their full id, package and asset: \"{0}\" is not one.", named));
+                    }
+                }
             }
 
             BroadcastSpec b = asset.Broadcast;
@@ -855,6 +865,55 @@ namespace OpenSquare.Core.Assets
             ModelUnits.Feet => T("feet"),
             _ => T("metres"),
         };
+
+        /// <summary>Whether a text is a full asset id, &lt;package id&gt;/&lt;asset id&gt;, both parts given.</summary>
+        public static bool IsFullId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            int slash = id.IndexOf('/');
+            return slash > 0 && slash < id.Length - 1 && id.IndexOf('/', slash + 1) < 0 && id.Trim() == id;
+        }
+
+        /// <summary>
+        /// The checks of an asset's <c>stands_in_for</c> that need the other
+        /// packages (issue #977): each asset it names, when loaded
+        /// (<paramref name="find"/> gives its definition by full id, null when
+        /// it is not), must be a located asset, not itself; and a warning when
+        /// the two stand more than <see cref="AssetLocation.StandInWarnMetres"/>
+        /// apart. An asset not loaded is fine: there is nothing to stand in for.
+        /// </summary>
+        public static List<CheckResult> StandIns(AssetDefinition asset, string fullId, Func<string, AssetDefinition> find)
+        {
+            var results = new List<CheckResult>();
+            AssetLocation l = asset?.Location;
+            if (l == null || find == null) return results;
+            foreach (string named in l.StandsInFor)
+            {
+                if (named == fullId)
+                {
+                    results.Add(new CheckResult(CheckSeverity.Error, "stands-in", T("An asset cannot stand in for itself.")));
+                    continue;
+                }
+
+                AssetDefinition other = find(named);
+                if (other == null) continue;
+                if (other.Location == null || !other.Location.IsValid)
+                {
+                    // TRANSLATORS: an asset check; {0} is an asset's full id, such as core.landmarks-portugal/torre-vasco-da-gama.
+                    results.Add(new CheckResult(CheckSeverity.Error, "stands-in", T("{0} has no real-world location: only a located asset can be stood in for.", named)));
+                    continue;
+                }
+
+                double apart = l.IsValid ? l.MetresTo(other.Location) : 0;
+                if (apart > AssetLocation.StandInWarnMetres)
+                {
+                    // TRANSLATORS: an asset check; {0} is a distance such as "2,226 m", {1} an asset's full id.
+                    results.Add(new CheckResult(CheckSeverity.Warning, "stands-in", T("It stands {0} from {1}, which it stands in for. Is its location right?", Metres(apart), named)));
+                }
+            }
+
+            return results;
+        }
 
         static string T([Localised] string english) => Translations.T(english);
         static string T([Localised] string englishFormat, params object[] args) => Translations.T(englishFormat, args);

@@ -15,6 +15,7 @@ namespace OpenSquare.Core.Assets
     /// heading_deg = 0.0        # optional: which way the model's front (+Z) faces, clockwise from north
     /// elevation_m = 187.0      # optional: ground height above sea level, for reference
     /// osm = "node/1165292664"  # optional: the OpenStreetMap object it stands for
+    /// stands_in_for = ["core.landmarks-portugal/ponte-vasco-da-gama-viaduto-norte"]  # optional: located assets it replaces on real maps
     /// </code>
     /// </summary>
     public sealed class AssetLocation
@@ -30,6 +31,27 @@ namespace OpenSquare.Core.Assets
         public double ElevationMetres = double.NaN;
         /// <summary>OpenStreetMap reference such as "node/1165292664" or "way/123"; empty when none.</summary>
         public string Osm = string.Empty;
+
+        /// <summary>
+        /// Full ids of located assets this one stands in for on a real map
+        /// (issue #977): while its package is on, a new game places it and not
+        /// them (<see cref="AssetCatalog.LocatedOn"/>). A what-if rebuild of a
+        /// real landmark at the shipped one's place. Empty for none.
+        /// </summary>
+        public List<string> StandsInFor = new List<string>();
+
+        /// <summary>Most located assets one may stand in for (an asset file is untrusted content).</summary>
+        public const int MaxStandsInFor = 64;
+
+        /// <summary>How far apart, metres, an asset and one it stands in for may stand before the asset checks warn.</summary>
+        public const double StandInWarnMetres = 1000;
+
+        /// <summary>Metres between this place and <paramref name="other"/>, across the ground (the map's projection centred here).</summary>
+        public double MetresTo(AssetLocation other)
+        {
+            (double x, double z) = other.ToMap(Latitude, Longitude);
+            return Math.Sqrt(x * x + z * z);
+        }
 
         public bool IsValid => Latitude >= -90 && Latitude <= 90 && Longitude >= -180 && Longitude <= 180;
 

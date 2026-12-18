@@ -70,7 +70,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   replacing package. Each value is a package id; a package
   may not replace itself, and only the game's own packages may replace a
   `core.*` one. Per-asset aliases (#920) are meant to sit next to this
-  (`AssetCatalog.AddAlias`), checked before it.
+  (`AssetCatalog.AddAlias`), checked before it. To redraw one real
+  landmark of a package that holds others (the shipped pieces of a bridge
+  in `core.landmarks-portugal`), a located asset names what it stands in for
+  instead: `[location] stands_in_for` (#977, docs/ASSETS.md "Standing in
+  for a shipped landmark"), which changes what a real map places, not what
+  a save loads.
 - **Achievements**: packages carry no achievements flag. Each achievement
   declares which kinds of packages it allows; a resolved set reports the
   kinds loaded beyond the game's own (`ModResolution.ModdedKinds`, `None`
