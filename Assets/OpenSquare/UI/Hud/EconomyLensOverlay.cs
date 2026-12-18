@@ -126,7 +126,8 @@ namespace OpenSquare.UI
             s_Needs.ListAs("Firms that need help");
         }
 
-        static string Place(float2 at) => Translations.T("near x {0} m, z {1} m", Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y));
+        // TRANSLATORS: Where a flow of goods starts or ends, in the note under the goods map (economy lens): {0} and {1} are the map's x and z coordinates, each a distance with its unit (from the map's centre).
+        static string Place(float2 at) => Translations.T("near x {0}, z {1}", DisplayUnits.Length(Mathf.RoundToInt(at.x)), DisplayUnits.Length(Mathf.RoundToInt(at.y)));
 
         static string CargoNote(CargoLensMap map, float2 at)
         {

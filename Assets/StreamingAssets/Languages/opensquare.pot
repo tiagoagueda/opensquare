@@ -23142,7 +23142,7 @@ msgid "beyond the map"
 msgstr ""
 
 #. Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
-#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 #, csharp-format
 msgid "near x {0} m, z {1} m"
 msgstr ""
@@ -26681,6 +26681,12 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
 msgid "Firms that need help"
+msgstr ""
+
+#. Where a flow of goods starts or ends, in the note under the goods map (economy lens): {0} and {1} are the map's x and z coordinates, each a distance with its unit (from the map's centre).
+#: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
+#, csharp-format
+msgid "near x {0}, z {1}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs
