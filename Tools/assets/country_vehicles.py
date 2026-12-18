@@ -70,7 +70,7 @@ COUNTRIES = {
     "france": ("France", "Standard-gauge double-deck suburban units, the six- and seven-car double-deck RER unit, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
     "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro, trams, and 3 kV DC freight locomotives and wagons."),
     "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro, metre-gauge trams, and multi-system and 15 kV freight locomotives and wagons."),
-    "austria": ("Austria", "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %."),
+    "austria": ("Austria", "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %; 760 mm narrow-gauge freight stock with timber wagons; and standard-gauge freight locomotives and wagons."),
     "germany": ("Germany", "Standard-gauge S-Bahn units for overhead wire and third rail, double-deck regional, intercity and high-speed trains at 15 kV 16.7 Hz, U-Bahn, trams, and multi-system freight locomotives and wagons."),
     "united-kingdom": ("United Kingdom", "Trains for Britain's smaller loading gauge: third-rail and dual-voltage commuter units, bi-mode intercity, high-speed and diesel trains, deep-level tube and trams; double-deck and single-deck buses in versions for either side of the road; freight locomotives and wagons."),
     "united-states": ("United States", "Trains for the large North American loading gauge: diesel push-pull bilevel commuter trains, electric commuter units, diesel intercity trains, a high-speed trainset, subway, light rail, streetcars, and diesel freight locomotives and freight cars."),
@@ -2919,19 +2919,72 @@ def underframe(m, L, W, deck, gauge, coupling, inset=2.7, trucks=2, axles=2, r=0
     ends_gear(m, L, coupling)
 
 
+# Load stages on every freight wagon that shows its load (#944, after the log wagons' #939): the parts of a
+# load are nodes named load-NN, drawn only while the wagon is at least NN % loaded. One slot or layer each:
+# a container per slot on a flat, a heap in layers on a hopper or an open wagon, a car per place on a car
+# carrier. Tanks, covered wagons and covered hoppers carry what cannot be seen, and show none.
+MATERIALS.update({
+    "load_coal": (0.06, 0.06, 0.07, 0.1, 0.9),      # coal, ore: a dark heap
+    "load_stone": (0.52, 0.50, 0.46, 0.0, 1.0),     # crushed stone, scrap and aggregates: a grey heap
+})
+
+
+def slot_shares(n):
+    """The shares of a full load at which each of `n` slots (the first fills first) shows: halfway through its own part."""
+    return [max(1, min(100, round(100 * (i + 0.5) / n))) for i in range(n)]
+
+
+def layer_shares(n):
+    """The shares at which each of `n` layers of a heap shows: layer k from (k + 1) / n of a full load."""
+    return [max(1, min(100, round(100 * (i + 1) / n))) for i in range(n)]
+
+
+HEAP_LAYERS = 4
+
+
+def heap(m, mat, x0, x1, z0, z1, y0, rise, crown=0.5, layers=HEAP_LAYERS):
+    """A heap in `layers` nodes, each a slab narrower than the one below, so the pile peaks as it grows."""
+    shares = layer_shares(layers)
+    dy = rise / layers
+    wx, wz = x1 - x0, z1 - z0
+    for k in range(layers):
+        node = m.child(f"load-{shares[k]}", (0.0, 0.0, 0.0))
+        f0 = 1.0 - (1.0 - crown) * k / layers
+        f1 = 1.0 - (1.0 - crown) * (k + 1) / layers
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        node.taper(mat, wx * f0, wx * f1, y0 + k * dy, y0 + (k + 1) * dy, cz - wz * f0 / 2, cz + wz * f0 / 2,
+                   cz - wz * f1 / 2, cz + wz * f1 / 2, cx=cx)
+
+
+CAR_PAINTS = ["paint_white", "red_paint", "blue_paint", "paint_grey", "paint_black", "paint_silver", "livery_green", "livery_maroon"]
+
+
+def load_car(c, paint, z, facing=1, y=0.0, L=4.3, W=1.75, H=1.3):
+    """A car on a carrier's deck, as a part of its node `c`: a body and a cabin, front towards +Z (or -Z), its middle at z, its floor at y."""
+    hl = L / 2
+    c.box(paint, -W / 2, W / 2, y + 0.25, y + H * 0.62, z - hl, z + hl)
+    c.box("glass", -W / 2 + 0.08, W / 2 - 0.08, y + H * 0.62, y + H, z - hl * 0.55 - 0.15 * facing, z + hl * 0.35 - 0.15 * facing)
+    for zz in (z - hl + 0.8, z + hl - 0.8):
+        for sx in (-1, 1):
+            x = sx * (W / 2 - 0.05)
+            c.box("tyre", x - 0.1, x + 0.1, y, y + 0.5, zz - 0.3, zz + 0.3)
+
+
 def flat_wagon(L, W, deck, gauge, coupling, boxes, r=0.46, inset=2.7, spacing=1.8):
-    """A container flat: the frame and its boxes, (length, height, colour) laid front to back. 2.44 m wide,
-    except the 2.45 m Japanese 12 ft boxes."""
+    """A container flat: the frame and its boxes, (length, height, colour) laid front to back, each a load node
+    (#944) that shows from its share of a full load. 2.44 m wide, except the 2.45 m Japanese 12 ft boxes."""
     def build(m):
         underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing)
         total = sum(b[0] for b in boxes) + 0.1 * (len(boxes) - 1)
         z = total / 2
-        for length, h, mat in boxes:
+        shares = slot_shares(len(boxes))
+        for (length, h, mat), share in zip(boxes, shares):
+            node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
             bw = 2.45 if length < 4 else 2.44
-            m.box(mat, -bw / 2, bw / 2, deck, deck + h, z - length, z)
+            node.box(mat, -bw / 2, bw / 2, deck, deck + h, z - length, z)
             for zz in (z - length + 0.05, z - 0.05):  # corner posts
                 for sx in (-1, 1):
-                    m.box("paint_black", sx * bw / 2 - 0.06, sx * bw / 2 + 0.06, deck, deck + h, zz - 0.05, zz + 0.05)
+                    node.box("paint_black", sx * bw / 2 - 0.06, sx * bw / 2 + 0.06, deck, deck + h, zz - 0.05, zz + 0.05)
             z -= length + 0.1
     return build
 
@@ -2949,8 +3002,8 @@ def well_wagon(L, W, gauge, bottom, top, r=0.46, spacing=1.73):
             m.box("livery_brown", min(sx * W / 2, sx * (W / 2 - 0.16)), max(sx * W / 2, sx * (W / 2 - 0.16)), 0.3, 1.65, -well, well)
         m.box("paint_black", -W / 2 + 0.16, W / 2 - 0.16, 0.3, 0.42, -well, well)
         y = 0.42
-        for length, h, mat in (bottom, top):
-            m.box(mat, -1.22, 1.22, y, y + h, -length / 2, length / 2)
+        for (length, h, mat), share in zip((bottom, top), slot_shares(2)):  # the lower box loads first (#944)
+            m.child(f"load-{share}", (0.0, 0.0, 0.0)).box(mat, -1.22, 1.22, y, y + h, -length / 2, length / 2)
             y += h
         ends_gear(m, L, COUPLER)
     return build
@@ -3002,7 +3055,8 @@ def hopper_wagon(L, W, deck, H, gauge, coupling, liv, covered=False, chutes=2, i
     def build(m):
         underframe(m, L, W, deck, gauge, coupling, inset=inset, r=r, spacing=spacing, sill=0.7)
         z0, z1 = -L / 2 + 0.95, L / 2 - 0.95
-        m.taper(liv["body"], W - 0.04, W - 0.04, deck, H, z0 + 1.3, z1 - 1.3, z0, z1)
+        top = H if covered else H - 0.35  # an open hopper's funnel stops under its rim, so its heap fits inside it (#944)
+        m.taper(liv["body"], W - 0.04, W - 0.04, deck, top, z0 + 1.3, z1 - 1.3, z0, z1)
         zone = L / 2 - inset - r - spacing / 2 - 0.2
         half = zone / chutes
         for k in range(chutes):
@@ -3014,8 +3068,12 @@ def hopper_wagon(L, W, deck, H, gauge, coupling, liv, covered=False, chutes=2, i
                 zh = z0 + (z1 - z0) * (k + 0.5) / 4
                 m.box("paint_grey", -0.35, 0.35, H + 0.3, H + 0.4, zh - 0.5, zh + 0.5)
         else:
-            m.box(liv.get("load", "paint_black"), -(W - 0.3) / 2, (W - 0.3) / 2, H, H + 0.01, z0 + 0.15, z1 - 0.15)
-            side_boxes(m, liv.get("rim", liv["body"]), W, H - 0.25, H + 0.06, z0, z1, proud=0.03)
+            hx = (W - 0.3) / 2
+            m.box(liv.get("load", "paint_black"), -hx, hx, top, top + 0.01, z0 + 0.15, z1 - 0.15)  # the empty hopper's floor
+            heap(m, liv.get("heap", "load_coal"), -hx, hx, z0 + 0.15, z1 - 0.15, top, H + 0.06 - top)  # the heaped coal or stone (#944)
+            side_boxes(m, liv.get("rim", liv["body"]), W, top, H + 0.06, z0, z1, proud=0.03)
+            for zz in (z0, z1 - 0.1):  # the end walls above the funnel
+                m.box(liv["body"], -(W - 0.04) / 2, (W - 0.04) / 2, top, H + 0.06, zz, zz + 0.1)
         for k in range(1, 6):  # side stiffeners
             z = z0 + (z1 - z0) * k / 6
             side_boxes(m, liv.get("rim", "paint_black"), W, deck + 0.4, H - 0.1, z - 0.05, z + 0.05, proud=0.012)
@@ -3037,6 +3095,8 @@ def open_wagon(L, W, deck, H, gauge, coupling, liv, stakes=7, inset=2.7, r=0.46,
         for k in range(1, stakes + 1):
             z = z0 + (z1 - z0) * k / (stakes + 1)
             side_boxes(m, liv.get("stakes", "paint_black"), W, deck, H, z - 0.07, z + 0.07, proud=0.025)
+        # What it carries (#944): filled in layers from the floor to the top of the sides, scrap, stone or coal.
+        heap(m, liv.get("heap", "load_stone"), -hw + t, hw - t, z0 + t, z1 - t, deck + 0.1, H - deck - 0.1, crown=0.8)
     return build
 
 
@@ -3088,7 +3148,8 @@ def stanchion_wagon(L, W, deck, post, load_len, gauge, coupling, liv, pairs=8, s
 
 
 def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, spacing=1.8):
-    """An enclosed car carrier of `levels` decks: perforated sides; `units` 2 is an articulated pair on three bogies."""
+    """An open-sided car carrier of `levels` decks: a rail and posts along each side with the cars showing between them,
+    each car a load node (#944), the lower deck filling first, the front of each unit first; `units` 2 is an articulated pair on three bogies."""
     def build(m):
         hl = L / 2
         bw = W - 0.04
@@ -3098,17 +3159,34 @@ def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, 
         for _ in range(units):
             bodies.append((z - seg, z))
             z -= seg + 0.3
+        tier = (H - 0.5 - deck) / levels
+        slots = []  # (deck level, z of its middle) of every place for a car, in the order they fill
+        for k in range(levels):
+            for a, b in bodies:
+                n = max(1, int((b - a - 0.9) // 4.6))
+                pitch = (b - a - 0.9) / n
+                for j in range(n):
+                    slots.append((k, b - 0.45 - (j + 0.5) * pitch))
+        shares = slot_shares(len(slots))
         for a, b in bodies:
             m.box("paint_black", -bw / 2 + 0.1, bw / 2 - 0.1, deck - 0.3, deck, a, b)
-            m.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, a + 0.05, b - 0.05)
             m.taper(liv.get("roof", liv["body"]), bw, bw - 0.6, H - 0.3, H, a + 0.05, b - 0.05, a + 0.15, b - 0.15)
-            tier = (H - 0.5 - deck) / levels
+            for sz in (a + 0.05, b - 0.08):  # the end walls
+                m.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, sz, sz + 0.03)
             for k in range(levels):
-                y0 = deck + 0.35 + k * tier
-                side_boxes(m, "paint_grey", W, y0, y0 + tier - 0.55, a + 0.6, b - 0.6, proud=0.012)
-                for j in range(1, int((b - a) / 1.6)):  # posts between the perforated panels
-                    zz = a + j * 1.6
-                    side_boxes(m, liv["body"], W + 0.02, y0, y0 + tier - 0.55, zz - 0.05, zz + 0.05, proud=0.015)
+                y0 = deck + k * tier  # this deck's floor
+                m.box("paint_grey", -bw / 2 + 0.05, bw / 2 - 0.05, y0, y0 + 0.1, a + 0.08, b - 0.08)
+                top = y0 + tier if k < levels - 1 else H - 0.3
+                side_boxes(m, liv["body"], W, y0, y0 + 0.4, a + 0.05, b - 0.05, proud=0.012)  # the rail below the openings
+                side_boxes(m, liv["body"], W, top - 0.25, top, a + 0.05, b - 0.05, proud=0.012)  # and above them
+                for j in range(int((b - a) / 1.6) + 1):  # posts between the openings
+                    zz = a + 0.05 + j * 1.6
+                    if zz < b - 0.1:
+                        side_boxes(m, liv["body"], W + 0.02, y0, top, zz - 0.05, zz + 0.05, proud=0.015)
+        carh = min(1.3, tier - 0.3)
+        for (k, zc), share, i in zip(slots, shares, range(len(slots))):
+            node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
+            load_car(node, CAR_PAINTS[i % len(CAR_PAINTS)], zc, facing=1, y=deck + k * tier + 0.1, H=carh)
         if units == 1:
             for zs in (-1, 1):
                 truck(m, zs * (hl - 2.8), gauge, 2, r, spacing)
@@ -3333,7 +3411,7 @@ def uic_wagons(country, prefix, gauge, gauge_name, kinds, livs, years=None):
               speed=100, gauge=g, tare=25.0, payload=63.0, kind="timber", m3=103.0, loading=40, available=years.get("logs", "1975"), price=100_000)
     if "cars" in kinds:
         wagon(country, f"{prefix}-car-carrier", f"Car carrier, two decks{', ' + COUNTRIES[country][0]}",
-              f"An enclosed articulated car carrier{on}: two units on three bogies, two decks, about a dozen new cars.",
+              f"An enclosed articulated car carrier{on}: two units on three bogies, two decks, eight new cars.",
               car_carrier(27.0, 2.95, 1.0, 4.25, g, BUFFERS, livs["cars"], units=2),
               speed=120, gauge=g, tare=31.0, payload=22.0, kind="vehicles", m3=180.0, loading=40, axles=6,
               available=years.get("cars", "1990"), price=250_000)
@@ -3430,6 +3508,41 @@ freight_loco(CH, "ch-metre-freight", "Metre-gauge mountain locomotive, 11 kV", "
 wagon(CH, "ch-metre-log-wagon", "Stanchion wagon for logs, metre gauge", "A four-axle metre-gauge flat wagon with six pairs of stanchions, for logs from the mountain valleys to the sawmills.",
       stanchion_wagon(14.85, 2.65, 1.0, 1.8, 13.6, METRE, COUPLER, dict(body="livery_maroon"), pairs=6, stacks=3, inset=2.2, r=0.34, spacing=1.6),
       speed=80, gauge=METRE, tare=11.0, payload=28.0, kind="timber", m3=58.0, loading=40, available="1975", price=80_000, units=20)
+
+# --- Austria: freight (#947) --------------------------------------------------
+# Narrow-gauge freight after the Zillertalbahn (760 mm; de.wikipedia, Zillertalbahn: Gmeinder D 75 BB-SE diesel
+# locomotives from 2005, a permitted axle load of 12.5 t, goods wagons at 50 km/h, trains of about eight wagons
+# for timber to the Fuegen sawmill). The locomotive's length, mass, power and price, the wagons' sizes, tares,
+# payloads and prices, the dates: estimates, kept to the 12.5 t axle load.
+NARROW = 760
+at_narrow = dict(body="livery_dark_green", band="livery_cream", front="livery_cream")
+freight_loco(AT, "at-narrow-freight", "Narrow-gauge diesel locomotive, 760 mm", "A four-axle diesel-hydraulic locomotive for the 760 mm lines of the Alps, hauling their timber and goods trains, 50 km/h.",
+             box_loco(11.5, 2.5, 3.3, at_narrow, NARROW, COUPLER, electric=False, r=0.38),
+             speed=50, gauge=NARROW, power=[], electric=False, kw=750, mass=48.0, axles=4, per_km=3.5, train=(8, "at-narrow-log-wagon"),
+             available="2005", price=2_400_000, grade=3.5, turn=40.0, max_units=2)
+wagon(AT, "at-narrow-log-wagon", "Stanchion wagon for logs, 760 mm", "A four-axle 760 mm flat wagon with five pairs of stanchions, for logs from the mountain valleys to the sawmills.",
+      stanchion_wagon(10.5, 2.5, 0.9, 1.6, 9.4, NARROW, COUPLER, dict(body="livery_maroon"), pairs=5, stacks=3, inset=1.8, r=0.3, spacing=1.4),
+      speed=50, gauge=NARROW, tare=8.5, payload=25.0, kind="timber", m3=46.0, loading=40, available="1975", price=60_000, units=12)
+wagon(AT, "at-narrow-open-wagon", "Open wagon, 760 mm", "A four-axle 760 mm open wagon with high sides, for gravel, scrap and sawn timber.",
+      open_wagon(10.0, 2.5, 1.0, 2.4, NARROW, COUPLER, dict(body="paint_grey"), stakes=5, inset=1.7, r=0.3, spacing=1.4),
+      speed=50, gauge=NARROW, tare=8.0, payload=24.0, kind="bulk", m3=35.0, loading=30, available="1975", price=55_000, units=12)
+wagon(AT, "at-narrow-covered-wagon", "Covered wagon, 760 mm", "A four-axle 760 mm covered wagon with sliding doors, for pallets, sacks and parcels.",
+      covered_wagon(10.0, 2.5, 1.0, 3.2, NARROW, COUPLER, dict(body="livery_cream", roof="paint_grey"), panels=3, inset=1.7, r=0.3, spacing=1.4),
+      speed=50, gauge=NARROW, tare=9.0, payload=22.0, kind="general", m3=48.0, loading=30, available="1975", price=60_000, units=12)
+
+# Standard-gauge freight as in the other packs (#919): a 15 kV 16.7 Hz locomotive of the Taurus family (about
+# 19.3 m, 86 t, 6 400 kW; figures from memory, not re-checked), a diesel shunter, and the UIC wagons, all under
+# Austria's 25 t axle limit. Estimates: the shunter's figures, the usual trains, the dates, the prices.
+freight_loco(AT, "at-freight-electric", "Four-axle 15 kV freight locomotive, Austria", "A four-axle 15 kV 16.7 Hz locomotive for freight over the Alpine and valley lines, 160 km/h.",
+             box_loco(19.28, 3.0, 4.2, dict(body="livery_red", band="paint_white", front="livery_red"), STANDARD, BUFFERS, nose=0.8),
+             speed=160, gauge=STANDARD, power=[AC15], kw=6400, mass=86.0, axles=4, per_km=26.0, train=(22, "at-container-flat"),
+             available="2000", price=4_300_000)
+freight_loco(AT, "at-shunter", "Diesel shunting and trip locomotive, Austria", "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards, sidings and short freight trips.",
+             shunter(14.3, 3.08, 4.25, dict(body="livery_red", front="yellow_paint", band="paint_white"), STANDARD, BUFFERS),
+             speed=100, gauge=STANDARD, power=[], electric=False, kw=1000, mass=76.0, axles=4, per_km=3.2, available="1995", acc=0.4,
+             price=2_400_000, max_units=2)
+uic_wagons(AT, "at", STANDARD, "", EU_WAGONS,
+           dict(covered=dict(body="livery_red", roof="paint_grey"), tank=WHITE_TANK, hopper=GREY_HOPPER, open=BROWN_OPEN, cars=WHITE_CARS, boxes=(2, 6)))
 
 # --- Germany: 15 kV 16.7 Hz, multi-system across Europe -----------------------
 freight_loco(DE, "de-freight-multi", "Multi-system freight locomotive, Germany", "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV, 3 kV DC and 1.5 kV DC, for freight across Europe, 160 km/h.",
@@ -4132,9 +4245,9 @@ def ct_megafret(boxes):
                 m.box("ct_dark_grey", *sorted((sx * 1.3, sx * 1.4)), deck - 0.5, deck + 0.05, a, b)
         for z in (hl - 1.9, 0.0, -hl + 1.9):
             truck(m, z, STANDARD, 2, 0.365, 1.8)
-        for zs, (length, h, mat) in zip((1, -1), boxes):
+        for zs, (length, h, mat), share in zip((1, -1), boxes, slot_shares(len(boxes))):  # a box on each platform, each a load node (#944)
             zc = zs * (hl / 2 + 0.2)
-            m.box(mat, -1.22, 1.22, deck, deck + h, zc - length / 2, zc + length / 2)
+            m.child(f"load-{share}", (0.0, 0.0, 0.0)).box(mat, -1.22, 1.22, deck, deck + h, zc - length / 2, zc + length / 2)
         ends_gear(m, L, BUFFERS)
     return build
 
@@ -4144,11 +4257,12 @@ def ct_flat(L, W, deck, boxes, r=0.42, inset=2.5):
     def build(m):
         underframe(m, L, W, deck, STANDARD, BUFFERS, inset=inset, r=r)
         z = sum(b[0] for b in boxes) / 2 + 0.1 * (len(boxes) - 1) / 2
-        for length, h, mat in boxes:
-            m.box(mat, -1.22, 1.22, deck, deck + h, z - length, z)
+        for (length, h, mat), share in zip(boxes, slot_shares(len(boxes))):  # each box a load node (#944)
+            node = m.child(f"load-{share}", (0.0, 0.0, 0.0))
+            node.box(mat, -1.22, 1.22, deck, deck + h, z - length, z)
             for zz in (z - length - 0.06, z + 0.06):
                 for sx in (-1, 1):
-                    m.box("paint_black", sx * 1.22 - 0.05, sx * 1.22 + 0.05, deck, deck + h, zz - 0.05, zz + 0.05)
+                    node.box("paint_black", sx * 1.22 - 0.05, sx * 1.22 + 0.05, deck, deck + h, zz - 0.05, zz + 0.05)
             z -= length + 0.1
     return build
 
@@ -4629,14 +4743,15 @@ def vac_flat(L, box_mat, deck=0.6):
             m.box("paint_black", -0.5, 0.5, deck - 0.4, deck - 0.1, *sorted((zs * (hl - 0.3), zs * hl)))
         vac_skids(m, [-hl + 2.4, hl - 2.4], length=2.8)
         bl, bw, bh = 12.19, 2.44, 2.59
-        m.box(box_mat, -bw / 2, bw / 2, deck, deck + bh, -bl / 2, bl / 2)
+        node = m.child(f"load-{slot_shares(1)[0]}", (0.0, 0.0, 0.0))  # the container shows once the wagon is half loaded (#944)
+        node.box(box_mat, -bw / 2, bw / 2, deck, deck + bh, -bl / 2, bl / 2)
         for zz in (-bl / 2 + 0.05, bl / 2 - 0.05):
             for sx in (-1, 1):
-                m.box("paint_black", sx * bw / 2 - 0.06, sx * bw / 2 + 0.06, deck, deck + bh, zz - 0.05, zz + 0.05)
+                node.box("paint_black", sx * bw / 2 - 0.06, sx * bw / 2 + 0.06, deck, deck + bh, zz - 0.05, zz + 0.05)
         for k in range(1, 12):  # the corrugation, drawn as ribs
             z = -bl / 2 + k * bl / 12
             for sx in (-1, 1):
-                m.box(box_mat, *sorted((sx * bw / 2, sx * (bw / 2 + 0.02))), deck + 0.15, deck + bh - 0.15, z - 0.08, z + 0.08)
+                node.box(box_mat, *sorted((sx * bw / 2, sx * (bw / 2 + 0.02))), deck + 0.15, deck + bh - 0.15, z - 0.08, z + 0.08)
     return build
 
 

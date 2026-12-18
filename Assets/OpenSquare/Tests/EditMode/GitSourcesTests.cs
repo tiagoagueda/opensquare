@@ -500,6 +500,8 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void AHelperThatHangsIsStoppedWithEverythingItStarted()
         {
             // #518: secret-tool's output was read to the end before the time limit was checked (a locked

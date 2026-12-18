@@ -953,7 +953,12 @@ building or demolition stage and date, floor area by use, parking and size,
 homes and jobs, the firm in its premises (`FirmSiteSlot`) with its workers
 (living in the city or commuting in), last month's profit and what holds it
 back, each utility with an outage told from a building never connected
-(`UtilityService`, `UtilityHookup.Missing`), heating, broadband and
+(`UtilityService`, `UtilityHookup.Missing`), with a Connect button
+when electricity, water or sewers do not reach it at all (`ConnectRow`,
+`ConnectToNetworkCommand`: one click lays what is missing under the streets,
+from the street it fronts to the nearest street that has it, at the size of
+that cable or main and at low voltage for power; a refusal says why by the
+pointer), heating, broadband and
 television, the land-use plan where it stands, quality of life and
 healthcare there, and the harm of sewage and floods nearby. The texts are in
 `BuildingFacts`, also Unity-free. Its homes list the households living
@@ -981,6 +986,12 @@ population panel (each click the next household by id), and from its own
 links. It is not registered for clicks on the map: someone travelling is in
 a car or on foot in traffic, which the vehicle inspector picks; it can open
 the traveller's household with `HouseholdInspector.Open(household, personId)`.
+The vehicle inspector also picks a service vehicle (an ambulance, a fire
+engine, a police car, a refuse lorry, a hearse, a post van) and adds a
+"Service call" section (issue #744, `ServiceCallFacts`): the building it came
+from, what it is doing (on its way to the call, at the call, or driving
+back), why it was sent, whether it has blue lights, and the address of the
+call, with "Go to" on the card taking the camera there.
 Not covered: picking pedestrians, and showing each trip's chosen mode and
 real travel time (the panel estimates it from the distance).
 
@@ -2649,6 +2660,16 @@ How to write UI text:
 | A name, a number, a key, a brand | `Ui.Raw(text)`; a literal with words in `Ui.Raw` needs `// i18n-ignore: why` on the line |
 | A note for translators | A `// TRANSLATORS: ...` comment on the line above |
 
+**Changing the language** keeps every screen as it is: nothing is built
+again (#817). Text made with the `Ui` builders is translated again in
+place. Text a screen writes straight from `Translations.T` must follow the
+change itself: write a tooltip set once through a `LanguageTexts`
+(`texts.Keep(() => el.tooltip = Translations.T("..."))`, then `RedoAll()`
+on `Translations.Changed`), and put `Translations.Language` in the key of
+any text cached until its figure changes. The HUD does both, and rebuilds
+only its dock and the two painting legends in place; the pause menu writes
+its settings page again.
+
 Rules of thumb: whole sentences, not pieces glued together (word order
 changes between languages); no text in images; leave room, since other
 languages run longer than English. Notification titles and bodies are
@@ -2770,6 +2791,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |
+| `fillarea x0 z0 x1 z1` | The fill cheat over an area (#879): every building inside the rectangle between the two corners (at most 1 000 m a side) gets its households and workers now, as the toolbar's "Fill an area at once" tool does when its rectangle is dragged |
 | `dump-lanes x z radius file.txt` | The traffic lanes with an end within the radius of the point, and the lanes each leads to: what vehicles and trains route on, to see why a line cannot run |
 | `quit` | Stop here |
 
@@ -3020,8 +3042,13 @@ the highlighted button while there is no save to continue.
   draws them from the shapes). Under it, two more pictures: **as the seed
   makes it** (every map made before #892, the default) and a **lake in the
   middle** (a toggle). Then three sliders: **Water level** (0 to 100 %),
-  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Every change
-  redraws the preview. The choices last while the page is open; see
+  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Then the shape of
+  the land (issue #960): sliders for **Terrain scale** (1.5 to 10 km,
+  `newgame.scale`) and **Base elevation** (0 to 1,500 m, `newgame.base`;
+  greyed with its reason on mouse-over for a map laid out by side), and two
+  rows of buttons, **Coast** (beach, cliffs, rocky, inlets, `newgame.coast`)
+  and **River width** (with the water, narrow, medium, wide,
+  `newgame.rivers`). Every change redraws the preview. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips

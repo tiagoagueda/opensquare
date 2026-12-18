@@ -755,7 +755,10 @@ is built to its gauge, still offered in the gauge it had and in the region's
 Finland, Ireland, Brazil, Australia, the 1676 mm countries and Spain. A
 train of standard gauge is also offered in the gauge of a family with a
 `loading_gauges` entry its body fits (new bogies, as for Russian and Indian
-lines); narrow-gauge trains stay on their own gauge.
+lines, and on Irish lines, whose loading gauge core.rules sets from an
+estimate); Iberian gauge has none, so a train of standard gauge is not rebuilt
+for it; narrow-gauge trains stay on their own gauge. The gauge changers the
+track menu offers follow the `dual_gauge` pairs in force (see TRANSIT.md).
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's
 package manifest (an ISO 3166 code such as `"US"`, or a region key such as

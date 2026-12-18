@@ -132,6 +132,13 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = deck;
             try
             {
+                // A maglev in the air is its beams on their own piers, with no deck (#1178, RoadMeshBuilder.Maglev.cs).
+                if (deck && TrackLookOf(section) == OpenSquare.Core.Rail.TrackLook.Guideway)
+                {
+                    AddMaglevViaduct(centre, length, section, piers);
+                    return;
+                }
+
                 AddSegmentStrips(centre, length, section);
                 if (deck)
                 {
@@ -162,7 +169,7 @@ namespace OpenSquare.Presentation.Roads
                 // Ballast lies low, like the carriageway: no kerbs between a railway's strips, nor in a tram corridor (#1134).
                 raised[k] = IsRaisedStrip(section, k);
                 // Raised strips are pavement behind kerbs; low ones (carriageway, shoulders, track) show their surface.
-                subMesh[k] = raised[k] ? PavementSubMesh : SurfaceSubMesh(lane.Surface);
+                subMesh[k] = StripSubMesh(section, k);
             }
 
             int steps = math.max(1, (int)math.ceil(length / 3f));
@@ -577,6 +584,19 @@ namespace OpenSquare.Presentation.Roads
             _ => 7,
         };
 
+        /// <summary>
+        /// The submesh strip <paramref name="k"/> is drawn in: its surface when it lies low, pavement
+        /// grey when it stands behind a kerb, except a walking strip of gravel or dirt, which shows
+        /// its own surface so a footpath reads as a trail (#1138).
+        /// </summary>
+        public static int StripSubMesh(CrossSection section, int k)
+        {
+            LaneSpec lane = section.Lanes[k];
+            if (!IsRaisedStrip(section, k)) return SurfaceSubMesh(lane.Surface);
+            bool natural = lane.Type == LaneType.Sidewalk && (lane.Surface == Surface.Gravel || lane.Surface == Surface.Dirt);
+            return natural ? SurfaceSubMesh(lane.Surface) : PavementSubMesh;
+        }
+
         /// <summary>Strips that sit on a kerb above the carriageway.</summary>
         static bool IsRaised(LaneType type) =>
             type == LaneType.Sidewalk || type == LaneType.Planting || type == LaneType.Median || type == LaneType.Buffer;
@@ -694,7 +714,8 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         public void AddJunction(float3 centre, List<JunctionArm> arms, bool deck)
         {
-            if (arms.Count < 2)
+            // Where maglev beams meet in the air there is no deck: the beams run on through it (#1178).
+            if (arms.Count < 2 || (deck && MaglevOnly(arms)))
             {
                 return;
             }

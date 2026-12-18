@@ -459,6 +459,18 @@ namespace OpenSquare.UI
             Translations.T("Never connected: {0} buildings; {1} to electricity, {2} to water, {3} to the sewers.",
                 UnconnectedBuildingSystem.Count, UnconnectedBuildingSystem.NoPower, UnconnectedBuildingSystem.NoWater, UnconnectedBuildingSystem.NoSewer);
 
+        /// <summary>What failed in an outage now and why, one cause a line with what to do (issue #745); says so when nothing is wrong.</summary>
+        public static string OutageSummary()
+        {
+            var lines = new List<string>();
+            foreach (OutageCause cause in OutageCauses.Of(UtilitySystem.OutageFactsNow()))
+            {
+                lines.Add(OutageCauses.Describe(cause));
+            }
+
+            return lines.Count == 0 ? Translations.T("No outage: every building the networks reach is served.") : string.Join("\n", lines);
+        }
+
         /// <summary>Power totals in a line: what is used, what can be supplied, who is dark.</summary>
         public static string PowerSummary()
         {

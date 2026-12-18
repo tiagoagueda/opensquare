@@ -342,8 +342,80 @@ rain. The ponds are at sea level; the lake's outlet is a river of its own, whose
 The shape decides where the shore is; the noise only adds plains, hills and
 ridges on the land, so land and water are exactly where the sides put them.
 Land rises from 0.4 m at the shore over 150 m, and the sea floor falls from
-0.6 m under it. **Hills** and **Mountains** are the settings' `HillHeight`
+0.6 m under it (the coast choice below changes this). **Hills** and **Mountains** are the settings' `HillHeight`
 and `MountainHeight`.
+
+### The shape of the land (issue #960)
+
+Under the sliders for water, hills and mountains, the New game page offers:
+
+| Choice | What it does | Setting |
+| --- | --- | --- |
+| Terrain scale | How broad hills and valleys are: 1.5 km for tight, broken hills to 10 km for broad rolling land (6 km before) | `FeatureSize` |
+| Base elevation | How high the land stands away from the shore, 0 to 1 500 m: it rises to it over the first 1.5 km inland; a map with no sea is a plateau. The climate follows, as it does any height (colder by 6.5 °C a km). For maps laid out by the seed only: with a layout by side the slider is greyed and its tooltip says why | `BaseElevation` |
+| Coast | **Beach**, low and gentle, as before; **Cliffs**, a rise of 20 to 80 m (the noise picks) between 12 and 40 m from the water over a narrow shore at 1.5 m, the sea deep close in; **Rocky**, a rise of 3 to 10 m over the first 20 m, broken by boulders; **Inlets**, long winding bays cut into the land, deep at sea | `Coast` |
+| River width | **With the water** (from the water level, as before), or narrow, medium or wide whatever the water level: 30, 80 or 160 m for a layout's rivers, 8, 15 or 30 m at the source for the rivers where the water drains (they widen downstream) | `Rivers` |
+
+On a map laid out by the seed, a coast other than a beach (or a base
+elevation) shapes the ground by its distance from the shore, worked out from
+how fast the noise changes there, as maps laid out by side do with theirs
+(`ProceduralHeightSource.ShapedHeight`, `CoastHeight`); the shore stays where
+the noise puts it, but for inlets, which move it inland along their bays. The
+choices are remembered with the layout (`UserSettings.LastGround`) and can be
+given to `-osnewmap` ([COMMANDS.md](COMMANDS.md)). The preview shows them;
+the small pictures of the sides do not.
+
+### Worn by water: rivers and lakes where the water drains (issues #958, #959)
+
+A map laid out by the seed made from now on (`ProceduralSettings.Shape` 1,
+`ProceduralSettings.Fresh`: the New game page, the quick start and
+`-osnewmap`) is worn by water before it is played, and gets rivers and lakes
+where its water drains (`Core/Terrain/TerrainDrainage.cs`, tested in .NET by
+`TerrainDrainageTests`; on real ground by `InventedDrainageTests`):
+
+1. Once per map, the noise is sampled on a coarse grid, 256 cells across the
+   longer side (31 m on an 8 km map, never under 16 m).
+2. Sixteen rounds of erosion: the water's way down is found by a priority
+   flood from the edges and the sea (so every hollow drains over its rim);
+   each land cell is cut towards the next cell down, faster the more ground
+   drains through it (stream power, solved from the sea up so it is stable),
+   never below that cell, nor more than 40 m or half its height above the
+   sea, nor below the sea; water standing in a hollow does not cut; slopes
+   steeper than 0.8 slump. In one thread, in a fixed order, ties broken by
+   the cell's index: every machine makes the same bytes.
+3. The worn ground minus the noise is a smooth correction, added to the noise
+   sample by sample as tiles are made, so tiles are still made on demand.
+4. **Lakes** fill the hollows that would hold water at least 2.5 m deep over
+   at least 0.3 km² (0.05 km² with all the water), at the level where they
+   spill. Their water stands wherever the ground near them is below that
+   level.
+5. **Rivers** run where at least 2.5 km² drains (0.4 km² with all the water:
+   more water, more rivers), down the water's way, from where no river runs
+   in or from a lake's outlet, to the sea, a lake or the map's edge. Where
+   two meet, the one that drains less joins the other at a confluence. A
+   river shorter than 8 cells that nothing joins is dropped. Their courses
+   are rounded off; their valleys are cut to a floor that follows the worn
+   ground and never rises downstream; their water levels come from
+   `WaterFeatures.ComputeLevels`, end at the level of the lake or river they
+   run into and stand no higher than the lake they leave. They widen
+   downstream with the square root of the area drained, up to four times
+   their width at the source, a new line each time they are half as wide again.
+   Lines narrower than two grid cells are drawn as ribbons, as a real map's
+   streams are.
+
+The road to the outside and the quick start's starter area see the rivers
+and lakes as water, so the road bridges them and the starter area stays dry.
+It takes about half a second on an 8 km map (measured in .NET; Unity's Mono
+may be slower), once, the first time anything asks for the ground: the
+preview's worker on the New game page, or the loading of a new game. A frame
+of play costs nothing more: the correction is part of each tile as it is made. A map made before keeps `Shape` 0 and its
+ground; such a map, or one with the new choices, is `map.json` version 3,
+which older games refuse. Maps laid out by side are not worn yet: their
+rivers are still placed by the layout and carved in.
+
+Not yet: sediment laid down where water slows; the lakes' water joined to
+river flow ([River flow](#river-flow) sees each river on its own); maps laid
+out by side worn by water with the drainage choosing their rivers' courses.
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
@@ -352,9 +424,11 @@ that is not mountains; a river is bridged; the island's headland, on whichever s
 the seed puts it, is within a bridge's reach. No combination is refused.
 
 `map.json` keeps the layout with the other settings (`"Layout"`, `"North"`,
-`"East"`, `"South"`, `"West"`, `"Middle"`, as numbers). A map laid out by
+`"East"`, `"South"`, `"West"`, `"Middle"`, and since #958 to #960 `"Shape"`,
+`"BaseElevation"`, `"Coast"`, `"Rivers"`, as numbers). A map laid out by
 side is version 2, so a game from before layouts refuses it rather than
-making other ground from it; every other map stays version 1, and a map with
+making other ground from it; a map worn by water or with the new choices is
+version 3; every other map stays version 1, and a map with
 no layout is made as before. These layouts were never released, so a
 version 2 map may change shape between builds. The rivers are rebuilt
 from the settings, as the ground is (an edited map writes its water with its tiles),

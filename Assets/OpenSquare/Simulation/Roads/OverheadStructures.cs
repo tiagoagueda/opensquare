@@ -164,7 +164,7 @@ namespace OpenSquare.Simulation.Roads
                 float sea = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current.Definition.SeaLevel : 0f;
                 solids.Clear();
                 pieces.Clear();
-                d.Clearance.Place(placed.Position.x, placed.Position.y, placed.Yaw, Core.Assets.StructureSpec.BaseHeight(d, ground, sea), solids, pieces);
+                d.Clearance.Place(placed.Position.x, placed.Position.y, placed.Yaw, Core.Assets.StructureSpec.BaseHeight(d, ground, sea), placed.MapFrame, solids, pieces);
                 foreach (Core.Assets.ClearanceSolid s in solids) yield return (s, default, true);
                 foreach (Core.Assets.ClearanceDeckPiece p in pieces)
                 {

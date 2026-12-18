@@ -71,7 +71,7 @@ namespace OpenSquare.Core.Keys
 
         // Pipes and cables, transport, service buildings, props
         public const string UtilityOverhead = "utility.overhead", UtilityMains = "utility.mains", TransportMitigation = "transport.mitigation",
-            FaceRoad = "service.faceRoad", PropGrid = "props.grid";
+            FaceRoad = "service.faceRoad", PropGrid = "props.grid", PropMirror = "props.mirror";
 
         // Dams
         public const string DamMode = "dam.mode", DamGates = "dam.gates", DamCrestRoad = "dam.crestRoad", DamVillage = "dam.village",
@@ -203,6 +203,7 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.TransportMitigation, Translations.Mark("How an underground dig is kept dry"), KeyContexts.Transport, "M");
             Add(KeyIds.FaceRoad, Translations.Mark("Face the road"), KeyContexts.Service, "O");
             Add(KeyIds.PropGrid, Translations.Mark("Grid size"), KeyContexts.Props, "G");
+            Add(KeyIds.PropMirror, Translations.Mark("Mirror the copy"), KeyContexts.Props, "M");
 
             string A = KeyContexts.Dam;
             Add(KeyIds.DamMode, Translations.Mark("How the dam is operated"), A, "M");

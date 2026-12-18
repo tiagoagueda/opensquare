@@ -139,6 +139,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheFillCheatOverARectangleFillsOnlyTheBuildingsInsideIt()
+        {
+            World w = NewWorld();
+            EntityManager em = w.EntityManager;
+            new AddStubHomesAndJobsCommand(50, 200).Apply(em, 0);
+            Block(em, new float2(100f, 40f), 12, 12 * 85f);
+            Block(em, new float2(250f, 40f), 8, 8 * 85f);
+            ZonedHousingMarket market = HousingMarketSystem.Install(em);
+            market.Refresh(force: true);
+
+            Core.Setup.GameSetup before = Core.Setup.GameSetup.Current;
+            try
+            {
+                Core.Setup.GameSetup.Current = new Core.Setup.GameSetup { Cheats = Core.Setup.Cheats.FillBuildings };
+                var fill = new FillBuildingsCommand(60f, 0f, 160f, 100f, 0f);
+                Assert.That(fill.Validate(), Is.Null);
+                fill.Apply(em, 1);
+                Assert.That(fill.Reason, Is.Null);
+                Assert.That(fill.HouseholdsSettled, Is.EqualTo(12), "the block in the rectangle, not the one 150 m east");
+                Assert.That(market.ZonedVacant, Is.EqualTo(8));
+                foreach (Household h in Households(em)) Assert.That(h.HomePosition.x, Is.InRange(60f, 160f));
+            }
+            finally
+            {
+                Core.Setup.GameSetup.Current = before;
+            }
+        }
+
+        [Test]
         public void HomeNumbersNameBuildingsAboveTheStandInFlats()
         {
             int id = HomeIds.ForBuilding(42);

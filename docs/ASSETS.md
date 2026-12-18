@@ -697,6 +697,7 @@ longitude = -9.1890835   # WGS 84 degrees, east positive
 heading_deg = 0.0        # optional: where the model's front (+Z) faces, clockwise from north (default north)
 elevation_m = 187.0      # optional: ground above sea level there, for reference only
 osm = "node/1165292664"  # optional: the OpenStreetMap object it stands for
+stands_in_for = []       # optional: full ids of located assets this one replaces on real maps (#977)
 
 [broadcast]
 antenna_height_m = 116.0 # highest transmitting antenna above the ground (default: the model's height)
@@ -730,13 +731,40 @@ turned to `heading_deg` as the map draws north there: the map scales each
 point's longitude by its own latitude, so away from the map's middle
 meridian true north leans by a few hundredths of a degree, and the heading
 leans with it (`AssetLocation.MapHeading`, issue #945). Placed assets keep
-their heading to a hundredth of a degree (`PlacementSnap`). A real structure
-in several pieces still opens a little at its joins on a map centred some
-kilometres away, along the line (the projection stretches it by up to 0.03 %
-there): its generator should let each piece reach a little under the next,
-as the Ponte Vasco da Gama's do (1.5 m), and close every surface at the
-piece's ends: a road drawn as a sheet over a hollow shows that hollow through
-a join that opens, as a faint line across the deck (issue #979).
+their heading to a hundredth of a degree (`PlacementSnap`). The projection
+also stretches and shears the map a little away from that meridian (up to
+0.03 % along the Ponte Vasco da Gama on a map centred on Lisbon), which a
+rigid model cannot follow, so the asset also keeps the projection's local
+map at its place (issue #951, `AssetLocation.MapFrame`, `PlacementFrame`: a
+2 x 2 matrix within a thousandth of a turn), and its model, lamps,
+clearance and decks are drawn and built through it. The pieces of a long
+structure then meet end to end on any map of the place: the Vasco da
+Gama's joins within 2 cm, and 5 cm at one join from its files' own rounding,
+on maps centred on the bridge, on Lisbon and 20 km around it (rigid, they
+opened by 0.4 to 1.5 m). The frame is set only when a new game on a real
+map places the asset; moved by the player, or placed by hand, an asset is
+rigid. Close every surface at a piece's ends all the same: a road drawn as
+a sheet over a hollow shows that hollow through any gap, as a faint line
+across the deck (issue #979). The Vasco da Gama's pieces still reach 1.5 m
+under each other (#945); that sleeve can go once the joins are seen whole
+in the game.
+
+**Standing in for a shipped landmark** (issue #977). A located asset may
+name, in `[location] stands_in_for`, the full ids of other located assets
+it replaces: a what-if rebuild of a real landmark, at the shipped one's
+place. While its package is on, a new game on a real map places it and
+none of those it names (`AssetCatalog.StoodIn`, `LocatedOn`); with its
+package off, the shipped ones come back. Package `replaces` and
+`former_id` are for saves and renames; this is only about what a real map
+places. Several stand-ins naming one asset are decided by load order: the
+first takes it, and a later one that names any asset already taken is not
+placed at all (reported with the package errors), so every machine in a
+multiplayer game places the same set. A stand-in may name several assets
+(nine new pieces for eight shipped ones), up to 64. The checks refuse an
+entry that is not a full id (`package/asset`), an asset that names itself,
+and a named asset that has no location; they warn when the two stand more
+than 1 km apart. A named asset that is not loaded is passed over. A saved
+game keeps what was placed.
 
 A real structure longer than the map (issue #1110: the Ponte 25 de Abril's
 north viaduct, nearly a kilometre, on a map 500 m across) stands on every
@@ -962,7 +990,12 @@ small places, the 16 and 24 ones. Code: `Core/Pictures/GlyphNames.cs`,
 scene built from the core packages' own models, so it follows the art: re-run
 the script and commit the PNGs when a model it shows changes. It is not one
 of the byte-stable generators `check_generated.py` runs, since it needs
-Blender. A mod restyles any of them by shipping a picture of the same id.
+Blender. Each run records which models each picture imported, with their
+hashes, in `Tools/assets/pictures-sources.json`; `Tools/ci/check_pictures.py`
+(no Blender) fails in CI when a model changed and names the pictures to render
+again (docs/CI.md, "Generated files outside the generators' check"). The sounds
+of `core.audio` (`Tools/audio/synth.py`) are stamped the same way:
+`synth.sha256` beside the script. A mod restyles any of them by shipping a picture of the same id.
 
 - The dock, managers, advisors and lenses: three-quarter view, flat-shaded,
   transparent background, 256 pixels.
@@ -1027,7 +1060,13 @@ fits, a building is generated as before.
 **Props and trees are placed by hand** with the props tool (toolbar button
 with the trees pictogram, or T): one at a time, or a row at an exact
 spacing; turned in 15° or 1° steps; snapped to a 0.5 to 5 m grid if wanted;
-the hint reads out position, heading, spacing and count. Any asset that is
+the hint reads out position, heading, spacing and count. A prop at least a
+metre wide and twice as wide as it is deep (a hedge, a railing, a stretch of
+wall) is a run piece: a row of it is a fence, wall or hedge, its pieces laid
+end to end along the line, their long side along it, as many as cover the
+line without a gap (the last ones overlap a little), and the next line
+carries on from the end of this one (`RunPieces`, issue #703). R turns them
+half a turn to face the other way. Any asset that is
 not a vehicle or a growable building can be placed this way
 (`PlaceAssetsCommand`); the menu lists the `prop` type, landmarks, port
 facilities and assets that say `props_menu = true`. The menu's move tool
@@ -1045,7 +1084,39 @@ a road skips the points that fall on the road and keeps its spacing on both
 sides; the ghost marks each skipped point with a red ring and the card by the
 cursor counts them, and one prop on a road is refused with its reason before the
 click. Real landmarks, structures with decks, port facilities and vehicles are
-not checked. Placed assets are
+not checked.
+
+**The forest brush** (issue #698) paints woods. Its radius is 10 to 200 m
+(`[` and `]`) and its density 50 to 800 trees a hectare (Shift+`[` and
+Shift+`]`, or the menu). Clicking tree tiles in the menu while the brush is
+in hand puts them into the mix or takes them out; the brush plants the mix in
+equal shares, or the tree picked last when the mix is empty. Holding the
+button plants a dab where it is pressed and another each time the brush has
+moved three quarters of its radius. Trunks keep a minimum distance (half the
+mean spacing, at least 1.5 m) from each other and from anything placed by
+hand, trees already in the circle count towards the density, and points on
+water are left out; the place commands leave out roads, tracks, buildings and
+facilities as for any prop. Each tree gets a random heading. Points come from
+a seeded stream (`ForestBrush`) and travel in ordinary place commands, one
+per species, at most 2000 trees a dab; each is undone as props are. With Ctrl
+held, the brush thins the hand-placed trees under it down to its density
+(`ThinPlacedTreesCommand`): which trees go is drawn from the command's seed
+and each tree's id, so every machine takes the same ones; props and
+structures stay. Not yet: a size spread per tree, painted woods as forestry
+stands that are felled and replanted (decided for #698), and drawing the
+placed trees in chunks, so a wood of tens of thousands stays cheap.
+
+**Copy** (issue #706) takes every hand-placed prop, tree and placed building
+within the reach of a click (`[` and `]`), except real landmarks, and holds
+the copy at the cursor. R turns it as a whole about its middle (15°, or 1°
+with Shift), M mirrors it across its north–south line, and each click puts
+a copy down (one place command per asset, each skipping what is in the way,
+as placing by hand does); right-click or Esc lets it go. Mirroring flips the
+layout and the headings; a model itself is not mirrored, so a lamp's arm
+still reaches the same way from its post (`PlacedGroup`). Not yet: roads,
+lines and services in a copy, and saved blueprints (#688).
+
+Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
 the package keeps them, hidden, until it is back.
 
@@ -1599,6 +1670,7 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
 | `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
 | `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003); 1000 mm: 11 kV 16.7 Hz mountain locomotive (1993) | Container flat, covered, tank, open hopper, open, stanchion; 1000 mm: stanchion |
+| `core.vehicles-austria` | 15 kV 16.7 Hz four-axle electric (2000), diesel shunter (1995); 760 mm: diesel locomotive (2005) | Container flat, covered, tank, open hopper, open, stanchion, car carrier; 760 mm: stanchion, open, covered (all 1975) |
 | `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
 | `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
 | `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
@@ -1606,7 +1678,7 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
 
 **Stanchion wagons for logs (#939).** Every pack with open wagons (all but
-Japan's and Austria's) also has a four-axle flat wagon with stanchions for
+Japan's) also has a four-axle flat wagon with stanchions for
 logs and sawn timber (`<code>-log-wagon`, `us-log-car`), on the pack's gauge
 and of the `timber` cargo kind. The European ones follow the Snps 719 (DB
 Cargo's wagon catalogue): 19.0 m loading length, 2.72 m between eight pairs
@@ -1619,9 +1691,25 @@ LGB's 1:22.5 model, six pairs of stanchions, centre couplers, 28 t on 11 t,
 80 km/h; all but the length estimates), the usual train of a metre-gauge
 11 kV locomotive (`ch-metre-freight`, an RhB Ge 4/4 III kind: 16.0 m, 62 t,
 2 400 kW, 100 km/h, from de.wikipedia), so a metre-gauge yard under wires
-can send logs. Austria's pack has no freight stock. The load is modelled: four layers of logs, `load-25` to `load-100`
+can send logs. Austria's pack has a 760 mm one too, with its own
+locomotive (`at-narrow-log-wagon`, `at-narrow-freight`, #947). The load is modelled: four layers of logs, `load-25` to `load-100`
 (Moving parts, below), so a wagon is drawn empty, half or fully loaded, and
 its logs come and go layer by layer while it is worked at a yard.
+Austria's 760 mm stock follows the Zillertalbahn (de.wikipedia: 760 mm, a
+12.5 t axle load, goods wagons at 50 km/h, trains of about eight wagons for
+timber); its locomotive, wagons, tares, payloads, prices and dates are
+estimates kept to that axle load, and its standard-gauge locomotive is of the
+Taurus family (figures from memory, to be checked against the source).
+
+**Load stages on the other wagons** (#944). Every freight wagon that shows what it carries
+uses the same `load-NN` parts: a container flat has a node for each container (the first
+from a tenth of a full load on a five-box Japanese flat, a lone container from half), a
+well car its lower box and then its top one, a hopper or an open wagon a heap in four
+layers (`load-25` to `load-100`, the hopper's heap inside its rim and the open wagon's up
+to the top of its sides, so neither is taller than when empty), and a car carrier a car for
+each place on its decks, the lower deck first. Tanks, covered wagons, boxcars, covered
+hoppers and the works flat carry what cannot be seen and have no load parts. Not done yet:
+doors or hatches that open while a covered wagon loads, and lorries' loads on the road.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
@@ -1917,8 +2005,8 @@ stock's doors and speeds, the MP 59, MP 73 and MP 89 cars' lengths (from the
 trains' lengths), the MF 19's cars (from the trains), the rubber-tyred
 track's sizes (pistes, guide bars, safety and guide wheels), seats and
 standing places per car, masses no source gives, energy and prices; the
-MF 67's train is 73.45 m against the sources' 75.40 m (its cars are drawn
-short); the Zébulon's and the Nord-Sud's last years. Left out: the BOA and
+MF 67's train is the sum of its bodies, 2 x 15.145 m and 3 x 14.39 m,
+73.45 m (the sources' 75.40 m is the overall length, with the ends' projections); the Zébulon's and the Nord-Sud's last years. Left out: the BOA and
 MF 67 CX prototypes.
 
 **The Channel Tunnel's stock** (#1196, `core.vehicles-channel-tunnel`, ids
@@ -3052,7 +3140,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
-| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. A passenger train's cars with load parts (#1196: the Channel Tunnel shuttles' carrier wagons, the vehicles on their decks) show the vehicles aboard by its occupancy, passengers out of capacity, filling the carriers one after another from the leading end and skipping the cars without load parts; at a stop the vehicles drive off over the first half of the stop, the front carrier first, and drive on over the second half, filling from the front again (`CarrierLoads`). Not declared in `[animation]` |
+| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon, a container, a layer of a heap or a car on the other freight wagons (#944): drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. A passenger train's cars with load parts (#1196: the Channel Tunnel shuttles' carrier wagons, the vehicles on their decks) show the vehicles aboard by its occupancy, passengers out of capacity, filling the carriers one after another from the leading end and skipping the cars without load parts; at a stop the vehicles drive off over the first half of the stop, the front carrier first, and drive on over the second half, filling from the front again (`CarrierLoads`). Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 | `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 
@@ -3096,7 +3184,11 @@ beyond the body. The electric rail vehicles of `core.europe-vehicles` and
 of the rolling stock packs by country have their pantographs as moving
 parts, declared with the `wire` driver. `-osmotiondemo` shows them all at
 rest and moving, the moving row under wires.
-Trains open their doors at their stops on the platform side, as buses do.
+Trains open their doors at their stops on the side of the platform laid beside
+them (one side, or both where platforms stand on both sides; an island platform
+is on the inner side of each of its two tracks). Only where no platform is
+known (an underground station, or track with no platform laid) do they guess:
+the outer side of a double track, both sides on a single track.
 Named in `core.europe-ports`, `-airports` and `-railways`: `boom`, `jib`,
 `ramp`, `barrier` (hinge about the horizontal axis through the origin,
 positive raises the tip), `slew` and `vane` (turn about Y), `trolley`
@@ -3475,6 +3567,7 @@ achievement that allows asset packages.
 | `Tests/EditMode/CoreAssetUseTests.cs` | Every core asset is used (grown, chosen by its tables, named by code or content) or listed as props-menu-only or not placed yet (#436) |
 | `Presentation/Assets/PlacedAssetPresenter.cs` | Draws the placed props |
 | `Presentation/Tools/PropTool.cs`, `UI/Hud/PropsHud.cs` | The props tool, its menu and console commands |
+| `Core/Assets/ForestBrush.cs`, `RunPieces.cs`, `PlacedGroup.cs` | The forest brush's scatter and thinning, fences laid end to end, and copies that turn and mirror (Unity-free, tested in .NET) |
 | `Tests/EditMode/AssetCatalogTests.cs`, `PackAssetsInGameTests.cs` | The catalog, fitting models to plots, placing and saving props |
 | `Core/Assets/GltfInfo.cs` | Size, triangles, files and extensions of a `.glb`/`.gltf` without loading it; throws only `FormatException`, and walks the nodes with an explicit stack and a budget of `MaxVisits` (200,000) nodes and parts, so repeated children or a 100,000-node chain neither hang nor overflow (`Tests/EditMode/ParserFuzzTests.cs`) |
 | `Core/Assets/JsonLite.cs` | The JSON reader `GltfInfo` uses |

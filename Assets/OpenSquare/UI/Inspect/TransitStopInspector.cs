@@ -96,6 +96,83 @@ namespace OpenSquare.UI
             }
 
             Departures(em, stop, lines, view);
+            Changes(em, stop, facility, lines, view);
+        }
+
+        /// <summary>The most ways to change a card lists.</summary>
+        const int ChangeRows = 6;
+
+        /// <summary>Waits for the lines here and the walks to the lines at stops near it (issue #722, <see cref="StopTransfers"/>).</summary>
+        static void Changes(EntityManager em, Entity stop, TransportFacility facility, List<(Entity e, BusLine line)> lines, InspectView view)
+        {
+            BusService service = TransportSystem.Of(em.World)?.Buses;
+            var here = new List<StopLine>();
+            var nearby = new Dictionary<Entity, NearbyStop>();
+            var entities = new Dictionary<int, Entity>();
+            var colours = new Dictionary<int, BusLine>();
+            foreach ((Entity e, BusLine line) in lines)
+            {
+                BusService.Line running = service?.LineByNumber(line.Number);
+                var l = new StopLine { Line = line.Number, HeadwaySeconds = running == null || running.Suspended ? 0 : running.HeadwayNow };
+                entities[line.Number] = e;
+                colours[line.Number] = line;
+                bool calls = false;
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
+                {
+                    if (s.Stop == stop)
+                    {
+                        calls = true;
+                    }
+                    else if (!nearby.ContainsKey(s.Stop) && em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
+                    {
+                        float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
+                        nearby[s.Stop] = new NearbyStop { X = at.x, Z = at.z, Lines = new List<StopLine>() };
+                    }
+                }
+
+                if (calls)
+                {
+                    here.Add(l);
+                    continue;
+                }
+
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
+                {
+                    if (nearby.TryGetValue(s.Stop, out NearbyStop n) && !n.Lines.Exists(x => x.Line == l.Line))
+                    {
+                        n.Lines.Add(l);
+                    }
+                }
+            }
+
+            // A stop other lines call at only counts for lines that do not call here as well.
+            var near = new List<NearbyStop>(nearby.Values);
+            List<TransferOption> options = StopTransfers.Options(facility.Position.x, facility.Position.z, here, near);
+            if (options.Count == 0)
+            {
+                return;
+            }
+
+            view.Section(IconKind.Wait, Translations.T("Waits and changes"));
+            for (int i = 0; i < options.Count && i < ChangeRows; i++)
+            {
+                TransferOption o = options[i];
+                var row = Ui.Box("os-row", "os-inspect-row");
+                row.Add(LineBadge(em, entities[o.Line], colours[o.Line]));
+                if (o.WalkMetres > 0f)
+                {
+                    // TRANSLATORS: Row of a transit stop's inspector: how far it is on foot to another stop or line. {0} is a length with its unit.
+                    row.Add(Ui.Raw(Translations.T("{0} walk", DisplayUnits.Length(o.WalkMetres)), "os-note"));
+                }
+
+                row.Add(Ui.Box("os-grow"));
+                row.Add(Ui.Raw(o.TotalSeconds < 0f ? Translations.T("not running")
+                    : Translations.T("{0} min", DisplayUnits.Number(o.TotalSeconds / 60.0, "0.#")), "os-inspect-value"));
+                row.tooltip = o.WalkMetres > 0f
+                    ? Translations.T("A change to this line: the walk to its nearest stop and half its headway, the wait of a rider arriving at random")
+                    : Translations.T("The wait here for this line: half its headway, for a rider arriving at random");
+                view.Add(row);
+            }
         }
 
         /// <summary>The most departures a card shows, and the most from one line each way.</summary>

@@ -49,7 +49,7 @@ namespace OpenSquare.UI
             }
 
             // The key is always in the tooltip; beside the pictogram only with the setting on.
-            // (The HUD rebuilds when the language changes, so no LocaliseTooltip here.)
+            // (The dock is rebuilt when the language changes, so no LocaliseTooltip here.)
             b.tooltip = Ui.WithKey(Translations.T(t.Name), t.Key);
 
             // Co-op roles: a panel of another role's (the budget for the transport manager) still opens, to look, but is marked as theirs.
@@ -180,7 +180,7 @@ namespace OpenSquare.UI
             }
             else
             {
-                // A named button (#601): what it is, and under it what it costs. The HUD rebuilds on a language change.
+                // A named button (#601): what it is, and under it what it costs. The dock is rebuilt on a language change.
                 element.AddToClassList("os-variant");
                 var text = Ui.Box("os-col");
                 text.pickingMode = PickingMode.Ignore;

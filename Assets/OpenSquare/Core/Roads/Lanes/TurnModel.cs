@@ -126,6 +126,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public byte RailKind;
         public bool GaugeChanger;
 
+        /// <summary>A gauge changer between two gauges (#1151): the second one, its first being <see cref="GaugeMm"/>; 0 for any other lane, and for the plain changer, which joins any gauges.</summary>
+        public int ChangerSecondMm;
+
         /// <summary>Railway track: the power system of its wire or conductor rail, from its rail preset (#932); none for anything else.</summary>
         public Rail.PowerSystem Power;
 

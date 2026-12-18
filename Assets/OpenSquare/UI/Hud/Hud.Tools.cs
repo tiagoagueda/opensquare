@@ -115,6 +115,7 @@ namespace OpenSquare.UI
                 Road("road.roundabout", "Roundabout", IconKind.Roundabout, "O", RoadTool.Mode.Roundabout);
                 GridHud.Register(road); // a rectangle of streets (#686)
                 AreaBulldozeHud.Register(FindAnyObjectByType<AreaBulldozeTool>()); // rectangle demolition with filters (#689)
+                FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
 
                 RegisterRoadPresets(road);
@@ -714,6 +715,13 @@ namespace OpenSquare.UI
                 CrossSection chosen = RoadPresets.Get(presetId, GameSetup.Current.TrafficSides);
                 if (chosen == null) return;
                 RoadTool.Section = chosen;
+                // A maglev stands on its piers by default (#1178): elevated where high, its ends raised, unless already raised or dug in.
+                if (OpenSquare.Presentation.Roads.RoadMeshBuilder.IsMaglevGuideway(chosen) && !RoadTool.Vertical.Elevates())
+                {
+                    RoadTool.SetVertical(RoadVerticalMode.ConstantSlopeElevated);
+                    if (RoadTool.Elevation < Core.Rail.MaglevGuideway.UsualLowest) RoadTool.Elevation = Core.Rail.MaglevGuideway.DefaultElevation;
+                }
+
                 if (road.CurrentMode is RoadTool.Mode.None or RoadTool.Mode.Bulldoze) road.SetMode(RoadTool.Mode.StraightRoad);
             }
 
@@ -759,6 +767,12 @@ namespace OpenSquare.UI
 
             // A short gauge changer, for variable-gauge trains between lines of two gauges.
             presets.Add((RailSections.GaugeChangerId, "arrow-left-right"));
+
+            // And one for each pair of gauges the rules can lay on one track (#1151): Spain's, Poland's.
+            foreach ((int first, int second) in rules.DualGauges)
+            {
+                presets.Add((Core.Rail.GaugeChangers.Id(first, second), "arrow-left-right"));
+            }
 
             // Tram track of its own that packages add among their road presets (#603).
             foreach (string id in RoadPresets.Ids)

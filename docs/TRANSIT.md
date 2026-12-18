@@ -1237,15 +1237,58 @@ Iberian-gauge track wired at 25 kV 50 Hz.
 **Coupled units** (#933). Units declare a `coupler` type and `max_units`,
 and `Couplers.CanCouple` says which may run together; at each unit's ends
 the headlights and tail lights follow the train's direction, and the noses
-where two units meet stay dark (`ModelMotion.CarLamps`). Running them
-coupled on a line is #933.
+where two units meet stay dark (`ModelMotion.CarLamps`).
 
-**Later.** Coupled versions of the country packs' high-speed trains (they
-carry `max_units = 2`) with names of their own; a station model as long as
+A train line runs its units coupled: the lines panel shows, under the
+vehicle cards, how many units each train has (×1, ×2...), with a step fewer
+and a step more, for any train whose model has `max_units` above 1 (or a
+coupled train in the base table, as the high-speed pair), at most four
+(`TransitVehicleCatalog.MaxCoupledUnits`). Only units of the same model
+couple, so their couplers always match. `TransitVehicleCatalog.WithUnits(type, n)`
+makes the train with `Coupled`, its id the unit's with `*` and the count
+(`pt-double-deck-emu*2`, before any gauge: `x*2@1668`); `Type` resolves such
+an id, so the line saves only its vehicle id as before (nothing new in the
+save format). Seats, places, mass, power, price, maintenance and energy grow
+with the units; the crew's hourly cost is one train's. The step more is
+greyed before the click where the coupled train would not fit a station's
+platform, naming the stop and both lengths (`RailStations.FirstTooShort`),
+and the line refuses it the same way (`TransportEditor`). The trains are
+drawn as their units, each with its own doors, pantographs and tilt.
+
+**Later.** Units of different models coupled (couplers that match, as the
+CP 3500 and the articulated unit); coupled versions of the country packs'
+high-speed trains with names of their own; a station model as long as
 its platform (the building is the ordinary station's, the platform drawn
 in 20 m sections); several platforms and through tracks in one station, so
 a non-stopping train passes a stopping one; lines passing through the map
 (in by one edge, out by another) and through-running between two lines.
+
+## Speed restrictions and line top speeds (issue #1002)
+
+A train runs at the lowest of its own top speed, its line's top speed, the
+line speed of the track under it (the railway preset's, or the imported
+railway's `maxspeed`) and a restriction signed there. Both are set in steps
+of 10 km/h (`Core/Rail/RailSpeedLimits.cs`, tested by `RailSpeedLimitsTests`
+in .NET), from 10 km/h, and never above what they lower.
+
+**On a stretch of track.** The track inspector shows the line speed and
+any restriction, with a step slower and a step faster
+(`SetTrackRestrictionCommand`, addressed by position; the roads office
+decides, the state on its own railways). A restriction signs every track of
+that stretch of railway at its own limit (`TrackRestrictions`, the lanes'
+own limits of #923, saved with the railway as before), at most 200 km/h; the
+stretch's line speed is not changed, so its switches keep the size they were
+laid for. Lifting it takes the tracks' limits away.
+
+**On a line.** The lines panel shows a train line's top speed beside its
+units, a step lower and a step higher (`SetLineTopSpeedCommand`), below
+the fastest of its trains; its trains' profiles keep to it, so running
+times and the timetable's vehicles follow. Saved with the line
+(`transport.facilities` version 16).
+
+**Later.** Trains braking to a restriction before it starts, not as they
+reach it; signs at each end of a restriction; a tool to sign a restriction
+over several stretches at once; steps in mph where the region signs in mph.
 
 **Platforms beside the track** (#1121). A surface station's platforms are
 laid in 20 m sections along its front, each beside the railway that runs
@@ -1782,6 +1825,59 @@ back to the people model, which feeds commute satisfaction.
 Riders who wait longer than `max_wait_minutes` give up (reported as not
 arrived); so do riders of a line that is closed or rerouted.
 
+### Waits and changes on a stop's card (issue #722)
+
+Under the next departures, a stop's card has **Waits and changes**: the lines
+calling at the stop and, for the lines at stops within the change walk (250 m
+in a straight line, as the journey planner has it), the walk there and the wait
+for the line once there. A line calling at the stop shows only its wait: half
+its headway now, the wait of a rider who turns up at random (the planner's
+own figure). A line at another stop shows the walk to its nearest stop (at the
+planner's pace and street detour) added to that wait, with the distance
+beside it; its tooltip says so. Quickest first, six at most; a line that is
+not running now comes last, marked "not running". The arithmetic is in
+`Core/Transit/StopTransfers.cs`; the card (`UI/Inspect/TransitStopInspector.cs`)
+reads the lines' stops and headways each second it is open, and the
+simulation reads nothing of it. Cost: one pass over the lines' stops per
+refresh of one open card.
+
+Not yet: the time up and down to underground platforms on the card (the
+arithmetic takes it; the card passes none yet); timed connections.
+
+### When a line pays off (issue #725)
+
+A line's statistics (the lines panel's day block) show a tile beside the cost
+recovery: the **riders a day the line needs** for fares to cover that day's
+costs, at the day's average fare (the day's riders times costs over fares,
+rounded up), in the same scaled units as the riders tile. It turns amber while
+the day's riders are fewer. A quiet day with no fares yet is worked out at
+the single fare in force; with free fares there is no tile, as no number of
+riders covers the costs. `LineDayReport.BreakEvenBoardings` does it, and
+`LineDayReport.BreakEvenRidersPerWeekday` does the same for a planned fleet
+(`FleetEstimate`) from its year's costs.
+
+Not yet: the tile in the vehicle comparison before a line is built (the
+function is there).
+
+### Headway balancing (issue #718)
+
+Vehicles of a bus, trolleybus, tram or light rail line spread out rather than
+bunch: a vehicle that stops at a place with another close ahead of it stands
+a little longer, so the gap behind it grows and the gap ahead shrinks, until
+the two are alike (`Core/Transit/HeadwayBalancing.cs`,
+`Simulation/Transport/BusService.Headway.cs`). Each vehicle is placed by the
+seconds along the round its line's legs give; the hold is half the
+difference between the gap behind and the gap ahead, never more than 60 s
+nor a quarter of the even headway, and nothing under 5 s. It applies at stops
+between the termini (the layover there already spaces them), only to
+vehicles in service, and not to trains, ferries or freight. The hold is not
+counted in the leg times the line learns. It reads only the vehicles' saved
+state, so every machine holds the same and no saved format changed. Cost: one
+pass over the line's vehicles at each stop call.
+
+Not yet: balancing at the termini (departures there follow the timetable);
+trains held for signals and slots; the player turning it off.
+
 ### Ridership (issue #674)
 
 The Transit lines key has a **Ridership** row. Picked, each bus,
@@ -1991,7 +2087,13 @@ ends with one.
 ## The track menu (issue #612)
 
 The Tracks menu has a button per kind of line (two tracks, wired where the
-kind may be), the tram tracks, the rack systems and the gauge changer. With
+kind may be), the tram tracks, the rack systems and the gauge changers: the
+plain one, which joins any two gauges, and one for each pair of gauges the
+rules lay on one track (#1151: Spain's between standard and Iberian gauge,
+Poland's between standard and Russian gauge). A changer with a pair takes
+track of those two gauges, or of their families, and no other: other track
+does not run on into it (`GaugeChangers`, preset id
+`core.rail.gauge-changer.<mm>-<mm>`). With
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
 third rail), power system, steel or rubber-tyred (third-rail metro only,
@@ -2283,6 +2385,15 @@ Drawn by `RailSignalPresenter` from the traffic network's railway lanes
   shunting signal of their own.
 
 ## Freight trains
+
+**Cargo flows (issue #723).** `transit flows` in the console lists the heaviest
+flows of goods on their way, whatever carries them: tonnes from one 500 m square
+of the map to another, by lorry, freight train, ship, plane or pipeline, with
+the number of shipments, and the tonnes by carrier first. Goods coming in from
+or leaving for beyond the map say so in place of a square. Equal weights are
+listed in a fixed order, so every machine shows the same. The arithmetic is
+`Core/Transit/CargoFlows.cs` over `EconomyWorld.ShipmentsOnTheWay`; it only
+reads. Not yet: the same as a lens on the map.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
@@ -2965,9 +3076,24 @@ vehicle the calendar offers, so vacuum tubes come only in games from 2045
 2034.
 
 **Drawn** by the kind's look (`RailKindRules.Look`, `TrackLook`;
-`RoadMeshBuilder.Guideways.cs`): a maglev's track as a raised concrete
-beam with its stators along the top edges, a vacuum tube as a closed steel
-tube on saddles every 25 m, instead of rails on sleepers. **Airlocks:** a
+`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a closed steel tube on
+saddles every 25 m, instead of rails on sleepers. A maglev's guideway
+(#1178, `MaglevGuideway`, `RoadMeshBuilder.Maglev.cs`) is a concrete beam
+for each track with a T-shaped top 2.8 m wide that the vehicle wraps round,
+the long-stator packs under the top's edges and the guidance rails on them;
+it banks into curves as much as a train at the kind's design speed needs,
+up to 12°. On the ground it stands on the formation. Elevated (the
+"elevated where high" slope, which the track menu picks with ends 10 m up
+when a maglev preset is chosen) it has no deck: a slim box beam 1.8 m deep
+on single piers, never more than 31 m apart, half a span in from each
+end, with a joint over each; a double line's beams share one pier with a
+crosshead under both. Where the beam comes within 1 m of the ground there
+is no pier, and where maglev beams meet in the air no deck either. The
+running surface is at the same height on the ground and in the air, so the
+trains sit on it as before. On a river bridge the bridge carries the beams.
+Not yet: a single bending beam at a switch (each track's beam is drawn
+through it), a closed end block at a dead end, and the Japanese trough
+guideway. **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
@@ -3738,7 +3864,13 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   journey planner: changing there is a walk along the platform. A line
   another starts on cannot be taken down until that one is
   (`RemoveMonorailLineCommand.Reason`; the take-down tool and the lines
-  panel say so before the click).
+  panel say so before the click). A branch's trains slow through its
+  switch onto the branch, on the way out and on the way back: down from
+  their top speed to the switch's and up again, and the whole train
+  through the switch at the switch's speed (about 18 s each time on a
+  straddle line, `MonorailJunctions.BranchSlowSeconds`), added to the
+  branch's cycle (`MonorailLayout.CycleSeconds`). The other line's trains
+  run straight on and do not slow.
 - *Shown.* The view draws a branch's moving beam sections with their drives
   and a pier, a crossover's section from one beam to the other, and a loop
   round on portals; the click tool marks every built switch, crossover and
@@ -3751,7 +3883,8 @@ better; `SetMonorailTrainsCommand` (permission `transport.lines`) sets how
 many it runs, from one to a train every 2 minutes (90 s) round its cycle,
 buying the new ones (nothing comes back for trains taken off). The cycle is
 every section both ways (speeding up, at speed, slowing down), a dwell at
-each station on the way and the turn back at both ends; the trains are
+each station on the way, the turn back at both ends and, on a branch, the
+time lost through its switch; the trains are
 spaced evenly round it, so the headway is the cycle over the trains, and
 where each is follows from the movement clock alone (`MonorailRun`, nothing
 to save). Overnight they wait where they stopped.

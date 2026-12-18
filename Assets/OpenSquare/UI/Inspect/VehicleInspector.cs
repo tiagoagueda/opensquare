@@ -5,6 +5,7 @@ using OpenSquare.Core.Cameras;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
@@ -12,6 +13,7 @@ using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Traffic;
+using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -308,6 +310,7 @@ namespace OpenSquare.UI
             view.Title(IconOf(kind), Translations.T(VehicleFacts.Name(kind)), model);
 
             OnTheWay(spot, view);
+            ServiceCallRows(em, spot, view);
             if (spot.Line != null)
             {
                 Transit(world, spot, view);
@@ -409,6 +412,54 @@ namespace OpenSquare.UI
             }
 
             return math.max(0f, left + route.EndOffset);
+        }
+
+        /// <summary>
+        /// A service vehicle out on a call (issue #744): what it is doing, where the call is and why it was made,
+        /// whether it has blue lights, and the building it came from. Nothing for any other vehicle.
+        /// </summary>
+        static void ServiceCallRows(EntityManager em, in Spot spot, InspectView view)
+        {
+            if (spot.Agent == null || spot.Line != null)
+            {
+                return;
+            }
+
+            ServiceDispatcher dispatcher = ServiceDispatchSystem.Of(em.World);
+            ServiceVehicle vehicle = dispatcher?.VehicleOfAgent(spot.Agent.Id);
+            if (vehicle == null)
+            {
+                return;
+            }
+
+            ServiceJob job = dispatcher.Job(vehicle.Job);
+            ServiceType type = ServiceRegistry.Current.Find(vehicle.TypeId);
+            // TRANSLATORS: Section heading in a service vehicle's inspector: the job (call) it was sent on, such as a fire or an ambulance call. A noun.
+            view.Section(IconKind.Warning, Translations.T("Service call"));
+            if (type != null)
+            {
+                // TRANSLATORS: Row of an emergency or service vehicle's inspector: the kind of station it came from. {0} is the name of that kind of service, for example a fire station.
+                view.Row(IconKind.Building, Translations.T("From: {0}", Translations.T(type.Name)));
+            }
+
+            view.Row(vehicle.Leg == ServiceVehicleLeg.Returning ? IconKind.Home : IconKind.Pace, Translations.T(ServiceCallFacts.Doing(vehicle.Leg)), null,
+                ServiceCallFacts.DoingTone(vehicle.Leg, job != null && job.Call.Emergency));
+            if (job == null)
+            {
+                return;
+            }
+
+            view.Row(IconKind.Info, Translations.T(ServiceCallFacts.Why(job.Call)), Translations.T(ServiceCallFacts.Urgency(job.Call)),
+                job.Call.Emergency ? FactTone.Warning : FactTone.Normal);
+            var at = new float3(job.Call.X, MapSession.GroundHeight(job.Call.X, job.Call.Z), job.Call.Z);
+            string address = Addresses.Of(em, at, at);
+            if (!string.IsNullOrEmpty(address))
+            {
+                // TRANSLATORS: Row of a service vehicle's inspector. {0} is the street address the vehicle was called to.
+                view.Row(IconKind.Home, Translations.T("The call: {0}", address));
+            }
+
+            view.GoTo(at);
         }
 
         /// <summary>A line's vehicle: the line, the next stop and the terminus it heads for, the load, a trolleybus's battery.</summary>

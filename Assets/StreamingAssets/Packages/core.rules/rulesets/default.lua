@@ -289,6 +289,7 @@ return {
     loading_gauges = {
       russian = { width = 3.75, height = 5.3 },
       indian = { width = 3.66, height = 4.27 },
+      irish = { width = 3.2, height = 4.3 },   -- an estimate: Irish Rail's coaches are 2.9 m wide, its freight about 3.2 m
     },
     -- Where the railways are built to another gauge (#1151): a game takes the region of its ruleset's
     -- country, else its map's, when it starts. Each kind named is built to that gauge there, still

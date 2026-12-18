@@ -79,6 +79,38 @@ namespace OpenSquare.UI
                 DisplayUnits.Length(c.RadiusM), (int)c.Centre.x, (int)c.Centre.y);
         }
 
+        /// <summary>
+        /// What the permit in hand would meet if asked for now (issue #899), in short lines: the homes that count as
+        /// neighbours and how many are against, how the assembly would vote today, and what would help. Empty when
+        /// there is no preview.
+        /// </summary>
+        public static string PreviewText(VotePreview v, int radiusM)
+        {
+            if (v == null) return string.Empty;
+            var lines = new List<string>
+            {
+                // TRANSLATORS: Preview of a vote on a mining or quarry permit. {0} is a number of homes (singular or plural form), {1} a distance with its unit, {2} the number of those households that are against it.
+                Translations.N(v.NeighbourHouseholds,
+                    "{0} home within {1} of the pit's edge; {2} against.", "{0} homes within {1} of the pit's edge; {2} against.",
+                    DisplayUnits.Count(v.NeighbourHouseholds), DisplayUnits.Length(ExtractionPermits.NeighbourhoodM), DisplayUnits.Count(v.NeighbourHouseholdsAgainst)),
+            };
+            if (v.DecidedBy == Approver.Body && v.SeatsTotal > 0)
+            {
+                // TRANSLATORS: Preview of a vote on a mining or quarry permit. {0} is a number of seats for, {1} a number against, {2} the total seats of the assembly, {3} a sentence saying whether it would pass.
+                lines.Add(Translations.T("The assembly today: {0} seats for, {1} against, of {2}. {3}",
+                    DisplayUnits.Count(v.SeatsFor), DisplayUnits.Count(v.SeatsAgainst), DisplayUnits.Count(v.SeatsTotal),
+                    v.WouldPass ? Translations.T("It would pass.") : Translations.T("It would be turned down.")));
+            }
+
+            if (v.NeighbourHouseholds > 0 && (v.DecidedBy != Approver.Body || !v.WouldPass))
+            {
+                lines.Add(Translations.T("A site further from homes takes in fewer neighbours."));
+                if (radiusM > ExtractionPermits.MinRadiusM) lines.Add(Translations.T("A smaller pit does too."));
+            }
+
+            return string.Join("\n", lines);
+        }
+
         /// <summary>The permits granted on the open map, then the requests waiting for politics.</summary>
         public static List<Item> Items()
         {
@@ -144,6 +176,11 @@ namespace OpenSquare.UI
             var choice = Ui.PlainChoices(new DropdownField(resources.Select(r => Translations.T(ExtractionPermits.Label(r))).ToList(), 0) { name = "permit.resource" });
             section.Add(choice);
 
+            // What the permit in hand would meet where it hovers (issue #899); the homes and the neighbourhood's edge are on the map.
+            Label preview = Ui.Raw(string.Empty, "os-note", "os-wrap");
+            preview.name = "permit.preview";
+            section.Add(preview);
+
             var row = Ui.Box("os-row");
             Button ask = Ui.Button("Ask for a permit on the map", () =>
                 tool.PickPermit(tool.PermitResource == null ? resources[math.max(0, choice.index)] : null), "os-quiet", "os-grow");
@@ -175,6 +212,9 @@ namespace OpenSquare.UI
                 ask.SetEnabled(refusal == null);
                 ask.SetSelected(tool.PermitResource != null);
                 radius.text = DisplayUnits.Length(tool.PermitRadius);
+                string previewText = tool.PermitResource != null ? PreviewText(tool.PermitPreview, tool.PermitRadius) : string.Empty;
+                preview.text = previewText;
+                preview.SetShown(previewText.Length > 0);
 
                 // Rebuilt only when it says something else, so a button is not replaced under the pointer.
                 List<Item> items = Items();

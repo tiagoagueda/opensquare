@@ -39,6 +39,7 @@
     <Compile Include="$(OsDir)Core\Terrain\WaterPonds.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WaterShoreLevels.cs" />
     <Compile Include="$(OsDir)Core\Roads\AreaSelection.cs" />
+    <Compile Include="$(OsDir)Core\People\FillArea.cs" />
     <Compile Include="$(OsDir)Core\Assets\**\*.cs" />
     <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />
     <Compile Include="$(OsDir)Core\Calendar\**\*.cs" />
@@ -168,6 +169,7 @@
     <Compile Include="$(OsDir)Core\Terrain\ProceduralSettings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayouts.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\TerrainDrainage.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
     <Compile Include="$(OsDir)Core\People\OutsideVisitors.cs" />
@@ -303,6 +305,7 @@
     <Compile Include="$(OsDir)UI\Inspect\VehicleFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\HouseholdFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ServiceFacts.cs" />
+    <Compile Include="$(OsDir)UI\Inspect\ServiceCallFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\FirmFacts.cs" />
     <Compile Include="$(OsDir)UI\Inspect\ProblemFacts.cs" />
     <Compile Include="$(OsDir)UI\Markers\MarkerMaths.cs" />

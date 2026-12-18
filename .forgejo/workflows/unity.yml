@@ -69,6 +69,7 @@ jobs:
         shell: pwsh
         env:
           RUN: ${{ github.run_number }}
+          REF: ${{ github.ref }}
         run: |
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           $out = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
@@ -76,6 +77,13 @@ jobs:
           # Each run leaves a folder here: keep the newest 50 (issue #1021).
           pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\runner-prune.ps1') -Folder results -Keep 50 -Current $env:RUN
           $xml = Join-Path $out 'editmode-results.xml'
+          # The benchmarks' report: only on pegasus, the reference machine, and only for main, so the history
+          # compares like with like (issue #1040; docs/PERFORMANCE.md, "Benchmarks over time").
+          $bench = $null
+          if ($env:COMPUTERNAME -eq 'pegasus' -and $env:REF -eq 'refs/heads/main') {
+            $bench = Join-Path $out 'bench.csv'
+            $env:OPENSQUARE_BENCH_REPORT = $bench
+          }
           pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') test-editmode $xml
           $code = $LASTEXITCODE
           Copy-Item (Join-Path $dir 'Logs\ci-editmode.log') $out -ErrorAction SilentlyContinue
@@ -89,6 +97,12 @@ jobs:
           } else {
             'No test results: Unity did not run the tests. Last lines of its log:'
             Get-Content (Join-Path $dir 'Logs\ci-editmode.log') -Tail 80 -ErrorAction SilentlyContinue
+          }
+          if ($bench -and (Test-Path $bench)) {
+            # A warning for a person to read, never a failure; needs Python on the runner.
+            $py = Get-Command python, python3, py -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($py) { & $py.Source (Join-Path $dir 'Tools\ci\bench_history.py') (Split-Path $out -Parent) $env:RUN }
+            else { 'No Python on this runner: the benchmark history was not compared.' }
           }
           "Results and log kept on $env:COMPUTERNAME in $out"
           # For the upload below, which only takes paths inside the workspace.

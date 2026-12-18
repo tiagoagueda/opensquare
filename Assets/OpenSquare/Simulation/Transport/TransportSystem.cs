@@ -278,6 +278,7 @@ namespace OpenSquare.Simulation.Transport
                     Depot = (keys.TryGetValue(line.Depot, out long dk) ? dk : 0, depot.Entrance(depotType)),
                     Buses = line.Buses,
                     Mix = em.HasBuffer<BusLineVehicleMix>(e) ? BusLineVehicleMix.ToShares(em.GetBuffer<BusLineVehicleMix>(e, true)) : null,
+                    TopSpeedKmh = line.TopSpeedKmh, // #1002
                 };
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
                 {

@@ -76,7 +76,7 @@ namespace OpenSquare.Simulation.Roads
                         Entity other = buffer[i].Segment;
                         if (own.Contains(other) || !em.Exists(other)) continue;
                         CrossSection section = SegmentCrossSection.Read(em, other);
-                        if (section == null || section.Id == RailSections.GaugeChangerId) continue;
+                        if (section == null || RailSections.IsGaugeChanger(section)) continue;
                         if (RailSections.RailOf(section) is Core.Rail.RailCrossSection rail)
                         {
                             joined.Add((atStart, rail.GaugeMm, rail.SecondGaugeMm, rail.Electrification, rail.Power));

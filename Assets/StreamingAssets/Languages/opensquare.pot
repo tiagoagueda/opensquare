@@ -542,6 +542,20 @@ msgid "The other gauge of a variable-gauge train, in millimetres; 0 for one gaug
 msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "What it runs on: steel wheels on rails, or rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it)"
+msgstr ""
+
+#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Steel"
+msgstr ""
+
+#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
+msgid "Rubber tyres"
+msgstr ""
+
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Driving cabs: 1 (turns on a loop) or 2 (changes ends); 0 if not given, taken as 2"
 msgstr ""
 
@@ -1624,6 +1638,38 @@ msgstr ""
 msgid "No lorries drive on this road."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "There is nothing to lay."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "Every street in the area has it already, or there is none to lay it under."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "No street in the area has it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "Nothing could be laid."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "There is nothing to connect."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "No street near enough to lay it under."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "There is nothing of it in the city to join."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/MainsCommands.cs
+msgid "Its street already has it: see the card for what stops it working."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/MallCommands.cs
 msgid "There is no underground mall there."
 msgstr ""
@@ -1924,6 +1970,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/PropSiting.cs
 msgid "There is a service or a utility in the way."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RailSpeedCommands.cs
+msgid "There is no railway there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RailSpeedCommands.cs
+msgid "The track already runs at its line speed: a restriction is below it."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RailSpeedCommands.cs
+msgid "The track is already restricted to that speed."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ReservoirWaterCommands.cs
@@ -3399,6 +3457,12 @@ msgstr ""
 msgid "An asset with a real-world location stands for one real thing; make it unique so it is not placed twice."
 msgstr ""
 
+#. an asset check; stands_in_for is a key in the asset file, kept as written; {0} is what the file gives.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "stands_in_for names assets by their full id, package and asset: \"{0}\" is not one."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "Antenna height, ranges, powers and channel counts cannot be negative."
 msgstr ""
@@ -3531,6 +3595,22 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 msgid "metres"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "An asset cannot stand in for itself."
+msgstr ""
+
+#. an asset check; {0} is an asset's full id, such as core.landmarks-portugal/torre-vasco-da-gama.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "{0} has no real-world location: only a located asset can be stood in for."
+msgstr ""
+
+#. an asset check; {0} is a distance such as "2,226 m", {1} an asset's full id.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "It stands {0} from {1}, which it stands in for. Is its location right?"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs Assets/OpenSquare/Core/Setup/DisplayUnits.cs
@@ -5602,6 +5682,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Grid size"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Keys/KeyMap.cs
+msgid "Mirror the copy"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
@@ -13978,6 +14062,92 @@ msgstr ""
 msgid "Pelton"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Utilities/MainsPlans.cs
+msgid "No street here to lay it under."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/MainsPlans.cs
+msgid "It cannot be laid under this street."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/MainsPlans.cs
+msgid "No street within reach carries it to join."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/MainsPlans.cs
+msgid "The nearest one is too far to join in one go."
+msgstr ""
+
+#. Headline of a power outage cause in the outage list. {0} is a number of buildings, {1} a number of power lines or transformers.
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+#, csharp-format
+msgid "Buildings without power: {0}. Lines or transformers tripped on overload: {1}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+msgid "Lay a second or a thicker cable where they tripped, or put a substation nearer the load."
+msgstr ""
+
+#. Headline of a power outage cause: the power supply is too small, so buildings are cut off in turns (rolling blackouts). {0} is a number of buildings.
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+#, csharp-format
+msgid "Buildings shed in rolling blackouts: {0}. The plants and connections cannot supply all that is asked."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+msgid "Build more generation or an outside connection, or add storage."
+msgstr ""
+
+#. Headline of a water outage cause. {0} is a number of buildings, {1} a number of pumps or treatment works that have no power.
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+#, csharp-format
+msgid "Buildings without water: {0}. Pumps or treatment works without power: {1}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+msgid "Bring a power line to the pumps and works, or mend the one that tripped."
+msgstr ""
+
+#. Headline of a water outage cause. {0} is a number of wells that have run dry.
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+#, csharp-format
+msgid "Wells run dry: {0}. The groundwater is pumped faster than it recharges."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+msgid "Draw less from them, add a source, or let the ground recover."
+msgstr ""
+
+#. Headline of a water outage cause. {0} is a number of buildings. The mains are the large water pipes under the streets.
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+#, csharp-format
+msgid "Buildings with too little water or none: {0}. The mains or sources are too small, or the ground is too high for the pressure."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+msgid "Lay thicker mains, add a source, or raise the pressure with a pump or a tower."
+msgstr ""
+
+#. Headline of a sewage problem. {0} is a number of buildings whose sewage cannot drain.
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+#, csharp-format
+msgid "Buildings where sewage backs up: {0}. More flows in than the sewers take."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+msgid "Lay wider sewers or a second outlet."
+msgstr ""
+
+#. Headline of a sewage problem. {0} is a number of buildings; an outfall is the pipe end where cleaned or raw sewage leaves the network.
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+#, csharp-format
+msgid "Buildings on sewers that lead to no treatment works or outfall: {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Utilities/OutageCauses.cs
+msgid "Join the sewers to a treatment works or an outfall."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Utilities/ReservoirIntakes.cs
 msgid "restrictions (no garden watering)"
 msgstr ""
@@ -15111,6 +15281,18 @@ msgstr ""
 msgid "{0} from the centre"
 msgstr ""
 
+#. Hint of the fill-area cheat tool while dragging a rectangle. {0} and {1} are its two sides, lengths with their unit.
+#: Assets/OpenSquare/Presentation/Tools/FillAreaTool.cs
+#, csharp-format
+msgid "{0} by {1}. Let go to fill every building inside."
+msgstr ""
+
+#. Hint of the fill-area cheat tool. {0} is a distance with its unit, the longest side allowed.
+#: Assets/OpenSquare/Presentation/Tools/FillAreaTool.cs
+#, csharp-format
+msgid "Drag a rectangle over the buildings to fill with households and workers, up to {0} a side (a cheat)."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/GeologyTool.cs
 #, csharp-format
 msgid "Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] change it). Politics decides; Esc cancels."
@@ -15250,6 +15432,12 @@ msgstr ""
 msgid "{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid."
 msgstr ""
 
+#. Part of the prop tool hint, about props placed along a line. {0} is a length with its unit: how long each piece is.
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "end to end, pieces of {0}"
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 msgid "click where the row starts"
 msgstr ""
@@ -15266,6 +15454,43 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
 msgid "Click a prop, a tree or a placed building to pick it up."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+msgid "Hold the button to plant trees, Ctrl to thin them to the density. [ and ] change the brush, Shift+[ and Shift+] the density. Pick trees in the menu to mix them."
+msgstr ""
+
+#. Hint of the tree brush. {0} is the width of the brush as a length with its unit, {1} a number of trees per hectare, {2} a short list of the tree kinds in the mix.
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} across, {1} trees a hectare, {2}"
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+msgid "Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go."
+msgstr ""
+
+#. Part of the prop tool hint. {0} is the number of props held in the copy; can be 1.
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "{0} in the copy"
+msgid_plural "{0} in the copy"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Added to the prop tool hint when the copied props are flipped like in a mirror. An adjective.
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+msgid "mirrored"
+msgstr ""
+
+#. Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+#, csharp-format
+msgid "Click to copy the props, trees and placed buildings within {0}. [ and ] change the reach."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/PropTool.cs
+msgid "Nothing there can be copied: only props, trees and placed buildings, not real landmarks."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/PropTool.cs
@@ -16328,6 +16553,18 @@ msgstr ""
 msgid "Buys the concession back first"
 msgstr ""
 
+#. Result of laying utilities along streets by dragging. {0} is the number of streets that were done.
+#: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
+#, csharp-format
+msgid "{0} streets done."
+msgstr ""
+
+#. Result of laying utilities along streets by dragging. {0} is the number of streets that were done.
+#: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
+#, csharp-format
+msgid "{0} more are left for another drag."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 #, csharp-format
 msgid "{0} panels, {1} MW at peak. Join its transformer to a 15 kV line."
@@ -16401,6 +16638,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
 msgid "Click or drag along roads to lay a water main under them (Shift takes it out)."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
+msgid "Hold Ctrl and drag a rectangle to lay it along every street inside it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Utilities/UtilityTool.cs
@@ -17518,7 +17759,7 @@ msgstr ""
 msgid "Ferries sail 5 minutes or more apart."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "There is no such line."
 msgstr ""
 
@@ -17651,6 +17892,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.StateLines.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Hud/TransportHud.cs
 msgid "No vehicle for this kind of line is made yet."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
+msgid "Only a train line has a top speed of its own."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -22659,7 +22904,63 @@ msgid "Freight trains: {0} services · {1} shipments by train · {2} loadings, {
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-msgid "Use: transit, transit yesterday, transit freight or transit import."
+msgid "Use: transit, transit yesterday, transit freight, transit flows or transit import."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs Assets/OpenSquare/UI/Economy/EconomyConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
+msgid "The economy starts with the first tick of a game."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "No goods on their way."
+msgstr ""
+
+#. Console line (developer command) summing goods in transit. {0} to {4} are masses of goods, already with their unit, carried by road, train, ship, air and pipeline.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "Goods on their way: {0} by road, {1} by train, {2} by ship, {3} by air, {4} by pipeline (tonnes)"
+msgstr ""
+
+#. Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "beyond the map"
+msgstr ""
+
+#. Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "near x {0} m, z {1} m"
+msgstr ""
+
+#. Console line (developer command) about goods in transit; a means of transport, plural ("lorries" is trucks), used after "by".
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "lorries"
+msgstr ""
+
+#. Console line (developer command) about goods in transit; a means of transport, plural, used as "by {3}" in the line "{0} t from {1} to {2} by {3}".
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "freight trains"
+msgstr ""
+
+#. Console line (developer command) about goods in transit; a means of transport, plural (vessels at sea), used after "by".
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "ships"
+msgstr ""
+
+#. Console line (developer command) about goods in transit; a means of transport, plural (aeroplanes), used after "by".
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "planes"
+msgstr ""
+
+#. Console line (developer command) about goods in transit; a means of transport (an oil or gas pipeline), used after "by".
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "pipeline"
+msgstr ""
+
+#. Console line (developer command) about one flow of goods. {0} is a mass in tonnes, {1} and {2} places, {3} a means of transport (lorries, ships...), {4} a number of shipments.
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#, csharp-format
+msgid "{0} t from {1} to {2} by {3}, {4} shipments"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
@@ -23047,6 +23348,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
 msgid "Counts the buildings that electricity, water or sewers the city has never reached (an outage later does not count), from the last check of the networks."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/UtilityConsole.cs
+msgid "Says what failed in a blackout, a dry spell or a sewage backup and why, with what to do about it, from the last check of the networks."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
@@ -23667,10 +23972,6 @@ msgstr ""
 msgid "Counts firms and workers per industry, or lists one industry's firms."
 msgstr ""
 
-#: Assets/OpenSquare/UI/Economy/EconomyConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.cs Assets/OpenSquare/UI/Hud/StatisticsWindow.cs
-msgid "The economy starts with the first tick of a game."
-msgstr ""
-
 #: Assets/OpenSquare/UI/Economy/EconomyConsole.cs
 #, csharp-format
 msgid "Balance {0}{1}"
@@ -23964,6 +24265,79 @@ msgstr[1] ""
 msgid "Take it into social housing"
 msgstr ""
 
+#. Reason a firm is struggling, in the list of firms in need. {0} is the number of workers it lacks; can be 1.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#, csharp-format
+msgid "{0} worker short"
+msgid_plural "{0} workers short"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Reason a firm is struggling, in the list of firms in need: not enough people buy from it.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Few customers"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Goods piling up unsold"
+msgstr ""
+
+#. Reason a firm is struggling, in the list of firms in need. {0} is the already translated cause that holds it back.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#, csharp-format
+msgid "Held back: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Nobody with this skill is looking for work: homes for such people, or schooling, bring them."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "People with this skill are looking for work but cannot get here: roads or transit between their homes and the firm would help."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Homes, and better roads or transit, near it bring customers."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Roads, rail, a port or an airport let its goods reach buyers."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Restore the power, water or broadband it lacks."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Firms that need help, and what would help them"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "No firm is short of workers or customers."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/CityProblemsPanel.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/TourismPanel.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs
+msgid "Go to"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Residents working in the neighbouring towns"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "Nobody from the city works outside it."
+msgstr ""
+
+#. Tooltip on a region whose residents commute out to work. {0} is an amount of money: the wages all those commuters earn together in a month.
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+#, csharp-format
+msgid "Pay together each month: {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs
+msgid "They leave by road or rail and use no road capacity at the edge of the map."
+msgstr ""
+
 #. {0} month name, {1} year.
 #. {0} day of the month, {1} month name.
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs
@@ -24122,10 +24496,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs
 #, csharp-format
 msgid "Cash when it closed: {0}"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Economy/EconomyPanels.Outlook.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Trade.cs Assets/OpenSquare/UI/Hud/CityProblemsPanel.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/EvacuationHud.cs Assets/OpenSquare/UI/Hud/Toasts.cs Assets/OpenSquare/UI/Hud/TourismPanel.cs Assets/OpenSquare/UI/Inspect/InspectPanel.cs
-msgid "Go to"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Economy/EconomyPanels.Services.cs
@@ -26207,6 +26577,36 @@ msgstr ""
 msgid "For {0} within {1} of ({2}, {3})."
 msgstr ""
 
+#. Preview of a vote on a mining or quarry permit. {0} is a number of homes (singular or plural form), {1} a distance with its unit, {2} the number of those households that are against it.
+#: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
+#, csharp-format
+msgid "{0} home within {1} of the pit's edge; {2} against."
+msgid_plural "{0} homes within {1} of the pit's edge; {2} against."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Preview of a vote on a mining or quarry permit. {0} is a number of seats for, {1} a number against, {2} the total seats of the assembly, {3} a sentence saying whether it would pass.
+#: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
+#, csharp-format
+msgid "The assembly today: {0} seats for, {1} against, of {2}. {3}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
+msgid "It would pass."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
+msgid "It would be turned down."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
+msgid "A site further from homes takes in fewer neighbours."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
+msgid "A smaller pit does too."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/ExtractionPermitsView.cs
 msgid "Click again to give it up"
 msgstr ""
@@ -26233,6 +26633,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/FerryHud.cs
 msgid "Close a ferry line"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/FillAreaHud.cs
+msgid "Fill an area at once (cheat)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/FireRiskOverlay.cs
@@ -28578,6 +28982,52 @@ msgstr ""
 msgid "Show this stop"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+msgid "One unit fewer in each train"
+msgstr ""
+
+#. Tooltip in the line panel. {0} is the number of units (cars or sets) coupled into one train, {1} the most that may be coupled, {2} the length of the train with its unit.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "Units coupled in each train: {0} of at most {1}, {2} long"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+msgid "One unit more in each train, coupled to the others"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+msgid "A lower top speed for the line's trains"
+msgstr ""
+
+#. Line panel note. {0} is the speed the trains keep to now and {1} the speed they could reach, both with their unit.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "The line's trains keep to {0}; they could run at {1}"
+msgstr ""
+
+#. Line panel note. {0} is a speed with its unit: the top speed of the line's trains.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "The line's trains run as fast as they and the track allow: {0} at most"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+msgid "A higher top speed for the line's trains"
+msgstr ""
+
+#. Line panel warning. {0} is the length of the coupled train, {1} the number of a stop on the line, {2} the length of its platform; both lengths with their unit.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "The trains would be {0} long; the platform at stop {1} is {2}."
+msgstr ""
+
+#. Line panel warning. {0} is the name of a train type that is not yet available at the game date.
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Trains.cs
+#, csharp-format
+msgid "{0} is not on sale yet."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "New line: click a depot, then the stops in order, then Enter"
 msgstr ""
@@ -28918,6 +29368,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Fares cover this share of the costs"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "Riders a day it needs for fares to cover the costs, at today's average fare"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -30449,6 +30903,14 @@ msgstr ""
 msgid "Move placed props and buildings"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+msgid "Paint a wood with a brush"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+msgid "Copy, turn and mirror placed props and buildings"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ServicesHud.cs
 msgid "Turn 15° (R; Shift+R turns 1°)"
 msgstr ""
@@ -30467,6 +30929,26 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PropsHud.cs
 msgid "Further apart (])"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+msgid "Mirror the copy (M)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+msgid "Fewer trees a hectare (Shift+[)"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+msgid "Trees a hectare the brush plants"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+msgid "More trees a hectare (Shift+])"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PropsHud.cs
+msgid "Width of the brush ([ and ])"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PropsHud.cs
@@ -32361,6 +32843,10 @@ msgid "Never connected: {0} buildings; {1} to electricity, {2} to water, {3} to 
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/UtilityHud.cs
+msgid "No outage: every building the networks reach is served."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/UtilityHud.cs
 #, csharp-format
 msgid "Electricity: {0} used of {1} available; {2} of {3} buildings powered, {4} tripped, {5} shed, {6} not connected."
 msgstr ""
@@ -33920,6 +34406,19 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/CityProblems.cs
 msgid "Abandoned buildings"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ConnectRow.cs
+msgid "Connect to the nearest network"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ConnectRow.cs
+msgid "Lays what is missing under the streets from here to the nearest street that has it"
+msgstr ""
+
+#. Button on a building's utilities row: connects the building to the nearby electricity, water or sewer network. A verb.
+#: Assets/OpenSquare/UI/Inspect/ConnectRow.cs
+msgid "Connect"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/DamInspector.cs
@@ -36042,6 +36541,26 @@ msgstr ""
 msgid "High-speed railway"
 msgstr ""
 
+#. Row of the track inspector. {0} is the speed trains slow to at this place, {1} the speed of the line, both with their unit.
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+#, csharp-format
+msgid "Trains slow to {0} here; the line speed is {1}"
+msgstr ""
+
+#. Row of the track inspector: the top speed of the rail line. {0} is a speed with its unit.
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+#, csharp-format
+msgid "Line speed {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+msgid "Restrict the trains here a step more"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
+msgid "Let the trains here run a step faster, up to the line speed"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/RoadInspector.cs
 msgid "A state railway: the state builds and runs it."
 msgstr ""
@@ -36481,6 +37000,66 @@ msgstr ""
 msgid "{0} events, {1} spectators; tickets {2}, costs {3}"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "A building is on fire"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "A wildfire is burning"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Somebody needs an ambulance"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "A crime was reported"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "A patrol of a district"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Mail to collect and deliver"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Rubbish to collect"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "A body to collect"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Sent to a disaster"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Answering a call"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "On its way to the call"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "At the call, working"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Driving back to its building"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Emergency: blue lights, and the signals change for it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/ServiceCallFacts.cs
+msgid "Not urgent: it keeps to the speed of the traffic"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/ServiceFacts.cs
 #, csharp-format
 msgid "{0} of {1} households served"
@@ -36741,6 +37320,24 @@ msgstr ""
 msgid "No line calls here yet."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Waits and changes"
+msgstr ""
+
+#. Row of a transit stop's inspector: how far it is on foot to another stop or line. {0} is a length with its unit.
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+#, csharp-format
+msgid "{0} walk"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "A change to this line: the walk to its nearest stop and half its headway, the wait of a rider arriving at random"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "The wait here for this line: half its headway, for a rider arriving at random"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #, csharp-format
 msgid "Now: {0}"
@@ -36999,6 +37596,23 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
 #, csharp-format
 msgid "On its way for {0} min"
+msgstr ""
+
+#. Section heading in a service vehicle's inspector: the job (call) it was sent on, such as a fire or an ambulance call. A noun.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+msgid "Service call"
+msgstr ""
+
+#. Row of an emergency or service vehicle's inspector: the kind of station it came from. {0} is the name of that kind of service, for example a fire station.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "From: {0}"
+msgstr ""
+
+#. Row of a service vehicle's inspector. {0} is the street address the vehicle was called to.
+#: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
+#, csharp-format
+msgid "The call: {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/VehicleInspector.cs
@@ -38628,11 +39242,75 @@ msgid "A lake in the middle"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Base elevation is only for maps laid out by the seed, not by side."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Water level"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Hills"
+msgstr ""
+
+#. label of a slider on the new-game page: how broad the hills and valleys of a generated map are (1.5 to 10 km).
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Terrain scale"
+msgstr ""
+
+#. label of a slider on the new-game page: how high a generated map's land stands above the sea, inland.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Base elevation"
+msgstr ""
+
+#. a choice of coast on the new-game page: a low, gentle sandy shore.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Beach"
+msgstr ""
+
+#. a choice of coast on the new-game page: steep rock faces rising from the sea.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Cliffs"
+msgstr ""
+
+#. a choice of coast on the new-game page, an adjective: a shore of rocks and boulders.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Rocky"
+msgstr ""
+
+#. a choice of coast on the new-game page: long, narrow bays reaching into the land.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Inlets"
+msgstr ""
+
+#. label of a row of choices on the new-game page: what the generated map's shores are like (beach, cliffs...).
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Coast"
+msgstr ""
+
+#. a choice of river width on the new-game page: the width follows the water level slider.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "With the water"
+msgstr ""
+
+#. a choice of river width on the new-game page, an adjective for rivers.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Narrow"
+msgstr ""
+
+#. a choice of river width on the new-game page, an adjective for rivers: neither narrow nor wide.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Medium"
+msgstr ""
+
+#. a choice of river width on the new-game page, an adjective for rivers.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "Wide"
+msgstr ""
+
+#. label of a row of choices on the new-game page: how wide the generated map's rivers are.
+#: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+msgid "River width"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
@@ -50028,6 +50706,137 @@ msgstr ""
 msgid "Helicopter charter"
 msgstr ""
 
+#. name of the asset core.vehicles-austria/at-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-car-carrier/asset.toml
+msgid "Car carrier, two decks, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-car-carrier.
+#. description of the asset core.vehicles-france/fr-car-carrier.
+#. description of the asset core.vehicles-germany/de-car-carrier.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-car-carrier/asset.toml
+msgid "An enclosed articulated car carrier: two units on three bogies, two decks, eight new cars."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-container-flat/asset.toml
+msgid "Container flat wagon, 60 ft, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-container-flat.
+#. description of the asset core.vehicles-france/fr-container-flat.
+#. description of the asset core.vehicles-germany/de-container-flat.
+#. description of the asset core.vehicles-italy/it-container-flat.
+#. description of the asset core.vehicles-switzerland/ch-container-flat.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-container-flat/asset.toml
+msgid "A four-axle 60 ft flat wagon, carrying a 40 ft and a 20 ft container, 120 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-covered-wagon/asset.toml
+msgid "Sliding-wall covered wagon, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-covered-wagon.
+#. description of the asset core.vehicles-france/fr-covered-wagon.
+#. description of the asset core.vehicles-germany/de-covered-wagon.
+#. description of the asset core.vehicles-italy/it-covered-wagon.
+#. description of the asset core.vehicles-switzerland/ch-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-covered-wagon/asset.toml
+msgid "A four-axle covered wagon whose walls slide open along the whole side, for pallets, paper and steel coils."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-freight-electric/asset.toml
+msgid "Four-axle 15 kV freight locomotive, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-freight-electric.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-freight-electric/asset.toml
+msgid "A four-axle 15 kV 16.7 Hz locomotive for freight over the Alpine and valley lines, 160 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-hopper-wagon.
+#. description of the asset core.vehicles-germany/de-hopper-wagon.
+#. description of the asset core.vehicles-italy/it-hopper-wagon.
+#. description of the asset core.vehicles-switzerland/ch-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon for coal, ore and stone, emptied through doors underneath."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-log-wagon/asset.toml
+msgid "Stanchion wagon for logs, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-log-wagon.
+#. description of the asset core.vehicles-france/fr-log-wagon.
+#. description of the asset core.vehicles-germany/de-log-wagon.
+#. description of the asset core.vehicles-italy/it-log-wagon.
+#. description of the asset core.vehicles-switzerland/ch-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-log-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-log-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-log-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-log-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-log-wagon/asset.toml
+msgid "A four-axle flat wagon with eight pairs of stanchions, for logs and sawn timber."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-narrow-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-covered-wagon/asset.toml
+msgid "Covered wagon, 760 mm"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-narrow-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-covered-wagon/asset.toml
+msgid "A four-axle 760 mm covered wagon with sliding doors, for pallets, sacks and parcels."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-narrow-freight.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-freight/asset.toml
+msgid "Narrow-gauge diesel locomotive, 760 mm"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-narrow-freight.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-freight/asset.toml
+msgid "A four-axle diesel-hydraulic locomotive for the 760 mm lines of the Alps, hauling their timber and goods trains, 50 km/h."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-narrow-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-log-wagon/asset.toml
+msgid "Stanchion wagon for logs, 760 mm"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-narrow-log-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-log-wagon/asset.toml
+msgid "A four-axle 760 mm flat wagon with five pairs of stanchions, for logs from the mountain valleys to the sawmills."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-narrow-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-open-wagon/asset.toml
+msgid "Open wagon, 760 mm"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-narrow-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-narrow-open-wagon/asset.toml
+msgid "A four-axle 760 mm open wagon with high sides, for gravel, scrap and sawn timber."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-open-wagon/asset.toml
+msgid "Open wagon, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-open-wagon.
+#. description of the asset core.vehicles-france/fr-open-wagon.
+#. description of the asset core.vehicles-germany/de-open-wagon.
+#. description of the asset core.vehicles-italy/it-open-wagon.
+#. description of the asset core.vehicles-switzerland/ch-open-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
+msgid "A four-axle open wagon with high sides, for scrap, timber and steel."
+msgstr ""
+
 #. name of the asset core.vehicles-austria/at-rack-coach.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-coach/asset.toml
 msgid "Rack railway coach, Austria"
@@ -50056,6 +50865,31 @@ msgstr ""
 #. description of the asset core.vehicles-austria/at-rack-railcar.
 #: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-rack-railcar/asset.toml
 msgid "A single metre-gauge diesel railcar with a cogwheel for Abt rack track of up to 25 %."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-shunter/asset.toml
+msgid "Diesel shunting and trip locomotive, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-shunter.
+#. description of the asset core.vehicles-switzerland/ch-shunter.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-shunter/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-shunter/asset.toml
+msgid "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards, sidings and short freight trips."
+msgstr ""
+
+#. name of the asset core.vehicles-austria/at-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-tank-wagon/asset.toml
+msgid "Tank wagon, Austria"
+msgstr ""
+
+#. description of the asset core.vehicles-austria/at-tank-wagon.
+#. description of the asset core.vehicles-france/fr-tank-wagon.
+#. description of the asset core.vehicles-germany/de-tank-wagon.
+#. description of the asset core.vehicles-italy/it-tank-wagon.
+#. description of the asset core.vehicles-switzerland/ch-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.vehicles-austria/assets/at-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tank-wagon/asset.toml
+msgid "A four-axle 95 cubic metre tank wagon for fuels and chemicals."
 msgstr ""
 
 #. name of the asset core.vehicles-channel-tunnel/ct-car-carrier.
@@ -50633,12 +51467,6 @@ msgstr ""
 msgid "Car carrier, two decks, France"
 msgstr ""
 
-#. description of the asset core.vehicles-france/fr-car-carrier.
-#. description of the asset core.vehicles-germany/de-car-carrier.
-#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-car-carrier/asset.toml
-msgid "An enclosed articulated car carrier: two units on three bogies, two decks, about a dozen new cars."
-msgstr ""
-
 #. name of the asset core.vehicles-france/fr-city-bus.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-city-bus/asset.toml
 msgid "City bus, France"
@@ -50654,14 +51482,6 @@ msgstr ""
 msgid "Container flat wagon, 60 ft, France"
 msgstr ""
 
-#. description of the asset core.vehicles-france/fr-container-flat.
-#. description of the asset core.vehicles-germany/de-container-flat.
-#. description of the asset core.vehicles-italy/it-container-flat.
-#. description of the asset core.vehicles-switzerland/ch-container-flat.
-#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-container-flat/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-container-flat/asset.toml
-msgid "A four-axle 60 ft flat wagon, carrying a 40 ft and a 20 ft container, 120 km/h."
-msgstr ""
-
 #. name of the asset core.vehicles-france/fr-covered-hopper.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-hopper/asset.toml
 msgid "Covered hopper wagon, France"
@@ -50675,14 +51495,6 @@ msgstr ""
 #. name of the asset core.vehicles-france/fr-covered-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-wagon/asset.toml
 msgid "Sliding-wall covered wagon, France"
-msgstr ""
-
-#. description of the asset core.vehicles-france/fr-covered-wagon.
-#. description of the asset core.vehicles-germany/de-covered-wagon.
-#. description of the asset core.vehicles-italy/it-covered-wagon.
-#. description of the asset core.vehicles-switzerland/ch-covered-wagon.
-#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-covered-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-covered-wagon/asset.toml
-msgid "A four-axle covered wagon whose walls slide open along the whole side, for pallets, paper and steel coils."
 msgstr ""
 
 #. name of the asset core.vehicles-france/fr-freight-diesel.
@@ -50750,14 +51562,6 @@ msgstr ""
 msgid "Stanchion wagon for logs, France"
 msgstr ""
 
-#. description of the asset core.vehicles-france/fr-log-wagon.
-#. description of the asset core.vehicles-germany/de-log-wagon.
-#. description of the asset core.vehicles-italy/it-log-wagon.
-#. description of the asset core.vehicles-switzerland/ch-log-wagon.
-#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-log-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-log-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-log-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-log-wagon/asset.toml
-msgid "A four-axle flat wagon with eight pairs of stanchions, for logs and sawn timber."
-msgstr ""
-
 #. name of the asset core.vehicles-france/fr-metro-car.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-metro-car/asset.toml
 msgid "Steel-wheeled metro car, France"
@@ -50771,14 +51575,6 @@ msgstr ""
 #. name of the asset core.vehicles-france/fr-open-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml
 msgid "Open wagon, France"
-msgstr ""
-
-#. description of the asset core.vehicles-france/fr-open-wagon.
-#. description of the asset core.vehicles-germany/de-open-wagon.
-#. description of the asset core.vehicles-italy/it-open-wagon.
-#. description of the asset core.vehicles-switzerland/ch-open-wagon.
-#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-open-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-open-wagon/asset.toml
-msgid "A four-axle open wagon with high sides, for scrap, timber and steel."
 msgstr ""
 
 #. name of the asset core.vehicles-france/fr-paris-1900.
@@ -51376,14 +52172,6 @@ msgstr ""
 msgid "Tank wagon, France"
 msgstr ""
 
-#. description of the asset core.vehicles-france/fr-tank-wagon.
-#. description of the asset core.vehicles-germany/de-tank-wagon.
-#. description of the asset core.vehicles-italy/it-tank-wagon.
-#. description of the asset core.vehicles-switzerland/ch-tank-wagon.
-#: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-tank-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tank-wagon/asset.toml
-msgid "A four-axle 95 cubic metre tank wagon for fuels and chemicals."
-msgstr ""
-
 #. name of the asset core.vehicles-france/fr-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-france/assets/fr-tram/asset.toml
 msgid "Long low-floor tram, France"
@@ -51528,13 +52316,6 @@ msgstr ""
 #. name of the asset core.vehicles-germany/de-hopper-wagon.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-hopper-wagon/asset.toml
 msgid "Open hopper wagon, Germany"
-msgstr ""
-
-#. description of the asset core.vehicles-germany/de-hopper-wagon.
-#. description of the asset core.vehicles-italy/it-hopper-wagon.
-#. description of the asset core.vehicles-switzerland/ch-hopper-wagon.
-#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-hopper-wagon/asset.toml Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-hopper-wagon/asset.toml
-msgid "A four-axle open hopper wagon for coal, ore and stone, emptied through doors underneath."
 msgstr ""
 
 #. name of the asset core.vehicles-germany/de-intercity-coach.
@@ -51940,7 +52721,7 @@ msgstr ""
 #. description of the asset core.vehicles-portugal/pt-car-carrier.
 #. description of the asset core.vehicles-spain/es-car-carrier.
 #: Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-car-carrier/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-car-carrier/asset.toml
-msgid "An enclosed articulated car carrier on Iberian gauge: two units on three bogies, two decks, about a dozen new cars."
+msgid "An enclosed articulated car carrier on Iberian gauge: two units on three bogies, two decks, eight new cars."
 msgstr ""
 
 #. name of the asset core.vehicles-portugal/pt-container-flat.
@@ -52519,11 +53300,6 @@ msgstr ""
 #. name of the asset core.vehicles-switzerland/ch-shunter.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-shunter/asset.toml
 msgid "Diesel shunting and trip locomotive, Switzerland"
-msgstr ""
-
-#. description of the asset core.vehicles-switzerland/ch-shunter.
-#: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-shunter/asset.toml
-msgid "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards, sidings and short freight trips."
 msgstr ""
 
 #. name of the asset core.vehicles-switzerland/ch-tank-wagon.

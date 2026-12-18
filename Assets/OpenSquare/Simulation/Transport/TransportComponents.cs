@@ -130,6 +130,13 @@ namespace OpenSquare.Simulation.Transport
         public float2 OutsideAt;
         public ushort OutsideKm;
 
+        /// <summary>
+        /// Train lines: the top speed the player set for its trains, km/h (#1002,
+        /// <see cref="Core.Rail.RailSpeedLimits.TopSpeed"/>), below what they can do;
+        /// 0 for none, when they run as fast as they and the track allow.
+        /// </summary>
+        public ushort TopSpeedKmh;
+
         /// <summary>Whether the line runs out of the map through an external connection.</summary>
         public readonly bool LeavesMap => OutsideKm > 0;
 

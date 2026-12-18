@@ -956,6 +956,15 @@ the first ten seconds after loading a city of 2 000 buildings.
     byte-identical** (`fc /b`). The processor and the time go to the log. In
     the editor, `-executeMethod OpenSquare.Simulation.Traffic.TrafficStateTrace.RunInEditor -quit`
     with the same switch does the same.
+    Each tick's line also carries a hash of each part of every agent's
+    state (#981): its place, speed, step, the turn it asked for, and
+    admission (let through, why it waits). When two files differ,
+    `python3 Tools/ci/state_hash_compare.py first.txt second.txt` names the
+    first tick that differs in each grid and the part of the step that wrote
+    it: place and step (moving), speed (car following), turn (requests),
+    admission. The release workflow runs the trace in the Windows and the
+    Linux player of every release, dry runs included, and fails when they
+    differ ([CI.md](CI.md), "Releases").
     `TheStateHashTraceIsTheSameTwiceAndMatchesTheManagedStep` runs it twice for
     300 ticks.
 
@@ -969,7 +978,8 @@ the first ten seconds after loading a city of 2 000 buildings.
      must be byte-identical.
 
   If 1 passes and round 6 beats round 5 in 2, set `BurstAdmissionByDefault`
-  to true. A Linux player for the two-machine check is for M14.
+  to true. The Linux player's check runs in the release workflow (#981):
+  start a dry run (Actions > Release > Run workflow) to get both files.
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n
@@ -1127,8 +1137,13 @@ measured: launch to menu and menu to city in the player.
 
 All benchmark tests carry the NUnit category `Benchmark`. They live in
 `Tests/EditMode/`: `CoreBenchmarks.cs` (Unity-free, also in the .NET
-solution), `SimulationBenchmarks.cs` (Unity only) and the helper
-`Benchmark.cs`.
+solution), `SimulationBenchmarks.cs` (Unity only), `CityImportBenchmarks.cs`,
+`GeofabrikCutBenchmarks.cs`, `LampDrawBenchmarks.cs` and
+`TerrainDetailBenchmarks.cs`, and some inside test classes that also hold
+ordinary tests: `OsmStreetImportTests.cs`, `PathfinderHierarchyTests.cs`,
+`RoadSpatialGridTests.cs`, `RouteOverlayTests.cs` and `TrafficBurstTests.cs`.
+The helper is `Benchmark.cs`. To list them all:
+`grep -rl "Benchmark.Measure(" Assets/OpenSquare/Tests`.
 
 ```
 dotnet test DotNet/OpenSquare.Pure.sln -c Release --filter TestCategory=Benchmark --logger "console;verbosity=normal"
@@ -1157,6 +1172,20 @@ every runtime) and never touch the game's own state; they don't change how
 the simulation behaves. Each also checks its scenario is meaningful (most of
 the town is powered, nearly every trip has a route, the streets are busy) so
 a benchmark cannot pass by timing nothing.
+
+## Benchmarks over time
+
+A benchmark fails only far over budget, so a path ten times slower than it
+was can still pass. To see that, `main`'s runs on **pegasus**, the reference
+machine, set `OPENSQUARE_BENCH_REPORT` (in `.forgejo/workflows/unity.yml`),
+and each leaves `bench.csv` in its folder of the runner's results folder; the
+run's artifact `editmode-results` carries it too. A short script,
+`Tools/ci/bench_history.py`, then compares each benchmark's median with the
+median of the same benchmark in the last ten earlier runs, and the step's log
+shows a `WARNING benchmark ...` line for each that is more than twice as slow
+(it needs three earlier runs, and never fails the run). Runs on other
+machines, or of other branches, write no report, so the history compares like
+with like. Python must be on the runner; without it the step says so.
 
 ## Adding a benchmark
 

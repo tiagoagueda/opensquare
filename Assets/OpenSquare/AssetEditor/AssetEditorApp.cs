@@ -817,6 +817,16 @@ namespace OpenSquare.AssetEditor
                 c.Add(Section(IconKind.Train, "Rail"));
                 c.Add(IconRow(IconKind.Ruler, "Track gauge in millimetres: 1435 standard, 1668 Iberian, 1000 metre gauge", Int(s.GaugeMm, 0, v => s.GaugeMm = v)));
                 c.Add(IconRow(IconKind.Ruler, "The other gauge of a variable-gauge train, in millimetres; 0 for one gauge", Int(s.SecondGaugeMm, 0, v => s.SecondGaugeMm = v)));
+                c.Add(IconRow(IconKind.Train, "What it runs on: steel wheels on rails, or rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it)",
+                    Ui.Segmented(new List<(RunningGear, string)>
+                    {
+                        // TRANSLATORS: Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
+                        (RunningGear.Steel, Translations.Mark("Steel")), (RunningGear.RubberTyred, Translations.Mark("Rubber tyres")),
+                    }, () => s.RunningGear, v =>
+                    {
+                        s.RunningGear = v;
+                        Changed();
+                    })));
                 c.Add(IconRow(IconKind.SwitchView, "Driving cabs: 1 (turns on a loop) or 2 (changes ends); 0 if not given, taken as 2", Int(s.Cabs, 0, v => s.Cabs = Math.Min(2, v))));
                 c.Add(IconRow(IconKind.Electric, "Electrification systems it takes, separated by commas, such as 25kV 50Hz, 1.5kV DC. Empty for any of its kind",
                     Checked(AssetEditing.PowerSystemsText(s), v => AssetEditing.TrySetPowerSystems(s, v), () => AssetEditing.PowerSystemsText(s))));

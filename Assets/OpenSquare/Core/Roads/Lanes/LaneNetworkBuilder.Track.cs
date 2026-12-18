@@ -62,6 +62,19 @@ namespace OpenSquare.Core.Roads.Lanes
                    Transit.Traction.TrackGauge(rail.GaugeMm) == Transit.Traction.TrackGauge(tram.GaugeMm);
         }
 
+        /// <summary>
+        /// Whether railway lane <paramref name="a"/> runs on into <paramref name="b"/> (#1151): track of one
+        /// gauge or of its family, any track through a plain gauge changer, and through a changer between two
+        /// gauges only track of those two (Spain's Talgo changers, Poland's SUW 2000).
+        /// </summary>
+        static bool RailJoins(in NetLane a, in NetLane b)
+        {
+            if (a.GaugeChanger && b.GaugeChanger) return true;
+            if (a.GaugeChanger) return Rail.GaugeChangers.Joins(a.GaugeMm, a.ChangerSecondMm, b.GaugeMm);
+            if (b.GaugeChanger) return Rail.GaugeChangers.Joins(b.GaugeMm, b.ChangerSecondMm, a.GaugeMm);
+            return Transit.Traction.GaugeFits(a.GaugeMm, b.GaugeMm);
+        }
+
         /// <summary>The least curve radius of a railway lane's line, metres; 0 when its kind is unknown (tram track in a street).</summary>
         static float LeastRadius(in NetLane lane) =>
             lane.Type == LaneType.Rail && lane.RailKind > 0 ? RailRules.Current.MinCurveRadius((RailKind)(lane.RailKind - 1), 0f, lane.GaugeMm) : 0f;
@@ -207,6 +220,18 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>
+        /// The speed a junction's switch is laid for, m/s: the faster line's. A railway's is
+        /// its arms' line speed, not a speed restriction signed on its tracks (#1002), which
+        /// changes no switch; a tram's (or with no arms given) its lanes' limits.
+        /// </summary>
+        static float LineSpeed(in NetLane from, in NetLane to, int srcArm, int dstArm, List<ArmInfo> arms, bool tram)
+        {
+            float lanes = math.max(from.SpeedLimit, to.SpeedLimit);
+            if (tram || arms == null || srcArm < 0 || dstArm < 0 || srcArm >= arms.Count || dstArm >= arms.Count) return lanes;
+            return math.max(lanes, math.max(arms[srcArm].Section.SpeedLimit, arms[dstArm].Section.SpeedLimit));
+        }
+
+        /// <summary>
         /// Marks the switches among a node's track turns (#1147): where a track
         /// lane has two or more turns out (a facing switch) or in (a trailing
         /// one), each of them passes the switch (<see cref="NetTurn.SwitchSize"/>),
@@ -218,7 +243,8 @@ namespace OpenSquare.Core.Roads.Lanes
         /// junction (<paramref name="chosenSize"/>, not for trams), or the largest
         /// whose curve fits the turn's when the junction has less room.
         /// </summary>
-        static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes, byte chosenSize = 0)
+        static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes, byte chosenSize = 0,
+            List<ArmInfo> arms = null)
         {
             var outOf = new Dictionary<int, int>();
             var into = new Dictionary<int, int>();
@@ -266,7 +292,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 float radius = RailSections.MinRadius(t.Curve, 16);
                 byte size = !tram && chosenSize > 0 && chosenSize <= RailSwitches.Sizes.Length && !RailSwitches.Sizes[chosenSize - 1].Tram
                     ? chosenSize
-                    : RailSwitches.ForLine(kind, math.max(from.SpeedLimit, to.SpeedLimit), tram);
+                    : RailSwitches.ForLine(kind, LineSpeed(from, to, entry.srcArm, entry.dstArm, arms, tram), tram);
                 while (!tram && size >= 2 && !RailSwitches.Sizes[size - 2].Tram && !RailBends.WideEnough(radius, RailSwitches.Sizes[size - 1].Radius))
                 {
                     size--; // the largest switch whose curve fits the junction's

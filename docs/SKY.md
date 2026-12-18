@@ -67,6 +67,24 @@ place's zone otherwise (older maps have none). Invented maps sit in Lisbon
 and keep its clocks. (The tide still reads the calendar as UTC, which is the
 same thing in Lisbon in winter.)
 
+### Day and night at their own speed (issue #711)
+
+At the faster calendar paces a calendar day passes in a couple of minutes (two
+at a month an hour), so a sky that followed the calendar would flicker between
+day and night. `StreetClock` (`Core/Sky/StreetClock.cs`) keeps the hour the sky,
+the street lamps and the lit windows are drawn at to one turn in eight minutes
+of play (`StreetDaySeconds`) whenever the calendar day would be shorter than
+that: at a month or a quarter an hour. The date, so the season and the sun's
+height for the time of year, still follows the calendar, and the hour carries
+on smoothly through the calendar's midnights. At a day or a week an hour the
+sky shows the calendar's own hour. It is a view of the movement clock, read
+only by the sky presenter: people's days, opening hours and everything else
+that is simulated keep the calendar's hour, so nothing saved or shared
+changes. The street clock starts at eight in the morning at tick 0, and
+changing the pace moves the shown hour once. Photo mode still shows the moment
+it is given. Not yet: a setting to turn it off or to change the length of the
+street day.
+
 ## Sun and moon
 
 Meeus' low-precision formulas: the sun to about 0.01°, the moon to a few

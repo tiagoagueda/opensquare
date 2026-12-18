@@ -198,12 +198,23 @@ namespace OpenSquare.Tests
             Assert.That(Shares("ct-pax-dd-carrier").Count, Is.EqualTo(8), "four cars on each deck");
             Assert.That(Shares("ct-pax-sd-carrier"), Is.EqualTo(new[] { 0.33f, 0.67f, 1f }).Within(0.001f), "a car, a coach, a car");
             Assert.That(Shares("ct-pax-dd-carrier").Last(), Is.EqualTo(1f).Within(0.001f));
+
+            // Freight wagons show their load in stages (#944): the car carrier a car for each of
+            // its eight places, the container wagons a container for each slot.
+            Assert.That(Shares("ct-car-carrier").Count, Is.EqualTo(8), "a new car for each place on its decks");
+            Assert.That(Shares("ct-megafret").Count, Is.EqualTo(2), "a container for each slot");
+            Assert.That(Shares("ct-multifret").Count, Is.EqualTo(1), "a container for its slot");
+            string[] freightLoads = { "ct-car-carrier", "ct-megafret", "ct-multifret" };
             foreach (var v in stock.Values)
             {
                 string id = v.asset.Id;
                 if (id.StartsWith("ct-hgv-carrier", StringComparison.Ordinal))
                 {
                     Assert.That(Shares(id).Count, Is.EqualTo(1), $"{id}: one lorry");
+                }
+                else if (freightLoads.Contains(id))
+                {
+                    Assert.That(Shares(id).Last(), Is.LessThanOrEqualTo(1f), $"{id}: all shown when full");
                 }
                 else if (!id.StartsWith("ct-pax-", StringComparison.Ordinal) || !id.Contains("carrier"))
                 {

@@ -528,7 +528,7 @@ def surface_car_park(m):
     m.box("concrete_light", -hw, -hw + 1.0, 0.0, 0.15, -hd, hd)          # verges with kerbs
     m.box("concrete_light", hw - 1.0, hw, 0.0, 0.15, -hd, hd)
     m.box("concrete_light", -hw + 1.0, hw - 1.0, 0.0, 0.15, -hd, -hd + 1.0)
-    z0, z1 = -hd + 1.0, hd
+    z0 = -hd + 1.0
     for side in (-1, 1):
         kerb = side * (AISLE / 2 + BAY_L)
         end = side * (AISLE / 2)

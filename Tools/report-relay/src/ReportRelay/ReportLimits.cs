@@ -39,6 +39,7 @@ public sealed class ReportLimits
     readonly Dictionary<string, int> m_FiledBySender = new(StringComparer.Ordinal);
     DateOnly m_Day;
     int m_FiledToday;
+    long m_Changes;
 
     /// <param name="perSenderPerDay">Reports one address may file in a UTC day.</param>
     /// <param name="keptForNewSenders">Of the daily cap, how many only addresses that have not filed today may take.</param>
@@ -121,6 +122,7 @@ public sealed class ReportLimits
             }
 
             times.Enqueue(now);
+            m_Changes++;
             retryAfter = TimeSpan.Zero;
             return true;
         }
@@ -163,6 +165,7 @@ public sealed class ReportLimits
 
             m_FiledToday++;
             m_FiledBySender[key] = mine + 1;
+            m_Changes++;
             refusal = DailyRefusal.None;
             return true;
         }
@@ -175,6 +178,7 @@ public sealed class ReportLimits
         lock (m_Lock)
         {
             RollDay();
+            m_Changes++;
             if (m_FiledToday > 0)
             {
                 m_FiledToday--;
@@ -199,6 +203,108 @@ public sealed class ReportLimits
     {
         DateTimeOffset now = m_Now().ToUniversalTime();
         return now.Date.AddDays(1) - now.UtcDateTime;
+    }
+
+    /// <summary>Counts every change to the limits, so a saver can tell whether anything is new.</summary>
+    public long Changes
+    {
+        get
+        {
+            lock (m_Lock)
+            {
+                return m_Changes;
+            }
+        }
+    }
+
+    /// <summary>What a state file holds (see <see cref="LimitsStore"/>).</summary>
+    public sealed class State
+    {
+        public int Format { get; set; } = 1;
+        public string Day { get; set; } = "";
+        public int FiledToday { get; set; }
+        public Dictionary<string, int> FiledBySender { get; set; } = new();
+        public Dictionary<string, List<long>> Attempts { get; set; } = new();
+    }
+
+    /// <summary>The limits as they stand: the day's counts and the attempts of the last hour.</summary>
+    public State Snapshot()
+    {
+        DateTimeOffset now = m_Now();
+        DateTimeOffset windowStart = now.AddHours(-1);
+        lock (m_Lock)
+        {
+            RollDay();
+            var state = new State
+            {
+                Day = m_Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                FiledToday = m_FiledToday,
+                FiledBySender = new Dictionary<string, int>(m_FiledBySender, StringComparer.Ordinal),
+            };
+            foreach (KeyValuePair<string, Queue<DateTimeOffset>> pair in m_Attempts)
+            {
+                List<long> recent = pair.Value.Where(t => t > windowStart).Select(t => t.ToUnixTimeSeconds()).ToList();
+                if (recent.Count > 0)
+                {
+                    state.Attempts[pair.Key] = recent;
+                }
+            }
+
+            return state;
+        }
+    }
+
+    /// <summary>
+    /// Takes a saved state back in: today's counts only if it is of today, and
+    /// only attempts still inside the hour; anything odd (more than a cap
+    /// allows, counts below zero, too many addresses) is dropped, since the
+    /// file is only as trusted as the volume it is on.
+    /// </summary>
+    public void Restore(State state)
+    {
+        DateTimeOffset now = m_Now();
+        DateTimeOffset windowStart = now.AddHours(-1);
+        lock (m_Lock)
+        {
+            RollDay();
+            if (state.Format == 1 && DateOnly.TryParseExact(state.Day, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out DateOnly day) && day == m_Day)
+            {
+                m_FiledToday = Math.Clamp(state.FiledToday, 0, m_DailyCap);
+                m_FiledBySender.Clear();
+                foreach (KeyValuePair<string, int> pair in state.FiledBySender.Take(MaxTracked))
+                {
+                    if (pair.Value > 0 && pair.Key.Length is > 0 and <= 80)
+                    {
+                        m_FiledBySender[pair.Key] = Math.Min(pair.Value, m_PerSenderPerDay);
+                    }
+                }
+            }
+
+            m_Attempts.Clear();
+            foreach (KeyValuePair<string, List<long>> pair in state.Attempts.Take(MaxTracked))
+            {
+                if (pair.Key.Length is 0 or > 80)
+                {
+                    continue;
+                }
+
+                var times = new Queue<DateTimeOffset>();
+                foreach (long t in pair.Value.Where(t => t is > 0 and < 253_402_300_000L).Select(t => t).OrderBy(t => t).TakeLast(m_PerHour))
+                {
+                    DateTimeOffset at = DateTimeOffset.FromUnixTimeSeconds(t);
+                    if (at > windowStart && at <= now)
+                    {
+                        times.Enqueue(at);
+                    }
+                }
+
+                if (times.Count > 0)
+                {
+                    m_Attempts[pair.Key] = times;
+                }
+            }
+        }
     }
 
     void RollDay()

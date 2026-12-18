@@ -71,13 +71,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The surfaces the editor offers for the type, its default among them; never grass or ballast for road vehicles.</summary>
         public static IReadOnlyList<Surface> Surfaces(LaneType type) => type switch
         {
-            LaneType.Sidewalk => new[] { Surface.Pavers, Surface.Calcada, Surface.Concrete, Surface.Asphalt, Surface.Setts, Surface.Gravel },
+            LaneType.Sidewalk => new[] { Surface.Pavers, Surface.Calcada, Surface.Concrete, Surface.Asphalt, Surface.Setts, Surface.Gravel, Surface.Dirt },
             LaneType.Median or LaneType.Planting => new[] { Surface.Grass, Surface.Concrete, Surface.Pavers, Surface.Gravel },
             LaneType.Buffer => new[] { Surface.Concrete, Surface.Grass, Surface.Asphalt },
             LaneType.LightRail => TramSurfaces,
             LaneType.Rail => new[] { Surface.Ballast, Surface.Concrete },
             LaneType.Shoulder => new[] { Surface.Asphalt, Surface.Gravel, Surface.Concrete },
-            LaneType.Biking => new[] { Surface.Asphalt, Surface.Concrete, Surface.Pavers },
+            LaneType.Biking => new[] { Surface.Asphalt, Surface.Concrete, Surface.Pavers, Surface.Setts, Surface.Gravel, Surface.Dirt },
             _ => new[] { Surface.Asphalt, Surface.Concrete, Surface.Setts, Surface.Pavers, Surface.Gravel, Surface.Dirt },
         };
 

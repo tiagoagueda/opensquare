@@ -552,6 +552,8 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
+                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959)
+                if (ground.Layout == MapLayout.Sides) ground.BaseElevation = 0f; // for maps laid out by the seed only (#960)
                 return ground;
             }
         }
@@ -687,9 +689,16 @@ namespace OpenSquare.UI
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
 
+            VisualElement baseRow = null; // the base elevation, for maps laid out by the seed only (#960)
             void Show()
             {
                 bool sides = m_GenGround.Layout == MapLayout.Sides;
+                if (baseRow != null)
+                {
+                    baseRow.SetEnabled(!sides);
+                    baseRow.tooltip = sides ? Translations.T("Base elevation is only for maps laid out by the seed, not by side.") : string.Empty;
+                }
+
                 any.SetSelected(!sides);
                 lake.SetSelected(sides && m_GenGround.Middle == MiddleKind.Lake);
                 foreach ((MapSides side, SideKind kind, Button button) in sideButtons)
@@ -720,6 +729,7 @@ namespace OpenSquare.UI
                 slider.AddToClassList("os-grow");
                 Label value = Ui.Raw(format(get()), "os-dim");
                 value.AddToClassList("os-slider-value");
+                value.AddToClassList("os-slider-value-wide"); // "10.0 km", "1,500 ft" (#960)
                 slider.RegisterValueChangedCallback(e =>
                 {
                     set(e.newValue);
@@ -735,6 +745,52 @@ namespace OpenSquare.UI
                 v => m_GenGround.HillHeight = v, v => DisplayUnits.Height(Mathf.Round(v)))));
             body.Add(Ui.Field("Mountains", SliderRow("newgame.mountains", 0f, ProceduralSettings.MaxMountainHeight,
                 () => m_GenGround.MountainHeight, v => m_GenGround.MountainHeight = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f))));
+
+            // The shape of the land (issue #960): how broad the hills are, how high the land stands, the coast, the rivers' width.
+            // TRANSLATORS: label of a slider on the new-game page: how broad the hills and valleys of a generated map are (1.5 to 10 km).
+            body.Add(Ui.Field("Terrain scale", SliderRow("newgame.scale", ProceduralSettings.MinFeatureSize, ProceduralSettings.MaxFeatureSize,
+                () => m_GenGround.FeatureSize, v => m_GenGround.FeatureSize = v, v => DisplayUnits.Length(Mathf.Round(v / 100f) * 100f))));
+            // TRANSLATORS: label of a slider on the new-game page: how high a generated map's land stands above the sea, inland.
+            baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
+                () => m_GenGround.BaseElevation, v => m_GenGround.BaseElevation = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f)));
+            body.Add(baseRow);
+            VisualElement coast = Ui.Segmented(new List<(CoastKind, string)>
+            {
+                // TRANSLATORS: a choice of coast on the new-game page: a low, gentle sandy shore.
+                (CoastKind.Beach, "Beach"),
+                // TRANSLATORS: a choice of coast on the new-game page: steep rock faces rising from the sea.
+                (CoastKind.Cliffs, "Cliffs"),
+                // TRANSLATORS: a choice of coast on the new-game page, an adjective: a shore of rocks and boulders.
+                (CoastKind.Rocky, "Rocky"),
+                // TRANSLATORS: a choice of coast on the new-game page: long, narrow bays reaching into the land.
+                (CoastKind.Inlets, "Inlets"),
+            }, () => m_GenGround.Coast, v =>
+            {
+                m_GenGround.Coast = v;
+                changed();
+            });
+            coast.name = "newgame.coast";
+            // TRANSLATORS: label of a row of choices on the new-game page: what the generated map's shores are like (beach, cliffs...).
+            body.Add(Ui.Field("Coast", coast));
+            VisualElement rivers = Ui.Segmented(new List<(RiverSize, string)>
+            {
+                // TRANSLATORS: a choice of river width on the new-game page: the width follows the water level slider.
+                (RiverSize.WithWater, "With the water"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers.
+                (RiverSize.Narrow, "Narrow"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers: neither narrow nor wide.
+                (RiverSize.Medium, "Medium"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers.
+                (RiverSize.Wide, "Wide"),
+            }, () => m_GenGround.Rivers, v =>
+            {
+                m_GenGround.Rivers = v;
+                changed();
+            });
+            rivers.name = "newgame.rivers";
+            // TRANSLATORS: label of a row of choices on the new-game page: how wide the generated map's rivers are.
+            body.Add(Ui.Field("River width", rivers));
+            Show();
         }
 
         // ---------- The city's name (issue #626) ----------
@@ -1648,7 +1704,7 @@ namespace OpenSquare.UI
                         break;
                     case Source.Generated:
                     {
-                        ProceduralSettings ground = m_GenGround;
+                        ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
                         TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate);
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));

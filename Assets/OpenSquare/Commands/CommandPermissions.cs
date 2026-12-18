@@ -80,6 +80,7 @@ namespace OpenSquare.Commands
             { typeof(PaintZoneCommand), Permissions.PlanningZone },
             { typeof(ZoneAreaCommand), Permissions.PlanningZone }, // issue #687
             { typeof(SetSpeedZoneCommand), Permissions.RoadsTraffic }, // issue #734
+            { typeof(SetTrackRestrictionCommand), Permissions.RoadsTraffic }, // issue #1002
             { typeof(ChangeLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RestoreLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RequestExtractionPermitCommand), Permissions.PlanningLandUsePlan }, // environmental permits, issue #136
@@ -145,6 +146,7 @@ namespace OpenSquare.Commands
             { typeof(RemovePlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
+            { typeof(ThinPlacedTreesCommand), Permissions.PropsPlace }, // the forest brush (#698)
             { typeof(UpgradeAssetDeckCommand), Permissions.RoadsBuild }, // #823: the state's road or railway needs the state's (PermissionIn)
 
             // Utilities.
@@ -152,6 +154,8 @@ namespace OpenSquare.Commands
             { typeof(BuildSolarPlantCommand), Permissions.UtilitiesBuild },
             { typeof(BuildUtilityLineCommand), Permissions.UtilitiesBuild },
             { typeof(LayRoadUtilityCommand), Permissions.UtilitiesBuild },
+            { typeof(FillAreaMainsCommand), Permissions.UtilitiesBuild }, // #739
+            { typeof(ConnectToNetworkCommand), Permissions.UtilitiesBuild }, // #697
             { typeof(RemoveUtilityCommand), Permissions.UtilitiesRemove },
             { typeof(SetUtilityOperatorCommand), Permissions.UtilitiesOperator },
             // Concessions of one project, buying one back, renewing one (M13 decision 6); a project is built too (ConcedeFacilityCommand.PermissionsIn).
@@ -180,6 +184,7 @@ namespace OpenSquare.Commands
             { typeof(SetBusLineBusesCommand), Permissions.TransportLines },
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineServiceCommand), Permissions.TransportLines },
+            { typeof(SetLineTopSpeedCommand), Permissions.TransportLines }, // issue #1002
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },

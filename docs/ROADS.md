@@ -70,8 +70,14 @@ made in code like the setts'), gravel and dirt in
 their tones, grass and ballast as before (`RoadMeshBuilder.SurfaceSubMesh`, one
 submesh and material each).
 Raised strips behind kerbs (sidewalks, verges, medians) stay pavement grey,
-except a strip between two tram tracks, which lies low as part of the
-track's bed, in the corridor's surface. A
+except a walking strip of gravel or dirt, which shows its own surface so a
+footpath reads as a trail (#1138; `RoadMeshBuilder.StripSubMesh`), and a
+strip between two tram tracks, which lies low as part of the track's bed, in
+the corridor's surface. A pavement can be pavers, calçada, concrete, asphalt,
+setts, gravel or dirt; a cycle lane asphalt, concrete, pavers, setts, gravel or
+dirt (#1138). Gravel and dirt slow cycling as they slow driving
+(`SurfaceInfo.SpeedFactor`: 0.60 and 0.45 of the limit) and cost less to lay. A
+
 junction's plate takes the best-made surface of the roads meeting there
 (asphalt, then concrete, pavers, setts, calçada, gravel, dirt), so a gravel lane joining an
 asphalt road meets an asphalt junction; where only gravel roads meet, it is

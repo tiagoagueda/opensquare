@@ -59,5 +59,81 @@ namespace OpenSquare.Tests
             Assert.That(c.HillHeight, Is.EqualTo(0f));
             Assert.That(c.MountainHeight, Is.EqualTo(ProceduralSettings.Default(9).MountainHeight));
         }
+
+        [Test]
+        public void TheTerrainChoicesFollowTheLayout()
+        {
+            // Issue #960: scale, base elevation, coast and river width after the mountains.
+            ProceduralSettings s = ProceduralSettings.Fresh(3);
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "2500", "400", "cliffs", "wide" }, 0, ref s, out string error), Is.True, error);
+            Assert.That(s.FeatureSize, Is.EqualTo(2500f));
+            Assert.That(s.BaseElevation, Is.EqualTo(400f));
+            Assert.That(s.Coast, Is.EqualTo(CoastKind.Cliffs));
+            Assert.That(s.Rivers, Is.EqualTo(RiverSize.Wide));
+            Assert.That(s.Shape, Is.EqualTo(ProceduralSettings.CurrentShape), "the generator is kept");
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "inlets", "water" }, 0, ref s, out error), Is.True, error);
+            Assert.That((s.Coast, s.Rivers, s.FeatureSize), Is.EqualTo((CoastKind.Inlets, RiverSize.WithWater, 2500f)));
+
+            ProceduralSettings before = s;
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "fjord" }, 0, ref s, out error), Is.False);
+            Assert.That(error, Does.Contain("coast").And.Contain("cliffs"));
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "huge" }, 0, ref s, out error), Is.False);
+            Assert.That(error, Does.Contain("rivers"));
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "big" }, 0, ref s, out error), Is.False);
+            Assert.That(error, Does.Contain("scale"));
+            Assert.That(s.Coast, Is.EqualTo(before.Coast), "a refused part changes nothing");
+        }
+
+        [Test]
+        public void RememberedTerrainChoicesAreBroughtWithinTheRanges()
+        {
+            ProceduralSettings s = ProceduralSettings.Default(9);
+            s.FeatureSize = 50000f;
+            s.BaseElevation = -20f;
+            s.Coast = (CoastKind)9;
+            s.Rivers = (RiverSize)9;
+            s.Shape = 99;
+            ProceduralSettings c = MapLayoutSpec.Clean(s);
+            Assert.That(c.FeatureSize, Is.EqualTo(ProceduralSettings.MaxFeatureSize));
+            Assert.That(c.BaseElevation, Is.EqualTo(0f));
+            Assert.That(c.Coast, Is.EqualTo(CoastKind.Beach));
+            Assert.That(c.Rivers, Is.EqualTo(RiverSize.WithWater));
+            Assert.That(c.Shape, Is.EqualTo(ProceduralSettings.CurrentShape));
+            s.BaseElevation = float.PositiveInfinity;
+            Assert.That(MapLayoutSpec.Clean(s).BaseElevation, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void OldSettingsKeepTheOldGeneratorAndNewOnesTheCurrent()
+        {
+            Assert.That(ProceduralSettings.Default(4).Shape, Is.EqualTo(0), "maps made before keep their ground");
+            Assert.That(ProceduralSettings.Fresh(4).Shape, Is.EqualTo(ProceduralSettings.CurrentShape));
+            Assert.That(MapLayoutSpec.Clean(ProceduralSettings.Default(4)).Shape, Is.EqualTo(0));
+            ProceduralSettings fresh = ProceduralSettings.Fresh(4);
+            Assert.That((fresh.Coast, fresh.Rivers, fresh.BaseElevation), Is.EqualTo((CoastKind.Beach, RiverSize.WithWater, 0f)), "every new choice starts at its old meaning");
+        }
+
+        [Test]
+        public void TheRiverWidthChoiceSetsTheRiversWidths()
+        {
+            ProceduralSettings s = ProceduralSettings.Fresh(1);
+            s.SeaShare = 0.5f;
+            Assert.That(MapLayouts.RiverWidth(s), Is.EqualTo(MapLayouts.RiverWidth(0.5f)), "from the water level, as before");
+            s.Rivers = RiverSize.Narrow;
+            float narrow = MapLayouts.RiverWidth(s), narrowSource = MapLayouts.DrainageSourceWidth(s);
+            s.Rivers = RiverSize.Medium;
+            float medium = MapLayouts.RiverWidth(s), mediumSource = MapLayouts.DrainageSourceWidth(s);
+            s.Rivers = RiverSize.Wide;
+            Assert.That(narrow, Is.LessThan(medium));
+            Assert.That(medium, Is.LessThan(MapLayouts.RiverWidth(s)));
+            Assert.That(narrowSource, Is.LessThan(mediumSource));
+            Assert.That(mediumSource, Is.LessThan(MapLayouts.DrainageSourceWidth(s)));
+            s.SeaShare = 1f;
+            Assert.That(MapLayouts.RiverWidth(s), Is.EqualTo(160f), "the choice, whatever the water level");
+            Assert.That(MapLayouts.JoinedRiverWidth(s, 4), Is.EqualTo(320f));
+            Assert.That(MapLayouts.DrainageRiverWidth(s, 1e6f, 1e6f), Is.EqualTo(MapLayouts.DrainageSourceWidth(s)));
+            Assert.That(MapLayouts.DrainageRiverWidth(s, 4e6f, 1e6f), Is.EqualTo(2f * MapLayouts.DrainageSourceWidth(s)));
+            Assert.That(MapLayouts.DrainageRiverWidth(s, 1e9f, 1e6f), Is.EqualTo(4f * MapLayouts.DrainageSourceWidth(s)), "at most four times");
+        }
     }
 }

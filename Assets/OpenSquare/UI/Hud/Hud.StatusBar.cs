@@ -67,12 +67,12 @@ namespace OpenSquare.UI
             menu.Add(menuButton);
             m_CityName = Ui.Raw(GameSetup.Current.CityNameOr(MapSession.Name) ?? Translations.T("City"), "os-city-name");
             m_CityName.name = "status.city";
-            m_CityName.tooltip = Translations.T("The city's name: click to rename it");
+            m_LanguageTexts.Keep(() => m_CityName.tooltip = Translations.T("The city's name: click to rename it"));
             m_CityName.RegisterCallback<ClickEvent>(_ => CityRenameDialog.Open(m_CityName.text));
             menu.Add(m_CityName);
             m_PlayerRole = Ui.Raw(string.Empty, "os-player-role");
             m_PlayerRole.name = "status.role";
-            m_PlayerRole.tooltip = Translations.T("Your role: click for the team");
+            m_LanguageTexts.Keep(() => m_PlayerRole.tooltip = Translations.T("Your role: click for the team"));
             // The role opens the team panel (TeamHud), like its toolbar button.
             m_PlayerRole.RegisterCallback<ClickEvent>(_ => ToggleTool(TeamHud.ToolId));
             menu.Add(m_PlayerRole);

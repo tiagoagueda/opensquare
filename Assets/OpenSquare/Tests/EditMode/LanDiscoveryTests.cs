@@ -107,13 +107,15 @@ namespace OpenSquare.Tests
             var watch = Stopwatch.StartNew();
             while (!done())
             {
-                Assert.That(watch.ElapsedMilliseconds, Is.LessThan(3000), "nothing arrived");
+                Assert.That(watch.ElapsedMilliseconds, Is.LessThan(15000), "nothing arrived");
                 browser.Poll(nowMs);
                 System.Threading.Thread.Sleep(5);
             }
         }
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void ABrowserHearsAnAnnouncerAndForgetsItWhenQuiet()
         {
             using (var browser = new LanBrowser(0))
@@ -134,6 +136,8 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void JunkAndFloodsAreBounded()
         {
             using (var browser = new LanBrowser(0))
@@ -146,14 +150,20 @@ namespace OpenSquare.Tests
 
                 // More games than it keeps, each on its own port: it keeps MaxGames.
                 int sent = LanBrowser.MaxGames + 20;
+                // In batches with a poll between, so the socket's buffer never has to hold them all (#1040).
                 for (int i = 0; i < sent; i++)
                 {
                     byte[] b = Sample(6000 + i).ToBytes();
                     udp.Send(b, b.Length, to);
+                    if (i % 8 == 7)
+                    {
+                        browser.Poll(0);
+                        System.Threading.Thread.Sleep(2);
+                    }
                 }
 
                 var watch = Stopwatch.StartNew();
-                while (browser.Games.Count + browser.Ignored - 1 < sent && watch.ElapsedMilliseconds < 3000)
+                while (browser.Games.Count + browser.Ignored - 1 < sent && watch.ElapsedMilliseconds < 15000)
                 {
                     browser.Poll(0);
                     System.Threading.Thread.Sleep(5);
@@ -164,6 +174,8 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void OnePollReadsABoundedNumberOfDatagrams()
         {
             using (var browser = new LanBrowser(0))

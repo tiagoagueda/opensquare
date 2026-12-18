@@ -13,7 +13,10 @@ namespace ReportRelay;
 /// secret number up to maxnumber, signed with HMAC so the relay keeps no state
 /// until a challenge is answered. The salt carries its expiry ("?expires=unix
 /// seconds"), covered by the signature. An answered challenge is remembered
-/// until it expires, so one solution files one report.
+/// until it expires, so one solution files one report. The signature also
+/// covers the address that asked for the challenge ("binding", issue #1168),
+/// so a solved challenge is no use from another address: a farm cannot solve
+/// for others, and a leaked answer cannot be used elsewhere.
 /// </summary>
 public sealed class Altcha
 {
@@ -56,17 +59,18 @@ public sealed class Altcha
         [JsonPropertyName("signature")] public string? Signature { get; set; }
     }
 
-    public Challenge Create()
+    /// <param name="binding">What the challenge is tied to: the asking address's key.</param>
+    public Challenge Create(string binding = "")
     {
         long expires = m_Now().Add(m_Ttl).ToUnixTimeSeconds();
         string salt = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12)) + "?expires=" + expires.ToString(CultureInfo.InvariantCulture);
         int number = RandomNumberGenerator.GetInt32(0, m_MaxNumber + 1);
         string hash = Hash(salt, number);
-        return new Challenge(Algorithm, hash, m_MaxNumber, salt, Sign(hash));
+        return new Challenge(Algorithm, hash, m_MaxNumber, salt, Sign(hash, binding));
     }
 
     /// <summary>Checks an answer (the base64 JSON payload); true once per challenge.</summary>
-    public bool Verify(string? payloadBase64)
+    public bool Verify(string? payloadBase64, string binding = "")
     {
         if (string.IsNullOrEmpty(payloadBase64) || payloadBase64.Length > MaxPayloadChars)
         {
@@ -96,7 +100,7 @@ public sealed class Altcha
             return false;
         }
 
-        if (!FixedEquals(Hash(payload.Salt, payload.Number), payload.Challenge) || !FixedEquals(Sign(payload.Challenge), payload.Signature))
+        if (!FixedEquals(Hash(payload.Salt, payload.Number), payload.Challenge) || !FixedEquals(Sign(payload.Challenge, binding), payload.Signature))
         {
             return false;
         }
@@ -109,7 +113,9 @@ public sealed class Altcha
     public static string Hash(string salt, long number) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(salt + number.ToString(CultureInfo.InvariantCulture))));
 
-    string Sign(string hash) => Convert.ToHexStringLower(HMACSHA256.HashData(m_Key, Encoding.UTF8.GetBytes(hash)));
+    // The binding follows the hash after a separator no hash contains.
+    string Sign(string hash, string binding) =>
+        Convert.ToHexStringLower(HMACSHA256.HashData(m_Key, Encoding.UTF8.GetBytes(binding.Length == 0 ? hash : hash + "|" + binding)));
 
     static long? Expires(string salt)
     {

@@ -28,6 +28,13 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>One track's guideway or tube along a section, centred <paramref name="middle"/> to the right of its centre line.</summary>
         void AddGuidewayTrack(in Bezier3 centre, float length, float middle, TrackLook look)
         {
+            // A maglev's beam (#1178, RoadMeshBuilder.Maglev.cs): a box where it is in the air, standing on the formation on the ground.
+            if (look == TrackLook.Guideway)
+            {
+                AddMaglevBeam(centre, length, middle, elevated: m_OnDeck, MaglevSpeed(RailKind.Maglev));
+                return;
+            }
+
             // The profile across the track, outside first (x to the right, y up over the formation).
             float2[] profile = look == TrackLook.Tube
                 ? new[]

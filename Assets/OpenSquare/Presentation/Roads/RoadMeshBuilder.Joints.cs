@@ -185,8 +185,8 @@ namespace OpenSquare.Presentation.Roads
                     In = lin,
                     Out = lout,
                     Raised = rin,
-                    SubIn = rin ? PavementSubMesh : SurfaceSubMesh(lin.Surface),
-                    SubOut = rout ? PavementSubMesh : SurfaceSubMesh(lout.Surface),
+                    SubIn = StripSubMesh(inSection, i),
+                    SubOut = StripSubMesh(outSection, k),
                 });
             }
 
@@ -245,7 +245,7 @@ namespace OpenSquare.Presentation.Roads
                 if (!joins)
                 {
                     widest = 0f;
-                    groups.Add(new CarriedStrip { EdgeIn = e, In = lane, Raised = raised, SubIn = raised ? PavementSubMesh : SurfaceSubMesh(lane.Surface) });
+                    groups.Add(new CarriedStrip { EdgeIn = e, In = lane, Raised = raised, SubIn = StripSubMesh(section, i) });
                 }
 
                 CarriedStrip g = groups[groups.Count - 1];

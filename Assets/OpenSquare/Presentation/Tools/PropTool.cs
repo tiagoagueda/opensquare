@@ -37,6 +37,12 @@ namespace OpenSquare.Presentation.Tools
 
             /// <summary>Pick up a placed asset and put it down elsewhere (issue #618).</summary>
             Move,
+
+            /// <summary>Paint a wood with a brush: radius, density and a mix of species; Ctrl thins (issue #698).</summary>
+            Brush,
+
+            /// <summary>Copy the placed assets within reach, turn and mirror the copy, and put it down as often as wanted (issue #706).</summary>
+            Copy,
         }
 
         public const float CoarseTurn = 15f;
@@ -79,6 +85,32 @@ namespace OpenSquare.Presentation.Tools
         public float Spacing { get; private set; } = 8f;
 
         public float RemoveRadius { get; private set; } = 2f;
+
+        /// <summary>The forest brush's radius, metres (issue #698).</summary>
+        public float BrushRadius { get; private set; } = ForestBrush.DefaultRadius;
+
+        /// <summary>The forest brush's density, trees per hectare.</summary>
+        public float Density { get; private set; } = ForestBrush.DefaultDensity;
+
+        readonly List<string> m_Mix = new List<string>();
+
+        /// <summary>The species the brush plants, by full id, in equal shares; empty for the asset picked last.</summary>
+        public IReadOnlyList<string> Mix => m_Mix;
+
+        public bool InMix(string fullId) => m_Mix.Contains(fullId);
+
+        // The dabs of the stroke being painted: where the last one was, and the trunks they planted (their commands may not have applied yet).
+        float2? m_LastDab;
+        readonly List<(float x, float z)> m_StrokeTrunks = new List<(float x, float z)>();
+        int m_Dabs;
+
+        /// <summary>The copy held to be put down (issue #706), null for none.</summary>
+        public PlacedGroup Held { get; private set; }
+
+        readonly Dictionary<string, CatalogAsset> m_HeldAssets = new Dictionary<string, CatalogAsset>();
+
+        /// <summary>Whether the last click of the copy found nothing to copy: the hint says why.</summary>
+        bool m_CopyMissed;
 
         public bool HasHover { get; private set; }
         public float2 Hover { get; private set; }
@@ -155,17 +187,44 @@ namespace OpenSquare.Presentation.Tools
             m_Refused = null;
             SkippedCount = 0;
             m_SitingKey = 0;
+            m_LastDab = null;
+            m_StrokeTrunks.Clear();
+            m_CopyMissed = false;
+            DropCopy();
             if (mode != Mode.None) ToolCoordinator.Activate(this);
         }
 
         public void Toggle(Mode mode) => SetMode(CurrentMode == mode ? Mode.None : mode);
 
-        /// <summary>Picks the asset to place and turns placing on (single, unless a row is being made).</summary>
+        /// <summary>Picks the asset to place and turns placing on (single, unless a row is being made); with the forest brush, adds it to the mix or takes it out.</summary>
         public void Pick(string fullId)
         {
+            if (CurrentMode == Mode.Brush)
+            {
+                if (!m_Mix.Remove(fullId)) m_Mix.Add(fullId);
+                AssetId = fullId;
+                return;
+            }
+
             AssetId = fullId;
-            if (CurrentMode == Mode.None || CurrentMode == Mode.Remove || CurrentMode == Mode.Move) SetMode(Mode.Single);
+            if (CurrentMode == Mode.None || CurrentMode == Mode.Remove || CurrentMode == Mode.Move || CurrentMode == Mode.Copy) SetMode(Mode.Single);
         }
+
+        /// <summary>The next brush density up (1) or down (-1).</summary>
+        public void StepDensity(int direction) => Density = ForestBrush.StepDensity(Density, direction);
+
+        /// <summary>The brush grows or shrinks by a quarter.</summary>
+        public void ScaleBrush(float factor) => BrushRadius = math.clamp(BrushRadius * factor, ForestBrush.MinRadius, ForestBrush.MaxRadius);
+
+        /// <summary>Lets go of the copy held.</summary>
+        void DropCopy()
+        {
+            Held = null;
+            m_HeldAssets.Clear();
+        }
+
+        /// <summary>Mirrors the copy held across its north–south line (M).</summary>
+        public void MirrorCopy() => Held?.Mirror();
 
         /// <summary>Lets go of the asset held to be moved; it stays where it stands.</summary>
         void Drop()
@@ -203,7 +262,12 @@ namespace OpenSquare.Presentation.Tools
             return true;
         }
 
-        public void Turn(float degrees) => Yaw = Wrap360(Yaw + degrees);
+        /// <summary>Turns the heading; the copy held turns as a whole about its middle.</summary>
+        public void Turn(float degrees)
+        {
+            if (CurrentMode == Mode.Copy && Held != null) Held.Turn(degrees);
+            else Yaw = Wrap360(Yaw + degrees);
+        }
 
         public void SetYaw(float degrees) => Yaw = Wrap360(degrees);
 
@@ -229,6 +293,18 @@ namespace OpenSquare.Presentation.Tools
         {
             points.Clear();
             yaws.Clear();
+            // A fence, a wall, a railing or a hedge is laid end to end along the line, its long side along it (issue #703).
+            if (RunPiece(Asset) is float piece)
+            {
+                foreach ((float x, float z, float yaw) in RunPieces.Lay(a.x, a.y, b.x, b.y, piece, Yaw, PlaceAssetsCommand.MaxCopies))
+                {
+                    points.Add(new float2(x, z));
+                    yaws.Add(yaw);
+                }
+
+                return;
+            }
+
             float length = math.distance(a, b);
             float2 dir = length > 1e-3f ? (b - a) / length : new float2(0f, 1f);
             float heading = math.degrees(math.atan2(dir.x, dir.y)) + Yaw;
@@ -240,6 +316,10 @@ namespace OpenSquare.Presentation.Tools
                 yaws.Add(heading);
             }
         }
+
+        /// <summary>The length of a run piece (its width), when the asset is laid end to end along a row (issue #703); null for one placed at the spacing.</summary>
+        public static float? RunPiece(CatalogAsset asset) =>
+            asset != null && RunPieces.IsRunPiece(asset.Definition.WidthMetres, asset.Definition.DepthMetres) ? (float)asset.Definition.WidthMetres : (float?)null;
 
         // The drawing aids for a row (#598): this frame's aim, and the row placed last, which Shift and Alt measure from.
         Aim m_Aim;
@@ -259,9 +339,11 @@ namespace OpenSquare.Presentation.Tools
                     return Translations.T("{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid.", name) +
                            $"\n{at}, {heading}, {grid}" + PortHint(asset);
                 case Mode.Line:
-                    // How many and how long are on the card by the cursor (#463, #598).
-                    string row = LineStart.HasValue ? Translations.T("every {0}", DisplayUnits.Length(Spacing))
-                        : Translations.T("click where the row starts") + ", " + Translations.T("every {0}", DisplayUnits.Length(Spacing));
+                    // How many and how long are on the card by the cursor (#463, #598); a fence or hedge goes end to end (#703).
+                    // TRANSLATORS: Part of the prop tool hint, about props placed along a line. {0} is a length with its unit: how long each piece is.
+                    string every = RunPiece(asset) is float piece ? Translations.T("end to end, pieces of {0}", DisplayUnits.Length(piece))
+                        : Translations.T("every {0}", DisplayUnits.Length(Spacing));
+                    string row = LineStart.HasValue ? every : Translations.T("click where the row starts") + ", " + every;
                     if (LineStart.HasValue && SkippedCount > 0) row += ", " + SkippedText();
                     return Translations.T("{0}: click the start and the end of a row. [ and ] change the spacing, R turns them, G changes the grid.", name) +
                            $"\n{row}, {heading}, {grid}";
@@ -274,11 +356,127 @@ namespace OpenSquare.Presentation.Tools
 
                     string moved = Translations.T("Click a prop, a tree or a placed building to pick it up.");
                     return m_LastMove?.Reason is string why ? moved + "\n" + Translations.T(why) : moved;
+                case Mode.Brush:
+                    return Translations.T("Hold the button to plant trees, Ctrl to thin them to the density. [ and ] change the brush, Shift+[ and Shift+] the density. Pick trees in the menu to mix them.") +
+                           // TRANSLATORS: Hint of the tree brush. {0} is the width of the brush as a length with its unit, {1} a number of trees per hectare, {2} a short list of the tree kinds in the mix.
+                           "\n" + Translations.T("{0} across, {1} trees a hectare, {2}", DisplayUnits.Length(BrushRadius * 2f), Density.ToString("0", CultureInfo.InvariantCulture), MixText());
+                case Mode.Copy:
+                    if (Held != null)
+                    {
+                        return Translations.T("Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go.") +
+                               // TRANSLATORS: Part of the prop tool hint. {0} is the number of props held in the copy; can be 1.
+                               "\n" + Translations.N(Held.Count, "{0} in the copy", "{0} in the copy", Held.Count) + ", " + Held.Turned.ToString("0.#", CultureInfo.InvariantCulture) + "°" +
+                               // TRANSLATORS: Added to the prop tool hint when the copied props are flipped like in a mirror. An adjective.
+                               (Held.Mirrored ? ", " + Translations.T("mirrored") : string.Empty);
+                    }
+
+                    // TRANSLATORS: Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
+                    string copy = Translations.T("Click to copy the props, trees and placed buildings within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
+                    return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: only props, trees and placed buildings, not real landmarks.") : copy;
                 case Mode.Remove:
                     // Why something here may not be removed is on the card by the cursor (#463).
                     return Translations.T("Click to remove the props and trees within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
                 default:
                     return null;
+            }
+        }
+
+        /// <summary>The brush's species as the player reads them: the names of the mix, or of the asset picked.</summary>
+        string MixText()
+        {
+            List<CatalogAsset> species = Species();
+            if (species.Count == 0) return Translations.T("No props in the loaded packages");
+            return string.Join(", ", species.Select(a => NameUnits.Shown(a.Definition.Name)));
+        }
+
+        /// <summary>What the brush plants: the mix's assets still loaded, else the one picked.</summary>
+        List<CatalogAsset> Species()
+        {
+            var list = new List<CatalogAsset>();
+            foreach (string id in m_Mix)
+            {
+                CatalogAsset a = AssetCatalog.Current.Find(id);
+                if (a != null && PlaceAssetsCommand.CanPlace(a.Definition)) list.Add(a);
+            }
+
+            if (list.Count == 0 && Asset != null) list.Add(Asset);
+            return list;
+        }
+
+        /// <summary>
+        /// One dab of the brush at the cursor (issue #698): plants the mix there, clear of what stands and of
+        /// the water, one place command per species (the commands leave out roads, tracks and buildings);
+        /// with Ctrl, thins the trees there down to the density instead.
+        /// </summary>
+        void Dab(Unity.Entities.EntityManager em, float2 centre, bool thin)
+        {
+            m_Dabs++;
+            ulong seed = (ulong)(uint)m_Dabs * 0x9E3779B97F4A7C15UL ^ (ulong)(uint)math.hash(centre);
+            if (thin)
+            {
+                CommandQueue.Enqueue(new ThinPlacedTreesCommand(centre, BrushRadius, Density, (int)(uint)seed));
+                return;
+            }
+
+            List<CatalogAsset> species = Species();
+            if (species.Count == 0) return;
+            float reach = BrushRadius + ForestBrush.MinGap(Density);
+            var standing = new List<(float x, float z)>(m_StrokeTrunks);
+            foreach (PlacedAsset placed in PlacedAssets.All(em))
+            {
+                if (math.distancesq(placed.Position, centre) <= reach * reach) standing.Add((placed.Position.x, placed.Position.y));
+            }
+
+            var weights = new float[species.Count];
+            for (int i = 0; i < weights.Length; i++) weights[i] = 1f;
+            List<BrushTree> trees = ForestBrush.Scatter(centre.x, centre.y, BrushRadius, Density, weights, seed, standing, PlaceAssetsCommand.MaxCopies);
+            var points = new List<float2>[species.Count];
+            var yaws = new List<float>[species.Count];
+            foreach (BrushTree t in trees)
+            {
+                var p = new float2(t.X, t.Z);
+                if (MapSession.Current.IsWater(p)) continue;
+                points[t.Species] ??= new List<float2>();
+                yaws[t.Species] ??= new List<float>();
+                points[t.Species].Add(p);
+                yaws[t.Species].Add(t.Yaw);
+                m_StrokeTrunks.Add((t.X, t.Z));
+            }
+
+            for (int i = 0; i < species.Count; i++)
+            {
+                if (points[i] == null) continue;
+                CommandQueue.Enqueue(new PlaceAssetsCommand(species[i].FullId, points[i].ToArray(), yaws[i].ToArray()));
+            }
+        }
+
+        /// <summary>Copies the placed assets within reach of a point (issue #706): those whose package is loaded and that may be placed again (not a real landmark).</summary>
+        bool CopyNear(Unity.Entities.EntityManager em, float2 centre)
+        {
+            var picked = new List<(string assetId, float x, float z, float yaw)>();
+            m_HeldAssets.Clear();
+            foreach (PlacedAsset placed in PlacedAssets.All(em))
+            {
+                if (math.distancesq(placed.Position, centre) > RemoveRadius * RemoveRadius) continue;
+                CatalogAsset a = AssetCatalog.Current.Find(placed.AssetKey);
+                if (a == null || a.Definition.Unique || !PlaceAssetsCommand.CanPlace(a.Definition)) continue;
+                picked.Add((a.FullId, placed.Position.x, placed.Position.y, placed.Yaw));
+                m_HeldAssets[a.FullId] = a;
+                if (picked.Count >= PlacedGroup.MaxItems) break;
+            }
+
+            Held = picked.Count > 0 ? PlacedGroup.Of(picked) : null;
+            return Held != null;
+        }
+
+        /// <summary>Puts the copy held down with its middle at a point: one place command per asset.</summary>
+        void PutCopyDown(float2 centre)
+        {
+            foreach ((string assetId, List<(float x, float z)> pts, List<float> headings) in Held.Batches(centre.x, centre.y))
+            {
+                var points = new float2[pts.Count];
+                for (int i = 0; i < points.Length; i++) points[i] = new float2(pts[i].x, pts[i].z);
+                CommandQueue.Enqueue(new PlaceAssetsCommand(assetId, points, headings.ToArray()));
             }
         }
 
@@ -395,6 +593,7 @@ namespace OpenSquare.Presentation.Tools
             if (CurrentMode == Mode.None || !MapSession.HasMap) return false;
             if (LineStart.HasValue) LineStart = null;
             else if (MovingId != 0) Drop();
+            else if (Held != null) DropCopy();
             else SetMode(Mode.None);
             return true;
         }
@@ -411,15 +610,27 @@ namespace OpenSquare.Presentation.Tools
                 bool shift = keyboard.shiftKey.isPressed;
                 if (KeyInput.Pressed(KeyIds.Rotate, keyboard)) Turn(shift ? FineTurn : CoarseTurn);
                 if (KeyInput.Pressed(KeyIds.PropGrid, keyboard)) CycleGrid();
+                if (KeyInput.Pressed(KeyIds.PropMirror, keyboard)) MirrorCopy();
+                bool reach = CurrentMode == Mode.Remove || CurrentMode == Mode.Copy && Held == null;
                 if (KeyInput.Pressed(KeyIds.StepLess, keyboard))
                 {
-                    if (CurrentMode == Mode.Remove) RemoveRadius = math.max(0.5f, RemoveRadius / 1.5f);
+                    if (CurrentMode == Mode.Brush)
+                    {
+                        if (shift) StepDensity(-1);
+                        else ScaleBrush(0.8f);
+                    }
+                    else if (reach) RemoveRadius = math.max(0.5f, RemoveRadius / 1.5f);
                     else SetSpacing(Spacing - (Spacing > 10f ? 1f : 0.5f));
                 }
 
                 if (KeyInput.Pressed(KeyIds.StepMore, keyboard))
                 {
-                    if (CurrentMode == Mode.Remove) RemoveRadius = math.min(RemovePlacedAssetsCommand.MaxRadius, RemoveRadius * 1.5f);
+                    if (CurrentMode == Mode.Brush)
+                    {
+                        if (shift) StepDensity(1);
+                        else ScaleBrush(1.25f);
+                    }
+                    else if (reach) RemoveRadius = math.min(RemovePlacedAssetsCommand.MaxRadius, RemoveRadius * 1.5f);
                     else SetSpacing(Spacing + (Spacing >= 10f ? 1f : 0.5f));
                 }
             }
@@ -428,8 +639,16 @@ namespace OpenSquare.Presentation.Tools
             {
                 if (LineStart.HasValue) LineStart = null;
                 else if (MovingId != 0) Drop();
+                else if (Held != null) DropCopy();
                 else SetMode(Mode.None);
                 return;
+            }
+
+            // A stroke ends when the button is let go: the next one keeps its distance from what has applied.
+            if (!mouse.leftButton.isPressed)
+            {
+                m_LastDab = null;
+                m_StrokeTrunks.Clear();
             }
 
             Vector2 pointer = mouse.position.ReadValue();
@@ -438,7 +657,8 @@ namespace OpenSquare.Presentation.Tools
             Ray ray = camera.ScreenPointToRay(pointer);
             if (!MapSession.Current.Raycast(ray.origin, ray.direction, camera.farClipPlane, out float3 hit)) return;
             HasHover = true;
-            Hover = CurrentMode == Mode.Remove || CurrentMode == Mode.Move && MovingId == 0 ? hit.xz : SnapPoint(hit.xz);
+            Hover = CurrentMode == Mode.Remove || CurrentMode == Mode.Brush || CurrentMode == Mode.Move && MovingId == 0 || CurrentMode == Mode.Copy && Held == null
+                ? hit.xz : SnapPoint(hit.xz);
 
             m_Points.Clear();
             m_Yaws.Clear();
@@ -453,6 +673,20 @@ namespace OpenSquare.Presentation.Tools
             }
 
             ShowCursorCard(keyboard);
+
+            // The brush paints while the button is held: a dab where it is pressed, then one each time it has moved most of the brush's radius (#698).
+            if (CurrentMode == Mode.Brush)
+            {
+                if (!mouse.leftButton.isPressed) return;
+                if (m_LastDab.HasValue && math.distance(m_LastDab.Value, Hover) < BrushRadius * 0.75f) return;
+                Unity.Entities.World brushWorld = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                if (brushWorld == null || !brushWorld.IsCreated) return;
+                m_LastDab = Hover;
+                bool thin = keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed);
+                Dab(brushWorld.EntityManager, Hover, thin);
+                return;
+            }
+
             if (!mouse.leftButton.wasPressedThisFrame) return;
             CatalogAsset asset = Asset;
             switch (CurrentMode)
@@ -471,13 +705,25 @@ namespace OpenSquare.Presentation.Tools
                         CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, m_Points.ToArray(), m_Yaws.ToArray()) { Decks = DeckPicks.Texts(asset) }); // #823
                         m_PrevRow = Hover - LineStart.Value;
                         m_HasPrevRow = math.lengthsq(m_PrevRow) > 1e-4f;
-                        // The next row carries on from where this one ended, at the spacing.
-                        LineStart = m_Points.Count > 0 ? m_Points[m_Points.Count - 1] : Hover;
+                        // The next row carries on from where this one ended, at the spacing; a fence or hedge from the end of the line (#703).
+                        LineStart = m_Points.Count > 0 && RunPiece(asset) == null ? m_Points[m_Points.Count - 1] : Hover;
                     }
 
                     break;
                 case Mode.Remove:
                     CommandQueue.Enqueue(new RemovePlacedAssetsCommand(Hover, RemoveRadius) { AsState = ActsAsState });
+                    break;
+                case Mode.Copy:
+                    if (Held == null)
+                    {
+                        Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                        m_CopyMissed = world != null && world.IsCreated && !CopyNear(world.EntityManager, Hover);
+                    }
+                    else
+                    {
+                        PutCopyDown(Hover);
+                    }
+
                     break;
                 case Mode.Move:
                     if (MovingId == 0)
@@ -500,15 +746,28 @@ namespace OpenSquare.Presentation.Tools
         {
             if (!HasHover || CurrentMode == Mode.None) return;
             bool picking = CurrentMode == Mode.Move && MovingId == 0;
-            if (CurrentMode == Mode.Remove || picking || CurrentMode == Mode.Line && !LineStart.HasValue)
+            bool copying = CurrentMode == Mode.Copy && Held == null;
+            if (CurrentMode == Mode.Remove || picking || copying || CurrentMode == Mode.Brush || CurrentMode == Mode.Line && !LineStart.HasValue)
             {
                 float3 centre = new float3(Hover.x, MapSession.GroundHeight(Hover.x, Hover.y), Hover.y);
-                float radius = CurrentMode == Mode.Remove ? RemoveRadius : picking ? PlacedPicking.Reach : 0.5f;
+                float radius = CurrentMode == Mode.Remove || copying ? RemoveRadius : CurrentMode == Mode.Brush ? BrushRadius : picking ? PlacedPicking.Reach : 0.5f;
                 m_Ring.Clear();
                 m_Ring.AddRing(centre, radius, math.max(0.1f, radius * 0.08f), 0.3f);
                 m_Ring.ToMesh(m_RingMesh);
                 Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
-                if (CurrentMode == Mode.Remove || picking) return;
+                if (CurrentMode == Mode.Remove || picking || copying || CurrentMode == Mode.Brush) return;
+            }
+
+            // The copy held: each model where it would stand (#706).
+            if (CurrentMode == Mode.Copy)
+            {
+                foreach ((string assetId, float x, float z, float yaw) in Held.At(Hover.x, Hover.y))
+                {
+                    if (!m_HeldAssets.TryGetValue(assetId, out CatalogAsset held)) continue;
+                    AssetModels.Draw(held.Key, new Vector3(x, MapSession.GroundHeight(x, z), z), yaw);
+                }
+
+                return;
             }
 
             if (CurrentMode == Mode.Line && LineStart.HasValue)

@@ -227,9 +227,12 @@ namespace OpenSquare.UI
             return result;
         }
 
-        /// <summary>An invented map; <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).</summary>
+        /// <summary>
+        /// An invented map, laid out by the seed and worn by water, with its rivers and lakes (issue #959);
+        /// <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).
+        /// </summary>
         public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null) =>
-            Generate(width, length, cellSize, ProceduralSettings.Default(seed), climateName);
+            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName);
 
         /// <summary>An invented map made with chosen settings: water level, layout, hills and mountains (issue #892).</summary>
         public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null)
@@ -372,7 +375,7 @@ namespace OpenSquare.UI
         /// on a worker (issue #815). This does both steps at once.
         /// </summary>
         public static Texture2D Preview(float width, float length, uint seed, int maxSide = 256) =>
-            PreviewTexture(PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, CancellationToken.None));
+            PreviewTexture(PreviewPixels(width, length, ProceduralSettings.Fresh(seed), maxSide, CancellationToken.None));
 
         /// <summary>The preview's pixels, row by row from the south edge.</summary>
         public sealed class PreviewImage
@@ -384,7 +387,7 @@ namespace OpenSquare.UI
 
         /// <summary>The preview's pixels. Safe on a worker thread: it makes and touches no Unity object.</summary>
         public static PreviewImage PreviewPixels(float width, float length, uint seed, int maxSide, CancellationToken cancel) =>
-            PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, cancel);
+            PreviewPixels(width, length, ProceduralSettings.Fresh(seed), maxSide, cancel);
 
         /// <summary>The preview's pixels for chosen settings. Safe on a worker thread.</summary>
         public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel)
@@ -433,7 +436,7 @@ namespace OpenSquare.UI
         {
             const float Map = 8000f;
             List<RiverPath> rivers = MapLayouts.RiverPaths(settings, Map, Map);
-            float riverHalf = Mathf.Max(0.5f * MapLayouts.RiverWidth(settings.SeaShare), Map / side * 0.6f);
+            float riverHalf = Mathf.Max(0.5f * MapLayouts.RiverWidth(settings), Map / side * 0.6f);
             var pixels = new Color32[side * side];
             for (int j = 0; j < side; j++)
             {

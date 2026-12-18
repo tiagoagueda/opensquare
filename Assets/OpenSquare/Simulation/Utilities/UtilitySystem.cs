@@ -51,7 +51,7 @@ namespace OpenSquare.Simulation.Utilities
         const ushort PlantMaxRating = 150;
 
         /// <summary>The low-voltage rating buildings connect to.</summary>
-        const ushort ServiceRating = 4;
+        public const ushort ServiceRating = 4;
 
         /// <summary>Rating of a medium-voltage cable (15 kV), which 150 kW chargers need.</summary>
         const ushort MediumVoltageRating = 150;
@@ -1779,6 +1779,54 @@ namespace OpenSquare.Simulation.Utilities
             politics.ReportOutage(OpenSquare.Core.Politics.OutageKind.Water, dry, buildings);
         }
 
+        /// <summary>
+        /// What the last solve found failed, from what it wrote to <see cref="UtilityStatus"/> (issue #745):
+        /// the lines that tripped, the works without power, the wells run dry, the sewers backed up.
+        /// </summary>
+        public static OutageFacts OutageFactsNow()
+        {
+            int linesTripped = 0;
+            foreach (LineStatus line in UtilityStatus.Lines.Values)
+            {
+                if (line.Tripped) linesTripped++;
+            }
+
+            foreach (LineStatus module in UtilityStatus.Modules.Values)
+            {
+                if (module.Tripped) linesTripped++;
+            }
+
+            int unpowered = 0;
+            foreach (FacilityStatus facility in UtilityStatus.Facilities.Values)
+            {
+                if (facility.NeedsPower && !facility.Powered) unpowered++;
+            }
+
+            return new OutageFacts
+            {
+                BuildingsTripped = UtilityStatus.Tripped,
+                BuildingsShed = UtilityStatus.Shed,
+                LinesTripped = linesTripped,
+                BuildingsDry = UtilityStatus.Dry + UtilityStatus.Short,
+                WorksWithoutPower = unpowered,
+                WellsDry = UtilityStatus.WellsDry,
+                SewersBackedUp = UtilityStatus.SewageBackedUp,
+                SewersNoOutlet = UtilityStatus.SewageNoOutlet,
+            };
+        }
+
+        /// <summary>The causes of one network's outage, one sentence each after a space, or nothing.</summary>
+        static string CauseLines(UtilityKind network)
+        {
+            string text = string.Empty;
+            foreach (OutageCause cause in OutageCauses.Of(OutageFactsNow(), network))
+            {
+                text += " " + OutageCauses.Describe(cause);
+            }
+
+            return text;
+        }
+
         void Notify(long now, int tripped, int shed, int dry, float3? dark, float3? dryAt)
         {
             bool powerOut = tripped + shed > 0;
@@ -1787,6 +1835,8 @@ namespace OpenSquare.Simulation.Utilities
                 string why = tripped > 0
                     ? Translations.T("Overloaded lines tripped: {0} buildings are dark.", tripped)
                     : Translations.T("Not enough electricity: rolling blackouts in {0} buildings.", shed);
+                // What failed and what to do about it (issue #745).
+                why += CauseLines(UtilityKind.Power);
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Blackout"), why, dark);
             }
             else if (!powerOut && m_PowerOutage)
@@ -1799,7 +1849,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 // One alert for them all, its number in the title; the timeline groups it with later ones (#679).
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.N(dry, "{0} building without water", "{0} buildings without water"),
-                    Translations.T("Taps running dry: they get too little water or none."), dryAt);
+                    Translations.T("Taps running dry: they get too little water or none.") + CauseLines(UtilityKind.Water), dryAt);
             }
             else if (!waterOut && m_WaterOutage)
             {
