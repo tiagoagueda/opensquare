@@ -620,9 +620,11 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   details beyond colour, roof and windows (balconies, cornices, tiles on
   façades).
 
+- **Density** (issue #1170). A zone made for blocks grows blocks: where a package model uses at least 65 % of the floor area the zone allows on its plot, models that use less (one-home terraces in a dense zone) are left out, both when plots are cut to model widths and when one is picked. A plot cut to a model may be up to twice the zone's widest frontage. Generated buildings build at least 75 % of the storeys the rules allow. A 100 m row of plots held about 45 homes in the default apartment zone, 16 in France's UB and 16 in Portugal's "habitacional" before, and about 69, 31 and 28 now (`ConstructionDensityTests`).
+
 - **Slopes** (issue #262, `Core.Zoning.SlopedSite`). Each kind of building
-  takes plots up to a steepest slope, by its main use: homes 35 %, offices
-  25 %, shops 20 %, farm buildings 18 %, industry 10 % (rise over run
+  takes plots up to a steepest slope, by its main use: homes 45 %, offices
+  30 %, shops 25 %, farm buildings 20 %, industry 15 % (rise over run
   across the footprint). On a steeper plot nothing grows. The ground floor
   is level with the street (the higher front corner), so the entrance is on
   the street side; where the hill rises behind, the building is dug in at

@@ -42,6 +42,9 @@ namespace OpenSquare.Core.Zoning
         public const float IndustryAreaPerJob = 60f;
         public const float FarmAreaPerJob = 400f;
 
+        /// <summary>Fewest storeys a developer builds, as a share of what the rules allow (issue #1170: was 0.6).</summary>
+        public const float MinFloorsShare = 0.75f;
+
         /// <summary>Gross floor area per flat; a small building is one house.</summary>
         public const float FlatArea = 85f;
         public const float SingleHomeMaxArea = 300f;
@@ -121,7 +124,7 @@ namespace OpenSquare.Core.Zoning
 
             // Developers build close to what the rules allow, with some variety.
             // The number is drawn either way, so a redevelopment's building differs from a first one only in its storeys.
-            int floors = math.clamp(random.NextInt((int)math.ceil(maxFloors * 0.6f), maxFloors + 1), 1, maxFloors);
+            int floors = math.clamp(random.NextInt((int)math.ceil(maxFloors * MinFloorsShare), maxFloors + 1), 1, maxFloors);
             if (full) floors = maxFloors;
             if (floors > 3 && roof == RoofKind.Gable) roof = RoofKind.Flat;
 
