@@ -370,6 +370,15 @@ namespace OpenSquare.UI
                 string reason = MonorailEditor.Check(em, type, points, stops, Editor, out MonorailLayout layout);
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
+                if (layout.Shared > 0 && layout.EndShared > 0)
+                {
+                    // A line linking two others at its ends (#1145).
+                    layout.CountSwitches(type, out int linking, out int _);
+                    // TRANSLATORS: a monorail line starting on one line and ending on another; {0} and {1} the other lines' numbers, {2} a length such as "1.2 km", {3} to {5} counts, {6} a price.
+                    return (null, Translations.T("Joins monorails {0} and {1}: {2} of its own beam, {3} switches, {4} stations, {5} trains, {6}.", layout.Host, layout.EndHost,
+                        DisplayUnits.Length(layout.OwnBeamMetres), linking, layout.Stations, trains, Money(layout.BuildCents(type, trains))));
+                }
+
                 if (layout.Shared > 0)
                 {
                     // A branch (#1145): what it shares, and its switches.

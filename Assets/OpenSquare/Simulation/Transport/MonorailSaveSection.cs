@@ -11,7 +11,8 @@ namespace OpenSquare.Simulation.Transport
     /// with its number, type, colour, trains, cost, riders, fares and running
     /// costs this month and last, and its beam as built (stations, piers and
     /// points of curves), then (version 2, issue #1145) the line it starts on,
-    /// how many of its beam points are that line's and how it joins it.
+    /// how many of its beam points are that line's and how it joins it, then
+    /// (version 3) the same for the line it ends on.
     /// Trains' places are not saved: they follow from the clock. A save
     /// without the section opens with none.
     /// </summary>
@@ -19,7 +20,7 @@ namespace OpenSquare.Simulation.Transport
     public sealed class MonorailSaveSection : SaveSection
     {
         public override string Id => "transport.monorails";
-        public override int Version => 2;
+        public override int Version => 3;
 
         /// <summary>After the transport facilities (160) and the cable cars (161).</summary>
         public override int Order => 163;
@@ -63,6 +64,9 @@ namespace OpenSquare.Simulation.Transport
                 w.Out.Write(line.Host);
                 w.Out.Write(line.Shared);
                 w.Out.Write(line.Join);
+                w.Out.Write(line.EndHost);
+                w.Out.Write(line.EndShared);
+                w.Out.Write(line.EndJoin);
             }
         }
 
@@ -108,6 +112,14 @@ namespace OpenSquare.Simulation.Transport
                     line.Host = r.In.ReadInt32();
                     line.Shared = r.In.ReadInt32();
                     line.Join = r.In.ReadByte();
+                }
+
+                // Before version 3 no line ended on another.
+                if (r.Version >= 3)
+                {
+                    line.EndHost = r.In.ReadInt32();
+                    line.EndShared = r.In.ReadInt32();
+                    line.EndJoin = r.In.ReadByte();
                 }
 
                 em.AddComponentData(e, line);

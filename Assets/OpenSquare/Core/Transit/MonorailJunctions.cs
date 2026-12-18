@@ -70,6 +70,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>A branch: +1 when it leaves to the right of <see cref="Yaw"/>, -1 to the left.</summary>
         public float Side;
+
+        /// <summary>A branch: where the line ends on another (issue #1145), not where it starts.</summary>
+        public bool AtEnd;
     }
 
     /// <summary>
@@ -539,7 +542,16 @@ namespace OpenSquare.Core.Transit
         /// terminus, whose crossover it uses); and the branch's switches
         /// where it leaves the other line.
         /// </summary>
-        public static List<MonorailSwitch> Switches(MonorailType type, IReadOnlyList<MonorailSupport> s, int shared, byte flags)
+        public static List<MonorailSwitch> Switches(MonorailType type, IReadOnlyList<MonorailSupport> s, int shared, byte flags) =>
+            Switches(type, s, shared, flags, 0, 0);
+
+        /// <summary>
+        /// As <see cref="Switches(MonorailType, IReadOnlyList{MonorailSupport}, int, byte)"/>,
+        /// for a line that may also end on another (its last <paramref name="endShared"/>
+        /// supports that line's, joined as <paramref name="endFlags"/> says):
+        /// its end is then as a start on another line is, seen from the other end.
+        /// </summary>
+        public static List<MonorailSwitch> Switches(MonorailType type, IReadOnlyList<MonorailSupport> s, int shared, byte flags, int endShared, byte endFlags)
         {
             var list = new List<MonorailSwitch>();
             if (type == null || s == null || s.Count < 2)
@@ -559,26 +571,46 @@ namespace OpenSquare.Core.Transit
 
             if (shared > 0 && shared < n && (flags & JoinSwitch) != 0)
             {
-                MonorailSupport q = s[shared], before = s[shared - 1];
-                float dx = q.X - before.X, dz = q.Z - before.Z;
-                float side = 1f;
-                for (int i = shared + 1; i < n; i++)
-                {
-                    float ex = s[i].X - q.X, ez = s[i].Z - q.Z;
-                    float across = dx * ez - dz * ex;
-                    if (Math.Abs(across) > 1e-3f)
-                    {
-                        side = across > 0f ? -1f : 1f;
-                        break;
-                    }
-                }
-
-                MonorailSwitchKind kind = (flags & JoinThreeWay) != 0 ? MonorailSwitchKind.ThreeWay : MonorailSwitchKind.Branch;
-                list.Add(new MonorailSwitch { Kind = kind, X = q.X, Y = q.Y, Z = q.Z, Yaw = (float)Math.Atan2(dx, dz), Side = side });
+                list.Add(BranchAt(s, shared, 1, flags, atEnd: false));
             }
 
-            list.Add(Terminus(type, s[n - 1], s[n - 2]));
+            int last = n - 1 - endShared;
+            if (endShared > 0 && last > 0 && (endFlags & JoinSwitch) != 0)
+            {
+                list.Add(BranchAt(s, last, -1, endFlags, atEnd: true));
+            }
+
+            if (endShared == 0)
+            {
+                list.Add(Terminus(type, s[n - 1], s[n - 2]));
+            }
+            else if ((endFlags & SharesCrossover) == 0)
+            {
+                list.Add(Crossover(type, s[n - 1], s[n - 2]));
+            }
+
             return list;
+        }
+
+        // The branch's switch at support q of the line, its own beam going on the way step says (+1: up the supports, -1: down).
+        static MonorailSwitch BranchAt(IReadOnlyList<MonorailSupport> s, int at, int step, byte flags, bool atEnd)
+        {
+            MonorailSupport q = s[at], before = s[at - step];
+            float dx = q.X - before.X, dz = q.Z - before.Z;
+            float side = 1f;
+            for (int i = at + step; i >= 0 && i < s.Count; i += step)
+            {
+                float ex = s[i].X - q.X, ez = s[i].Z - q.Z;
+                float across = dx * ez - dz * ex;
+                if (Math.Abs(across) > 1e-3f)
+                {
+                    side = across > 0f ? -1f : 1f;
+                    break;
+                }
+            }
+
+            MonorailSwitchKind kind = (flags & JoinThreeWay) != 0 ? MonorailSwitchKind.ThreeWay : MonorailSwitchKind.Branch;
+            return new MonorailSwitch { Kind = kind, X = q.X, Y = q.Y, Z = q.Z, Yaw = (float)Math.Atan2(dx, dz), Side = side, AtEnd = atEnd };
         }
 
         // The crossover past a terminus's platforms toward the line, or the loop beyond it.

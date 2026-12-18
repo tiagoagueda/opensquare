@@ -3886,6 +3886,18 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   branch does. To the same side, or heading the other way, it is still too
   close; a three-way switch takes no fourth way ("This switch already has
   a branch to each side.").
+- *Lines joining at both ends.* A new line whose first point is on one
+  line and whose last is on another (or the same one) links them
+  (`MonorailEditor.JoinAtEnd`, `MonorailLayout.Plan` with two joins): each
+  end is as a branch's start, its own beam leaving and joining the other
+  beams at their height on the type's least radius, and sharing their beams
+  to the stations behind the switches, where its trains turn back (over
+  those lines' crossovers when they are their termini, else over its own).
+  It pays for its own beam and both junctions, its trains slow through
+  both switches, and it shares both lines' junctions, so each must have
+  room for its trains. Neither line can be taken down while it runs on
+  them. The tool says "Joins monorails 1 and 2: ...". Saved in
+  `transport.monorails` v3 (`MonorailLine.EndHost`, `EndShared`, `EndJoin`).
 - *Shown.* The view draws a branch's moving beam sections with their drives
   and a pier, a crossover's section from one beam to the other, and a loop
   round on portals; the click tool marks every built switch, crossover and
@@ -3951,8 +3963,7 @@ or more (`SetMonorailTrainsCommand`) and taking it down.
 **Not yet.** No crowding
 (the trains' places do not limit the riders), curves do not slow the trains,
 no depots (trains are kept nowhere; a depot reached through a switch, with
-a pivot or traverser, is still to do, #1145), a line may start on another
-at one end only, no
+a pivot or traverser, is still to do, #1145), no
 operators or
 concessions, no ruleset part of its own (types and prices are package data,
 `core.transport/transport/monorails.toml`;
