@@ -1604,6 +1604,7 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
 | `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
 | `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003); 1000 mm: 11 kV 16.7 Hz mountain locomotive (1993) | Container flat, covered, tank, open hopper, open, stanchion; 1000 mm: stanchion |
+| `core.vehicles-austria` | 15 kV 16.7 Hz four-axle electric (2000), diesel shunter (1995); 760 mm: diesel locomotive (2005) | Container flat, covered, tank, open hopper, open, stanchion, car carrier; 760 mm: stanchion, open, covered (all 1975) |
 | `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
 | `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
 | `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
@@ -1611,7 +1612,7 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
 
 **Stanchion wagons for logs (#939).** Every pack with open wagons (all but
-Japan's and Austria's) also has a four-axle flat wagon with stanchions for
+Japan's) also has a four-axle flat wagon with stanchions for
 logs and sawn timber (`<code>-log-wagon`, `us-log-car`), on the pack's gauge
 and of the `timber` cargo kind. The European ones follow the Snps 719 (DB
 Cargo's wagon catalogue): 19.0 m loading length, 2.72 m between eight pairs
@@ -1624,9 +1625,15 @@ LGB's 1:22.5 model, six pairs of stanchions, centre couplers, 28 t on 11 t,
 80 km/h; all but the length estimates), the usual train of a metre-gauge
 11 kV locomotive (`ch-metre-freight`, an RhB Ge 4/4 III kind: 16.0 m, 62 t,
 2 400 kW, 100 km/h, from de.wikipedia), so a metre-gauge yard under wires
-can send logs. Austria's pack has no freight stock. The load is modelled: four layers of logs, `load-25` to `load-100`
+can send logs. Austria's pack has a 760 mm one too, with its own
+locomotive (`at-narrow-log-wagon`, `at-narrow-freight`, #947). The load is modelled: four layers of logs, `load-25` to `load-100`
 (Moving parts, below), so a wagon is drawn empty, half or fully loaded, and
 its logs come and go layer by layer while it is worked at a yard.
+Austria's 760 mm stock follows the Zillertalbahn (de.wikipedia: 760 mm, a
+12.5 t axle load, goods wagons at 50 km/h, trains of about eight wagons for
+timber); its locomotive, wagons, tares, payloads, prices and dates are
+estimates kept to that axle load, and its standard-gauge locomotive is of the
+Taurus family (figures from memory, to be checked against the source).
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
@@ -1922,8 +1929,8 @@ stock's doors and speeds, the MP 59, MP 73 and MP 89 cars' lengths (from the
 trains' lengths), the MF 19's cars (from the trains), the rubber-tyred
 track's sizes (pistes, guide bars, safety and guide wheels), seats and
 standing places per car, masses no source gives, energy and prices; the
-MF 67's train is 73.45 m against the sources' 75.40 m (its cars are drawn
-short); the Zébulon's and the Nord-Sud's last years. Left out: the BOA and
+MF 67's train is the sum of its bodies, 2 x 15.145 m and 3 x 14.39 m,
+73.45 m (the sources' 75.40 m is the overall length, with the ends' projections); the Zébulon's and the Nord-Sud's last years. Left out: the BOA and
 MF 67 CX prototypes.
 
 **The Channel Tunnel's stock** (#1196, `core.vehicles-channel-tunnel`, ids

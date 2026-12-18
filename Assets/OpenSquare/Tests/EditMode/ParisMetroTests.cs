@@ -70,7 +70,7 @@ namespace OpenSquare.Tests
             ("fr-paris-mp51", 1, 15.40, 0.01),            // 15.40 m
             ("fr-paris-mp55", 4, 58.97, 0.05),            // 2 x 15.095 m + 2 x 14.39 m
             ("fr-paris-mp59", 6, 90.39, 0.05),            // 90.390 m
-            ("fr-paris-mf67", 5, 73.45, 0.05),            // the sources give 75.400 m; the model's cars are shorter (#1189)
+            ("fr-paris-mf67", 5, 73.45, 0.05),            // 2 x 15.145 m + 3 x 14.390 m of bodies, as the sources give; their 75.400 m is overall length (#1195)
             ("fr-paris-mf67-zebulon", 5, 73.45, 0.05),
             ("fr-paris-mp73", 5, 73.45, 0.05),
             ("fr-paris-mf77", 5, 77.44, 0.05),            // 77.44 m (infobox)

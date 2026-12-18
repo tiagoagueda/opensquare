@@ -614,6 +614,46 @@ namespace OpenSquare.Tests
             Assert.That(FreightTrains.Fits(loco, new YardTrack(RailRules.StandardGaugeMm, true, false)), Is.False);
         }
 
+        /// <summary>Austria's freight stock (#947): 760 mm narrow-gauge stock after the Zillertalbahn, with a log wagon, and standard-gauge stock.</summary>
+        [Test]
+        public void AustriaHasNarrowGaugeAndStandardGaugeFreight()
+        {
+            Dictionary<string, AssetDefinition> v;
+            using (ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId("austria"))))
+            {
+                v = ReadAssets(package).ToDictionary(a => a.Id);
+                foreach (AssetDefinition a in v.Values)
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+                    Assert.That(AssetChecks.Run(a, model).Where(r => r.Severity != CheckSeverity.Info).Select(r => $"{a.Id}: {r}"), Is.Empty);
+                }
+
+                Layers(package, v["at-narrow-log-wagon"]);
+                Layers(package, v["at-log-wagon"]);
+            }
+
+            const int narrow = 760;
+            List<AssetDefinition> freight = v.Values.Where(IsFreight).ToList();
+            Assert.That(freight.Where(a => a.Spec.GaugeMm == narrow).Select(a => a.Id), Is.EquivalentTo(new[]
+                { "at-narrow-freight", "at-narrow-log-wagon", "at-narrow-open-wagon", "at-narrow-covered-wagon" }));
+            Assert.That(freight.Where(a => a.Spec.GaugeMm == RailRules.StandardGaugeMm).Select(a => a.Role).Distinct(), Is.EquivalentTo(new[] { "locomotive", "wagon" }));
+            Assert.That(freight.All(a => a.Spec.GaugeMm == narrow || a.Spec.GaugeMm == RailRules.StandardGaugeMm), Is.True);
+            foreach (AssetDefinition a in freight)
+            {
+                Assert.That(a.Spec.GrossMassTonnes / a.Spec.Axles, Is.LessThanOrEqualTo(a.Spec.GaugeMm == narrow ? 12.5 : 25.0), $"{a.Id}: axle load");
+            }
+
+            AssetDefinition loco = v["at-narrow-freight"];
+            Assert.That(loco.Spec.Primary, Is.EqualTo(EnergySource.Diesel));
+            Assert.That(loco.Spec.MiddleCar, Is.EqualTo("at-narrow-log-wagon"));
+            Assert.That(v["at-narrow-log-wagon"].Spec.CargoKind, Is.EqualTo("timber"));
+            Assert.That(FreightTrains.Fits(loco, new YardTrack(narrow, false, false)), Is.True, "a 760 mm yard without wires");
+            Assert.That(FreightTrains.Fits(loco, new YardTrack(RailRules.StandardGaugeMm, false, false)), Is.False);
+            Assert.That(v["at-freight-electric"].Spec.PowerSystems, Is.EqualTo(new[] { PowerSystem.Ac15kV16Hz7 }));
+            Assert.That(v["at-shunter"].Spec.Primary, Is.EqualTo(EnergySource.Diesel));
+            Assert.That(v["at-log-wagon"].Spec.GaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
+        }
+
         /// <summary>A stanchion wagon's load in four layers, each named for the share of a full load it shows from (#939).</summary>
         static void Layers(ModPackage package, AssetDefinition w)
         {

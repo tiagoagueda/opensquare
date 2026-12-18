@@ -70,7 +70,7 @@ COUNTRIES = {
     "france": ("France", "Standard-gauge double-deck suburban units, the six- and seven-car double-deck RER unit, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
     "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro, trams, and 3 kV DC freight locomotives and wagons."),
     "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro, metre-gauge trams, and multi-system and 15 kV freight locomotives and wagons."),
-    "austria": ("Austria", "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %."),
+    "austria": ("Austria", "Metre-gauge rack railways of the Alps: a diesel rack locomotive pushing two open coaches, and a diesel rack railcar, for Abt rack track of up to 25 %; 760 mm narrow-gauge freight stock with timber wagons; and standard-gauge freight locomotives and wagons."),
     "germany": ("Germany", "Standard-gauge S-Bahn units for overhead wire and third rail, double-deck regional, intercity and high-speed trains at 15 kV 16.7 Hz, U-Bahn, trams, and multi-system freight locomotives and wagons."),
     "united-kingdom": ("United Kingdom", "Trains for Britain's smaller loading gauge: third-rail and dual-voltage commuter units, bi-mode intercity, high-speed and diesel trains, deep-level tube and trams; double-deck and single-deck buses in versions for either side of the road; freight locomotives and wagons."),
     "united-states": ("United States", "Trains for the large North American loading gauge: diesel push-pull bilevel commuter trains, electric commuter units, diesel intercity trains, a high-speed trainset, subway, light rail, streetcars, and diesel freight locomotives and freight cars."),
@@ -3430,6 +3430,41 @@ freight_loco(CH, "ch-metre-freight", "Metre-gauge mountain locomotive, 11 kV", "
 wagon(CH, "ch-metre-log-wagon", "Stanchion wagon for logs, metre gauge", "A four-axle metre-gauge flat wagon with six pairs of stanchions, for logs from the mountain valleys to the sawmills.",
       stanchion_wagon(14.85, 2.65, 1.0, 1.8, 13.6, METRE, COUPLER, dict(body="livery_maroon"), pairs=6, stacks=3, inset=2.2, r=0.34, spacing=1.6),
       speed=80, gauge=METRE, tare=11.0, payload=28.0, kind="timber", m3=58.0, loading=40, available="1975", price=80_000, units=20)
+
+# --- Austria: freight (#947) --------------------------------------------------
+# Narrow-gauge freight after the Zillertalbahn (760 mm; de.wikipedia, Zillertalbahn: Gmeinder D 75 BB-SE diesel
+# locomotives from 2005, a permitted axle load of 12.5 t, goods wagons at 50 km/h, trains of about eight wagons
+# for timber to the Fuegen sawmill). The locomotive's length, mass, power and price, the wagons' sizes, tares,
+# payloads and prices, the dates: estimates, kept to the 12.5 t axle load.
+NARROW = 760
+at_narrow = dict(body="livery_dark_green", band="livery_cream", front="livery_cream")
+freight_loco(AT, "at-narrow-freight", "Narrow-gauge diesel locomotive, 760 mm", "A four-axle diesel-hydraulic locomotive for the 760 mm lines of the Alps, hauling their timber and goods trains, 50 km/h.",
+             box_loco(11.5, 2.5, 3.3, at_narrow, NARROW, COUPLER, electric=False, r=0.38),
+             speed=50, gauge=NARROW, power=[], electric=False, kw=750, mass=48.0, axles=4, per_km=3.5, train=(8, "at-narrow-log-wagon"),
+             available="2005", price=2_400_000, grade=3.5, turn=40.0, max_units=2)
+wagon(AT, "at-narrow-log-wagon", "Stanchion wagon for logs, 760 mm", "A four-axle 760 mm flat wagon with five pairs of stanchions, for logs from the mountain valleys to the sawmills.",
+      stanchion_wagon(10.5, 2.5, 0.9, 1.6, 9.4, NARROW, COUPLER, dict(body="livery_maroon"), pairs=5, stacks=3, inset=1.8, r=0.3, spacing=1.4),
+      speed=50, gauge=NARROW, tare=8.5, payload=25.0, kind="timber", m3=46.0, loading=40, available="1975", price=60_000, units=12)
+wagon(AT, "at-narrow-open-wagon", "Open wagon, 760 mm", "A four-axle 760 mm open wagon with high sides, for gravel, scrap and sawn timber.",
+      open_wagon(10.0, 2.5, 1.0, 2.4, NARROW, COUPLER, dict(body="paint_grey"), stakes=5, inset=1.7, r=0.3, spacing=1.4),
+      speed=50, gauge=NARROW, tare=8.0, payload=24.0, kind="bulk", m3=35.0, loading=30, available="1975", price=55_000, units=12)
+wagon(AT, "at-narrow-covered-wagon", "Covered wagon, 760 mm", "A four-axle 760 mm covered wagon with sliding doors, for pallets, sacks and parcels.",
+      covered_wagon(10.0, 2.5, 1.0, 3.2, NARROW, COUPLER, dict(body="livery_cream", roof="paint_grey"), panels=3, inset=1.7, r=0.3, spacing=1.4),
+      speed=50, gauge=NARROW, tare=9.0, payload=22.0, kind="general", m3=48.0, loading=30, available="1975", price=60_000, units=12)
+
+# Standard-gauge freight as in the other packs (#919): a 15 kV 16.7 Hz locomotive of the Taurus family (about
+# 19.3 m, 86 t, 6 400 kW; figures from memory, not re-checked), a diesel shunter, and the UIC wagons, all under
+# Austria's 25 t axle limit. Estimates: the shunter's figures, the usual trains, the dates, the prices.
+freight_loco(AT, "at-freight-electric", "Four-axle 15 kV freight locomotive, Austria", "A four-axle 15 kV 16.7 Hz locomotive for freight over the Alpine and valley lines, 160 km/h.",
+             box_loco(19.28, 3.0, 4.2, dict(body="livery_red", band="paint_white", front="livery_red"), STANDARD, BUFFERS, nose=0.8),
+             speed=160, gauge=STANDARD, power=[AC15], kw=6400, mass=86.0, axles=4, per_km=26.0, train=(22, "at-container-flat"),
+             available="2000", price=4_300_000)
+freight_loco(AT, "at-shunter", "Diesel shunting and trip locomotive, Austria", "A four-axle diesel-hydraulic locomotive with its cab at one end, for yards, sidings and short freight trips.",
+             shunter(14.3, 3.08, 4.25, dict(body="livery_red", front="yellow_paint", band="paint_white"), STANDARD, BUFFERS),
+             speed=100, gauge=STANDARD, power=[], electric=False, kw=1000, mass=76.0, axles=4, per_km=3.2, available="1995", acc=0.4,
+             price=2_400_000, max_units=2)
+uic_wagons(AT, "at", STANDARD, "", EU_WAGONS,
+           dict(covered=dict(body="livery_red", roof="paint_grey"), tank=WHITE_TANK, hopper=GREY_HOPPER, open=BROWN_OPEN, cars=WHITE_CARS, boxes=(2, 6)))
 
 # --- Germany: 15 kV 16.7 Hz, multi-system across Europe -----------------------
 freight_loco(DE, "de-freight-multi", "Multi-system freight locomotive, Germany", "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV, 3 kV DC and 1.5 kV DC, for freight across Europe, 160 km/h.",
