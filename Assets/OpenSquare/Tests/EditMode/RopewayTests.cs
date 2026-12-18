@@ -295,5 +295,109 @@ namespace OpenSquare.Tests
             line.HeadwaySeconds = type.HeadwayAt(2 * 60);
             Assert.That(new JourneyPlanner(merged).Plan(0f, -200f, 0f, 1800f), Is.Null);
         }
+        // ------------------------------------------------------------ bends (issue #1144)
+
+        static RopewayLayout Bend(RopewayType type, float turnDegrees)
+        {
+            // 600 m north, then on at the turn for 600 m, over flat ground.
+            double t = turnDegrees * Math.PI / 180.0;
+            var points = new[]
+            {
+                new RopewayWaypoint(0f, 0f, true),
+                new RopewayWaypoint(0f, 600f, false),
+                new RopewayWaypoint((float)(600.0 * Math.Sin(t)), 600f + (float)(600.0 * Math.Cos(t)), true),
+            };
+            return RopewayLayout.Plan(type, points, Flat);
+        }
+
+        [Test]
+        public void ASmallTurnIsATowerWithDeflectionSheaves()
+        {
+            RopewayLayout layout = Bend(Gondola, 3f);
+            Assert.That(layout.Ok, Is.True, layout.Problem);
+            Assert.That(layout.Stations, Is.EqualTo(2));
+            Assert.That(layout.AngleStations, Is.EqualTo(0));
+            Assert.That(layout.TurningTowers, Is.EqualTo(1));
+            RopewaySupport turning = layout.Supports.Find(s => s.Turning);
+            Assert.That((turning.X, turning.Z), Is.EqualTo((0f, 600f)), "the tower stands at the bend");
+            Assert.That(turning.Tower, Is.True);
+            Assert.That(turning.Y, Is.GreaterThanOrEqualTo(Gondola.TowerHeight));
+            Assert.That(layout.SectionMetres.Count, Is.EqualTo(1), "one section: a bend is not a stop");
+            Assert.That(layout.SectionMetres[0], Is.GreaterThan(1199f));
+
+            // A straight line of the same stations costs no more.
+            RopewayLayout straight = Plan(Flat, (0f, 0f), (0f, 1200f));
+            Assert.That(layout.BuildCents(Gondola), Is.GreaterThanOrEqualTo(straight.BuildCents(Gondola)));
+        }
+
+        [Test]
+        public void ALargerTurnIsAnAngleStationWithoutPassengers()
+        {
+            RopewayLayout layout = Bend(Gondola, 40f);
+            Assert.That(layout.Ok, Is.True, layout.Problem);
+            Assert.That(layout.Stations, Is.EqualTo(2), "it is not a stop");
+            Assert.That(layout.AngleStations, Is.EqualTo(1));
+            Assert.That(layout.TurningTowers, Is.EqualTo(0));
+            RopewaySupport angle = layout.Supports.Find(s => s.Angle);
+            Assert.That(angle.Building && !angle.Station && !angle.Tower, Is.True);
+            Assert.That(angle.Y, Is.EqualTo(Gondola.StationRopeHeight).Within(0.01f), "the rope at its platform's height");
+            Assert.That(layout.SectionAngleStations, Is.EqualTo(new List<int> { 1 }));
+
+            // Priced apart: three quarters of a station to build, half its upkeep.
+            Assert.That(Gondola.AngleStationBuildCents, Is.EqualTo(Gondola.StationCents * 3 / 4));
+            long rope = (long)Math.Round(layout.RopeMetres) * Gondola.CostPerMetreCents + layout.Towers * Gondola.TowerCents;
+            Assert.That(layout.BuildCents(Gondola), Is.EqualTo(rope + 2 * Gondola.StationCents + Gondola.AngleStationBuildCents));
+            Assert.That(layout.UpkeepYearCents(Gondola) - RopewayLayout.Of(Plan(Flat, (0f, 0f), (0f, 1200f)).Supports).UpkeepYearCents(Gondola),
+                Is.GreaterThanOrEqualTo(Gondola.StationUpkeepYearCents / 2));
+
+            // Read back as built, it is the same.
+            RopewayLayout built = RopewayLayout.Of(layout.Supports);
+            Assert.That((built.AngleStations, built.Stations, built.SectionAngleStations[0]), Is.EqualTo((1, 2, 1)));
+        }
+
+        [Test]
+        public void TurnsBeyondTheTypesLimitsAreRefusedWithTheReason()
+        {
+            Assert.That(Bend(Gondola, 100f).Problem, Does.Contain("too sharply"));
+
+            // The tricable's towers do not turn: a small turn takes an angle station.
+            RopewayType tricable = RopewayCatalog.Type(RopewayCatalog.Tricable);
+            RopewayLayout tri = Bend(tricable, 2f);
+            Assert.That(tri.Ok, Is.True, tri.Problem);
+            Assert.That((tri.TurningTowers, tri.AngleStations), Is.EqualTo((0, 1)));
+
+            // A drag lift runs straight.
+            Assert.That(Bend(RopewayCatalog.Type(RopewayCatalog.TBar), 10f).Problem, Does.Contain("straight"));
+
+            // A line starts and ends at a station.
+            var open = new[] { new RopewayWaypoint(0f, 0f, true), new RopewayWaypoint(0f, 600f, false) };
+            Assert.That(RopewayLayout.Plan(Gondola, open, Flat).Problem, Is.Not.Null);
+
+            // A bend right by a station.
+            var near = new[] { new RopewayWaypoint(0f, 0f, true), new RopewayWaypoint(0f, 15f, false), new RopewayWaypoint(300f, 600f, true) };
+            Assert.That(RopewayLayout.Plan(Gondola, near, Flat).Problem, Does.Contain("too close"));
+        }
+
+        [Test]
+        public void CabinsGoRoundAnAngleStationAndRidersWaitForIt()
+        {
+            RopewayLayout bent = Bend(Gondola, 40f);
+            RopewayLayout straight = Plan(Flat, (0f, 0f), (0f, 1200f));
+            var run = new RopewayRun(Gondola, bent.Supports);
+            var flat = new RopewayRun(Gondola, straight.Supports);
+            Assert.That(run.CycleSeconds, Is.GreaterThan(flat.CycleSeconds + Gondola.AngleSeconds), "slowly round the bullwheel each way, in place of the rope across the angle station");
+            for (int c = 0; c < run.Cabins; c += 7)
+            {
+                Assert.That(run.CabinAt(c, 1234.5, out float x, out float y, out float z, out float _), Is.True);
+                Assert.That(float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z), Is.False);
+            }
+
+            long[] keys = { PeopleMovers.StationKey(PeopleMoverKind.CableCar, 1, 0), PeopleMovers.StationKey(PeopleMoverKind.CableCar, 1, 1) };
+            int id = PeopleMovers.LineId(PeopleMoverKind.CableCar, 1);
+            TransitGraph.Line with = RopewayRun.GraphLine(id, Gondola, keys, bent.SectionMetres, bent.SectionAngleStations, 12);
+            TransitGraph.Line without = RopewayRun.GraphLine(id, Gondola, keys, bent.SectionMetres, 12);
+            Assert.That(with.LegSeconds[0] - without.LegSeconds[0], Is.EqualTo(Gondola.AngleSeconds).Within(0.01f));
+            Assert.That(with.LegSeconds[1] - without.LegSeconds[1], Is.EqualTo(Gondola.AngleSeconds).Within(0.01f), "the way back too");
+        }
     }
 }

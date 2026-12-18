@@ -133,6 +133,38 @@ namespace OpenSquare.Core.Transit
         /// <summary>A ski lift's day pass, cents: the ticket of the resort as a tourist attraction (#426); half in summer.</summary>
         public long LiftPassCents;
 
+        /// <summary>
+        /// Most a tower with deflection sheaves may turn the line, degrees
+        /// (issue #1144): a few on a gondola or chairlift; 0 where the towers
+        /// only carry it straight on (a tricable's track ropes, a drag lift).
+        /// </summary>
+        public float MaxTowerTurnDegrees = 4f;
+
+        /// <summary>
+        /// Most an angle station without passengers may turn the line, degrees
+        /// (issue #1144): the rope runs round a bullwheel and the cabins are
+        /// carried round on rails. 0: the type has none.
+        /// </summary>
+        public float MaxAngleStationTurnDegrees = 90f;
+
+        /// <summary>Building an angle station without passengers, cents; 0: three quarters of a station's.</summary>
+        public long AngleStationCents;
+
+        /// <summary>Running one a year, cents (the bullwheel's drive and its staff, no ticket hall); 0: half a station's.</summary>
+        public long AngleStationUpkeepYearCents;
+
+        /// <summary>Seconds a cabin takes round an angle station on its rails, doors shut; 0: half the time through a station.</summary>
+        public float AngleStationSeconds;
+
+        /// <summary><see cref="AngleStationCents"/>, or its default.</summary>
+        public long AngleStationBuildCents => AngleStationCents > 0 ? AngleStationCents : StationCents * 3 / 4;
+
+        /// <summary><see cref="AngleStationUpkeepYearCents"/>, or its default.</summary>
+        public long AngleStationYearCents => AngleStationUpkeepYearCents > 0 ? AngleStationUpkeepYearCents : StationUpkeepYearCents / 2;
+
+        /// <summary><see cref="AngleStationSeconds"/>, or its default.</summary>
+        public float AngleSeconds => AngleStationSeconds > 0f ? AngleStationSeconds : StationSeconds * 0.5f;
+
         /// <summary>People an hour each way.</summary>
         public int CapacityPerHour => CabinIntervalSeconds <= 0 ? 0 : CabinSeats * 3600 / CabinIntervalSeconds;
 
@@ -260,18 +292,57 @@ namespace OpenSquare.Core.Transit
         }
     }
 
-    /// <summary>A point the rope rests on: a station or a tower. <see cref="Y"/> is the rope's height there.</summary>
+    /// <summary>
+    /// A point the rope rests on: a station, a tower, or (issue #1144) an
+    /// angle station without passengers. <see cref="Y"/> is the rope's height there.
+    /// </summary>
     public struct RopewaySupport
     {
         public float X;
         public float Y;
         public float Z;
+
+        /// <summary>A station passengers board at.</summary>
         public bool Station;
 
+        /// <summary>An angle station without passengers: a building where the line turns round a bullwheel (issue #1144).</summary>
+        public bool Angle;
+
+        /// <summary>A tower whose deflection sheaves turn the line a few degrees (issue #1144).</summary>
+        public bool Turning;
+
         public RopewaySupport(float x, float y, float z, bool station)
+            : this(x, y, z, station, false, false)
+        {
+        }
+
+        public RopewaySupport(float x, float y, float z, bool station, bool angle, bool turning)
         {
             X = x;
             Y = y;
+            Z = z;
+            Station = station;
+            Angle = angle && !station;
+            Turning = turning && !station && !angle;
+        }
+
+        /// <summary>A station of either kind: a building the rope runs through at its platform's height.</summary>
+        public bool Building => Station || Angle;
+
+        /// <summary>A tower, turning or not.</summary>
+        public bool Tower => !Station && !Angle;
+    }
+
+    /// <summary>A point the player picks for a cable car (issue #1144): a station, or a bend the line turns at (a turning tower or an angle station, as the turn needs).</summary>
+    public struct RopewayWaypoint
+    {
+        public float X;
+        public float Z;
+        public bool Station;
+
+        public RopewayWaypoint(float x, float z, bool station)
+        {
+            X = x;
             Z = z;
             Station = station;
         }
@@ -320,6 +391,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Metres of rope (one way) from each station to the next.</summary>
         public readonly List<float> SectionMetres = new List<float>();
 
+        /// <summary>Angle stations without passengers in each section (from station i to i + 1; issue #1144).</summary>
+        public readonly List<int> SectionAngleStations = new List<int>();
+
         /// <summary>Why it cannot be built (English, marked for translation), or null.</summary>
         public string Problem;
 
@@ -338,7 +412,29 @@ namespace OpenSquare.Core.Transit
             }
         }
 
-        public int Towers => Supports.Count - Stations;
+        /// <summary>Angle stations without passengers (issue #1144).</summary>
+        public int AngleStations
+        {
+            get
+            {
+                int n = 0;
+                foreach (RopewaySupport s in Supports) if (s.Angle) n++;
+                return n;
+            }
+        }
+
+        /// <summary>Towers whose sheaves turn the line (issue #1144).</summary>
+        public int TurningTowers
+        {
+            get
+            {
+                int n = 0;
+                foreach (RopewaySupport s in Supports) if (s.Turning) n++;
+                return n;
+            }
+        }
+
+        public int Towers => Supports.Count - Stations - AngleStations;
 
         /// <summary>Metres of line, one way.</summary>
         public float RopeMetres
@@ -353,17 +449,18 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>What it costs to build, cents.</summary>
         public long BuildCents(RopewayType type) =>
-            (long)Math.Round(RopeMetres) * type.CostPerMetreCents + Towers * type.TowerCents + Stations * type.StationCents;
+            (long)Math.Round(RopeMetres) * type.CostPerMetreCents + Towers * type.TowerCents + Stations * type.StationCents + AngleStations * type.AngleStationBuildCents;
 
         /// <summary>What it costs to run a year, cents.</summary>
         public long UpkeepYearCents(RopewayType type) =>
-            (long)Math.Round(RopeMetres) * type.UpkeepPerMetreYearCents + Stations * type.StationUpkeepYearCents;
+            (long)Math.Round(RopeMetres) * type.UpkeepPerMetreYearCents + Stations * type.StationUpkeepYearCents + AngleStations * type.AngleStationYearCents;
 
         /// <summary>The layout of a line as built, from its supports (stations and towers in order).</summary>
         public static RopewayLayout Of(IReadOnlyList<RopewaySupport> supports)
         {
             var layout = new RopewayLayout();
             float metres = 0f;
+            int angles = 0;
             for (int i = 0; i < supports.Count; i++)
             {
                 layout.Supports.Add(supports[i]);
@@ -374,10 +471,17 @@ namespace OpenSquare.Core.Transit
 
                 float dx = supports[i].X - supports[i - 1].X, dy = supports[i].Y - supports[i - 1].Y, dz = supports[i].Z - supports[i - 1].Z;
                 metres += (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (supports[i].Angle)
+                {
+                    angles++;
+                }
+
                 if (supports[i].Station)
                 {
                     layout.SectionMetres.Add(metres);
+                    layout.SectionAngleStations.Add(angles);
                     metres = 0f;
+                    angles = 0;
                 }
             }
 
@@ -391,71 +495,217 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public static RopewayLayout Plan(RopewayType type, IReadOnlyList<(float x, float z)> stations, Func<float, float, float> ground)
         {
+            var points = new List<RopewayWaypoint>();
+            if (stations != null)
+            {
+                foreach ((float x, float z) in stations) points.Add(new RopewayWaypoint(x, z, true));
+            }
+
+            return Plan(type, points, ground);
+        }
+
+        /// <summary>
+        /// Lays a line out through points (issue #1144): stations, and bends
+        /// between them, in order; the first and last must be stations. At a
+        /// bend the line turns on a tower with deflection sheaves when the turn
+        /// is within <see cref="RopewayType.MaxTowerTurnDegrees"/>, otherwise at
+        /// an angle station without passengers, up to
+        /// <see cref="RopewayType.MaxAngleStationTurnDegrees"/>. Between the
+        /// points the rope runs straight, on towers where the ground needs them.
+        /// Always returns a layout; check <see cref="Problem"/>.
+        /// </summary>
+        public static RopewayLayout Plan(RopewayType type, IReadOnlyList<RopewayWaypoint> points, Func<float, float, float> ground)
+        {
             var layout = new RopewayLayout();
             if (type == null)
             {
                 layout.Problem = Translations.Mark("Unknown cable car type.");
                 return layout;
             }
-            if (stations == null || stations.Count < 2)
+
+            int stations = 0;
+            if (points != null)
+            {
+                foreach (RopewayWaypoint p in points) if (p.Station) stations++;
+            }
+
+            if (points == null || stations < 2)
             {
                 layout.Problem = Translations.Mark("A cable car needs at least two stations.");
                 return layout;
             }
 
-            if (stations.Count > type.MaxStations)
+            if (!points[0].Station || !points[points.Count - 1].Station)
+            {
+                // TRANSLATORS: why a cable car cannot be built: its first or last point is a bend, not a station; shown by the cursor in the cable car tool, and by the console.
+                layout.Problem = Translations.Mark("A cable car line starts and ends at a station.");
+                return layout;
+            }
+
+            if (stations > type.MaxStations)
             {
                 layout.Problem = Translations.Mark("Too many stations for this cable car.");
                 return layout;
             }
 
-            for (int i = 0; i + 1 < stations.Count; i++)
+            int n = points.Count;
+            var section = new int[n];
+            for (int i = 1; i < n; i++)
             {
-                (float ax, float az) = stations[i];
-                (float bx, float bz) = stations[i + 1];
-                float dx = bx - ax, dz = bz - az;
-                float length = (float)Math.Sqrt(dx * dx + dz * dz);
-                if (length < type.MinStationSpacing)
+                section[i] = section[i - 1] + (points[i - 1].Station && i - 1 > 0 ? 1 : 0);
+            }
+
+            // What stands at each bend: a turning tower or an angle station, as its turn needs.
+            var angle = new bool[n];
+            float towerTurn = (float)(Math.Max(0f, type.MaxTowerTurnDegrees) * Math.PI / 180.0);
+            float angleTurn = (float)(Math.Max(0f, type.MaxAngleStationTurnDegrees) * Math.PI / 180.0);
+            for (int i = 1; i + 1 < n; i++)
+            {
+                float turn = Turn((points[i - 1].X, points[i - 1].Z), (points[i].X, points[i].Z), (points[i + 1].X, points[i + 1].Z));
+                if (points[i].Station)
                 {
-                    layout.Fail(Translations.Mark("Two stations are too close together."), i);
+                    if (turn > 0.5f * Math.PI)
+                    {
+                        // A station turns the rope round a wheel; a hairpin back the way it came is not on.
+                        layout.Fail(Translations.Mark("The line turns back on itself at a station."), section[i + 1]);
+                        return layout;
+                    }
+
+                    continue;
+                }
+
+                if (turn <= towerTurn + 1e-4f)
+                {
+                    continue;
+                }
+
+                if (angleTurn <= 0f)
+                {
+                    layout.Fail(towerTurn > 0f
+                        // TRANSLATORS: why a cable car cannot be built: a bend turns more than its towers can, and this kind of lift has no angle stations (a station where the line turns, without passengers); shown by the cursor in the cable car tool, and by the console.
+                        ? Translations.Mark("Too sharp a turn for this lift's towers, and it has no angle stations.")
+                        // TRANSLATORS: why a ski lift cannot be built: it was given a bend; shown by the cursor in the cable car tool, and by the console.
+                        : Translations.Mark("This lift runs straight from station to station: it cannot turn."), section[i]);
+                    return layout;
+                }
+
+                if (turn > angleTurn + 1e-4f)
+                {
+                    // TRANSLATORS: why a cable car cannot be built: a bend turns more than an angle station (a station where the line turns, without passengers) can; shown by the cursor in the cable car tool, and by the console.
+                    layout.Fail(Translations.Mark("The line turns too sharply for an angle station."), section[i]);
+                    return layout;
+                }
+
+                angle[i] = true;
+            }
+
+            // The legs between the points, and the sections between stations.
+            float total = 0f, sectionLength = 0f;
+            float apron = type.StationLength * 0.5f;
+            for (int i = 0; i + 1 < n; i++)
+            {
+                float dx = points[i + 1].X - points[i].X, dz = points[i + 1].Z - points[i].Z;
+                float length = (float)Math.Sqrt(dx * dx + dz * dz);
+                bool startBuilding = points[i].Station || angle[i], endBuilding = points[i + 1].Station || angle[i + 1];
+                float least = (startBuilding ? apron : 0f) + (endBuilding ? apron : 0f) + Step;
+                if (length < 1f || (!(points[i].Station && points[i + 1].Station) && length < least))
+                {
+                    // TRANSLATORS: why a cable car cannot be built: a bend clicked too near a station or another bend; shown by the cursor in the cable car tool, and by the console.
+                    layout.Fail(Translations.Mark("A bend is too close to a station or another bend."), section[i + 1]);
                     return layout;
                 }
 
                 if (length > MaxSectionMetres)
                 {
-                    layout.Fail(Translations.Mark("Two stations are too far apart."), i);
+                    layout.Fail(Translations.Mark("Two stations are too far apart."), section[i + 1]);
                     return layout;
                 }
 
-                if (i > 0 && Turn(stations[i - 1], stations[i], stations[i + 1]) > 0.5f * Math.PI)
+                total += length;
+                sectionLength += length;
+                if (points[i + 1].Station)
                 {
-                    // A station turns the rope round a wheel; a hairpin back the way it came is not on.
-                    layout.Fail(Translations.Mark("The line turns back on itself at a station."), i);
-                    return layout;
-                }
-            }
+                    if (sectionLength < type.MinStationSpacing)
+                    {
+                        layout.Fail(Translations.Mark("Two stations are too close together."), section[i + 1]);
+                        return layout;
+                    }
 
-            if (type.MaxLengthMetres > 0f)
-            {
-                float total = 0f;
-                for (int i = 0; i + 1 < stations.Count; i++)
-                {
-                    float dx = stations[i + 1].x - stations[i].x, dz = stations[i + 1].z - stations[i].z;
-                    total += (float)Math.Sqrt(dx * dx + dz * dz);
-                }
+                    if (sectionLength > MaxSectionMetres)
+                    {
+                        layout.Fail(Translations.Mark("Two stations are too far apart."), section[i + 1]);
+                        return layout;
+                    }
 
-                if (total > type.MaxLengthMetres)
-                {
-                    layout.Fail(Translations.Mark("The line is too long for this lift."), 0);
-                    return layout;
+                    sectionLength = 0f;
                 }
             }
 
-            for (int i = 0; i + 1 < stations.Count; i++)
+            if (type.MaxLengthMetres > 0f && total > type.MaxLengthMetres)
             {
-                if (!layout.PlanSection(type, stations[i], stations[i + 1], ground, i))
+                layout.Fail(Translations.Mark("The line is too long for this lift."), 0);
+                return layout;
+            }
+
+            float startY = ground(points[0].X, points[0].Z) + type.StationRopeHeight;
+            layout.Supports.Add(new RopewaySupport(points[0].X, startY, points[0].Z, true));
+            float metres = 0f;
+            int angles = 0;
+            for (int i = 0; i + 1 < n; i++)
+            {
+                RopewayWaypoint a = points[i], b = points[i + 1];
+                bool startBuilding = a.Station || angle[i];
+                bool endBuilding = b.Station || angle[i + 1];
+                float endGround = ground(b.X, b.Z);
+                string problem = null;
+                bool laid = false;
+                if (endBuilding)
                 {
+                    problem = layout.PlanLeg(type, (a.X, a.Z), (b.X, b.Z), startY, startBuilding, endGround + type.StationRopeHeight, true, ground, ref metres);
+                    laid = problem == null;
+                    startY = endGround + type.StationRopeHeight;
+                }
+                else
+                {
+                    // A tower at the bend: the lowest of the heights a tower may have from which the rope reaches it.
+                    int keep = layout.Supports.Count;
+                    float before = metres;
+                    for (float h = type.TowerHeight; h <= type.MaxTowerHeight + 0.01f && !laid; h += TowerStep)
+                    {
+                        metres = before;
+                        problem = layout.PlanLeg(type, (a.X, a.Z), (b.X, b.Z), startY, startBuilding, endGround + h, false, ground, ref metres);
+                        laid = problem == null;
+                        if (laid)
+                        {
+                            startY = endGround + h;
+                        }
+                        else
+                        {
+                            layout.Supports.RemoveRange(keep, layout.Supports.Count - keep);
+                        }
+                    }
+                }
+
+                if (!laid)
+                {
+                    layout.Fail(problem ?? Translations.Mark("The ground is too steep or rough for the rope here."), section[i + 1]);
                     return layout;
+                }
+
+                // The leg's end: a station, an angle station or a tower turning the line.
+                bool turning = !endBuilding && Turn((a.X, a.Z), (b.X, b.Z), i + 2 < n ? (points[i + 2].X, points[i + 2].Z) : (b.X, b.Z)) > 1e-3f;
+                layout.Supports.Add(new RopewaySupport(b.X, startY, b.Z, b.Station, angle[i + 1], turning));
+                if (angle[i + 1])
+                {
+                    angles++;
+                }
+
+                if (b.Station)
+                {
+                    layout.SectionMetres.Add(metres);
+                    layout.SectionAngleStations.Add(angles);
+                    metres = 0f;
+                    angles = 0;
                 }
             }
 
@@ -464,6 +714,11 @@ namespace OpenSquare.Core.Transit
 
         static float Turn((float x, float z) a, (float x, float z) b, (float x, float z) c)
         {
+            if ((Math.Abs(c.x - b.x) < 1e-6f && Math.Abs(c.z - b.z) < 1e-6f) || (Math.Abs(b.x - a.x) < 1e-6f && Math.Abs(b.z - a.z) < 1e-6f))
+            {
+                return 0f;
+            }
+
             double h1 = Math.Atan2(b.x - a.x, b.z - a.z), h2 = Math.Atan2(c.x - b.x, c.z - b.z);
             double d = Math.Abs(h2 - h1) % (2 * Math.PI);
             return (float)(d > Math.PI ? 2 * Math.PI - d : d);
@@ -475,29 +730,33 @@ namespace OpenSquare.Core.Transit
             ProblemSection = section;
         }
 
-        // A support in the section's own frame: s metres along it, rope height y.
+        // A support in the leg's own frame: s metres along it, rope height y.
         struct Point
         {
             public float S;
             public float Y;
         }
 
-        bool PlanSection(RopewayType type, (float x, float z) a, (float x, float z) b, Func<float, float, float> ground, int section)
+        /// <summary>
+        /// The towers of one straight leg from a (its rope at <paramref name="startY"/>, already laid) to b (its
+        /// rope at <paramref name="endY"/>, not added), with the rope's metres added to <paramref name="metres"/>.
+        /// A station of either kind at an end brings the rope down to its platform; a tower does not. Null when
+        /// it is laid, else why not.
+        /// </summary>
+        string PlanLeg(RopewayType type, (float x, float z) a, (float x, float z) b, float startY, bool startBuilding, float endY, bool endBuilding,
+            Func<float, float, float> ground, ref float metres)
         {
             float dx = b.x - a.x, dz = b.z - a.z;
             float length = (float)Math.Sqrt(dx * dx + dz * dz);
             float ux = dx / length, uz = dz / length;
             float GroundAt(float s) => ground(a.x + ux * s, a.z + uz * s);
 
-            var start = new Point { S = 0f, Y = GroundAt(0f) + type.StationRopeHeight };
-            var end = new Point { S = length, Y = GroundAt(length) + type.StationRopeHeight };
-            if (section == 0)
-            {
-                Supports.Add(new RopewaySupport(a.x, start.Y, a.z, true));
-            }
+            var start = new Point { S = 0f, Y = startY };
+            var end = new Point { S = length, Y = endY };
 
             // Inside a station the rope is at the platform; on the way in it comes down to it.
             float apron = type.StationLength * 0.5f;
+            float FromStation(float s) => Math.Min(startBuilding ? s : float.MaxValue, endBuilding ? length - s : float.MaxValue);
             bool Clear(Point p, Point q)
             {
                 float span = q.S - p.S;
@@ -512,7 +771,7 @@ namespace OpenSquare.Core.Transit
                 {
                     float t = k / (float)samples;
                     float s = p.S + span * t;
-                    float fromStation = Math.Min(s, length - s);
+                    float fromStation = FromStation(s);
                     if (fromStation < apron)
                     {
                         continue;
@@ -529,25 +788,22 @@ namespace OpenSquare.Core.Transit
             }
 
             Point at = start;
-            float metres = 0f;
             for (int guard = 0; guard < 4096; guard++)
             {
                 if (Clear(at, end))
                 {
                     metres += Distance(at, end);
-                    Supports.Add(new RopewaySupport(b.x, end.Y, b.z, true));
-                    SectionMetres.Add(metres);
-                    return true;
+                    return null;
                 }
 
-                // A tower the rope can go on from to the next station comes first: a tower that is
+                // A tower the rope can go on from to the leg's end comes first: a tower that is
                 // only the furthest on can leave the last stretch too short and too steep to reach
                 // the station from (a flat 400 m section, where the first tower stood 40 m from the end).
                 // Failing that, the furthest place on for a tower of ordinary height, as short as it can
                 // be there; only where none will do, the furthest for a taller one.
                 bool found = false;
                 Point next = default;
-                float far = Math.Min(at.S + type.MaxSpanMetres, length - apron - Step);
+                float far = Math.Min(at.S + type.MaxSpanMetres, length - (endBuilding ? apron : 0f) - Step);
                 for (int finishing = 1; finishing >= 0 && !found; finishing--)
                 {
                     for (int pass = 0; pass < 2 && !found; pass++)
@@ -572,8 +828,7 @@ namespace OpenSquare.Core.Transit
 
                 if (!found)
                 {
-                    Fail(NoRopeProblem(type, length, GroundAt), section);
-                    return false;
+                    return NoRopeProblem(type, length, GroundAt);
                 }
 
                 metres += Distance(at, next);
@@ -581,8 +836,7 @@ namespace OpenSquare.Core.Transit
                 at = next;
             }
 
-            Fail(NoRopeProblem(type, length, GroundAt), section);
-            return false;
+            return NoRopeProblem(type, length, GroundAt);
         }
 
         /// <summary>
@@ -672,6 +926,29 @@ namespace OpenSquare.Core.Transit
                 float ux = len > 0f ? dx / len : 0f, uz = len > 0f ? dz / len : 1f;
                 RopewaySupport entry = s[i].Station ? Offset(s[i], ux, uz, -apron) : Offset(s[i], ux, uz, 0f);
                 RopewaySupport exit = s[i].Station ? Offset(s[i], ux, uz, apron) : entry;
+                if (s[i].Angle && i > 0 && i + 1 < s.Count)
+                {
+                    // Round an angle station (#1144): in along the span before it, out along the one after, round the bullwheel on rails.
+                    float ix = s[i].X - s[i - 1].X, iz = s[i].Z - s[i - 1].Z, ox = s[i + 1].X - s[i].X, oz = s[i + 1].Z - s[i].Z;
+                    float il = (float)Math.Sqrt(ix * ix + iz * iz), ol = (float)Math.Sqrt(ox * ox + oz * oz);
+                    if (il > 0f && ol > 0f)
+                    {
+                        entry = Offset(s[i], ix / il, iz / il, -apron);
+                        exit = Offset(s[i], ox / ol, oz / ol, apron);
+                    }
+
+                    if (previous.HasValue)
+                    {
+                        float hx = entry.X - previous.Value.X, hz = entry.Z - previous.Value.Z, hy = entry.Y - previous.Value.Y;
+                        float horizontal = (float)Math.Sqrt(hx * hx + hz * hz);
+                        m_Pieces.Add(new Piece { From = previous.Value, To = entry, Seconds = Math.Max(0.1f, (float)Math.Sqrt(horizontal * horizontal + hy * hy) / m_Type.LineSpeed), Sag = m_Type.SagRatio * horizontal });
+                    }
+
+                    m_Pieces.Add(new Piece { From = entry, To = exit, Seconds = m_Type.AngleSeconds });
+                    previous = exit;
+                    continue;
+                }
+
                 if (previous.HasValue)
                 {
                     float hx = entry.X - previous.Value.X, hz = entry.Z - previous.Value.Z, hy = entry.Y - previous.Value.Y;
@@ -746,7 +1023,16 @@ namespace OpenSquare.Core.Transit
         /// (a two-way line), each section at line speed plus the time through
         /// the station at its end.
         /// </summary>
-        public static TransitGraph.Line GraphLine(int lineId, RopewayType type, IReadOnlyList<long> stationKeys, IReadOnlyList<float> sectionMetres, int headwaySeconds)
+        public static TransitGraph.Line GraphLine(int lineId, RopewayType type, IReadOnlyList<long> stationKeys, IReadOnlyList<float> sectionMetres, int headwaySeconds) =>
+            GraphLine(lineId, type, stationKeys, sectionMetres, null, headwaySeconds);
+
+        /// <summary>
+        /// The line as passengers see it, each section also the time round its
+        /// angle stations without passengers (<paramref name="sectionAngleStations"/>,
+        /// issue #1144; null for none).
+        /// </summary>
+        public static TransitGraph.Line GraphLine(int lineId, RopewayType type, IReadOnlyList<long> stationKeys, IReadOnlyList<float> sectionMetres,
+            IReadOnlyList<int> sectionAngleStations, int headwaySeconds)
         {
             var def = new TransitLine { Id = lineId, Mode = TransitMode.CableCar, Shape = LineShape.TwoWay, VehicleType = type.Id };
             def.Outbound.AddRange(stationKeys);
@@ -763,9 +1049,11 @@ namespace OpenSquare.Core.Transit
                 metres.Add(sectionMetres[i]);
             }
 
-            foreach (float m in metres)
+            for (int k = 0; k < metres.Count; k++)
             {
-                seconds.Add(m / type.LineSpeed + type.StationSeconds);
+                int section = k < n ? k : 2 * n - 1 - k;
+                int angles = sectionAngleStations != null && section < sectionAngleStations.Count ? sectionAngleStations[section] : 0;
+                seconds.Add(metres[k] / type.LineSpeed + type.StationSeconds + angles * type.AngleSeconds);
             }
 
             return TransitGraph.Line.Of(def, seconds, metres, headwaySeconds);

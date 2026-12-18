@@ -21,7 +21,9 @@ namespace OpenSquare.Presentation.Transport
     /// core.europe-transit's), the two ropes as generated spans, and simple
     /// shapes for a type without models or while they load. The cabins go
     /// round on the movement clock while the line is open (they wait where
-    /// they stopped overnight). Reads the simulation only.
+    /// they stopped overnight). Angle stations without passengers and towers
+    /// that turn the line (#1144) are drawn as shapes of their own. Reads the
+    /// simulation only.
     /// </summary>
     public sealed class RopewayView : MonoBehaviour
     {
@@ -178,7 +180,25 @@ namespace OpenSquare.Presentation.Transport
                 float yaw = Heading(before, after);
                 var at = new float3(s[i].X, s[i].Y, s[i].Z);
                 float ground = MapSession.HasMap ? MapSession.GroundHeight(s[i].X, s[i].Z) : 0f;
-                if (s[i].Station && Ready(stationKey))
+                if (s[i].Angle)
+                {
+                    // An angle station without passengers (#1144): a hall over the bullwheel the rope turns round, on its
+                    // own footing, no platform; the cabins go round it on rails.
+                    float floor = s[i].Y - type.StationRopeHeight;
+                    float side = math.max(type.StationWidth, type.RopeGauge + 4f);
+                    m_Builder.AddBoxAt(StationBucket, at, math.min(ground, floor) - 0.5f, yaw, new float3(side, math.max(0.5f, floor - ground) + 1f, side));
+                    m_Builder.AddBoxAt(TowerBucket, at, s[i].Y - 0.3f, yaw, new float3(type.RopeGauge + 1f, 0.6f, type.RopeGauge + 1f));
+                    m_Builder.AddBoxAt(StationBucket, at, s[i].Y + 2f, yaw, new float3(side + 1f, 0.8f, side + 1f));
+                    for (int cx = -1; cx <= 1; cx += 2)
+                    {
+                        for (int cz = -1; cz <= 1; cz += 2)
+                        {
+                            float3 corner = new float3(math.cos(yaw) * cx + math.sin(yaw) * cz, 0f, -math.sin(yaw) * cx + math.cos(yaw) * cz) * (side * 0.5f - 0.5f);
+                            m_Builder.AddBoxAt(StationBucket, at + corner, floor, yaw, new float3(0.8f, type.StationRopeHeight + 2f, 0.8f));
+                        }
+                    }
+                }
+                else if (s[i].Station && Ready(stationKey))
                 {
                     // The model, its rope at the line's; a terminus faces the line, its bullwheel (at the model's -Z end) away from it.
                     float floor = s[i].Y - type.StationRopeHeight;
@@ -222,6 +242,17 @@ namespace OpenSquare.Presentation.Transport
                     float width = math.clamp((s[i].Y - ground) * 0.05f, 1.2f, 4f);
                     m_Builder.AddBoxAt(TowerBucket, at, ground - 0.5f, yaw, new float3(width, s[i].Y - ground + 0.5f, width));
                     m_Builder.AddBoxAt(TowerBucket, at, s[i].Y - 0.4f, yaw, new float3(type.RopeGauge + 1.5f, 0.8f, 1.2f));
+                }
+
+                if (s[i].Turning)
+                {
+                    // A tower that turns the line (#1144): its deflection sheaves, a beam of wheels across the turn under each rope.
+                    m_Builder.AddBoxAt(TowerBucket, at, s[i].Y - 0.9f, yaw, new float3(type.RopeGauge + 2.5f, 0.5f, 2.4f));
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float3 across = new float3(math.cos(yaw), 0f, -math.sin(yaw)) * half * side;
+                        m_Builder.AddBoxAt(RopeBucket, at + across, s[i].Y - 0.4f, yaw, new float3(0.5f, 0.4f, 3f));
+                    }
                 }
 
                 if (i == 0)

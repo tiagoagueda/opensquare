@@ -255,7 +255,7 @@ namespace OpenSquare.UI
                     if (e == Entity.Null) return null;
                     Funicular line = em.GetComponentData<Funicular>(e);
                     // Taken up by a point of its own track, which no other funicular's comes near.
-                    float3 middle = (line.Bottom + line.Top) * 0.5f;
+                    float3 middle = FunicularLines.PointAlong(line, FunicularLines.Track(em, e, line), line.LengthM * 0.5f);
                     return new OtherDetail
                     {
                         TypeName = line.TypeInfo != null ? Translations.T(line.TypeInfo.Name) : line.Type.ToString(),

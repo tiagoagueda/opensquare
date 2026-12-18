@@ -224,6 +224,78 @@ namespace OpenSquare.Tests
             Assert.That(night == null || night.Legs[0].Line == 1, Is.True);
         }
 
+        // ------------------------------------------------------------ bends (issue #1144)
+
+        [Test]
+        public void AStraightTrackIsItsTwoStations()
+        {
+            FunicularTrack track = FunicularTrack.Plan(Street, new[] { (0f, 0f), (0f, 260f) });
+            Assert.That(track.Ok, Is.True);
+            Assert.That(track.Count, Is.EqualTo(2));
+            Assert.That(track.HorizontalM, Is.EqualTo(260f).Within(0.01f));
+            Assert.That(track.SharpestBendDegrees, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ABendIsLaidRoundAnArcOfTheTypesRadius()
+        {
+            // 100 m east, then a right angle and 100 m north: the street type bends round 30 m.
+            float r = Street.MinRadiusM;
+            Assert.That(r, Is.EqualTo(30f), "the street type's radius, from its package data");
+            FunicularTrack track = FunicularTrack.Plan(Street, new[] { (0f, 0f), (100f, 0f), (100f, 100f) });
+            Assert.That(track.Ok, Is.True, track.Problem);
+            Assert.That(track.SharpestBendDegrees, Is.EqualTo(90f).Within(0.01f));
+            Assert.That(track.HorizontalM, Is.EqualTo(2f * (100f - r) + (float)Math.PI * 0.5f * r).Within(0.2f), "the arc cuts the corner");
+
+            // Every point of the curve stands the radius from the bend's centre, inside the corner.
+            for (int i = 1; i + 1 < track.Count; i++)
+            {
+                float d = (float)Math.Sqrt(Math.Pow(track.X[i] - (100f - r), 2) + Math.Pow(track.Z[i] - r, 2));
+                Assert.That(d, Is.EqualTo(r).Within(0.05f), $"point {i}");
+            }
+
+            // The cars pass half way along the track: on a symmetric bend, its middle is the arc's.
+            track.At(track.HorizontalM * 0.5f, out float mx, out float mz);
+            Assert.That(mx, Is.EqualTo(100f - r + r * (float)Math.Sqrt(0.5)).Within(0.3f));
+            Assert.That(mz, Is.EqualTo(r - r * (float)Math.Sqrt(0.5)).Within(0.3f));
+            Assert.That(track.DistanceTo(100f, 0f), Is.GreaterThan(5f), "the corner itself is cut");
+            Assert.That(track.DistanceTo(50f, 0f), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void ABendTooTightOrTooSharpIsRefusedWithItsReason()
+        {
+            // The hill type bends round 120 m: a right angle needs 120 m of each leg.
+            FunicularTrack tight = FunicularTrack.Plan(Hill, new[] { (0f, 0f), (100f, 0f), (100f, 100f) });
+            Assert.That(tight.Ok, Is.False);
+            Assert.That(tight.Problem, Does.Contain("too tight"));
+            Assert.That(FunicularTrack.Plan(Hill, new[] { (0f, 0f), (300f, 0f), (300f, 300f) }).Ok, Is.True, "with room it fits");
+
+            // More than a right angle doubles back.
+            FunicularTrack back = FunicularTrack.Plan(Street, new[] { (0f, 0f), (200f, 0f), (100f, 100f) });
+            Assert.That(back.Problem, Does.Contain("turns back"));
+
+            // A bend on top of a station.
+            Assert.That(FunicularTrack.Plan(Street, new[] { (0f, 0f), (0f, 0.5f), (0f, 200f) }).Problem, Does.Contain("on top of each other"));
+
+            // The stations' berths stay straight: a bend so near a station that its arc would reach the car's berth.
+            Assert.That(FunicularTrack.Plan(Street, new[] { (0f, 0f), (35f, 0f), (35f, 200f) }).Problem, Does.Contain("too tight"));
+        }
+
+        [Test]
+        public void ACurvedLineIsSurveyedAlongItsTrack()
+        {
+            // Ground rising evenly along the curved track: the profile is the track's, not the chord's.
+            FunicularTrack track = FunicularTrack.Plan(Street, new[] { (0f, 0f), (120f, 0f), (120f, 120f) });
+            Assert.That(track.Ok, Is.True);
+            float h = track.HorizontalM;
+            FunicularProfile p = Funiculars.Profile(Street, Even(h, h * 0.15f), h);
+            Assert.That(p.HorizontalM, Is.EqualTo(h));
+            Assert.That(p.AverageGradientPct, Is.EqualTo(15f).Within(0.05f));
+            Assert.That(Funiculars.Check(Street, p), Is.Null);
+            Assert.That(h, Is.GreaterThan((float)Math.Sqrt(2) * 120f), "longer than the chord between the stations");
+        }
+
         [Test]
         public void RunningCosts()
         {

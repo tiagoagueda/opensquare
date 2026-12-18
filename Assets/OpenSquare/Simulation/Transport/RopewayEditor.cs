@@ -87,7 +87,7 @@ namespace OpenSquare.Simulation.Transport
 
             foreach (CableCarSupport s in em.GetBuffer<CableCarSupport>(line, true))
             {
-                list.Add(new RopewaySupport(s.Position.x, s.Position.y, s.Position.z, s.Station));
+                list.Add(new RopewaySupport(s.Position.x, s.Position.y, s.Position.z, s.Station, s.Angle, s.Turning));
             }
 
             return list;
@@ -107,15 +107,32 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>Lays out a line through stations on the ground as it is now.</summary>
-        public static RopewayLayout Plan(RopewayType type, IReadOnlyList<float3> stations)
+        public static RopewayLayout Plan(RopewayType type, IReadOnlyList<float3> stations) => Plan(type, stations, null);
+
+        /// <summary>
+        /// Lays out a line through points on the ground as it is now (issue
+        /// #1144): <paramref name="isStation"/> says which are stations and
+        /// which bends (a turning tower or an angle station without
+        /// passengers); null when every point is a station.
+        /// </summary>
+        public static RopewayLayout Plan(RopewayType type, IReadOnlyList<float3> points, IReadOnlyList<bool> isStation)
         {
-            var points = new List<(float, float)>(stations.Count);
-            foreach (float3 p in stations)
+            var waypoints = new List<RopewayWaypoint>(points.Count);
+            for (int i = 0; i < points.Count; i++)
             {
-                points.Add((p.x, p.z));
+                waypoints.Add(new RopewayWaypoint(points[i].x, points[i].z, isStation == null || i >= isStation.Count || isStation[i]));
             }
 
-            return RopewayLayout.Plan(type, points, Ground);
+            return RopewayLayout.Plan(type, waypoints, Ground);
+        }
+
+        /// <summary>The footprint of support <paramref name="i"/> of a layout, a station of either kind: its long side along the line, from the support before to the one after.</summary>
+        public static Rect2 BuildingFootprint(RopewayType type, IReadOnlyList<RopewaySupport> supports, int i)
+        {
+            RopewaySupport before = supports[math.max(0, i - 1)], after = supports[math.min(supports.Count - 1, i + 1)];
+            float2 d = new float2(after.X - before.X, after.Z - before.Z);
+            float2 forward = math.lengthsq(d) > 1e-6f ? math.normalize(d) : new float2(0f, 1f);
+            return new Rect2(new float2(supports[i].X, supports[i].Z), forward, new float2(type.StationWidth, type.StationLength) * 0.5f);
         }
 
         /// <summary>A station's footprint: its long side along the line (from the station before to the one after).</summary>
@@ -131,7 +148,15 @@ namespace OpenSquare.Simulation.Transport
         /// Why a line cannot be built through these stations (English, marked
         /// for translation), or null; <paramref name="layout"/> is how it would be laid out.
         /// </summary>
-        public static string Check(EntityManager em, RopewayType type, IReadOnlyList<float3> stations, bool editor, out RopewayLayout layout)
+        public static string Check(EntityManager em, RopewayType type, IReadOnlyList<float3> stations, bool editor, out RopewayLayout layout) =>
+            Check(em, type, stations, null, editor, out layout);
+
+        /// <summary>
+        /// Why a line cannot be built through these points, stations and bends
+        /// (<paramref name="isStation"/>; null: every point a station; issue
+        /// #1144), or null; <paramref name="layout"/> is how it would be laid out.
+        /// </summary>
+        public static string Check(EntityManager em, RopewayType type, IReadOnlyList<float3> points, IReadOnlyList<bool> isStation, bool editor, out RopewayLayout layout)
         {
             layout = null;
             if (type == null)
@@ -144,7 +169,7 @@ namespace OpenSquare.Simulation.Transport
                 return locked;
             }
 
-            layout = Plan(type, stations);
+            layout = Plan(type, points, isStation);
             if (!layout.Ok)
             {
                 return layout.Problem;
@@ -159,30 +184,33 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                var points = new List<float3>();
-                foreach (RopewaySupport s in Supports(em, e))
+                List<RopewaySupport> built = Supports(em, e);
+                for (int i = 0; i < built.Count; i++)
                 {
-                    if (s.Station) points.Add(new float3(s.X, s.Y, s.Z));
-                }
-
-                for (int i = 0; i < points.Count; i++)
-                {
-                    taken.Add(StationFootprint(otherType, points, i));
+                    if (built[i].Building) taken.Add(BuildingFootprint(otherType, built, i));
                 }
             }
 
-            for (int i = 0; i < stations.Count; i++)
+            // Every station, with passengers or without (an angle station, #1144).
+            List<RopewaySupport> planned = layout.Supports;
+            for (int i = 0; i < planned.Count; i++)
             {
-                Rect2 footprint = StationFootprint(type, stations, i);
+                if (!planned[i].Building)
+                {
+                    continue;
+                }
+
+                var at = new float2(planned[i].X, planned[i].Z);
+                Rect2 footprint = BuildingFootprint(type, planned, i);
                 if (MapSession.HasMap)
                 {
-                    string refusal = Core.Terrain.Layers.ProtectedAreas.BuildingRefusal(MapSession.Current, stations[i].xz, Core.Terrain.Layers.ProtectedBuilding.Transport, editor);
+                    string refusal = Core.Terrain.Layers.ProtectedAreas.BuildingRefusal(MapSession.Current, at, Core.Terrain.Layers.ProtectedBuilding.Transport, editor);
                     if (refusal != null)
                     {
                         return refusal;
                     }
 
-                    if (MapSession.Current.IsWater(stations[i].xz))
+                    if (MapSession.Current.IsWater(at))
                     {
                         return Translations.Mark("A station cannot stand in water.");
                     }
@@ -204,7 +232,7 @@ namespace OpenSquare.Simulation.Transport
 
             foreach (RopewaySupport s in layout.Supports)
             {
-                if (s.Station)
+                if (s.Building)
                 {
                     continue;
                 }
@@ -221,7 +249,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return HeightRefusal(em, type, stations, layout);
+            return HeightRefusal(em, type, points, layout);
         }
 
         /// <summary>A tower's head above the rope where the type has no tower model, metres.</summary>
@@ -243,9 +271,10 @@ namespace OpenSquare.Simulation.Transport
         {
             if (!MapSession.HasMap || MapSession.Current.HeightLimits.IsEmpty || type == null || layout == null) return null;
             float stationHeight = OpenSquare.Simulation.Roads.OverheadStructures.ModelHeight(type.StationAsset, type.StationRopeHeight + StationRoofAboveRope);
-            for (int i = 0; i < stations.Count; i++)
+            // Each station of either kind (#1144) where the layout puts it.
+            for (int i = 0; i < layout.Supports.Count; i++)
             {
-                if (OpenSquare.Simulation.Roads.OverheadStructures.FootprintHeightLimitRefusal(StationFootprint(type, stations, i), stationHeight) is string station)
+                if (layout.Supports[i].Building && OpenSquare.Simulation.Roads.OverheadStructures.FootprintHeightLimitRefusal(BuildingFootprint(type, layout.Supports, i), stationHeight) is string station)
                 {
                     return station;
                 }
@@ -256,7 +285,7 @@ namespace OpenSquare.Simulation.Transport
             foreach (RopewaySupport s in layout.Supports)
             {
                 rope.Add((s.X, s.Z, s.Y));
-                if (s.Station)
+                if (s.Building)
                 {
                     continue;
                 }
@@ -278,11 +307,15 @@ namespace OpenSquare.Simulation.Transport
         /// Entity.Null with the reason. <paramref name="costCents"/> is what it
         /// cost (0 in the scenario editor).
         /// </summary>
-        public static Entity AddLine(EntityManager em, string typeId, IReadOnlyList<float3> stations, bool editor, out string reason, out long costCents)
+        public static Entity AddLine(EntityManager em, string typeId, IReadOnlyList<float3> stations, bool editor, out string reason, out long costCents) =>
+            AddLine(em, typeId, stations, null, editor, out reason, out costCents);
+
+        /// <summary>Builds a cable car line through stations and bends (<paramref name="isStation"/>; null: every point a station; issue #1144).</summary>
+        public static Entity AddLine(EntityManager em, string typeId, IReadOnlyList<float3> points, IReadOnlyList<bool> isStation, bool editor, out string reason, out long costCents)
         {
             costCents = 0;
             RopewayType type = RopewayCatalog.Type(typeId);
-            reason = Check(em, type, stations, editor, out RopewayLayout layout);
+            reason = Check(em, type, points, isStation, editor, out RopewayLayout layout);
             if (reason != null)
             {
                 return Entity.Null;
@@ -301,7 +334,7 @@ namespace OpenSquare.Simulation.Transport
             DynamicBuffer<CableCarSupport> supports = em.AddBuffer<CableCarSupport>(e);
             foreach (RopewaySupport s in layout.Supports)
             {
-                supports.Add(new CableCarSupport { Position = new float3(s.X, s.Y, s.Z), Station = s.Station });
+                supports.Add(new CableCarSupport { Position = new float3(s.X, s.Y, s.Z), Station = s.Station, Angle = s.Angle, Turning = s.Turning });
             }
 
             Bump(em);
