@@ -362,7 +362,9 @@ namespace OpenSquare.Commands
         {
             s_Created.Clear();
             LaneControlSpec controls = piece.Profile?.LaneControl; // issue #926: its reversible lanes, or one lane taken in turns
-            int built = BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights);
+            // Its bridges keep their piers off the streets still to come under it (#1246, StreetImportCommands.Under.cs).
+            int built = RoadNetworkEditor.WithRoadsToCome(RoadsToCome(piece),
+                () => BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights));
             long phase = ImportPhases.Start();
             foreach (Entity segment in s_Created)
             {
