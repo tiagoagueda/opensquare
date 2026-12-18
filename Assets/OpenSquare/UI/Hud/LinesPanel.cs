@@ -1506,6 +1506,14 @@ namespace OpenSquare.UI
             Tile(tiles, IconKind.Expense, MunicipalBudget.Money(r.CostCents), "Costs: running, and a day's share of the fleet");
             VisualElement recovery = Tile(tiles, IconKind.Tax, DisplayUnits.Permille(r.CostRecoveryBp / 10), "Fares cover this share of the costs");
             recovery.EnableInClassList("os-lines-warn", r.CostCents > 0 && r.CostRecoveryBp < 2_500);
+            FareRules inForce = FareState.Effective(em, TransitRules.Current.Fares);
+            long breakEven = r.BreakEvenBoardings(inForce.Kind == FareKind.Free ? 0 : inForce.SingleCents);
+            if (breakEven >= 0 && r.CostCents > 0)
+            {
+                VisualElement pays = Tile(tiles, IconKind.Residents, DisplayUnits.Count(breakEven * scale), "Riders a day it needs for fares to cover the costs, at today's average fare");
+                pays.EnableInClassList("os-lines-warn", r.Boardings < breakEven);
+            }
+
             Tile(tiles, IconKind.Clock, r.PeakHour < 0 ? "–" : Clock(r.PeakHour * 60), "Busiest hour");
             m_Stats.Add(tiles);
 
