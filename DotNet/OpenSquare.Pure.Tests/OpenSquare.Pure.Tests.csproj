@@ -128,6 +128,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\HauliersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OilPipelinesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HookupTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MainsPlansTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RedevelopmentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingAgeingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingOwnershipTests.cs" />
