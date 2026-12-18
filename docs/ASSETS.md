@@ -746,8 +746,14 @@ map places the asset; moved by the player, or placed by hand, an asset is
 rigid. Close every surface at a piece's ends all the same: a road drawn as
 a sheet over a hollow shows that hollow through any gap, as a faint line
 across the deck (issue #979). The Vasco da Gama's pieces still reach 1.5 m
-under each other (#945); that sleeve can go once the joins are seen whole
-in the game.
+under each other (#945), and that sleeve stays: through the frame, a join
+still opens by a centimetre or two (1.6 cm at Central 2/3 on the Tejo map)
+or overlaps by as much. Draw a sleeve's road and lines at the running
+surface's own height, not a little below it: where pieces overlap, two
+coplanar surfaces of one colour show as one, while a sleeve a centimetre
+lower showed the step down and back up through a gap as a faint line
+across both carriageways (#979). A dash that crosses a join is drawn on
+both sides of it.
 
 **Standing in for a shipped landmark** (issue #977). A located asset may
 name, in `[location] stands_in_for`, the full ids of other located assets
