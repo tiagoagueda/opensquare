@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -20,6 +21,22 @@ namespace OpenSquare.Tests
     public class TrackRestrictionsTests
     {
         static CrossSection Railway() => RailSections.FromRail(RailPresets.Get(RailPresets.Default));
+
+        // The railways are the town's, whatever ruleset an earlier test or the
+        // editor left loaded: a brush leaves the state's alone (#1002).
+        [SetUp]
+        public void SetUp()
+        {
+            RailRules.Current = RailRules.Default();
+            NationalAssets.Reset();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            RailRules.Current = null;
+            NationalAssets.Reset();
+        }
 
         [Test]
         public void ARestrictionSignsEveryTrackBelowTheLineSpeed()
