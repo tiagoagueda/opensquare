@@ -128,7 +128,11 @@ namespace OpenSquare.Core.Terrain
                 {
                     int factor = name == PlanInfo.LayerName ? PlanInfo.CellFactor
                         : name == ZoningInfo.LayerName ? ZoningInfo.CellFactor : DistrictInfo.CellFactor;
-                    layer = new CategoryLayer(name, Definition, factor, new UniformCategorySource());
+                    // An invented map's plan starts with its woods, heath, wetland and rock (#956), if it has them.
+                    ICategorySource start = name == PlanInfo.LayerName && Source is ProceduralHeightSource invented && GeneratedLandUseSource.Applies(invented.Settings)
+                        ? new GeneratedLandUseSource(this, invented)
+                        : new UniformCategorySource();
+                    layer = new CategoryLayer(name, Definition, factor, start);
                     m_Layers[name] = layer;
                 }
                 else if (name == TerritoryInfo.LayerName)

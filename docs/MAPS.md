@@ -355,6 +355,7 @@ Under the sliders for water, hills and mountains, the New game page offers:
 | Base elevation | How high the land stands away from the shore, 0 to 1 500 m: it rises to it over the first 1.5 km inland; a map with no sea is a plateau. The climate follows, as it does any height (colder by 6.5 °C a km). For maps laid out by the seed only: with a layout by side the slider is greyed and its tooltip says why | `BaseElevation` |
 | Coast | **Beach**, low and gentle, as before; **Cliffs**, a rise of 20 to 80 m (the noise picks) between 12 and 40 m from the water over a narrow shore at 1.5 m, the sea deep close in; **Rocky**, a rise of 3 to 10 m over the first 20 m, broken by boulders; **Inlets**, long winding bays cut into the land, deep at sea | `Coast` |
 | River width | **With the water** (from the water level, as before), or narrow, medium or wide whatever the water level: 30, 80 or 160 m for a layout's rivers, 8, 15 or 30 m at the source for the rivers where the water drains (they widen downstream) | `Rivers` |
+| Woods | **Bare** (no natural land, as every map made before), **Some** (the default) or **Much**: the woods, heath, wetland and rock the map starts with ("Woods, heath and rock on invented maps" below, issue #956) | `Woods` |
 
 On a map laid out by the seed, a coast other than a beach (or a base
 elevation) shapes the ground by its distance from the shore, worked out from
@@ -402,6 +403,14 @@ where its water drains (`Core/Terrain/TerrainDrainage.cs`, tested in .NET by
    their width at the source, a new line each time they are half as wide again.
    Lines narrower than two grid cells are drawn as ribbons, as a real map's
    streams are.
+6. **Sediment** (maps made from `Shape` 2 on): in each round, from the
+   highest cell down, the water carries what it cut and what came from
+   above; where it can carry less (a gentler slope, water standing in a
+   hollow) part of the rest settles, at most 0.3 m a round and 6 m in all
+   above the noise, and in a hollow at most half the water's depth. What
+   reaches the sea or the map's edge is gone: the sea floor is never raised.
+   So the plains, the valley floors and the foot of slopes fill a little
+   while the slopes are cut. A map of `Shape` 1 keeps its ground.
 
 The road to the outside and the quick start's starter area see the rivers
 and lakes as water, so the road bridges them and the starter area stays dry.
@@ -413,9 +422,55 @@ ground; such a map, or one with the new choices, is `map.json` version 3,
 which older games refuse. Maps laid out by side are not worn yet: their
 rivers are still placed by the layout and carved in.
 
-Not yet: sediment laid down where water slows; the lakes' water joined to
-river flow ([River flow](#river-flow) sees each river on its own); maps laid
-out by side worn by water with the drainage choosing their rivers' courses.
+The lakes' water joins the river flow ([River flow](#river-flow)): a river
+that runs into a lake carries on down the river that leaves it.
+
+Not yet: maps laid out by side worn by water with the drainage choosing
+their rivers' courses.
+
+### Woods, heath and rock on invented maps (issue #956)
+
+A map made with **Woods** some or much starts with natural land in its
+land-use plan (`Core/Terrain/LandCover.cs`, tested in .NET by
+`LandCoverTests`; on real ground by `InventedLandCoverTests`):
+
+- **The ground** is sampled once on a coarse grid (256 cells across the
+  longer side, at least 16 m; `LandCoverGround`): the height, the slope,
+  where water stands (the sea, lakes and rivers) and the distance to it.
+- **Each 16 m cell of the plan** gets a cover from that ground, the geology
+  ([GEOLOGY.md](GEOLOGY.md)), the soil's natural fertility and the map's
+  climate (its station, or its own `climate.json`), broken up by the seed's
+  noise so outlines follow the ground and never the grid:
+  - **bare rock** on cliffs (steeper than about 1 in 1), where the warmest
+    month is under 5 °C, above the tree line on slopes, and on crags of hard
+    rock;
+  - **wetland** on bog and marsh ground, and on low, flat land beside the
+    water (under 4 m above the sea);
+  - **heath** above the tree line (a warmest month under 10 °C);
+  - **woods** where the rain allows (none under 250 mm a year), more on
+    slopes too steep to farm and along valleys, less on the best soil: about
+    30 % of the land that suits trees with some, 60 % with much;
+  - **heath and scrub** on poor or dry ground (desert scrub where it is
+    driest) and on the high moors;
+  - **grassland** everywhere else.
+- **The plan** gets Natural for woods, heath, wetland and rock; grassland
+  and water stay unplanned, so they can be zoned. Forest stands, tree cover,
+  wildfire, dam clearing and the ambience sounds then read it as they read a
+  real map's. The quick start's starter area is planned over it. Its kinds of
+  tree come from the climate, as on real maps ([design/FORESTRY.md](design/FORESTRY.md)).
+- **Saved as changes only**: the plan from the seed is worked out again when
+  the map opens (`GeneratedLandUseSource`), as the geology is; a map made
+  with woods is `map.json` version 3. `-osnewmap` maps stay bare unless its
+  `woods` part asks.
+
+Cost: one grid of 66 000 ground samples the first time the plan is read
+(about as much as the drainage), then a few dozen operations a plan cell
+as tiles load; nothing a frame.
+
+Not yet: woods, scattered trees and rocks drawn on the ground (the stands
+are still not drawn, on any map); a reserve setting for `Protected` land;
+the road to the outside kept clear of natural land; seasonal looks for
+broadleaf woods.
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
@@ -1257,7 +1312,9 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
   (`TerrainMap.WaterLines`, pointing downstream) are cut into stretches of at
   most 2 km (`RiverReach`). Each line's last stretch flows into the stretch of
   another line its end lies on (within 60 m or that river's width), unless
-  that would loop; a line ending nowhere leaves the map or reaches the sea.
+  that would loop; a line ending in a lake whose water knows its lakes (an
+  invented map's hollows, issue #958) flows into the line that leaves that
+  lake; a line ending nowhere else leaves the map or reaches the sea.
 - **Catchments from the ground.** On a grid of at most 256 cells a side (at
   least 32 m cells), a priority flood from the map's edges and the sea gives
   every cell a way downhill with no pits (ties by cell index, so the same

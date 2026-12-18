@@ -3056,7 +3056,8 @@ the highlighted button while there is no save to continue.
   greyed with its reason on mouse-over for a map laid out by side), and two
   rows of buttons, **Coast** (beach, cliffs, rocky, inlets, `newgame.coast`)
   and **River width** (with the water, narrow, medium, wide,
-  `newgame.rivers`). Every change redraws the preview. The choices last while the page is open; see
+  `newgame.rivers`), then **Woods** (bare, some, much, `newgame.woods`;
+  issue #956). Every change redraws the preview. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips

@@ -101,7 +101,7 @@ namespace OpenSquare.Core.Terrain
                 {
                     for (int i = 0; i < width; i++) raw[j * width + i] = Evaluate(s, d, d.Min + new float2(i, j) * cell);
                 });
-                TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, DrainageOptions.For(s.SeaShare));
+                TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, DrainageOptions.For(s.SeaShare, s.Shape));
                 m_Drainage = new DrainageCache { Size = size, Drainage = drainage };
                 return drainage;
             }
@@ -113,6 +113,14 @@ namespace OpenSquare.Core.Terrain
             float h = Evaluate(s, map, xz);
             if (drainage == null) return h;
             return h + drainage.CorrectionAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
+        }
+
+        /// <summary>The lake in a hollow (issue #959) at a point, or -1: each lake has its own number, the same everywhere.</summary>
+        internal int HollowLakeIdAt(in MapDefinition map, float2 xz)
+        {
+            TerrainDrainage drainage = DrainageFor(map);
+            if (drainage == null) return -1;
+            return drainage.LakeAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
         }
 
         /// <summary>The level of a lake in a hollow (issue #959) where the ground at a point is below it, else NaN.</summary>

@@ -789,6 +789,23 @@ namespace OpenSquare.UI
             rivers.name = "newgame.rivers";
             // TRANSLATORS: label of a row of choices on the new-game page: how wide the generated map's rivers are.
             body.Add(Ui.Field("River width", rivers));
+            // How wooded the map starts (issue #956): woods, heath, wetland and rock from the ground and the climate.
+            VisualElement woods = Ui.Segmented(new List<(WoodsAmount, string)>
+            {
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: no woods or heath at all, bare ground.
+                (WoodsAmount.Bare, "Bare"),
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: some woods, heath and wetland.
+                (WoodsAmount.Some, "Some"),
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: much of the land is woods.
+                (WoodsAmount.Much, "Much"),
+            }, () => m_GenGround.Woods, v =>
+            {
+                m_GenGround.Woods = v;
+                changed();
+            });
+            woods.name = "newgame.woods";
+            // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
+            body.Add(Ui.Field("Woods", woods));
             Show();
         }
 

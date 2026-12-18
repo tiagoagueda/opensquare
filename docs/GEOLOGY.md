@@ -77,7 +77,10 @@ limestone, sandstone, granite and schist most common; volcanic, coal and
 salt rare), then the landscape on top: alluvium on valley floors below
 400 m, coastal marsh and dunes on low coasts and shallow sea floors, hard
 rock in mountains above 900 m, peat on wet flat uplands. The layer is not
-stored; it is regenerated, and only changes save.
+stored; it is regenerated, and only changes save. The land cover a new
+invented map starts with reads it (issue #956, [MAPS.md](MAPS.md) "Woods,
+heath and rock on invented maps"): bog and marsh ground become wetland, hard
+rock on steep ground crags, and poor parent rock heath.
 
 ### Real maps
 

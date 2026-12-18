@@ -119,6 +119,11 @@ so a loaded game grows as the saved one would.
 - Stands that were burnt and stands that were felled look alike (no timber
   standing, young): the game does not tell them apart.
 
+Invented maps made with woods (issue #956) start with Natural land where
+their land cover is woods, heath, wetland or rock ([MAPS.md](../MAPS.md),
+"Woods, heath and rock on invented maps"), so they get stands as real maps
+do; heath, wetland and rock get stands too, on their poorer soil.
+
 ## Not yet
 
 - Placed tree props do not age or grow; only the stands do. Stands are

@@ -754,7 +754,8 @@ namespace OpenSquare.Core.Terrain
 
         // Ground an older game would make otherwise (issues #958 to #960).
         static bool IsShaped(in ProceduralSettings s) =>
-            (s.Shape > 0 && s.Layout == MapLayout.Any) || s.BaseElevation != 0f || s.Coast != CoastKind.Beach || s.Rivers != RiverSize.WithWater;
+            (s.Shape > 0 && s.Layout == MapLayout.Any) || s.BaseElevation != 0f || s.Coast != CoastKind.Beach || s.Rivers != RiverSize.WithWater
+            || s.Woods != WoodsAmount.Bare; // woods in the plan (#956)
 
         /// <summary>True when a map described by this <c>map.json</c> text keeps layer 0 in tile files.</summary>
         public static bool NeedsFolder(string json) => JsonUtility.FromJson<MapFile>(json)?.Source == "tiles";
