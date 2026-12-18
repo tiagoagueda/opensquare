@@ -630,7 +630,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Last, modal filters (issue #168, LaneNetworkBuilder.Filters.cs): they win over markings and the player's connections.
             chosen = ApplyFilters(chosen, lanes, armList, node, outline);
-            chosen = MarkSwitches(chosen, lanes, switchSize); // #1147: the player's size, else the line's
+            chosen = MarkSwitches(chosen, lanes, switchSize, armList); // #1147: the player's size, else the line's (#1002: not a restriction's)
             foreach (var t in chosen)
             {
                 output.Add(t.turn);

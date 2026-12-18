@@ -1620,6 +1620,25 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
+        /// Signs railway track at a speed restriction, or lifts it (#1002,
+        /// <see cref="TrackRestrictions.With"/>): only signs change, so nothing is
+        /// built, graded or paid; the lanes are made again at both ends.
+        /// </summary>
+        public static void SetTrackRestrictions(EntityManager em, IReadOnlyList<(Entity segment, int kmh)> changes)
+        {
+            var touched = new HashSet<Entity>();
+            foreach ((Entity segment, int kmh) in changes)
+            {
+                SegmentCrossSection.Write(em, segment, TrackRestrictions.With(SegmentCrossSection.Read(em, segment), kmh));
+                RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+                touched.Add(data.Start);
+                touched.Add(data.End);
+            }
+
+            if (touched.Count > 0) Commit(em, touched);
+        }
+
+        /// <summary>
         /// Grades the ground for a segment as its vertical mode says, and prices
         /// <paramref name="structureWidth"/> metres of viaduct deck where it is elevated.
         /// </summary>

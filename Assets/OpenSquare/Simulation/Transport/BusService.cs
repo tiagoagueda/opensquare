@@ -94,6 +94,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>No road leaves the map near the line's chosen edge any more: the line is suspended (its last stop to the edge is cut).</summary>
         public bool OutsideGone;
+
+        /// <summary>Train lines: the top speed the player set, km/h (#1002, <see cref="BusLine.TopSpeedKmh"/>); 0 for none.</summary>
+        public int TopSpeedKmh;
     }
 
     /// <summary>
@@ -255,6 +258,9 @@ namespace OpenSquare.Simulation.Transport
             public TransitLine Def;
             public TransitVehicleType Type;
 
+            /// <summary>Train lines: the top speed the player set, km/h (#1002); 0 for none. Its trains' profiles keep to it.</summary>
+            public int TopSpeedKmh;
+
             /// <summary>The line's mode, from its vehicle: bus, trolleybus or tram.</summary>
             public TransitMode Mode => Type.Mode;
 
@@ -290,7 +296,7 @@ namespace OpenSquare.Simulation.Transport
 
                 if (!m_RunProfiles.TryGetValue(type.Id, out AgentProfile profile))
                 {
-                    var own = new Line { Type = type };
+                    var own = new Line { Type = type, TopSpeedKmh = TopSpeedKmh };
                     MakeProfiles(own);
                     profile = Profile.Clone();
                     profile.AssetKey = own.Profile.AssetKey;
@@ -1060,6 +1066,7 @@ namespace OpenSquare.Simulation.Transport
                 Travel = TrainRoutes.KindOf(type.Mode) != null ? TravelMode.Train : TransitSystems.Of(type.Mode).StreetTrack ? TravelMode.Tram : TravelMode.Bus,
                 Operator = TransitRules.Current.Operator(input.Operator) ?? TransitRules.Current.DefaultOperatorFor(type.Mode),
                 Termini = def.TerminusIndices(),
+                TopSpeedKmh = input.TopSpeedKmh,
             };
             MakeProfiles(line);
             line.Depot = Locate(locator, line, input.Depot.key, input.Depot.gate, DepotReach);
@@ -1154,6 +1161,8 @@ namespace OpenSquare.Simulation.Transport
             if (TrainRoutes.KindOf(type.Mode) != null)
             {
                 line.Profile = TrainProfile(type);
+                // The line's own top speed (#1002): its trains run no faster, wherever the track lets them.
+                if (line.TopSpeedKmh > 0) line.Profile.MaxSpeed = math.min(line.Profile.MaxSpeed, line.TopSpeedKmh / 3.6f);
                 return;
             }
 

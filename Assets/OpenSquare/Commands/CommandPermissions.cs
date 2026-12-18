@@ -80,6 +80,7 @@ namespace OpenSquare.Commands
             { typeof(PaintZoneCommand), Permissions.PlanningZone },
             { typeof(ZoneAreaCommand), Permissions.PlanningZone }, // issue #687
             { typeof(SetSpeedZoneCommand), Permissions.RoadsTraffic }, // issue #734
+            { typeof(SetTrackRestrictionCommand), Permissions.RoadsTraffic }, // issue #1002
             { typeof(ChangeLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RestoreLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RequestExtractionPermitCommand), Permissions.PlanningLandUsePlan }, // environmental permits, issue #136
@@ -180,6 +181,7 @@ namespace OpenSquare.Commands
             { typeof(SetBusLineBusesCommand), Permissions.TransportLines },
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineServiceCommand), Permissions.TransportLines },
+            { typeof(SetLineTopSpeedCommand), Permissions.TransportLines }, // issue #1002
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },

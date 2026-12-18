@@ -289,6 +289,27 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
+        /// A railway's line speed and the restriction signed on it (#1002), with a
+        /// step slower and a step faster (<see cref="SetTrackRestrictionCommand"/>).
+        /// </summary>
+        static void TrackSpeedRow(CrossSection section, float3 at, InspectView view)
+        {
+            float line = TrackRestrictions.LineKmh(section);
+            int now = TrackRestrictions.Of(section);
+            VisualElement row = view.Row(IconKind.Train, now > 0
+                    ? Translations.T("Trains slow to {0} here; the line speed is {1}", DisplayUnits.Speed(now), DisplayUnits.Speed(line))
+                    : Translations.T("Line speed {0}", DisplayUnits.Speed(line)),
+                null, now > 0 ? FactTone.Warning : FactTone.Normal);
+            int slower = Core.Rail.RailSpeedLimits.Slower(line, now), faster = Core.Rail.RailSpeedLimits.Faster(line, now);
+            Button less = Ui.IconButton(IconKind.Minus, "Restrict the trains here a step more", () => CommandQueue.Enqueue(new SetTrackRestrictionCommand(at, slower)));
+            less.SetEnabled(slower > 0 && (now == 0 || slower < now));
+            row.Add(less);
+            Button more = Ui.IconButton(IconKind.Plus, "Let the trains here run a step faster, up to the line speed", () => CommandQueue.Enqueue(new SetTrackRestrictionCommand(at, faster)));
+            more.SetEnabled(now > 0);
+            row.Add(more);
+        }
+
+        /// <summary>
         /// What every piece of road or track says (issues #411, #435): who
         /// owns it, how it meets the ground, its lanes and parking, the wires
         /// over it and the walls beside it, the utilities under it and how
@@ -344,6 +365,8 @@ namespace OpenSquare.UI
             {
                 view.Row(IconKind.Electric, Translations.T("Not electrified"));
             }
+
+            if (track) TrackSpeedRow(section, data.Curve.Position(0.5f), view);
 
             if (section.NoiseWalls != NoiseWallSides.None) view.Row(IconKind.Sound, Translations.T("Noise walls beside it"));
 
