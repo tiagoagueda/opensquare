@@ -735,6 +735,40 @@ namespace OpenSquare.Simulation.Transport
             return LayoutAcross(em, segment, across, out TramStopLayout layout) ? layout : null;
         }
 
+        /// <summary>
+        /// The middle of each traffic lane that waits beside a stop while a tram's doors
+        /// are open (#1262, <see cref="TramStops.TrafficWaits"/>): the lanes people cross
+        /// to a kerbside stop, or that a cape takes; on the ground plane, level with the
+        /// stop. Null when none waits.
+        /// </summary>
+        public static float2[] WaitingLanes(EntityManager em, Entity stop)
+        {
+            TramStopLayout layout = StopLayout(em, stop, out Entity segment, out float t);
+            if (layout == null || !TramStops.TrafficWaits(layout.Form) || layout.Held.Count == 0)
+            {
+                return null;
+            }
+
+            Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, segment);
+            float total = 0f;
+            foreach (Core.Roads.Lanes.LaneSpec lane in section.Lanes) total += lane.Width;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            float3 on = s.Curve.Position(t);
+            float2 along = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
+            float2 right = new float2(along.y, -along.x);
+            var points = new float2[layout.Held.Count];
+            for (int k = 0; k < points.Length; k++)
+            {
+                int strip = layout.Held[k];
+                float left = -total * 0.5f;
+                for (int i = 0; i < strip && i < section.Lanes.Count; i++) left += section.Lanes[i].Width;
+                float middle = left + (strip < section.Lanes.Count ? section.Lanes[strip].Width * 0.5f : 0f);
+                points[k] = on.xz + right * middle;
+            }
+
+            return points;
+        }
+
         /// <summary>A stop's form (#1262): <see cref="TramStopForm.Pavement"/> beside a street without tram track.</summary>
         public static TramStopForm StopForm(EntityManager em, Entity stop) => StopLayout(em, stop, out _, out _)?.Form ?? TramStopForm.Pavement;
 

@@ -245,6 +245,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             var lines = new List<BusLineInput>();
+            var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
@@ -290,6 +291,7 @@ namespace OpenSquare.Simulation.Transport
                         if (TransportCatalog.Type(stop.Type.ToString())?.Kind == TransportFacilityKind.BusStop)
                         {
                             input.Levels[stopKey] = (stop.Position.y, TransportEditor.StopOffGround(stop.Position)); // issue #824
+                            if (TransitSystems.Of(line.Mode).StreetTrack) tramStops.Add(s.Stop);
                         }
                     }
                 }
@@ -338,6 +340,16 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Buses.SetBerths(berths);
+
+            // Kerbside stops and capes trams call at (#1262): the middle of each lane whose traffic waits while a tram's doors are open there.
+            var kerbside = new Dictionary<long, float2[]>();
+            foreach (Entity stop in tramStops)
+            {
+                float2[] waiting = keys.TryGetValue(stop, out long key) ? TransportEditor.WaitingLanes(em, stop) : null;
+                if (waiting != null) kerbside[key] = waiting;
+            }
+
+            Buses.SetKerbsideStops(kerbside);
             FindChargers(keys);
             // The stair heads of underground stations, for the walk down to their platforms (issue #203).
             Buses.StopAccess.Clear();

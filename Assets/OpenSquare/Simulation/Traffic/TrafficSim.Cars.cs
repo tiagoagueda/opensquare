@@ -523,6 +523,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (m_StopHolds.Count > 0 && (IsStopHeld(trav) || IsStopHeld(c.Next1) || IsStopHeld(c.Next2)))
+                {
+                    c.Flags = flags; // held behind a tram at its stop, or coming up to it (#1262): the managed step
+                    continue;
+                }
+
                 float v0;
                 if (keep && cars.FreeTrav[car] == trav && cars.FreeEpoch[car] == m_CarEpoch)
                 {

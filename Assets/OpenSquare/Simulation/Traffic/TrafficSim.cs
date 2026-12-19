@@ -1797,7 +1797,24 @@ namespace OpenSquare.Simulation.Traffic
         float VehicleAccel(TrafficAgent agent, int place) => IdmMath.Accel(IdmInputAt(agent, place));
 
         /// <summary>Bumper gap to the next obstacle (vehicle or stop line) within two steps, its speed, and whether it is a vehicle.</summary>
+        // A place held behind a tram at its stop counts too, when it is nearer (#1262, TrafficSim.StopHolds.cs).
         (float gap, float speed, bool vehicle) GapAhead(TrafficAgent agent, int trav)
+        {
+            (float gap, float speed, bool vehicle) found = GapAheadOf(agent, trav);
+            if (m_StopHolds.Count > 0)
+            {
+                float held = StopHoldGap(agent, trav);
+                if (held < found.gap)
+                {
+                    return (held, 0f, false);
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary><see cref="GapAhead"/> without the stop holds: vehicles and stop lines.</summary>
+        (float gap, float speed, bool vehicle) GapAheadOf(TrafficAgent agent, int trav)
         {
             List<int> queue = m_Queues[trav];
             int index = QueueIndexOf(agent, trav);
