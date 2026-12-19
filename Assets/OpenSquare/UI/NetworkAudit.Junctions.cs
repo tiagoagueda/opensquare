@@ -217,6 +217,8 @@ namespace OpenSquare.UI
             {
                 NetArm arm = m_JLanes.Arms[junction.ArmStart + a];
                 arms[a].Class = (int)arm.Class;
+                int dense = DenseSegment(arm.Segment);
+                arms[a].Link = dense >= 0 && SegmentCrossSection.Read(m_Em, m_SegEntity[dense]).Link; // a slip road (#1250)
                 int s = arm.Segment;
                 if (s < 0 || s + 1 >= starts.Length) continue;
                 for (int i = starts[s]; i < starts[s + 1]; i++)
@@ -287,6 +289,8 @@ namespace OpenSquare.UI
             CarTurns(j, turns, turnIds);
             JunctionCoverage coverage = JunctionCoverage.Check(arms, turns);
             foreach (JunctionFinding f in coverage.Findings) JReport(f.Kind, f.Severity, entity, at, f.Detail + "; " + JunctionText(j, arms), kinds);
+            // A motorway's diverge or merge, drawn as a fork piece with no plate (#1250): marked, not a fault.
+            if (JunctionCoverage.IsMotorwayFork(arms)) JReport(JunctionCoverage.ForkPiece, AuditSeverity.Info, entity, at, JunctionText(j, arms), kinds);
 
             // A route for each way through.
             int tried = 0, found = 0, none = 0, detours = 0, loops = 0;

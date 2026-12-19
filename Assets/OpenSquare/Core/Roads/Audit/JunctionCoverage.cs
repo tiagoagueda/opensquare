@@ -14,11 +14,15 @@ namespace OpenSquare.Core.Roads.Audit
         /// <summary>The road class, as a number, for telling a change of class at a two-arm node.</summary>
         public int Class;
 
-        public JunctionArm(int lanesIn, int lanesOut, int roadClass = 0)
+        /// <summary>A slip road (an imported <c>*_link</c> way, <c>CrossSection.Link</c>; #1250).</summary>
+        public bool Link;
+
+        public JunctionArm(int lanesIn, int lanesOut, int roadClass = 0, bool link = false)
         {
             LanesIn = lanesIn;
             LanesOut = lanesOut;
             Class = roadClass;
+            Link = link;
         }
 
         public bool CarriesCars => LanesIn + LanesOut > 0;
@@ -76,6 +80,9 @@ namespace OpenSquare.Core.Roads.Audit
         public const string AllOut = "junction-all-out";
         public const string UTurnOnly = "junction-uturn-only";
         public const string TurnsCross = "junction-turns-cross";
+
+        /// <summary>Not a fault: a motorway's diverge or merge, drawn as a fork piece with no plate (#1250, <see cref="IsMotorwayFork"/>).</summary>
+        public const string ForkPiece = "junction-fork-piece";
 
         /// <summary>For each arm, the arms its cars can leave by, in order; empty for an arm no car comes in by.</summary>
         public readonly List<int>[] Exits;
@@ -239,6 +246,28 @@ namespace OpenSquare.Core.Roads.Audit
             }
 
             return cars == 3 && ((ins == 1 && outs == 2) || (ins == 2 && outs == 1));
+        }
+
+        /// <summary>
+        /// Whether a node is a motorway or trunk road's diverge or merge (#1250): a gore (<see cref="IsGore"/>) where
+        /// exactly one car arm is a slip road and every car arm is a motorway or a trunk road. The road meshes draw it as
+        /// a piece of its own, the carriageway through and the slip road growing from its edge, with no plate; the
+        /// junction pass marks it (<see cref="ForkPiece"/>) so a missing plate there is not taken for a fault. Players'
+        /// roads are never slip roads.
+        /// </summary>
+        public static bool IsMotorwayFork(IReadOnlyList<JunctionArm> arms)
+        {
+            if (!IsGore(arms)) return false;
+            int links = 0;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                JunctionArm arm = arms[i];
+                if (!arm.CarriesCars) continue;
+                if (arm.Class != (int)Lanes.RoadClass.Motorway && arm.Class != (int)Lanes.RoadClass.Trunk) return false;
+                if (arm.Link) links++;
+            }
+
+            return links == 1;
         }
 
         /// <summary>

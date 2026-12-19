@@ -1269,6 +1269,37 @@ end square and clear of the other; up to there the junction's surface
 covers them once, and a painted gore opens from that point until it is
 2 m wide.
 
+A motorway's or trunk road's exit or entry is drawn as a piece of its own
+(#1250; `MotorwayForkPiece`, `MotorwayForkDrawing`,
+`RoadMeshBuilder.MotorwayForks.cs`), not as a carriageway splitting: where
+three one-way roads meet, exactly one of them a slip road (an imported
+`*_link` way; players' roads never are), the other two in line within 30
+degrees and the slip road leaving the one beside it at under 45 degrees, with
+traffic in on one side of the node and out on the other, and none in a tunnel.
+The carriageway runs through the node untrimmed with its lane lines; the road
+going on beside the slip road is moved sideways at the node, easing back, so
+its far edge goes on from the other's and its lanes run through in line. From
+the node out along it, beside its edge: the extra lane, at full width where
+the road on the other side of the node already carries it (four lanes into
+three and a slip road) or tapering in from nothing, then running on as an
+auxiliary lane with a dashed line between it and the carriageway; then a
+painted gore with chevrons opening between them; then the nose, 2 m wide,
+where the slip road goes on as its own road, drawn from there and pushed
+sideways (easing back) so its inner edge meets the gore. Its length comes
+from the design speeds: the taper is 8 m, or a sixth of the carriageway's
+design speed in km/h, for each metre the lane widens (20 m at 120 km/h);
+the auxiliary lane is as long as a car needs to slow from the carriageway's
+design speed to the slip road's at 2.5 m/s²; the gore opens 1.5 times as slowly
+as the taper. It never reaches past 45 % of the shorter of the two roads, nor
+past where the slip road, on its own line, is already clear of the
+carriageway; shorter than 10 m, the node is drawn as before. A merge is the
+same piece with the traffic the other way, and where traffic keeps left it is
+the mirror image. On a viaduct the piece is laid at the carriageway's height
+with a deck under it. The node gets no plate and no junction paint; the
+ground under the piece is not graded apart from the roads' own beds, but the
+surface follows it, so no grass shows through. The network audit marks these
+nodes `junction-fork-piece` (info).
+
 Two pieces of a road in line (within 30 degrees) of different widths, a
 lane more or fewer, meet without a step (#1200): the wider is drawn from 8
 m back for each metre an edge moves sideways, and the junction's surface,
@@ -2827,6 +2858,8 @@ so many, spread over the map; all when not given.
   arms (`junction-route-detour`). A walk along an arm that stops short of
   1 km, at a dead end, a loop or too many short lanes, is
   `junction-walk-short` (info, #1240): that route is shorter than it says.
+  A motorway's or trunk road's diverge or merge with one slip road is marked
+  `junction-fork-piece` (info, #1250): drawn as a fork piece, with no plate.
 - **Plain joins.** Nodes of two car arms of one class and the same lanes are
   not routed or pictured, but their turn coverage is checked as above, with
   "plain join" in the finding (#1240).
