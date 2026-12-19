@@ -64,6 +64,69 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryTramPassesTheChecksWithoutWarnings()
+        {
+            var problems = new List<string>();
+            using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), Pack));
+            Assert.That(package.Manifest.Categories, Has.Member(ModCategory.Vehicles));
+            List<AssetDefinition> assets = ReadAssets(package);
+            Assert.That(assets.Select(a => a.Id), Is.EquivalentTo(new[] { "tram-train", "hk-double-deck-tram", "au-w-class-tram" }));
+            foreach (AssetDefinition v in assets)
+            {
+                Assert.That(v.Type, Is.EqualTo(BuildingType.Vehicle), v.Id);
+                Assert.That(v.Role, Is.EqualTo("tram"), v.Id);
+                Assert.That(v.Spec.LineKind, Is.EqualTo("tram"), v.Id);
+                Assert.That(v.Name, Is.Not.EqualTo(v.Id), $"{v.Id} needs an en-GB name");
+                Assert.That(v.Available.HasValue, Is.True, $"{v.Id} has a date");
+                Assert.That(v.Spec.PowerSystems, Is.Not.Empty, $"{v.Id} names its power systems");
+                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{v.Id}/{v.Model}"));
+                problems.AddRange(AssetChecks.Run(v, model).Where(r => r.Severity != CheckSeverity.Info).Select(r => $"{v.Id}: {r}"));
+            }
+
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        [Test]
+        public void EachTramGivesItsSourcedTightestCurve()
+        {
+            // Stadler's CITYLINK VDV TramTrain data sheet: 22 m. Hong Kong (1967 report): 36 ft. Melbourne: an estimate.
+            Assert.That(MinCurveRadius("tram-train"), Is.EqualTo(22.0).Within(0.01));
+            Assert.That(MinCurveRadius("hk-double-deck-tram"), Is.EqualTo(11.0).Within(0.01));
+            Assert.That(MinCurveRadius("au-w-class-tram"), Is.InRange(12.0, 25.0));
+        }
+
+        [Test]
+        public void TheTramTrainRunsOnStreetWireAndMainLineWire()
+        {
+            // T7 (#1263) tells a tram-train by `tram_train = true`; it may run onto main-line track only under a wire it takes.
+            AssetDefinition t = Trams()["tram-train"];
+            Assert.That(t.Spec.GaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
+            Assert.That(t.Spec.PowerSystems, Is.EquivalentTo(new[] { PowerSystem.Dc750V, PowerSystem.Ac15kV16Hz7 }));
+            Assert.That(t.Spec.PowerSystems.Any(p => p.Ac), Is.True, "a main-line AC system");
+            string toml = File.ReadAllText(Path.Combine(PackagesFolder(), Pack, "assets", "tram-train", "asset.toml"));
+            Assert.That(Regex.IsMatch(toml, "^tram_train\\s*=\\s*true", RegexOptions.Multiline), Is.True, "marked as a tram-train for #1263's rule");
+            Assert.That(t.MaxSpeedKmh, Is.EqualTo(100.0).Within(0.1));
+            Assert.That(t.DepthMetres, Is.EqualTo(37.2).Within(0.2));
+            Assert.That(t.WidthMetres, Is.EqualTo(2.65).Within(0.02));
+        }
+
+        [Test]
+        public void TheHeritageTramsKeepTheirGaugesAndSizes()
+        {
+            Dictionary<string, AssetDefinition> t = Trams();
+            AssetDefinition hk = t["hk-double-deck-tram"];
+            Assert.That(hk.Spec.GaugeMm, Is.EqualTo(RailRules.CapeGaugeMm), "Hong Kong's 3 ft 6 in");
+            Assert.That(hk.Spec.Cabs, Is.EqualTo(1), "doors on one side only: it turns on loops");
+            Assert.That(hk.HeightMetres, Is.GreaterThan(4.3), "two decks");
+            Assert.That(hk.DepthMetres, Is.EqualTo(8.84).Within(0.1));
+            AssetDefinition w = t["au-w-class-tram"];
+            Assert.That(w.Spec.GaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
+            Assert.That(w.Spec.PowerSystems, Is.EqualTo(new[] { PowerSystem.Dc600V }));
+            Assert.That(w.DepthMetres, Is.EqualTo(14.6).Within(0.1));
+            Assert.That(w.WidthMetres, Is.EqualTo(2.74).Within(0.02));
+        }
+
+        [Test]
         public void TheWallFittingsHangAtTheirFixingNotOnTheGround()
         {
             using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), Catenary));
