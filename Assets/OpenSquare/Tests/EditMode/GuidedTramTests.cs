@@ -105,7 +105,7 @@ namespace OpenSquare.Tests
             Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, CentralRail.GaugeMm), Is.True);
             Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, 0), Is.False);
             Assert.That(Traction.GaugeFits(1435, CentralRail.GaugeMm), Is.False);
-            Assert.That(RailRules.Default().GaugesOf(RailKind.LightRail), Does.Not.Contain(CentralRail.GaugeMm), "no gauge of the rules: it has none");
+            Assert.That(RailRules.Default().GaugesOf(RailKind.LightRail), Has.No.Member(CentralRail.GaugeMm), "no gauge of the rules: it has none");
         }
 
         // ---------------------------------------------------------------- figures and drawing

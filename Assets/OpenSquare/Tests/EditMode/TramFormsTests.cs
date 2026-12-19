@@ -64,8 +64,8 @@ namespace OpenSquare.Tests
             Assert.That(LaneType.LightRail.MayRunBothWays(), Is.True);
             Assert.That(LaneType.Rail.MayRunBothWays(), Is.True);
             Assert.That(LaneType.Driving.MayRunBothWays(), Is.False);
-            Assert.That(LaneStripChoices.Directions(LaneType.LightRail), Does.Contain(LaneDirection.Both));
-            Assert.That(LaneStripChoices.Directions(LaneType.Bus), Does.Not.Contain(LaneDirection.Both));
+            Assert.That(LaneStripChoices.Directions(LaneType.LightRail), Has.Member(LaneDirection.Both));
+            Assert.That(LaneStripChoices.Directions(LaneType.Bus), Has.No.Member(LaneDirection.Both));
         }
 
         // ---------------------------------------------------------------- single-track sections
