@@ -819,6 +819,8 @@ Trams have signals of their own, apart from the cars' (Core `TramSignals`,
   them (within 120 m) asks for its route; they move in two seconds and lock
   for it while it asks (`TramPoints`). Information only: no tram is held for
   its points, so nothing is saved (they lie the way the next tram asks).
+  Where single track opens into a passing loop the points lie one way only,
+  and an indicator always shows it (#1279).
 - **Single-track and gauntlet sections.** `SingleTrackBlocks` is the
   signal for a stretch only one tram may be on at a time (or, in a convoy
   block, several from the same end), for the track forms of #1263 to call:

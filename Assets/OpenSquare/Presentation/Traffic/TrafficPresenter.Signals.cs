@@ -222,6 +222,7 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             LayOutPointsIndicators(sim, driveOnLeft); // #1259
+            LayOutLoopIndicators(sim, driveOnLeft); // #1279
             LayOutBlockHeads(sim, driveOnLeft); // single-track signals, #1259 with #1263
             m_SignalSteel.Set(m_Cube, m_Steel);
             m_Steel.Clear();

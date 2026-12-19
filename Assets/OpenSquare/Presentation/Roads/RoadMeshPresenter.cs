@@ -743,10 +743,14 @@ namespace OpenSquare.Presentation.Roads
             {
                 NetTurn turn = m_LanesFor.Turns[t];
                 NetLane from = m_LanesFor.Lanes[turn.From];
-                if (!from.Type.IsTrack() || m_LanesFor.Lanes[turn.To].Type != from.Type)
+                NetLane to = m_LanesFor.Lanes[turn.To];
+                if (!from.Type.IsTrack() || !to.Type.IsTrack())
                 {
                     continue;
                 }
+
+                // Where a tram leaves the street for its own track (#1111) the turn is drawn as the street's.
+                if (to.Type == LaneType.LightRail) from = from.Type == LaneType.LightRail ? from : to;
 
                 // A track drawn both ways (a lane each way) has its rails once.
                 if (m_SleeperTurns.Contains(t) && !m_SleeperDrawn.Contains(t)) continue;
@@ -758,9 +762,9 @@ namespace OpenSquare.Presentation.Roads
                 if (from.Type == LaneType.LightRail || central) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
                 if (central)
                 {
-                    // Guided tram track (#1261): a switch's movable blade lies along the straight road (RailSwitchPresenter),
-                    // so the diverging road's fixed rail starts beyond it.
-                    (float railFrom, float railTo) = CentralRailThrough(junction, t, turn);
+                    // Guided tram track (#1261): a switch's movable blade is drawn along the road it lies for (RailSwitchPresenter,
+                    // #1284), so every road's fixed rail starts beyond it.
+                    (float railFrom, float railTo) = CentralRailThrough(t, turn);
                     m_Builder.AddCentralRailThrough(turn.Curve, from.Surface, deck, railFrom, railTo);
                     continue;
                 }
@@ -772,24 +776,12 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>
         /// Where a central-rail tram turn's fixed rail runs (#1261, <see cref="OpenSquare.Core.Rail.CentralRail.FixedRail"/>):
-        /// all of it, unless it is a switch's diverging road, which has none over the blade where the track splits
-        /// ahead of it (another track turn leaves its lane) or joins behind it (another enters its lane).
+        /// all of it, less the blade at each end that is a switch's toe (<see cref="SwitchBlades.AtBlades"/>, #1284).
         /// </summary>
-        (float from, float to) CentralRailThrough(NetJunction junction, int t, NetTurn turn)
+        (float from, float to) CentralRailThrough(int t, in NetTurn turn)
         {
-            if (turn.SwitchSize == 0 || !turn.Diverging) return (0f, 1f);
-            bool facing = false, trailing = false;
-            for (int o = junction.TurnStart; o < junction.TurnStart + junction.TurnCount; o++)
-            {
-                if (o == t) continue;
-                NetTurn other = m_LanesFor.Turns[o];
-                if (!m_LanesFor.Lanes[other.From].Type.IsTrack()) continue;
-                facing |= other.From == turn.From;
-                trailing |= other.To == turn.To;
-            }
-
-            float radius = OpenSquare.Core.Rail.RailSwitches.Of(turn.SwitchSize)?.Radius ?? OpenSquare.Core.Rail.CentralRail.TightestCurveMetres;
-            return OpenSquare.Core.Rail.CentralRail.FixedRail(turn.Curve.Length(), OpenSquare.Core.Rail.CentralRail.BladeLength(radius), facing, trailing, false);
+            SwitchBlades.AtBlades(m_LanesFor, t, out bool atStart, out bool atEnd);
+            return OpenSquare.Core.Rail.CentralRail.FixedRail(turn.Curve.Length(), SwitchBlades.LengthOf(turn), atStart, atEnd, !atStart && !atEnd);
         }
 
         readonly List<(Bezier3 Curve, bool Diverging)> m_GuidewayTurns = new List<(Bezier3 Curve, bool Diverging)>();

@@ -60,6 +60,9 @@ namespace OpenSquare.Presentation.Traffic
             public Vector3 At;
             public Quaternion Turn;
             public float Yaw;
+
+            /// <summary>Points that lie one way only (#1279): what the indicator always shows; none for points the traffic sets.</summary>
+            public TramLamps Always;
         }
 
         readonly List<TramHead> m_TramHeads = new();
@@ -255,7 +258,7 @@ namespace OpenSquare.Presentation.Traffic
                     face = TramPlateDepth * 0.5f;
                 }
 
-                AddLamps(sim.TramPoints.LampsAt(indicator.Lane, sim.Tick), TramSignalStyle.Bars, indicator.At, indicator.Turn, face, true, flashOn);
+                AddLamps(indicator.Always != TramLamps.None ? indicator.Always : sim.TramPoints.LampsAt(indicator.Lane, sim.Tick), TramSignalStyle.Bars, indicator.At, indicator.Turn, face, true, flashOn);
             }
 
             Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));

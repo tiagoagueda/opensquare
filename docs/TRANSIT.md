@@ -1337,7 +1337,13 @@ Tram networks are not all double track. Three forms the game builds:
   tram track on grass** (`core.tram-single-track`). A passing loop is a short
   stretch of double track between two stretches of single track: at each end
   the single track runs into the loop's track its own way and out of the
-  other, so trams going opposite ways pass there. A loop built of two single
+  other, so trams going opposite ways pass there. Each end is a switch
+  (#1279), drawn with its blades, frog, check rails and point machine where
+  its two roads part, both in a curve of 26 m, so the joint is about 16 m long
+  on track 3.2 m apart. Trams go through at the curve's speed. A points
+  indicator stands before it on the single track and always shows the side
+  trams leave by, since those points lie one way only
+  (`TrackSwitches.FacingLoopEnds`). A loop built of two single
   tracks side by side works too, one tram on each.
 - **Gauntlet (interlaced) track.** In a street too narrow for double track,
   both tracks lie in the room of one, their four rails overlapping, with no
@@ -2665,9 +2671,18 @@ the Translohr type only: no tram that leaves its rail and runs as a bus
   fixed rail of its own, so the other road's rail starts where the blade
   ends (`CentralRail.FixedRail`). A point machine stands beside the toe. No
   frog and no check rails: nothing crosses (`SwitchParts.CentralRailParts`).
-  Switches are drawn set for the straight road. Whether real switches are
+  Until a tram comes a blade lies for the straight road, or at the end of a
+  passing loop (#1279) for the tram coming up the single track. Whether real switches are
   flexible single rails or rigid two-rail pieces is not confirmed (photos
   show both); the flexible kind is drawn.
+- **The blade follows the route** (#1284). `SwitchBlades.Find` gives every
+  blade with the roads it can lie along, `RailSwitchPresenter` draws it where
+  it lies and rebuilds its mesh only while one moves, in the traffic's time
+  (two seconds, as tram points take). At facing points it lies as the
+  traffic's points do (`IBladeSource.PointsAt`); elsewhere, and at a switch
+  met from behind, the tram let onto a road or on it sets the blade over
+  (`TrafficSim.TrackTurnTaken`), and it stays so after. Display only, so
+  nothing is saved. Steel switches are drawn set for the straight road.
 - **Import.** A tram way tagged `guide_rail=centre` (as Padua and
   Venice-Mestre are, with `rollway=roadway`; `center`, `central` and
   `rubber_tires=yes` are read too, `CentralRail.IsGuidedWay`) gives the
@@ -2707,7 +2722,7 @@ Where railway track meets at a node, the lane network
   curve fits. The straight road runs at line speed; the diverging road at the
   switch's speed, and no faster than its curve allows with no cant
   (`RailRules.LevelCurveSpeed`). `RailSwitches.Layout` gives where the blades,
-  frog and check rails lie along it, for drawing (not drawn yet).
+  frog and check rails lie along it, for drawing (`SwitchParts`).
 - **Bends are eased, not cut** (`Core/Rail/RailBends.cs`,
   `Core/Roads/Lanes/TrackJunctionRoom.cs`). A railway node gives each of its
   curves room: its arms are cut back R tan(θ / 2) for a curve of the line's
