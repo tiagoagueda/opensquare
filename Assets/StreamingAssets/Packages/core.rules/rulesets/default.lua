@@ -473,11 +473,13 @@ return {
     -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"
     -- (MUTCD 2009 Figure 8C-3: lunar white bars, the upright one flashing before a stop), "arrows"
     -- (Japan: yellow arrows under the car signal), "four_lights" (four white lights as a T, Russian
-    -- traffic rules 6.8) or "car_heads" (no tram heads: trams obey the car signals).
+    -- traffic rules 6.8), "t_lights" (#1297: a letter T, red, yellow or white; Australian Road Rules 274
+    -- to 278) or "car_heads" (no tram heads: trams obey the car signals).
     tram_signals = {
       default = "bars",
       north_america = { style = "bars_north_america", countries = { "US", "CA" } },
       japan = { style = "arrows", countries = { "JP" } },
+      australasia = { style = "t_lights", countries = { "AU", "NZ" } },
       four_lights = {
         style = "four_lights",
         countries = { "RU", "BY", "UA", "MD", "KZ", "UZ", "KG", "TJ", "TM", "GE", "AM", "AZ", "LV", "LT", "EE" },

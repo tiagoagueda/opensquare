@@ -513,7 +513,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     for (int m = 0; m < a.StageMovements[s].Length; m++)
                     {
                         StageMovementInput x = a.StageMovements[s][m], y = b.StageMovements[s][m];
-                        if (x.FromSegment != y.FromSegment || x.ToSegment != y.ToSegment || x.Crossing != y.Crossing || x.Yield != y.Yield) return false;
+                        if (x.FromSegment != y.FromSegment || x.ToSegment != y.ToSegment || x.Crossing != y.Crossing || x.Yield != y.Yield || x.Traffic != y.Traffic) return false;
                     }
                 }
             }

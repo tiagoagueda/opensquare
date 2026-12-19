@@ -286,7 +286,7 @@ namespace OpenSquare.Simulation.Roads
                     {
                         if (m.Stage < input.Stages.Count && segmentIndex.TryGetValue(m.From, out int from) && segmentIndex.TryGetValue(m.To, out int to))
                         {
-                            input.Stages[m.Stage].Movements.Add(new StageMovementInput { FromSegment = from, ToSegment = to, Crossing = m.Crossing, Yield = m.Yield });
+                            input.Stages[m.Stage].Movements.Add(new StageMovementInput { FromSegment = from, ToSegment = to, Crossing = m.Crossing, Yield = m.Yield, Traffic = m.Traffic });
                         }
                     }
                 }

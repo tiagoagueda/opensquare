@@ -387,7 +387,7 @@ namespace OpenSquare.Scripting
 
         /// <summary>
         /// <c>tram_signals</c> (#1259): how tram signal heads look, one style for every country (<c>"bars"</c>,
-        /// <c>"bars_north_america"</c>, <c>"arrows"</c>, <c>"four_lights"</c>, <c>"car_heads"</c>) or the table's
+        /// <c>"bars_north_america"</c>, <c>"arrows"</c>, <c>"four_lights"</c>, <c>"t_lights"</c>, <c>"car_heads"</c>) or the table's
         /// <c>default</c>; null when the ruleset names none (the built-in regions, <see cref="Core.Traffic.TramSignalRules.BuiltIn"/>).
         /// </summary>
         public Core.Traffic.TramSignalStyle? TramSignals { get; internal set; }

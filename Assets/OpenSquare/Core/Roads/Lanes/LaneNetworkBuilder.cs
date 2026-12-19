@@ -1929,8 +1929,9 @@ namespace OpenSquare.Core.Roads.Lanes
                         continue;
                     }
 
-                    // The tram movement the same way goes with it (#1259): a player's stage names roads, not lanes.
-                    int twin = TramTwin(junction, movements, count, m);
+                    // A movement that names no traffic of its own takes the tram movement the same way with it (#1259); cars' and trams' named apart go by themselves (#1296).
+                    int twin = movement.Traffic == StageTraffic.All && !movements[junction.MovementStart + m].Tram
+                        ? StageTraffics.TwinOf(movements, junction.MovementStart, count, m) : -1;
                     foreach (int each in twin >= 0 ? new[] { m, twin } : new[] { m })
                     {
                         ulong bit = 1ul << each;
@@ -1958,27 +1959,6 @@ namespace OpenSquare.Core.Roads.Lanes
             MarkTramStages(junction, movements, made); // #1259
             stages.AddRange(made);
             return made.Count > 0;
-        }
-
-        /// <summary>The tram movement with the same arms and turn as movement <paramref name="m"/> (a car's), or -1 (#1259).</summary>
-        static int TramTwin(NetJunction junction, List<NetMovement> movements, int count, int m)
-        {
-            NetMovement of = movements[junction.MovementStart + m];
-            if (of.Tram || of.Type.IsCrossing())
-            {
-                return -1;
-            }
-
-            for (int k = 0; k < count; k++)
-            {
-                NetMovement other = movements[junction.MovementStart + k];
-                if (k != m && other.Tram && other.FromArm == of.FromArm && other.ToArm == of.ToArm && other.Type == of.Type)
-                {
-                    return k;
-                }
-            }
-
-            return -1;
         }
 
         /// <summary>
@@ -2033,6 +2013,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 NetMovement movement = movements[junction.MovementStart + m];
                 if (movement.FromArm == from && movement.ToArm == to && movement.Type.IsCrossing() == wanted.Crossing)
                 {
+                    if (movement.Tram ? wanted.Traffic == StageTraffic.Others : wanted.Traffic == StageTraffic.Trams)
+                    {
+                        continue; // the other kind's (#1296)
+                    }
+
                     if (!movement.Tram)
                     {
                         return m;

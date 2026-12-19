@@ -896,6 +896,7 @@ namespace OpenSquare.Simulation.Traffic
             sim.m_Active.RemoveAll(id => !sim.m_Agents[id].Spawned); // put back on a lane beyond the municipality: handed over
             sim.CarryIncidentsFrom(old); // vehicles stopped by incidents stay stopped (TrafficSim.Incidents.cs, #580)
             sim.CarryParkedTramsFrom(old, byKey); // trams standing at stops on single track keep it (TrafficSim.TramBlocks.cs, #1259)
+            sim.CarryTramPointsFrom(old, byKey); // tram points lie as they did (TrafficSim.TramSignals.cs, #1295)
             return sim;
         }
 
@@ -2132,8 +2133,20 @@ namespace OpenSquare.Simulation.Traffic
                 return WaitReason.Barrier;
             }
 
+            // A tram-train in the street before railway blocks it does not have yet (#1278, TrafficSim.RouteHolds.cs).
+            if (m_HeldVehicles.Count > 0 && VehicleHeldAt(agent.Id) == turn.Id)
+            {
+                return WaitReason.Barrier;
+            }
+
             // A tram at the signal before single track another tram holds (#1259, #1263; TrafficSim.TramBlocks.cs).
             if (HeldAtTramBlock(agent, turn))
+            {
+                return WaitReason.Barrier;
+            }
+
+            // A tram before facing points that do not lie its way yet, or are still moving (#1295; TrafficSim.TramSignals.cs).
+            if (HeldAtPoints(agent, turn))
             {
                 return WaitReason.Barrier;
             }
@@ -2143,8 +2156,8 @@ namespace OpenSquare.Simulation.Traffic
                 return WaitReason.None;
             }
 
-            // Barriers down: road users and people on foot wait for the train.
-            if (agent.Mode != TravelMode.Train && m_ClosedCrossings.Contains(junction))
+            // Barriers down: road users and people on foot wait for the train; a tram-train on the railway goes by its signals (#1278).
+            if (agent.Mode != TravelMode.Train && m_ClosedCrossings.Contains(junction) && !(agent.Mode == TravelMode.Tram && OnMainLine(turn)))
             {
                 return WaitReason.Barrier;
             }

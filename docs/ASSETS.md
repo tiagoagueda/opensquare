@@ -2635,7 +2635,8 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `core.europe-railways` also carries the tram signal heads of #1259, from
   `tram_signals.py` (which europe_railways.py imports): `tram-signal-bars`,
   `tram-signal-bars-north-america`, `tram-signal-arrows`,
-  `tram-signal-four-lights` and `tram-points-indicator`, only the head (back
+  `tram-signal-four-lights`, `tram-signal-t-lights` (#1297) and
+  `tram-points-indicator`, only the head (back
   at z = 0, facing +Z, the game stands it on a post), its lenses dark: the
   game lights them itself where Core's `TramSignals.ShapeOf` puts the lamps
   (docs/design/TRAFFIC.md, "Tram signals").

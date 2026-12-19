@@ -22,7 +22,8 @@ namespace OpenSquare.Simulation.Roads
     /// and whether its third-rail track has a return rail (older saves: the rules' line, no return rail); per segment (version 12, #1146) its
     /// street lamps as lit, dark or automatic, in the byte that held "lamps off" (older saves: lit or dark, as they were); per segment (version 13,
     /// #1244) whether it is a slip road, an OSM <c>*_link</c> way (older saves: none is). Version 14 (#1307) writes the track's gauge in real
-    /// millimetres, 0 for a central guide rail; before it, 0 was standard gauge and 1 the guide rail (<see cref="Core.Rail.TrackGauges.FromSaved"/>). Kept apart from core.roads so each can change on its own;
+    /// millimetres, 0 for a central guide rail; before it, 0 was standard gauge and 1 the guide rail (<see cref="Core.Rail.TrackGauges.FromSaved"/>). Whose movement
+    /// a player's stage lets go (#1296) is in the byte of its "gives way", with no version of its own (older saves: cars and trams together). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
@@ -100,7 +101,7 @@ namespace OpenSquare.Simulation.Roads
                     w.WriteEntity(m.From);
                     w.WriteEntity(m.To);
                     w.Out.Write(m.Crossing);
-                    w.Out.Write(m.Yield);
+                    w.Out.Write((byte)((m.Yield ? 1 : 0) | (byte)m.Traffic << 1)); // giving way (a bool before #1296, so its 0 and 1 read the same), and above it whose movement
                 }
 
                 // Version 6: the player's lane rules (issue #160), on roads still there.
@@ -234,14 +235,17 @@ namespace OpenSquare.Simulation.Roads
                     DynamicBuffer<JunctionStageMovement> movements = movementCount > 0 ? em.AddBuffer<JunctionStageMovement>(node) : default;
                     for (int k = 0; k < movementCount; k++)
                     {
-                        movements.Add(new JunctionStageMovement
+                        var movement = new JunctionStageMovement
                         {
                             Stage = r.In.ReadByte(),
                             From = r.ReadEntity(),
                             To = r.ReadEntity(),
                             Crossing = r.In.ReadBoolean(),
-                            Yield = r.In.ReadBoolean(),
-                        });
+                        };
+                        byte how = r.In.ReadByte(); // before #1296 a bool: everyone's movement
+                        movement.Yield = (how & 1) != 0;
+                        movement.Traffic = StageTraffics.Known((byte)(how >> 1));
+                        movements.Add(movement);
                     }
                 }
 
