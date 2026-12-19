@@ -286,6 +286,7 @@ gross_mass_t = 19.0
 axles = 2                    # on the ground; 0 for ships and aircraft
 turning_radius_m = 11.0      # see below
 max_gradient_pct = 15.0      # steepest start at full load; 0 if not applicable
+min_curve_radius_m = 0.0     # rail only: tightest curve, track centre (#1258); 0 or left out for no check
 
 [vehicle_energy]
 primary = "diesel"           # see the sources below
@@ -339,7 +340,13 @@ The same keys serve every mode:
   train (a locomotive with its train, a power car with its trainset); hauled
   coaches and wagons have `power_kw = 0`, no acceleration and
   `primary = "none"`, but brakes of their own. `turning_radius_m` is the
-  tightest curve it can take; `max_units` how many run coupled;
+  tightest curve it can take; `min_curve_radius_m` (#1258) the same for
+  the curve check: a tram line through a street corner tighter than any of
+  its vehicles' is refused, with the reason on its card, and its trams keep
+  off such corners where another way leads on (5 to 2000 m; a rail vehicle
+  without it is not checked; a tram without it gets a note from the asset
+  checks; road vehicles may not have it). Every shipped tram has it: the
+  Lisbon two-axle car 10 m, the others their turning radius; `max_units` how many run coupled;
   `gauge_mm` the track gauge (a metre-gauge tram only runs on metre-gauge
   track, see the rail presets; a train with none runs on the rules' gauge
   for its kind and is built to the other gauges that kind's track is laid

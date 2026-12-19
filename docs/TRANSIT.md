@@ -1099,6 +1099,40 @@ on adhesion railways" and "List of tram systems by gauge and
 electrification" (with the sources they cite); trampicturebook.de, Lisbon
 Remodelados.
 
+## Tram corners (#1258)
+
+Trams turn street corners as real track does in narrow streets:
+
+- **The curve by radius.** A tram corner's curve is sized by radius, not by
+  the junction's room: as large as the kerb corner inside the turn allows,
+  never tighter than the gauge's street track (the rules' tightest
+  light-rail curve off the open line, #1260) and never wider than 25 m. The
+  arms are cut back to where it begins, so it may sweep across the opposite
+  lanes, and cars on those arms stop behind it (ROADS.md, "Junction
+  shapes"). The #1257 grid measured 7.6 m on the tram street and 1 to 2.4 m
+  on tram track of its own: those corners now get at least the gauge's
+  street curve. Trams take a corner at its curve's speed (10 km/h or more).
+- **Each tram's tightest curve.** A rail vehicle's `min_curve_radius_m`
+  (ASSETS.md). A tram line's vehicles keep off track corners tighter than
+  the strictest of them (`AgentProfile.BannedTurns`); where only such a
+  corner leads on, the line is suspended and its card says which corner and
+  what its trams need. The junction card gives each tram turn's curve, the
+  trams that take it and those it is too tight for (names on mouse-over).
+- **Swept path.** A tram's outer front corner swings out on a curve and
+  its middle swings in (`TramCurves.OuterSwing`, `InnerSwing`: the Lisbon
+  two-axle car 0.61 m out at 12 m). The corner's curve keeps 1.6 m from
+  the kerb corners inside it; where the track's tightest curve still comes
+  nearer, the junction card warns that the body sweeps over the kerb.
+- **Switches, crossings, wyes.** Where a tram lane turns as well as running
+  on, it passes a switch on its arm, where the curve begins; tracks
+  crossing at a junction cross on the flat; three tram streets meeting are
+  joined every way, a wye.
+- **Grades** are the rules', by gauge (#1260): 900 mm hill lines climb
+  Lisbon's 13.8 %; each vehicle still climbs only its `max_gradient_pct`.
+
+Not yet: parked cars along the arms are not checked against the swept
+path, and buildings only as far as the road's outer edge stands for them.
+
 ## Coaches and the coach terminal
 
 Long-distance coaches (issue #185) are road lines like any other: the same
