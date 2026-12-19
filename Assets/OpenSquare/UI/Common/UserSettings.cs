@@ -92,6 +92,10 @@ namespace OpenSquare.UI
         /// <summary>How much the night is lit while building (<see cref="Presentation.Sky.NightWork.LiftStrength"/>, issue #596): 0 (off) to 0.6, 0.3 by default.</summary>
         public float NightLift = Presentation.Sky.NightWork.DefaultLift;
 
+        // Graphics: perf (#1268)
+        /// <summary>The frame-rate overlay: 0 off, 1 frames a second only, 2 detailed (<see cref="PerfOverlay"/>).</summary>
+        public int PerfOverlay;
+
         // Sound.
         public float MasterVolume = 0.8f;
         public float EffectsVolume = 1f;
