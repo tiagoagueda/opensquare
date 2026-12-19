@@ -16,7 +16,8 @@ namespace OpenSquare.Presentation.Roads
     /// pavements run on round the outside of a wide gap.
     ///
     /// The surface is the roads': the best-made carriageway of those that
-    /// meet; paving where only paths with no carriageway meet (a pedestrian
+    /// meet (<see cref="JunctionSurfaces"/>), a strip beyond the fan the
+    /// arm's own; paving where only paths with no carriageway meet (a pedestrian
     /// street, a footpath); and grass where only tram track on grass meets,
     /// with its edging carried round (#1128).
     /// </summary>
@@ -140,12 +141,15 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < n; i++)
             {
                 int first = m_Shape.StripFirst[i], count = m_Shape.StripCount[i];
+                // The arm's own carriageway, in its own surface: a concrete motorway's strip stays concrete where an asphalt slip road joins it (#1209).
+                bool road = !allTrack && !paved && !arms[i].Track && !IsFootway(arms[i]);
+                int strip = road ? SurfaceSubMesh(arms[i].Surface) : plate;
                 for (int k = first; k + 1 < first + count; k++)
                 {
                     float y0 = PathY(i, m_Shape.StripAlong[k]), y1 = PathY(i, m_Shape.StripAlong[k + 1]);
                     float3 r0 = At(m_Shape.StripRight[k], y0), l0 = At(m_Shape.StripLeft[k], y0);
                     float3 r1 = At(m_Shape.StripRight[k + 1], y1), l1 = At(m_Shape.StripLeft[k + 1], y1);
-                    AddQuadUp(plate, r0 + Up(plateY), l0 + Up(plateY), l1 + Up(plateY), r1 + Up(plateY));
+                    AddQuadUp(strip, r0 + Up(plateY), l0 + Up(plateY), l1 + Up(plateY), r1 + Up(plateY));
                     if (!paved)
                     {
                         float3 across = l0 - r0;

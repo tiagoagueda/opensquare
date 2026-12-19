@@ -551,38 +551,21 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>
         /// The surface of a junction's plate where roads of different surfaces meet:
-        /// the best-made of them (asphalt, then concrete, pavers, setts, calçada, gravel, dirt), as
-        /// the bigger road is paved through the junction. Track arms do not count,
+        /// the best-made of them (asphalt and concrete alike, then pavers, setts, calçada, gravel, dirt),
+        /// and of asphalt and concrete the one with the most carriageway width, as the bigger road is paved
+        /// through the junction (<see cref="JunctionSurfaces"/>, #1209). Track arms do not count,
         /// nor paths with no carriageway (their paving is the pavement's, #1128).
         /// </summary>
         public static Surface JunctionSurface(List<JunctionArm> arms)
         {
-            Surface best = Surface.Asphalt;
-            int bestRank = int.MaxValue;
+            var roads = new List<(Surface, float)>(arms.Count);
             foreach (JunctionArm arm in arms)
             {
-                int rank = PavedRank(arm.Surface);
-                if (!arm.Track && !IsFootway(arm) && rank < bestRank)
-                {
-                    best = arm.Surface;
-                    bestRank = rank;
-                }
+                if (!arm.Track && !IsFootway(arm)) roads.Add((arm.Surface, arm.Carriageway.y - arm.Carriageway.x));
             }
 
-            return best;
+            return JunctionSurfaces.Plate(roads);
         }
-
-        static int PavedRank(Surface surface) => SurfaceSubMesh(surface) switch
-        {
-            AsphaltSubMesh => 0,
-            ConcreteSubMesh => 1,
-            PaversSubMesh => 2,
-            SettsSubMesh => 3,
-            CalcadaSubMesh => 4,
-            GravelSubMesh => 5,
-            DirtSubMesh => 6,
-            _ => 7,
-        };
 
         /// <summary>
         /// The submesh strip <paramref name="k"/> is drawn in: its surface when it lies low, pavement
@@ -676,7 +659,7 @@ namespace OpenSquare.Presentation.Roads
             /// <summary>A railway or tram track of its own: where only such arms meet, the junction is ballast, not asphalt.</summary>
             public bool Track;
 
-            /// <summary>What the arm's carriageway is laid in (<see cref="CarriagewaySurface"/>); the plate takes the best-made of them.</summary>
+            /// <summary>What the arm's carriageway is laid in (<see cref="CarriagewaySurface"/>); the plate takes the best-made of them (<see cref="JunctionSurface"/>), a strip beyond the plate's fan the arm's own.</summary>
             public Surface Surface;
 
             /// <summary>
