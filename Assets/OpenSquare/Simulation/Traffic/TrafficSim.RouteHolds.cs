@@ -9,8 +9,8 @@ namespace OpenSquare.Simulation.Traffic
     /// Railway routes held at danger (#1148): a turn the train service has set to red
     /// (another train holds a route that crosses or merges with it). A train that comes to
     /// the end of its lane waits there for it, like at a barrier, and goes on when it is
-    /// let go. Set by <c>BusService</c> every tick from the trains' routes, so it is derived
-    /// state: never saved, found again on the first tick after a load.
+    /// let go. Set by <c>BusService</c> every tick from the trains' routes, for the next
+    /// traffic step; saved and kept over road edits (#1289, TrafficSim.HoldState.cs).
     /// </summary>
     public sealed partial class TrafficSim
     {

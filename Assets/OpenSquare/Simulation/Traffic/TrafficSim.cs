@@ -389,6 +389,7 @@ namespace OpenSquare.Simulation.Traffic
                 m_Waiting[i] = new List<int>();
             }
 
+            FindSharedStretches(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
             SetDetail(DetailMode.Everything, default);
             KeepCarTable(); // with car following in Burst: TrafficSim.Burst.cs
         }
@@ -750,6 +751,7 @@ namespace OpenSquare.Simulation.Traffic
             // Level crossings with their barriers down and movable bridges barred stay so (#540): the
             // trains' service and the bridges set them again only after this traffic's first step.
             sim.CarryBarriersFrom(old, byKey);
+            sim.CarryHoldsFrom(old, byKey, sharedKeys); // and so do traffic behind a tram at its stop and turns at danger (#1289): TrafficSim.HoldState.cs
 
             // Lanes that are still there keep their measured speeds, before anyone looks for a new route.
             sim.Congestion.CarryFrom(old.Congestion, l => byKey.TryGetValue(old.m_Network.Lanes[l].RoadId, out int n) ? n : -1);
@@ -1228,6 +1230,11 @@ namespace OpenSquare.Simulation.Traffic
                     return false; // would appear on top of a vehicle coming off the junction (TrafficSim.Collisions.cs)
                 }
 
+                if (!ClearOnStretch(agent, trav, d))
+                {
+                    return false; // a vehicle of a lane on the same path past a tram stop is there (#1286)
+                }
+
                 m_Reserved[trav] += footprint;
             }
 
@@ -1288,7 +1295,7 @@ namespace OpenSquare.Simulation.Traffic
             agent.EnterTick = Tick;
             agent.EnterDistance = distance;
             agent.Speed = FreeRunSpeed(agent, trav, distance, FreeSpeedHere(agent, trav)); // braking for what comes next: TrafficSim.TrainBraking.cs
-            float target = Target(agent);
+            float target = RunTarget(agent); // short of a tram at its stop (#1287): TrafficSim.StopHolds.cs
             int ticks = (int)math.ceil(math.max(0f, target - distance) / agent.Speed / Dt);
             agent.FreeExitTick = Tick + (ulong)math.max(ticks, 1);
             agent.Queued = false;
@@ -1511,6 +1518,12 @@ namespace OpenSquare.Simulation.Traffic
         {
             agent.Queued = true;
             agent.LastProgressTick = Tick;
+            if (IsRunHeld(agent, out _))
+            {
+                agent.Speed = 0f;
+                return; // behind a tram at its stop, or behind others there; it runs on when the lane is let go (#1287)
+            }
+
             // At the end of what is left of its way after a road edit: its route from here (#1012), or it is gone.
             if (agent.OnLastStep && TakeWaitingRoute(agent) && agent.Finished)
             {
@@ -1563,7 +1576,7 @@ namespace OpenSquare.Simulation.Traffic
 
         float FreeDistance(TrafficAgent agent)
         {
-            float target = Target(agent);
+            float target = RunTarget(agent);
             if (agent.Queued || Tick >= agent.FreeExitTick)
             {
                 return target;
@@ -1620,7 +1633,8 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             agent.Ticked = false;
-            bool atLine = distance >= Target(agent) - 0.5f;
+            agent.EnterDistance = distance;
+            bool atLine = distance >= RunTarget(agent) - 0.5f;
             if (atLine && agent.Speed < 0.5f)
             {
                 agent.EnterTick = Tick;
@@ -1810,8 +1824,16 @@ namespace OpenSquare.Simulation.Traffic
                 float held = StopHoldGap(agent, trav);
                 if (held < found.gap)
                 {
-                    return (held, 0f, false);
+                    found = (held, 0f, false);
                 }
+            }
+
+            if (m_IsShared != null)
+            {
+                // The others on lanes that share the road past a tram stop (#1286): TrafficSim.SharedStretches.cs.
+                (float gap, float speed, bool vehicle) beside = SharedGap(agent, trav);
+                if (!beside.vehicle) beside.gap = IdmMath.Plus(beside.gap, agent.Profile.MinGap); // a line, as a stop line counts
+                if (beside.gap < found.gap) found = beside;
             }
 
             return found;

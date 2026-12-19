@@ -77,6 +77,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             var lanes = new List<NetLane>();
             var segmentStart = new int[input.Segments.Count + 1];
+            var stopShapes = new Transit.TramStopShape[input.Segments.Count];
             List<ArmInfo>[] sketch = SketchArms(input);
 
             // Tracks trains may run against their way beyond a crossover (#1116, LaneNetworkBuilder.WrongLine.cs).
@@ -172,6 +173,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 // Turn pockets before its junctions, after the segment's own lanes (LaneNetworkBuilder.Pockets.cs).
                 AddPockets(input, s, sketch, lanes, segmentStart[s]);
+                stopShapes[s] = StopShapeOf(input, seg, t0, math.max(t0, t1), lanes, segmentStart[s]); // round its tram stops (#1286)
             }
 
             segmentStart[input.Segments.Count] = lanes.Count;
@@ -378,7 +380,23 @@ namespace OpenSquare.Core.Roads.Lanes
                 Outlines = outlines.ToArray(),
                 Stages = stages.ToArray(),
                 SegmentLaneStart = segmentStart,
+                StopShapes = stopShapes,
             };
+        }
+
+        /// <summary>The shape of a segment round its tram stops (#1286), clear of its turn pockets at either end; null when it keeps its own.</summary>
+        static Transit.TramStopShape StopShapeOf(NetworkInput input, NetworkInput.Segment seg, float t0, float t1, List<NetLane> lanes, int firstLane)
+        {
+            if (seg.Stops == null || seg.Stops.Count == 0) return null;
+            float keepStart = 0f, keepEnd = 0f;
+            for (int i = firstLane + seg.Section.Lanes.Count; i < lanes.Count; i++)
+            {
+                float room = lanes[i].Length + lanes[i].PocketTaper;
+                if (lanes[i].Direction == LaneDirection.Backward) keepStart = math.max(keepStart, room);
+                else keepEnd = math.max(keepEnd, room);
+            }
+
+            return Transit.TramStopShape.Of(seg.Section, seg.Curve, t0, t1, seg.Stops, input.Side, input.TramSide, keepStart, keepEnd);
         }
 
         static void AddArm(List<ArmInfo> list, int s, NetworkInput.Segment seg, bool atStart, int[] segmentStart, List<NetLane> lanes)

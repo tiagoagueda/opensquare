@@ -163,6 +163,16 @@ namespace OpenSquare.Core.Traffic
     }
 
     /// <summary>
+    /// A stretch of road several lanes going the same way run on together (#1286), one vehicle behind the other
+    /// whichever lane it is in: each lane's number, and the metres along it where the stretch begins and ends.
+    /// </summary>
+    public sealed class SharedStretch
+    {
+        public int[] Lanes;
+        public float[] From, To;
+    }
+
+    /// <summary>
     /// One lane of a road: a one-way strip for vehicles, or a sidewalk walked
     /// both ways. Runs from <see cref="From"/> to <see cref="To"/> (intersection ids).
     /// </summary>
@@ -506,6 +516,19 @@ namespace OpenSquare.Core.Traffic
         /// apart with (#1259); set by the lane network's adapter, <see cref="TramBlockMap.None"/> otherwise.
         /// </summary>
         public TramBlockMap TramBlocks { get; set; } = TramBlockMap.None;
+
+        /// <summary>
+        /// Where lanes run on the same path past a tram stop (#1286): the lanes a boarding cape takes over the
+        /// track beside it, or a lane an island takes over the next. Set by the lane network's adapter.
+        /// </summary>
+        public IReadOnlyList<SharedStretch> SharedStretches { get; private set; } = Array.Empty<SharedStretch>();
+
+        /// <summary>Gives lanes the paths they take past the tram stops in their street, and where they share them (#1286). Their neighbours, turns and numbers stay as built.</summary>
+        public void BendLanes(IReadOnlyList<(int lane, Polyline path)> paths, IReadOnlyList<SharedStretch> shared)
+        {
+            foreach ((int lane, Polyline path) in paths) LaneList[lane].Path = path;
+            SharedStretches = shared ?? Array.Empty<SharedStretch>();
+        }
 
         /// <summary>Whether a vehicle facing red at a signalled <paramref name="intersection"/> may make <paramref name="turn"/> after stopping.</summary>
         public bool MayTurnOnRed(Intersection intersection, Turn turn)

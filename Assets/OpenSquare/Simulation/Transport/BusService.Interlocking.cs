@@ -36,8 +36,8 @@ namespace OpenSquare.Simulation.Transport
 
         readonly Core.Rail.RouteClaims m_RouteClaims = new Core.Rail.RouteClaims();
         readonly List<RouteRequest> m_RouteRequests = new List<RouteRequest>();
-        readonly SortedSet<int> m_HeldTurns = new SortedSet<int>(), m_HeldNext = new SortedSet<int>();
-        TrafficSim m_RoutesSim;
+        readonly SortedSet<int> m_HeldNext = new SortedSet<int>();
+        readonly List<int> m_HeldTurns = new List<int>();
 
         /// <summary>How far before a junction's first turn a train asks for it: its braking distance at the lane's speed plus a block of that kind of line.</summary>
         float AskDistance(Turn turn, out float braking)
@@ -65,15 +65,7 @@ namespace OpenSquare.Simulation.Transport
             if (m_Sim == null)
             {
                 m_RouteClaims.Clear();
-                m_HeldTurns.Clear();
-                m_RoutesSim = null;
                 return;
-            }
-
-            if (m_RoutesSim != m_Sim)
-            {
-                m_HeldTurns.Clear(); // the traffic is new (a road edit, a load): it holds nothing yet
-                m_RoutesSim = m_Sim;
             }
 
             m_RouteClaims.Clear();
@@ -118,6 +110,8 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            // Against what the traffic holds now: a loaded or rebuilt traffic holds what it held before (#1289).
+            m_Sim.HeldTurns(m_HeldTurns);
             foreach (int turn in m_HeldTurns)
             {
                 if (!m_HeldNext.Contains(turn)) m_Sim.SetTurnHeld(turn, false);
@@ -125,11 +119,8 @@ namespace OpenSquare.Simulation.Transport
 
             foreach (int turn in m_HeldNext)
             {
-                if (!m_HeldTurns.Contains(turn)) m_Sim.SetTurnHeld(turn, true);
+                m_Sim.SetTurnHeld(turn, true); // (held already: nothing changes)
             }
-
-            m_HeldTurns.Clear();
-            m_HeldTurns.UnionWith(m_HeldNext);
         }
 
         /// <summary>The routes a moving train has now: the junction it is in, those its tail has not cleared, and the next one ahead when it is near enough. A tram-train (<paramref name="tram"/>, #1278) asks for the main line's only, and for the one onto it from the street only once it has the blocks beyond.</summary>

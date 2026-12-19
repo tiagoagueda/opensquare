@@ -349,6 +349,9 @@ namespace OpenSquare.Presentation.Roads
                 View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
                 int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
+                // The tram stops its lanes run round (#1286): drawn again when one comes, goes or moves.
+                m_StopShapes.TryGetValue(entities[i], out OpenSquare.Core.Transit.TramStopShape stops);
+                if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -373,6 +376,9 @@ namespace OpenSquare.Presentation.Roads
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
                 view.Carriageway = carriageway;
+                // Not while the lanes still lag a change of the street's cross-section: it is drawn again with them.
+                m_Builder.StopShape = stops != null && stops.StripCount == section.Lanes.Count ? stops : null;
+                m_Builder.StopShapeSpan = new float2(s.StartT, s.EndT);
                 // A short piece its junctions' trims meet or pass on (#1202): nothing of it is left between them,
                 // and its curve between the trims would run backwards past its own ends.
                 if (!OpenSquare.Core.Rendering.RoadStripShape.Drawn(s.StartT, s.EndT))
@@ -409,6 +415,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Builder.SurfaceBias = 0f;
+                m_Builder.StopShape = null;
                 if (bridges != null && bridges.Count > 0)
                 {
                     var path = new BridgePath(RoadGrading.CurveProfile(s.Curve));
@@ -447,6 +454,9 @@ namespace OpenSquare.Presentation.Roads
             RemoveUnseen(m_Segments);
         }
 
+        /// <summary>The streets whose lanes run round tram stops (#1286), by segment.</summary>
+        readonly Dictionary<Entity, OpenSquare.Core.Transit.TramStopShape> m_StopShapes = new Dictionary<Entity, OpenSquare.Core.Transit.TramStopShape>();
+
         readonly Dictionary<Entity, List<RoadMeshBuilder.PocketCut>> m_PocketCuts = new Dictionary<Entity, List<RoadMeshBuilder.PocketCut>>();
 
         /// <summary>
@@ -458,7 +468,13 @@ namespace OpenSquare.Presentation.Roads
         {
             foreach (List<RoadMeshBuilder.PocketCut> list in m_PocketCuts.Values) list.Clear();
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            m_StopShapes.Clear();
             if (lanes?.Network == null || lanes.Segments == null) return;
+            for (int i = 0; lanes.Network.StopShapes != null && i < lanes.Network.StopShapes.Length && i < lanes.Segments.Length; i++)
+            {
+                if (lanes.Network.StopShapes[i] != null) m_StopShapes[lanes.Segments[i]] = lanes.Network.StopShapes[i];
+            }
+
             NetLane[] all = lanes.Network.Lanes;
             for (int i = 0; i < all.Length; i++)
             {

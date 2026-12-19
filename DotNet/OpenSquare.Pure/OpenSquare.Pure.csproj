@@ -402,7 +402,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
-    <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramTrackCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSweep.cs" />

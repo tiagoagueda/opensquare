@@ -945,6 +945,14 @@ of any stopped vehicle.
 **Open:** the drawn positions of coarse vehicles across a junction (the tail of one
 can be drawn over the next for a moment).
 
+**Lanes on one path (#1286).** Past a boarding cape the cars' lanes run over the
+tram track, and past an island a lane may run over the next. On such a
+`SharedStretch` a vehicle also follows, and never passes, the nearest one ahead in
+the other lanes; before it, it stops at the start while one that goes first is
+beside it: one that could hardly stop, then a tram about to arrive, then the nearer
+(`Simulation/Traffic/TrafficSim.SharedStretches.cs`; docs/TRANSIT.md, "The street
+round its stops").
+
 ## Lane changes (28 November 2026)
 
 Cars, lorries and buses change lanes on a street with several lanes the same

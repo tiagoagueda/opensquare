@@ -703,15 +703,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Core.Roads.Lanes.CrossSection section = SegmentCrossSection.Read(em, segment);
-            var types = new List<Core.Roads.Lanes.LaneType>(section.Lanes.Count);
-            var widths = new List<float>(section.Lanes.Count);
-            foreach (Core.Roads.Lanes.LaneSpec lane in section.Lanes)
-            {
-                types.Add(lane.Type);
-                widths.Add(lane.Width);
-            }
-
-            return TramStops.Layout(types, widths, across, out layout);
+            Core.Setup.TrafficSides sides = Core.Setup.GameSetup.Current.TrafficSides;
+            return TramStops.Layout(section, sides.Road, sides.Tram, across, out layout); // what the track can carry too (#1286)
         }
 
         /// <summary>
@@ -741,10 +734,11 @@ namespace OpenSquare.Simulation.Transport
         /// The middle of each traffic lane that waits beside a stop while a tram's doors
         /// are open (#1262, <see cref="TramStops.TrafficWaits"/>): the lanes people cross
         /// to a kerbside stop, or that a cape takes; on the ground plane, level with the
-        /// stop. Null when none waits.
+        /// stop. Null when none waits. At a <paramref name="cape"/> the cars are on the track (#1286), so its middle too.
         /// </summary>
-        public static float2[] WaitingLanes(EntityManager em, Entity stop)
+        public static float2[] WaitingLanes(EntityManager em, Entity stop, out bool cape)
         {
+            cape = false;
             TramStopLayout layout = StopLayout(em, stop, out Entity segment, out float t);
             if (layout == null || !TramStops.TrafficWaits(layout.Form) || layout.Held.Count == 0)
             {
@@ -758,10 +752,11 @@ namespace OpenSquare.Simulation.Transport
             float3 on = s.Curve.Position(t);
             float2 along = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
             float2 right = new float2(along.y, -along.x);
-            var points = new float2[layout.Held.Count];
+            cape = layout.Form == TramStopForm.Cape;
+            var points = new float2[layout.Held.Count + (cape ? 1 : 0)];
             for (int k = 0; k < points.Length; k++)
             {
-                int strip = layout.Held[k];
+                int strip = k < layout.Held.Count ? layout.Held[k] : layout.Track;
                 float left = -total * 0.5f;
                 for (int i = 0; i < strip && i < section.Lanes.Count; i++) left += section.Lanes[i].Width;
                 float middle = left + (strip < section.Lanes.Count ? section.Lanes[strip].Width * 0.5f : 0f);

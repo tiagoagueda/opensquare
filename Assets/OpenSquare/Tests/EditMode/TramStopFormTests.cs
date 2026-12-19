@@ -3,6 +3,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -76,6 +77,44 @@ namespace OpenSquare.Tests
             Assert.That(reason, Is.EqualTo("Only trams call at a stop on an island in the street."));
             Entity line = TransportEditor.AddLine(w.Em, gate, new[] { At(w, kerbside), At(w, farKerb) }, 1, 3f, true, out reason, TransitMode.Bus);
             Assert.That(line, Is.Not.EqualTo(Entity.Null), reason);
+        }
+
+        [Test]
+        public void TheLanesAreBuiltRoundAStopWhenItIsPlacedAndBackWhenItGoes()
+        {
+            using var w = new TrafficTestWorld("Tram stop lanes");
+            w.Apply(new BuildRoadCommand(Bezier3.Line(new float3(-200, 0, 0), new float3(200, 0, 0)),
+                Lanes.RoadPresets.Get(Lanes.RoadPresets.TramAvenue)));
+            Assert.That(Shapes(w), Is.EqualTo(0));
+            Assert.That(LaneNetworkSystem.Get(w.Em).StreetStopStamp, Is.EqualTo(0UL));
+
+            // At the kerb nothing moves; the lanes are not built again for it.
+            Place(w, "bus.stop", new float3(-100, 0, -14.5f));
+            Lanes.LaneNetwork before = LaneNetworkSystem.Get(w.Em).Network;
+            Assert.That(Shapes(w), Is.EqualTo(0));
+            Assert.That(LaneNetworkSystem.Get(w.Em).Network, Is.SameAs(before));
+
+            Entity cape = Place(w, "bus.stop", new float3(0, 0, -8f));
+            Assert.That(Shapes(w), Is.EqualTo(1), "the cape");
+            Assert.That(Lanes.TrafficNetworkAdapter.Build(LaneNetworkSystem.Get(w.Em).Network).Network.SharedStretches.Count, Is.EqualTo(1));
+            Lanes.LaneNetwork round = LaneNetworkSystem.Get(w.Em).Network;
+            Assert.That(round.Lanes.Length, Is.EqualTo(before.Lanes.Length), "the same lanes");
+
+            TransportEditor.Remove(w.Em, cape);
+            Assert.That(Shapes(w), Is.EqualTo(0), "gone with the stop");
+        }
+
+        /// <summary>The streets the lanes are built round a stop on, after a tick.</summary>
+        static int Shapes(TrafficTestWorld w)
+        {
+            w.Step();
+            int count = 0;
+            foreach (TramStopShape shape in LaneNetworkSystem.Get(w.Em).Network.StopShapes ?? new TramStopShape[0])
+            {
+                if (shape != null) count++;
+            }
+
+            return count;
         }
     }
 }

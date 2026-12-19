@@ -1022,7 +1022,7 @@ keep working.
 |---|---|---|---|
 | On the pavement, traffic lanes between it and the track | **Kerbside stop**: the tram stops at its track, people cross the lanes between | trams and buses | the lanes between wait behind the tram while its doors are open |
 | On the pavement, nothing that drives between (track on its own right of way, a buffer) | plain stop at the kerb | trams and buses | - |
-| Over the traffic lanes beyond an island's width of the track, or anywhere beside the track where an island would leave less than a 2.75 m lane | **Boarding cape**: the pavement raised and brought out to the track, taking the lanes between | trams only | the lanes it takes wait behind the tram while its doors are open |
+| Over the traffic lanes beyond an island's width of the track, or anywhere beside the track where an island would leave less than a 2.75 m lane | **Boarding cape**: the pavement raised and brought out to the track, taking the lanes between | trams only | the lanes it takes run over the track past it, and wait behind the tram until it sets off (#1286) |
 | Within 2.5 m of the outer track | **Side island**, part of the street's layout: it takes the buffer beside the track, then narrows the next lane (none below 2.75 m), or takes it whole and the lane beyond carries on | trams only | - |
 | Between two tracks with nothing that drives between them | **Central platform**: on the median when it is at least 2 m wide; else 3 m wide with the tracks spread 1.5 m round it, taking the buffers and narrowing the lanes beside them (each no narrower than 2.75 m) | trams only | - |
 
@@ -1038,15 +1038,19 @@ it stands where buses would drive."*), an island or a central platform is
 refused; trams call at every form.
 
 Traffic at kerbside stops and capes: while a tram stands at one with its
-doors open (from when it pulls in for its dwell), each lane that waits is
+doors open (from when it pulls in for its dwell; at a cape until it sets off, #1286), each lane that waits is
 held in the traffic 2 m behind the tram's tail (`TrafficSim.SetStopHold`,
-set every tick by `BusService.Kerbside.cs` from the trams standing; derived
-state, not saved). A held place counts as a stopped vehicle in car
+set every tick by `BusService.Kerbside.cs` from the trams standing; saved
+as `traffic.holds` and kept over road edits, so the first step after a load
+or a join runs as in the game that kept running, #1289). A held place counts as a stopped vehicle in car
 following, as a stop line does: road vehicles on the lane, or coming to it
 within two steps, stop short of it and go on when the doors shut. Those
 vehicles are left to the managed step (the Burst car table knows nothing of
 holds), on every machine alike. Vehicles moved by events, on lanes away
-from every player's view, keep their free run and do not wait.
+from every player's view, wait too (#1287): on a held lane their free run
+ends at the held place, and starts again from there when the lane is let
+go, so they lose the same wait as in view; those past the place already run
+on.
 
 Drawn: the kerbside stop as its own model on the pavement (shelter, totem,
 a sign for the traffic and the yellow kerb line,
@@ -1057,12 +1061,50 @@ kerbside stop's furniture on it; the central platform as
 as the tram stop platform (`tram-stop`). A form whose model has not loaded
 is drawn as `tram-stop`.
 
-**Not yet (#1262).** The street's lanes are not rebuilt round an island, a
-cape or a central platform: the layout says which lanes are narrowed or
-taken, and the models stand there, but the lanes keep their width and
-vehicles drive through the cape when no tram is at it (in a real street
-they would drive over the track past it, as at a Vienna cape). The
-tracks do not spread round a central platform either.
+**The street round its stops (#1286).** The street's lanes are built round the
+stops standing in it (`Core/Transit/TramStopShape.cs`, worked out from the
+street and where the stops stand; nothing is saved):
+
+- *Cape*: before it the car and bus lanes it takes merge onto the tram track
+  beside it, and after it they go back to their own places. Bicycles keep to
+  their lane, over the cape. No car drives through it.
+- *Side island*: the lanes narrow as the table says; where the nearest is
+  taken whole, its cars merge onto the next lane going their way.
+- *Central platform*: the tracks, and the trams, spread round it and the lanes
+  beside them narrow.
+
+The lanes move over tapers as long as the bend needs (40 m radius for cars,
+60 m for trams) and are back in place before the junctions and turn pockets,
+so turns, lane numbers and saves are those of the street without the stop. On a
+street too short for that they move past less of the platform, and not at all
+where no room is left (then the cars still go through the cape while no tram
+is there). Where two stops would move the same lanes, the one made first does;
+two capes alike one after the other make one long one.
+
+*Where the track does not carry cars* there is no cape: grass, ballast, gravel
+or earth under the rails, single track used both ways, or trams keeping to the
+other side than the traffic. Cars cannot drive on the first, and would meet the
+tram head on in the others. The stop tool makes an island there where one fits,
+else a kerbside stop, for which nobody leaves the lanes
+(`TramStops.CarriesTraffic`); a cape on track repaved with grass becomes one too.
+
+Lanes on one path share the road (`SharedStretch`,
+`TrafficSim.SharedStretches.cs`): their vehicles go one behind the other, and
+at its start a tram about to arrive goes first, else the nearer, so two streams
+zip together. Nobody changes lanes there. Vehicles in shared stretches, and
+coming to them, are left to the managed step as held ones are; those moved by
+events, out of every view, keep to their own lane's queue and only wait behind
+the standing tram. At a cape the lanes are held until the tram sets off, for at
+most two minutes after its doors shut, so one laying over there does not close
+the street.
+
+The lanes are built again when such a stop is placed, moved, removed, loaded or
+undone (`TransportEditor.StreetStopStamp`), not for stops on the pavement, and
+the street is drawn from the same shape (`RoadMeshBuilder.Stops.cs`).
+
+**Not yet (#1286).** Wires and their poles do not follow tracks spread round a
+central platform; parking places beside a cape are still used; lanes keep their
+speed limit through the tapers; platforms are always 30 m long.
 
 **Termini.** Tram track that ends at a junction where the street goes on
 without it ends in a turning loop (a U-turn from the arriving track onto

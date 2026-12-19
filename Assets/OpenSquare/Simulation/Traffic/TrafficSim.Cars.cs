@@ -529,6 +529,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (m_IsShared != null && (IsShared(trav) || IsShared(c.Next1) || IsShared(c.Next2)))
+                {
+                    c.Flags = flags; // on lanes that share the road past a tram stop, or coming up to them (#1286): the managed step
+                    continue;
+                }
+
                 float v0;
                 if (keep && cars.FreeTrav[car] == trav && cars.FreeEpoch[car] == m_CarEpoch)
                 {
