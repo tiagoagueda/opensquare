@@ -1275,6 +1275,20 @@ m back for each metre an edge moves sideways, and the junction's surface,
 or the strips carried through, taper from the narrower's edges to its own,
 within its own width.
 
+Where an imported motorway or trunk road gains or drops a lane along the
+road (#1251, `LaneTaper`, `RoadTaperLayout`), the wider piece itself
+narrows instead, over a taper set by the road's design speed: 1 in 40 at
+120 km/h, 1 in 30 at 90, 1 in 20 at 60 (never steeper than 1 in 8), so a
+3.5 m lane runs out over 140 m on a motorway, and at most 45 % of the
+piece. The lane that ends is the one nearest the kerb of its way (the
+right where traffic keeps right, the left where it keeps left) unless the
+lanes line up better another way; it runs out to nothing, and the other
+strips move across to where the next piece has them, so the two meet strip
+for strip, with no plate and no step, and the lane lines run on through the
+node. The lane line beside the lane that ends stops where the taper starts;
+the edge line beyond it runs out across the taper. A lane gained is drawn
+the same way, seen from the other end. Players' roads are drawn as before.
+
 No piece of road is laid over another at one height (#1203). A junction's
 surface is laid once: its strips stop at a line in the middle of any
 neighbour less than a right angle away they still overlap (a ramp curving
@@ -1883,6 +1897,14 @@ it (a lane change, as between any two lanes). Nobody changes into a pocket by
 choice, only when the route needs it; a vehicle queued short of the taper
 waits there without giving up. Trips never start or end on a pocket
 (`LaneLocator` leaves them out).
+
+Where an imported motorway or trunk road drops a lane (#1251), the turn
+from the lane that ends into the lane beside it is marked `NetTurn.LaneEnds`
+(and `Turn.LaneEnds` in the traffic network). Routes pay
+`Pathfinder.LaneEndPenalty` (6 s) to take it, more than a lane change (2 s),
+so they change lanes along the taper before the node; on a piece too short to
+change on (under 30 m, where a change costs 10 s) they merge at the node. The
+turn stays the way on, so a vehicle that found no gap is never stuck.
 
 `lanes.Segments[s]` and `lanes.Nodes[j]` map back to the road entities. When
 the road version changes, match vehicles to their lanes again by `NetLane.Key`.
