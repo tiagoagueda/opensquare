@@ -361,4 +361,42 @@
     <Compile Include="UnityShims.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The lane network and the traffic network, so a test can import a junction from OSM,
+         build its lanes and route over them without Unity (#1242). Unity.Mathematics and the
+         few Unity.Entities names they carry are stood in for by MathematicsShim.cs and
+         EntitiesShim.cs; TrackJunctionRoom.Entities.cs, which reads the world, stays out.
+         The pathfinder (Simulation/Traffic) and the road presets come too, so the same build routes. -->
+    <Compile Include="MathematicsShim.cs" />
+    <Compile Include="EntitiesShim.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Bezier3.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadVerticalMode.cs" />
+    <Compile Include="$(OsDir)Core\Networks\UndergroundModule.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSection.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\JunctionSettings.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetwork.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetworkBuilder*.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\RailSections.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TurnModel.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetSections.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\Polyline.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\SignalPlan.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\TrafficNetwork.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\TrafficPriorityRules.cs" />
+    <Compile Include="$(OsDir)Simulation\Traffic\Pathfinder*.cs" />
+    <Compile Include="$(OsDir)Simulation\Traffic\MinHeap.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\GridNetwork.cs" />
+  </ItemGroup>
+
 </Project>

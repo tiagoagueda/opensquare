@@ -185,6 +185,16 @@ Rules for keeping it working:
   `SimClock`), `SimRandom`, terrain and roads (`Unity.Mathematics`). Moving
   their maths off `Unity.Mathematics` would bring them in, but it isn't worth
   changing game code for that alone.
+- The lane network, the traffic network and the pathfinder are the exception
+  (#1242): `MathematicsShim.cs` stands in for the part of `Unity.Mathematics`
+  they use (`float2`, `float3`, `float4`, `math`, with the package's own
+  `normalizesafe` threshold and `hash` constants) and `EntitiesShim.cs` for the
+  few `Unity.Entities` names they carry (`Entity` as a plain value, buffer and
+  component markers; no `EntityManager`). So junction fixtures cut from OSM
+  (`Tools/osm/cut_clips.py`, `DotNet/OpenSquare.Pure.Tests/Fixtures/Osm`) are
+  imported, built into lanes and routed in plain .NET
+  (`DotNet/OpenSquare.Pure.Tests/JunctionFixtures`). Add to the shims only what
+  a linked file needs, with the package's results outside Burst.
 
 ## The runners
 

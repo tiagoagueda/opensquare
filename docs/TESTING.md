@@ -41,9 +41,11 @@ noise, are not the same number everywhere. In wave 5 heights pinned from a
 from Mono's by up to 12 cm on steep ground.
 
 **Versions.** None of the projects in `DotNet/` references `Unity.Mathematics`:
-`OpenSquare.Pure` compiles only files that use none (terrain, roads and
-`Scripting/` stay out; see "The plain .NET build" in [CI.md](CI.md)), so there
-is no version there to match. Unity resolves the package as a dependency of
+`OpenSquare.Pure` compiles files that use none (terrain and `Scripting/` stay
+out; see "The plain .NET build" in [CI.md](CI.md)), and the lane and traffic
+networks against a small stand-in written from the package's documented
+behaviour (`DotNet/OpenSquare.Pure/MathematicsShim.cs`, #1242), so there is no
+version there to match. Unity resolves the package as a dependency of
 `com.unity.entities` 1.5.0 (`Packages/manifest.json` does not name it) and
 locks it at 1.3.3 (`Packages/packages-lock.json`). The pinned numbers came from
 a one-off .NET build of the package made outside the repository, whose version
