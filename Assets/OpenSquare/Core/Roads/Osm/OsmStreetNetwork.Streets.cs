@@ -81,6 +81,7 @@ namespace OpenSquare.Core.Roads.Osm
             var lines = new List<Vector2[]>();
             var lineGauges = new List<int>();
             for (int t = 0; t < trams.Count; t++)
+            var guided = new List<bool>(); // #1261: each line's tram way has a central guide rail
             {
                 var line = new List<Vector2>();
                 foreach (long n in trams[t])
@@ -91,6 +92,7 @@ namespace OpenSquare.Core.Roads.Osm
                 if (line.Count < 2) continue;
                 lines.Add(line.ToArray());
                 lineGauges.Add(gauges != null && t < gauges.Count ? gauges[t] : 0);
+                guided.Add(m_GuidedTramLines.Contains(trams[t]));
             }
 
             // The tram lines' boxes in a grid (issue #1100): each street is tested against the lines near it, in
@@ -112,6 +114,7 @@ namespace OpenSquare.Core.Roads.Osm
                 const float pad = TramReach + 1f; // wider than the test below, which still decides
                 grid.Query(wayMin.X - pad, wayMin.Y - pad, wayMax.X + pad, wayMax.Y + pad, nearby);
                 Dictionary<int, float> along = null;   // millimetres -> metres of tram line along this street (#1260)
+                bool guidedAlong = false;
                 foreach (int index in nearby)
                 {
                     Vector2[] line = lines[index];
@@ -126,6 +129,7 @@ namespace OpenSquare.Core.Roads.Osm
                     along ??= new Dictionary<int, float>();
                     along.TryGetValue(lineGauges[index], out float length);
                     along[lineGauges[index]] = length + Length(line);
+                    guidedAlong |= guided[index]; // #1261
                     if (gauges == null) break;   // no gauges to weigh: the first line decides, as before
                 }
 
@@ -134,6 +138,7 @@ namespace OpenSquare.Core.Roads.Osm
                     way.Profile = Copy(way.Profile);
                     way.Profile.Tram = true;
                     way.Profile.TramGaugeMm = TramGaugeOf(along);
+                    way.Profile.TramCentralRail |= guidedAlong; // #1261
                     TramStreets++;
                 }
             }
@@ -1016,7 +1021,7 @@ namespace OpenSquare.Core.Roads.Osm
             var c = new OsmStreetProfile
             {
                 Highway = p.Highway, Class = p.Class, SpeedLimit = p.SpeedLimit, Bridge = p.Bridge, Tunnel = p.Tunnel, Movable = p.Movable,
-                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, TramGaugeMm = p.TramGaugeMm, PlacementOffset = p.PlacementOffset,
+                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, TramGaugeMm = p.TramGaugeMm, TramCentralRail = p.TramCentralRail, PlacementOffset = p.PlacementOffset,
                 ServiceTrack = p.ServiceTrack, Viaduct = p.Viaduct,
             };
             c.Lanes.AddRange(p.Lanes);

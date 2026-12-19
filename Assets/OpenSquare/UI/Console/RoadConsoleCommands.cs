@@ -260,6 +260,7 @@ namespace OpenSquare.UI
                 case "standard": gaugeMm = 0; return true;
                 case "metre" or "meter": gaugeMm = 1000; return true;
                 case "iberian": gaugeMm = 1668; return true;
+                case Core.Rail.CentralRail.Word or "central-rail" or "guided": gaugeMm = Core.Rail.CentralRail.GaugeMm; return true; // no gauge: a central guide rail (#1261)
             }
 
             return int.TryParse(word, out gaugeMm) && gaugeMm >= 600 && gaugeMm <= 1700;

@@ -753,9 +753,40 @@ namespace OpenSquare.Presentation.Roads
                 float gauge = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f;
                 // A tram turn crosses the junction in its corridor's surface, under its rails (#1134).
                 if (from.Type == LaneType.LightRail) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
+                if (from.Type == LaneType.LightRail && OpenSquare.Core.Rail.CentralRail.Is(from.GaugeMm))
+                {
+                    // Guided tram track (#1261): a switch's movable blade lies along the straight road (RailSwitchPresenter),
+                    // so the diverging road's fixed rail starts beyond it.
+                    (float railFrom, float railTo) = CentralRailThrough(junction, t, turn);
+                    m_Builder.AddCentralRailThrough(turn.Curve, from.Surface, deck, railFrom, railTo);
+                    continue;
+                }
+
                 m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
                     deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted);
             }
+        }
+
+        /// <summary>
+        /// Where a central-rail tram turn's fixed rail runs (#1261, <see cref="OpenSquare.Core.Rail.CentralRail.FixedRail"/>):
+        /// all of it, unless it is a switch's diverging road, which has none over the blade where the track splits
+        /// ahead of it (another track turn leaves its lane) or joins behind it (another enters its lane).
+        /// </summary>
+        (float from, float to) CentralRailThrough(NetJunction junction, int t, NetTurn turn)
+        {
+            if (turn.SwitchSize == 0 || !turn.Diverging) return (0f, 1f);
+            bool facing = false, trailing = false;
+            for (int o = junction.TurnStart; o < junction.TurnStart + junction.TurnCount; o++)
+            {
+                if (o == t) continue;
+                NetTurn other = m_LanesFor.Turns[o];
+                if (!m_LanesFor.Lanes[other.From].Type.IsTrack()) continue;
+                facing |= other.From == turn.From;
+                trailing |= other.To == turn.To;
+            }
+
+            float radius = OpenSquare.Core.Rail.RailSwitches.Of(turn.SwitchSize)?.Radius ?? OpenSquare.Core.Rail.CentralRail.TightestCurveMetres;
+            return OpenSquare.Core.Rail.CentralRail.FixedRail(turn.Curve.Length(), OpenSquare.Core.Rail.CentralRail.BladeLength(radius), facing, trailing, false);
         }
 
         readonly List<(Bezier3 Curve, bool Diverging)> m_GuidewayTurns = new List<(Bezier3 Curve, bool Diverging)>();

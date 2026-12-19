@@ -19,11 +19,11 @@ namespace OpenSquare.Core.Rail
     /// </summary>
     public static class TramCurves
     {
-        /// <summary>Central-rail (Translohr) track's gauge, mm (#1261: to be CentralRail.GaugeMm at merge).</summary>
-        public const int CentralRailGaugeMm = 1;
+        /// <summary>Central-rail (Translohr) track's gauge, mm (#1261).</summary>
+        public const int CentralRailGaugeMm = CentralRail.GaugeMm;
 
-        /// <summary>Central-rail (Translohr) track's tightest curve, metres (#1261: to be CentralRail's figure at merge).</summary>
-        public const float CentralRailMinRadius = 10.5f;
+        /// <summary>Central-rail (Translohr) track's tightest curve, metres (#1261).</summary>
+        public const float CentralRailMinRadius = CentralRail.TightestCurveMetres;
 
         /// <summary>The tightest street curve when no rules are in play, metres (light rail's depot figure, 18 m).</summary>
         public const float DefaultMinRadius = 18f;
@@ -47,8 +47,8 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static float MinRadius(int gaugeMm)
         {
-            // MERGE (#1261): central-rail (Translohr) track is stored as gauge 1 mm (CentralRail.GaugeMm). It is not a
-            // narrow gauge: it takes its own tightest curve (CentralRail's, 10.5 m). Point these two at CentralRail.
+            // Central-rail (Translohr) track is stored as gauge 1 mm (#1261). It is not a narrow gauge: it takes its own
+            // tightest curve (CentralRail's, 10.5 m).
             if (gaugeMm == CentralRailGaugeMm) return CentralRailMinRadius;
 
             RailRules rules = RailRules.Current;

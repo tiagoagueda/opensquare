@@ -68,6 +68,11 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static List<SwitchPart> Of(byte size, int gaugeMm, IReadOnlyList<Vector3> straight, IReadOnlyList<Vector3> diverging)
         {
+            if (CentralRail.Is(gaugeMm))
+            {
+                return CentralRailParts(size, straight, diverging, false); // #1261: one movable rail, no frog
+            }
+
             var parts = new List<SwitchPart>();
             SwitchLayout layout = RailSwitches.Layout(size, gaugeMm);
             if (layout.End <= 0f || straight == null || diverging == null || straight.Count < 2 || diverging.Count < 2)
@@ -122,6 +127,51 @@ namespace OpenSquare.Core.Rail
                 Size = new Vector3(0.45f, 0.35f, 1.1f),
             });
 
+            return parts;
+        }
+
+        /// <summary>
+        /// The parts of a switch on tram track with a central guide rail (#1261): one flexible blade
+        /// on the track's middle line from the toe for <see cref="CentralRail.BladeLength"/>, bent along
+        /// the road it is set for (the straight road, or the diverging one when <paramref name="thrown"/>),
+        /// and the point machine beside the toe, outside the tyre path on the straight road's far side.
+        /// No frog and no check rails: nothing crosses, and the tyres run on the road.
+        /// Beyond the blade each road has a fixed rail of its own (<see cref="CentralRail.FixedRail"/>).
+        /// </summary>
+        public static List<SwitchPart> CentralRailParts(byte size, IReadOnlyList<Vector3> straight, IReadOnlyList<Vector3> diverging, bool thrown)
+        {
+            var parts = new List<SwitchPart>();
+            if (straight == null || diverging == null || straight.Count < 2 || diverging.Count < 2)
+            {
+                return parts;
+            }
+
+            float radius = RailSwitches.Of(size)?.Radius ?? CentralRail.TightestCurveMetres;
+            float blade = Math.Min(CentralRail.BladeLength(radius), Math.Min(Length(straight), Length(diverging)));
+            if (blade <= 0.1f)
+            {
+                return parts;
+            }
+
+            Vector3 sAt = At(straight, blade, 0f, out float sYaw);
+            Vector3 dAt = At(diverging, blade, 0f, out _);
+            float side = Lateral(sYaw, dAt - sAt);
+            if (Math.Abs(side) < 1e-3f)
+            {
+                return parts;
+            }
+
+            float s = side > 0f ? 1f : -1f;
+            AddRun(parts, SwitchPartKind.Blade, thrown ? diverging : straight, 0f, blade, 0f);
+            Vector3 machine = At(straight, Math.Min(1.2f, blade * 0.5f), -s * (CentralRail.BandHalfWidth + 0.3f), out float machineYaw);
+            parts.Add(new SwitchPart
+            {
+                Kind = SwitchPartKind.PointMachine,
+                Centre = machine,
+                Base = 0f,
+                Yaw = machineYaw,
+                Size = new Vector3(0.45f, 0.35f, 1.1f),
+            });
             return parts;
         }
 

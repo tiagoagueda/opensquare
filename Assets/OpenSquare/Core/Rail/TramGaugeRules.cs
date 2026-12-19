@@ -59,7 +59,7 @@ namespace OpenSquare.Core.Rail
         public const float NarrowMaxGrade = 0.10f;
 
         /// <summary>Whether tram track of this gauge counts as narrow gauge: narrower than standard gauge, but not a small variation of it (1432 mm).</summary>
-        public static bool IsNarrow(int gaugeMm) => gaugeMm > 0 && gaugeMm < RailRules.MinStandardFamilyMm;
+        public static bool IsNarrow(int gaugeMm) => gaugeMm > 0 && !CentralRail.Is(gaugeMm) && gaugeMm < RailRules.MinStandardFamilyMm;
 
         /// <summary>
         /// The tightest curve of tram track of a gauge on the open line, metres, where the rules give
@@ -68,6 +68,7 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static float MinRadius(float rulesRadius, int gaugeMm)
         {
+            if (CentralRail.Is(gaugeMm)) return Math.Min(rulesRadius, CentralRail.TightestCurveMetres);   // #1261: its own figure, not a narrow gauge's
             if (!IsNarrow(gaugeMm)) return rulesRadius;
             float figure = gaugeMm < RailRules.MetreGaugeMm ? NarrowestMinRadius : NarrowMinRadius;
             return Math.Min(rulesRadius, figure);
@@ -82,6 +83,7 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static float MaxGrade(float rulesGrade, int gaugeMm)
         {
+            if (CentralRail.Is(gaugeMm)) return Math.Max(rulesGrade, CentralRail.SteepestGradePercent / 100f);   // #1261
             if (!IsNarrow(gaugeMm)) return rulesGrade;
             return Math.Max(rulesGrade, gaugeMm <= SteepestNarrowMm ? NarrowestMaxGrade : NarrowMaxGrade);
         }

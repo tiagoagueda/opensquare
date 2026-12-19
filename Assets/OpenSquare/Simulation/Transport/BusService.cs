@@ -1295,7 +1295,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (system.StreetTrack)
             {
-                profile.LaneFilter = lane => lane.Wired && Traction.GaugeFits(type.GaugeMm, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille);
+                profile.LaneFilter = lane => lane.Wired && Traction.TramTrackFits(type, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille); // running gear and gauge (#1261)
             }
             else if (type.UsesWire)
             {

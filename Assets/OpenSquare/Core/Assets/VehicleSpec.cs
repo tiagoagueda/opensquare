@@ -71,6 +71,12 @@ namespace OpenSquare.Core.Assets
         Steel,
         /// <summary>Rubber tyres on rolling tracks, with steel safety wheels for the rails at points and if a tyre fails.</summary>
         RubberTyred,
+        /// <summary>
+        /// Rubber tyres on the road, steered by a single central guide rail that pairs of steel guide
+        /// wheels clamp (#1261, Translohr type): a guided tram that runs only on tram track with a
+        /// central rail (Rail.CentralRail), which nothing on steel wheels uses. Key "central_rail".
+        /// </summary>
+        CentralRail,
     }
 
     /// <summary>How a vehicle loses value with age.</summary>
@@ -206,6 +212,8 @@ namespace OpenSquare.Core.Assets
         /// Rail only: what it runs on, key <c>running_gear</c> (issue #1189):
         /// "steel" (the default) or "rubber_tyred". A rubber-tyred train runs
         /// only on track equipped for rubber tyres (TrainRoutes.CanRun).
+        /// "central_rail" (#1261): a guided tram on rubber tyres that runs only on
+        /// tram track with a central guide rail (Traction.TramTrackFits).
         /// </summary>
         public RunningGear RunningGear;
 
