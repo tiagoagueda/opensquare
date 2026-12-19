@@ -6032,6 +6032,10 @@ msgid "Underground slice shallower"
 msgstr "Corte subterrâneo menos fundo"
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
+msgid "Hide the water, to see the beds"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Move the camera forward"
 msgstr "Mover a câmara para a frente"
 
@@ -16226,6 +16230,31 @@ msgstr "Nevoeiro"
 msgid "Established {0}"
 msgstr "Fundada em {0}"
 
+#. hint with the water hidden (Shift+I), over the sea; {0} is a depth with its unit ("12 m"). The sea's level changes with the tide.
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+#, csharp-format
+msgid "The bed here is {0} below the sea's level now."
+msgstr ""
+
+#. hint with the water hidden, over a river, lake or pond; {0} is a depth with its unit ("3 m").
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+#, fuzzy, csharp-format
+#| msgid "Its floor is {0} below the water table."
+msgid "The bed here is {0} below the water's surface."
+msgstr "O seu piso fica {0} abaixo do nível freático."
+
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+#, fuzzy
+#| msgid "No flood water on the ground now."
+msgid "No water over the ground here."
+msgstr "Não há água de inundação no terreno agora."
+
+#. hint while the water surface is hidden; {0} is the contour spacing with its unit ("5 m"), {1} the key that shows the water again ("Shift+I").
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+#, csharp-format
+msgid "Water hidden: the beds show their depth, a line every {0}. {1} shows the water again."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/AnnexTool.cs
 msgid "Annex land of a neighbouring municipality: brush over its land bordering ours and click."
 msgstr "Anexar terreno de um município vizinho: pinte sobre o terreno dele que confina com o nosso e clique."
@@ -16951,6 +16980,12 @@ msgstr "{0} abaixo do nível freático."
 #, csharp-format
 msgid "{0} under water."
 msgstr "{0} debaixo de água."
+
+#. road tool hint for a tunnel under water; {0} is the deepest water over the tunnel, {1} the least ground (river or sea bed) between the bed and the tunnel, both with units ("8 m").
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "Water up to {0} deep over it, at least {1} of bed above it."
+msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
@@ -29105,6 +29140,11 @@ msgstr "Para em: {0}. Clique com o botão direito para mudar."
 #: Assets/OpenSquare/UI/Hud/Hud.LensBox.cs
 msgid "Contour lines"
 msgstr "Curvas de nível"
+
+#: Assets/OpenSquare/UI/Hud/Hud.LensBox.cs
+#: Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Hide the water, to see the beds (Shift+I)"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.LensBox.cs
 msgid "District names"
