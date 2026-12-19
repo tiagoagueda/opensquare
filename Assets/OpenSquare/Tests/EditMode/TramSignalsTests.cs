@@ -74,6 +74,38 @@ namespace OpenSquare.Tests
             Assert.That(TramSignals.LampsOf(TramSignalStyle.CarHeads, SignalPhase.Green, TramDirections.Straight), Is.EqualTo(TramLamps.None));
         }
 
+        [Test]
+        public void EveryLampOfAHeadLiesOnItsPlate()
+        {
+            foreach (TramSignalStyle style in new[] { TramSignalStyle.Bars, TramSignalStyle.BarsNorthAmerica, TramSignalStyle.Arrows, TramSignalStyle.FourLights })
+            {
+                (float width, float height) = TramSignals.PlateOf(style);
+                TramLamps all = TramSignals.LampsOfHead(style);
+                Assert.That(all, Is.Not.EqualTo(TramLamps.None), style.ToString());
+                for (int bit = 0; bit < 15; bit++)
+                {
+                    var lamp = (TramLamps)(1 << bit);
+                    if ((all & lamp) == 0) continue;
+                    TramLampShape shape = TramSignals.ShapeOf(style, lamp);
+                    Assert.That(shape.Length, Is.GreaterThan(0f), $"{style} {lamp}");
+                    Assert.That(System.Math.Abs(shape.X) + shape.Length / 2f, Is.LessThanOrEqualTo(width / 2f), $"{style} {lamp} across");
+                    Assert.That(System.Math.Abs(shape.Y) + shape.Length / 2f, Is.LessThanOrEqualTo(height / 2f), $"{style} {lamp} up");
+                }
+
+                // Whatever the rules light is a lamp the head has.
+                foreach (SignalPhase phase in new[] { SignalPhase.Green, SignalPhase.Amber, SignalPhase.AllRed })
+                {
+                    TramLamps lit = TramSignals.LampsOf(style, phase, TramDirections.Straight | TramDirections.Left | TramDirections.Right, true) & ~TramLamps.Flashing;
+                    Assert.That(lit & ~all, Is.EqualTo(TramLamps.None), $"{style} {phase}");
+                }
+
+                Assert.That(TramSignals.ModelOf(style), Does.StartWith("tram-signal-"));
+            }
+
+            Assert.That(TramSignals.ModelOf(TramSignalStyle.CarHeads), Is.Null);
+            Assert.That(TramSignals.ModelOf(TramSignalStyle.BarsNorthAmerica), Is.EqualTo("tram-signal-bars-north-america"));
+        }
+
         // ---------------------------------------------------------------- the ruleset's choice
 
         [Test]

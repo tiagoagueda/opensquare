@@ -141,6 +141,67 @@ namespace OpenSquare.Core.Traffic
             ((allowed & TramDirections.Left) != 0 ? TramLamps.BarLeft : 0) |
             ((allowed & TramDirections.Right) != 0 ? TramLamps.BarRight : 0);
 
+        // ---------------------------------------------------------------- the heads' layout
+
+        /// <summary>
+        /// A head's plate, metres (width, height), in the driver's view; the models (Tools/assets/tram_signals.py)
+        /// are built to these numbers, and the lit lamps drawn over them with <see cref="ShapeOf"/>.
+        /// </summary>
+        public static (float width, float height) PlateOf(TramSignalStyle style) => style switch
+        {
+            TramSignalStyle.Arrows => (0.96f, 0.34f),
+            TramSignalStyle.FourLights => (0.62f, 0.52f),
+            TramSignalStyle.CarHeads => (0f, 0f),
+            _ => (0.38f, 0.98f),
+        };
+
+        /// <summary>The plate of a points indicator, metres (width, height): one lamp, its bars as a European head's.</summary>
+        public static readonly (float width, float height) PointsPlate = (0.34f, 0.34f);
+
+        /// <summary>
+        /// Where a lamp lies on its head's plate and its shape, in the driver's view, metres from the plate's
+        /// centre (+x to the driver's right, +y up): a bar <see cref="TramLampShape.Length"/> long at
+        /// <see cref="TramLampShape.Angle"/> degrees anticlockwise from the horizontal, or a round lamp
+        /// (length = width). On a points indicator (<paramref name="points"/>) the bars sit in its one lamp.
+        /// </summary>
+        public static TramLampShape ShapeOf(TramSignalStyle style, TramLamps lamp, bool points = false)
+        {
+            float barY = points ? 0f : 0.3f;
+            switch (lamp)
+            {
+                case TramLamps.BarHorizontal: return new TramLampShape(0f, barY, 0.24f, 0.055f, 0f);
+                case TramLamps.BarVertical: return new TramLampShape(0f, barY, 0.24f, 0.055f, 90f);
+                case TramLamps.BarLeft: return new TramLampShape(0f, barY, 0.24f, 0.055f, 135f);   // its top leans left
+                case TramLamps.BarRight: return new TramLampShape(0f, barY, 0.24f, 0.055f, 45f);   // its top leans right
+                case TramLamps.Dot: return new TramLampShape(0f, 0f, 0.09f, 0.09f, 0f);
+                case TramLamps.Call: return new TramLampShape(0f, -0.3f, 0.1f, 0.1f, 0f);
+                case TramLamps.ArrowLeft: return new TramLampShape(-0.3f, 0f, 0.18f, 0.06f, 180f);
+                case TramLamps.ArrowStraight: return new TramLampShape(0f, 0f, 0.18f, 0.06f, 90f);
+                case TramLamps.ArrowRight: return new TramLampShape(0.3f, 0f, 0.18f, 0.06f, 0f);
+                case TramLamps.TopLeft: return new TramLampShape(-0.19f, 0.11f, 0.13f, 0.13f, 0f);
+                case TramLamps.TopMiddle: return new TramLampShape(0f, 0.11f, 0.13f, 0.13f, 0f);
+                case TramLamps.TopRight: return new TramLampShape(0.19f, 0.11f, 0.13f, 0.13f, 0f);
+                case TramLamps.Bottom: return new TramLampShape(0f, -0.13f, 0.13f, 0.13f, 0f);
+                default: return default;
+            }
+        }
+
+        /// <summary>Every lamp a style's head has (for the models), each once.</summary>
+        public static TramLamps LampsOfHead(TramSignalStyle style) => style switch
+        {
+            TramSignalStyle.Bars => TramLamps.BarHorizontal | TramLamps.BarVertical | TramLamps.BarLeft | TramLamps.BarRight | TramLamps.Dot | TramLamps.Call,
+            TramSignalStyle.BarsNorthAmerica => TramLamps.BarHorizontal | TramLamps.BarVertical | TramLamps.BarLeft | TramLamps.BarRight,
+            TramSignalStyle.Arrows => TramLamps.ArrowLeft | TramLamps.ArrowStraight | TramLamps.ArrowRight,
+            TramSignalStyle.FourLights => TramLamps.TopLeft | TramLamps.TopMiddle | TramLamps.TopRight | TramLamps.Bottom,
+            _ => TramLamps.None,
+        };
+
+        /// <summary>The model of a style's head in the asset catalog (core.europe-city), or null for none.</summary>
+        public static string ModelOf(TramSignalStyle style) => style == TramSignalStyle.CarHeads ? null : "tram-signal-" + TramSignalRules.NameOf(style).Replace('_', '-');
+
+        /// <summary>The model of a points indicator in the asset catalog.</summary>
+        public const string PointsModel = "tram-points-indicator";
+
         /// <summary>Whether a style draws tram heads of its own (all but <see cref="TramSignalStyle.CarHeads"/>).</summary>
         public static bool HasTramHeads(TramSignalStyle style) => style != TramSignalStyle.CarHeads;
 
@@ -278,6 +339,31 @@ namespace OpenSquare.Core.Traffic
 
             return any;
         }
+    }
+
+    /// <summary>Where a lamp lies on a tram signal head and its shape (<see cref="TramSignals.ShapeOf"/>).</summary>
+    public readonly struct TramLampShape
+    {
+        /// <summary>Its centre from the plate's, metres: +x to the driver's right, +y up.</summary>
+        public readonly float X, Y;
+
+        /// <summary>A bar's length and width, metres; a round lamp's diameter in both.</summary>
+        public readonly float Length, Width;
+
+        /// <summary>Degrees anticlockwise from the horizontal, in the driver's view.</summary>
+        public readonly float Angle;
+
+        public TramLampShape(float x, float y, float length, float width, float angle)
+        {
+            X = x;
+            Y = y;
+            Length = length;
+            Width = width;
+            Angle = angle;
+        }
+
+        /// <summary>A round lamp, not a bar.</summary>
+        public bool Round => Length == Width;
     }
 
     /// <summary>
