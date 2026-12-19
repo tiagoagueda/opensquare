@@ -1303,8 +1303,34 @@ network carries them by traffic lane (`TrafficNetwork.TramBlocks`, a
 `TramBlockMap` the lane network's adapter builds), and tram signals (#1259)
 hold trams apart on them: see "Tram signals (#1259)" below. A gauntlet lets
 trams going the same way follow each other in (it is short and in sight end
-to end); single track lets one tram in at a time. Tram-trains on the main line take no railway blocks either (they run
-as trams there): see "Railway signals and track ends".
+to end); single track lets one tram in at a time.
+
+### Tram-trains and railway blocks (#1278)
+
+On commuter and main-line track a tram-train goes by the railway's signals
+like a train, so trains and tram-trains share a line and never meet on it
+(`BusService.TramTrains.cs`; the rules of its way are `TramTrainWay`,
+Unity-free):
+
+- **Setting off from a stop on the railway** it claims what a train claims:
+  every block of its way, and single track up to the next passing place. Its
+  claim ends where the way leaves the railway for the street.
+- **Coming from the street** it waits at the tram signal before the railway
+  until every block up to its stop (or up to the street again) is its own. It
+  asks within 120 m of that signal. Where a single-track tram section
+  leads to the railway it waits before that section, so a tram coming off the
+  railway is not met there with nowhere to pass.
+- **Going back to the street** it gives up each block as its tail leaves it,
+  the last one once the whole tram is in the street.
+- Trains and tram-trains that want the same track go in the order they asked.
+  The tram-train also sets and locks its route at railway junctions, the one
+  from the street onto the railway included, and closes the level crossings
+  of the railway track it runs on. It does not stop at their barriers itself.
+
+On light-rail track every tram still runs on sight: it takes no blocks there.
+The blocks held and the wait are saved with the line's vehicles, in the same
+fields as a train's. In a save from before this, a tram-train found on the
+railway takes the track it is on.
 
 ## Tram signals (#1259)
 

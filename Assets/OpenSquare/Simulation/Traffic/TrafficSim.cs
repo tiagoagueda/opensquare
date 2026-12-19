@@ -2133,6 +2133,12 @@ namespace OpenSquare.Simulation.Traffic
                 return WaitReason.Barrier;
             }
 
+            // A tram-train in the street before railway blocks it does not have yet (#1278, TrafficSim.RouteHolds.cs).
+            if (m_HeldVehicles.Count > 0 && VehicleHeldAt(agent.Id) == turn.Id)
+            {
+                return WaitReason.Barrier;
+            }
+
             // A tram at the signal before single track another tram holds (#1259, #1263; TrafficSim.TramBlocks.cs).
             if (HeldAtTramBlock(agent, turn))
             {
@@ -2150,8 +2156,8 @@ namespace OpenSquare.Simulation.Traffic
                 return WaitReason.None;
             }
 
-            // Barriers down: road users and people on foot wait for the train.
-            if (agent.Mode != TravelMode.Train && m_ClosedCrossings.Contains(junction))
+            // Barriers down: road users and people on foot wait for the train; a tram-train on the railway goes by its signals (#1278).
+            if (agent.Mode != TravelMode.Train && m_ClosedCrossings.Contains(junction) && !(agent.Mode == TravelMode.Tram && OnMainLine(turn)))
             {
                 return WaitReason.Barrier;
             }

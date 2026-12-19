@@ -53,8 +53,11 @@ namespace OpenSquare.Simulation.Transport
             turn = null;
             if (!network.IsTurnTraversable(traversable)) return false;
             turn = network.Turns[network.TurnOf(traversable)];
-            return network.Lanes[turn.FromLane].Kind == LaneKind.Rail;
+            return IsRailRoute(turn);
         }
+
+        /// <summary>Whether a turn is a route of the railway's: off railway track, or a tram-train's from the street onto the main line (#1278), which crosses and merges with the trains'.</summary>
+        bool IsRailRoute(Turn turn) => m_Sim.Network.Lanes[turn.FromLane].Kind == LaneKind.Rail || OntoMainLine(turn);
 
         /// <summary>Works out every train's requests, serves them nearest first and holds at danger the turns that conflict with a route given. Called each tick, and after a load.</summary>
         void KeepRoutes()
@@ -77,13 +80,14 @@ namespace OpenSquare.Simulation.Transport
             m_RouteRequests.Clear();
             foreach (Line line in m_Lines)
             {
-                if (line.Travel != TravelMode.Train) continue;
+                bool tram = RunsOnRailway(line);
+                if (line.Travel != TravelMode.Train && !tram) continue;
                 foreach (Run run in line.Runs)
                 {
                     if (run.Agent < 0 || run.Agent >= m_Sim.Agents.Count) continue;
                     TrafficAgent agent = m_Sim.Agents[run.Agent];
                     if (agent.Finished || agent.Route == null) continue;
-                    RequestsOf(run.Agent, agent);
+                    RequestsOf(run.Agent, agent, tram ? run : null);
                 }
             }
 
@@ -128,8 +132,8 @@ namespace OpenSquare.Simulation.Transport
             m_HeldTurns.UnionWith(m_HeldNext);
         }
 
-        /// <summary>The routes a moving train has now: the junction it is in, those its tail has not cleared, and the next one ahead when it is near enough.</summary>
-        void RequestsOf(int agentId, TrafficAgent agent)
+        /// <summary>The routes a moving train has now: the junction it is in, those its tail has not cleared, and the next one ahead when it is near enough. A tram-train (<paramref name="tram"/>, #1278) asks for the main line's only, and for the one onto it from the street only once it has the blocks beyond.</summary>
+        void RequestsOf(int agentId, TrafficAgent agent, Run tram = null)
         {
             TrafficNetwork network = m_Sim.Network;
             List<RouteStep> steps = agent.Route.Steps;
@@ -142,7 +146,7 @@ namespace OpenSquare.Simulation.Transport
             for (int p = step - 1; p >= 0 && behind < agent.Profile.Length; p--)
             {
                 int t = steps[p].Traversable;
-                if (IsRailTurn(t, out Turn passed)) m_RouteRequests.Add(new RouteRequest { Agent = agentId, Turn = passed.Id, Distance = 0f, Committed = true, Forced = true });
+                if (IsRailTurn(t, out Turn passed) && (tram == null || AlongMainLine(passed) || OntoMainLine(passed))) m_RouteRequests.Add(new RouteRequest { Agent = agentId, Turn = passed.Id, Distance = 0f, Committed = true, Forced = true });
                 behind += network.LengthOf(t);
             }
 
@@ -151,8 +155,13 @@ namespace OpenSquare.Simulation.Transport
             for (int i = step; i < steps.Count && ahead <= RouteScanMetres; i++)
             {
                 int t = steps[i].Traversable;
-                if (IsRailTurn(t, out Turn turn))
+                if (IsRailTurn(t, out Turn turn) && (tram == null || AlongMainLine(turn) || OntoMainLine(turn)))
                 {
+                    if (tram != null && i > step && OntoMainLine(turn) && !tram.Blocks.Contains(BlockOf(network.Lanes[turn.ToLane])))
+                    {
+                        return; // still waiting for the railway: trains go meanwhile
+                    }
+
                     if (i == step)
                     {
                         m_RouteRequests.Add(new RouteRequest { Agent = agentId, Turn = turn.Id, Distance = 0f, Committed = true, Forced = true });
@@ -175,7 +184,7 @@ namespace OpenSquare.Simulation.Transport
             TrafficNetwork network = m_Sim.Network;
             foreach (int other in network.Turns[turn].Conflicts)
             {
-                if (network.Lanes[network.Turns[other].FromLane].Kind == LaneKind.Rail) yield return other;
+                if (IsRailRoute(network.Turns[other])) yield return other;
             }
         }
 

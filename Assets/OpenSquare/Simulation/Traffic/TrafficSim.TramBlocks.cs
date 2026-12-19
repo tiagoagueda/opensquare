@@ -222,6 +222,11 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
+            if (VehicleHeldAt(id) == agent.RequestedTurn)
+            {
+                return; // it waits here for the railway beyond (#1278): the section stays free for trams coming off it
+            }
+
             m_TramBlocks.RequestAt(goingInto, id, junction, Tick); // at its signal: true lets it in, and junction admission lets it go
         }
 

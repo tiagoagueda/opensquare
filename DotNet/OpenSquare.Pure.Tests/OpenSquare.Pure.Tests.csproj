@@ -621,6 +621,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TramAssetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramSignalsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStageEditTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramTrainWayTests.cs" />
     <!-- Reversible lanes and roads taken in turns (#926). -->
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
