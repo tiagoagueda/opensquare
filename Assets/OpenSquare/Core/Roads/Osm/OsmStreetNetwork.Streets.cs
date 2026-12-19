@@ -598,6 +598,7 @@ namespace OpenSquare.Core.Roads.Osm
             merged.SpeedLimit = Math.Max(pA.SpeedLimit, pB.SpeedLimit);
             merged.Tram = pA.Tram || pB.Tram;
             merged.TramGaugeMm = pA.Tram ? TrackGauges.Or(pA.TramGaugeMm, pB.TramGaugeMm) : pB.TramGaugeMm;   // #1260, #1275
+            merged.TramCentralRail = pA.TramCentralRail || pB.TramCentralRail; // #1283: a guide rail on either carriageway
             merged.PlacementOffset = 0f;
             a.Profile = merged;
 
