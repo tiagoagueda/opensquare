@@ -95,8 +95,8 @@ namespace OpenSquare.UI
             style.bottom = 6;
             style.paddingLeft = style.paddingRight = 4;
             style.paddingTop = style.paddingBottom = 2;
-            style.backgroundColor = new Color(0f, 0f, 0f, 0.45f);
-            style.color = new Color(0.85f, 0.95f, 0.85f, 0.95f);
+            style.backgroundColor = UiColours.Tone(UiTone.Ground, 0.75f);
+            style.color = UiColours.Tone(UiTone.Text);
             style.unityTextAlign = TextAnchor.UpperLeft;
             style.whiteSpace = WhiteSpace.NoWrap;
             m_Root.Add(m_Label);
