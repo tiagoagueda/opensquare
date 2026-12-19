@@ -892,6 +892,19 @@ viaduct's declared underside stops 30 m short of where its road lands, so a
 road built on from that end at the deck's level is not taken for one
 passing under it.
 
+**A city import's road through a landmark's pier** (#1212,
+`RoadNetworkEditor.ImportLandmarks.cs`). A long landmark's piers are often
+placed by estimate: the Águas Livres Aqueduct's 36 are spaced evenly along
+its OSM outline. Where OSM maps a road or track under it, the road really
+passes between the real piers, so the import builds it as mapped: a
+landmark's tower or pier neither refuses the piece nor asks its bridge to
+clear the pier's top (its own piers still keep off the landmark's). The
+audit warns (`import-built-over-limit`, `Pier`, "through a landmark's pier
+or tower, as mapped"), as the model may show the road through a pier
+there; the landmark's pier positions are the thing to correct. The
+player's road through a landmark's pier is still refused, and so is an
+imported road through a road bridge's pier.
+
 ### Landmark structures carry their own networks
 
 A landmark bridge or viaduct placed as an asset carries what it carries in
@@ -2168,8 +2181,9 @@ reason (too steep, a curve too tight) after the fallbacks above:
    limit (`RoadNetworkEditor.WithImportOverLimit`), and the audit warns
    (`import-built-over-limit`, with the grade or radius and the limit).
    A curve that folds on itself is still refused;
-3. refused for a real clash (a pier, water, a road already there, the
-   map's edge), stays refused. A node it leaves with two or more car arms,
+3. refused for a real clash (a road bridge's pier, water, a road already
+   there, the map's edge), stays refused (a landmark's pier does not
+   refuse an imported piece, #1212, above). A node it leaves with two or more car arms,
    all one way and all arriving or all leaving, is reported
    (`import-gap`, at the node).
 
@@ -2760,7 +2774,8 @@ What it checks:
   nothing (#1114) is `duplicate` (every part of it on a road already built
   between the same junctions) or `tooshort` (both ends on one junction),
   never `none` (`RoadNetworkEditor.WhyNothingBuilt`). A road piece built
-  as mapped over its grade or curve limit is `import-built-over-limit`,
+  as mapped over its grade or curve limit, or through a landmark's pier
+  (#1212, reason `Pier`), is `import-built-over-limit`,
   and a node a refused piece left with car arms on one side only is
   `import-gap` (#1245). Where a piece is
   refused inside its street, the street's other pieces left ending there in

@@ -1256,6 +1256,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             NoteOverLimit(checkedPlan);   // an imported piece built over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs)
+            NoteThroughLandmark(checkedPlan);   // through a landmark's pier as mapped (#1212, RoadNetworkEditor.ImportLandmarks.cs)
             if (s_AllowSystemLinks) SystemLinksBuilt += checkedPlan.SystemLinks;
 
             // A ramp off a viaduct is built elevated, its free end on the ground (#164).

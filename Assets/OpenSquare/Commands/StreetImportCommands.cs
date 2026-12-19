@@ -224,6 +224,7 @@ namespace OpenSquare.Commands
                     s_GapDetail = null;
                     s_OverLimit = RoadPlan.Problem.None;
                     s_OverLimitDetail = null;
+                    RoadNetworkEditor.TakeThroughLandmark();   // forgets the last piece's (#1212)
                     phase = ImportPhases.Start();
                     if (profile != mapped.Profile) Slowed++;
                     int created = mapped.Profile?.Rail != null
@@ -233,6 +234,13 @@ namespace OpenSquare.Commands
                             () => BuildPiece(entityManager, piece, pieceSection, edgeHeights));
                     ImportPhases.Stop(created > 0 ? "piece: built (all of it)" : "piece: refused (all of it)", phase);
                     Segments += created;
+                    if (RoadNetworkEditor.TakeThroughLandmark() && created > 0 && s_OverLimit == RoadPlan.Problem.None)
+                    {
+                        // Mapped through a landmark's pier or tower (#1212, RoadNetworkEditor.ImportLandmarks.cs): built, with a warning.
+                        s_OverLimit = RoadPlan.Problem.Pier;
+                        s_OverLimitDetail = ThroughLandmarkDetail;
+                    }
+
                     if (created > 0 && s_Gaps == 0)
                     {
                         Built++;
@@ -288,6 +296,9 @@ namespace OpenSquare.Commands
                 return 0;
             });
         }
+
+        /// <summary>What the audit is told of a piece built through a landmark's pier or tower as mapped (#1212).</summary>
+        public const string ThroughLandmarkDetail = "through a landmark's pier or tower, as mapped: the landmark's piers are placed by estimate";
 
         /// <summary>Pieces built signed slower than OSM says, for a curve tighter than their class allows at its limit (issue #1123).</summary>
         public int Slowed { get; private set; }

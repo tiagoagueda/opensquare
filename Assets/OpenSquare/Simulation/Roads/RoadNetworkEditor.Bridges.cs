@@ -266,7 +266,9 @@ namespace OpenSquare.Simulation.Roads
                 if (isSolid)
                 {
                     var f = new Rect2(new float2(solid.X, solid.Z), new float2(solid.AxisX, solid.AxisZ), new float2(solid.HalfAcross, solid.HalfAlong));
-                    AddUnder(path, inTunnel, bounds, reach, f, solid.Top, obstacles, ObstacleKind.Support);
+                    // A city import's road mapped there passes between the real piers (#1212): no pier of its own on the
+                    // solid, and no clearance over its top asked (RoadNetworkEditor.ImportLandmarks.cs).
+                    AddUnder(path, inTunnel, bounds, reach, f, ImportsAsMapped ? float.MinValue : solid.Top, obstacles, ObstacleKind.Support);
                     continue;
                 }
 
