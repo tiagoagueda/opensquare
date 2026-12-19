@@ -1080,7 +1080,6 @@ namespace OpenSquare.Core.Rail
                 new[] { RussianGaugeMm, FinnishGaugeMm },
                 new[] { IberianGaugeMm, OldIberianGaugeMm },
                 new[] { 1432, StandardGaugeMm, 1445 },
-                new[] { TramGaugeRules.PhiladelphiaGaugeMm, TramGaugeRules.PittsburghGaugeMm },   // Pennsylvania trolley gauge (#1260)
             });
             // Loading gauges of the broad-gauge families (#1151): Russia's T profile (GOST 9238), 3.75 m wide and 5.3 m
             // tall; India's broad-gauge moving dimensions, 3.66 m (12 ft) wide and 4.27 m (14 ft) tall. Stock of
@@ -1102,9 +1101,9 @@ namespace OpenSquare.Core.Rail
                 CostPerTrackMetreCents = 350_000, OverheadPerTrackMetreCents = 60_000, ThirdRailPerTrackMetreCents = 50_000,
                 UpkeepPerTrackKmCents = 4_000_000,
                 // Every main gauge, and Lisbon's 900 mm tram gauge (#568), which no main line is built to.
-                // Tram gauges worldwide (#1260, TramGaugeRules): Milan 1445, Toronto 1495, Russia 1520 and 1524, Pittsburgh 1588 mm;
+                // Tram gauges worldwide (#1260, TramGaugeRules): Milan 1445, Toronto 1495, Russia 1520 and 1524, Philadelphia 1581, Pittsburgh 1588 mm;
                 // and Italy's 950, Dresden's 1450 and Leipzig's 1458 mm (#1277).
-                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm, TramGaugeRules.MilanGaugeMm, TramGaugeRules.TorontoGaugeMm, RussianGaugeMm, FinnishGaugeMm, TramGaugeRules.PittsburghGaugeMm,
+                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm, TramGaugeRules.MilanGaugeMm, TramGaugeRules.TorontoGaugeMm, RussianGaugeMm, FinnishGaugeMm, TramGaugeRules.PhiladelphiaGaugeMm, TramGaugeRules.PittsburghGaugeMm,
                     TramGaugeRules.ItalianGaugeMm, TramGaugeRules.DresdenGaugeMm, TramGaugeRules.LeipzigGaugeMm },
             });
             r.SetKind(RailKind.Metro, new RailKindRules

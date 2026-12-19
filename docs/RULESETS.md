@@ -683,7 +683,7 @@ rail = {
   narrow_gauge_min_radius = 60,  -- metres: narrow gauge may curve tighter than the kind's min_radius
   heavy = {
     gauge = "iberian",           -- a gauge name or millimetres: the kind's own gauge
-    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail the tram gauges: 900, 950, 1000, 1067, 1445, 1450, 1458, 1495, 1520, 1524, 1588 and 1668 mm, #1260, #1277)
+    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail the tram gauges: 900, 950, 1000, 1067, 1445, 1450, 1458, 1495, 1520, 1524, 1581, 1588 and 1668 mm, #1260, #1276, #1277)
     overhead = { "25kV 50Hz", "3kV DC" },   -- systems offered as presets, the kind's own first
     third_rail = { "750V DC" },
     design_speed = 160,          -- km/h
@@ -748,9 +748,9 @@ gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
 the track menu; a line the map import finds in another named gauge is still
 built to it. Trains run on track of their gauge or of its family in
 `gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
-and 1445 mm, and the tram gauges 1581 and 1588 mm); 1676 mm is its own. Light rail is
+and 1445 mm); 1676 mm is its own. Light rail is
 offered the tram gauges by default (#1260, TRANSIT.md "Tram gauges and what they allow"):
-narrow-gauge tram track (under 1432 mm) may curve tighter and climb steeper than
+tram track of a gauge with figures of its own (narrow gauge, and 1445 to 1588 mm) may curve tighter and climb steeper than
 the kind's `min_radius` and `max_grade`, by gauge. `regions`: a game takes the region of its
 ruleset's `country`, else of its map's country, when it starts, and keeps it
 in its save (a save from before has none). There each kind the region names

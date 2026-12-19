@@ -28,20 +28,20 @@ namespace OpenSquare.Core.Rail
         /// <summary>Toronto's streetcars: 1495 mm (4 ft 10 7/8 in), wider than standard gauge and of no family.</summary>
         public const int TorontoGaugeMm = 1495;
 
-        /// <summary>Philadelphia's trolleys, 1581 mm, and Pittsburgh's and New Orleans' 1588 mm (5 ft 2.5 in): the Pennsylvania trolley gauge. Their trams interwork: the rules' gauge families have them together (#1260; judged from their near-equal width, not sourced).</summary>
+        /// <summary>Philadelphia's trolleys, 1581 mm, and Pittsburgh's and New Orleans' 1588 mm (5 ft 2.5 in). Both are called Pennsylvania trolley gauge, but no source was found for trams running on both, so each is its own (#1276).</summary>
         public const int PhiladelphiaGaugeMm = 1581;
         public const int PittsburghGaugeMm = 1588;
 
         /// <summary>
         /// The gauges tram track is offered in besides standard gauge, narrowest first: Lisbon 900, the
         /// metre, cape and Iberian gauges main lines use, and 1445 (Milan), 1495 (Toronto), 1520 and
-        /// 1524 (Russia and neighbours; Helsinki's trams are 1000 mm, #1257), 1588 mm (Pittsburgh, New Orleans);
+        /// 1524 (Russia and neighbours; Helsinki's trams are 1000 mm, #1257), 1581 mm (Philadelphia), 1588 mm (Pittsburgh, New Orleans);
         /// and 950 (Cagliari, Sassari), 1450 (Dresden) and 1458 mm (Leipzig), gauges of their own (#1277).
         /// </summary>
         public static readonly int[] OfferedGauges =
         {
             RailRules.LisbonGaugeMm, ItalianGaugeMm, RailRules.MetreGaugeMm, RailRules.CapeGaugeMm, MilanGaugeMm, DresdenGaugeMm, LeipzigGaugeMm, TorontoGaugeMm,
-            RailRules.RussianGaugeMm, RailRules.FinnishGaugeMm, PittsburghGaugeMm, RailRules.IberianGaugeMm,
+            RailRules.RussianGaugeMm, RailRules.FinnishGaugeMm, PhiladelphiaGaugeMm, PittsburghGaugeMm, RailRules.IberianGaugeMm,
         };
 
         /// <summary>
@@ -56,8 +56,8 @@ namespace OpenSquare.Core.Rail
         /// <summary>Gauges up to this are the narrowest: Lisbon (900 mm, 13.8 %), Linz (900 mm, 11.6 %), Sóller (914 mm).</summary>
         public const int SteepestNarrowMm = 914;
 
-        /// <summary>Tightest curve on the open line of tram track of a gauge narrower than 1000 mm, metres. An estimate: Lisbon's two-axle tram (8.385 m, wheelbase 1.981 m) swings its corners out 0.61 m at 12 m; no network publishes a figure.</summary>
-        public const float NarrowestMinRadius = 12f;
+        /// <summary>Tightest curve on the open line of tram track of a gauge narrower than 1000 mm, metres: Lisbon's corner of R. Vítor Cordon (900 mm), about 10.5 m as measured on OpenStreetMap's drawing of it (#1257's fixture; #1276). Not a published limit: no network was found to publish one.</summary>
+        public const float NarrowestMinRadius = 10.5f;
 
         /// <summary>Tightest curve of tram track of 1000 mm up to standard gauge, metres: Zürich's network (1000 mm) allows 14.5 m (VBZ network access conditions, 2024); De Lijn's Flexity 2, also 1000 mm, 16 m.</summary>
         public const float NarrowMinRadius = 14.5f;
@@ -68,18 +68,39 @@ namespace OpenSquare.Core.Rail
         /// <summary>Steepest grade of other narrow tram track, a fraction: 10 %, which Île-de-France Mobilités calls the most a new line may take (Sheffield climbs 10 %).</summary>
         public const float NarrowMaxGrade = 0.10f;
 
+        /// <summary>
+        /// Figures of one gauge from standard gauge up (#1276), each from a source named in docs/TRANSIT.md, "Tram
+        /// gauges and what they allow": the tightest curve, metres, and the steepest grade, a fraction; 0 where none was found.
+        /// </summary>
+        static (float radius, float grade) SourcedFigures(int gaugeMm) => gaugeMm switch
+        {
+            MilanGaugeMm => (17f, 0f),              // Stadler's data sheet of Milan's Tramlink
+            DresdenGaugeMm => (0f, 0.08f),          // DVB's brochure on its NGT DX DD trams
+            TorontoGaugeMm => (11f, 0.08f),         // NACTO-hosted circulator guidelines (2007); Railway Age on Toronto's Flexity Outlook
+            RailRules.RussianGaugeMm => (20f, 0.09f), // Russia's SP 98.13330.2018: in cramped conditions, and the general limit of grade
+            RailRules.FinnishGaugeMm => (20f, 0.09f), // the same: its trams' gauge is 1524 mm, 1520 mm allowed
+            PhiladelphiaGaugeMm => (10.8f, 0f),     // the 2007 guidelines
+            PittsburghGaugeMm => (12.2f, 0.10f),    // New Orleans' 40 ft (RTA, 2026); Pittsburgh's Allentown line, about 10 %
+            _ => (0f, 0f),
+        };
+
         /// <summary>Whether tram track of this gauge counts as narrow gauge: narrower than standard gauge, but not a small variation of it (1432 mm).</summary>
         public static bool IsNarrow(int gaugeMm) => gaugeMm > 0 && !CentralRail.Is(gaugeMm) && gaugeMm < RailRules.MinStandardFamilyMm;
 
         /// <summary>
         /// The tightest curve of tram track of a gauge on the open line, metres, where the rules give
-        /// <paramref name="rulesRadius"/> (<see cref="RailKindRules.AbsoluteMinRadius"/>): the smaller of the two for narrow gauge.
-        /// None given or standard gauge and wider: the rules' own.
+        /// <paramref name="rulesRadius"/> (<see cref="RailKindRules.AbsoluteMinRadius"/>): the smaller of the two for a gauge with a figure
+        /// (narrow gauge, and the wider ones of <see cref="SourcedFigures"/>). None given, standard gauge or a gauge with none: the rules' own.
         /// </summary>
         public static float MinRadius(float rulesRadius, int gaugeMm)
         {
             if (CentralRail.Is(gaugeMm)) return Math.Min(rulesRadius, CentralRail.TightestCurveMetres);   // #1261: its own figure, not a narrow gauge's
-            if (!IsNarrow(gaugeMm)) return rulesRadius;
+            if (!IsNarrow(gaugeMm))
+            {
+                float sourced = SourcedFigures(gaugeMm).radius;
+                return sourced > 0f ? Math.Min(rulesRadius, sourced) : rulesRadius;
+            }
+
             float figure = gaugeMm < RailRules.MetreGaugeMm ? NarrowestMinRadius : NarrowMinRadius;
             return Math.Min(rulesRadius, figure);
         }
@@ -89,12 +110,12 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>
         /// The steepest grade of tram track of a gauge, a fraction, where the rules give <paramref name="rulesGrade"/>
-        /// (<see cref="RailKindRules.MaxGrade"/>): the larger of the two for narrow gauge, the rules' own otherwise.
+        /// (<see cref="RailKindRules.MaxGrade"/>): the larger of the two for a gauge with a figure, the rules' own otherwise.
         /// </summary>
         public static float MaxGrade(float rulesGrade, int gaugeMm)
         {
             if (CentralRail.Is(gaugeMm)) return Math.Max(rulesGrade, CentralRail.SteepestGradePercent / 100f);   // #1261
-            if (!IsNarrow(gaugeMm)) return rulesGrade;
+            if (!IsNarrow(gaugeMm)) return Math.Max(rulesGrade, SourcedFigures(gaugeMm).grade);
             return Math.Max(rulesGrade, gaugeMm <= SteepestNarrowMm ? NarrowestMaxGrade : NarrowMaxGrade);
         }
 

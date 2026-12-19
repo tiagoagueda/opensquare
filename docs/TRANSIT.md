@@ -1093,7 +1093,8 @@ mode) say what is there and what the city import makes of it today:
 
 - OSM draws the turn as a quarter circle whose tightest stretch is about
   10.5 m: below the 25 m light rail may curve on the open line and the 18 m
-  of depot track (`RailRules`), so no curve that tight can be built today.
+  of depot track (`RailRules`), so none that tight
+  could be built then. It is now the figure for tram track under 1000 mm (#1276).
 - The two tram ways (one a direction) do not keep within 4 m of one street,
   so they are not folded into the streets: they are laid as 900 mm, 600 V
   light rail of their own (#1120), over the streets, and the streets get no
@@ -1171,23 +1172,24 @@ Remodelados.
 
 **Gauges.** Tram (light-rail) track is offered in 900, 950, 1000, 1067, 1435,
 1445 (Milan, Turin, Rome), 1450 (Dresden), 1458 (Leipzig), 1495 (Toronto), 1520 and 1524 (Russia, Ukraine,
-Belarus, the Baltic states, Central Asia), 1588 (Pittsburgh, New Orleans) and
+Belarus, the Baltic states, Central Asia), 1581 (Philadelphia), 1588 (Pittsburgh, New Orleans) and
 1668 mm: `RailRules.Default`'s light-rail `OtherGauges`, so the gauge menu of
 a street with tram track (`RailPicker.TramGauges`) lists them, narrowest first.
 Helsinki's trams are 1000 mm, not 1524. Rulesets
 set a kind's gauges with `other_gauges` (RULESETS.md); left out, the default
 applies. A `railway=tram` way's `gauge=*` (600 to 1700 mm) is read on import
 and laid as track of that gauge (`OsmRail`): an offered gauge as it is, one the
-rules do not offer as the offered gauge of its family if it has one (Philadelphia's
-1581 mm on 1588 mm; a 1445 mm metro still as standard gauge), else as it is.
+rules do not offer as the offered gauge of its family if it has one (a 1445 mm
+metro still as standard gauge), else as it is.
 Every gauge has presets, with its name or width in the preset id
 (`core.rail.light-rail-double-overhead-750v-dc-1445mm`, `...-russian`).
 
 **Trams that share track** (#1151 applied to trams). A tram runs on track of its
 own gauge or of a gauge in its family (`gauge_families`): 1520 and 1524 mm,
-standard gauge with 1432 and 1445 mm, and 1581 with 1588 mm (the Pennsylvania
-trolley gauge; judged from their near-equal width, not sourced). 1495 mm
-(Toronto), 900 and 1000 mm are their own: a standard-gauge tram does not run
+and standard gauge with 1432 and 1445 mm. 1581 mm (Philadelphia) and 1588 mm
+(Pittsburgh, New Orleans) share the name Pennsylvania trolley gauge, but no
+source was found for trams running on both, so since #1276 they are no family.
+They, 1495 mm (Toronto), 900 and 1000 mm are their own: a standard-gauge tram does not run
 on them.
 
 **Trams built to another gauge** (#1277). 950, 1450 and 1458 mm are gauges of
@@ -1221,24 +1223,59 @@ a tram way folded into such a street has a `gauge` tag too, the tram way's own
 tag wins: it describes the track, the street's way the whole street. A folded
 tram way with no `gauge` tag says nothing here, and the street's stands.
 
-**What a gauge allows.** Narrow-gauge tram track turns tighter and climbs
-steeper, from the figures in "Tram figures and the Lisbon corner fixture"
+**What a gauge allows.** Tram track of a gauge may turn as tight and climb as
+steep as its networks do, from the figures below and those in "Tram figures
+and the Lisbon corner fixture"
 (`TramGaugeRules`, Unity-free; `RailRules.MinCurveRadius`, `ServiceMinRadius` and
 `MaxGradeOf` use it for light rail):
 
 | Tram gauge | Tightest curve on the open line | Steepest grade |
 |---|---|---|
-| 1435 mm and wider (and 1432) | the rules' (light rail: 25 m) | the rules' (6 %) |
+| 1435 mm (and 1432, 1458, 1668) | the rules' (light rail: 25 m) | the rules' (6 %) |
+| 1445 mm | 17 m (Milan's Tramlink) | not found: the rules' |
+| 1450 mm | not found: the rules' | 8 % (Dresden's NGT DX DD) |
+| 1495 mm | 11 m (Toronto) | 8 % (Toronto) |
+| 1520 and 1524 mm | 20 m (Russia's SP 98, cramped conditions) | 9 % (SP 98) |
+| 1581 mm | 10.8 m (Philadelphia) | not found: the rules' |
+| 1588 mm | 12.2 m (New Orleans, 40 ft) | 10 % (Pittsburgh) |
 | 1000 mm up to 1431 mm | 14.5 m (Zürich, 1000 mm) | 10 % (Île-de-France Mobilités' limit for a new line) |
-| under 1000 mm (900 Lisbon and Linz, 914 Sóller) | 12 m (an estimate: Lisbon's tram swings 0.61 m at 12 m) | up to 914 mm: 13.8 % (Lisbon, 28E) |
+| under 1000 mm (900 Lisbon and Linz, 914 Sóller) | 10.5 m (Lisbon's corner of R. Vítor Cordon, measured on OpenStreetMap) | up to 914 mm: 13.8 % (Lisbon, 28E) |
 
 Where a ruleset sets a tighter curve or a steeper grade than the figure, its
-own stays. Gauges of other trams (950, 1009, 1100, 1372, 1450, 1458, 1581 mm
-and so on) are read from OSM and laid as they are; they have no figures of their
-own and take the rules' or the narrow-gauge row by their width. Not found: a
-published minimum radius or steepest grade for 1445, 1495, 1520, 1524 or
-1588 mm trams, which take the rules' figures (Toronto's streetcars curve much
-tighter than 25 m in practice; no figure has been sourced).
+own stays. Gauges of other trams (1009, 1100, 1372 mm and so on) are read from
+OSM and laid as they are; they have no figures of their own and take the rules'
+or the narrow-gauge row by their width.
+
+**Sources of these figures** (#1276, read 19 Dec 2026):
+
+- **1445 mm:** Stadler, "Tramlink, ATM Milano" data sheet (2025): gauge
+  1445 mm, smallest curve 17 m. That is what the vehicle takes, not a limit of
+  the network. No steepest grade was found for Milan, Turin or Rome.
+- **1450 mm:** Dresdner Verkehrsbetriebe, brochure on the NGT DX DD: steepest
+  grade the tram climbs, 80 ‰. No smallest curve was found, and neither
+  figure for Leipzig (1458 mm).
+- **1495 mm and 1581 mm:** Graebner, Jackson and Lovejoy, "Trackway
+  Infrastructure Guidelines for Light Rail Circulator Systems" (2007, on
+  nacto.org), smallest track curves of existing networks: Toronto 11 m,
+  Philadelphia 10.8 m. Railway Age, "TTC Flexity Order Completed–Finally":
+  Toronto's cars are built for grades up to 8 %.
+- **1520 and 1524 mm:** Russia's code SP 98.13330.2018, "Tram and trolleybus
+  lines" (meganorm.ru): trams are 1524 mm, 1520 mm allowed; curves on the line
+  50 m, 20 m in cramped conditions (table 2); grades up to 90 ‰ (5.12), less on
+  curves by 500/R ‰ (5.13), which the game does not apply.
+- **1588 mm:** New Orleans RTA, "Streetcar Modernization Study, Existing
+  Conditions" (2026): smallest curve its three fleets run on, 40 ft (12.2 m).
+  Pittsburgh's closed Brown Line through Allentown had the steepest grade of
+  its light rail, about 10 % (pittsburghtransit.org; Wikipedia).
+- **Under 1000 mm:** no published limit was found for Lisbon, Linz or Sóller.
+  The 10.5 m is the tightest stretch of the corner in "Tram figures and the
+  Lisbon corner fixture", as OpenStreetMap draws it: a measurement of a map,
+  not a survey. It replaces an estimate of 12 m. Sassari's 950 mm line is
+  listed with 40 m (Wikipedia), which says nothing of what the gauge allows.
+
+These are the tightest and steepest found on a network or in a vehicle's data,
+so a tram with a wider `min_curve_radius_m` does not fit every curve its track
+may have.
 
 `TramGaugeRules` (`Assets/OpenSquare/Core/Rail/TramGaugeRules.cs`) is the
 lookup other tram code calls: `MinRadius(rules, gaugeMm)`, `MaxGrade(rules,

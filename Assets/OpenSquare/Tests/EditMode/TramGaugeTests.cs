@@ -42,7 +42,7 @@ namespace OpenSquare.Tests
             RailPresets.ResetToBuiltIn();
         }
 
-        static readonly int[] NewGauges = { 1445, 1495, 1520, 1524, 1588, 950, 1450, 1458 };
+        static readonly int[] NewGauges = { 1445, 1495, 1520, 1524, 1588, 950, 1450, 1458, 1581 };
 
         [Test]
         public void TramTrackIsOfferedInTheNewGaugesAndTheOldOnes()
@@ -106,7 +106,7 @@ namespace OpenSquare.Tests
             RailRules rules = RailRules.Default();
             Assert.That(rules.GaugesWork(1520, 1524), Is.True, "Russia's and Moscow's");
             Assert.That(rules.GaugesWork(1435, 1445), Is.True, "Milan's small variation");
-            Assert.That(rules.GaugesWork(1581, 1588), Is.True, "Philadelphia's and Pittsburgh's");
+            Assert.That(rules.GaugesWork(1581, 1588), Is.False, "Philadelphia's and Pittsburgh's: no source for trams running on both (#1276)");
             Assert.That(rules.GaugesWork(1495, 1435), Is.False, "Toronto's is its own");
             Assert.That(rules.GaugesWork(1495, 1445), Is.False);
             Assert.That(rules.GaugesWork(1520, 1435), Is.False);
@@ -179,7 +179,8 @@ namespace OpenSquare.Tests
         public void AGaugeTheMapNamesInAFamilyIsLaidAsTheOfferedOne()
         {
             RailRules rules = RailRules.Default();
-            Assert.That(OsmRail.Gauges(RailKind.LightRail, 1581, 0, rules).gauge, Is.EqualTo(1588), "Philadelphia's on Pittsburgh's");
+            Assert.That(OsmRail.Gauges(RailKind.LightRail, 1581, 0, rules).gauge, Is.EqualTo(1581), "Philadelphia's is offered, so kept (#1276)");
+            Assert.That(OsmRail.Gauges(RailKind.LightRail, 1432, 0, rules).gauge, Is.EqualTo(1435), "standard gauge, its family's offered one");
             Assert.That(OsmRail.Gauges(RailKind.LightRail, 1445, 0, rules).gauge, Is.EqualTo(1445), "Milan's is offered, so kept");
             Assert.That(OsmRail.Gauges(RailKind.Metro, 1445, 0, rules).gauge, Is.EqualTo(1435), "a metro of 1445 mm is still standard gauge");
         }
@@ -193,7 +194,7 @@ namespace OpenSquare.Tests
             Assert.That(metreRadius, Is.EqualTo(14.5f), "Zürich's network, 1000 mm");
             Assert.That(lisbonRadius, Is.LessThan(metreRadius));
             Assert.That(TramGaugeRules.MinRadius(rules, TrackGauges.Unset), Is.EqualTo(standardRadius), "no gauge: the rules'");
-            foreach (int wide in new[] { 1445, 1495, 1520, 1524, 1588, 1668 })
+            foreach (int wide in new[] { 1432, 1458, 1600, 1668 })
             {
                 Assert.That(TramGaugeRules.MinRadius(rules, wide), Is.EqualTo(standardRadius), wide + " mm");
                 Assert.That(TramGaugeRules.MaxGrade(rules, wide), Is.EqualTo(rules.Kind(RailKind.LightRail).MaxGrade), wide + " mm");
@@ -209,13 +210,32 @@ namespace OpenSquare.Tests
             Assert.That(TramGaugeRules.MaxGrade(0.2f, 900), Is.EqualTo(0.2f));
         }
 
+        /// <summary>The figures found for the wider tram gauges (#1276, docs/TRANSIT.md); 0 where none was: the rules' own stays.</summary>
+        [TestCase(1445, 17f, 0f)]
+        [TestCase(1450, 0f, 0.08f)]
+        [TestCase(1495, 11f, 0.08f)]
+        [TestCase(1520, 20f, 0.09f)]
+        [TestCase(1524, 20f, 0.09f)]
+        [TestCase(1581, 10.8f, 0f)]
+        [TestCase(1588, 12.2f, 0.10f)]
+        public void AWiderTramGaugeTakesTheFiguresFoundForIt(int gauge, float radius, float grade)
+        {
+            RailRules rules = RailRules.Default();
+            RailKindRules tram = rules.Kind(RailKind.LightRail);
+            Assert.That(TramGaugeRules.MinRadius(rules, gauge), Is.EqualTo(radius > 0f ? radius : tram.AbsoluteMinRadius));
+            Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, gauge), Is.EqualTo(TramGaugeRules.MinRadius(rules, gauge)));
+            Assert.That(TramGaugeRules.MaxGrade(rules, gauge), Is.EqualTo(grade > 0f ? grade : tram.MaxGrade).Within(1e-6));
+            Assert.That(TramGaugeRules.MinRadius(8f, gauge), Is.EqualTo(8f), "a ruleset's tighter curve stays");
+            Assert.That(TramGaugeRules.MaxGrade(0.2f, gauge), Is.EqualTo(0.2f).Within(1e-6));
+        }
+
         [Test]
         public void TheRulesUseTheGaugeOfTheTramTrack()
         {
             RailRules rules = RailRules.Default();
             Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 900), Is.EqualTo(TramGaugeRules.NarrowestMinRadius));
             Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 1435), Is.EqualTo(25f));
-            Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 1520), Is.EqualTo(25f));
+            Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 1520), Is.EqualTo(20f));
             Assert.That(rules.MinCurveRadius(RailKind.Metro, 0f, 1000), Is.EqualTo(60f), "other kinds keep the narrow-gauge rule");
 
             RailCrossSection lisbon = RailPresets.Compose(RailKind.LightRail, 1, Electrification.Overhead, rules, 900);
