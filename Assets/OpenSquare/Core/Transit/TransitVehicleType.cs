@@ -463,14 +463,15 @@ namespace OpenSquare.Core.Transit
         /// trains are built like standard-gauge ones. A train with a gauge of
         /// its own is regauged by a change of bogies (#1151) to a broad gauge
         /// with a loading gauge of its own that its body fits (<see cref="RailRules.Regauges"/>:
-        /// standard-gauge stock for Russian and Indian lines). Its id is the train's
+        /// standard-gauge stock for Russian and Indian lines); a tram is also built to the
+        /// tram gauges near its own (#1277, <see cref="TramGaugeRules.BuiltTo"/>). Its id is the train's
         /// with "@" and the gauge. The train itself for its own gauge, and null
         /// for a gauge it is not built to (a road vehicle, a gauge its kind is
         /// never laid to, a train of its own gauge that is not regauged to it).
         /// </summary>
         public static TransitVehicleType AtGauge(TransitVehicleType type, int gaugeMm)
         {
-            RailKind? kind = type == null ? null : TrainRoutes.KindOf(type.Mode);
+            RailKind? kind = TrackKindOf(type);
             if (kind == null) return null;
             RailRules rules = RailRules.Current;
             if (gaugeMm == TrainRoutes.GaugeOf(type, rules)) return type;
@@ -486,6 +487,10 @@ namespace OpenSquare.Core.Transit
             return t;
         }
 
+        /// <summary>The kind of track whose gauges a vehicle is built to: a train's kind of line, light rail for a tram on street track (#1277), null for a road vehicle.</summary>
+        static RailKind? TrackKindOf(TransitVehicleType type) =>
+            type == null ? null : TrainRoutes.KindOf(type.Mode) ?? (TransitSystems.Of(type.Mode).StreetTrack ? RailKind.LightRail : (RailKind?)null);
+
         /// <summary>
         /// Whether a train of a gauge of its own is regauged to <paramref name="gaugeMm"/> (#1151): one
         /// gauge only (a variable-gauge train keeps its two), and its cars' bodies fit the loading gauge
@@ -495,6 +500,7 @@ namespace OpenSquare.Core.Transit
         {
             if (type.SecondGaugeMm > 0) return false;
             if (type.CentralRail || OpenSquare.Core.Rail.CentralRail.Is(type.GaugeMm)) return false; // a guided tram has no bogies to change (#1261)
+            if (TrackKindOf(type) == RailKind.LightRail && TramGaugeRules.BuiltTo(rules, type.GaugeMm, gaugeMm)) return true; // #1277
             double width = 0, height = 0;
             foreach (string assetId in new[] { type.AssetId, type.MiddleAssetId })
             {
@@ -512,7 +518,7 @@ namespace OpenSquare.Core.Transit
         {
             if (type == null) yield break;
             yield return type;
-            RailKind? kind = TrainRoutes.KindOf(type.Mode);
+            RailKind? kind = TrackKindOf(type);
             if (kind == null || type.SecondGaugeMm > 0) yield break;
             int own = TrainRoutes.GaugeOf(type, RailRules.Current);
             foreach (int gauge in RailRules.Current.GaugesOf(kind.Value))

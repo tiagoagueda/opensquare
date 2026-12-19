@@ -46,12 +46,30 @@ namespace OpenSquare.Tests
         [TestCase(1435)]
         [TestCase(0)]
         [TestCase(900)]
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
         public void AStreetsGaugeIsSaved(int gauge)
         {
             Build(TramStreet(gauge));
             Assert.That(Em.GetComponentData<RoadCrossSectionInfo>(Segment()).TrackGaugeMm, Is.EqualTo(gauge));
             RoundTrip();
             Assert.That(Gauge(), Is.EqualTo(gauge));
+        }
+
+        /// <summary>Tram track of its own in the gauges of #1277, laid from its preset and loaded again.</summary>
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
+        public void TramTrackOfItsOwnKeepsItsGaugeAndPreset(int gauge)
+        {
+            string id = RailPresets.Compose(RailKind.LightRail, 2, Electrification.Overhead, RailRules.Current, gauge).Id;
+            Build(RoadPresets.Get(id));
+            RoundTrip();
+            CrossSection loaded = SegmentCrossSection.Read(Em, Segment());
+            Assert.That(loaded.Id, Is.EqualTo(id));
+            Assert.That(loaded.TrackGaugeMm, Is.EqualTo(gauge));
+            Assert.That(RailPresets.Get(loaded.Id)?.GaugeMm, Is.EqualTo(gauge));
         }
 
         [Test]

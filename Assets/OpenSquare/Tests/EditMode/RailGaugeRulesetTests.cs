@@ -73,6 +73,8 @@ namespace OpenSquare.Tests
                 Assert.That(rules.ForCountry(country).Kind(kind).GaugeMm, Is.EqualTo(mm), $"{country} {kind}");
             }
 
+            Assert.That(rules.ForCountry("IT").GaugesOf(RailKind.Heavy), Has.Member(950).And.Member(1435), "Sardinia's narrow lines (#1277)");
+            Assert.That(rules.ForCountry("IT").Kind(RailKind.Heavy).GaugeMm, Is.EqualTo(1435));
             Assert.That(rules.ForCountry("PL").DualGauges, Has.Member((1520, 1435)), "the Polish border");
             Assert.That(rules.ForCountry("BR").DualGauges, Has.Member((1600, 1000)));
             Assert.That(rules.ForCountry("ES").DualGauges, Has.Member((1668, 1000)));

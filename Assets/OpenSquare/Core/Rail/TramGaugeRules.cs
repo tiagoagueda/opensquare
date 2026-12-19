@@ -16,6 +16,15 @@ namespace OpenSquare.Core.Rail
         /// <summary>Milan, Turin and Rome: 1445 mm, a small variation of standard gauge whose trains work on it (#1151).</summary>
         public const int MilanGaugeMm = 1445;
 
+        /// <summary>Dresden's trams: 1450 mm (#1277), a gauge of its own: no source says its trams and others' share track.</summary>
+        public const int DresdenGaugeMm = 1450;
+
+        /// <summary>Leipzig's trams: 1458 mm (#1277), of no family either.</summary>
+        public const int LeipzigGaugeMm = 1458;
+
+        /// <summary>Italian "metre gauge": 950 mm between the rails' inner edges (#1277): Cagliari's and Sassari's trams, Sardinia's and Etna's railways.</summary>
+        public const int ItalianGaugeMm = 950;
+
         /// <summary>Toronto's streetcars: 1495 mm (4 ft 10 7/8 in), wider than standard gauge and of no family.</summary>
         public const int TorontoGaugeMm = 1495;
 
@@ -26,11 +35,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>
         /// The gauges tram track is offered in besides standard gauge, narrowest first: Lisbon 900, the
         /// metre, cape and Iberian gauges main lines use, and 1445 (Milan), 1495 (Toronto), 1520 and
-        /// 1524 (Russia and neighbours; Helsinki's trams are 1000 mm, #1257), 1588 mm (Pittsburgh, New Orleans).
+        /// 1524 (Russia and neighbours; Helsinki's trams are 1000 mm, #1257), 1588 mm (Pittsburgh, New Orleans);
+        /// and 950 (Cagliari, Sassari), 1450 (Dresden) and 1458 mm (Leipzig), gauges of their own (#1277).
         /// </summary>
         public static readonly int[] OfferedGauges =
         {
-            RailRules.LisbonGaugeMm, RailRules.MetreGaugeMm, RailRules.CapeGaugeMm, MilanGaugeMm, TorontoGaugeMm,
+            RailRules.LisbonGaugeMm, ItalianGaugeMm, RailRules.MetreGaugeMm, RailRules.CapeGaugeMm, MilanGaugeMm, DresdenGaugeMm, LeipzigGaugeMm, TorontoGaugeMm,
             RailRules.RussianGaugeMm, RailRules.FinnishGaugeMm, PittsburghGaugeMm, RailRules.IberianGaugeMm,
         };
 
@@ -93,6 +103,24 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>Whether a tram of one gauge runs on tram track of another: the same, or one of its family (<see cref="RailRules.GaugesWork"/>).</summary>
         public static bool Interworks(RailRules rules, int tramMm, int trackMm) => rules.GaugesWork(tramMm, trackMm);
+
+        /// <summary>
+        /// The tram gauges a little or somewhat wider than standard gauge that standard-gauge trams are also
+        /// built to (<see cref="BuiltTo"/>). Russia's gauges are not here: a change of bogies serves them (<see cref="RailRules.Regauges"/>).
+        /// </summary>
+        static readonly int[] s_WiderTramGauges = { DresdenGaugeMm, LeipzigGaugeMm, TorontoGaugeMm, PhiladelphiaGaugeMm, PittsburghGaugeMm };
+
+        /// <summary>
+        /// Whether a tram designed for one gauge is also built to another (#1277): makers build their
+        /// standard trams to the gauge of the network that orders them (Bombardier's Flexity Outlook at
+        /// 1495 mm for Toronto, Stadler's Tramlink at 1445 mm for Milan). Here a tram of standard gauge or its
+        /// family is offered in the wider gauges only trams use (1450, 1458, 1495, 1581, 1588 mm), and a metre-gauge tram
+        /// in 950 mm. Which gauges is the game's judgement. It is another build, not one tram running on both:
+        /// for that, see <see cref="Interworks"/>.
+        /// </summary>
+        public static bool BuiltTo(RailRules rules, int tramMm, int trackMm) =>
+            (Array.IndexOf(s_WiderTramGauges, trackMm) >= 0 && rules.GaugesWork(tramMm, RailRules.StandardGaugeMm)) ||
+            (trackMm == ItalianGaugeMm && tramMm == RailRules.MetreGaugeMm);
 
         /// <summary>The gauges tram track is offered in under these rules, narrowest first.</summary>
         public static List<int> Offered(RailRules rules)

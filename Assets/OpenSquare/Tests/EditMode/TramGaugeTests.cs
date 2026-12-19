@@ -6,8 +6,11 @@ using System.Numerics;
 using System.Text;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Transit;
 
 namespace OpenSquare.Tests
 {
@@ -39,7 +42,7 @@ namespace OpenSquare.Tests
             RailPresets.ResetToBuiltIn();
         }
 
-        static readonly int[] NewGauges = { 1445, 1495, 1520, 1524, 1588 };
+        static readonly int[] NewGauges = { 1445, 1495, 1520, 1524, 1588, 950, 1450, 1458 };
 
         [Test]
         public void TramTrackIsOfferedInTheNewGaugesAndTheOldOnes()
@@ -58,6 +61,9 @@ namespace OpenSquare.Tests
         [TestCase(1520)]
         [TestCase(1524)]
         [TestCase(1588)]
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
         public void ATramGaugeHasPresetsThatCarryItInTheirIds(int gauge)
         {
             RailRules rules = RailRules.Default();
@@ -74,6 +80,9 @@ namespace OpenSquare.Tests
         [TestCase(1520)]
         [TestCase(1524)]
         [TestCase(1588)]
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
         public void ATramWayTaggedWithTheGaugeIsLaidAtIt(int gauge)
         {
             RailRules rules = RailRules.Default();
@@ -104,6 +113,66 @@ namespace OpenSquare.Tests
             Assert.That(rules.GaugesWork(900, 1000), Is.False);
             Assert.That(TramGaugeRules.Interworks(rules, 1524, 1520), Is.True);
             Assert.That(TramGaugeRules.Interworks(rules, 1588, 1495), Is.False);
+        }
+
+        /// <summary>Imported, its preset found again, and a tram on it (#1277): Cagliari's, Dresden's and Leipzig's gauges.</summary>
+        [TestCase(950, "tram.hill")]
+        [TestCase(1450, "tram.lowfloor")]
+        [TestCase(1458, "tram.lowfloor")]
+        public void ATramBuiltToTheGaugeRunsOnTrackTheMapLaysAtIt(int gauge, string tram)
+        {
+            RailRules.Current = RailRules.Default();
+            RailPresets.ResetToBuiltIn();
+            var tags = new Dictionary<string, string> { ["railway"] = "tram", ["gauge"] = gauge.ToString(CultureInfo.InvariantCulture), ["electrified"] = "contact_line" };
+            RailCrossSection laid = OsmStreetNetwork.RailProfile(tags, new OsmStreetOptions { RailRules = RailRules.Current }).Rail;
+            CrossSection road = RoadPresets.Get(laid.Id);
+            Assert.That(road, Is.Not.Null, "the id a save keeps finds the track again");
+            Assert.That(road.TrackGaugeMm, Is.EqualTo(gauge));
+
+            TransitVehicleType own = TransitVehicleCatalog.Type(tram);
+            Assert.That(Traction.TramTrackFits(own, gauge), Is.False, "the tram of its first gauge does not run there");
+            TransitVehicleType built = TransitVehicleCatalog.AtEveryGauge(own).Single(t => t.GaugeMm == gauge);
+            Assert.That(TransitVehicleCatalog.Type(built.Id)?.GaugeMm, Is.EqualTo(gauge), "a saved line finds its tram again");
+            Assert.That(Traction.TramTrackFits(built, road.TrackGaugeMm), Is.True, "the rule its route is found by, in a street and on track of its own");
+            Assert.That(Traction.TramTrackFits(built, own.GaugeMm), Is.False, "another build, not one tram for both");
+        }
+
+        [Test]
+        public void StandardTramsAreBuiltToTheGaugesOnlyTramsUse()
+        {
+            RailRules rules = RailRules.Default();
+            foreach (int gauge in new[] { 1450, 1458, 1495, 1588 })
+            {
+                Assert.That(TramGaugeRules.BuiltTo(rules, 1435, gauge), Is.True, gauge + " mm");
+                Assert.That(TramGaugeRules.BuiltTo(rules, 1445, gauge), Is.True, gauge + " mm, a Milan tram");
+                Assert.That(TramGaugeRules.BuiltTo(rules, 1000, gauge), Is.False, gauge + " mm, a metre-gauge tram");
+                Assert.That(rules.GaugesWork(1435, gauge), Is.False, gauge + " mm is no family of standard gauge");
+            }
+
+            Assert.That(rules.GaugesWork(1450, 1458), Is.False, "Dresden's and Leipzig's are each their own");
+            Assert.That(rules.GaugesWork(950, 1000), Is.False);
+            Assert.That(TramGaugeRules.BuiltTo(rules, 1000, 950), Is.True);
+            Assert.That(TramGaugeRules.BuiltTo(rules, 1435, 950), Is.False);
+            Assert.That(TramGaugeRules.BuiltTo(rules, 1435, 1668), Is.False, "a main-line gauge");
+            Assert.That(TramGaugeRules.BuiltTo(rules, CentralRail.GaugeMm, 1450), Is.False, "guided trams have no gauge to change");
+
+            RailRules.Current = rules;
+            TransitVehicleType metro = TransitVehicleCatalog.Type("metro.4car");
+            Assert.That(TransitVehicleCatalog.AtGauge(metro, 1450), Is.Null, "trams only");
+        }
+
+        /// <summary>950 mm is a railway gauge too (Sardinia, Etna): named, so a line the map has keeps its preset anywhere.</summary>
+        [Test]
+        public void ARailwayOfItalianNarrowGaugeKeepsIt()
+        {
+            RailRules rules = RailRules.Default();
+            RailRules.Current = rules;
+            RailPresets.ResetToBuiltIn();
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Has.No.Member(950));
+            Assert.That(OsmRail.Gauges(RailKind.Heavy, 950, 0, rules).gauge, Is.EqualTo(950));
+            RailCrossSection laid = RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, rules, 950);
+            Assert.That(laid.Id, Does.EndWith("-950mm"));
+            Assert.That(RailPresets.Get(laid.Id)?.GaugeMm, Is.EqualTo(950));
         }
 
         [Test]
@@ -195,6 +264,9 @@ namespace OpenSquare.Tests
         [TestCase(1445)]
         [TestCase(1520)]
         [TestCase(1588)]
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
         public void AFoldedStreetTakesItsTramWaysGauge(int gauge)
         {
             OsmStreetNetwork n = StreetWithTrams((gauge, 5));

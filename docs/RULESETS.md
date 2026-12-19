@@ -683,7 +683,7 @@ rail = {
   narrow_gauge_min_radius = 60,  -- metres: narrow gauge may curve tighter than the kind's min_radius
   heavy = {
     gauge = "iberian",           -- a gauge name or millimetres: the kind's own gauge
-    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail the tram gauges: 900, 1000, 1067, 1445, 1495, 1520, 1524, 1588 and 1668 mm, #1260)
+    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail the tram gauges: 900, 950, 1000, 1067, 1445, 1450, 1458, 1495, 1520, 1524, 1588 and 1668 mm, #1260, #1277)
     overhead = { "25kV 50Hz", "3kV DC" },   -- systems offered as presets, the kind's own first
     third_rail = { "750V DC" },
     design_speed = 160,          -- km/h
@@ -744,7 +744,7 @@ everywhere; see `RailRules.Default`). Owners come from `networks.rail`.
 use (core.rules names metre, cape, standard, russian 1520, finnish 1524,
 irish 1600, iberian 1668, iberian-old 1672, indian 1676, and the narrow
 gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
-`914mm`). Only `offered_gauges` and a kind's `other_gauges` become presets in
+`914mm`, `950mm`). Only `offered_gauges` and a kind's `other_gauges` become presets in
 the track menu; a line the map import finds in another named gauge is still
 built to it. Trains run on track of their gauge or of its family in
 `gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
@@ -756,7 +756,8 @@ ruleset's `country`, else of its map's country, when it starts, and keeps it
 in its save (a save from before has none). There each kind the region names
 is built to its gauge, still offered in the gauge it had and in the region's
 `offered`. core.rules has regions for the 1520 mm countries, Poland,
-Finland, Ireland, Brazil, Australia, the 1676 mm countries and Spain. A
+Finland, Ireland, Brazil, Australia, the 1676 mm countries, Spain and Italy
+(950 mm offered beside standard gauge, #1277). A
 train of standard gauge is also offered in the gauge of a family with a
 `loading_gauges` entry its body fits (new bogies, as for Russian and Indian
 lines, and on Irish lines, whose loading gauge core.rules sets from an

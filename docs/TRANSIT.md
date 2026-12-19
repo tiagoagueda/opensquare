@@ -1169,8 +1169,8 @@ Remodelados.
 
 ## Tram gauges and what they allow (#1260)
 
-**Gauges.** Tram (light-rail) track is offered in 900, 1000, 1067, 1435,
-1445 (Milan, Turin, Rome), 1495 (Toronto), 1520 and 1524 (Russia, Ukraine,
+**Gauges.** Tram (light-rail) track is offered in 900, 950, 1000, 1067, 1435,
+1445 (Milan, Turin, Rome), 1450 (Dresden), 1458 (Leipzig), 1495 (Toronto), 1520 and 1524 (Russia, Ukraine,
 Belarus, the Baltic states, Central Asia), 1588 (Pittsburgh, New Orleans) and
 1668 mm: `RailRules.Default`'s light-rail `OtherGauges`, so the gauge menu of
 a street with tram track (`RailPicker.TramGauges`) lists them, narrowest first.
@@ -1189,6 +1189,22 @@ standard gauge with 1432 and 1445 mm, and 1581 with 1588 mm (the Pennsylvania
 trolley gauge; judged from their near-equal width, not sourced). 1495 mm
 (Toronto), 900 and 1000 mm are their own: a standard-gauge tram does not run
 on them.
+
+**Trams built to another gauge** (#1277). 950, 1450 and 1458 mm are gauges of
+their own: they are in no family, since no source was found for trams running
+through between those networks and others. What runs there is another build of a
+tram in the catalogue, as makers build their standard trams to the gauge of the
+network that orders them (Bombardier's Flexity Outlook at 1495 mm for Toronto,
+Stadler's Tramlink at 1445 mm for Milan). `TramGaugeRules.BuiltTo` gives the
+pairs, which are the game's judgement: a tram of standard gauge or its family is
+also offered at 1450, 1458, 1495, 1581 and 1588 mm, and a metre-gauge tram at
+950 mm, where the rules lay tram track of that gauge. Its id is the tram's with
+the gauge (`tram.lowfloor@1450`), it costs the same, and it runs on no track of
+the gauge it was first made for. 950 mm is also a railway gauge (Sardinia, the
+Circumetnea round Etna): it is named in the rules, so an imported line keeps its
+preset on any map, and core.rules offers it to main and commuter lines in Italy.
+Until #1277 only trains were built to other gauges: trams on street track now
+are too, also at 1520 and 1524 mm (new bogies, #1151).
 
 **Folded streets.** A tram way that runs along a street is folded into it
 (`FoldStreetTrams`, `MarkTrams`), and the street's tram track takes the way's

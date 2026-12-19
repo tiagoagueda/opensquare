@@ -1067,7 +1067,7 @@ namespace OpenSquare.Core.Rail
             // Every gauge by name, narrowest first (#1151): the narrow gauges by their width; as core.rules names them.
             r.SetGauges(new[]
             {
-                ("600mm", 600), ("610mm", 610), ("750mm", 750), ("760mm", 760), ("762mm", 762), ("891mm", 891), ("914mm", 914),
+                ("600mm", 600), ("610mm", 610), ("750mm", 750), ("760mm", 760), ("762mm", 762), ("891mm", 891), ("914mm", 914), ("950mm", TramGaugeRules.ItalianGaugeMm),
                 ("metre", MetreGaugeMm), ("cape", CapeGaugeMm), ("standard", StandardGaugeMm), ("russian", RussianGaugeMm), ("finnish", FinnishGaugeMm),
                 ("irish", IrishGaugeMm), ("iberian", IberianGaugeMm), ("iberian-old", OldIberianGaugeMm), ("indian", IndianGaugeMm),
             });
@@ -1102,8 +1102,10 @@ namespace OpenSquare.Core.Rail
                 CostPerTrackMetreCents = 350_000, OverheadPerTrackMetreCents = 60_000, ThirdRailPerTrackMetreCents = 50_000,
                 UpkeepPerTrackKmCents = 4_000_000,
                 // Every main gauge, and Lisbon's 900 mm tram gauge (#568), which no main line is built to.
-                // Tram gauges worldwide (#1260, TramGaugeRules): Milan 1445, Toronto 1495, Russia 1520 and 1524, Pittsburgh 1588 mm.
-                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm, TramGaugeRules.MilanGaugeMm, TramGaugeRules.TorontoGaugeMm, RussianGaugeMm, FinnishGaugeMm, TramGaugeRules.PittsburghGaugeMm },
+                // Tram gauges worldwide (#1260, TramGaugeRules): Milan 1445, Toronto 1495, Russia 1520 and 1524, Pittsburgh 1588 mm;
+                // and Italy's 950, Dresden's 1450 and Leipzig's 1458 mm (#1277).
+                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm, TramGaugeRules.MilanGaugeMm, TramGaugeRules.TorontoGaugeMm, RussianGaugeMm, FinnishGaugeMm, TramGaugeRules.PittsburghGaugeMm,
+                    TramGaugeRules.ItalianGaugeMm, TramGaugeRules.DresdenGaugeMm, TramGaugeRules.LeipzigGaugeMm },
             });
             r.SetKind(RailKind.Metro, new RailKindRules
             {
