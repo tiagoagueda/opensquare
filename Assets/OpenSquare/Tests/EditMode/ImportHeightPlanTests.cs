@@ -345,5 +345,126 @@ namespace OpenSquare.Tests
                 Assert.That(h, Is.GreaterThanOrEqualTo(0.06 * x - most - 2.0), $"never deep in it at {x} m");
             }
         }
+
+        // ------------------------------------------------ between a piece's ends (#1254, wave 3)
+
+        /// <summary>The bed of the piece from (<paramref name="x"/>, 0) on, which every ground road's piece has.</summary>
+        static ImportHeightPlan.Bed BedFrom(ImportHeightPlan plan, float x)
+        {
+            foreach (ImportHeightPlan.Bed bed in plan.Beds)
+            {
+                if (Math.Abs(bed.Piece.A.X - x) < 0.01f && Math.Abs(bed.Piece.A.Y) < 0.01f) return bed;
+            }
+
+            Assert.Fail($"no bed for the piece from ({x}, 0)");
+            return null;
+        }
+
+        /// <summary>That a bed runs from its piece's start to its end, a point at most the plan's spacing apart, no steeper between two than the planned grade.</summary>
+        static void AssertBedWithinGrade(ImportHeightPlan.Bed bed, double grade)
+        {
+            double spacing = new ImportHeightPlan.Rules().Spacing;
+            Assert.That(bed.X[0], Is.EqualTo(bed.Piece.A.X).Within(1e-3));
+            Assert.That(bed.X[bed.Count - 1], Is.EqualTo(bed.Piece.D.X).Within(1e-3));
+            for (int k = 1; k < bed.Count; k++)
+            {
+                double run = Math.Sqrt((bed.X[k] - bed.X[k - 1]) * (bed.X[k] - bed.X[k - 1]) + (bed.Z[k] - bed.Z[k - 1]) * (bed.Z[k] - bed.Z[k - 1]));
+                Assert.That(run, Is.LessThanOrEqualTo(spacing + 1e-6));
+                Assert.That(Math.Abs(bed.Height[k] - bed.Height[k - 1]), Is.LessThanOrEqualTo(grade * run + 1e-6),
+                    $"from {bed.X[k - 1]:0.0} m to {bed.X[k]:0.0} m within its grade ({bed.Height[k - 1]:0.00} m to {bed.Height[k]:0.00} m)");
+            }
+        }
+
+        [Test]
+        public void ALongPiecePastABuildingKeepsToItsGroundBetweenItsEnds()
+        {
+            // One piece 600 m long on flat ground at 10 m; a building 15 m tall and 40 m long half way along it in the surface
+            // model. Both its ends are on the ground: before, only they took the plan, and between them the piece followed the
+            // surface model, smoothed, over the roof.
+            Func<double, double, double> ground = (x, z) => x >= 280 && x <= 320 ? 25.0 : 10.0;
+            var pieces = new List<OsmStreetPiece> { Piece(0, Street("highway", "motorway"), new Vector2(0f, 0f), new Vector2(600f, 0f)) };
+            ImportHeightPlan.Rules rules = Rules(ground);
+            ImportHeightPlan plan = ImportHeightPlan.Make(pieces, rules);
+
+            Assert.That(plan.Pads, Is.Empty, "its ends are on the ground: no pad");
+            ImportHeightPlan.Bed bed = BedFrom(plan, 0f);
+            for (int k = 0; k < bed.Count; k++) Assert.That(bed.Height[k], Is.EqualTo(10.0).Within(0.01), $"on the ground at {bed.X[k]:0} m, not on the roof");
+            AssertBedWithinGrade(bed, PlannedRoadGrade);
+
+            List<(int From, int To)> runs = ImportHeightPlan.GradedRuns(bed, rules);
+            Assert.That(runs, Has.Count.EqualTo(1), "the ground is graded where the roof is, and only there");
+            Assert.That(bed.X[runs[0].From], Is.InRange(270.0, 280.0));
+            Assert.That(bed.X[runs[0].To], Is.InRange(320.0, 330.0));
+        }
+
+        [Test]
+        public void AnApproachToALiftedBridgeClimbsAlongItsPiecesWithinItsGrade()
+        {
+            // Alverca, A1 (#1254): a motorway on flat ground at 35 m runs onto a bridge of OSM layer 2. The bridge's end stands two
+            // levels up; the pieces before it on the ground ended on the ground, and the one that met the bridge climbed 20 m in
+            // 19 m (108 %), built over its limit as a ramp. Now the plan's climb is the pieces' own: an embankment at the grade.
+            Func<double, double, double> ground = (x, z) => 35.0;
+            OsmStreetProfile road = Street("highway", "motorway");
+            var pieces = new List<OsmStreetPiece>();
+            pieces.AddRange(Chain(road, 0f, 1000f, 100f, 0));
+            pieces.Add(Piece(100, Street("highway", "motorway", "bridge", "yes", "layer", "2"), new Vector2(1000f, 0f), new Vector2(1100f, 0f), lifted: true, level: 2));
+            ImportHeightPlan.Rules rules = Rules(ground);
+            ImportHeightPlan plan = ImportHeightPlan.Make(pieces, rules);
+
+            double top = Height(plan, 1000f, 0f);
+            Assert.That(top - 35.0, Is.GreaterThanOrEqualTo(2 * Lift - 1e-6), "the bridge's end is two levels up");
+            for (float x = 0f; x < 1000f; x += 100f)
+            {
+                ImportHeightPlan.Bed bed = BedFrom(plan, x);
+                AssertBedWithinGrade(bed, PlannedRoadGrade);
+                Assert.That(bed.Height[0], Is.EqualTo(Height(plan, x, 0f)).Within(1e-9), "a bed starts at its piece's planned end");
+                Assert.That(bed.Height[bed.Count - 1], Is.EqualTo(Height(plan, x + 100f, 0f)).Within(1e-9), "and ends at the other");
+            }
+
+            ImportHeightPlan.Bed last = BedFrom(plan, 900f);
+            Assert.That(ImportHeightPlan.GradedRuns(last, rules), Has.Count.EqualTo(1), "the last piece before the bridge is on an embankment all along");
+            Assert.That(plan.Pads, Has.Some.Matches<ImportHeightPlan.Pad>(p => Math.Abs(p.X - 1000) < 0.01 && p.Abutment && p.DirX < -0.99),
+                "the pad at the bridge's end reaches back along the road only, not under the deck");
+            Assert.That(plan.Pads, Has.None.Matches<ImportHeightPlan.Pad>(p => p.Abutment && Math.Abs(p.X - 1000) > 0.01));
+        }
+
+        [Test]
+        public void ADeadEndOnASlopeIsNotSetIntoIt()
+        {
+            // A motorway ending at the map's edge on ground rising 3 in 100 (under its grade): its ground was read on one side of
+            // the end only, and the filter set the end 2.25 m into the slope, against about half a metre along the rest of it
+            // (the low share of the ground around a point on a slope is under it). Its dead ends now stand as the rest does.
+            Func<double, double, double> ground = (x, z) => 20.0 + 0.03 * x;
+            ImportHeightPlan plan = ImportHeightPlan.Make(Chain(Street("highway", "motorway"), 0f, 1000f, 25f, 0), Rules(ground));
+            double middle = Height(plan, 500f, 0f) - ground(500, 0);
+            Assert.That(middle, Is.InRange(-0.7, 0.0), "along the stretch, at most a little under its ground");
+            for (float x = 0f; x <= 1000f; x += 25f)
+            {
+                double off = Height(plan, x, 0f) - ground(x, 0);
+                Assert.That(off, Is.InRange(middle - 0.1, 0.0), $"at {x} m as along the rest of it, not set into the slope");
+            }
+        }
+
+        [Test]
+        public void ADeadEndPastARoofKeepsToTheGround()
+        {
+            // The ground's trend at a dead end is read past a building by it: a roof 12 m up over the last 30 m before the end
+            // does not tilt it, and the end is not lifted onto the roof.
+            Func<double, double, double> ground = (x, z) => x >= 470 && x < 500 ? 22.0 : 10.0;
+            ImportHeightPlan plan = ImportHeightPlan.Make(Chain(Street("highway", "trunk"), 0f, 500f, 25f, 0), Rules(ground));
+            for (float x = 0f; x <= 500f; x += 25f) Assert.That(Height(plan, x, 0f), Is.EqualTo(10.0).Within(0.05), $"on the ground at {x} m");
+        }
+
+        [Test]
+        public void GradedRunsAreWhereTheBedStandsOffTheGroundWithinThePadLimit()
+        {
+            var rules = new ImportHeightPlan.Rules { Ground = (x, z) => 0.0 };
+            double[] heights = { 0, 0, 1, 2, 0, 0, 0, 30, 0, 0, 0.5 };
+            var bed = new ImportHeightPlan.Bed { X = new double[heights.Length], Z = new double[heights.Length], Height = heights };
+            for (int k = 0; k < heights.Length; k++) bed.X[k] = k * 8.0;
+            List<(int From, int To)> runs = ImportHeightPlan.GradedRuns(bed, rules);
+            Assert.That(runs, Is.EqualTo(new List<(int, int)> { (1, 4), (9, 10) }),
+                "a point either side of what stands off; a point 30 m off (past the pad limit) is left, and the points beside it are on the ground");
+        }
     }
 }

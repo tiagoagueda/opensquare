@@ -32,7 +32,11 @@ namespace OpenSquare.Core.Roads.Osm
     /// a lifted street or a tunnel; a low share of it over about 60 m, then the widest
     /// building or tree line (about 120 m) taken away, is their ground, and their heights keep to
     /// it no steeper than their grade allows, cut at most a few metres into ground steeper than that.
-    /// A bridge or lifted street over one of them is raised until it clears it.
+    /// A bridge or lifted street over one of them is raised until it clears it. Each of their pieces keeps to the
+    /// planned heights between its ends too, not only at them (<see cref="Beds"/>): the ground is graded to its line
+    /// before it is built, so the road editor, which follows the ground, finds the plan there. At a dead end (the map's
+    /// edge, a bridge's end) the ground is read on one side only; the stretch's trend is carried on past it, so the
+    /// filter does not set the end into a slope.
     ///
     /// Nodes already built (an earlier batch, a landmark's deck) keep their height. Free of Unity:
     /// the ground and the nodes come in as functions, and every machine works out the same heights.
@@ -99,7 +103,13 @@ namespace OpenSquare.Core.Roads.Osm
             /// <summary>The end of a motorway or trunk road, not a railway (#1254): a wider pad.</summary>
             public readonly bool Road;
 
-            public Pad(double x, double z, double height, double dirX, double dirZ, bool road = false)
+            /// <summary>
+            /// The end is where a bridge, lifted street or tunnel begins (#1254): the pad reaches along the piece only
+            /// (<see cref="DirX"/>, <see cref="DirZ"/>), not past the end, so it lifts no ground under the deck.
+            /// </summary>
+            public readonly bool Abutment;
+
+            public Pad(double x, double z, double height, double dirX, double dirZ, bool road = false, bool abutment = false)
             {
                 X = x;
                 Z = z;
@@ -107,7 +117,23 @@ namespace OpenSquare.Core.Roads.Osm
                 DirX = dirX;
                 DirZ = dirZ;
                 Road = road;
+                Abutment = abutment;
             }
+        }
+
+        /// <summary>
+        /// The planned line of a motorway's or trunk road's piece on the ground (#1254): a point every
+        /// <see cref="Rules.Spacing"/> or less from its start to its end, each at the height planned there.
+        /// </summary>
+        public sealed class Bed
+        {
+            /// <summary>The piece it is the line of.</summary>
+            public OsmStreetPiece Piece;
+
+            /// <summary>Where each point is (map metres) and its planned height; the first and last are the piece's ends.</summary>
+            public double[] X, Z, Height;
+
+            public int Count => X?.Length ?? 0;
         }
 
         sealed class Vertex
@@ -134,6 +160,12 @@ namespace OpenSquare.Core.Roads.Osm
 
             /// <summary>Its neighbours along roads on the ground, and how far, metres; null off them.</summary>
             public List<(int To, double Length)> RoadLinks;
+
+            /// <summary>
+            /// A point past a dead end of a road on the ground (#1254), its ground the stretch's trend carried on: read by the
+            /// filter only, so the end's ground is read both sides as everywhere else. Never planned, never built.
+            /// </summary>
+            public bool Ghost;
         }
 
         readonly List<Vertex> m_Vertices = new List<Vertex>();
@@ -141,10 +173,20 @@ namespace OpenSquare.Core.Roads.Osm
         readonly List<Pad> m_Pads = new List<Pad>();
         readonly List<StructureEdge> m_Structures = new List<StructureEdge>();
         readonly List<int> m_RoadVertices = new List<int>();
+        readonly List<(OsmStreetPiece Piece, List<int> Line)> m_RoadPieces = new List<(OsmStreetPiece, List<int>)>();
+        readonly List<Bed> m_Beds = new List<Bed>();
+        readonly HashSet<(long, long)> m_OffGroundEnds = new HashSet<(long, long)>();
         Rules m_Rules;
 
         /// <summary>Where the ground is set before the batch is built: railway ends on the ground whose planned height is not the ground's.</summary>
         public IReadOnlyList<Pad> Pads => m_Pads;
+
+        /// <summary>
+        /// The planned line of every motorway's and trunk road's piece on the ground (#1254), in the pieces' order: the
+        /// ground is graded to it (where <see cref="GradedRuns"/> says) before the batch is built, so the piece follows it
+        /// between its ends as well as at them.
+        /// </summary>
+        public IReadOnlyList<Bed> Beds => m_Beds;
 
         /// <summary>The vertices planned (for tests).</summary>
         public int Vertices => m_Vertices.Count;
@@ -191,6 +233,7 @@ namespace OpenSquare.Core.Roads.Osm
             // A bridge or lifted street over a motorway planned higher than the surface model put it clears it (#1254).
             if (plan.RaiseOverRoads(rules)) plan.Solve();
             plan.MakePads(pieces, rules);
+            plan.MakeBeds();
             return plan;
         }
 
@@ -240,6 +283,8 @@ namespace OpenSquare.Core.Roads.Osm
             foreach (OsmStreetPiece p in pieces)
             {
                 if (!OffGround(p)) continue;
+                m_OffGroundEnds.Add(Key(p.A.X, p.A.Y));
+                m_OffGroundEnds.Add(Key(p.D.X, p.D.Y));
                 masks ??= new Masks();
                 masks.Add(Line(p), Math.Max(2.0, p.Profile.TotalWidth * 0.5) + rules.MaskMargin);
             }
@@ -363,6 +408,7 @@ namespace OpenSquare.Core.Roads.Osm
         {
             List<Vector2> line = Line(p);
             int previous = RoadVertex(At(line[0].X, line[0].Y, rules), rules, masks);
+            var own = new List<int> { previous };   // its line, for its bed (#1254)
             for (int i = 1; i < line.Count; i++)
             {
                 Vector2 from = line[i - 1], to = line[i];
@@ -379,11 +425,14 @@ namespace OpenSquare.Core.Roads.Osm
                     {
                         m_Vertices[previous].RoadLinks.Add((next, length / steps));
                         m_Vertices[next].RoadLinks.Add((previous, length / steps));
+                        own.Add(next);
                     }
 
                     previous = next;
                 }
             }
+
+            m_RoadPieces.Add((p, own));
         }
 
         /// <summary>Marks a vertex as on a road on the ground, its ground read once.</summary>
@@ -406,18 +455,21 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         void RoadTargets(Rules rules)
         {
-            int n = m_RoadVertices.Count;
-            if (n == 0) return;
+            if (m_RoadVertices.Count == 0) return;
+            // The filter's vertices: the roads' own, then the ghosts past their dead ends, read but never planned.
+            var filtered = new List<int>(m_RoadVertices);
+            AddGhosts(rules, filtered);
+            int n = filtered.Count;
             var low = new double[n];
             var eroded = new double[n];
             var index = new Dictionary<int, int>(n);
-            for (int k = 0; k < n; k++) index[m_RoadVertices[k]] = k;
+            for (int k = 0; k < n; k++) index[filtered[k]] = k;
             var near = new List<int>();
             var heights = new List<double>();
             var search = new RoadSearch(m_Vertices.Count);
             for (int k = 0; k < n; k++)
             {
-                search.Near(m_Vertices, m_RoadVertices[k], rules.RoadWindow * 0.5, near);
+                search.Near(m_Vertices, filtered[k], rules.RoadWindow * 0.5, near);
                 heights.Clear();
                 foreach (int j in near)
                 {
@@ -435,12 +487,123 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             double reach = rules.RoadOpening * 0.5;
-            for (int k = 0; k < n; k++) eroded[k] = Extreme(search, m_RoadVertices[k], reach, near, low, index, highest: false);
-            for (int k = 0; k < n; k++)
+            for (int k = 0; k < n; k++) eroded[k] = Extreme(search, filtered[k], reach, near, low, index, highest: false);
+            for (int k = 0; k < m_RoadVertices.Count; k++)
             {
                 double target = Extreme(search, m_RoadVertices[k], reach, near, eroded, index, highest: true);
                 if (!double.IsNaN(target)) SetTarget(m_RoadVertices[k], target);
             }
+        }
+
+        /// <summary>
+        /// Ghosts past each dead end of the roads on the ground (#1254): a vertex with one road neighbour (the map's edge,
+        /// a bridge's or tunnel's end, a road that stops). The filter reads the ground both sides of a point; at a dead end it
+        /// had one side only, and on a slope that set the end into the ground by the slope over the filter's reach (3 m in
+        /// 60 m at 5 %). Here the ground's trend over the last <see cref="Rules.RoadOpening"/> before the end (a line through
+        /// it, its slope the median of the slopes between its points, so a roof or a tree line does not tilt it) is carried on
+        /// past the end, a ghost every <see cref="Rules.Spacing"/> as far as the filter reaches.
+        /// </summary>
+        void AddGhosts(Rules rules, List<int> filtered)
+        {
+            // Every dead end first, so a short stretch's two ends do not read each other's ghosts.
+            var ends = new List<(int End, double DirX, double DirZ, double Slope, double Height)>();
+            var along = new List<double>();
+            var heights = new List<double>();
+            foreach (int e in m_RoadVertices)
+            {
+                Vertex end = m_Vertices[e];
+                if (end.RoadLinks.Count != 1) continue;
+                along.Clear();
+                heights.Clear();
+                if (!double.IsNaN(end.Raw))
+                {
+                    along.Add(0);
+                    heights.Add(end.Raw);
+                }
+
+                // Back along the stretch, as far as the filter's opening or the first fork.
+                int from = e, at = end.RoadLinks[0].To;
+                double distance = end.RoadLinks[0].Length;
+                while (distance <= rules.RoadOpening)
+                {
+                    Vertex v = m_Vertices[at];
+                    if (!double.IsNaN(v.Raw))
+                    {
+                        along.Add(-distance);
+                        heights.Add(v.Raw);
+                    }
+
+                    if (v.RoadLinks.Count != 2) break;
+                    int next = v.RoadLinks[0].To == from ? 1 : 0;
+                    from = at;
+                    distance += v.RoadLinks[next].Length;
+                    at = v.RoadLinks[next].To;
+                    if (at == e) break;   // a loop
+                }
+
+                if (along.Count < 3) continue;
+                Vertex inner = m_Vertices[end.RoadLinks[0].To];
+                double dx = end.X - inner.X, dz = end.Z - inner.Z, l = Math.Sqrt(dx * dx + dz * dz);
+                if (l < 1e-6) continue;
+                (double slope, double height) = Trend(along, heights);
+                ends.Add((e, dx / l, dz / l, slope, height));
+            }
+
+            double reach = rules.RoadWindow * 0.5 + rules.RoadOpening;
+            int steps = Math.Max(1, (int)Math.Ceiling(reach / rules.Spacing));
+            foreach ((int e, double dirX, double dirZ, double slope, double height) in ends)
+            {
+                int previous = e;
+                for (int s = 1; s <= steps; s++)
+                {
+                    double d = s * rules.Spacing;
+                    Vertex end = m_Vertices[e];
+                    var ghost = new Vertex
+                    {
+                        X = end.X + dirX * d,
+                        Z = end.Z + dirZ * d,
+                        Ghost = true,
+                        Raw = height + slope * d,
+                        RoadLinks = new List<(int, double)>(),
+                    };
+                    m_Vertices.Add(ghost);
+                    int g = m_Vertices.Count - 1;
+                    m_Vertices[previous].RoadLinks.Add((g, rules.Spacing));
+                    ghost.RoadLinks.Add((previous, rules.Spacing));
+                    filtered.Add(g);
+                    previous = g;
+                }
+            }
+        }
+
+        /// <summary>
+        /// A line through (along, height) points that a few outliers do not move: its slope the median of the slopes
+        /// between every two of them (Theil and Sen), its height at 0 the median of what each point gives there.
+        /// </summary>
+        static (double Slope, double Height) Trend(IReadOnlyList<double> along, IReadOnlyList<double> heights)
+        {
+            var slopes = new List<double>();
+            for (int i = 0; i < along.Count; i++)
+            {
+                for (int j = i + 1; j < along.Count; j++)
+                {
+                    double run = along[j] - along[i];
+                    if (Math.Abs(run) > 1e-6) slopes.Add((heights[j] - heights[i]) / run);
+                }
+            }
+
+            double slope = Median(slopes);
+            var at = new List<double>(along.Count);
+            for (int i = 0; i < along.Count; i++) at.Add(heights[i] - slope * along[i]);
+            return (slope, Median(at));
+        }
+
+        static double Median(List<double> values)
+        {
+            if (values.Count == 0) return 0;
+            values.Sort();
+            int m = values.Count / 2;
+            return values.Count % 2 == 1 ? values[m] : (values[m - 1] + values[m]) * 0.5;
         }
 
         /// <summary>The least (or most) of <paramref name="values"/> within <paramref name="reach"/> of a road vertex along the roads, NaN for none.</summary>
@@ -942,7 +1105,72 @@ namespace OpenSquare.Core.Roads.Osm
             Vector2 d = inward - end;
             float l = d.Length();
             d = l > 1e-6f ? d / l : Vector2.UnitX;
-            m_Pads.Add(new Pad(end.X, end.Y, v.Height, d.X, d.Y, road));
+            // Where a bridge, lifted street or tunnel goes on from the end, the pad stops at it (#1254): no mound under its deck.
+            m_Pads.Add(new Pad(end.X, end.Y, v.Height, d.X, d.Y, road, abutment: m_OffGroundEnds.Contains(key)));
+        }
+
+        /// <summary>Each motorway's or trunk road's piece on the ground, its planned line (#1254); none for a piece with a point not planned.</summary>
+        void MakeBeds()
+        {
+            foreach ((OsmStreetPiece piece, List<int> line) in m_RoadPieces)
+            {
+                var bed = new Bed { Piece = piece, X = new double[line.Count], Z = new double[line.Count], Height = new double[line.Count] };
+                bool planned = line.Count >= 2;
+                for (int k = 0; k < line.Count && planned; k++)
+                {
+                    Vertex v = m_Vertices[line[k]];
+                    bed.X[k] = v.X;
+                    bed.Z[k] = v.Z;
+                    bed.Height[k] = v.Height;
+                    planned = !double.IsNaN(v.Height);
+                }
+
+                if (planned) m_Beds.Add(bed);
+            }
+        }
+
+        /// <summary>
+        /// The stretches of a bed the ground is graded to before the batch is built (#1254), as first and last point:
+        /// where the planned line stands off the ground by more than <see cref="Rules.RoadPadTolerance"/>, with a point either
+        /// side so the graded ground meets the ground left as it is. A point off it by more than <see cref="Rules.RoadMostPad"/>
+        /// is left as it is, as a pad there would be (the road editor carries the road there as it would without the plan).
+        /// Elsewhere the ground is the plan's already.
+        /// </summary>
+        public static List<(int From, int To)> GradedRuns(Bed bed, Rules rules)
+        {
+            var runs = new List<(int, int)>();
+            int n = bed?.Count ?? 0;
+            if (n < 2 || rules?.Ground == null) return runs;
+            var off = new double[n];
+            for (int k = 0; k < n; k++) off[k] = Math.Abs(bed.Height[k] - rules.Ground(bed.X[k], bed.Z[k]));
+            int start = -1, last = -1;
+            for (int k = 0; k <= n; k++)
+            {
+                bool tooFar = k < n && off[k] > rules.RoadMostPad;
+                bool graded = k < n && !tooFar && off[k] > rules.RoadPadTolerance;
+                if (graded)
+                {
+                    // A point either side, unless it is one too far off to grade.
+                    if (start < 0) start = k > 0 && off[k - 1] <= rules.RoadMostPad ? k - 1 : k;
+                    last = k;
+                    continue;
+                }
+
+                if (start < 0) continue;
+                int to = k < n && !tooFar ? k : last;
+                if (to > start) runs.Add((start, to));
+                start = -1;
+            }
+
+            // Runs that touch or overlap are one.
+            for (int i = runs.Count - 1; i > 0; i--)
+            {
+                if (runs[i].Item1 > runs[i - 1].Item2) continue;
+                runs[i - 1] = (runs[i - 1].Item1, Math.Max(runs[i - 1].Item2, runs[i].Item2));
+                runs.RemoveAt(i);
+            }
+
+            return runs;
         }
     }
 }
