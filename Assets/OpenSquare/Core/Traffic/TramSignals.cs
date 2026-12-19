@@ -166,15 +166,17 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public static TramLampShape ShapeOf(TramSignalStyle style, TramLamps lamp, bool points = false)
         {
-            float barY = points ? 0f : 0.3f;
+            // A bars head has a lamp for stop on top, one for the ways to go under it (an LED lamp shows
+            // the bar the way allows), the dot under that and the small call lamp at the bottom.
+            float stopY = points ? 0f : 0.33f, goY = points ? 0f : 0.07f;
             switch (lamp)
             {
-                case TramLamps.BarHorizontal: return new TramLampShape(0f, barY, 0.24f, 0.055f, 0f);
-                case TramLamps.BarVertical: return new TramLampShape(0f, barY, 0.24f, 0.055f, 90f);
-                case TramLamps.BarLeft: return new TramLampShape(0f, barY, 0.24f, 0.055f, 135f);   // its top leans left
-                case TramLamps.BarRight: return new TramLampShape(0f, barY, 0.24f, 0.055f, 45f);   // its top leans right
-                case TramLamps.Dot: return new TramLampShape(0f, 0f, 0.09f, 0.09f, 0f);
-                case TramLamps.Call: return new TramLampShape(0f, -0.3f, 0.1f, 0.1f, 0f);
+                case TramLamps.BarHorizontal: return new TramLampShape(0f, stopY, 0.24f, 0.055f, 0f);
+                case TramLamps.BarVertical: return new TramLampShape(0f, goY, 0.24f, 0.055f, 90f);
+                case TramLamps.BarLeft: return new TramLampShape(0f, goY, 0.24f, 0.055f, 135f);   // its top leans left
+                case TramLamps.BarRight: return new TramLampShape(0f, goY, 0.24f, 0.055f, 45f);   // its top leans right
+                case TramLamps.Dot: return new TramLampShape(0f, -0.19f, 0.09f, 0.09f, 0f);
+                case TramLamps.Call: return new TramLampShape(0f, -0.38f, 0.08f, 0.08f, 0f);
                 case TramLamps.ArrowLeft: return new TramLampShape(-0.3f, 0f, 0.18f, 0.06f, 180f);
                 case TramLamps.ArrowStraight: return new TramLampShape(0f, 0f, 0.18f, 0.06f, 90f);
                 case TramLamps.ArrowRight: return new TramLampShape(0.3f, 0f, 0.18f, 0.06f, 0f);
