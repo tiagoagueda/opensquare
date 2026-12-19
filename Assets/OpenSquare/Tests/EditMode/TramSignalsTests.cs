@@ -349,6 +349,28 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABlockKeyedBySectionTakesTramsByTheNodeTheyEnterAt()
+        {
+            // A single-track section (id 42) whose ends are road nodes 7 and 19, as TramSingleTrack.Section gives them.
+            var blocks = new SingleTrackBlocks();
+            blocks.Define(42, new[] { 7, 19 });
+            Assert.That(blocks.EndAt(42, 19), Is.EqualTo(1));
+            Assert.That(blocks.EndAt(42, 3), Is.EqualTo(-1));
+            Assert.That(blocks.RequestAt(42, tram: 1, node: 7, tick: 0), Is.True);
+            Assert.That(blocks.RequestAt(42, tram: 2, node: 19, tick: 1), Is.False);
+            Assert.That(blocks.IsCalled(42, 1), Is.True, "the signal at node 19 has its call");
+            blocks.Define(42, new[] { 7, 19 });
+            Assert.That(blocks.Occupants(42), Is.EqualTo(1), "defined again the same: kept");
+
+            var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) blocks.Write(w);
+            stream.Position = 0;
+            var loaded = new SingleTrackBlocks();
+            using (var r = new BinaryReader(stream)) loaded.Read(r, SingleTrackBlocks.SaveVersion);
+            Assert.That(loaded.EndAt(42, 19), Is.EqualTo(1));
+        }
+
+        [Test]
         public void SingleTrackBlocksSaveAndLoad()
         {
             var blocks = new SingleTrackBlocks();

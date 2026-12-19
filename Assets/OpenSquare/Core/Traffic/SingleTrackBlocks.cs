@@ -51,6 +51,9 @@ namespace OpenSquare.Core.Traffic
         {
             public int Ends;
             public bool Convoy;
+
+            /// <summary>The node of each end's signal (the section's ends), or empty when defined by count.</summary>
+            public int[] Nodes = Array.Empty<int>();
             public readonly List<Holder> Inside = new List<Holder>();
             public readonly List<Waiter> Waiting = new List<Waiter>();
         }
@@ -81,6 +84,40 @@ namespace OpenSquare.Core.Traffic
 
             m_Blocks[block] = new Block { Ends = ends, Convoy = convoy };
         }
+
+        /// <summary>
+        /// Defines block <paramref name="block"/> (a single-track section's id, as T7's
+        /// <c>TramSingleTrack.Section.Id</c>) with a signal at each of <paramref name="endNodes"/> (its
+        /// <c>Section.Ends</c>), end i at node i; then trams may ask by node (<see cref="RequestAt"/>).
+        /// Defining it again with the same nodes keeps who is in it and who waits.
+        /// </summary>
+        public void Define(int block, IReadOnlyList<int> endNodes, bool convoy = false)
+        {
+            int n = endNodes?.Count ?? 0;
+            if (m_Blocks.TryGetValue(block, out Block b) && b.Nodes.Length == n)
+            {
+                bool same = true;
+                for (int i = 0; i < n && same; i++) same = b.Nodes[i] == endNodes[i];
+                if (same)
+                {
+                    b.Convoy = convoy;
+                    return;
+                }
+            }
+
+            var nodes = new int[n];
+            for (int i = 0; i < n; i++) nodes[i] = endNodes[i];
+            m_Blocks[block] = new Block { Ends = Math.Max(1, n), Convoy = convoy, Nodes = nodes };
+        }
+
+        /// <summary>The end of <paramref name="block"/> whose signal stands at <paramref name="node"/>, or -1.</summary>
+        public int EndAt(int block, int node) => m_Blocks.TryGetValue(block, out Block b) ? Array.IndexOf(b.Nodes, node) : -1;
+
+        /// <summary>
+        /// <see cref="Request"/> by the node a tram enters the block at: true when it may go in. A node that
+        /// is none of the block's ends (the tram is already within it) asks as end 0.
+        /// </summary>
+        public bool RequestAt(int block, int tram, int node, ulong tick) => Request(block, tram, Math.Max(0, EndAt(block, node)), tick);
 
         /// <summary>Removes a block (its track was taken up).</summary>
         public void Remove(int block) => m_Blocks.Remove(block);
@@ -251,6 +288,8 @@ namespace OpenSquare.Core.Traffic
                 w.Write(kv.Key);
                 w.Write(b.Ends);
                 w.Write(b.Convoy);
+                w.Write(b.Nodes.Length);
+                foreach (int node in b.Nodes) w.Write(node);
                 w.Write(b.Inside.Count);
                 foreach (Holder h in b.Inside)
                 {
@@ -280,6 +319,8 @@ namespace OpenSquare.Core.Traffic
             {
                 int id = r.ReadInt32();
                 var b = new Block { Ends = Math.Max(1, r.ReadInt32()), Convoy = r.ReadBoolean() };
+                b.Nodes = new int[global::OpenSquare.Core.Saving.BoundedRead.Count(r, 4, 4096, "a block's ends")];
+                for (int i = 0; i < b.Nodes.Length; i++) b.Nodes[i] = r.ReadInt32();
                 int inside = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 9, 4096, "trams in a block");
                 for (int i = 0; i < inside; i++)
                 {
