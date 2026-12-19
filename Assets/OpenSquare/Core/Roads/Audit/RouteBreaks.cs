@@ -43,6 +43,12 @@ namespace OpenSquare.Core.Roads.Audit
         /// <summary>The import's reason for refusing that piece (the road editor's problem), null when it was not refused.</summary>
         public string Refusal;
 
+        /// <summary>
+        /// The import built nothing of that piece (refused whole, not as a duplicate of a road there): lanes found on
+        /// its points are another road's, at a junction beside it or on another level, never its own (#1248).
+        /// </summary>
+        public bool Unbuilt;
+
         /// <summary>Game lanes running the other way lie on the piece's points.</summary>
         public bool OppositeLanes;
 
@@ -92,11 +98,36 @@ namespace OpenSquare.Core.Roads.Audit
             return last == reached.Count - 1 && reached.Count > 0 ? -1 : last + 1;
         }
 
+        /// <summary>
+        /// As <see cref="FirstCut(IReadOnlyList{bool})"/>, with the pieces the import built nothing of (<paramref name="unbuilt"/>,
+        /// #1248): no route passes one, so the way is cut at the first of them at the latest, whatever lanes of other
+        /// roads lie near the pieces after it (a short piece at a gore, a road beside it or on another level).
+        /// </summary>
+        public static int FirstCut(IReadOnlyList<bool> reached, IReadOnlyList<bool> unbuilt)
+        {
+            int stop = -1;
+            for (int i = 0; i < reached.Count && i < unbuilt.Count; i++)
+            {
+                if (!unbuilt[i]) continue;
+                stop = i;
+                break;
+            }
+
+            if (stop < 0) return FirstCut(reached);
+            int last = -1;
+            for (int i = 0; i < stop; i++)
+            {
+                if (reached[i]) last = i;
+            }
+
+            return last + 1;
+        }
+
         /// <summary>The cause of a break, from what the audit saw there.</summary>
         public static BreakCause Classify(in BreakEvidence e)
         {
             bool sideMissing = e.OsmGore && e.GameArms >= 0 && e.GameArms < e.OsmArms;
-            bool carried = e.Samples > 0 && e.Carried == e.Samples;
+            bool carried = !e.Unbuilt && e.Samples > 0 && e.Carried == e.Samples;
             if (!carried)
             {
                 if (sideMissing) return BreakCause.OneSidedGore;

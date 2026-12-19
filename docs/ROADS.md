@@ -2765,7 +2765,12 @@ so many, spread over the map; all when not given.
   lanes no longer follow. The cause there is one of `refused-piece`,
   `lost-join`, `one-sided-gore`, `skipped-duplicate`, `partial-build`,
   `missing-turn`, `missing-lane-change` or `unknown` (`RouteBreaks`), and
-  the finding is placed there, not at the route's start (#1240).
+  the finding is placed there, not at the route's start (#1240). A piece the
+  import built nothing of (refused whole, not as a duplicate) is never passed:
+  the way is cut there at the latest, and it is `refused-piece` (or
+  `one-sided-gore`), whatever lanes of other roads lie on its points (#1248:
+  a 14 m piece refused at a gore, its points on the gore's other arms, was
+  counted as a `lost-join`).
   `breaks.tsv` has one line a place and cause, most routes cut first: rank,
   x, z, cause, routes cut, the game's node, the segments before and after,
   OSM's ways before and after, `osm_qa` (for the OSM QA tool's word on the

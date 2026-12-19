@@ -94,6 +94,33 @@ namespace OpenSquare.Tests
             Assert.That(RouteBreaks.FirstCut(new[] { true, true }), Is.EqualTo(-1), "the lanes follow OSM to the end");
         }
 
+        [Test]
+        public void NoRoutePassesAPieceTheImportBuiltNothingOf()
+        {
+            // #1248: a 14 m piece refused at a gore, its points by the lanes of the gore's other arms; the pieces after it
+            // by a road beside them. Those lanes are not the route's: it is cut at the refused piece.
+            var none = new[] { false, false, false, false };
+            Assert.That(RouteBreaks.FirstCut(new[] { true, true, true, false }, new[] { false, true, false, false }), Is.EqualTo(1));
+            Assert.That(RouteBreaks.FirstCut(new[] { true, false, true, true }, new[] { false, false, true, false }), Is.EqualTo(1), "cut before it when the lanes stop sooner");
+            Assert.That(RouteBreaks.FirstCut(new[] { true, true, true, true }, new[] { true, false, false, false }), Is.EqualTo(0), "at the start");
+            Assert.That(RouteBreaks.FirstCut(new[] { true, false, true, false }, none), Is.EqualTo(3), "with every piece built, as before");
+            Assert.That(RouteBreaks.FirstCut(new[] { true, true, true, true }, none), Is.EqualTo(-1));
+
+            // Lanes on all its points are another road's: refused, not a join lost.
+            BreakEvidence e = Built();
+            e.Joined = false;
+            e.Refusal = "TooSteep";
+            e.Unbuilt = true;
+            Assert.That(RouteBreaks.Classify(e), Is.EqualTo(BreakCause.RefusedPiece));
+            e.OsmGore = true;
+            e.OsmArms = 3;
+            e.GameArms = 2;
+            Assert.That(RouteBreaks.Classify(e), Is.EqualTo(BreakCause.OneSidedGore), "at a gore the game has two arms of");
+            e = Built();
+            e.Joined = false;
+            Assert.That(RouteBreaks.Classify(e), Is.EqualTo(BreakCause.LostJoin), "built, and still not joined");
+        }
+
         static BreakEvidence Built() => new BreakEvidence { Carried = 3, Samples = 3, OsmArms = 2, GameArms = 2, Joined = true };
 
         [Test]
