@@ -75,6 +75,7 @@ namespace OpenSquare.Presentation.Roads
             m_Uvs.Clear();
             m_PatternAlong = new float2(0f, 1f);
             ForkWarps.Clear();
+            Tapers.Clear();
             SurfaceBias = 0f;
             m_PlateKind = NoPlate;
             foreach (List<int> list in m_Triangles)
@@ -194,7 +195,10 @@ namespace OpenSquare.Presentation.Roads
                             continue;
                         }
 
-                        AddLaneSlice(previousP, previousR, p, r, FitEdges(edges[k], i - 1), FitEdges(edges[k], i), raised[k],
+                        // A lane gained or dropped along the road narrows over its taper (#1251, RoadMeshBuilder.Tapers.cs).
+                        float2 e0 = Tapers.Count > 0 ? TaperedEdges(k, edges[k], (i - 1) / (float)steps, length) : edges[k];
+                        float2 e1 = Tapers.Count > 0 ? TaperedEdges(k, edges[k], t, length) : edges[k];
+                        AddLaneSlice(previousP, previousR, p, r, FitEdges(e0, i - 1), FitEdges(e1, i), raised[k],
                             k > 0 && raised[k - 1], k < lanes - 1 && raised[k + 1], k == 0, k == lanes - 1, subMesh[k]);
                     }
                 }
@@ -206,7 +210,8 @@ namespace OpenSquare.Presentation.Roads
             if (Pockets.Count > 0) AddPocketMarkings(centre, length, edges);
 
             // Lines by the region's rules: centre, lane and edge lines (RoadMeshBuilder.Markings.cs, #1139).
-            AddLaneLines(centre, length, section, edges);
+            if (Tapers.Count > 0) AddTaperedLaneLines(centre, length, section, edges);
+            else AddLaneLines(centre, length, section, edges);
 
             // Track: two rails on every track, on sleepers where it is a railway.
             float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
