@@ -839,9 +839,14 @@ namespace OpenSquare.Core.Rail
         /// <summary>Whether a section's track is built in this year (<see cref="AvailableYear(RailCrossSection)"/>).</summary>
         public bool InEra(RailCrossSection section, int year) => year >= AvailableYear(section);
 
-        /// <summary>The steepest a section may climb: its rack system's on rack track, else its kind's.</summary>
+        /// <summary>
+        /// The steepest a section may climb: its rack system's on rack track, else its kind's; light rail of a
+        /// gauge whose hill lines climb more, its gauge's (#1258, <see cref="TramCurves.MaxGrade"/>: 900 mm, 14 %).
+        /// </summary>
         public float MaxGradeOf(RailCrossSection section) =>
-            section.Kind == RailKind.Rack && RackSystem(section.RackSystem) is RackSystemRules r ? r.MaxGrade : Kind(section.Kind).MaxGrade;
+            section.Kind == RailKind.Rack && RackSystem(section.RackSystem) is RackSystemRules r ? r.MaxGrade
+            : section.Kind == RailKind.LightRail ? TramCurves.MaxGrade(section.GaugeMm, Kind(section.Kind).MaxGrade)
+            : Kind(section.Kind).MaxGrade;
 
         /// <summary>The ruleset's network and part for a kind, as in its <c>networks</c> table: ("rail", "heavy").</summary>
         public static (string network, string part) RulesetPart(RailKind kind) => ("rail", kind.Key());
