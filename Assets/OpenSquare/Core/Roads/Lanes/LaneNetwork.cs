@@ -89,26 +89,25 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public void ShapeJunctions()
         {
+            var endsAt = new List<(Segment segment, bool atStart)>[Nodes.Count];
+            var armsAt = new List<IntersectionGeometry.Arm>[Nodes.Count];
             for (int n = 0; n < Nodes.Count; n++)
             {
-                var arms = new List<IntersectionGeometry.Arm>();
-                var ends = new List<(Segment segment, bool atStart)>();
-                foreach (Segment s in Segments)
-                {
-                    if (s.Start == n)
-                    {
-                        ends.Add((s, true));
-                    }
+                endsAt[n] = new List<(Segment, bool)>();
+                armsAt[n] = new List<IntersectionGeometry.Arm>();
+            }
 
-                    if (s.End == n)
-                    {
-                        ends.Add((s, false));
-                    }
-                }
+            foreach (Segment s in Segments)
+            {
+                endsAt[s.Start].Add((s, true));
+                endsAt[s.End].Add((s, false));
+            }
 
-                foreach ((Segment s, bool atStart) in ends)
+            for (int n = 0; n < Nodes.Count; n++)
+            {
+                foreach ((Segment s, bool atStart) in endsAt[n])
                 {
-                    arms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
+                    armsAt[n].Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                     {
                         Centre = IntersectionGeometry.Sample(s.Curve, !atStart),
                         LeftHalfWidth = s.Section.HalfWidth,
@@ -116,6 +115,21 @@ namespace OpenSquare.Core.Roads.Lanes
                         TrackRadius = TrackJunctionRoom.RadiusOf(s.Section), // #1154
                         SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(s.Section), // #1147
                     }, atStart ? s.Section : s.Section.Reversed())); // tram corners (#1258)
+                }
+            }
+
+            for (int n = 0; n < Nodes.Count; n++)
+            {
+                List<(Segment segment, bool atStart)> ends = endsAt[n];
+                var arms = new List<IntersectionGeometry.Arm>(armsAt[n]);
+                for (int i = 0; i < arms.Count; i++)
+                {
+                    // A short piece of street with a junction at its other end too (#1290).
+                    (Segment s, bool atStart) = ends[i];
+                    int far = atStart ? s.End : s.Start;
+                    IntersectionGeometry.Arm arm = arms[i];
+                    arm.FarRoom = IntersectionGeometry.FarRoom(armsAt[far], endsAt[far].IndexOf((s, !atStart)));
+                    arms[i] = arm;
                 }
 
                 IntersectionGeometry.Result shape = IntersectionGeometry.Compute(arms);

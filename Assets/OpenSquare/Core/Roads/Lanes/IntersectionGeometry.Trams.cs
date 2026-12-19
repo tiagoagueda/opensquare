@@ -48,6 +48,75 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public const float MaxTramTrimShare = 0.6f;
 
+        /// <summary>The most the cuts at an arm's two ends take of it together, as a share of it, when a tram corner asks for more than <see cref="MaxTrimShare"/> (#1290).</summary>
+        public const float MaxBothTrimShare = 0.95f;
+
+        /// <summary>Arms longer than this, metres, need no <see cref="FarRoom"/>: the furthest a corner's curve starts up an arm (25 m round 120°, its tracks off the centre lines) is well under <see cref="MaxTrimShare"/> of them.</summary>
+        public const float FarRoomBelow = 150f;
+
+        /// <summary>The most a tram corner may cut an arm back, metres (#1258, #1290): <see cref="MaxTramTrimShare"/> of it, less where its far end is cut back too.</summary>
+        static float TramCap(in Arm arm)
+        {
+            float length = arm.Length;
+            return math.max(length * MaxTrimShare, math.min(length * MaxTramTrimShare, length * MaxBothTrimShare - arm.FarRoom));
+        }
+
+        /// <summary>
+        /// The room a short piece of street keeps at one end for the junction at the other
+        /// (#1290, <see cref="Arm.FarRoom"/>), so the two cuts never meet: <paramref name="far"/>
+        /// are the arms at the other junction, the piece among them at <paramref name="index"/>.
+        /// Where a tram corner turns into it there too, half the piece: each end then keeps to
+        /// <see cref="MaxTrimShare"/>. Otherwise what that junction cuts off it, which no tram corner
+        /// changes. It depends on the roads that meet there, not on which end is worked out first.
+        /// </summary>
+        public static float FarRoom(IReadOnlyList<Arm> far, int index)
+        {
+            float length = far[index].Length;
+            if (far[index].TramRadius <= 0f || length > FarRoomBelow) return 0f;
+            bool street = MeetsStreet(far);
+            for (int j = 0; j < far.Count; j++)
+            {
+                if (j != index && IsTramCorner(far, index, j, street)) return length * 0.5f;
+            }
+
+            return Compute(far, trams: false).Trims[index];
+        }
+
+        /// <summary>
+        /// How far the tram corners alone cut each arm back, metres (#1290): what a junction drawn otherwise than
+        /// it is built (a fork, RoadForkLayout) must still leave clear for the trams' curves. 0 for arms no tram turns into.
+        /// </summary>
+        public static float[] TramTrims(IReadOnlyList<Arm> arms)
+        {
+            var trims = new float[arms.Count];
+            if (arms.Count >= 2)
+            {
+                Kerbs(arms, out int[] order, out float2[][] left, out float2[][] right);
+                RaiseForTrams(arms, trims, order, left, right);
+            }
+
+            return trims;
+        }
+
+        /// <summary>Whether a street, not only railway formations, meets here.</summary>
+        static bool MeetsStreet(IReadOnlyList<Arm> arms)
+        {
+            for (int i = 0; i < arms.Count; i++)
+            {
+                if (arms[i].TrackRadius <= 0f) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether trams turn a corner between two arms that is sized by radius (<see cref="RaiseForTrams"/>).</summary>
+        static bool IsTramCorner(IReadOnlyList<Arm> arms, int i, int j, bool street)
+        {
+            if (arms[i].TramRadius <= 0f || arms[j].TramRadius <= 0f || (!street && arms[i].TrackRadius > 0f && arms[j].TrackRadius > 0f)) return false;
+            float turn = TrackJunctionRoom.TurnDegrees(arms[i].Direction, arms[j].Direction);
+            return turn >= (arms.Count == 2 ? RailBends.SwitchDegrees : TramCornerDegrees) && turn <= RailBends.TramMaxTurnDegrees + RailBends.AngleTolerance;
+        }
+
         /// <summary>
         /// Raises <paramref name="trims"/> so each tram corner's curve fits (#1258): for each two arms
         /// with tram track that a tram turns between (from <see cref="TramCornerDegrees"/>, at a
@@ -55,17 +124,16 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <see cref="RailBends.TramMaxTurnDegrees"/>), the curve of the inner track is as large as the
         /// kerb corners inside the turn allow (<see cref="TramCurves.CornerRadius"/>), never below the
         /// track's tightest, and each arm is cut back to where it begins (at most
-        /// <see cref="MaxTramTrimShare"/> of it). Railway formations meeting
+        /// <see cref="MaxTramTrimShare"/> of it, <see cref="TramCap"/>). Railway formations meeting
         /// with no street keep the railway rules (<see cref="TrackJunctionRoom.Raise"/>).
         /// </summary>
         static void RaiseForTrams(IReadOnlyList<Arm> arms, float[] trims, int[] order, float2[][] left, float2[][] right)
         {
             int count = arms.Count, trams = 0;
-            bool street = false;
+            bool street = MeetsStreet(arms);
             for (int i = 0; i < count; i++)
             {
                 if (arms[i].TramRadius > 0f) trams++;
-                street |= arms[i].TrackRadius <= 0f;
             }
 
             if (trams < 2)
@@ -93,13 +161,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (arms[i].TramRadius <= 0f) continue;
                 for (int j = i + 1; j < count; j++)
                 {
-                    if (arms[j].TramRadius <= 0f || (!street && arms[i].TrackRadius > 0f && arms[j].TrackRadius > 0f)) continue;
+                    if (!IsTramCorner(arms, i, j, street)) continue;
                     float2 di = arms[i].Direction, dj = arms[j].Direction;
-                    float turn = TrackJunctionRoom.TurnDegrees(di, dj);
-                    if (turn < (count == 2 ? RailBends.SwitchDegrees : TramCornerDegrees) || turn > RailBends.TramMaxTurnDegrees + RailBends.AngleTolerance)
-                    {
-                        continue;
-                    }
 
                     // The inside of the turn: counter-clockwise from arm i to arm j (its left, j's right), or the other way.
                     bool ccw = di.x * dj.y - di.y * dj.x > 0f;
@@ -127,7 +190,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                     // Each arm cut back to where the curve begins on it, so the curve lies in the junction (and may cross the opposite lanes).
                     float needI = math.dot(new float2(ta.X, ta.Y) - oi, di), needJ = math.dot(new float2(tb.X, tb.Y) - oj, dj);
-                    float capI = arms[i].Length * MaxTramTrimShare, capJ = arms[j].Length * MaxTramTrimShare;
+                    float capI = TramCap(arms[i]), capJ = TramCap(arms[j]);
                     if ((needI > capI || needJ > capJ) &&
                         TramCurves.Circle(new Vector2(pi.x, pi.y), new Vector2(di.x, di.y), new Vector2(pj.x, pj.y), new Vector2(dj.x, dj.y), 0f, out _, out Vector2 meet, out _))
                     {

@@ -1178,6 +1178,14 @@ at its curve's speed laid level (at least 10 km/h), not the junction's; a
 bend of the street is run by the same rule (#1308, TRANSIT.md, "Tram speed in
 curves").
 
+A tram corner may cut an arm back by up to 60 %. A street shorter than 150 m
+keeps room for the junction at its other end (#1290,
+`IntersectionGeometry.FarRoom`): where a tram corner turns into it there too,
+each end keeps to 45 %; otherwise the two cuts together take at most 95 %. So
+they never meet, whichever end is worked out first, and an edit at one end
+shapes the other again. A fork (below) is drawn no nearer the node than the
+trams' curves start on its arms (`IntersectionGeometry.TramTrims`).
+
 Where only two segments meet, one road or track runs on (#837): there is no
 margin, so a bend is cut back only as far as its inner kerbs cross and a curve
 running through its node not at all; the outline and the drawn plate reach out

@@ -402,6 +402,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     RightHalfWidth = a.RightHalf,
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                     SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(seg.Section), // #1147
+                    FarRoom = a.AtStart ? seg.EndTrim : seg.StartTrim, // what its other end was cut back (#1290)
                 }, a.Section)); // tram corners (#1258)
             }
 

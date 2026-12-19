@@ -46,6 +46,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>Where the arm's tram tracks lie across it (#1258): the leftmost and the rightmost, metres right of its centre line looking away from the junction.</summary>
             public float2 TramTracks;
 
+            /// <summary>Metres of the arm kept for the cut at its far end (#1290, <see cref="FarRoom"/>), so a tram corner here never meets it; 0 when there is none to speak of.</summary>
+            public float FarRoom;
+
             public readonly float Angle
             {
                 get
@@ -75,7 +78,10 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>No arm is trimmed by more than this share of its length, so short roads keep some road.</summary>
         public const float MaxTrimShare = 0.45f;
 
-        public static Result Compute(IReadOnlyList<Arm> arms)
+        public static Result Compute(IReadOnlyList<Arm> arms) => Compute(arms, trams: true);
+
+        /// <param name="trams">Whether tram corners cut their arms back (#1258); false for the junction as its roads and railways alone shape it.</param>
+        static Result Compute(IReadOnlyList<Arm> arms, bool trams)
         {
             int count = arms.Count;
             var result = new Result { Trims = new float[count] };
@@ -84,27 +90,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 return result;
             }
 
-            // Counter-clockwise order; ties broken by input index so it is deterministic.
-            var order = new int[count];
-            for (int i = 0; i < count; i++)
-            {
-                order[i] = i;
-            }
-
-            Array.Sort(order, (x, y) =>
-            {
-                int byAngle = arms[x].Angle.CompareTo(arms[y].Angle);
-                return byAngle != 0 ? byAngle : x.CompareTo(y);
-            });
-
-            var left = new float2[count][];
-            var right = new float2[count][];
-            for (int i = 0; i < count; i++)
-            {
-                left[i] = OffsetPolyline(arms[i].Centre, -arms[i].LeftHalfWidth);
-                right[i] = OffsetPolyline(arms[i].Centre, arms[i].RightHalfWidth);
-            }
-
+            Kerbs(arms, out int[] order, out float2[][] left, out float2[][] right);
             // Where only two roads meet, one road runs on (#837): no margin, so a
             // bend is cut back only as far as its inner kerbs cross, and a curve
             // whose kerbs touch only at the node is not cut back at all.
@@ -140,7 +126,7 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             TrackJunctionRoom.Raise(arms, result.Trims); // railway curves (#1154)
-            RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
+            if (trams) RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
 
             // Polygon: for each arm counter-clockwise, its right then left corner at the trimmed end, then the kerb corner.
             for (int k = 0; k < count; k++)
@@ -190,6 +176,31 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             return result;
+        }
+
+        /// <summary>The arms' order counter-clockwise (ties by input index, so it is deterministic), and each arm's left and right kerb.</summary>
+        static void Kerbs(IReadOnlyList<Arm> arms, out int[] order, out float2[][] left, out float2[][] right)
+        {
+            int count = arms.Count;
+            order = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                order[i] = i;
+            }
+
+            Array.Sort(order, (x, y) =>
+            {
+                int byAngle = arms[x].Angle.CompareTo(arms[y].Angle);
+                return byAngle != 0 ? byAngle : x.CompareTo(y);
+            });
+
+            left = new float2[count][];
+            right = new float2[count][];
+            for (int i = 0; i < count; i++)
+            {
+                left[i] = OffsetPolyline(arms[i].Centre, -arms[i].LeftHalfWidth);
+                right[i] = OffsetPolyline(arms[i].Centre, arms[i].RightHalfWidth);
+            }
         }
 
         /// <summary>How far behind the trimmed ends, in road half-widths, the outer kerbs of a bend may still be run on to meet.</summary>
