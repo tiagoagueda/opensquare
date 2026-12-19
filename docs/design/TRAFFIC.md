@@ -779,11 +779,23 @@ Trams have signals of their own, apart from the cars' (Core `TramSignals`,
   obeys the car signal); `four_lights` (Russian traffic rules 6.8, kept from
   the Baltic states to Central Asia: four white lights as a T, a tram goes
   only while the bottom light and the top light of its way are lit, the
-  three top lights alone stop it); `car_heads` (no tram heads, as before).
+  three top lights alone stop it); `t_lights` (#1297, see below);
+  `car_heads` (no tram heads, as before).
   What a head lights is `TramSignals.LampsOf(style, phase, ways allowed)`;
   where its lamps lie on the plate is `TramSignals.ShapeOf`, which the models
   (Tools/assets/tram_signals.py) follow. Where the tram heads stand alone
   (all but `arrows`), tram track has no car head any more.
+- **T lights** (#1297), the default for Australia and New Zealand: an
+  illuminated letter T, red to stop, yellow to stop where that is safe,
+  white to go, straight on or turning, whatever the car signal shows.
+  Sources: Australian Road Rules (9 June 2023), rules 274, 275, 277 and 278
+  and the dictionary's "red", "yellow" and "white T light"; Transport for
+  NSW standard T LR SC 08001 ST v4.0 (29 July 2020), 9.4, which takes the
+  three from AS 1742.14:2014. The head's size and the order of the lamps
+  are the game's. The United States have no single T: TCRP Report 17 (1996)
+  found bars, a T and an X in use on different light rail lines, and the
+  MUTCD's bars are the default there, so a ruleset for a city that uses a T
+  names `t_lights` itself.
 - **Tram movements apart.** A junction keeps the movements out of tram
   track apart from the cars' going the same way (`NetMovement.Tram`), so a
   tram's stage and head are its own.

@@ -836,7 +836,7 @@ traffic = {
   emergency_signal_preemption = true,  -- emergency vehicles turn signals green for their approach (default true)
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
-  tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, car_heads, or regions by country
+  tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, t_lights (#1297), car_heads, or regions by country
   min_driving_age = 18,
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
@@ -872,12 +872,14 @@ give-way signs, roundabouts and junctions without control (design/TRAFFIC.md,
 heads: `"bars"` (white bars on black, most of Europe), `"bars_north_america"`
 (MUTCD bars, the upright one flashing before a stop), `"arrows"` (Japan's
 yellow arrows under the car signal), `"four_lights"` (four white lights as a
-T, Russian rules 6.8) or `"car_heads"` (no tram heads: trams obey the car
-signals); or a table, `{ default = "bars", japan = { style = "arrows",
+T, Russian rules 6.8), `"t_lights"` (#1297: a letter T, red, yellow or
+white, Australian Road Rules 274 to 278; for a city in the United States
+whose light rail shows a T, name it there) or `"car_heads"` (no tram heads:
+trams obey the car signals); or a table, `{ default = "bars", japan = { style = "arrows",
 countries = { "JP" } } }`, taken for the ruleset's country, else the map's,
 as `motorcycle_share` is (a country in two regions is an error). Left out,
 the game's built-in regions choose: Japan's arrows, the United States' and
-Canada's bars, the four lights from Russia to Central Asia and the Baltic
+Canada's bars, Australia's and New Zealand's T lights, the four lights from Russia to Central Asia and the Baltic
 states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own

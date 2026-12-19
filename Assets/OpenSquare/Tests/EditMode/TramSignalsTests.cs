@@ -53,7 +53,8 @@ namespace OpenSquare.Tests
                 "dark: the car signal's red stands");
             Assert.That(TramSignals.LampsOf(TramSignalStyle.Arrows, SignalPhase.Green, TramDirections.Left | TramDirections.Straight),
                 Is.EqualTo(TramLamps.ArrowLeft | TramLamps.ArrowStraight));
-            Assert.That(TramSignals.YellowLamps(TramSignalStyle.Arrows) && !TramSignals.YellowLamps(TramSignalStyle.Bars));
+            Assert.That(TramSignals.ColourOf(TramLamps.ArrowStraight), Is.EqualTo(TramLampColour.Yellow));
+            Assert.That(TramSignals.ColourOf(TramLamps.BarVertical), Is.EqualTo(TramLampColour.White));
             Assert.That(TramSignals.ReplacesCarHead(TramSignalStyle.Arrows), Is.False, "the arrows hang beside the car head");
         }
 
@@ -68,6 +69,31 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATIsRedYellowOrWhiteForEveryWay()
+        {
+            Assert.That(TramSignals.LampsOf(TramSignalStyle.TLights, SignalPhase.AllRed, TramDirections.None, called: true), Is.EqualTo(TramLamps.TeeRed), "no call lamp");
+            Assert.That(TramSignals.LampsOf(TramSignalStyle.TLights, SignalPhase.Green, TramDirections.None), Is.EqualTo(TramLamps.TeeRed), "a green for others");
+            Assert.That(TramSignals.LampsOf(TramSignalStyle.TLights, SignalPhase.Amber, TramDirections.Left), Is.EqualTo(TramLamps.TeeYellow));
+            Assert.That(TramSignals.LampsOf(TramSignalStyle.TLights, SignalPhase.Green, TramDirections.Left), Is.EqualTo(TramLamps.TeeWhite));
+            Assert.That(TramSignals.LampsOf(TramSignalStyle.TLights, SignalPhase.Green, TramDirections.Straight | TramDirections.Right), Is.EqualTo(TramLamps.TeeWhite));
+            Assert.That(TramSignals.ColourOf(TramLamps.TeeRed), Is.EqualTo(TramLampColour.Red));
+            Assert.That(TramSignals.ColourOf(TramLamps.TeeYellow), Is.EqualTo(TramLampColour.Yellow));
+            Assert.That(TramSignals.ColourOf(TramLamps.TeeWhite), Is.EqualTo(TramLampColour.White));
+
+            foreach (TramLamps lamp in new[] { TramLamps.TeeRed, TramLamps.TeeYellow, TramLamps.TeeWhite })
+            {
+                TramLampShape upright = TramSignals.ShapeOf(TramSignalStyle.TLights, lamp);
+                Assert.That(TramSignals.CrossbarOf(TramSignalStyle.TLights, lamp, out TramLampShape bar), Is.True, lamp.ToString());
+                (float x, float y, float diameter) = TramSignals.LensOf(TramSignalStyle.TLights, lamp);
+                float top = bar.Y + bar.Width / 2f - y, side = System.Math.Abs(bar.X - x) + bar.Length / 2f;
+                Assert.That(top, Is.EqualTo(upright.Length / 2f).Within(1e-5f), $"{lamp}: the bar is the top of the T");
+                Assert.That(System.Math.Sqrt(top * top + side * side), Is.LessThan(diameter / 2f), $"{lamp} within its lens");
+            }
+
+            Assert.That(TramSignals.CrossbarOf(TramSignalStyle.Bars, TramLamps.BarVertical, out _), Is.False);
+        }
+
+        [Test]
         public void CarHeadsMeanNoTramHeads()
         {
             Assert.That(TramSignals.HasTramHeads(TramSignalStyle.CarHeads), Is.False);
@@ -77,12 +103,12 @@ namespace OpenSquare.Tests
         [Test]
         public void EveryLampOfAHeadLiesOnItsPlate()
         {
-            foreach (TramSignalStyle style in new[] { TramSignalStyle.Bars, TramSignalStyle.BarsNorthAmerica, TramSignalStyle.Arrows, TramSignalStyle.FourLights })
+            foreach (TramSignalStyle style in new[] { TramSignalStyle.Bars, TramSignalStyle.BarsNorthAmerica, TramSignalStyle.Arrows, TramSignalStyle.FourLights, TramSignalStyle.TLights })
             {
                 (float width, float height) = TramSignals.PlateOf(style);
                 TramLamps all = TramSignals.LampsOfHead(style);
                 Assert.That(all, Is.Not.EqualTo(TramLamps.None), style.ToString());
-                for (int bit = 0; bit < 15; bit++)
+                for (int bit = 0; bit < TramSignals.LampBits; bit++)
                 {
                     var lamp = (TramLamps)(1 << bit);
                     if ((all & lamp) == 0) continue;
@@ -132,6 +158,8 @@ namespace OpenSquare.Tests
             Assert.That(TramSignalRules.StyleFor("jp"), Is.EqualTo(TramSignalStyle.Arrows));
             Assert.That(TramSignalRules.StyleFor("US"), Is.EqualTo(TramSignalStyle.BarsNorthAmerica));
             Assert.That(TramSignalRules.StyleFor("RU"), Is.EqualTo(TramSignalStyle.FourLights));
+            Assert.That(TramSignalRules.StyleFor("AU"), Is.EqualTo(TramSignalStyle.TLights));
+            Assert.That(TramSignalRules.StyleFor("NZ"), Is.EqualTo(TramSignalStyle.TLights));
             Assert.That(TramSignalRules.StyleFor(""), Is.EqualTo(TramSignalStyle.Bars), "a map of no known country");
         }
 
@@ -530,7 +558,7 @@ namespace OpenSquare.Tests
 
             Assert.That(TramSignals.LampsOf(TramSignalStyle.Bars, SignalPhase.Green, TramDirections.None, true), Is.EqualTo(TramLamps.BarHorizontal | TramLamps.Call));
             Assert.That(TramSignals.LampsOf(TramSignalStyle.Bars, SignalPhase.Green, TramDirections.Straight, true), Is.EqualTo(TramLamps.BarVertical), "out once its stage shows");
-            foreach (TramSignalStyle style in new[] { TramSignalStyle.BarsNorthAmerica, TramSignalStyle.Arrows, TramSignalStyle.FourLights, TramSignalStyle.CarHeads })
+            foreach (TramSignalStyle style in new[] { TramSignalStyle.BarsNorthAmerica, TramSignalStyle.Arrows, TramSignalStyle.FourLights, TramSignalStyle.CarHeads, TramSignalStyle.TLights })
             {
                 Assert.That(TramSignals.LampsOf(style, SignalPhase.AllRed, TramDirections.None, true) & TramLamps.Call, Is.EqualTo(TramLamps.None), $"{style} has no call lamp");
             }
