@@ -122,6 +122,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Tram track: its gauge in millimetres, 0 for standard gauge. Railway track: its gauge.</summary>
         public int GaugeMm;
 
+        /// <summary>Tram track in a street from OpenStreetMap (#1272, <see cref="OpenSquare.Core.Traffic.Lane.MappedTrack"/>).</summary>
+        public bool MappedTrack;
+
         /// <summary>Railway track: its kind of line (RailKind + 1), 0 for anything else; and whether it is a gauge changer.</summary>
         public byte RailKind;
         public bool GaugeChanger;

@@ -12,14 +12,31 @@ namespace OpenSquare.Tests
     public class TramCurvesTests
     {
         [Test]
-        public void TwoHalvesOfACornerHaveTheRadiusOfTheWhole()
+        public void TrackIsLaidToTheWidestArcBetweenItsTwoLines()
         {
-            float quarter = MathF.PI / 4f;
-            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 0.5f, 8f, quarter), Is.EqualTo(16.5f / (MathF.PI / 2f)).Within(1e-3f));
-            Assert.That(TramCurves.JoinedCornerRadius(8f, -quarter, 0.5f, 8f, -quarter), Is.EqualTo(16.5f / (MathF.PI / 2f)).Within(1e-3f), "either way round");
-            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 0.5f, 8f, -quarter), Is.Zero, "an S-bend is two curves");
-            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 3f, 8f, quarter), Is.Zero, "with track between them they are two corners");
-            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 0.5f, 8f, 0.01f), Is.Zero, "straight on is no half of a corner");
+            // East, then north round a corner at (0, 0); no straight to spare.
+            Vector2 east = Vector2.UnitX, north = Vector2.UnitY;
+            Assert.That(TramCurves.LaidRadius(new Vector2(-12f, 0f), east, 0f, new Vector2(0f, 12f), north, 0f), Is.EqualTo(12f).Within(1e-3f));
+            Assert.That(TramCurves.LaidRadius(new Vector2(-18f, 0f), east, 0f, new Vector2(0f, 12f), north, 0f), Is.EqualTo(12f).Within(1e-3f), "the nearer end says");
+            Assert.That(TramCurves.LaidRadius(new Vector2(0f, 12f), -north, 0f, new Vector2(-12f, 0f), -east, 0f), Is.EqualTo(12f).Within(1e-3f), "the other way round");
+
+            // Straight to spare: a little wider, cutting the corner a metre closer at most.
+            float wider = TramCurves.LaidRadius(new Vector2(-12f, 0f), east, 10f, new Vector2(0f, 12f), north, 10f);
+            Assert.That(wider - 12f, Is.EqualTo(1f / (MathF.Sqrt(2f) - 1f)).Within(1e-2f));
+            Assert.That(TramCurves.LaidRadius(new Vector2(-12f, 0f), east, 10f, new Vector2(0f, 12f), north, 0.5f), Is.EqualTo(12.5f).Within(1e-3f), "only as far as there is track");
+        }
+
+        [Test]
+        public void AJointIsNotAHairpin()
+        {
+            // Five degrees in a metre and a half, with straight track each side.
+            float a = 5f * MathF.PI / 180f;
+            var on = new Vector2(MathF.Cos(a), MathF.Sin(a));
+            Assert.That(TramCurves.LaidRadius(Vector2.Zero, Vector2.UnitX, 8f, new Vector2(0.75f, 0f) + on * 0.75f, on, 8f), Is.GreaterThan(100f));
+            // A shift of 0.1 m in a metre, the same; one of 3 m in 6 m is a real S-bend.
+            Assert.That(TramCurves.LaidRadius(Vector2.Zero, Vector2.UnitX, 5f, new Vector2(1f, 0.1f), Vector2.UnitX, 5f), Is.GreaterThan(100f));
+            Assert.That(TramCurves.LaidRadius(Vector2.Zero, Vector2.UnitX, 0f, new Vector2(6f, 3f), Vector2.UnitX, 0f), Is.EqualTo(3f).Within(1e-3f));
+            Assert.That(float.IsInfinity(TramCurves.LaidRadius(Vector2.Zero, Vector2.UnitX, 0f, new Vector2(9f, 0f), Vector2.UnitX, 0f)), Is.True);
         }
 
         [Test]

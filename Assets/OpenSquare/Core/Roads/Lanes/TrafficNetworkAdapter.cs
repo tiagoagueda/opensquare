@@ -98,7 +98,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     if (kind == LaneKind.Tram)
                     {
                         // A single or gauntlet tram track (#1263): the tram's own wire and gauge, no railway of its own.
-                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.TramCatenary) != 0, lane.GaugeMm);
+                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.TramCatenary) != 0, lane.GaugeMm, lane.MappedTrack);
                     }
                     else
                     {
@@ -190,7 +190,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         : (kind == LaneKind.Driving || kind == LaneKind.Bus) && (lane.Overhead & OverheadWires.Trolleybus) != 0;
                 if (wired || lane.GaugeMm != 0)
                 {
-                    builder.SetTraction(trafficLane[i], wired, lane.GaugeMm);
+                    builder.SetTraction(trafficLane[i], wired, lane.GaugeMm, lane.MappedTrack);
                 }
 
                 if (kind == LaneKind.Rail)
@@ -263,7 +263,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // widens out of and change into it over its taper (TrafficNetworkBuilder links them).
             }
 
-            JoinTramCorners(builder, lanes, trafficTurn);
+            LayTramCorners(builder, lanes, trafficTurn);
 
             // Street lifts last, so the roads' lanes and turns keep their numbers.
             StreetLiftLinks.Add(builder, lanes, trafficLane, lifts);
@@ -282,53 +282,57 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>
-        /// A tram corner two junctions close together cut in halves is one curve to the trams that take it
-        /// (<see cref="OpenSquare.Core.Rail.TramCurves.JoinedCornerRadius"/>, #1272): each half is as wide as the whole.
+        /// Tram track's turns are as wide as the track there is laid to (<see cref="OpenSquare.Core.Rail.TramCurves.LaidRadius"/>,
+        /// #1272), never less than they are drawn: on imported streets, whose junctions lie metres apart, the drawn curves
+        /// are tighter than the real track, and kept real trams off their own line. A corner that two junctions with
+        /// next to no track between them cut in halves is one curve, and each half as wide as the whole.
         /// </summary>
-        static void JoinTramCorners(TrafficNetworkBuilder builder, LaneNetwork lanes, int[] trafficTurn)
+        static void LayTramCorners(TrafficNetworkBuilder builder, LaneNetwork lanes, int[] trafficTurn)
         {
-            var links = new Dictionary<int, (List<int> into, List<int> on)>();
+            bool IsTram(in NetTurn turn) => !turn.Type.IsPedestrian() && turn.Type != TurnType.UTurn &&
+                                            lanes.Lanes[turn.From].Type == LaneType.LightRail && lanes.Lanes[turn.To].Type == LaneType.LightRail;
+
+            float Room(int lane) => math.min(OpenSquare.Core.Rail.TramCurves.CurveRoom, lanes.Lanes[lane].Curve.Length() * 0.5f);
+
+            float Laid(in NetTurn first, in NetTurn last)
+            {
+                float2 a = first.Curve.A.xz, b = last.Curve.D.xz;
+                float2 into = math.normalizesafe(first.Curve.Direction(0f).xz), on = math.normalizesafe(last.Curve.Direction(1f).xz);
+                return OpenSquare.Core.Rail.TramCurves.LaidRadius(new System.Numerics.Vector2(a.x, a.y), new System.Numerics.Vector2(into.x, into.y), Room(first.From),
+                    new System.Numerics.Vector2(b.x, b.y), new System.Numerics.Vector2(on.x, on.y), Room(last.To));
+            }
+
+            var laid = new Dictionary<int, float>();
+            var onFrom = new Dictionary<int, List<int>>(); // the tram turns out of each lane short enough to be a link
             for (int t = 0; t < lanes.Turns.Length; t++)
             {
                 NetTurn turn = lanes.Turns[t];
-                if (trafficTurn[t] < 0 || turn.Type.IsPedestrian() || turn.Type == TurnType.UTurn) continue;
-                if (lanes.Lanes[turn.From].Type != LaneType.LightRail || lanes.Lanes[turn.To].Type != LaneType.LightRail) continue;
-                if (Link(turn.To, out var to)) to.into.Add(t);
-                if (Link(turn.From, out var from)) from.on.Add(t);
+                if (trafficTurn[t] < 0 || !IsTram(turn)) continue;
+                laid[t] = math.max(Laid(turn, turn), RailSections.MinRadius(turn.Curve, 16));
+                if (lanes.Lanes[turn.From].Curve.Length() > OpenSquare.Core.Rail.TramCurves.JoinedCornerLink) continue;
+                if (!onFrom.TryGetValue(turn.From, out List<int> list)) onFrom[turn.From] = list = new List<int>();
+                list.Add(t);
             }
 
-            bool Link(int lane, out (List<int> into, List<int> on) turns)
+            if (onFrom.Count > 0)
             {
-                turns = default;
-                if (lanes.Lanes[lane].Curve.Length() > OpenSquare.Core.Rail.TramCurves.JoinedCornerLink) return false;
-                if (!links.TryGetValue(lane, out turns)) links[lane] = turns = (new List<int>(), new List<int>());
-                return true;
-            }
-
-            if (links.Count == 0) return;
-            var joined = new Dictionary<int, float>();
-            foreach (KeyValuePair<int, (List<int> into, List<int> on)> link in links)
-            {
-                float length = lanes.Lanes[link.Key].Curve.Length();
-                foreach (int a in link.Value.into)
+                foreach (int a in new List<int>(laid.Keys))
                 {
-                    foreach (int b in link.Value.on)
+                    NetTurn first = lanes.Turns[a];
+                    if (!onFrom.TryGetValue(first.To, out List<int> next)) continue;
+                    foreach (int b in next)
                     {
-                        NetTurn first = lanes.Turns[a], second = lanes.Turns[b];
-                        if (first.Junction == second.Junction) continue;
-                        float radius = OpenSquare.Core.Rail.TramCurves.JoinedCornerRadius(first.Length, Bend(first.Curve), length, second.Length, Bend(second.Curve));
-                        foreach (int half in new[] { a, b })
-                        {
-                            if (radius > (joined.TryGetValue(half, out float so) ? so : 0f)) joined[half] = radius;
-                        }
+                        NetTurn second = lanes.Turns[b];
+                        // Round the same way: an S-bend is two curves.
+                        if (first.Junction == second.Junction || Bend(first.Curve) * Bend(second.Curve) <= 0f) continue;
+                        float whole = Laid(first, second);
+                        laid[a] = math.max(laid[a], whole);
+                        laid[b] = math.max(laid[b], whole);
                     }
                 }
             }
 
-            foreach (KeyValuePair<int, float> half in joined)
-            {
-                builder.SetTurnTrackRadius(trafficTurn[half.Key], math.max(half.Value, RailSections.MinRadius(lanes.Turns[half.Key].Curve, 16)));
-            }
+            foreach (KeyValuePair<int, float> turn in laid) builder.SetTurnTrackRadius(trafficTurn[turn.Key], turn.Value);
         }
 
         /// <summary>How far a curve bends from its start to its end, radians, one sign for each way round.</summary>

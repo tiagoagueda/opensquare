@@ -55,26 +55,54 @@ namespace OpenSquare.Core.Rail
             return rules != null ? rules.ServiceMinRadius(RailKind.LightRail, gaugeMm) : DefaultMinRadius;
         }
 
-        // ---------------------------------------------------------------- one corner in two halves
+        // ---------------------------------------------------------------- the curve track is laid to
 
         /// <summary>The longest track between two turns that are the two halves of one corner, metres (#1272).</summary>
         public const float JoinedCornerLink = 2f;
 
-        /// <summary>A turn of less than this does not bend the track, radians (about 3°).</summary>
+        /// <summary>How far up a straight the curve at its end may begin, metres, and never past its middle: the other half is the next curve's.</summary>
+        public const float CurveRoom = 10f;
+
+        /// <summary>How much closer to the corner inside the turn than drawn the laid curve may pass, metres: no more than a mapped street is off the real one.</summary>
+        const float CornerSlack = 1f;
+
+        /// <summary>A turn of less than this does not bend the track, only shifts it, radians (about 3°).</summary>
         const float LeastBend = 0.05f;
 
+        /// <summary>The radius of a curve tighter than its track is laid to counts for nothing: this is as straight as makes no difference, metres.</summary>
+        const float Straight = 1000f;
+
         /// <summary>
-        /// The radius of one corner whose curve two junctions close together cut in halves (#1272: imported streets
-        /// often meet twice within a few metres): the track's whole length round it over its whole angle. The
-        /// halves are drawn one by one, each tighter than the track that runs round both. 0 when they are not one
-        /// corner: more than <see cref="JoinedCornerLink"/> of track between them, an S-bend, or one that does not bend.
-        /// Angles in radians, of one sign for one way round; lengths in metres.
+        /// The radius the track of a turn is laid to (#1272): the widest arc from the line it comes in by (through
+        /// <paramref name="from"/>, running <paramref name="inWay"/>) to the one it leaves by (through <paramref name="to"/>,
+        /// running <paramref name="outWay"/>). The turn is drawn as one smooth curve between its ends, tighter at one end than
+        /// track would be wherever they are not as far from the corner as each other, and a joint of a degree or two a metre
+        /// long looks like a hairpin. The arc may begin up to <paramref name="roomBefore"/> back up the straight before and
+        /// end <paramref name="roomAfter"/> up the one after, cutting the corner no more than <see cref="CornerSlack"/>
+        /// closer. Unit vectors, metres; positive infinity for track that runs straight on.
         /// </summary>
-        public static float JoinedCornerRadius(float firstLength, float firstAngle, float link, float secondLength, float secondAngle)
+        public static float LaidRadius(Vector2 from, Vector2 inWay, float roomBefore, Vector2 to, Vector2 outWay, float roomAfter)
         {
-            if (link > JoinedCornerLink || Math.Abs(firstAngle) < LeastBend || Math.Abs(secondAngle) < LeastBend) return 0f;
-            if (firstAngle > 0f != secondAngle > 0f) return 0f;
-            return (firstLength + link + secondLength) / Math.Abs(firstAngle + secondAngle);
+            Vector2 d = to - from;
+            double angle = Math.Abs(Math.Atan2(Cross(inWay, outWay), Vector2.Dot(inWay, outWay)));
+            if (angle < LeastBend)
+            {
+                // A shift to one side: an S of two equal arcs.
+                float shift = Math.Abs(Cross(inWay, d)), run = Vector2.Dot(inWay, d) + roomBefore + roomAfter;
+                float s = run <= 0f ? 0f : shift < 1e-3f ? Straight : run * run / (4f * shift);
+                return s >= Straight ? float.PositiveInfinity : s;
+            }
+
+            // How far each end is from where the two lines meet.
+            float cross = Cross(inWay, outWay);
+            float before = Cross(d, outWay) / cross, after = Cross(inWay, d) / cross;
+            // from + inWay * before = to - outWay * after
+            double tan = Math.Tan(Math.Min(angle, Math.PI - 1e-3) * 0.5);
+            double drawn = Math.Max(0f, Math.Min(before, after)) / tan;
+            double room = Math.Max(0f, Math.Min(before + roomBefore, after + roomAfter)) / tan;
+            double cut = CornerSlack / (1.0 / Math.Cos(angle * 0.5) - 1.0);
+            double radius = Math.Min(room, drawn + cut);
+            return radius >= Straight ? float.PositiveInfinity : (float)radius;
         }
 
         // ---------------------------------------------------------------- vehicles

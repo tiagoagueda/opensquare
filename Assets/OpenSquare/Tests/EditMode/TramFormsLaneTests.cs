@@ -116,6 +116,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TrackOfAMappedStreetIsClimbedWhateverItsSlope()
+        {
+            // 30 m up in 100 m: a survey with the roofs in it, where real trams run.
+            CrossSection street = RoadPresets.Get(RoadPresets.TramStreet), mapped = street.Clone();
+            mapped.Id = Core.Roads.Osm.OsmStreetSections.Id;
+            var climber = new Core.Transit.TransitVehicleType { MaxGradientPermille = 135 };
+            foreach (CrossSection section in new[] { street, mapped })
+            {
+                var input = new NetworkInput();
+                float3 a = float3.zero, b = new float3(100f, 30f, 0f);
+                input.Nodes.Add(new NetworkInput.Node { Position = a });
+                input.Nodes.Add(new NetworkInput.Node { Position = b });
+                input.Segments.Add(new NetworkInput.Segment { Key = 1, Start = 0, End = 1, Curve = Bezier3.Line(a, b), Section = section });
+                input.ShapeJunctions();
+                TrafficNetwork traffic = TrafficNetworkAdapter.Build(LaneNetworkBuilder.Build(input)).Network;
+                int tracks = 0;
+                foreach (Core.Traffic.Lane lane in traffic.Lanes)
+                {
+                    if (lane.Kind != LaneKind.Tram) continue;
+                    tracks++;
+                    Assert.That(lane.GradePermille, Is.EqualTo(300).Within(5));
+                    Assert.That(Core.Transit.Traction.ClimbsTrack(climber, lane.GradePermille, lane.MappedTrack), Is.EqualTo(section == mapped));
+                }
+
+                Assert.That(tracks, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
         public void ACornerInTwoHalvesIsAsWideAsTheWhole()
         {
             LaneNetwork n = CornerInTwoHalves(9f, 40f, 40f);
