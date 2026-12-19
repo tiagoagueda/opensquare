@@ -128,7 +128,7 @@ namespace OpenSquare.Simulation.Traffic
             int lane = agent.CurrentStep.Traversable;
             float distance = CurrentDistance(agent);
             float along = agent.CurrentStep.Forward ? distance : LengthOf(lane) - distance;
-            Route route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, null,
+            Route route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, agent.Profile.BannedTurns,
                 agent.Profile.LaneFilter, agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             if (route == null || route.Steps[0].Traversable != lane || route.Steps[0].Forward != agent.CurrentStep.Forward)
             {

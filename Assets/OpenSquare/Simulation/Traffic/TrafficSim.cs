@@ -485,7 +485,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             Stats.TripsAdded++;
             profile ??= AgentProfile.For(mode);
-            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, null, profile.LaneFilter,
+            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, profile.BannedTurns, profile.LaneFilter,
                 profile.ClassFor(mode), profile.RoadClassCost);
             if (route == null)
             {
@@ -853,7 +853,7 @@ namespace OpenSquare.Simulation.Traffic
                     }
                     else
                     {
-                        route = sim.m_Pathfinder.Find(previous.Mode, previous.Profile.MaxSpeed, startLane, startDist, endLane, endDist, null, previous.Profile.LaneFilter,
+                        route = sim.m_Pathfinder.Find(previous.Mode, previous.Profile.MaxSpeed, startLane, startDist, endLane, endDist, previous.Profile.BannedTurns, previous.Profile.LaneFilter,
                             previous.Profile.ClassFor(previous.Mode), previous.Profile.RoadClassCost);
                         sim.m_EditSearched.Add(previous.Id);
                     }
@@ -2768,7 +2768,7 @@ namespace OpenSquare.Simulation.Traffic
             if (GridlockLog.MayRetry(agent.GridlockRetries))
             {
                 OnLane(agent, out int lane, out float along);
-                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, null, agent.Profile.LaneFilter,
+                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, agent.Profile.BannedTurns, agent.Profile.LaneFilter,
                     agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             }
 

@@ -396,6 +396,13 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public VehicleClasses ClosedTo { get; internal set; }
 
+        /// <summary>
+        /// A track turn's curve radius, metres (#1258): a tram or train whose tightest curve is wider
+        /// (its asset's <c>min_curve_radius_m</c>) cannot take it. Infinite for straight track and
+        /// anything but track.
+        /// </summary>
+        public float TrackRadius { get; internal set; } = float.PositiveInfinity;
+
         /// <summary>Turns at the same intersection that may not be used at the same time as this one.</summary>
         public IReadOnlyCollection<int> Conflicts => ConflictSet;
 
@@ -1225,6 +1232,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.TurnList[turn].ClosedTo = closedTo;
             m_Network.ClosedClasses |= closedTo;
         }
+
+        /// <summary>Sets a track turn's curve radius (<see cref="Turn.TrackRadius"/>, #1258), metres.</summary>
+        public void SetTurnTrackRadius(int turn, float radius) => m_Network.TurnList[turn].TrackRadius = radius > 0f ? radius : float.PositiveInfinity;
 
         /// <summary>Keeps some road vehicles off a lane (<see cref="Lane.ClosedTo"/>, issue #166).</summary>
         public void SetLaneClosedTo(int lane, VehicleClasses closedTo)
