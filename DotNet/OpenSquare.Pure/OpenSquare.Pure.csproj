@@ -202,6 +202,7 @@
     <Compile Include="$(OsDir)Core\Traffic\SignalControl.cs" />
     <Compile Include="$(OsDir)Core\Traffic\TramSignals.cs" />
     <Compile Include="$(OsDir)Core\Traffic\SingleTrackBlocks.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\TramBlockMap.cs" />
     <Compile Include="$(OsDir)Core\Traffic\TramPoints.cs" />
     <Compile Include="$(OsDir)Core\Traffic\RouteOverlay.cs" />
     <Compile Include="$(OsDir)Core\Traffic\RoadIncidents.cs" />

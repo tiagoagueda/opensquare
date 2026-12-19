@@ -433,6 +433,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RailGaugeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadPresetFileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SingleTrackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramBlockRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MovingBlockTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransportModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransportContentTests.cs" />

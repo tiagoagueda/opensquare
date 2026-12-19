@@ -238,6 +238,97 @@ namespace OpenSquare.Core.Traffic
             }
         }
 
+        // ---- for the traffic that runs the blocks (#1259 with #1263): who holds what, and trams found inside
+
+        /// <summary>The blocks defined, in id order.</summary>
+        public void BlocksInto(List<int> into)
+        {
+            into.Clear();
+            into.AddRange(m_Blocks.Keys);
+        }
+
+        /// <summary>Whether <paramref name="tram"/> holds <paramref name="block"/> (let in, or found inside).</summary>
+        public bool Holds(int block, int tram)
+        {
+            if (!m_Blocks.TryGetValue(block, out Block b)) return false;
+            foreach (Holder h in b.Inside)
+            {
+                if (h.Tram == tram) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether <paramref name="tram"/> holds <paramref name="block"/> and has passed its entry signal.</summary>
+        public bool HasPassed(int block, int tram)
+        {
+            if (!m_Blocks.TryGetValue(block, out Block b)) return false;
+            foreach (Holder h in b.Inside)
+            {
+                if (h.Tram == tram) return h.Passed;
+            }
+
+            return false;
+        }
+
+        /// <summary>The blocks <paramref name="tram"/> holds, in block order.</summary>
+        public void BlocksOf(int tram, List<int> into)
+        {
+            into.Clear();
+            foreach (KeyValuePair<int, Block> kv in m_Blocks)
+            {
+                foreach (Holder h in kv.Value.Inside)
+                {
+                    if (h.Tram != tram) continue;
+                    into.Add(kv.Key);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Every (block, tram) holding, in block order then the order they went in.</summary>
+        public void HoldingsInto(List<(int block, int tram)> into)
+        {
+            into.Clear();
+            foreach (KeyValuePair<int, Block> kv in m_Blocks)
+            {
+                foreach (Holder h in kv.Value.Inside) into.Add((kv.Key, h.Tram));
+            }
+        }
+
+        /// <summary>
+        /// A tram found inside the block without having been let in (it set off from a stop there, or the
+        /// track was rebuilt round it, or an older save): it holds the block from now on, past its signal,
+        /// whoever else does; it leaves the queue if it waited. Nothing when it holds it already.
+        /// </summary>
+        public void Occupy(int block, int tram, int end, bool passed = true)
+        {
+            if (!m_Blocks.TryGetValue(block, out Block b) || Holds(block, tram)) return;
+            b.Waiting.RemoveAll(w => w.Tram == tram);
+            b.Inside.Add(new Holder { Tram = tram, End = Math.Clamp(end, 0, b.Ends - 1), Passed = passed });
+        }
+
+        /// <summary>
+        /// The hold of <paramref name="from"/> on <paramref name="block"/> goes to <paramref name="to"/>, as it
+        /// was (the same tram, on its next trip from a stop inside the block). False when <paramref name="from"/>
+        /// held none there or <paramref name="to"/> holds it already.
+        /// </summary>
+        public bool Hand(int block, int from, int to)
+        {
+            if (!m_Blocks.TryGetValue(block, out Block b) || from == to || Holds(block, to)) return false;
+            for (int i = 0; i < b.Inside.Count; i++)
+            {
+                if (b.Inside[i].Tram != from) continue;
+                Holder h = b.Inside[i];
+                h.Tram = to;
+                b.Inside[i] = h;
+                b.Waiting.RemoveAll(w => w.Tram == to);
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Trams in the block now.</summary>
         public int Occupants(int block) => m_Blocks.TryGetValue(block, out Block b) ? b.Inside.Count : 0;
 

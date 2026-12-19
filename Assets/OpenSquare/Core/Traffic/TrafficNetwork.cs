@@ -488,6 +488,12 @@ namespace OpenSquare.Core.Traffic
         /// <summary>The turn that keeps to the kerb, which turning on red allows: right where traffic keeps right, left where it keeps left.</summary>
         public TurnKind NearSideTurn { get; internal set; } = TurnKind.Right;
 
+        /// <summary>
+        /// The single-track sections of its tram track by lane (#1263), the blocks tram signals hold trams
+        /// apart with (#1259); set by the lane network's adapter, <see cref="TramBlockMap.None"/> otherwise.
+        /// </summary>
+        public TramBlockMap TramBlocks { get; set; } = TramBlockMap.None;
+
         /// <summary>Whether a vehicle facing red at a signalled <paramref name="intersection"/> may make <paramref name="turn"/> after stopping.</summary>
         public bool MayTurnOnRed(Intersection intersection, Turn turn)
         {

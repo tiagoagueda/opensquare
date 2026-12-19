@@ -273,6 +273,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 network.SetTransitPriority(j, lanes.Junctions[j].TransitPriority); // #430
             }
 
+            // Single and gauntlet tram track: the sections tram signals hold trams apart on (#1263, #1259).
+            network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }
 
