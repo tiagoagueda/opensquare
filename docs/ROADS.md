@@ -2733,7 +2733,12 @@ What it checks:
   cross with no node: on the level (an error; a footpath, a warning) or too
   close in height to pass.
 - Lanes (`LaneNetworkSingleton`): segments with no lanes in the network,
-  traffic lanes no turn leaves or enters at a junction of two or more arms,
+  traffic lanes no turn leaves or enters at a junction of two or more arms
+  (`lane-no-exit`, `lane-no-entry`, errors; where the junction lies within 50 m of
+  the map's edge, the road goes on beyond the map: `lane-cut-map-edge`, info;
+  where no other arm has a lane to turn to or come from, as with two one-way
+  pieces meeting head on or a road cut where it changes class:
+  `lane-one-way-clash`, info, and the junction's own findings say so, #1214),
   and islands: for cars, trams and trains, every lane outside the largest
   strongly connected part, with its shape (source, sink, through or
   isolated). For cars they are one line of `summary.txt` (how many, their

@@ -87,7 +87,18 @@ namespace OpenSquare.UI
                 if (OutOfTime()) yield return null;
             }
 
-            int noExit = 0, noEntry = 0;
+            // Traffic lanes starting and ending at each junction, to tell a lane with nowhere to go from one the builder left (#1214).
+            var startsAt = new int[m_Lanes.Junctions.Length];
+            var endsAt = new int[m_Lanes.Junctions.Length];
+            for (int i = 0; i < lanes.Length; i++)
+            {
+                NetLane l = lanes[i];
+                if (!IsTraffic(l) || (l.Allowed & ~VehicleMask.Pedestrian) == 0) continue;
+                if (l.FromJunction >= 0 && l.FromJunction < startsAt.Length) startsAt[l.FromJunction]++;
+                if (l.ToJunction >= 0 && l.ToJunction < endsAt.Length) endsAt[l.ToJunction]++;
+            }
+
+            int noExit = 0, noEntry = 0, cutByEdge = 0, clashes = 0;
             for (int i = 0; i < lanes.Length; i++)
             {
                 if (OutOfTime()) yield return null;
@@ -101,18 +112,18 @@ namespace OpenSquare.UI
                 float3 p = Middle(lane);
                 if (lane.TurnCount == 0 && (IsThroughJunction(lane.ToJunction) || (twoWay && IsThroughJunction(lane.FromJunction))))
                 {
-                    noExit++;
                     float3 end = lane.Curve.D;
-                    Report("lane-no-exit", AuditSeverity.Error, entity, end.x, end.y, end.z,
-                        lane.Type + " lane " + lane.Index + " of network segment " + segment + ", " + lane.Allowed + ": no turn leaves it at a junction");
+                    LaneEndKind kind = LaneEndKindAt(lane.ToJunction, lane.Segment, startsAt, true);
+                    string what = lane.Type + " lane " + lane.Index + " of network segment " + segment + ", " + lane.Allowed + ": no turn leaves it at a junction";
+                    ReportLaneEnd("lane-no-exit", kind, entity, end, what, ref noExit, ref cutByEdge, ref clashes);
                 }
 
                 if (!lane.Pocket && entered[i] == 0 && (IsThroughJunction(lane.FromJunction) || (twoWay && IsThroughJunction(lane.ToJunction))))
                 {
-                    noEntry++;
                     float3 start = lane.Curve.A;
-                    Report("lane-no-entry", AuditSeverity.Error, entity, start.x, start.y, start.z,
-                        lane.Type + " lane " + lane.Index + " of network segment " + segment + ", " + lane.Allowed + ": no turn enters it at a junction");
+                    LaneEndKind kind = LaneEndKindAt(lane.FromJunction, lane.Segment, endsAt, false);
+                    string what = lane.Type + " lane " + lane.Index + " of network segment " + segment + ", " + lane.Allowed + ": no turn enters it at a junction";
+                    ReportLaneEnd("lane-no-entry", kind, entity, start, what, ref noEntry, ref cutByEdge, ref clashes);
                 }
 
                 if (lane.Pocket && (lane.PocketParent < 0 || lane.PocketParent >= lanes.Length))
@@ -121,7 +132,52 @@ namespace OpenSquare.UI
                 }
             }
 
-            Line("Lane ends: {0} traffic lanes no turn leaves, {1} no turn enters (at junctions of two or more arms)", noExit, noEntry);
+            Line("Lane ends: {0} traffic lanes no turn leaves, {1} no turn enters (at junctions of two or more arms); not counted: {2} cut by the map's edge, {3} with no lane of another arm to go to or come from",
+                noExit, noEntry, cutByEdge, clashes);
+        }
+
+        /// <summary>
+        /// What a lane with no turn at <paramref name="junction"/> is (#1214): cut by the map's edge, with no lane of another arm to
+        /// turn to (<paramref name="leaving"/>: it has no turn out, so lanes of other arms must start there) or come from, or a fault.
+        /// <paramref name="counts"/> is the traffic lanes starting (or ending) at each junction; the segment's own are left out.
+        /// </summary>
+        LaneEndKind LaneEndKindAt(int junction, int segment, int[] counts, bool leaving)
+        {
+            if (junction < 0 || junction >= m_Lanes.Junctions.Length) return LaneEndKind.Fault;
+            float3 at = m_Lanes.Junctions[junction].Position;
+            float2 min = m_Map.Definition.Min, max = m_Map.Definition.Max;
+            bool edge = AuditLaneEnds.AtMapEdge(at.x, at.z, min.x, min.y, max.x, max.y, MapEdge);
+            int others = counts[junction];
+            NetLane[] lanes = m_Lanes.Lanes;
+            int[] starts = m_Lanes.SegmentLaneStart;
+            for (int i = starts[segment]; i < starts[segment + 1] && i < lanes.Length; i++)
+            {
+                NetLane l = lanes[i];
+                if (!IsTraffic(l) || (l.Allowed & ~VehicleMask.Pedestrian) == 0) continue;
+                if ((leaving ? l.FromJunction : l.ToJunction) == junction) others--;
+            }
+
+            return AuditLaneEnds.Classify(edge, others);
+        }
+
+        /// <summary>Reports a lane end as an error, or, where the map's edge or a one-way clash explains it, as a note that is not counted as a fault.</summary>
+        void ReportLaneEnd(string kind, LaneEndKind why, int entity, float3 at, string what, ref int faults, ref int cutByEdge, ref int clashes)
+        {
+            switch (why)
+            {
+                case LaneEndKind.MapEdge:
+                    cutByEdge++;
+                    Report("lane-cut-map-edge", AuditSeverity.Info, entity, at.x, at.y, at.z, kind + ": " + what);
+                    break;
+                case LaneEndKind.OneWayClash:
+                    clashes++;
+                    Report("lane-one-way-clash", AuditSeverity.Info, entity, at.x, at.y, at.z, kind + ": " + what);
+                    break;
+                default:
+                    faults++;
+                    Report(kind, AuditSeverity.Error, entity, at.x, at.y, at.z, what);
+                    break;
+            }
         }
 
         /// <summary>
