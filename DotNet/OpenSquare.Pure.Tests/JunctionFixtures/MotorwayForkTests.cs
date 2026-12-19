@@ -530,7 +530,7 @@ namespace OpenSquare.Tests.JunctionFixtures
             // parts the two left lanes from the two right ones, so the left two keep a way to the off-ramp too.
             ImportedJunction j = ImportedJunction.Of("weave-a5-oeiras");
             var join = j.OsmJoins().Single(o => o.node == 258179009);
-            int node = j.NodeNear(join.at, ImportedJunction.Snap);
+            int node = j.NodeNear(join.at, ImportedJunction.PlacedSnap); // junctions move with the roads (#1252)
             int junction = System.Array.FindIndex(j.Lanes.Junctions, x => x.Node == node);
             var (_, fork, segments) = AllForks(j).Single(f => f.junction == junction);
             Assert.That(fork.Kind, Is.EqualTo(MotorwayForks.ForkKind.Diverge));

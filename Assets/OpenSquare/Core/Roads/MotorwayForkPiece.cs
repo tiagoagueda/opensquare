@@ -51,6 +51,15 @@ namespace OpenSquare.Core.Roads
 
             /// <summary>Its design speed, km/h.</summary>
             public float DesignKmh;
+
+            /// <summary>
+            /// Its cross-section seen from the node (Forward leads away), for the shared fork classifier
+            /// (<see cref="MotorwayForks.Classify"/>); null makes one from the fields above (lanes of 3.5 m).
+            /// </summary>
+            public Lanes.CrossSection Section;
+
+            /// <summary>The middle of its lanes about <see cref="MotorwayForks.AheadMetres"/> out (<see cref="MotorwayForks.Arm.Ahead"/>); zero for none.</summary>
+            public Vector2 Ahead;
         }
 
         /// <summary>The carriageway beyond the node lies within this many degrees of straight on from the main.</summary>
@@ -131,37 +140,53 @@ namespace OpenSquare.Core.Roads
         static float Clamp(float v, float low, float high) => v < low ? low : v > high ? high : v;
 
         /// <summary>
-        /// Whether a node is a motorway or trunk road's diverge or merge drawn as a piece: three one-way arms, exactly one
-        /// a slip road, the other two motorway or trunk carriageways in line (within <see cref="StraightDegrees"/>), the
-        /// slip road beside one of them (the main) at under <see cref="MaxLinkDegrees"/>, traffic in by one side and out
-        /// by the other, none in a tunnel. Players' roads are never slip roads, so their junctions keep their plates.
+        /// Whether a node is a motorway or trunk road's diverge or merge drawn as a piece. The fork itself, and which arm is
+        /// the stem, the main and the slip road, is the shared classifier's (<see cref="MotorwayForks.Classify"/>), the same
+        /// that maps the lanes through it, with the slip road told by its link flag (exactly one slip road: players' roads
+        /// never are, so their junctions keep their plates). The drawing adds its own limits: every arm a one-way road on
+        /// the ground or a deck, none in a tunnel, the carriageway beyond the node within <see cref="StraightDegrees"/> of
+        /// the main, the slip road under <see cref="MaxLinkDegrees"/> from it.
         /// </summary>
         public static bool Classify(IReadOnlyList<Arm> arms, out int stem, out int main, out int link)
         {
             stem = main = link = -1;
             if (arms == null || arms.Count != 3) return false;
+            var shared = new MotorwayForks.Arm[3];
             for (int i = 0; i < 3; i++)
             {
                 Arm a = arms[i];
                 if (!a.OneWay || !a.MotorwayOrTrunk || a.Tunnel || !(a.Length > 0f) || a.DrivingRight - a.DrivingLeft <= 0.1f) return false;
-                if (!a.Link) continue;
-                if (link >= 0) return false;
-                link = i;
+                Vector2 d = Vector2.Normalize(a.Direction);
+                shared[i] = new MotorwayForks.Arm
+                {
+                    Direction = new Unity.Mathematics.float2(d.X, d.Y),
+                    Section = a.Section ?? SectionOf(a),
+                    Ahead = new Unity.Mathematics.float2(a.Ahead.X, a.Ahead.Y),
+                };
             }
 
-            if (link < 0) return false;
-            int a0 = (link + 1) % 3, a1 = (link + 2) % 3;
-            Vector2 dl = Vector2.Normalize(arms[link].Direction);
-            float c0 = Vector2.Dot(Vector2.Normalize(arms[a0].Direction), dl), c1 = Vector2.Dot(Vector2.Normalize(arms[a1].Direction), dl);
-            main = c0 > c1 || (c0 == c1 && a0 < a1) ? a0 : a1;
-            stem = main == a0 ? a1 : a0;
-            Vector2 dm = Vector2.Normalize(arms[main].Direction);
+            // The traffic side only breaks a tie for the slip road's side, which the drawing reads for itself.
+            MotorwayForks.Fork fork = MotorwayForks.Classify(shared, Setup.TrafficSide.Right);
+            if (!fork.IsFork || !fork.LinkTagged) return false;
+            stem = fork.Stem;
+            main = fork.Main;
+            link = fork.Link;
+            Vector2 dl = Vector2.Normalize(arms[link].Direction), dm = Vector2.Normalize(arms[main].Direction);
             if (Vector2.Dot(dm, dl) < (float)Math.Cos(MaxLinkDegrees * Math.PI / 180.0)) return false;
-            if (-Vector2.Dot(Vector2.Normalize(arms[stem].Direction), dm) < (float)Math.Cos(StraightDegrees * Math.PI / 180.0)) return false;
-            // A diverge (in by the stem, out by both) or a merge (in by both, out by the stem).
-            bool diverge = arms[stem].Arriving && !arms[main].Arriving && !arms[link].Arriving;
-            bool merge = !arms[stem].Arriving && arms[main].Arriving && arms[link].Arriving;
-            return diverge || merge;
+            return -Vector2.Dot(Vector2.Normalize(arms[stem].Direction), dm) >= (float)Math.Cos(StraightDegrees * Math.PI / 180.0);
+        }
+
+        /// <summary>A one-way cross-section for an arm given without one: its driving width in lanes of 3.5 m, its way, link flag and speed.</summary>
+        static Lanes.CrossSection SectionOf(in Arm a)
+        {
+            int count = Math.Max(1, (int)Math.Round((a.DrivingRight - a.DrivingLeft) / 3.5f));
+            var direction = a.Arriving ? Lanes.LaneDirection.Backward : Lanes.LaneDirection.Forward;
+            var lanes = new List<Lanes.LaneSpec>();
+            for (int k = 0; k < count; k++) lanes.Add(new Lanes.LaneSpec(Lanes.LaneType.Driving, direction, 3.5f));
+            return new Lanes.CrossSection("fork.arm", "fork arm", a.MotorwayOrTrunk ? Lanes.RoadClass.Motorway : Lanes.RoadClass.Local, a.DesignKmh / 3.6f, lanes)
+            {
+                Link = a.Link,
+            };
         }
 
         /// <summary>The piece at a node of these arms (<see cref="Classify"/>), its lengths from the main's and the slip road's design speeds.</summary>
