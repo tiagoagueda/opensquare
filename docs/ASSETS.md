@@ -1678,6 +1678,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |
 | `core.vehicles-china` | 350 km/h high-speed trainset (3.36 m wide), suburban unit, six-axle locomotive and long-distance coaches | Wide-bodied metro, tram |
 | `core.vehicles-japan` | 1067 mm commuter units (current and 1963-1984), limited express unit, diesel car; 16-car standard-gauge Shinkansen | Subway, tram |
+| `core.vehicles-guided-trams` | none | Guided trams on a central rail of the Translohr type (#1261, below): STE3 25 m, STE4 32 m, STE6 46 m |
 | `core.vehicles-channel-tunnel` | The Channel Tunnel's shuttles for cars, coaches and lorries, Eurostar's Class 373 and 374, the Class 92, through-freight wagons, diesel rescue locomotives (#1196, below) | none |
 
 Every rail vehicle has a `line_kind`, its gauge (and `second_gauge_mm`
@@ -2137,6 +2138,41 @@ ones and about 800 m for the third generation. The North of London set is
 318.7 m against the sources' 312.36 m. Left out: the Class 373's other
 variants, the ICE 3 and other trains tested in the tunnel, the construction
 locomotives.
+
+### Guided trams on a central rail (#1261)
+
+`core.vehicles-guided-trams`, made by `Tools/assets/guided_trams.py`, holds
+trams of the Translohr type: rubber tyres on the road, steered by one
+central guide rail that pairs of steel guide wheels clamp on every axle
+(`running_gear = "central_rail"`, docs/TRANSIT.md, "Guided trams on a
+central rail"). They run only on tram track with a central rail. No gauge
+is written: that track has none.
+
+| Asset | Length | Axles | Places | In service from | Runs in |
+| --- | --- | --- | --- | --- | --- |
+| `translohr-ste3` | 25 m | 4 | 34 seats, 93 standing | 2007 | Paris T5, Padua |
+| `translohr-ste4` | 32 m | 5 | 44 seats, 126 standing | 2006 | Clermont-Ferrand, Venice-Mestre |
+| `translohr-ste6` | 46 m | 7 | 64 seats, 190 standing | 2014 | Paris T6 |
+
+Sourced (#1257: the NTL 2013 comparison and an Alstom Translohr brochure):
+the lengths, 2.20 m wide, 2.9 m to the roof, the tightest curve of 10.5 m
+(`min_curve_radius_m` and `turning_radius_m`), the steepest grade of 13 %,
+at most 9 t an axle, 750 V DC overhead with one pantograph. The years are
+each length's first line (Wikipedia, "Translohr"). Estimates: 70 km/h
+(French Wikipedia only), places (about 5 standing a square metre), masses
+(0.95 t a metre, which keeps every axle under 9 t), power, energy and
+prices. The STE5 (39 m, Medellín) is left out.
+
+The models are stylised and the same on both sides: a cab module at each
+end with a sloped nose and a deep windscreen in a black mask, headlights
+and tail lights named for their end (`headlight+z`, `taillight-z`, ...),
+passenger modules with glazing and a double sliding door each side
+(`door+z`, `door-z`), short axle modules between them with the gangway's
+dark bellows, twin tyres on each axle 1.7 m apart over the tyre paths, the
+guide wheels in a V over the rail, and the pantograph on the middle
+passenger module. White with a dark glazing band and grey skirts, as the
+Paris trams run; no operator's logo or name. How many modules each length
+has is a drawing choice, not the maker's.
 
 ## The base game's city assets
 
