@@ -273,7 +273,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
-# running_gear = "rubber_tyred"  # rail only: "steel" (default) or "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189)
+# running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), or "central_rail": a guided tram keeps to tram track with a central rail (#1261)
 # carries_vehicles = ["car", "coach", "car"]  # rail only: a car-shuttle wagon's places for road vehicles, front to back ("car", "coach", "lorry"; a coach's place also takes a car), one for each load part it shows (#1197)
 
 [vehicle_performance]
@@ -368,8 +368,12 @@ The same keys serve every mode:
   Montreal, Mexico City, Santiago and Lausanne metros' trains); a
   rubber-tyred train runs only on metro track equipped for rubber tyres,
   pistes and guide bars beside the rails, while steel-wheeled trains run on
-  that track too (docs/TRANSIT.md, "Rubber-tyred metro"). Another word is
-  refused. Only rail vehicles take these keys; a second gauge must differ from the first.
+  that track too (docs/TRANSIT.md, "Rubber-tyred metro"). `central_rail`
+  (#1261) is a guided tram on rubber tyres steered by one central rail, of
+  the Translohr type: it runs only on tram track with a central rail, and
+  no tram on steel wheels runs there; its `gauge_mm` is left out, as that
+  track has none (docs/TRANSIT.md, "Guided trams on a central rail").
+  Another word is refused. Only rail vehicles take these keys; a second gauge must differ from the first.
 - **Water.** Acceleration and braking are tiny (a ferry's crash stop is
   about 0.1 m/s²); `turning_radius_m` is the turning circle; no axles.
 - **Air.** Acceleration is on the take-off run and braking on the landing

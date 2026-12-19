@@ -2294,6 +2294,63 @@ steel-wheeled trains run on such track too.
   apart, 0.25 m above the rails), broken at junctions as a conductor rail
   is (`ThirdRailLayout.PisteOffset`, `GuideBarOffset`).
 
+## Guided trams on a central rail (#1261)
+
+Paris T5 and T6, Clermont-Ferrand, Padua, Venice-Mestre and Medellín run
+guided trams of the Translohr type: rubber tyres on the road, steered by a
+single rail 8 cm high bonded into a concrete slab between the tyre paths,
+which pairs of steel guide wheels at 45° clamp on every axle, so the tram
+never leaves it. Built on the rubber-tyred rule of #1189; the figures are
+#1257's (above, "Tram figures and the Lisbon corner fixture"). The game has
+the Translohr type only: no tram that leaves its rail and runs as a bus
+(decided 19 Dec 2026).
+
+- **Track.** Tram track with a central rail has no gauge, so it keeps one
+  that no real track has (`CentralRail.GaugeMm`, one millimetre) as the
+  street's or the tram track's gauge (`CrossSection.TrackGaugeMm`): saves,
+  undo, multiplayer, presets and junction stamps carry it as any gauge, and
+  it joins only track like it. The tram gauge rows of the Tracks and Roads
+  menus end in **Central rail** (named on mouse-over); the console's
+  `road gauge central` (or `central-rail`, `guided`) sets it, a gauge
+  number sets rails again.
+- **Rule.** A vehicle whose asset says `running_gear = "central_rail"`
+  (ASSETS.md) is a guided tram: its gauge is the central rail's, it runs only
+  on central-rail tram track, and no tram on steel wheels runs there
+  (`Traction.TramTrackFits`, the tram lane filter in `BusService`). It runs
+  on no railway track (`TrainRoutes.CanRun`) and is never regauged.
+  Its wire is the street's, as for any tram.
+- **Its limits.** 2.20 m wide; curves down to 10.5 m and grades up to 13 %
+  (`CentralRail.TightestCurveMetres`, `SteepestGradePercent`; the vehicles
+  carry them as `min_curve_radius_m` and `max_gradient_pct`, so the tram
+  checks of #1258 apply them). A double track takes 5.41 m against 6.50 m on
+  rails (`DoubleTrackMetres`); the street presets keep their lane widths.
+- **Drawing.** One rail on the track's middle line, no sleepers, and a
+  concrete tyre path 0.4 m wide each side, 0.85 m out (an estimate from the
+  body's width), where the corridor is not asphalt or concrete; on asphalt
+  or concrete the tyres run on the roadway, as OSM's `rollway=roadway` says
+  (`CentralRail.TyrePathSurface`, `RoadMeshBuilder.AddCentralRail`).
+- **Switches.** A switch moves the rail: one flexible blade from the toe,
+  as long as it takes the two roads to be 0.3 m apart
+  (`CentralRail.BladeLength`: √(2 R × 0.3), 3.9 m on a 25 m tram switch,
+  2 to 8 m), lies along the road it is set for; beyond it each road has a
+  fixed rail of its own, so the other road's rail starts where the blade
+  ends (`CentralRail.FixedRail`). A point machine stands beside the toe. No
+  frog and no check rails: nothing crosses (`SwitchParts.CentralRailParts`).
+  Switches are drawn set for the straight road. Whether real switches are
+  flexible single rails or rigid two-rail pieces is not confirmed (photos
+  show both); the flexible kind is drawn.
+- **Import.** A tram way tagged `guide_rail=centre` (as Padua and
+  Venice-Mestre are, with `rollway=roadway`; `center`, `central` and
+  `rubber_tires=yes` are read too, `CentralRail.IsGuidedWay`) gives the
+  street it runs in, or the street it is, central-rail track. Paris T5 and
+  T6, Clermont-Ferrand and Medellín carry no such tag in OSM (checked on
+  19 Dec 2026: their ways have `railway=tram`, `electrified`, `voltage=750`
+  and surfaces only), so they import as trams on rails until they are
+  tagged. A guided tram way laid as track of its own (#1120) is light rail
+  as before: that track has no central-rail version.
+- **Vehicles.** `core.vehicles-guided-trams`: the STE3 (25 m), STE4 (32 m)
+  and STE6 (46 m), ASSETS.md.
+
 ## Switches, bends and joins (#1147, #1154, #1142)
 
 Where railway track meets at a node, the lane network
