@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Traffic;
+using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Traffic
 {
@@ -13,8 +14,11 @@ namespace OpenSquare.Simulation.Traffic
     /// <para>The hold is a stopped obstacle in car following (<see cref="GapAhead"/>), as a stop
     /// line is; it binds vehicles moved every tick (detailed lanes). A vehicle on a held lane, or
     /// heading into one within two steps, is left to the managed step (the Burst job's table knows
-    /// nothing of holds), on every machine alike. Vehicles moved by events, away from every
-    /// player's views, are not held: they keep their free run.</para>
+    /// nothing of holds), on every machine alike.</para>
+    /// <para>A vehicle moved by events, away from every player's views, waits too (#1287): on a held lane
+    /// its free run ends at the held place (<see cref="RunTarget"/>), where it queues, and when the lane is
+    /// let go or held elsewhere every run on it starts again from where it is, so it loses the same
+    /// wait as it would in view. All of it follows from the runs and the holds, both saved.</para>
     /// </summary>
     public sealed partial class TrafficSim
     {
@@ -28,11 +32,70 @@ namespace OpenSquare.Simulation.Traffic
         public void SetStopHold(int lane, float distance)
         {
             if (lane < 0 || lane >= m_LaneCount || float.IsNaN(distance)) return;
-            m_StopHolds[lane] = System.Math.Max(0f, distance);
+            distance = System.Math.Max(0f, distance);
+            if (m_StopHolds.TryGetValue(lane, out float was) && was == distance) return;
+            ChangeStopHold(lane, distance);
         }
 
         /// <summary>Lets a lane's traffic go on.</summary>
-        public void ReleaseStopHold(int lane) => m_StopHolds.Remove(lane);
+        public void ReleaseStopHold(int lane)
+        {
+            if (m_StopHolds.ContainsKey(lane)) ChangeStopHold(lane, null);
+        }
+
+        readonly List<(TrafficAgent agent, float distance, bool held)> m_HoldRuns = new();
+
+        /// <summary>
+        /// Holds a lane at <paramref name="distance"/>, or lets it go (null). The vehicles on it moved by
+        /// events run on from where they are now: those coming up to the place to it, those waiting there
+        /// away from it, and those past it or queued at the junction as they were.
+        /// </summary>
+        void ChangeStopHold(int lane, float? distance)
+        {
+            // Where everyone is, before the change: front first, as CurrentDistance works it out.
+            m_HoldRuns.Clear();
+            float limit = float.PositiveInfinity;
+            foreach (int id in m_Queues[lane])
+            {
+                TrafficAgent q = m_Agents[id];
+                float d = q.Ticked ? q.Distance : math.max(q.EnterDistance, math.min(FreeDistance(q), limit));
+                limit = d - q.Profile.Footprint;
+                if (!q.Ticked) m_HoldRuns.Add((q, d, IsRunHeld(q, out _)));
+            }
+
+            if (distance.HasValue) m_StopHolds[lane] = distance.Value;
+            else m_StopHolds.Remove(lane);
+            foreach ((TrafficAgent agent, float at, bool was) in m_HoldRuns)
+            {
+                agent.EnterDistance = at;
+                if (agent.Queued && !was)
+                {
+                    continue; // in the queue at the junction, or standing at the kerb: it stays there
+                }
+
+                StartFreeRun(agent, at);
+            }
+        }
+
+        /// <summary>
+        /// Whether a road vehicle moved by events runs up to, or waits at, the place held on its lane: not
+        /// one past it already, nor one whose trip ends before it or that asks for its turn.
+        /// </summary>
+        bool IsRunHeld(TrafficAgent agent, out float place)
+        {
+            place = 0f;
+            if (m_StopHolds.Count == 0 || !agent.Spawned || agent.Finished || agent.Ticked || agent.Standing || agent.RequestedTurn >= 0 ||
+                agent.Mode != TravelMode.Car && agent.Mode != TravelMode.Bus && agent.Mode != TravelMode.Bike)
+            {
+                return false;
+            }
+
+            int trav = agent.CurrentStep.Traversable;
+            return !IsTurn(trav) && m_StopHolds.TryGetValue(trav, out place) && agent.EnterDistance < place + StopHoldGrace && Target(agent) > place;
+        }
+
+        /// <summary>Where a free run ends: the place held on the lane, or the end of the step or trip (<see cref="Target"/>).</summary>
+        float RunTarget(TrafficAgent agent) => IsRunHeld(agent, out float place) ? math.max(place, agent.EnterDistance) : Target(agent);
 
         /// <summary>Whether a lane is held, and where.</summary>
         public bool TryStopHold(int lane, out float distance) => m_StopHolds.TryGetValue(lane, out distance);

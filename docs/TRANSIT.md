@@ -1025,13 +1025,17 @@ refused; trams call at every form.
 Traffic at kerbside stops and capes: while a tram stands at one with its
 doors open (from when it pulls in for its dwell), each lane that waits is
 held in the traffic 2 m behind the tram's tail (`TrafficSim.SetStopHold`,
-set every tick by `BusService.Kerbside.cs` from the trams standing; derived
-state, not saved). A held place counts as a stopped vehicle in car
+set every tick by `BusService.Kerbside.cs` from the trams standing; saved
+as `traffic.holds` and kept over road edits, so the first step after a load
+or a join runs as in the game that kept running, #1289). A held place counts as a stopped vehicle in car
 following, as a stop line does: road vehicles on the lane, or coming to it
 within two steps, stop short of it and go on when the doors shut. Those
 vehicles are left to the managed step (the Burst car table knows nothing of
 holds), on every machine alike. Vehicles moved by events, on lanes away
-from every player's view, keep their free run and do not wait.
+from every player's view, wait too (#1287): on a held lane their free run
+ends at the held place, and starts again from there when the lane is let
+go, so they lose the same wait as in view; those past the place already run
+on.
 
 Drawn: the kerbside stop as its own model on the pavement (shelter, totem,
 a sign for the traffic and the yellow kerb line,

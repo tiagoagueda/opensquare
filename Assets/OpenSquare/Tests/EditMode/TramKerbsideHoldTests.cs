@@ -249,5 +249,79 @@ namespace OpenSquare.Tests
             Assert.That(loaded.IsTurnHeld(1), Is.True);
             Assert.That(TrafficSim.Rebuild(sim, Avenue()).IsTurnHeld(1), Is.True);
         }
+
+        /// <summary>A lane of the avenue with nobody in view, and two cars along it, the second a few seconds behind.</summary>
+        static TrafficSim OutOfView(out int lane, out float length, out int first, out int second)
+        {
+            var sim = new TrafficSim(Avenue());
+            sim.SetDetail(DetailMode.Nothing, default);
+            var locator = new LaneLocator(sim.Network);
+            Assert.That(locator.TryNearest(new float2(150, -5.425f), TravelMode.Car, 1.5f, out lane, out _, out _), Is.True);
+            length = sim.Network.Lanes[lane].Length;
+            first = sim.AddTrip(TravelMode.Car, lane, 5f, lane, length - 5f, 0);
+            second = sim.AddTrip(TravelMode.Car, lane, 5f, lane, length - 5f, 4 * SimConstants.TicksPerSecond);
+            return sim;
+        }
+
+        [Test]
+        public void ACarOutOfViewLosesTheSameWaitBehindATram()
+        {
+            const float held = 120f;
+            const int dwell = 60 * SimConstants.TicksPerSecond;
+            TrafficSim free = OutOfView(out _, out _, out int first, out int second);
+            ulong past = 0;
+            Run(free, 4 * dwell, tick => past = past == 0 && free.CurrentDistance(free.Agents[first]) >= held ? tick : past);
+            Assert.That(free.Agents[first].Arrived && free.Agents[second].Arrived, Is.True);
+
+            TrafficSim sim = OutOfView(out int lane, out _, out _, out _);
+            sim.SetStopHold(lane, held);
+            Run(sim, dwell);
+            TrafficAgent a = sim.Agents[first], b = sim.Agents[second];
+            Assert.That(sim.CurrentDistance(a), Is.EqualTo(held).Within(0.01f), "it waits behind the tram");
+            Assert.That(sim.CurrentDistance(b), Is.EqualTo(held - a.Profile.Footprint).Within(0.01f), "and the next one behind it");
+            sim.ReleaseStopHold(lane);
+            Assert.That(sim.CurrentDistance(a), Is.EqualTo(held).Within(0.01f), "it sets off from where it waited");
+            Run(sim, 4 * dwell);
+            Assert.That(a.Arrived && b.Arrived, Is.True);
+            float lost = (a.FinishTick - (float)free.Agents[first].FinishTick) / SimConstants.TicksPerSecond;
+            float waited = (dwell - (float)past) / SimConstants.TicksPerSecond;
+            Assert.That(lost, Is.EqualTo(waited).Within(2f), "late by its wait");
+        }
+
+        [Test]
+        public void ACarOutOfViewPastTheTramRunsOn()
+        {
+            TrafficSim free = OutOfView(out _, out _, out int first, out _);
+            TrafficSim sim = OutOfView(out int lane, out _, out _, out _);
+            const ulong before = 9 * SimConstants.TicksPerSecond;
+            Run(free, before);
+            Run(sim, before);
+            float at = sim.CurrentDistance(sim.Agents[first]);
+            Assert.That(at, Is.GreaterThan(30f));
+            sim.SetStopHold(lane, at - 20f); // a tram's doors open behind it
+            Assert.That(sim.CurrentDistance(sim.Agents[first]), Is.EqualTo(at).Within(0.01f));
+            Run(free, 60 * SimConstants.TicksPerSecond);
+            Run(sim, 60 * SimConstants.TicksPerSecond);
+            Assert.That(sim.Agents[first].Arrived, Is.True);
+            Assert.That((float)sim.Agents[first].FinishTick, Is.EqualTo((float)free.Agents[first].FinishTick).Within(2f), "as if no tram stood there");
+        }
+
+        [Test]
+        public void ACarWaitingBehindATramStaysPutWhenItComesIntoViewAndLeavesIt()
+        {
+            TrafficSim sim = OutOfView(out int lane, out _, out int first, out _);
+            sim.SetStopHold(lane, 120f);
+            Run(sim, 40 * SimConstants.TicksPerSecond);
+            foreach (DetailMode detail in new[] { DetailMode.Everything, DetailMode.Nothing })
+            {
+                sim.SetDetail(detail, default);
+                Run(sim, 10 * SimConstants.TicksPerSecond);
+                Assert.That(sim.CurrentDistance(sim.Agents[first]), Is.EqualTo(120f).Within(1f), detail.ToString());
+            }
+
+            sim.ReleaseStopHold(lane);
+            Run(sim, 60 * SimConstants.TicksPerSecond);
+            Assert.That(sim.Agents[first].Arrived, Is.True);
+        }
     }
 }

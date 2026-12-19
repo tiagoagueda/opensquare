@@ -1288,7 +1288,7 @@ namespace OpenSquare.Simulation.Traffic
             agent.EnterTick = Tick;
             agent.EnterDistance = distance;
             agent.Speed = FreeRunSpeed(agent, trav, distance, FreeSpeedHere(agent, trav)); // braking for what comes next: TrafficSim.TrainBraking.cs
-            float target = Target(agent);
+            float target = RunTarget(agent); // short of a tram at its stop (#1287): TrafficSim.StopHolds.cs
             int ticks = (int)math.ceil(math.max(0f, target - distance) / agent.Speed / Dt);
             agent.FreeExitTick = Tick + (ulong)math.max(ticks, 1);
             agent.Queued = false;
@@ -1511,6 +1511,12 @@ namespace OpenSquare.Simulation.Traffic
         {
             agent.Queued = true;
             agent.LastProgressTick = Tick;
+            if (IsRunHeld(agent, out _))
+            {
+                agent.Speed = 0f;
+                return; // behind a tram at its stop, or behind others there; it runs on when the lane is let go (#1287)
+            }
+
             // At the end of what is left of its way after a road edit: its route from here (#1012), or it is gone.
             if (agent.OnLastStep && TakeWaitingRoute(agent) && agent.Finished)
             {
@@ -1563,7 +1569,7 @@ namespace OpenSquare.Simulation.Traffic
 
         float FreeDistance(TrafficAgent agent)
         {
-            float target = Target(agent);
+            float target = RunTarget(agent);
             if (agent.Queued || Tick >= agent.FreeExitTick)
             {
                 return target;
@@ -1620,7 +1626,8 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             agent.Ticked = false;
-            bool atLine = distance >= Target(agent) - 0.5f;
+            agent.EnterDistance = distance;
+            bool atLine = distance >= RunTarget(agent) - 0.5f;
             if (atLine && agent.Speed < 0.5f)
             {
                 agent.EnterTick = Tick;
