@@ -53,6 +53,9 @@ namespace OpenSquare.Presentation.Roads
         readonly RoadForkLayout m_Forks = new RoadForkLayout();
         readonly RoadTaperLayout m_Tapers = new RoadTaperLayout();
 
+        /// <summary>Motorway and trunk road diverges and merges drawn as a piece of their own, with no plate (#1250).</summary>
+        readonly MotorwayForkDrawing m_MotorwayForks = new MotorwayForkDrawing();
+
         World m_World;
         EntityQuery m_NetworkQuery;
         EntityQuery m_SegmentQuery;
@@ -253,6 +256,7 @@ namespace OpenSquare.Presentation.Roads
             m_BuiltVersion = network.Version;
             m_Forks.Refresh(network.Version);
             m_Tapers.Refresh(network.Version);
+            m_MotorwayForks.Refresh(network.Version);
             SyncSegments(em);
             SyncNodes(em);
             TintSnow(true);
@@ -364,7 +368,10 @@ namespace OpenSquare.Presentation.Roads
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
                 // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
-                if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
+                bool forked = m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd);
+                // A motorway's diverge or merge (#1250): the carriageway drawn through its node, the slip road from its nose.
+                forked |= m_MotorwayForks.Segment(em, entities[i], s, m_Builder.ForkWarps, ref forkStart, ref forkEnd);
+                if (forked)
                 {
                     s.StartTrim = forkStart;
                     s.EndTrim = forkEnd;
@@ -627,7 +634,8 @@ namespace OpenSquare.Presentation.Roads
                     });
                 }
 
-                m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
+                bool piece = m_MotorwayForks.IsPiece(em, entities[i]);
+                if (!piece) m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
                 m_Tapers.NodeArms(em, entities[i], m_Arms); // a lane gained or dropped: the strips run on one to one (#1251)
 
                 m_Builder.Clear();
@@ -640,6 +648,16 @@ namespace OpenSquare.Presentation.Roads
                 bool inTheAir = OpenSquare.Core.Roads.RoadGroundContact.JunctionInTheAir(anyDeck, at.y, MapSession.GroundHeight(at.x, at.z));
                 // Where tunnels meet below ground, at the tunnels' depth, not on the ground over them (#1153).
                 inTheAir |= OpenSquare.Simulation.Underground.UndergroundTunnels.NodeBelowGround(em, entities[i], MapSession.GroundHeight(at.x, at.z));
+                if (piece)
+                {
+                    // A motorway's diverge or merge (#1250): its auxiliary lane, gore and nose, and no plate nor junction paint.
+                    m_MotorwayForks.AddPiece(em, entities[i], m_Builder);
+                    Apply(view);
+                    view.Revision = math.max(1u, nodes[i].Revision);
+                    view.Lanes = lanes;
+                    continue;
+                }
+
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
                 if (!inTheAir) m_Forks.AddGores(em, entities[i], m_Builder, m_Arms.Count);
                 if (m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int markedJunction)) m_Builder.AddJunctionMarkings(m_LanesFor, markedJunction, inTheAir);
