@@ -40,12 +40,22 @@ namespace OpenSquare.Core.Roads.Lanes
         public const float TramCornerDegrees = 10f;
 
         /// <summary>
+        /// How far a tram corner's curve may cut an arm back, as a share of the arm (#1258): more than
+        /// <see cref="MaxTrimShare"/>, as tram track at a corner is often a short piece of its way (the
+        /// curve's own stretch, its far end a joint in the same line). The Lisbon corner's track into
+        /// R. dos Duques de Bragança is 15.5 m long: its 900 mm street curve (12 m) at the corner's 70°
+        /// needs 8 to 9 m of it, which 45 % (7 m) does not give.
+        /// </summary>
+        public const float MaxTramTrimShare = 0.6f;
+
+        /// <summary>
         /// Raises <paramref name="trims"/> so each tram corner's curve fits (#1258): for each two arms
         /// with tram track that a tram turns between (from <see cref="TramCornerDegrees"/>, at a
         /// two-arm bend from <see cref="RailBends.SwitchDegrees"/>, up to
         /// <see cref="RailBends.TramMaxTurnDegrees"/>), the curve of the inner track is as large as the
         /// kerb corners inside the turn allow (<see cref="TramCurves.CornerRadius"/>), never below the
-        /// track's tightest, and each arm is cut back to where it begins. Railway formations meeting
+        /// track's tightest, and each arm is cut back to where it begins (at most
+        /// <see cref="MaxTramTrimShare"/> of it). Railway formations meeting
         /// with no street keep the railway rules (<see cref="TrackJunctionRoom.Raise"/>).
         /// </summary>
         static void RaiseForTrams(IReadOnlyList<Arm> arms, float[] trims, int[] order, float2[][] left, float2[][] right)
@@ -117,8 +127,27 @@ namespace OpenSquare.Core.Roads.Lanes
 
                     // Each arm cut back to where the curve begins on it, so the curve lies in the junction (and may cross the opposite lanes).
                     float needI = math.dot(new float2(ta.X, ta.Y) - oi, di), needJ = math.dot(new float2(tb.X, tb.Y) - oj, dj);
-                    trims[i] = math.max(trims[i], math.min(needI, arms[i].Length * MaxTrimShare));
-                    trims[j] = math.max(trims[j], math.min(needJ, arms[j].Length * MaxTrimShare));
+                    float capI = arms[i].Length * MaxTramTrimShare, capJ = arms[j].Length * MaxTramTrimShare;
+                    if ((needI > capI || needJ > capJ) &&
+                        TramCurves.Circle(new Vector2(pi.x, pi.y), new Vector2(di.x, di.y), new Vector2(pj.x, pj.y), new Vector2(dj.x, dj.y), 0f, out _, out Vector2 meet, out _))
+                    {
+                        // An arm too short for the curve: the curve shrinks to what it has (never below the track's tightest), and the
+                        // other arm is cut back only as far as that curve needs. The curve's two ends then stay as far from where the
+                        // tracks meet, so the turn is laid as one arc, not a long straight run into a tighter bend.
+                        float baseI = math.dot(new float2(meet.X, meet.Y) - oi, di), baseJ = math.dot(new float2(meet.X, meet.Y) - oj, dj);
+                        float perMetre = (needI - baseI) / radius; // how far each tangent point moves up its arm per metre of radius
+                        float fits = perMetre > 1e-4f ? math.min(capI - baseI, capJ - baseJ) / perMetre : radius;
+                        float shrunk = math.max(least, fits);
+                        if (shrunk < radius &&
+                            TramCurves.Circle(new Vector2(pi.x, pi.y), new Vector2(di.x, di.y), new Vector2(pj.x, pj.y), new Vector2(dj.x, dj.y), shrunk, out _, out ta, out tb))
+                        {
+                            needI = math.dot(new float2(ta.X, ta.Y) - oi, di);
+                            needJ = math.dot(new float2(tb.X, tb.Y) - oj, dj);
+                        }
+                    }
+
+                    trims[i] = math.max(trims[i], math.min(needI, capI));
+                    trims[j] = math.max(trims[j], math.min(needJ, capJ));
                 }
             }
         }

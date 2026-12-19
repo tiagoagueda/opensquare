@@ -1219,6 +1219,15 @@ Trams turn street corners as real track does in narrow streets:
   shapes"). The #1257 grid measured 7.6 m on the tram street and 1 to 2.4 m
   on tram track of its own: those corners now get at least the gauge's
   street curve. Trams take a corner at its curve's speed (10 km/h or more).
+  A tram corner may cut an arm back by up to 60 % of its length
+  (`IntersectionGeometry.MaxTramTrimShare`), more than other junctions' 45 %:
+  track at a corner is often a short piece of its way. At the Lisbon corner
+  the track into R. dos Duques de Bragança is 15.5 m long; its 12 m curve at
+  the corner's 70° needs 8 to 9 m of it, so with 45 % (7 m) the curve came
+  out at 10.4 m and was not laid. Where an arm is still too short, the
+  curve shrinks to what it has (never below the gauge's street curve) and
+  the other arm is cut back only as far as that curve needs, so the turn is
+  one arc and not a straight run into a tighter bend.
 - **Each tram's tightest curve.** A rail vehicle's `min_curve_radius_m`
   (ASSETS.md). A tram line's vehicles keep off track corners tighter than
   the strictest of them (`AgentProfile.BannedTurns`); where only such a
