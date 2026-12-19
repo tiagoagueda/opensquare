@@ -1,5 +1,5 @@
-// Tram curves round street corners (#1258): the tightest curve and steepest grade by gauge, the corner's curve sized by
-// radius, and the swept path of a tram's body on a curve. OpenSquare's own (MIT). Free of Unity.
+// Tram curves round street corners (#1258): the corner's curve sized by radius, the tightest street curve by gauge
+// (the rules'), and the swept path of a tram's body on a curve. OpenSquare's own (MIT). Free of Unity.
 
 using System;
 using System.Collections.Generic;
@@ -13,14 +13,13 @@ namespace OpenSquare.Core.Rail
     /// path clear of the kerb corners inside the turn), never below the tightest
     /// curve its track may be laid to (<see cref="MinRadius"/>) and never above
     /// <see cref="MaxCornerRadius"/>. Its ends move back up the arms as far as that
-    /// radius needs, so the curve may cross the opposite lanes. The tightest curve
-    /// and the steepest grade depend on the gauge (900 mm Lisbon cars take
-    /// about 10 m and 13.8 %); a vehicle's own tightest curve is its asset's
-    /// <c>min_curve_radius_m</c>. Pure geometry in metres on the ground plane.
+    /// radius needs, so the curve may cross the opposite lanes. The track's tightest
+    /// curve depends on its gauge (the rules', #1260); a vehicle's own tightest curve
+    /// is its asset's <c>min_curve_radius_m</c>. Pure geometry in metres on the ground plane.
     /// </summary>
     public static class TramCurves
     {
-        /// <summary>The tightest curve street tram track is laid to where its gauge has no figure of its own, metres (Citadis and Flexity 2 depot figure, 18 m).</summary>
+        /// <summary>The tightest street curve when no rules are in play, metres (light rail's depot figure, 18 m).</summary>
         public const float DefaultMinRadius = 18f;
 
         /// <summary>The largest a corner's curve is made, metres: light rail's least radius on the open line (<see cref="RailRules"/>), wide enough for any tram.</summary>
@@ -35,41 +34,15 @@ namespace OpenSquare.Core.Rail
         // ---------------------------------------------------------------- limits by gauge
 
         /// <summary>
-        /// The tightest curve and steepest grade of street track by gauge (#1258), a small lookup
-        /// the gauges work (#1260) may fill with <see cref="SetGauge"/>. A grade of 0 leaves the
-        /// line's kind's own (light rail 6 %): steel-wheeled trams in general keep that unless the
-        /// gauge's hill lines climb more.
+        /// The tightest curve tram track of <paramref name="gaugeMm"/> is laid to round a street corner, metres: the
+        /// rules' tightest light-rail curve off the open line (<see cref="RailRules.ServiceMinRadius"/>), which
+        /// takes each gauge's own figure (#1260: narrow gauge turns tighter). Grades by gauge are the rules' too
+        /// (<see cref="RailRules.MaxGradeOf"/>): no figures are kept here.
         /// </summary>
-        static readonly Dictionary<int, (float radius, float grade)> s_Gauges = Defaults();
-
-        static Dictionary<int, (float radius, float grade)> Defaults() => new Dictionary<int, (float radius, float grade)>
+        public static float MinRadius(int gaugeMm)
         {
-            // Lisbon's two-axle cars round R. Vítor Cordon on a ~10.5 m curve and climb 13.8 % (Calçada de São Francisco).
-            [RailRules.LisbonGaugeMm] = (10f, 0.14f),
-            // Zürich's metre-gauge network: 14.5 m (VBZ network access conditions, 2024).
-            [RailRules.MetreGaugeMm] = (14.5f, 0f),
-        };
-
-        /// <summary>The tightest curve tram track of <paramref name="gaugeMm"/> is laid to in a street, metres.</summary>
-        public static float MinRadius(int gaugeMm) =>
-            gaugeMm > 0 && s_Gauges.TryGetValue(gaugeMm, out var g) && g.radius > 0f ? g.radius : DefaultMinRadius;
-
-        /// <summary>The steepest grade light-rail track of <paramref name="gaugeMm"/> climbs: the gauge's own where it has one above the kind's <paramref name="kindMaxGrade"/>.</summary>
-        public static float MaxGrade(int gaugeMm, float kindMaxGrade) =>
-            gaugeMm > 0 && s_Gauges.TryGetValue(gaugeMm, out var g) && g.grade > kindMaxGrade ? g.grade : kindMaxGrade;
-
-        /// <summary>Sets a gauge's tightest street curve (metres, 0 for the default) and steepest grade (a share, 0 for the kind's).</summary>
-        public static void SetGauge(int gaugeMm, float minRadius, float maxGrade)
-        {
-            if (gaugeMm <= 0) return;
-            s_Gauges[gaugeMm] = (Math.Max(0f, minRadius), Math.Max(0f, maxGrade));
-        }
-
-        /// <summary>Back to the built-in figures (tests, a new ruleset).</summary>
-        public static void ResetGauges()
-        {
-            s_Gauges.Clear();
-            foreach (KeyValuePair<int, (float radius, float grade)> g in Defaults()) s_Gauges[g.Key] = g.Value;
+            RailRules rules = RailRules.Current;
+            return rules != null ? rules.ServiceMinRadius(RailKind.LightRail, gaugeMm) : DefaultMinRadius;
         }
 
         // ---------------------------------------------------------------- vehicles

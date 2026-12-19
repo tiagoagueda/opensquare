@@ -11,35 +11,16 @@ namespace OpenSquare.Tests
     /// </summary>
     public class TramCurvesTests
     {
-        [TearDown]
-        public void Reset() => TramCurves.ResetGauges();
-
         [Test]
-        public void EachGaugeHasItsTightestCurveAndSteepestGrade()
+        public void AStreetCornersTightestCurveIsTheRulesOffTheOpenLine()
         {
-            Assert.That(TramCurves.MinRadius(RailRules.LisbonGaugeMm), Is.EqualTo(10f), "Lisbon's 900 mm cars round a ~10 m corner");
-            Assert.That(TramCurves.MinRadius(RailRules.MetreGaugeMm), Is.EqualTo(14.5f), "Zürich's network");
-            Assert.That(TramCurves.MinRadius(RailRules.StandardGaugeMm), Is.EqualTo(TramCurves.DefaultMinRadius));
-            Assert.That(TramCurves.MinRadius(0), Is.EqualTo(TramCurves.DefaultMinRadius), "no gauge: the default");
-
-            Assert.That(TramCurves.MaxGrade(RailRules.LisbonGaugeMm, 0.06f), Is.EqualTo(0.14f).Within(1e-6f), "a 900 mm hill line climbs Lisbon's 13.8 %");
-            Assert.That(TramCurves.MaxGrade(RailRules.StandardGaugeMm, 0.06f), Is.EqualTo(0.06f), "steel-wheeled trams keep the kind's 6 %");
-            Assert.That(TramCurves.MaxGrade(RailRules.MetreGaugeMm, 0.06f), Is.EqualTo(0.06f), "a gauge with no grade of its own keeps the kind's");
-            Assert.That(TramCurves.MaxGrade(RailRules.LisbonGaugeMm, 0.2f), Is.EqualTo(0.2f), "never below the kind's");
-        }
-
-        [Test]
-        public void TheGaugesWorkMayFillTheLookup()
-        {
-            // #1260 adds gauges and their figures: a gauge set here is read back, and the built-in figures come back on reset.
-            TramCurves.SetGauge(1067, 13f, 0.08f);
-            Assert.That(TramCurves.MinRadius(1067), Is.EqualTo(13f));
-            Assert.That(TramCurves.MaxGrade(1067, 0.06f), Is.EqualTo(0.08f).Within(1e-6f));
-            TramCurves.SetGauge(RailRules.LisbonGaugeMm, 0f, 0f);
-            Assert.That(TramCurves.MinRadius(RailRules.LisbonGaugeMm), Is.EqualTo(TramCurves.DefaultMinRadius), "0: the default radius");
-            TramCurves.ResetGauges();
-            Assert.That(TramCurves.MinRadius(1067), Is.EqualTo(TramCurves.DefaultMinRadius));
-            Assert.That(TramCurves.MinRadius(RailRules.LisbonGaugeMm), Is.EqualTo(10f));
+            // The gauge's figure comes from the rules (#1260 fills them per gauge); never wider than the open line's.
+            RailRules rules = RailRules.Current;
+            foreach (int gauge in new[] { RailRules.LisbonGaugeMm, RailRules.MetreGaugeMm, RailRules.StandardGaugeMm })
+            {
+                Assert.That(TramCurves.MinRadius(gauge), Is.EqualTo(rules.ServiceMinRadius(RailKind.LightRail, gauge)));
+                Assert.That(TramCurves.MinRadius(gauge), Is.LessThanOrEqualTo(rules.MinCurveRadius(RailKind.LightRail, 0f, gauge)));
+            }
         }
 
         [Test]
