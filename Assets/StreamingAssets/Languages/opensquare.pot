@@ -5560,6 +5560,10 @@ msgid "Underground slice shallower"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Keys/KeyMap.cs
+msgid "Hide the water, to see the beds"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Keys/KeyMap.cs
 msgid "Move the camera forward"
 msgstr ""
 
@@ -15345,6 +15349,25 @@ msgstr ""
 msgid "Established {0}"
 msgstr ""
 
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+#, csharp-format
+msgid "The bed here is {0} below the sea's level now."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+#, csharp-format
+msgid "The bed here is {0} below the water's surface."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+msgid "No water over the ground here."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
+#, csharp-format
+msgid "Water hidden: the beds show their depth, a line every {0}. {1} shows the water again."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Tools/AnnexTool.cs
 msgid "Annex land of a neighbouring municipality: brush over its land bordering ours and click."
 msgstr ""
@@ -16047,6 +16070,11 @@ msgstr ""
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "{0} under water."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
+#, csharp-format
+msgid "Water up to {0} deep over it, at least {1} of bed above it."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
@@ -27718,6 +27746,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.LensBox.cs
 msgid "Contour lines"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/Hud.LensBox.cs Assets/OpenSquare/UI/Hud/UndergroundHud.cs
+msgid "Hide the water, to see the beds (Shift+I)"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/Hud.LensBox.cs
