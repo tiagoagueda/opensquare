@@ -32,10 +32,29 @@ options page shows them for the player to change:
 Integrated graphics are known by name: they report shared memory, often
 several GB, which says little about their speed. The shadow cascades follow
 the shadow distance (two at 500 m, four farther). A scripted or batch launch
-keeps the defaults. While the game is not the window in front it draws at
-most 15 frames a second (`UI/Common/BackgroundFrameCap.cs`), except in a
-multiplayer session, and goes back to the player's settings when in front
-again.
+keeps the defaults.
+
+### Fewer frames when nobody is looking
+
+Two rows under "Frame rate limit" on the graphics page (issue #1268;
+`Core/Setup/FramePacing.cs` decides, `UI/Common/BackgroundFrameCap.cs` puts
+it in force):
+
+| Setting | Choices | Default | What it does |
+| --- | --- | --- | --- |
+| In the background | Off, 5, 15, 30 | 15 | While another window is in front, at most that many frames a second, without vertical sync (#1013). |
+| When paused and idle | Off, Reduce | Reduce | In a paused city with no key, mouse or camera move for a second, the game loop runs at most 60 times a second and draws one frame in n (`OnDemandRendering.renderFrameInterval`), about 20 a second: one in 3 at 60 Hz or uncapped, one in 2 at a 30 cap. |
+
+Input is still read every loop, so a key, the mouse, the camera moving, a
+window resize or unpausing draws every frame again at once. Back to normal,
+the frame cap and vertical sync are the settings as they are then, changed in
+the meantime too. Neither applies in a multiplayer session (every machine must
+keep up with the ticks), the editor, a batch run, a run with any `-os…`
+switch, or while the scenario town builder runs; the idle one also waits
+while a screenshot is taken, a city is imported, a tutorial plays or
+fireworks go off. What still moves while paused (the clouds easing to the
+weather, rain and snow particles, the stars twinkling, lightning in a storm) is
+drawn at the idle rate.
 
 Not yet measured on a machine near the minimum (frigg): the figures for the
 Medium preset there are to be added here.

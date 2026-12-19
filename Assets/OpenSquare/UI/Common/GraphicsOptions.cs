@@ -40,6 +40,7 @@ namespace OpenSquare.UI
             Presentation.Sky.NightWork.LiftStrength = s.NightLift;
             Presentation.Utilities.NetworkLinesView.DetailDistanceM = s.WallDetailDistance;
             Application.targetFrameRate = s.FrameRateCap > 0 ? s.FrameRateCap : -1;
+            BackgroundFrameCap.SettingsApplied(); // in the background or idle, its pace again; the new settings when it ends (#1268)
 
             if (CanChangePipeline && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {

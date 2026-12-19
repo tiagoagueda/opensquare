@@ -44,6 +44,7 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Field("Frame rate limit", Ui.Segmented(
                 GraphicsOptions.FrameCaps.Select(c => (c, c == 0 ? Translations.Mark("None") : c.ToString())).ToList(),
                 () => s.FrameRateCap, v => { s.FrameRateCap = v; Changed(); })));
+            BuildGraphicsPacing(scroll);
 
             scroll.Add(Ui.Text("QUALITY", "os-h3"));
             var qualities = QualitySettings.names.ToList();
