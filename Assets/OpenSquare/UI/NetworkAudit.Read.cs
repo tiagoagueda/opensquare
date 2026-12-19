@@ -935,6 +935,24 @@ namespace OpenSquare.UI
                         r.First, r.FirstDetail != null ? " (" + r.FirstDetail + ")" : string.Empty, r.Last, r.LastDetail != null ? " (" + r.LastDetail + ")" : string.Empty));
             }
 
+            // Built as mapped over a grade or curve limit (#1245): a warning, the piece stands.
+            foreach (Commands.StreetRefusal r in record.OverLimit)
+            {
+                float x = (r.AX + r.DX) * 0.5f, z = (r.AZ + r.DZ) * 0.5f;
+                Report("import-built-over-limit", AuditSeverity.Warning, -1, x, m_Map.HeightAt(new float2(x, z)), z,
+                    string.Format(CultureInfo.InvariantCulture, "way {0} ({1}{2}{3}), {4:0} m from ({5:0},{6:0}) to ({7:0},{8:0}); {9} ({10})",
+                        r.WayId, r.What, r.Bridge ? ", bridge" : string.Empty, r.Tunnel ? ", tunnel" : string.Empty, r.Length, r.AX, r.AZ, r.DX, r.DZ,
+                        r.First, r.FirstDetail ?? "?"));
+            }
+
+            // A node a refused piece left with car arms on one side only (#1245), at the node.
+            foreach (Commands.StreetRefusal r in record.Gaps)
+            {
+                Report("import-gap", AuditSeverity.Warning, -1, r.AX, m_Map.HeightAt(new float2(r.AX, r.AZ)), r.AZ,
+                    string.Format(CultureInfo.InvariantCulture, "way {0} ({1}), {2:0} m from ({3:0},{4:0}) to ({5:0},{6:0}) refused; {7}",
+                        r.WayId, r.What, r.Length, r.AX, r.AZ, r.DX, r.DZ, r.FirstDetail ?? "?"));
+            }
+
             if (record.Refusals.Count < record.StreetsRefused)
             {
                 Line("  {0} refusals have no details (refused before the audit kept them)", record.StreetsRefused - record.Refusals.Count);
