@@ -210,6 +210,12 @@ namespace OpenSquare.Core.Transit
             return shift;
         }
 
+        /// <summary>Strips of the street it was made for.</summary>
+        public int StripCount => m_Left.Length;
+
+        /// <summary>A strip's edges where no stop moves it, to the right of the centre line.</summary>
+        public float2 Usual(int strip) => new float2(m_Left[strip], m_Right[strip]);
+
         /// <summary>A strip's edges so many metres along, to the right of the centre line.</summary>
         public float2 Edges(int strip, float metres)
         {
@@ -241,7 +247,7 @@ namespace OpenSquare.Core.Transit
         {
             get
             {
-                int h = 17;
+                int h = unchecked((17 * 31 + m_Left.Length) * 31 + (int)math.round(m_Along[Samples] * 100f));
                 foreach (Zone z in m_Zones)
                 {
                     h = unchecked(h * 31 + (int)z.Layout.Form);
