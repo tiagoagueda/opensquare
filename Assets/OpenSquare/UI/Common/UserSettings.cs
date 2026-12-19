@@ -129,6 +129,10 @@ namespace OpenSquare.UI
         /// <summary>Object detail distance (lodBias, meshLodThreshold): 0 near, 1 medium, 2 far, 3 very far; -1 follows the quality level.</summary>
         public int ObjectDetail = GraphicsQuality.Unset;
 
+        // Graphics: perf (#1268)
+        /// <summary>The frame-rate overlay: 0 off, 1 frames a second only, 2 detailed (<see cref="PerfOverlay"/>).</summary>
+        public int PerfOverlay;
+
         // Sound.
         public float MasterVolume = 0.8f;
         public float EffectsVolume = 1f;

@@ -87,6 +87,7 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Field("Spotlight under the cursor at night", Check(() => s.NightSpotlight, v => s.NightSpotlight = v)));
             scroll.Add(Ui.Text("With a tool in hand at night the city is lit a little more, so the ground reads for building; the spotlight adds a soft pool of light where you point.", "os-note"));
             BuildGraphicsHdr(scroll);
+            BuildGraphicsPerf(scroll);
         }
     }
 }

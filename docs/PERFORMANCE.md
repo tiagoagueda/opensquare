@@ -1308,6 +1308,31 @@ milestone's scale and calls `Benchmark.Measure(name, budgetMs, warmup, runs,
 action)`. Put Unity-free ones in `CoreBenchmarks.cs` so the .NET run covers
 them.
 
+## Frame rate overlay and timings in reports (#1268)
+
+Settings, Graphics, PERFORMANCE, **Show frame rate**: Off (the default), FPS,
+or Detailed. It is a small label at the bottom left of the screen, in the
+menus and in the city, refreshed four times a second, and it never takes a
+click. `UI/Common/PerfOverlay.cs` collects the numbers every frame (also while
+the overlay is off) with `FrameTimingManager` (player setting Frame Timing
+Stats, kept on by `Editor/ProjectSetup.cs`) and the frame's own length
+(`unscaledDeltaTime`); `Core/Setup/FrameTimings.cs` (Unity-free,
+`FrameTimingsTests`) does the statistics.
+
+- **fps and ms**: the average over the last second.
+- **CPU main, render**: the average time the main thread and the render
+  thread worked in a frame, over the same second. Whichever is near the frame
+  time is what holds the frame rate back.
+- **GPU**: the graphics card's time for the frame. A dash means the graphics
+  API or the editor does not report it.
+- **worst, 1% low**: the longest frame and the frame rate of the slowest 1 %
+  of frames over the last 10 seconds; they show stutter that the average hides.
+
+A bug report carries the same numbers as one line under its description
+(average fps and frame time, CPU main and render time, GPU time, 1 % low), so
+that "it runs slowly" comes with data. The developer overlay (Ctrl+F3) is
+unchanged.
+
 ## Not yet covered
 
 - Frame time: rendering, presentation and UI are not benchmarked. That needs
