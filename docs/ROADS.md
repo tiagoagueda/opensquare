@@ -165,7 +165,7 @@ with the chosen road (`RoadTool.Section`) as a lane strip, every strip left to r
 way the road is drawn, as wide as it is, with its pictogram, direction arrow
 and width. Click a strip to retype it, turn it round, narrow or widen it
 (0.25 m steps, from the type's minimum to three times its usual width), repave
-it, mark its turns, move it, add a strip like it beside it or remove it. What
+it, mark its turns, lay two-way tram track as a gauntlet (#1280), move it, add a strip like it beside it or remove it. What
 is offered for each type is `LaneStripChoices` (Core, plain .NET; roadworks
 and railway track are not offered). Every change goes through
 `CrossSectionEdits`, is tidied, and is taken only when the road stays valid.
@@ -1565,6 +1565,17 @@ four interlaced rails (`RoadMeshBuilder`, `TramForms.RailOffsets`). The
 presets are `core.tram-single-track` (track menu) and `core.tram-gauntlet-street`
 (road menu); docs/TRANSIT.md, "Single track, gauntlet track and tram-trains",
 has the rest.
+
+**In the lane editor (#1280).** A tram strip that runs both ways has a switch
+beside its directions, a picture of four interlaced rails: lit, the strip is
+gauntlet track, and the strip's own cell shows the picture instead of the two-way
+arrow. It can be plain single track again, in a road of the gauntlet preset too
+(`CrossSectionEdits.SetGauntlet`). A strip says so itself (`LaneSpec.TramForm`,
+`TramStripForm`) only when it differs from its road's preset, so roads already
+built are as they were; `CrossSection.TramForm` gives how a strip is laid. Turned
+one way or made another kind of strip, it is no gauntlet. `core.roads` version 10
+saves it, and a road file says `light-rail both 3.2 setts gauntlet`
+([MODDING.md](MODDING.md)).
 
 ### Turn pockets
 

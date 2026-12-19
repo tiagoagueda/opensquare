@@ -236,5 +236,57 @@ namespace OpenSquare.Tests
             Assert.That(plain.Lanes[TramLane(plain, 1)].Gauntlet, Is.False);
             Assert.That(TramSections.Of(plain).All.Single().Gauntlet, Is.False);
         }
+
+        [Test]
+        public void TheLaneEditorLaysATwoWayTramStripAsGauntletAndBack()
+        {
+            CrossSection single = RoadPresets.Get(RoadPresets.TramSingleTrack);
+            int strip = single.Lanes.FindIndex(l => l.Type == LaneType.LightRail);
+            Assert.That(single.TramForm(strip), Is.EqualTo(TramTrackForm.Single));
+            CrossSection laid = single.SetGauntlet(strip, true);
+            Assert.That(laid.TramForm(strip), Is.EqualTo(TramTrackForm.Gauntlet));
+            Assert.That(laid.Id, Is.EqualTo(single.Id), "the road keeps its preset");
+            Assert.That(single.Lanes.SequenceEqual(laid.Lanes), Is.False, "the editor sees the change");
+            Assert.That(laid.Mirrored().TramForm(laid.Lanes.Count - 1 - strip), Is.EqualTo(TramTrackForm.Gauntlet), "left-hand traffic too");
+            Assert.That(laid.SetGauntlet(strip, false).Lanes.SequenceEqual(single.Lanes), Is.True, "and back");
+
+            // A gauntlet preset's road can be made plain single track, and back to what its preset says.
+            CrossSection street = RoadPresets.Get(RoadPresets.TramGauntletStreet);
+            int narrow = street.Lanes.FindIndex(l => l.Type == LaneType.LightRail);
+            Assert.That(street.TramForm(narrow), Is.EqualTo(TramTrackForm.Gauntlet), "as an older save has it");
+            CrossSection plain = street.SetGauntlet(narrow, false);
+            Assert.That(plain.TramForm(narrow), Is.EqualTo(TramTrackForm.Single));
+            Assert.That(plain.SetGauntlet(narrow, true).Lanes.SequenceEqual(street.Lanes), Is.True);
+
+            // One way, or another kind of strip, it is no gauntlet, and does not come back as one.
+            CrossSection oneWay = laid.SetDirection(strip, LaneDirection.Forward);
+            Assert.That(oneWay.TramForm(strip), Is.EqualTo(TramTrackForm.Double));
+            Assert.That(oneWay.SetDirection(strip, LaneDirection.Both).TramForm(strip), Is.EqualTo(TramTrackForm.Single));
+            Assert.That(laid.SetLaneType(strip, LaneType.Bus).Lanes[strip].TramForm, Is.EqualTo(TramStripForm.AsPreset));
+            CrossSection doubleTrack = RoadPresets.Get(RoadPresets.TramStreet);
+            Assert.That(doubleTrack.SetGauntlet(doubleTrack.Lanes.FindIndex(l => l.Type == LaneType.LightRail), true).Lanes.SequenceEqual(doubleTrack.Lanes), Is.True);
+        }
+
+        [Test]
+        public void AGauntletMadeInTheLaneEditorIsOneInTheLaneNetwork()
+        {
+            NetworkInput input = Line(RoadPresets.TramTrack, RoadPresets.TramSingleTrack, RoadPresets.TramTrack);
+            CrossSection single = RoadPresets.Get(RoadPresets.TramSingleTrack);
+            input.Segments[1].Section = single.SetGauntlet(single.Lanes.FindIndex(l => l.Type == LaneType.LightRail), true);
+            LaneNetwork n = LaneNetworkBuilder.Build(input);
+            Assert.That(n.Lanes[TramLane(n, 1)].Gauntlet, Is.True);
+            Assert.That(TramSections.Of(n).All.Single().Gauntlet, Is.True);
+        }
+
+        [Test]
+        public void AGauntletStripIsWrittenToARoadFileAndReadBack()
+        {
+            PresetLane read = RoadPresetFile.ReadLane("light-rail both 3.2 setts gauntlet");
+            Assert.That(read.Gauntlet, Is.True);
+            Assert.That(RoadPresetFile.WriteLane(read), Is.EqualTo("light-rail both 3.2 setts gauntlet"));
+            Assert.That(RoadPresetFile.ReadLane("light-rail both 3.2 setts").Gauntlet, Is.False);
+            Assert.Throws<System.FormatException>(() => RoadPresetFile.ReadLane("light-rail forward 3.2 gauntlet"), "one way is double track");
+            Assert.Throws<System.FormatException>(() => RoadPresetFile.ReadLane("sidewalk both 3 gauntlet"));
+        }
     }
 }

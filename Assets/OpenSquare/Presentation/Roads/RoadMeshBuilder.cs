@@ -254,7 +254,7 @@ namespace OpenSquare.Presentation.Roads
                     : AsphaltY + RailTopOver(bed);
                 // Gauntlet tram track (#1263) has four rails, each way's pair interlaced with the other's.
                 OpenSquare.Core.Rail.TramTrackForm form = type == LaneType.LightRail
-                    ? OpenSquare.Core.Rail.TramForms.FormOf(section.Lanes[k].Direction == LaneDirection.Both, section.Id)
+                    ? section.TramForm(k)
                     : OpenSquare.Core.Rail.TramTrackForm.Double;
                 foreach (float across in OpenSquare.Core.Rail.TramForms.RailOffsets(gauge, form))
                 {

@@ -154,7 +154,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
                         RubberTyred = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railGear && railGear.RubberTyred, // #1189
                         WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
-                        Gauntlet = spec.Type == LaneType.LightRail && spec.Direction == LaneDirection.Both && Rail.TramForms.IsGauntlet(seg.Section.Id), // #1263
+                        Gauntlet = Rail.TramForms.FormOf(spec.Type == LaneType.LightRail && spec.Direction == LaneDirection.Both, seg.Section.Id, spec.TramForm) == Rail.TramTrackForm.Gauntlet, // #1263, #1280
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),
                         Width = spec.Width,

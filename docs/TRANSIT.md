@@ -1274,7 +1274,8 @@ Tram networks are not all double track. Three forms the game builds:
   switch. A preset is a gauntlet when the part of its id after the package's
   dot starts with `tram-gauntlet` (`TramForms.IsGauntlet`), so a package can
   add its own (`mymod.tram-gauntlet-bridge`); the id is saved with every road
-  already, so no save format changed.
+  already. The lane editor makes any tram strip that runs both ways a gauntlet
+  (#1280, docs/ROADS.md).
 - **Tram-trains.** A tram-train runs from the street onto the main line and
   back, as in Karlsruhe, Kassel, Mulhouse and the Cádiz Bay. Its asset says
   `tram_train = true` (docs/ASSETS.md) and lists both power systems

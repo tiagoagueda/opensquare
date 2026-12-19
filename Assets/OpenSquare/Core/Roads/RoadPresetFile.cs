@@ -26,8 +26,11 @@ namespace OpenSquare.Core.Roads
         /// <summary>The road users the lane is signed for (issue #926); none for all its kind carries.</summary>
         public readonly LaneVehicles Vehicles;
 
+        /// <summary>Tram track that runs both ways laid as gauntlet track (#1280).</summary>
+        public readonly bool Gauntlet;
+
         public PresetLane(LaneType type, LaneDirection direction, float width, Surface? surface, TurnMask turns = TurnMask.None,
-            int speedLimitKmh = 0, LaneVehicles vehicles = LaneVehicles.None)
+            int speedLimitKmh = 0, LaneVehicles vehicles = LaneVehicles.None, bool gauntlet = false)
         {
             Type = type;
             Direction = direction;
@@ -36,6 +39,7 @@ namespace OpenSquare.Core.Roads
             Turns = turns;
             SpeedLimitKmh = speedLimitKmh;
             Vehicles = vehicles;
+            Gauntlet = gauntlet;
         }
     }
 
@@ -371,13 +375,14 @@ namespace OpenSquare.Core.Roads
         /// forward 3.25 setts turns=left+straight speed=60 users=bus+taxi": type,
         /// direction, width in metres, then an optional surface, optional turn
         /// markings, the lane's own speed limit in km/h (issue #923) and the road
-        /// users it is signed for (issue #926).
+        /// users it is signed for (issue #926). "light-rail both 3.2 setts gauntlet" is
+        /// interlaced tram track (#1280).
         /// </summary>
         public static PresetLane ReadLane(string text)
         {
-            const string shape = "<type> <direction> <width> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...]";
+            const string shape = "<type> <direction> <width> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...] [gauntlet]";
             string[] parts = Split(text);
-            if (parts.Length < 3 || parts.Length > 7)
+            if (parts.Length < 3 || parts.Length > 8)
             {
                 throw new FormatException($"lane \"{text}\" should read \"{shape}\"");
             }
@@ -390,10 +395,24 @@ namespace OpenSquare.Core.Roads
             bool turnsGiven = false;
             int speedKmh = 0;
             var users = LaneVehicles.None;
-            bool speedGiven = false, usersGiven = false;
+            bool speedGiven = false, usersGiven = false, gauntlet = false;
             for (int i = 3; i < parts.Length; i++)
             {
-                if (parts[i].StartsWith(SpeedPrefix, StringComparison.Ordinal))
+                if (parts[i] == GauntletWord)
+                {
+                    if (gauntlet)
+                    {
+                        throw new FormatException($"lane \"{text}\" says gauntlet twice");
+                    }
+
+                    if (type != LaneType.LightRail || direction != LaneDirection.Both)
+                    {
+                        throw new FormatException($"lane \"{text}\": only tram track that runs both ways can be gauntlet");
+                    }
+
+                    gauntlet = true;
+                }
+                else if (parts[i].StartsWith(SpeedPrefix, StringComparison.Ordinal))
                 {
                     if (speedGiven)
                     {
@@ -438,7 +457,7 @@ namespace OpenSquare.Core.Roads
                     turnsGiven = true;
                     turns = ReadTurns(parts[i].Substring(TurnsPrefix.Length), text);
                 }
-                else if (surface != null || turnsGiven || speedGiven || usersGiven)
+                else if (surface != null || turnsGiven || speedGiven || usersGiven || gauntlet)
                 {
                     throw new FormatException($"lane \"{text}\" should read \"{shape}\"");
                 }
@@ -461,10 +480,10 @@ namespace OpenSquare.Core.Roads
                 }
             }
 
-            return new PresetLane(type, direction, width, surface, turns, speedKmh, users);
+            return new PresetLane(type, direction, width, surface, turns, speedKmh, users, gauntlet);
         }
 
-        const string TurnsPrefix = "turns=", SpeedPrefix = "speed=", UsersPrefix = "users=";
+        const string TurnsPrefix = "turns=", SpeedPrefix = "speed=", UsersPrefix = "users=", GauntletWord = "gauntlet";
 
         /// <summary>The road users a lane can be signed for, in the files' order.</summary>
         static readonly LaneVehicles[] UserWords =
@@ -796,6 +815,11 @@ namespace OpenSquare.Core.Roads
             if (lane.Vehicles != LaneVehicles.None)
             {
                 text += " " + UsersPrefix + UserWordsOf(lane.Vehicles);
+            }
+
+            if (lane.Gauntlet)
+            {
+                text += " " + GauntletWord;
             }
 
             return text;

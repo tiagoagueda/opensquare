@@ -917,7 +917,7 @@ name = "Boulevard"                  # translated through the package's languages
 class = "arterial"                  # local, collector, arterial, rural, motorway, footway, trunk
 speed = 50                          # signed limit, km/h (a class's usual limit takes the ruleset's)
 lanes = [                           # left to right looking forward, right-hand traffic
-  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...]
+  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...] [gauntlet]
   "parking backward 4.8",
   "driving backward 3.5",
   "median both 2",
@@ -971,6 +971,10 @@ on), and `users=` names the road users it is for: `car`, `motorcycle`,
 `lorry`, `bus`, `taxi`, `bike`, joined by `+`, within those its kind carries
 (a bus lane never takes cars). Without them a lane keeps the road's limit and
 all its kind's users. A landmark deck's preset keeps them on the deck.
+
+*Gauntlet tram track* (#1280; the last word): `light-rail both 3.2 setts
+gauntlet` lays both tracks interlaced in the room of one, as a preset whose id
+starts with `tram-gauntlet` does. Only tram track that runs `both` ways takes it.
 
 *Kerb parking* (`parking`, `bays`, `charger`) is the kerb layout the road
 menu sets (`CrossSection.Kerb`, `KerbParking`), and applies to every parking

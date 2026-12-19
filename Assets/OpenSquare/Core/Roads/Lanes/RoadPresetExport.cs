@@ -13,7 +13,7 @@ namespace OpenSquare.Core.Roads.Lanes
     /// docs/MODDING.md "Road and rail presets"). The file is written for
     /// right-hand traffic as every preset is, so a road built for left-hand
     /// traffic is mirrored first. Its strips, markings, each lane's own limit and
-    /// road users (issues #923, #926), kerb layouts (each
+    /// road users (issues #923, #926), gauntlet track (#1280), kerb layouts (each
     /// side's), class, speed, tram gauge and overhead wires are kept; its
     /// utility lines become the supplements that lay them, and noise walls on
     /// both edges the <c>noise-walls</c> supplement. Not kept: lane-change
@@ -93,10 +93,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 Kerb = Tidy(right.Kerb),
             };
 
-            foreach (LaneSpec lane in right.Lanes)
+            for (int i = 0; i < right.Lanes.Count; i++)
             {
+                LaneSpec lane = right.Lanes[i];
                 data.Lanes.Add(new PresetLane(lane.Type, lane.Direction, lane.Width, lane.Surface, lane.Turns,
-                    lane.SpeedLimit > 0f ? (int)Math.Round(lane.SpeedLimit * 3.6f) : 0, lane.Vehicles)); // issues #923, #926
+                    lane.SpeedLimit > 0f ? (int)Math.Round(lane.SpeedLimit * 3.6f) : 0, lane.Vehicles, right.TramForm(i) == TramTrackForm.Gauntlet)); // issues #923, #926, #1280
             }
 
             if (right.KerbPerSide)

@@ -68,6 +68,15 @@ namespace OpenSquare.Core.Roads.Lanes
         public static bool HasTurns(LaneType type) =>
             type == LaneType.Driving || type == LaneType.Bus || type == LaneType.Biking;
 
+        /// <summary>Whether the strip can be laid as gauntlet (interlaced) track: tram track that runs both ways (#1280).</summary>
+        public static bool HasGauntlet(in LaneSpec lane) => lane.Type == LaneType.LightRail && lane.Direction == LaneDirection.Both;
+
+        /// <summary>Pictogram of gauntlet track: four rails, interlaced (#1280).</summary>
+        public const string GauntletIcon = "os-track-gauntlet";
+
+        /// <summary>English name of the gauntlet switch (translated by the UI).</summary>
+        public static string GauntletName => Translations.Mark("Gauntlet track: both tracks in the room of one, one tram at a time");
+
         /// <summary>The surfaces the editor offers for the type, its default among them; never grass or ballast for road vehicles.</summary>
         public static IReadOnlyList<Surface> Surfaces(LaneType type) => type switch
         {
