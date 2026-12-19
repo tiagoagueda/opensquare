@@ -510,4 +510,4 @@ The asset editor is a separate program (`OpenSquareAssetEditor.exe`, see
 Unity's own switches work too, for example
 `-screen-fullscreen 0 -screen-width 1600 -screen-height 900`.
 
-At start the player puts the *Full screen* setting and resolution from the graphics settings in force, whatever mode Unity remembers from the last run. It does not when the command line has `-screen-fullscreen`, `-screen-width`, `-screen-height` or `-popupwindow`, in batch mode, or with any `-os...` switch (scripted runs and offscreen shots).
+At start the player puts the *Window mode*, monitor, resolution and refresh rate from the graphics settings in force ([UI.md](UI.md) "Window mode, monitor and refresh rate"), whatever mode Unity remembers from the last run. It does not when the command line has `-screen-fullscreen`, `-screen-width`, `-screen-height` or `-popupwindow`, in batch mode, or with any `-os...` switch (scripted runs and offscreen shots).

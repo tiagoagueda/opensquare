@@ -232,6 +232,7 @@ namespace OpenSquare.UI
                         previousLog != null ? ReportDraft.LogHeadAndTail(previousLog, home) : null)
                     : string.Empty;
                 string version = GameVersionText(), platform = PlatformText();
+                string performance = Core.Setup.FrameTimings.ReportLine(PerfOverlay.Timings.Current()); // #1268
                 Task.Run(() => AltchaSolver.Solve(challenge.salt, challenge.challenge, Math.Min(challenge.maxnumber, 50_000_000L), CancellationToken.None))
                     .ContinueWith(solved =>
                     {
@@ -244,7 +245,7 @@ namespace OpenSquare.UI
 
                         var form = new WWWForm();
                         form.AddField("title", ReportDraft.Cut(title, ReportDraft.TitleMax), Encoding.UTF8);
-                        form.AddField("description", description ?? string.Empty, Encoding.UTF8);
+                        form.AddField("description", ReportDraft.WithPerformance(description, performance), Encoding.UTF8);
                         form.AddField("contact", ReportDraft.Cut(contact, ReportDraft.ContactMax), Encoding.UTF8);
                         form.AddField("version", version, Encoding.UTF8);
                         form.AddField("platform", platform, Encoding.UTF8);

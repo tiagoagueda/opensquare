@@ -20,37 +20,21 @@ namespace OpenSquare.UI
         {
             UserSettings s = UserSettings.Current;
 
-            scroll.Add(Ui.Text("SCREEN", "os-h3"));
-            scroll.Add(Ui.Field("Full screen", Check(() => s.Fullscreen, v => s.Fullscreen = v, () => { s.Apply(window: true); s.Save(); })));
-
-            var resolutions = Screen.resolutions
-                .Select(r => (r.width, r.height)).Distinct()
-                .OrderByDescending(r => r.width * r.height).ToList();
-            var labels = new List<string> { Translations.T("The screen's own") };
-            labels.AddRange(resolutions.Select(r => $"{r.width} × {r.height}"));
-            int current = resolutions.FindIndex(r => r.width == s.ResolutionWidth && r.height == s.ResolutionHeight) + 1;
-            var resolution = Ui.PlainChoices(new DropdownField(labels, Math.Max(0, current)));
-            resolution.RegisterValueChangedCallback(_ =>
-            {
-                int i = resolution.index - 1;
-                s.ResolutionWidth = i >= 0 ? resolutions[i].width : 0;
-                s.ResolutionHeight = i >= 0 ? resolutions[i].height : 0;
-                s.Apply(window: true);
-                s.Save();
-            });
-            scroll.Add(Ui.Field("Resolution", resolution));
+            BuildGraphicsWindow(scroll);
 
             scroll.Add(Ui.Field("Vertical sync", Check(() => s.VSync, v => s.VSync = v)));
             scroll.Add(Ui.Field("Frame rate limit", Ui.Segmented(
                 GraphicsOptions.FrameCaps.Select(c => (c, c == 0 ? Translations.Mark("None") : c.ToString())).ToList(),
                 () => s.FrameRateCap, v => { s.FrameRateCap = v; Changed(); })));
+            BuildGraphicsPacing(scroll);
 
             scroll.Add(Ui.Text("QUALITY", "os-h3"));
             var qualities = QualitySettings.names.ToList();
             string active = string.IsNullOrEmpty(s.Quality) ? QualitySettings.names[QualitySettings.GetQualityLevel()] : s.Quality;
             var quality = Ui.PlainChoices(new DropdownField(qualities, Math.Max(0, qualities.IndexOf(active))));
-            quality.RegisterValueChangedCallback(e => { s.Quality = e.newValue; Changed(); });
+            quality.RegisterValueChangedCallback(e => { s.Quality = e.newValue; QualityPresetChosen(s, e.newValue); Changed(); });
             scroll.Add(Ui.Field("Quality preset", quality));
+            BuildGraphicsQuality(scroll);
 
             Slider scale = SavedSlider(0.5f, 1.5f, s.RenderScale);
             var scaleValue = Ui.Raw($"{s.RenderScale * 100f:0}%", "os-dim");
@@ -63,9 +47,11 @@ namespace OpenSquare.UI
                 s.RenderScale = renderScale;
                 scaleValue.text = $"{s.RenderScale * 100f:0}%";
                 GraphicsOptions.Apply(s);
+                s_RefreshUpscale?.Invoke();
                 SaveSoon(scale);
             });
             scroll.Add(Ui.Field("Render scale", Ui.Box("os-row").With(scale, scaleValue)));
+            BuildGraphicsUpscale(scroll);
 
             scroll.Add(Ui.Field("Shadow distance", Ui.Segmented(
                 GraphicsOptions.ShadowDistances.Select(d => (d, DisplayUnits.Length(d))).ToList(),
@@ -80,7 +66,7 @@ namespace OpenSquare.UI
 
             scroll.Add(Ui.Text(GraphicsOptions.CanChangePipeline
                 ? "Render scale draws the city at a lower or higher resolution than the screen; the interface stays sharp."
-                : "Render scale, shadow distance and antialiasing are saved here and apply in the built game; the editor keeps the project's settings.", "os-note"));
+                : "Render scale, shadow distance, shadow quality and antialiasing are saved here and apply in the built game; the editor keeps the project's settings.", "os-note"));
 
             scroll.Add(Ui.Text("NIGHT", "os-h3"));
             Slider lift = SavedSlider(0f, Presentation.Sky.NightWork.MaxLift, s.NightLift);
@@ -100,6 +86,8 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Field("Light while building at night", Ui.Box("os-row").With(lift, liftValue)));
             scroll.Add(Ui.Field("Spotlight under the cursor at night", Check(() => s.NightSpotlight, v => s.NightSpotlight = v)));
             scroll.Add(Ui.Text("With a tool in hand at night the city is lit a little more, so the ground reads for building; the spotlight adds a soft pool of light where you point.", "os-note"));
+            BuildGraphicsHdr(scroll);
+            BuildGraphicsPerf(scroll);
         }
     }
 }

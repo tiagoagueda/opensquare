@@ -75,8 +75,12 @@ namespace OpenSquare.Editor
             PlayerSettings.productName = "OpenSquare";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.runInBackground = true;
+            PlayerSettings.enableFrameTimingStats = true; // the performance overlay and bug reports (#1268)
             PlayerSettings.resizableWindow = true;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            // HDR output is allowed but off at start: the Graphics tab's HDR setting switches it (#1268).
+            PlayerSettings.allowHDRDisplaySupport = true;
+            PlayerSettings.useHDRDisplay = false;
 
             // "Active Input Handling" has no public API. 1 = Input System only.
             // Unity asks for a restart after this changes.
