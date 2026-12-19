@@ -161,7 +161,7 @@ lanes = [""driving both 3""]
             Assert.That(RoadPresets.Get("test.rail.heritage").Network, Is.EqualTo(TrackNetwork.Rail));
 
             // The next game without the mod forgets it.
-            Assert.That(RoadPresetLoader.Load(new[] { core }, errors), Is.EqualTo(26));
+            Assert.That(RoadPresetLoader.Load(new[] { core }, errors), Is.EqualTo(28));
             Assert.That(RoadPresets.Get("test.boulevard"), Is.Null);
             Assert.That(RailPresets.Get("test.rail.heritage"), Is.Null);
             Assert.That(RoadPresets.Get(RoadPresets.Footpath).TotalWidth, Is.EqualTo(2.4f).Within(1e-5f));
