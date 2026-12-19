@@ -376,6 +376,7 @@ rules (no two actions share a key while both can be listening).
 | Ctrl+F3 | Shows or hides the developer overlay: frame time, tick, map and terrain streaming (hidden at start; console `debug`) |
 | U | Underground view: see through the ground, then cut it away to a depth, then back to normal (also the underground menu on the toolbar, and the overlays) |
 | I, K (underground view) | Cut the ground away less deep or deeper (0 to 100 m below the surface, in steps); hover anything below ground to see what it is, how deep and in what ground |
+| Shift+I | Hide the water (#1267): the sea, rivers, lakes and ponds are not drawn, so their beds show, coloured by depth with a line every 5 m; the hint gives the depth under the cursor, below the sea's level at this tide or a river's or lake's surface; ships stay. Again to show the water. With the underground view, a tunnel under the water shows whole. Kept in the settings, never in the save (also in the underground menu on the toolbar and the lens box's layers) |
 | H | Show or hide the population panel (also a click on the residents count) |
 | B | Show or hide the lines and timetables panel (also in the buses menu; the road tool's bridge type is Shift+B): pick a line by its coloured number; its vehicle, buses, shape, operator, timetable, stops and yesterday's figures |
 
@@ -431,6 +432,7 @@ Given to the game's executable, for scripted checks.
 | `-oswiredemo` | A tram street over a raised hump and a trolleybus avenue, 500 to 800 m east of the start point, to see the overhead wires, their sag and the extra mast pair at the crest |
 | `-ostunneldemo` | A hill 600 m west of the start point, raised through layer 1, with a road tunnel through it and a street over the top |
 | `-osunderground xray` or `-osunderground slice,depth` | Start in the underground view: see through the ground, or cut it away to a depth in metres |
+| `-oshidewater` | Start with the water hidden, the beds showing (#1267), as Shift+I; kept in the settings like the key |
 | `-ossurfacedemo` | With `-osdemo`: north of the start point, five local streets 100 m apart with carriageways of asphalt, concrete, setts, gravel and earth, each crossed by a short street of its own surface (a junction plate of that surface), and all crossed by one asphalt street (plates where asphalt wins) |
 | `-oscamera x,z,yaw,distance[,tilt]` | Start the camera there, relative to the start point; the optional tilt (degrees on the automatic pitch, negative towards the horizon) lets a far view show the sky: `0,0,250,1500,-54` looks level to the west-south-west |
 | `-oscameraat x,z,yaw,distance[,tilt]` | The same, in map coordinates |

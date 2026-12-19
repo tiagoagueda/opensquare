@@ -105,7 +105,7 @@ namespace OpenSquare.Presentation.Terrain
         {
             if (MapSession.Current != m_Map) Index(MapSession.Current);
             Camera camera = Camera.main;
-            if (m_Map == null || camera == null || m_Runs.Count == 0) return;
+            if (m_Map == null || camera == null || m_Runs.Count == 0 || !WaterView.Draws(WaterSurfaceKind.Lines)) return;
 
             // Only near the ground: from high up a 3 m stream is less than a pixel.
             float3 position = camera.transform.position;

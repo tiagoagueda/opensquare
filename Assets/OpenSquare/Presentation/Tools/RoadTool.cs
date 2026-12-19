@@ -1310,6 +1310,12 @@ namespace OpenSquare.Presentation.Tools
                 if (plan.Tunnel.UnderWater > 1.0)
                 {
                     line += " " + Translations.T("{0} under water.", DisplayUnits.Length((float)plan.Tunnel.UnderWater));
+                    if (!float.IsNaN(plan.Tunnel.CoverUnderWater))
+                    {
+                        // What the view without the water (#1267) is for: how deep the water is over it, and how much bed is left above it.
+                        line += " " + Translations.T("Water up to {0} deep over it, at least {1} of bed above it.",
+                            DisplayUnits.Length(plan.Tunnel.WaterDepth), DisplayUnits.Length(math.max(0f, plan.Tunnel.CoverUnderWater)));
+                    }
                 }
 
                 TunnelSection bores = plan.Tunnel.Section;

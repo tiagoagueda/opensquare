@@ -125,6 +125,9 @@ namespace OpenSquare.UI
         /// <summary>Whether the contour lines' heights are written on the map (M12 w4, #413).</summary>
         public bool ContourHeights = true;
 
+        /// <summary>Whether the water surface is hidden so the beds show (#1267): a view, kept here and never in the save.</summary>
+        public bool HideWater;
+
         /// <summary>The dock's tools used last, newest first, by id (<see cref="Core.Dock.DockTray"/>): a tab shows a few of them first (#460).</summary>
         public string[] RecentTools = Array.Empty<string>();
 
@@ -462,6 +465,15 @@ namespace OpenSquare.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void InstallLaunchPackages() => OpenSquare.Scripting.GameContent.LaunchPackages = LaunchPackages;
 
+        /// <summary>The water view switched (key, toolbar, layer or switch): kept for the next session (#1267).</summary>
+        static void KeepHideWater()
+        {
+            UserSettings settings = Current;
+            if (settings.HideWater == Presentation.Terrain.WaterView.Hidden) return;
+            settings.HideWater = Presentation.Terrain.WaterView.Hidden;
+            settings.Save();
+        }
+
         public void Save()
         {
             if (Fresh) return;
@@ -560,6 +572,9 @@ namespace OpenSquare.UI
             Presentation.Terrain.TerrainContours.Interval = ContourInterval;
             Presentation.Terrain.TerrainContours.Opacity = ContourOpacity;
             Presentation.Terrain.TerrainContours.Labels = ContourHeights;
+            Presentation.Terrain.WaterView.SetHidden(HideWater);
+            Presentation.Terrain.WaterView.Changed -= KeepHideWater;
+            Presentation.Terrain.WaterView.Changed += KeepHideWater;
             Ui.ApplyAppearance(Palette, TextSize);
             if (window && !Application.isEditor)
             {

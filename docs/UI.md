@@ -2126,6 +2126,7 @@ step) rather than which key they are.
 | F1 to F4 | The favourite lenses | Everywhere |
 | Ctrl+F3 | The debug overlay (F3 is a lens, so this one moved) | Everywhere |
 | U, K, I | Underground view, deeper, shallower | Everywhere |
+| Shift+I | Hide the water, to see the beds (#1267) | Everywhere |
 | Shift+U | The road tool's upgrade (U is the underground view) | Road tools |
 | Shift+B, Shift+T, Shift+P, Shift+Y | A road's bridge type, a dam's type, design flood and gates (B, T, P are panels and tools) | Road tools, dams |
 | Q E, Page Up Page Down, - = | The camera's turn, tilt and zoom: no tool uses them (the air tour turns with R, a dam's crest steps with [ and ]) | Everywhere |
