@@ -21,6 +21,9 @@ namespace OpenSquare.UI
     /// in SDR). URP takes the brightness of white (paper white) from the Tonemapping volume, not from
     /// <c>HDROutputSettings.paperWhiteNits</c>, unless the volume asks to detect it; so a global volume of
     /// our own overrides the tonemapping's paper white. URP draws the interface at paper white in HDR.
+    /// In HDR the same volume turns Neutral tonemapping on, so sunlight above white rolls off towards the
+    /// screen's peak instead of clipping; tonemapping runs in post-processing, so HDR also turns it on for
+    /// the game cameras. In SDR the project's tonemapping (None) stays.
     /// </summary>
     public static class UpscaleHdrOutput
     {
@@ -48,6 +51,8 @@ namespace OpenSquare.UI
         }
 
         static bool s_WantPost;
+        static bool s_PostForUpscaler;
+        static bool s_PostForHdr;
         static bool s_Hooked;
         static readonly List<UniversalAdditionalCameraData> s_PostTurnedOn = new List<UniversalAdditionalCameraData>();
 
@@ -68,10 +73,11 @@ namespace OpenSquare.UI
             urp.fsrOverrideSharpness = true;
             urp.fsrSharpness = UpscaleHdr.CleanSharpness(s.FsrSharpness);
             urp.msaaSampleCount = UpscaleHdr.MsaaWith(urp.msaaSampleCount, effective);
-            SetPostProcessing(UpscaleHdr.NeedsPostProcessing(effective));
+            s_PostForUpscaler = UpscaleHdr.NeedsPostProcessing(effective);
+            SetPostProcessing(s_PostForUpscaler || s_PostForHdr);
         }
 
-        /// <summary>HDR on or off as chosen, and the brightness of white.</summary>
+        /// <summary>HDR on or off as chosen, the brightness of white, and tonemapping while in HDR.</summary>
         public static void ApplyHdr(UserSettings s)
         {
             if (!Application.isPlaying) return;
@@ -82,11 +88,18 @@ namespace OpenSquare.UI
                 HDROutputSettings.main.RequestHDRModeChange(request.Value);
             }
 
+            // HDR as it will be once the request is through.
+            bool hdrOn = display.Available && (request ?? display.Active);
+            s_PostForHdr = hdrOn;
+            SetPostProcessing(s_PostForUpscaler || s_PostForHdr);
+
             // The volume only matters on an HDR screen; none is made on the others.
             if (s_Volume == null && !(display.Available && (s.HdrOutput || display.Active))) return;
             EnsureVolume();
             s_Tonemapping.detectPaperWhite.Override(false);
             s_Tonemapping.paperWhite.Override(UpscaleHdr.CleanPaperWhite(s.HdrPaperWhite));
+            if (hdrOn) s_Tonemapping.mode.Override(TonemappingMode.Neutral);
+            else s_Tonemapping.mode.overrideState = false; // SDR: the project's mode
         }
 
         static void EnsureVolume()
@@ -94,7 +107,7 @@ namespace OpenSquare.UI
             if (s_Volume != null) return;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.name = "HDR brightness";
-            s_Tonemapping = profile.Add<Tonemapping>(false); // only paper white is overridden: the mode and the rest stay the project's
+            s_Tonemapping = profile.Add<Tonemapping>(false); // paper white, and the mode while in HDR; the rest stays the project's
             var host = new GameObject("HDR brightness volume");
             UnityEngine.Object.DontDestroyOnLoad(host);
             s_Volume = host.AddComponent<Volume>();

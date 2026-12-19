@@ -126,8 +126,12 @@ default) is URP's paper white: the brightness of the interface and of a
 white surface; brighter light, such as lit windows at night, goes above it
 up to what the screen can show. URP reads it from the Tonemapping volume
 (not from `HDROutputSettings.paperWhiteNits`), so a global volume of the
-game's overrides the tonemapping's paper white only; the project's
-tonemapping mode (None) stays.
+game's overrides the tonemapping's paper white. While HDR is on, the same
+volume turns **Neutral tonemapping** on, so bright sunlight rolls off towards
+the screen's peak instead of clipping, and the game turns post-processing on
+for its screen cameras (tonemapping is a post-processing pass); in SDR the
+project's tonemapping mode (None) stays and post-processing is only on for
+FSR or STP.
 
 ## Frame and tick budgets
 
@@ -1311,7 +1315,7 @@ them.
 ## Frame rate overlay and timings in reports (#1268)
 
 Settings, Graphics, PERFORMANCE, **Show frame rate**: Off (the default), FPS,
-or Detailed. It is a small label at the bottom left of the screen, in the
+or Detailed. It is a small label at the top right of the screen, under the top bar, in the
 menus and in the city, refreshed four times a second, and it never takes a
 click. `UI/Common/PerfOverlay.cs` collects the numbers every frame (also while
 the overlay is off) with `FrameTimingManager` (player setting Frame Timing

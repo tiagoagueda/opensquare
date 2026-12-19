@@ -91,8 +91,8 @@ namespace OpenSquare.UI
             m_Label.pickingMode = PickingMode.Ignore;
             IStyle style = m_Label.style;
             style.position = Position.Absolute;
-            style.left = 6;
-            style.bottom = 6;
+            style.right = 6;
+            style.top = 56; // under the top bar on the right, clear of the tutorial panel at the bottom left
             style.paddingLeft = style.paddingRight = 4;
             style.paddingTop = style.paddingBottom = 2;
             style.backgroundColor = UiColours.Tone(UiTone.Ground, 0.75f);
