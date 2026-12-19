@@ -163,6 +163,13 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public Problem OverLimit;
 
+        /// <summary>
+        /// A city import's piece mapped through a real landmark's pier or tower (#1212,
+        /// <c>RoadNetworkEditor.ImportLandmarks.cs</c>): built as mapped, where the player's road would be refused
+        /// (<see cref="Problem.Pier"/>). Never set for a road the player draws.
+        /// </summary>
+        public bool ThroughLandmark;
+
         /// <summary>The bridge type asked for, and how high the road's new ends stand above the ground.</summary>
         public RoadShape Shape;
 
