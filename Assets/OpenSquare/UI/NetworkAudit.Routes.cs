@@ -110,10 +110,14 @@ namespace OpenSquare.UI
             m_LaneGraph = new DirectedGraph(count, from, to);
         }
 
-        /// <summary>For each OSM piece, the import's reason for refusing it (the road editor's problem), null when it was built.</summary>
-        static string[] RefusalsOf(IReadOnlyList<OsmStreetPiece> pieces)
+        /// <summary>
+        /// For each OSM piece, the import's reason for refusing it (the road editor's problem), null when it was built;
+        /// and whether nothing of it was built (<paramref name="unbuilt"/>: refused whole, not built in part, not a duplicate of a road there; #1248).
+        /// </summary>
+        static string[] RefusalsOf(IReadOnlyList<OsmStreetPiece> pieces, out bool[] unbuilt)
         {
             var reasons = new string[pieces.Count];
+            unbuilt = new bool[pieces.Count];
             CityImportRecord record = CityImport.Last;
             if (record == null || record.Refusals.Count == 0) return reasons;
             var byWay = new Dictionary<long, List<int>>();
@@ -135,6 +139,7 @@ namespace OpenSquare.UI
                     if ((same || swapped) && reasons[i] == null)
                     {
                         reasons[i] = reason;
+                        unbuilt[i] = !r.Partial && reason != nameof(RoadPlan.Problem.Duplicate);
                         break;
                     }
                 }
@@ -191,7 +196,7 @@ namespace OpenSquare.UI
             }
 
             // OSM's roads, by its one-way rules, with the pieces the import refused marked.
-            string[] refusals = RefusalsOf(pieces);
+            string[] refusals = RefusalsOf(pieces, out bool[] unbuilt);
             var osm = new OsmRoadGraph();
             var pieceOf = new List<int>(pieces.Count); // OSM graph piece -> import piece
             for (int i = 0; i < pieces.Count; i++)
@@ -369,7 +374,7 @@ namespace OpenSquare.UI
                 List<int> path = osm.PathTo(built, osmB);
                 bool onlyRefused = path == null;
                 path ??= fullPath;
-                RouteBreak at = WalkToBreak(osm, pieces, pieceOf, refusals, path, root, departs[ja], junctionAt, breaks, segmentRoutes);
+                RouteBreak at = WalkToBreak(osm, pieces, pieceOf, refusals, unbuilt, path, root, departs[ja], junctionAt, breaks, segmentRoutes);
                 driveSample.Break = at;
                 attribution.Add(onlyRefused ? RouteOutcome.Refused : RouteOutcome.Network, at.Cause);
                 JReport(JunctionRoutes.SampleNone, AuditSeverity.Error, at.Node, new float3(at.X, m_Map.HeightAt(new float2(at.X, at.Z)), at.Z),
@@ -436,15 +441,17 @@ namespace OpenSquare.UI
         /// the cause there, and counts the route on that row of the table. <paramref name="root"/> is the lane search from
         /// the exit's lanes (<see cref="DirectedGraph.ReachFrom"/>).
         /// </summary>
-        RouteBreak WalkToBreak(OsmRoadGraph osm, IReadOnlyList<OsmStreetPiece> pieces, List<int> pieceOf, string[] refusals, List<int> path, int[] root,
+        RouteBreak WalkToBreak(OsmRoadGraph osm, IReadOnlyList<OsmStreetPiece> pieces, List<int> pieceOf, string[] refusals, bool[] unbuilt, List<int> path, int[] root,
             List<int> departing, Dictionary<long, List<int>> junctionAt, RouteBreakTable table, SegmentRoutes segments)
         {
             var lanes = new List<int>();
             var scratch = new List<int>();
             var reached = new bool[path.Count];
+            var notBuilt = new bool[path.Count];
             for (int i = 0; i < path.Count; i++)
             {
                 int e = path[i];
+                notBuilt[i] = unbuilt[pieceOf[osm.EdgePiece(e)]];
                 if (m_EdgeLanes[e] == null)
                 {
                     // The lanes along each edge are the same for every route: found once.
@@ -456,7 +463,7 @@ namespace OpenSquare.UI
                 foreach (int lane in m_EdgeLanes[e]) reached[i] |= root[lane] >= 0;
             }
 
-            int cutAt = RouteBreaks.FirstCut(reached);
+            int cutAt = RouteBreaks.FirstCut(reached, notBuilt);
             int edge = cutAt < 0 ? path[path.Count - 1] : path[cutAt];
             int before = cutAt > 0 ? path[cutAt - 1] : cutAt < 0 ? edge : -1;
             int node = cutAt < 0 ? osm.EdgeTo(edge) : osm.EdgeFrom(edge);
@@ -476,6 +483,7 @@ namespace OpenSquare.UI
                 Carried = cutAt < 0 ? CarriedAt.Length : carried,
                 Samples = CarriedAt.Length,
                 Refusal = cutAt < 0 ? null : refusals[pieceOf[osm.EdgePiece(edge)]],
+                Unbuilt = cutAt >= 0 && unbuilt[pieceOf[osm.EdgePiece(edge)]],
                 OppositeLanes = opposite.Count > 0,
                 OsmGore = osm.IsGore(node),
                 OsmArms = osm.PiecesAt(node),

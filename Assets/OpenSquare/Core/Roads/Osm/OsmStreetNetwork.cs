@@ -1213,6 +1213,41 @@ namespace OpenSquare.Core.Roads.Osm
                     else nodeLevels[n] = Math.Abs(level) > Math.Abs(old) ? level : old;
                 }
             }
+
+            KeepUp(edges, crossings, nodeLevels);
+        }
+
+        /// <summary>Streets on the ground kept up between two lifted ends (<see cref="KeepUp"/>).</summary>
+        public int KeptUp;
+
+        /// <summary>
+        /// A street on the ground between two lifted ends, too short to come down to the ground and climb back
+        /// (<see cref="UnderpassReach"/> a level each way), stays up at its lower end's level (#1248): a link between
+        /// two flyovers. Brought down in between, its first and last pieces would be far too steep, the road editor
+        /// would refuse them, and the joins at both its ends would be lost. Roads only, not OSM's bridges and tunnels,
+        /// which keep their own heights, and not a street a lifted one passes over.
+        /// </summary>
+        void KeepUp(List<Edge> edges, Dictionary<int, List<(float At, int Other)>> crossings, Dictionary<long, int> nodeLevels)
+        {
+            var under = new HashSet<int>();
+            foreach (KeyValuePair<int, List<(float At, int Other)>> lifted in crossings)
+            {
+                foreach ((float _, int other) in lifted.Value) under.Add(other);
+            }
+
+            for (int e = 0; e < edges.Count; e++)
+            {
+                Edge edge = edges[e];
+                OsmStreetProfile profile = edge.ProfileOrWay;
+                if (edge.Lifts || under.Contains(e) || profile.Rail != null || profile.Bridge || profile.Tunnel) continue;
+                nodeLevels.TryGetValue(edge.Nodes[0], out int start);
+                nodeLevels.TryGetValue(edge.Nodes[edge.Nodes.Count - 1], out int end);
+                int level = Math.Min(start, end);
+                if (level <= 0 || Length(edge.Line) >= UnderpassReach * level) continue;
+                edge.Lifts = true;
+                edge.Level = level;
+                KeptUp++;
+            }
         }
 
         /// <summary>
@@ -1260,9 +1295,11 @@ namespace OpenSquare.Core.Roads.Osm
                 bool endLands = endApproach > 0f && length - last > endApproach && length - last >= MinPiece;
                 if (!startLands && !endLands) continue;
 
+                // No cut leaves a part shorter than a piece (#1248): the road editor refuses one that short, and the join
+                // at the street's end goes with it. A crossing that near the far end is passed by the ramp itself.
                 var cuts = new List<float> { 0f };
-                if (startLands) cuts.Add(first);
-                if (endLands && (!startLands || last - first >= MinPiece)) cuts.Add(last);
+                if (startLands && length - first >= MinPiece) cuts.Add(first);
+                if (endLands && last - cuts[cuts.Count - 1] >= MinPiece) cuts.Add(last);
                 cuts.Add(length);
 
                 long previous = edge.Nodes[0];
@@ -1344,6 +1381,14 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 int end = start + 1;
                 while (end + 1 < n && Fits(line, tangents, start, end + 1)) end++;
+                if (!rail)
+                {
+                    // No piece of a road shorter than the road editor builds (#1248): it would be refused, and the join at
+                    // its end lost (an OSM point a metre or two from where a ramp lands). The curve strays a little instead.
+                    while (end + 1 < n && along[end] - along[start] < MinPiece) end++;
+                    if (end + 1 < n && along[n - 1] - along[end] < MinPiece) end = n - 1;
+                }
+
                 Vector2 a = line[start], d = line[end];
                 float third = Vector2.Distance(a, d) / 3f;
                 var points = new Vector2[end - start + 1];

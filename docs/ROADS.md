@@ -2081,7 +2081,17 @@ level it needs: one above the highest street it crosses, not its OSM
 ground is one level up). The streets leading to it climb to it, unless one
 is too short to (under 120 m a level) and the bridge has more room before
 what it crosses: then the bridge lands there, on the ground, and that
-stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A tunnel under a street
+stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A landing
+leaves no piece shorter than 9 m: a crossing that near the far end is
+passed by the ramp itself, as one piece (#1248; a 1 m piece was refused as
+too short and its join lost). A street on the ground between two lifted
+ends, too short to come down to the ground and climb back (under 120 m a
+level), stays up at the lower end's level (`OsmStreetNetwork.KeptUp`,
+#1248): a link between two flyovers, whose first and last pieces were
+refused as too steep. Not a railway, an OSM bridge or tunnel, or a street a
+lifted one passes over. No piece of a road is shorter than 9 m either: an
+OSM point a metre or two from the end of a ramp's line is taken into the
+piece before it. A tunnel under a street
 is sunk deep enough to be in a tunnel any road may cross. Lifted and sunk
 streets are built first, so streets crossing them later pass under or over;
 then the other bridges and tunnels (one even grade between their ends,
@@ -2799,7 +2809,12 @@ so many, spread over the map; all when not given.
   lanes no longer follow. The cause there is one of `refused-piece`,
   `lost-join`, `one-sided-gore`, `skipped-duplicate`, `partial-build`,
   `missing-turn`, `missing-lane-change` or `unknown` (`RouteBreaks`), and
-  the finding is placed there, not at the route's start (#1240).
+  the finding is placed there, not at the route's start (#1240). A piece the
+  import built nothing of (refused whole, not as a duplicate) is never passed:
+  the way is cut there at the latest, and it is `refused-piece` (or
+  `one-sided-gore`), whatever lanes of other roads lie on its points (#1248:
+  a 14 m piece refused at a gore, its points on the gore's other arms, was
+  counted as a `lost-join`).
   `breaks.tsv` has one line a place and cause, most routes cut first: rank,
   x, z, cause, routes cut, the game's node, the segments before and after,
   OSM's ways before and after, `osm_qa` (for the OSM QA tool's word on the
