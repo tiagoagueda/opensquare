@@ -1,0 +1,20 @@
+# Junction fixtures cut from OSM by cut_clips.py (issue #1242). Tab-separated; lines starting with # are notes.
+# name: the clip's file name (what it is, the roads, where). lat, lon: the box's centre. half_m: half its side, metres.
+# The worst squares are the three worst 150 m squares of the 78 km Lisbon motorway run of 18 Dec 2026 (#1188, shots 001-003);
+# the C-D road box also holds square 004 and the stack box square 007.
+name	lat	lon	half_m	what
+worst1-ic19-cril-buraca	38.74047	-9.20474	400	worst square 1 of the 78 km run: IC19 meets the CRIL (IC17), trunk ramps on several levels
+worst2-a1-2a-circular-lisbon	38.78272	-9.12281	400	worst square 2: the A1 meets the 2a Circular and the Avenida Cidade do Porto
+worst3-pvg-cril-sacavem	38.78655	-9.10923	400	worst square 3: the Vasco da Gama bridge approach meets the CRIL at Sacavem
+cloverleaf-a16-ic19-sintra	38.78281	-9.36259	400	a cloverleaf: the A16 (CREL) crosses the IC19 with four loop ramps
+trumpet-a2-palmela	38.58587	-8.88621	400	a trumpet: one loop and one direct ramp from the A2 to the toll road towards Palmela and Montijo
+stack-a1-a10-carregado	39.01720	-8.96689	600	a directional (stack) interchange: the A10 meets the A1 near Carregado, ramps on two levels
+collector-a2-ic20-almada	38.66588	-9.17191	500	collector-distributor roads: the A2 cloverleaf with the IC20 at Almada, loops fed from roads beside the A2
+lanedrop-a9-alverca	38.90967	-9.06960	300	a lane drop: the A9 goes from four lanes to three (the right lane merges left)
+lanegain-a1-vila-franca	39.00075	-8.96722	250	a lane gain: the A1 goes from three lanes to four with no ramp
+weave-a5-oeiras	38.71402	-9.28691	400	a weave: an on-ramp then an off-ramp close together on the A5 at Oeiras
+split4-a1-toll-alverca	38.88887	-9.05343	300	a one-way split with four arms: the A1 splits into three carriageways at the toll plaza near Alverca
+landing-tunnel-2circ-campo-grande	38.72478	-9.15732	250	a sunk trunk tunnel that lands where the street before it is too short, crossed a metre before it meets the next tunnel (#1248: the landing left a 1 m piece)
+flyovers-link-eixo-ns-lumiar	38.75829	-9.17185	250	a 52 m trunk link between two flyovers at the Eixo Norte-Sul (#1248: brought down between them, both its ends were too steep)
+landings-link-eixo-ns-lumiar	38.75916	-9.15695	250	a trunk link on the ground passes under both carriageways of the 2a Circular at the Eixo Norte-Sul in Lumiar, each landing just beyond it (#1211, #1215: the landings were cut on the link's line; 73 routes lost in wave 2)
+pier-bridge-2circ-campo-grande	38.72943	-9.17075	300	two trunk pieces refused at Campo Grande in the wave 2 run (#1212, #1246): way 26557300 for a pier, link 236957784 for its bridge

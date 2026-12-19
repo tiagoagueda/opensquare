@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -51,6 +52,7 @@ namespace OpenSquare.Core.Terrain.Import
         static volatile bool s_UseOverpass;
         static volatile string s_OwnOverpass = string.Empty;
         static volatile int s_OwnMaxKm2 = MapSourceChoice.DefaultMaxAreaKm2;
+        static volatile string s_ExtractFile;
 
         /// <summary>The elevation address in force.</summary>
         public static string Elevation => s_Elevation;
@@ -114,6 +116,8 @@ namespace OpenSquare.Core.Terrain.Import
         /// </summary>
         public static IOsmSource OsmSourceFor(string cacheFolder, double west, double south, double east, double north)
         {
+            // -osextract (#1239): every query is answered from the one file, whatever the settings say.
+            if (!string.IsNullOrEmpty(ExtractFile)) return new GeofabrikSource(cacheFolder, west, south, east, north, ExtractIndex, null, null, ExtractFile);
             if (UseOverpass) return new OverpassClient(Overpass, SystemHttp.Shared);
             string index = ExtractIndex;
             Func<IOsmSource> extract = () => new GeofabrikSource(cacheFolder, west, south, east, north, index);
@@ -127,12 +131,48 @@ namespace OpenSquare.Core.Terrain.Import
             return extract();
         }
 
+        /// <summary>
+        /// The <c>.osm.pbf</c> file every street and rail query is answered from (<c>-osextract</c>, issue #1239),
+        /// or null: the regions' files are used, as the settings say. Not a setting: only the command line sets it.
+        /// </summary>
+        public static string ExtractFile => s_ExtractFile;
+
+        /// <summary>
+        /// Puts the developer switches of a map import in force (issue #1239): <c>-osoffline</c>
+        /// (<see cref="OfflineMode"/>), <c>-osextract</c> (<see cref="ExtractFile"/>) and
+        /// <c>-osrealmaphighways</c> (<see cref="RealMapHighways.Current"/>). A switch left null is off. False,
+        /// with what is wrong, when the extract is not a file or a class is not known; then nothing is changed.
+        /// </summary>
+        public static bool UseImportSwitches(bool offline, string extractFile, string highways, out string error)
+        {
+            error = null;
+            string file = string.IsNullOrWhiteSpace(extractFile) ? null : extractFile.Trim();
+            if (file != null && !File.Exists(file))
+            {
+                error = "-osextract: there is no file " + file;
+                return false;
+            }
+
+            RealMapHighways kept = null;
+            if (highways != null && !RealMapHighways.TryParse(highways, out kept, out string highwayError))
+            {
+                error = "-osrealmaphighways: " + highwayError;
+                return false;
+            }
+
+            OfflineMode.Use(offline);
+            s_ExtractFile = file;
+            RealMapHighways.Current = kept;
+            return true;
+        }
+
         /// <summary>Back to the defaults.</summary>
         public static void UseDefaults()
         {
             Use(null, null);
             UseExtracts(null, false);
             UseOwnOverpass(null, MapSourceChoice.DefaultMaxAreaKm2);
+            UseImportSwitches(false, null, null, out _);
             SeaFloorServices.Use(null, null);
         }
 

@@ -490,7 +490,7 @@ namespace OpenSquare.Simulation.Roads
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
             plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
-                : RoadEngineering.MaxGrade(section.Class);
+                : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
             if (section.Validate().Count > 0)
             {
                 plan.Issue = RoadPlan.Problem.BadCrossSection;
@@ -516,14 +516,22 @@ namespace OpenSquare.Simulation.Roads
                 // an urban street may, and traffic slows to the advised speed there (RoadCurves).
                 float limitKmh = section.SpeedLimit * 3.6f;
                 plan.Radius = RailSections.MinRadius(curve);
-                plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh);
-                if (s_ImportCurve.HasValue ? ImportCurveRefuses(curve, section, limitKmh, plan) : RoadCurves.Refuses(section.Class, plan.Radius, limitKmh))
+                // A slip road (#1244) is designed for the link design speed, not its road's.
+                plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh, section.Link);
+                if (s_ImportCurve.HasValue ? ImportCurveRefuses(curve, section, limitKmh, plan) : RoadCurves.Refuses(section.Class, plan.Radius, limitKmh, section.Link))
                 {
-                    plan.Issue = RoadPlan.Problem.TooTightCurve;
-                    return plan;
+                    // An imported piece built as mapped over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs) goes on;
+                    // a curve that folds on itself does not.
+                    if (!s_ImportOverLimit || plan.Radius < ImportCurves.FoldRadius)
+                    {
+                        plan.Issue = RoadPlan.Problem.TooTightCurve;
+                        return plan;
+                    }
+
+                    plan.OverLimit = RoadPlan.Problem.TooTightCurve;
                 }
 
-                plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh);
+                plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh, section.Link);
             }
 
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
@@ -780,7 +788,9 @@ namespace OpenSquare.Simulation.Roads
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
             if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + 0.0005f)
             {
-                plan.Issue = RoadPlan.Problem.TooSteep;
+                // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
+                if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
+                else if (!s_ImportOverLimit) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).
@@ -1229,6 +1239,8 @@ namespace OpenSquare.Simulation.Roads
             LastRefusal = RoadPlan.Problem.None;
             LastRefusalDetail = null;
             LastRefusedPlan = null;
+            LastOverLimit = RoadPlan.Problem.None;
+            LastOverLimitDetail = null;
             section ??= DefaultCrossSection();
             var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
@@ -1243,6 +1255,8 @@ namespace OpenSquare.Simulation.Roads
                 return 0;
             }
 
+            NoteOverLimit(checkedPlan);   // an imported piece built over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs)
+            NoteThroughLandmark(checkedPlan);   // through a landmark's pier as mapped (#1212, RoadNetworkEditor.ImportLandmarks.cs)
             if (s_AllowSystemLinks) SystemLinksBuilt += checkedPlan.SystemLinks;
 
             // A ramp off a viaduct is built elevated, its free end on the ground (#164).
@@ -1343,7 +1357,7 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 Bezier3 piece = curve.Sub(t0, t1).WithEnds(Position(em, n0), Position(em, n1));
-                if (DuplicateOf(em, n0, n1, piece))
+                if (DuplicateOf(em, n0, n1, piece, section))
                 {
                     continue;
                 }
@@ -1885,12 +1899,15 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Whether the nodes are already joined by a segment along (nearly) the same
-        /// path. Two different roads between the same nodes, such as a straight one
-        /// and a curve, are allowed.
+        /// path and the same way (#1248). Two different roads between the same nodes, such as a
+        /// straight one and a curve, are allowed; so are the two carriageways of a motorway, or a link
+        /// running beside one, which are one-way roads running opposite ways: a one-way piece is a
+        /// duplicate only of a segment running the same way.
         /// </summary>
-        static bool DuplicateOf(EntityManager em, Entity a, Entity b, in Bezier3 piece)
+        static bool DuplicateOf(EntityManager em, Entity a, Entity b, in Bezier3 piece, CrossSection section)
         {
             float3 middle = piece.Position(0.5f);
+            int pieceAlong = TravelAlong(section);
             DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(a);
             for (int i = 0; i < buffer.Length; i++)
             {
@@ -1898,11 +1915,58 @@ namespace OpenSquare.Simulation.Roads
                 bool sameEnds = (s.Start == a && s.End == b) || (s.Start == b && s.End == a);
                 if (sameEnds && Bezier3.DistanceSqXZ(s.Curve.Position(0.5f), middle) < RoadSpec.HalfWidth * RoadSpec.HalfWidth)
                 {
-                    return true;
+                    // Along the piece's own way: a segment drawn from b to a runs the other way round.
+                    int existing = TravelAlong(em, buffer[i].Segment) * (s.Start == a ? 1 : -1);
+                    if (ImportJoinRules.SameDirection(pieceAlong, existing))
+                    {
+                        return true;
+                    }
                 }
             }
 
             return false;
+        }
+
+        /// <summary>Which way a cross-section's traffic runs along its road (<see cref="ImportJoinRules.TravelAlong"/>).</summary>
+        static int TravelAlong(CrossSection section)
+        {
+            int forward = 0, backward = 0;
+            if (section != null)
+            {
+                foreach (LaneSpec lane in section.Lanes)
+                {
+                    CountLane(lane, ref forward, ref backward);
+                }
+            }
+
+            return ImportJoinRules.TravelAlong(forward, backward);
+        }
+
+        static int TravelAlong(EntityManager em, Entity segment)
+        {
+            int forward = 0, backward = 0;
+            if (em.HasBuffer<SegmentLane>(segment))
+            {
+                DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, isReadOnly: true);
+                for (int i = 0; i < lanes.Length; i++)
+                {
+                    CountLane(lanes[i].Lane, ref forward, ref backward);
+                }
+            }
+
+            return ImportJoinRules.TravelAlong(forward, backward);
+        }
+
+        static void CountLane(in LaneSpec lane, ref int forward, ref int backward)
+        {
+            if (!ImportJoinRules.CarriesTraffic(lane.Type)) return;
+            if (lane.Direction == LaneDirection.Forward) forward++;
+            else if (lane.Direction == LaneDirection.Backward) backward++;
+            else
+            {
+                forward++;
+                backward++;
+            }
         }
 
         static float3 Position(EntityManager em, Entity node) => em.GetComponentData<RoadNode>(node).Position;
@@ -2005,13 +2069,17 @@ namespace OpenSquare.Simulation.Roads
         static Entity JoinAtCrossing(EntityManager em, Entity segment, float t, float3 point,
             List<(float t, Entity node)> stops, HashSet<Entity> touched)
         {
-            const float merge = RoadSpec.JunctionMergeRadius * RoadSpec.JunctionMergeRadius;
+            // The level the new road joins the crossed one at: that road's height there. A node within reach at another
+            // level (a flyover near a gore, a ramp's far end) is not this junction (#1248); with no segment to read it from, any node is.
+            float level = em.Exists(segment) && em.HasComponent<RoadSegment>(segment)
+                ? em.GetComponentData<RoadSegment>(segment).Curve.Position(t).y
+                : float.NaN;
 
             // Another crossing (for example the four arms of an existing junction)
             // may already have made a node here.
             foreach ((float _, Entity node) in stops)
             {
-                if (Bezier3.DistanceSqXZ(Position(em, node), point) < merge)
+                if (JoinsAt(em, node, point, level))
                 {
                     return node;
                 }
@@ -2030,17 +2098,31 @@ namespace OpenSquare.Simulation.Roads
             }
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            if (Bezier3.DistanceSqXZ(Position(em, data.Start), point) < merge)
+            level = data.Curve.Position(t).y;
+            if (JoinsAt(em, data.Start, point, level))
             {
                 return data.Start;
             }
 
-            if (Bezier3.DistanceSqXZ(Position(em, data.End), point) < merge)
+            if (JoinsAt(em, data.End, point, level))
             {
                 return data.End;
             }
 
             return SplitSegment(em, segment, t, touched);
+        }
+
+        /// <summary>
+        /// Whether a crossing at <paramref name="point"/> is tied into <paramref name="node"/>: within the junction merge
+        /// radius, and at its level (any, when <paramref name="height"/> is not a number). A node closer than a segment may
+        /// be short is joined at any level, as a piece that short cannot stand.
+        /// </summary>
+        static bool JoinsAt(EntityManager em, Entity node, float3 point, float height)
+        {
+            float d2 = Bezier3.DistanceSqXZ(Position(em, node), point);
+            if (d2 >= RoadSpec.JunctionMergeRadius * RoadSpec.JunctionMergeRadius) return false;
+            return d2 < RoadSpec.MinSegmentLength * RoadSpec.MinSegmentLength || float.IsNaN(height) ||
+                   ImportJoinRules.SameLevel(Position(em, node).y, height, RoadEngineering.JoinTolerance);
         }
 
         /// <summary>Height of the ground for a new free-standing node, or 0 with no map.</summary>

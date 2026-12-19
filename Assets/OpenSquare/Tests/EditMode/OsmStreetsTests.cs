@@ -363,7 +363,9 @@ namespace OpenSquare.Tests
             OsmStreetPiece ramp = viaduct.First(p => p.A == positions[2]);
             Assert.That(ramp.EdgeStartLevel, Is.Zero, "it lands where the motorway runs on into it");
             Assert.That(ramp.EdgeEndLevel, Is.EqualTo(1), "and is up by the slip road");
-            Assert.That(ramp.EdgeEnd.Y, Is.EqualTo(-120f).Within(0.5f), "its ramp is the run to the slip road, longer than the motorway's 66 m");
+            float clear = n.Pieces.First(p => p.WayId == 12).Profile.TotalWidth * 0.5f + OsmStreetNetwork.LandingClearance;
+            Assert.That(ramp.EdgeEnd.Y, Is.GreaterThanOrEqualTo(-120f + clear - 0.01f).And.LessThan(-120f + clear + 0.6f),
+                "its ramp is the run to the slip road, up just clear of its edge (#1211), and longer than the motorway's 66 m");
             Assert.That(viaduct.Any(p => p.D == positions[3] && p.EdgeStartLevel == 1 && p.EdgeEndLevel == 1), Is.True, "beyond, it stays up");
 
             // A street long enough to climb to it is left to climb, as before.

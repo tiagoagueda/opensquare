@@ -17,23 +17,63 @@ namespace OpenSquare.Core.Roads.Audit
         /// one, -1 for none. Stops once the lanes walked add up to <paramref name="metres"/> or more, after at most
         /// <paramref name="maxLanes"/> lanes. <paramref name="path"/> gets the lanes from the start on; returns the metres walked.
         /// </summary>
-        public static float Walk(int start, float metres, Func<int, float> length, Func<int, int> next, int maxLanes, List<int> path)
+        public static float Walk(int start, float metres, Func<int, float> length, Func<int, int> next, int maxLanes, List<int> path) =>
+            Walk(start, metres, length, next, maxLanes, path, out _);
+
+        /// <summary>
+        /// As <see cref="Walk(int, float, Func{int, float}, Func{int, int}, int, List{int})"/>, saying why it stopped
+        /// (#1240): far enough, or short of the distance at a dead end, a loop or the most lanes it may walk.
+        /// </summary>
+        public static float Walk(int start, float metres, Func<int, float> length, Func<int, int> next, int maxLanes, List<int> path, out WalkStop stop)
         {
             path.Clear();
+            stop = WalkStop.DeadEnd;
             if (start < 0) return 0f;
             var seen = new HashSet<int>();
             int lane = start;
             float walked = 0f;
-            while (lane >= 0 && path.Count < maxLanes && seen.Add(lane))
+            while (true)
             {
+                if (lane < 0)
+                {
+                    stop = WalkStop.DeadEnd;
+                    break;
+                }
+
+                if (path.Count >= maxLanes)
+                {
+                    stop = WalkStop.MaxLanes;
+                    break;
+                }
+
+                if (!seen.Add(lane))
+                {
+                    stop = WalkStop.Loop;
+                    break;
+                }
+
                 path.Add(lane);
                 walked += Math.Max(0f, length(lane));
-                if (walked >= metres) break;
+                if (walked >= metres)
+                {
+                    stop = WalkStop.Far;
+                    break;
+                }
+
                 lane = next(lane);
             }
 
             return walked;
         }
+
+        /// <summary>The words for why a walk stopped short, for a finding's detail.</summary>
+        public static string Why(WalkStop stop) => stop switch
+        {
+            WalkStop.DeadEnd => "no lane on (a dead end or a cut)",
+            WalkStop.Loop => "it came back to a lane it had walked",
+            WalkStop.MaxLanes => "too many short lanes",
+            _ => "far enough",
+        };
 
         /// <summary>
         /// Where on the last lane of an upstream walk a route starts so it is <paramref name="metres"/> from the
@@ -47,6 +87,22 @@ namespace OpenSquare.Core.Roads.Audit
             walked <= metres ? lastLength : Math.Max(0f, lastLength - (walked - metres));
     }
 
+    /// <summary>Why a <see cref="LaneWalk"/> stopped.</summary>
+    public enum WalkStop
+    {
+        /// <summary>It went as far as it was asked.</summary>
+        Far,
+
+        /// <summary>No lane on: a dead end, or the arm is cut.</summary>
+        DeadEnd,
+
+        /// <summary>It came back to a lane it had walked.</summary>
+        Loop,
+
+        /// <summary>It walked the most lanes it may.</summary>
+        MaxLanes,
+    }
+
     /// <summary>What the junction pass makes of the routes the game's pathfinder finds (#1188).</summary>
     public static class JunctionRoutes
     {
@@ -55,6 +111,7 @@ namespace OpenSquare.Core.Roads.Audit
         public const string Loops = "junction-route-loops";
         public const string SampleNone = "junction-sample-no-route";
         public const string SampleDetour = "junction-sample-detour";
+        public const string WalkShort = "junction-walk-short";
 
         /// <summary>A route longer than this many times the way it should take is a detour.</summary>
         public const double DetourFactor = 3.0;

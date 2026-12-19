@@ -145,6 +145,7 @@ namespace OpenSquare.Core.Terrain.Import
                 ExpireMissing(missing);
                 if (!File.Exists(path) && !File.Exists(missing))
                 {
+                    OfflineMode.ThrowIfOffline(string.Format(MapServices.Elevation, tile)); // -osoffline (#1239): the build stops, it has no ground without it
                     Status?.Invoke($"Downloading elevation {tile}");
                     if (!Download(string.Format(MapServices.Elevation, tile), null, path, cancel,
                             isMissing: DownloadChecks.IsS3Missing,
@@ -396,16 +397,25 @@ namespace OpenSquare.Core.Terrain.Import
             Directory.CreateDirectory(folder);
             var files = new List<string>();
             var tiles = Roads.Osm.OsmStreetNetwork.Tiles(bounds.x, bounds.y, bounds.z, bounds.w);
+            RealMapHighways highways = RealMapHighways.Current; // -osrealmaphighways (#1239), or null for every class
             for (int i = 0; i < tiles.Count; i++)
             {
                 (double west, double south, double east, double north) = tiles[i];
                 cancel.ThrowIfCancellationRequested();
                 string both = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.StreetsAndRailsFileName(west, south));
+                // With a class filter, a square cached with every class serves (Merge filters it); else its own file, so no partial square is cached as a whole one.
+                string asked = highways == null ? both : Path.Combine(folder, Roads.Osm.OsmStreetNetwork.StreetsAndRailsFileName(west, south, highways));
                 string streets = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.TileFileName(west, south));
                 string rails = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.RailTileFileName(west, south));
                 if (HaveOverpass(both))
                 {
                     files.Add(both);
+                    continue;
+                }
+
+                if (highways != null && HaveOverpass(asked))
+                {
+                    files.Add(asked);
                     continue;
                 }
 
@@ -420,8 +430,8 @@ namespace OpenSquare.Core.Terrain.Import
                 Status?.Invoke($"Downloading streets and railways from OpenStreetMap ({i + 1} of {tiles.Count})");
                 try
                 {
-                    DownloadOverpass(Roads.Osm.OsmStreetNetwork.StreetsAndRailsQuery(west, south, east, north), both, cancel);
-                    files.Add(both);
+                    DownloadOverpass(Roads.Osm.OsmStreetNetwork.StreetsAndRailsQuery(west, south, east, north, highways), asked, cancel);
+                    files.Add(asked);
                 }
                 catch (IOException e) when (!(e is OverpassUnavailableException))
                 {
@@ -432,7 +442,7 @@ namespace OpenSquare.Core.Terrain.Import
                 }
             }
 
-            int ways = Roads.Osm.OsmStreetNetwork.Merge(files, Path.Combine(outputFolder, Roads.Osm.OsmStreetNetwork.FileName));
+            int ways = Roads.Osm.OsmStreetNetwork.Merge(files, Path.Combine(outputFolder, Roads.Osm.OsmStreetNetwork.FileName), highways);
             Status?.Invoke($"{ways} streets");
         }
 
@@ -582,6 +592,7 @@ namespace OpenSquare.Core.Terrain.Import
         static bool Download(string url, string postData, string path, CancellationToken cancel, int timeoutSeconds = 300,
             Func<int, string, bool> isMissing = null, Func<string, string> check = null, long maxBytes = ElevationTileLimit)
         {
+            OfflineMode.ThrowIfOffline(url); // -osoffline (#1239): elevation, geology and plots are refused here, by name
             string partial = path + ".part";
             HttpAnswer answer = SystemHttp.Shared.Send(url, postData, partial, timeoutSeconds, maxBytes, cancel);
             return Finish(url, answer.Status, answer.Transferred, answer.Detail, partial, path, isMissing, check);

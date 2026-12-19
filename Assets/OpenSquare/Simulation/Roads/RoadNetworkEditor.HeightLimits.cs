@@ -95,6 +95,13 @@ namespace OpenSquare.Simulation.Roads
                         // On its top (within a deck's join height: the road off the Ponte's Almada anchorage, #591) is over it.
                         if (q.y < solid.Top - LandmarkDeckJoinHeight && Inside(f, q.xz, halfWidth))
                         {
+                            // A city import's road mapped there passes between the real piers (#1212, RoadNetworkEditor.ImportLandmarks.cs).
+                            if (ImportsAsMapped)
+                            {
+                                plan.ThroughLandmark = true;
+                                break;
+                            }
+
                             plan.Issue = RoadPlan.Problem.Pier;
                             return;
                         }

@@ -55,6 +55,7 @@ namespace OpenSquare.Core.Roads.Osm
         public static OsmStreetProfile RailProfile(IReadOnlyDictionary<string, string> tags, OsmStreetOptions options = null)
         {
             if (options != null && !options.Railways) return null;
+            if (options?.Highways != null && !options.Highways.Rails) return null; // -osrealmaphighways without rail (#1239)
             bool tram = tags.TryGetValue("railway", out string railway) && railway == "tram";
             tags.TryGetValue("service", out string service);
             if (service == "crossover" && tram) return null;

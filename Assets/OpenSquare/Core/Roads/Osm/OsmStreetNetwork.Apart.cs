@@ -50,6 +50,8 @@ namespace OpenSquare.Core.Roads.Osm
         /// a point pushed opposite ways by streets on both sides. Every move is found from the lines as
         /// OSM drew them and made at the end, in the order of the ways, so the result depends only on the
         /// data.
+        /// It runs before <see cref="FollowMovedJunctions"/>, so a slip road follows a gore it pushed as it follows
+        /// one the merge moved, rather than kinking where it leaves (issue #1247).
         /// </summary>
         void KeepApart(List<Way> ways, Dictionary<long, Vector2> positions)
         {

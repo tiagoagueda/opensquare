@@ -75,8 +75,15 @@ namespace OpenSquare.UI
                 return;
             }
 
-            s_LastRequest = Time.realtimeSinceStartup;
             string url = server + "?format=json&limit=6&q=" + UnityWebRequest.EscapeURL(query.Trim());
+            if (OfflineMode.TryRefuse("the place search " + url, out string refusal))
+            {
+                Debug.Log("OpenSquare: " + refusal); // -osoffline (#1239)
+                done(new List<Result>(), null); // a developer switch: the reason is in the log, not in the interface
+                return;
+            }
+
+            s_LastRequest = Time.realtimeSinceStartup;
             UnityWebRequest request = UnityWebRequest.Get(url);
             request.SetRequestHeader("User-Agent", PlacePicker.UserAgent);
             request.timeout = 20;

@@ -649,6 +649,34 @@ will need the land-use query split into pieces. In game, the new-game
 screen's "A real place" tab does the same: point at a place, draw the
 rectangle, choose the grid spacing.
 
+### Offline, a fixed extract and road classes
+
+Three more developer switches make a test of the road network repeatable
+(#1239), with no request to any server:
+
+- `-osoffline` refuses every download: Overpass, Geofabrik's list of regions
+  and files, elevation, geology, plots, and the map picker's tiles and
+  place search. Each refusal is one log line naming what was wanted
+  (`-osoffline: not downloading <address>`). The import goes on with what is
+  in the cache: a street square that is missing is skipped, and a missing
+  elevation tile or water layer stops the build with that line. A list of
+  regions or an extract already in `Cache/osm-extracts` is used whatever its
+  age, and the cuts kept there are never deleted for age.
+- `-osextract file.osm.pbf` answers every query from that file, with no
+  list of regions and no age check, so two runs a month apart read the same
+  data. Its cuts are kept in `Cache/osm-extracts/cuts/`.
+- `-osrealmaphighways motorway,trunk` keeps only those `highway` classes and
+  their `_link` ways. The street query asks for nothing else, and squares
+  cached with every class are filtered again when they are read. A square
+  asked for this way is cached under a name of its own, so it never replaces
+  a whole one. Railways (with tram ways, switches and stations) are left out
+  unless the list names `rail`, as in `motorway,trunk,rail`.
+
+```
+OpenSquare.exe -osrealmap "38.72,-9.14,4000,4000,Test" -osrealmaplayers water,streets ^
+  -osoffline -osextract D:/osm/portugal.osm.pbf -osrealmaphighways motorway,trunk
+```
+
 ### Map services
 
 A map of a real place, and the place picker before it, ask public services

@@ -1,0 +1,1473 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- worst2-a1-2a-circular-lisbon: worst square 2: the A1 meets the 2a Circular and the Avenida Cidade do Porto. Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 400 m of 38.78272, -9.12281 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7791268" minlon="-9.1274195" maxlat="38.7863132" maxlon="-9.1182005"/>
+  <node id="21270975" lat="38.7799170" lon="-9.1235890"/>
+  <node id="25396837" lat="38.7878003" lon="-9.1171127"/>
+  <node id="25396841" lat="38.7838555" lon="-9.1215704"/>
+  <node id="25396842" lat="38.7838524" lon="-9.1213473"/>
+  <node id="25396843" lat="38.7835135" lon="-9.1219264"/>
+  <node id="25396845" lat="38.7829697" lon="-9.1221797"/>
+  <node id="25396846" lat="38.7834485" lon="-9.1217939"/>
+  <node id="30043395" lat="38.7823955" lon="-9.1227357">
+    <tag k="exit_to" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="30043396" lat="38.7818173" lon="-9.1232095"/>
+  <node id="30043397" lat="38.7817416" lon="-9.1234261"/>
+  <node id="30043398" lat="38.7817181" lon="-9.1236957"/>
+  <node id="30043399" lat="38.7817859" lon="-9.1239684"/>
+  <node id="30043400" lat="38.7819308" lon="-9.1242592"/>
+  <node id="30043403" lat="38.7824908" lon="-9.1244669"/>
+  <node id="30043404" lat="38.7826430" lon="-9.1243435"/>
+  <node id="30043405" lat="38.7827143" lon="-9.1242554"/>
+  <node id="30043406" lat="38.7827824" lon="-9.1240819"/>
+  <node id="30043407" lat="38.7828821" lon="-9.1237287"/>
+  <node id="30043408" lat="38.7829542" lon="-9.1233643"/>
+  <node id="30043410" lat="38.7829261" lon="-9.1228064"/>
+  <node id="30043411" lat="38.7827531" lon="-9.1223724">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="30043412" lat="38.7822466" lon="-9.1214765"/>
+  <node id="30043413" lat="38.7817210" lon="-9.1205737"/>
+  <node id="30043414" lat="38.7810192" lon="-9.1194361">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="30043415" lat="38.7804428" lon="-9.1184153"/>
+  <node id="242820887" lat="38.7817111" lon="-9.1226562"/>
+  <node id="242820897" lat="38.7807260" lon="-9.1234203"/>
+  <node id="242820902" lat="38.7812234" lon="-9.1232557"/>
+  <node id="247381702" lat="38.7826501" lon="-9.1226088"/>
+  <node id="247381703" lat="38.7825580" lon="-9.1223836"/>
+  <node id="256053760" lat="38.7801860" lon="-9.1177986"/>
+  <node id="256053761" lat="38.7805273" lon="-9.1183852"/>
+  <node id="256053762" lat="38.7807015" lon="-9.1187122"/>
+  <node id="256053764" lat="38.7823902" lon="-9.1214933">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="256053766" lat="38.7830235" lon="-9.1227495"/>
+  <node id="256053767" lat="38.7830924" lon="-9.1230829"/>
+  <node id="256053768" lat="38.7830882" lon="-9.1235102"/>
+  <node id="256053770" lat="38.7828781" lon="-9.1245980"/>
+  <node id="419649666" lat="38.7818280" lon="-9.1191203"/>
+  <node id="419649669" lat="38.7817602" lon="-9.1192409"/>
+  <node id="419649671" lat="38.7816892" lon="-9.1192944"/>
+  <node id="419649673" lat="38.7815499" lon="-9.1193711"/>
+  <node id="419649675" lat="38.7814803" lon="-9.1194260"/>
+  <node id="419649678" lat="38.7814360" lon="-9.1194999"/>
+  <node id="419649680" lat="38.7814093" lon="-9.1196265"/>
+  <node id="419649682" lat="38.7814144" lon="-9.1197273"/>
+  <node id="419649687" lat="38.7815059" lon="-9.1199239"/>
+  <node id="419659109" lat="38.7816934" lon="-9.1203820"/>
+  <node id="419659134" lat="38.7820070" lon="-9.1210848"/>
+  <node id="419659173" lat="38.7803640" lon="-9.1179651"/>
+  <node id="419659175" lat="38.7806027" lon="-9.1183474"/>
+  <node id="419659177" lat="38.7807257" lon="-9.1185648"/>
+  <node id="419659179" lat="38.7807993" lon="-9.1186421"/>
+  <node id="419659182" lat="38.7809153" lon="-9.1187214"/>
+  <node id="419659185" lat="38.7810789" lon="-9.1187592"/>
+  <node id="419659189" lat="38.7812069" lon="-9.1187339"/>
+  <node id="419659192" lat="38.7813535" lon="-9.1186798">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="419659225" lat="38.7809106" lon="-9.1199620">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="419659226" lat="38.7811685" lon="-9.1199744"/>
+  <node id="419659229" lat="38.7812714" lon="-9.1200400"/>
+  <node id="419659232" lat="38.7814349" lon="-9.1202643"/>
+  <node id="419659241" lat="38.7816313" lon="-9.1205848">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="RALIS"/>
+    <tag k="network" v="Carris Metropolitana"/>
+    <tag k="network:wikidata" v="Q111611112"/>
+    <tag k="operator" v="Rodoviária de Lisboa"/>
+    <tag k="public_transport" v="stop_position"/>
+  </node>
+  <node id="419659266" lat="38.7815909" lon="-9.1186212"/>
+  <node id="419659270" lat="38.7818453" lon="-9.1188883"/>
+  <node id="419659283" lat="38.7807691" lon="-9.1199324"/>
+  <node id="419661621" lat="38.7846723" lon="-9.1203864"/>
+  <node id="419661661" lat="38.7819062" lon="-9.1223700"/>
+  <node id="419661664" lat="38.7817796" lon="-9.1221686"/>
+  <node id="419661677" lat="38.7817720" lon="-9.1219540"/>
+  <node id="419661683" lat="38.7818837" lon="-9.1217202"/>
+  <node id="419661690" lat="38.7820170" lon="-9.1216462"/>
+  <node id="419661695" lat="38.7821854" lon="-9.1216314"/>
+  <node id="419661709" lat="38.7825577" lon="-9.1215787"/>
+  <node id="419661712" lat="38.7827966" lon="-9.1216244"/>
+  <node id="419661714" lat="38.7829418" lon="-9.1216219"/>
+  <node id="419661717" lat="38.7830924" lon="-9.1215965"/>
+  <node id="419661719" lat="38.7833576" lon="-9.1215070"/>
+  <node id="419661722" lat="38.7835246" lon="-9.1214251"/>
+  <node id="419661724" lat="38.7838601" lon="-9.1211839"/>
+  <node id="419661726" lat="38.7839908" lon="-9.1210530"/>
+  <node id="419661732" lat="38.7841165" lon="-9.1209237"/>
+  <node id="419670421" lat="38.7833838" lon="-9.1220380"/>
+  <node id="419670440" lat="38.7830742" lon="-9.1228049"/>
+  <node id="419670441" lat="38.7831958" lon="-9.1229044"/>
+  <node id="419670442" lat="38.7833390" lon="-9.1229615"/>
+  <node id="419670444" lat="38.7834709" lon="-9.1229497"/>
+  <node id="419670451" lat="38.7838355" lon="-9.1226265"/>
+  <node id="419670453" lat="38.7839091" lon="-9.1224151"/>
+  <node id="419670455" lat="38.7839007" lon="-9.1222322"/>
+  <node id="419670457" lat="38.7838599" lon="-9.1221088"/>
+  <node id="419670459" lat="38.7837742" lon="-9.1220249"/>
+  <node id="419670463" lat="38.7836907" lon="-9.1220037"/>
+  <node id="419670464" lat="38.7835743" lon="-9.1220010"/>
+  <node id="419670497" lat="38.7833871" lon="-9.1231970"/>
+  <node id="419670498" lat="38.7833059" lon="-9.1232909"/>
+  <node id="419670499" lat="38.7830615" lon="-9.1236959"/>
+  <node id="430199864" lat="38.7814173" lon="-9.1200614"/>
+  <node id="430199866" lat="38.7814777" lon="-9.1200168"/>
+  <node id="430199867" lat="38.7806376" lon="-9.1187694"/>
+  <node id="1559131184" lat="38.7789574" lon="-9.1240042">
+    <tag k="mapillary" v="7030916506981454"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="1559131188" lat="38.7794358" lon="-9.1242407"/>
+  <node id="1559131190" lat="38.7798727" lon="-9.1244161"/>
+  <node id="1559131196" lat="38.7801918" lon="-9.1244697"/>
+  <node id="1559131229" lat="38.7804647" lon="-9.1225300"/>
+  <node id="1559131231" lat="38.7805109" lon="-9.1244941"/>
+  <node id="1559131255" lat="38.7808180" lon="-9.1224892"/>
+  <node id="1559131277" lat="38.7809045" lon="-9.1245377"/>
+  <node id="1559131308" lat="38.7811688" lon="-9.1245669"/>
+  <node id="1559131312" lat="38.7812797" lon="-9.1225493"/>
+  <node id="1559131314" lat="38.7812545" lon="-9.1245767"/>
+  <node id="1559131318" lat="38.7814774" lon="-9.1244102"/>
+  <node id="1559131330" lat="38.7815332" lon="-9.1227781"/>
+  <node id="1559131336" lat="38.7815526" lon="-9.1243248"/>
+  <node id="1559131340" lat="38.7816030" lon="-9.1229366"/>
+  <node id="1559131343" lat="38.7816023" lon="-9.1241931"/>
+  <node id="1559131346" lat="38.7816182" lon="-9.1240358"/>
+  <node id="1559131348" lat="38.7816397" lon="-9.1237810"/>
+  <node id="1559131349" lat="38.7816406" lon="-9.1234845"/>
+  <node id="1559131356" lat="38.7817309" lon="-9.1241173"/>
+  <node id="1559131357" lat="38.7817388" lon="-9.1243776"/>
+  <node id="1559131358" lat="38.7818378" lon="-9.1242677"/>
+  <node id="1559131360" lat="38.7818967" lon="-9.1246496"/>
+  <node id="1559131361" lat="38.7819096" lon="-9.1245331"/>
+  <node id="1559131376" lat="38.7822401" lon="-9.1246298"/>
+  <node id="1559131386" lat="38.7820605" lon="-9.1244307"/>
+  <node id="1559131394" lat="38.7824349" lon="-9.1217514">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="1559131397" lat="38.7825644" lon="-9.1219730"/>
+  <node id="1559131398" lat="38.7825448" lon="-9.1217069"/>
+  <node id="1559131399" lat="38.7826115" lon="-9.1247961"/>
+  <node id="1559131400" lat="38.7826738" lon="-9.1219478"/>
+  <node id="1559131401" lat="38.7827361" lon="-9.1248042"/>
+  <node id="1559131402" lat="38.7827542" lon="-9.1245951"/>
+  <node id="1559131405" lat="38.7828091" lon="-9.1243062"/>
+  <node id="1559131407" lat="38.7828690" lon="-9.1246898"/>
+  <node id="1559131409" lat="38.7829116" lon="-9.1224299"/>
+  <node id="1559131410" lat="38.7829783" lon="-9.1230210"/>
+  <node id="1559131412" lat="38.7829641" lon="-9.1232395"/>
+  <node id="1559131414" lat="38.7829635" lon="-9.1236995"/>
+  <node id="1559131420" lat="38.7830044" lon="-9.1231560"/>
+  <node id="1559131421" lat="38.7830162" lon="-9.1232587"/>
+  <node id="1913363422" lat="38.7814247" lon="-9.1226541"/>
+  <node id="1913363516" lat="38.7816473" lon="-9.1231981"/>
+  <node id="1913363555" lat="38.7804442" lon="-9.1180804"/>
+  <node id="2039133098" lat="38.7827709" lon="-9.1244884"/>
+  <node id="2045877428" lat="38.7828930" lon="-9.1245086">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="2045966290" lat="38.7830100" lon="-9.1239266"/>
+  <node id="2077821816" lat="38.7817761" lon="-9.1223431"/>
+  <node id="2077821830" lat="38.7812116" lon="-9.1223324"/>
+  <node id="2077821832" lat="38.7802728" lon="-9.1223996"/>
+  <node id="2077821836" lat="38.7816047" lon="-9.1223243"/>
+  <node id="2077821842" lat="38.7807114" lon="-9.1225017"/>
+  <node id="2077835036" lat="38.7784883" lon="-9.1228041"/>
+  <node id="2262693829" lat="38.7828839" lon="-9.1239963"/>
+  <node id="2262693846" lat="38.7803270" lon="-9.1235173"/>
+  <node id="2262693879" lat="38.7823029" lon="-9.1247232"/>
+  <node id="2262693886" lat="38.7830024" lon="-9.1235099"/>
+  <node id="2263219578" lat="38.7833239" lon="-9.1219065"/>
+  <node id="2263219604" lat="38.7831707" lon="-9.1220306"/>
+  <node id="2298270272" lat="38.7814701" lon="-9.1186397"/>
+  <node id="2298270278" lat="38.7810655" lon="-9.1199638"/>
+  <node id="2298270287" lat="38.7818593" lon="-9.1189856"/>
+  <node id="2502636624" lat="38.7821948" lon="-9.1211938"/>
+  <node id="3508958718" lat="38.7826570" lon="-9.1216086"/>
+  <node id="3508958754" lat="38.7839611" lon="-9.1220667"/>
+  <node id="3508958765" lat="38.7857900" lon="-9.1193356"/>
+  <node id="3508958769" lat="38.7836999" lon="-9.1229252"/>
+  <node id="3508958772" lat="38.7841003" lon="-9.1210564"/>
+  <node id="3508958777" lat="38.7837182" lon="-9.1215052"/>
+  <node id="3508958785" lat="38.7839778" lon="-9.1221472"/>
+  <node id="3508958786" lat="38.7839193" lon="-9.1219232"/>
+  <node id="3508958788" lat="38.7839109" lon="-9.1217959"/>
+  <node id="3508959609" lat="38.7850436" lon="-9.1202015"/>
+  <node id="3508959610" lat="38.7835471" lon="-9.1230457"/>
+  <node id="3508959611" lat="38.7844696" lon="-9.1208711">
+    <tag k="exit_to" v="Prior Velho;Camarate;Sacavém"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="3508959631" lat="38.7839989" lon="-9.1215573"/>
+  <node id="3508959641" lat="38.7837835" lon="-9.1228501"/>
+  <node id="3508959663" lat="38.7838943" lon="-9.1226999"/>
+  <node id="3508959680" lat="38.7832189" lon="-9.1215589"/>
+  <node id="3508959698" lat="38.7839993" lon="-9.1213994"/>
+  <node id="3508959704" lat="38.7837091" lon="-9.1213031"/>
+  <node id="3508959707" lat="38.7872821" lon="-9.1176569"/>
+  <node id="3508959761" lat="38.7864682" lon="-9.1185470"/>
+  <node id="3508959777" lat="38.7835946" lon="-9.1216417"/>
+  <node id="3508959786" lat="38.7839612" lon="-9.1225228"/>
+  <node id="3508959796" lat="38.7839298" lon="-9.1216912"/>
+  <node id="3508959799" lat="38.7834364" lon="-9.1231371"/>
+  <node id="3508959802" lat="38.7836902" lon="-9.1217531"/>
+  <node id="3508959805" lat="38.7839423" lon="-9.1219970"/>
+  <node id="3508959815" lat="38.7839925" lon="-9.1223242"/>
+  <node id="3659531774" lat="38.7809436" lon="-9.1227146"/>
+  <node id="3659531800" lat="38.7804707" lon="-9.1227158"/>
+  <node id="3659531811" lat="38.7796513" lon="-9.1226869">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="3659531814" lat="38.7809557" lon="-9.1224796"/>
+  <node id="3659536527" lat="38.7805807" lon="-9.1225171"/>
+  <node id="3659536550" lat="38.7812746" lon="-9.1227071"/>
+  <node id="3659536588" lat="38.7818763" lon="-9.1226306"/>
+  <node id="3659536593" lat="38.7803249" lon="-9.1225497"/>
+  <node id="3659536599" lat="38.7811101" lon="-9.1224905"/>
+  <node id="3659536603" lat="38.7812084" lon="-9.1225170"/>
+  <node id="3659536604" lat="38.7813985" lon="-9.1226988"/>
+  <node id="3659536609" lat="38.7793890" lon="-9.1226996"/>
+  <node id="3659536614" lat="38.7780444" lon="-9.1228561"/>
+  <node id="3660909226" lat="38.7800191" lon="-9.1225857"/>
+  <node id="4077144181" lat="38.7813960" lon="-9.1231919"/>
+  <node id="4077144182" lat="38.7817982" lon="-9.1205495"/>
+  <node id="4077144183" lat="38.7818262" lon="-9.1217981"/>
+  <node id="4077144184" lat="38.7819783" lon="-9.1224184"/>
+  <node id="4077144185" lat="38.7822332" lon="-9.1244951"/>
+  <node id="4126750713" lat="38.7778768" lon="-9.1236321"/>
+  <node id="5157944739" lat="38.7799594" lon="-9.1176290"/>
+  <node id="5157944740" lat="38.7801002" lon="-9.1179336"/>
+  <node id="5157944741" lat="38.7802441" lon="-9.1182061"/>
+  <node id="5157944742" lat="38.7804798" lon="-9.1186275"/>
+  <node id="5157944743" lat="38.7805725" lon="-9.1188454"/>
+  <node id="5157944744" lat="38.7806169" lon="-9.1190341"/>
+  <node id="5157944745" lat="38.7806347" lon="-9.1192130"/>
+  <node id="5157944746" lat="38.7806190" lon="-9.1194712"/>
+  <node id="5157944747" lat="38.7806141" lon="-9.1196493"/>
+  <node id="5821647228" lat="38.7842872" lon="-9.1207901"/>
+  <node id="5821647229" lat="38.7843654" lon="-9.1207501"/>
+  <node id="5821647230" lat="38.7842130" lon="-9.1208410"/>
+  <node id="5821647231" lat="38.7854800" lon="-9.1194423"/>
+  <node id="5821647232" lat="38.7867010" lon="-9.1180415"/>
+  <node id="5821647234" lat="38.7862910" lon="-9.1185025"/>
+  <node id="5823728292" lat="38.7881459" lon="-9.1167837">
+    <tag k="mapillary" v="546460026470163"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="6452876584" lat="38.7809547" lon="-9.1199662">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="RALIS"/>
+    <tag k="network" v="Carris"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="public_transport" v="stop_position"/>
+  </node>
+  <node id="6452877285" lat="38.7817247" lon="-9.1192733"/>
+  <node id="6452877286" lat="38.7817925" lon="-9.1191964"/>
+  <node id="6452877287" lat="38.7818518" lon="-9.1190586"/>
+  <node id="6452877288" lat="38.7818131" lon="-9.1191540"/>
+  <node id="6452877289" lat="38.7818544" lon="-9.1189219"/>
+  <node id="6452877294" lat="38.7814709" lon="-9.1203235">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="RALIS"/>
+    <tag k="network" v="Carris"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="ref" v="12620"/>
+  </node>
+  <node id="6452877295" lat="38.7816504" lon="-9.1193158">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="RALIS"/>
+    <tag k="name:TML" v="RALIS"/>
+    <tag k="network" v="Carris;Carris Metropolitana"/>
+    <tag k="network:wikidata" v="Q1045108;Q111611112"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="operator:TML" v="Rodoviária de Lisboa"/>
+    <tag k="public_transport" v="stop_position"/>
+  </node>
+  <node id="6758628613" lat="38.7823150" lon="-9.1246388"/>
+  <node id="6758628614" lat="38.7824488" lon="-9.1246093"/>
+  <node id="6758628615" lat="38.7826704" lon="-9.1245932">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="6758628616" lat="38.7824143" lon="-9.1246629"/>
+  <node id="6758628617" lat="38.7825303" lon="-9.1246790"/>
+  <node id="6758628618" lat="38.7826626" lon="-9.1246901">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="6758628622" lat="38.7827411" lon="-9.1246900"/>
+  <node id="6758628623" lat="38.7828591" lon="-9.1248104"/>
+  <node id="10200913697" lat="38.7832878" lon="-9.1229451"/>
+  <node id="10935369328" lat="38.7831013" lon="-9.1233045"/>
+  <node id="11898780418" lat="38.7806332" lon="-9.1193437"/>
+  <node id="12247063148" lat="38.7830845" lon="-9.1230224"/>
+  <node id="13608453283" lat="38.7827532" lon="-9.1216195">
+    <tag k="crossing" v="uncontrolled"/>
+    <tag k="crossing:markings" v="yes"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="14107577301" lat="38.7797821" lon="-9.1226363"/>
+  <node id="14107577302" lat="38.7798572" lon="-9.1226149"/>
+  <node id="14107577303" lat="38.7816713" lon="-9.1239568"/>
+  <node id="14107577304" lat="38.7816542" lon="-9.1241995"/>
+  <node id="14107577305" lat="38.7815794" lon="-9.1242718"/>
+  <node id="14107577306" lat="38.7816925" lon="-9.1242988"/>
+  <node id="14107577307" lat="38.7818214" lon="-9.1244624"/>
+  <node id="14107577308" lat="38.7820201" lon="-9.1245841"/>
+  <node id="14107577309" lat="38.7821257" lon="-9.1246112"/>
+  <node id="14107577310" lat="38.7821320" lon="-9.1244640"/>
+  <node id="14107577311" lat="38.7818538" lon="-9.1241093"/>
+  <node id="14107577312" lat="38.7819441" lon="-9.1243556"/>
+  <node id="14107577313" lat="38.7823138" lon="-9.1245013"/>
+  <node id="14107577314" lat="38.7824041" lon="-9.1244926"/>
+  <node id="14107577315" lat="38.7825666" lon="-9.1244155"/>
+  <node id="14107577316" lat="38.7817380" lon="-9.1238321"/>
+  <node id="14107577317" lat="38.7817239" lon="-9.1235430"/>
+  <node id="14107577318" lat="38.7817735" lon="-9.1233075"/>
+  <node id="14107577319" lat="38.7818507" lon="-9.1231528"/>
+  <node id="14107577320" lat="38.7819334" lon="-9.1230617"/>
+  <node id="14107577321" lat="38.7820372" lon="-9.1229808"/>
+  <node id="14107577322" lat="38.7817658" lon="-9.1220510"/>
+  <node id="14107577323" lat="38.7822893" lon="-9.1225003"/>
+  <node id="14107577324" lat="38.7821083" lon="-9.1225724"/>
+  <node id="14107577325" lat="38.7822867" lon="-9.1224419"/>
+  <node id="14107577326" lat="38.7821713" lon="-9.1224503"/>
+  <node id="14107577327" lat="38.7820796" lon="-9.1224543"/>
+  <node id="14107577328" lat="38.7818693" lon="-9.1223286"/>
+  <node id="14107577329" lat="38.7818125" lon="-9.1222435"/>
+  <node id="14107577330" lat="38.7817981" lon="-9.1218555"/>
+  <node id="14107577331" lat="38.7819503" lon="-9.1216704"/>
+  <node id="14107577332" lat="38.7821012" lon="-9.1216337"/>
+  <node id="14107577333" lat="38.7822717" lon="-9.1216634"/>
+  <node id="14107577334" lat="38.7827498" lon="-9.1225517"/>
+  <node id="14107577335" lat="38.7835921" lon="-9.1228734"/>
+  <node id="14107577336" lat="38.7837693" lon="-9.1227188"/>
+  <node id="14107577337" lat="38.7830615" lon="-9.1229079"/>
+  <node id="14107577338" lat="38.7830159" lon="-9.1233458"/>
+  <node id="14107577339" lat="38.7829917" lon="-9.1230744"/>
+  <node id="14107577340" lat="38.7829728" lon="-9.1231294"/>
+  <node id="14107577341" lat="38.7829094" lon="-9.1236295"/>
+  <node id="14107577342" lat="38.7829537" lon="-9.1229059"/>
+  <node id="14107577343" lat="38.7834171" lon="-9.1229623"/>
+  <node id="14453719057" lat="38.7783423" lon="-9.1235983"/>
+  <way id="4717894">
+    <nd ref="1559131386"/>
+    <nd ref="14107577310"/>
+    <nd ref="4077144185"/>
+    <nd ref="14107577313"/>
+    <nd ref="14107577314"/>
+    <nd ref="30043403"/>
+    <nd ref="14107577315"/>
+    <nd ref="30043404"/>
+    <nd ref="30043405"/>
+    <nd ref="30043406"/>
+    <nd ref="30043407"/>
+    <nd ref="14107577341"/>
+    <nd ref="30043408"/>
+    <nd ref="1559131412"/>
+    <nd ref="14107577340"/>
+    <nd ref="1559131410"/>
+    <tag k="destination" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22935934">
+    <nd ref="5823728292"/>
+    <nd ref="25396837"/>
+    <nd ref="3508959707"/>
+    <nd ref="3508959761"/>
+    <nd ref="3508958765"/>
+    <nd ref="3508959609"/>
+    <nd ref="3508959611"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 80"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="start_date" v="1961"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="22959693">
+    <nd ref="30043395"/>
+    <nd ref="4077144181"/>
+    <nd ref="242820902"/>
+    <nd ref="242820897"/>
+    <nd ref="2262693846"/>
+    <nd ref="21270975"/>
+    <nd ref="14453719057"/>
+    <nd ref="4126750713"/>
+    <tag k="destination" v="Sintra;Eixo Norte-Sul;Aeroporto;Centro"/>
+    <tag k="destination:symbol" v="airport;centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Cidade do Porto/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q359362"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="35448577">
+    <nd ref="5157944747"/>
+    <nd ref="5157944746"/>
+    <nd ref="11898780418"/>
+    <nd ref="5157944745"/>
+    <nd ref="5157944744"/>
+    <nd ref="5157944743"/>
+    <nd ref="5157944742"/>
+    <nd ref="5157944741"/>
+    <tag k="destination" v="Moscavide"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="35902077">
+    <nd ref="419659270"/>
+    <nd ref="6452877289"/>
+    <nd ref="2298270287"/>
+    <nd ref="6452877287"/>
+    <nd ref="419649666"/>
+    <nd ref="6452877288"/>
+    <nd ref="6452877286"/>
+    <nd ref="419649669"/>
+    <nd ref="6452877285"/>
+    <nd ref="419649671"/>
+    <nd ref="6452877295"/>
+    <nd ref="419649673"/>
+    <nd ref="419649675"/>
+    <nd ref="419649678"/>
+    <nd ref="419649680"/>
+    <nd ref="419649682"/>
+    <nd ref="419649687"/>
+    <nd ref="419659109"/>
+    <tag k="destination" v="Norte;2ª circular;aeroporto"/>
+    <tag k="destination:ref:to" v="A 1"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="35902508">
+    <nd ref="419659177"/>
+    <nd ref="419659179"/>
+    <nd ref="419659182"/>
+    <nd ref="419659185"/>
+    <nd ref="419659189"/>
+    <nd ref="419659192"/>
+    <nd ref="2298270272"/>
+    <nd ref="419659266"/>
+    <tag k="destination" v="Sacavém;Portela;Encarnação"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|through|through"/>
+  </way>
+  <way id="35902802">
+    <nd ref="1559131394"/>
+    <nd ref="14107577333"/>
+    <nd ref="419661695"/>
+    <nd ref="14107577332"/>
+    <nd ref="419661690"/>
+    <nd ref="14107577331"/>
+    <nd ref="419661683"/>
+    <nd ref="4077144183"/>
+    <nd ref="14107577330"/>
+    <nd ref="419661677"/>
+    <nd ref="14107577322"/>
+    <nd ref="419661664"/>
+    <nd ref="14107577329"/>
+    <nd ref="14107577328"/>
+    <nd ref="419661661"/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="merge_to_right|through"/>
+  </way>
+  <way id="35902803">
+    <nd ref="256053764"/>
+    <nd ref="419661709"/>
+    <nd ref="3508958718"/>
+    <nd ref="13608453283"/>
+    <nd ref="419661712"/>
+    <nd ref="419661714"/>
+    <nd ref="419661717"/>
+    <nd ref="3508959680"/>
+    <nd ref="419661719"/>
+    <nd ref="419661722"/>
+    <nd ref="3508959704"/>
+    <nd ref="419661724"/>
+    <nd ref="419661726"/>
+    <nd ref="419661732"/>
+    <nd ref="5821647230"/>
+    <nd ref="5821647228"/>
+    <nd ref="5821647229"/>
+    <tag k="destination" v="Norte;Oeste;Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref:to" v="A 1;A 8;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lane_markings" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="old_name" v="Rua I Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="35902804">
+    <nd ref="1559131400"/>
+    <nd ref="256053766"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="35902805">
+    <nd ref="256053766"/>
+    <nd ref="14107577337"/>
+    <nd ref="12247063148"/>
+    <nd ref="256053767"/>
+    <nd ref="10935369328"/>
+    <nd ref="256053768"/>
+    <nd ref="419670499"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Prior Velho;Camarate"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="35902806">
+    <nd ref="1559131394"/>
+    <nd ref="30043412"/>
+    <nd ref="419659134"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="35902807">
+    <nd ref="30043410"/>
+    <nd ref="30043411"/>
+    <nd ref="1559131397"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="35902983">
+    <nd ref="256053766"/>
+    <nd ref="419670440"/>
+    <nd ref="419670441"/>
+    <nd ref="10200913697"/>
+    <nd ref="419670442"/>
+    <nd ref="14107577343"/>
+    <nd ref="419670444"/>
+    <nd ref="14107577335"/>
+    <nd ref="14107577336"/>
+    <nd ref="419670451"/>
+    <nd ref="419670453"/>
+    <nd ref="419670455"/>
+    <nd ref="419670457"/>
+    <nd ref="419670459"/>
+    <nd ref="419670463"/>
+    <nd ref="419670464"/>
+    <nd ref="419670421"/>
+    <tag k="destination" v="Sintra;Aeroporto;2ª Circular"/>
+    <tag k="destination:symbol" v="airport"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="35902985">
+    <nd ref="3508959611"/>
+    <nd ref="3508959631"/>
+    <nd ref="3508959796"/>
+    <nd ref="3508958788"/>
+    <nd ref="3508958786"/>
+    <nd ref="3508959805"/>
+    <nd ref="3508958754"/>
+    <nd ref="3508958785"/>
+    <nd ref="3508959815"/>
+    <nd ref="3508959786"/>
+    <nd ref="3508959663"/>
+    <nd ref="3508959641"/>
+    <nd ref="3508958769"/>
+    <nd ref="3508959610"/>
+    <nd ref="3508959799"/>
+    <nd ref="419670497"/>
+    <nd ref="419670498"/>
+    <nd ref="419670499"/>
+    <tag k="destination" v="Prior Velho;Camarate;Sacavém"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="old_name" v="Rua I Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="35902986">
+    <nd ref="419659134"/>
+    <nd ref="419659241"/>
+    <nd ref="6452877294"/>
+    <nd ref="419659232"/>
+    <nd ref="419659229"/>
+    <nd ref="419659226"/>
+    <nd ref="2298270278"/>
+    <nd ref="6452876584"/>
+    <nd ref="419659225"/>
+    <nd ref="419659283"/>
+    <tag k="destination" v="Sacavém;Portela;Encarnação;Olivais Norte"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="36991715">
+    <nd ref="256053762"/>
+    <nd ref="430199866"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="36991716">
+    <nd ref="430199867"/>
+    <nd ref="30043415"/>
+    <nd ref="5157944739"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="36991717">
+    <nd ref="430199864"/>
+    <nd ref="30043414"/>
+    <nd ref="430199867"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="36991718">
+    <nd ref="419659109"/>
+    <nd ref="4077144182"/>
+    <nd ref="2502636624"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:1"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="142465211">
+    <nd ref="256053770"/>
+    <nd ref="1559131407"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="142465215">
+    <nd ref="1559131346"/>
+    <nd ref="14107577304"/>
+    <nd ref="14107577306"/>
+    <nd ref="1559131357"/>
+    <nd ref="14107577307"/>
+    <nd ref="1559131361"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="142465216">
+    <nd ref="3659536603"/>
+    <nd ref="1559131312"/>
+    <nd ref="1913363422"/>
+    <nd ref="1559131330"/>
+    <nd ref="1559131340"/>
+    <nd ref="1913363516"/>
+    <nd ref="1559131349"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Sacavém;Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="142465226">
+    <nd ref="1559131346"/>
+    <nd ref="1559131343"/>
+    <nd ref="14107577305"/>
+    <nd ref="1559131336"/>
+    <nd ref="1559131318"/>
+    <nd ref="1559131314"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Centro;Aeroporto"/>
+    <tag k="destination:street" v="2ª Circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="142465228">
+    <nd ref="3659531811"/>
+    <nd ref="14107577301"/>
+    <nd ref="14107577302"/>
+    <nd ref="3660909226"/>
+    <nd ref="3659536593"/>
+    <nd ref="1559131229"/>
+    <nd ref="3659536527"/>
+    <nd ref="2077821842"/>
+    <nd ref="1559131255"/>
+    <nd ref="3659531814"/>
+    <nd ref="3659536599"/>
+    <nd ref="3659536603"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Sacavém;Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="142465229">
+    <nd ref="1559131401"/>
+    <nd ref="6758628622"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="142465231">
+    <nd ref="1559131348"/>
+    <nd ref="14107577303"/>
+    <nd ref="1559131356"/>
+    <nd ref="1559131358"/>
+    <nd ref="14107577312"/>
+    <nd ref="1559131386"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Sacavém;Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="197562180">
+    <nd ref="2077821832"/>
+    <nd ref="2077821830"/>
+    <nd ref="2077821836"/>
+    <nd ref="2077821816"/>
+    <nd ref="419661661"/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="216287775">
+    <nd ref="1559131407"/>
+    <nd ref="6758628623"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="380553038">
+    <nd ref="3659536614"/>
+    <nd ref="2077835036"/>
+    <nd ref="3659536609"/>
+    <nd ref="3659531811"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Cidade do Porto/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q359362"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="380553039">
+    <nd ref="3659531811"/>
+    <nd ref="3659531800"/>
+    <nd ref="3659531774"/>
+    <nd ref="3659536550"/>
+    <nd ref="3659536604"/>
+    <nd ref="242820887"/>
+    <nd ref="3659536588"/>
+    <nd ref="14107577324"/>
+    <nd ref="14107577323"/>
+    <nd ref="247381703"/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="destination:ref:to" v="A 12"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Cidade do Porto/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q359362"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="402929664">
+    <nd ref="1559131277"/>
+    <nd ref="1559131231"/>
+    <nd ref="1559131196"/>
+    <nd ref="1559131190"/>
+    <nd ref="1559131188"/>
+    <nd ref="1559131184"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="2ª Circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="405372500">
+    <nd ref="3508959611"/>
+    <nd ref="3508959698"/>
+    <nd ref="25396841"/>
+    <nd ref="3508959802"/>
+    <nd ref="25396843"/>
+    <tag k="destination" v="Sintra;Eixo N-S;Aeroporto;Centro"/>
+    <tag k="destination:symbol" v="airport;centre"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="start_date" v="1961"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="405524316">
+    <nd ref="2263219578"/>
+    <nd ref="25396846"/>
+    <nd ref="3508959777"/>
+    <nd ref="3508958777"/>
+    <nd ref="25396842"/>
+    <nd ref="3508958772"/>
+    <nd ref="5821647229"/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="destination:ref:to" v="A 12"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="start_date" v="1961"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="through|through|through"/>
+  </way>
+  <way id="405524317">
+    <nd ref="5821647229"/>
+    <nd ref="419661621"/>
+    <nd ref="5821647231"/>
+    <nd ref="5821647234"/>
+    <nd ref="5821647232"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 80"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="start_date" v="1961"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="405524318">
+    <nd ref="1559131361"/>
+    <nd ref="14107577308"/>
+    <nd ref="14107577309"/>
+    <nd ref="1559131376"/>
+    <nd ref="6758628613"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="405524319">
+    <nd ref="1559131410"/>
+    <nd ref="14107577342"/>
+    <nd ref="30043410"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="405524320">
+    <nd ref="2502636624"/>
+    <nd ref="256053764"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:1"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="405524322">
+    <nd ref="430199866"/>
+    <nd ref="419659109"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="405524324">
+    <nd ref="256053764"/>
+    <nd ref="1559131398"/>
+    <nd ref="1559131400"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Prior Velho;Aeroporto;2ª Circular"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="405524331">
+    <nd ref="25396843"/>
+    <nd ref="419670421"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="405524357">
+    <nd ref="30043395"/>
+    <nd ref="14107577321"/>
+    <nd ref="14107577320"/>
+    <nd ref="14107577319"/>
+    <nd ref="30043396"/>
+    <nd ref="14107577318"/>
+    <nd ref="30043397"/>
+    <nd ref="14107577317"/>
+    <nd ref="30043398"/>
+    <nd ref="14107577316"/>
+    <nd ref="30043399"/>
+    <nd ref="14107577311"/>
+    <nd ref="30043400"/>
+    <nd ref="1559131386"/>
+    <tag k="destination" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="680822930">
+    <nd ref="2045966290"/>
+    <nd ref="2045877428"/>
+    <nd ref="256053770"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="left|through|through|through"/>
+  </way>
+  <way id="682707455">
+    <nd ref="419659134"/>
+    <nd ref="30043413"/>
+    <nd ref="430199864"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="720101933">
+    <nd ref="6758628613"/>
+    <nd ref="6758628614"/>
+    <nd ref="6758628615"/>
+    <nd ref="1559131402"/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="through|through;right"/>
+  </way>
+  <way id="720101934">
+    <nd ref="6758628613"/>
+    <nd ref="6758628616"/>
+    <nd ref="6758628617"/>
+    <nd ref="6758628618"/>
+    <nd ref="6758628622"/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="left|left"/>
+  </way>
+  <way id="720101935">
+    <nd ref="6758628623"/>
+    <nd ref="1559131401"/>
+    <tag k="destination" v="2ª Circular"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="720101937">
+    <nd ref="1559131402"/>
+    <nd ref="2039133098"/>
+    <nd ref="1559131405"/>
+    <nd ref="2262693829"/>
+    <nd ref="1559131414"/>
+    <nd ref="2262693886"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="turn:lanes" v="through|merge_to_left"/>
+  </way>
+  <way id="720101938">
+    <nd ref="1559131402"/>
+    <nd ref="256053770"/>
+    <tag k="destination" v="Prior Velho;Figo Maduro"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="720101941">
+    <nd ref="6758628622"/>
+    <nd ref="1559131402"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="736356356">
+    <nd ref="256053760"/>
+    <nd ref="256053761"/>
+    <nd ref="256053762"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="736356358">
+    <nd ref="5157944741"/>
+    <nd ref="5157944740"/>
+    <tag k="destination" v="Moscavide"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="turn:lanes" v="through|merge_to_left"/>
+  </way>
+  <way id="736356359">
+    <nd ref="256053760"/>
+    <nd ref="419659173"/>
+    <nd ref="1913363555"/>
+    <nd ref="419659175"/>
+    <nd ref="419659177"/>
+    <tag k="destination" v="Sacavém;Portela;Encarnação"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="736356360">
+    <nd ref="419661661"/>
+    <nd ref="4077144184"/>
+    <nd ref="14107577327"/>
+    <nd ref="14107577326"/>
+    <nd ref="14107577325"/>
+    <nd ref="247381703"/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="736356361">
+    <nd ref="2262693886"/>
+    <nd ref="14107577338"/>
+    <nd ref="1559131421"/>
+    <nd ref="1559131420"/>
+    <nd ref="14107577339"/>
+    <nd ref="1559131410"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="736356362">
+    <nd ref="1559131349"/>
+    <nd ref="1559131348"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Sacavém;Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="destination:lanes" v="Prior Velho;Camarate|Sacavém;Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="destination:ref:lanes" v="|IC 2"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="736356363">
+    <nd ref="1559131308"/>
+    <nd ref="1559131277"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="2ª Circular"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="turn:lanes" v="left|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="736356365">
+    <nd ref="1559131401"/>
+    <nd ref="1559131399"/>
+    <nd ref="2262693879"/>
+    <nd ref="1559131360"/>
+    <nd ref="1559131314"/>
+    <nd ref="1559131308"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="2ª Circular"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="839645871">
+    <nd ref="247381703"/>
+    <nd ref="25396845"/>
+    <nd ref="2263219604"/>
+    <nd ref="2263219578"/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama)"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="destination:ref:to" v="A 12"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="start_date" v="1961"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="839645873">
+    <nd ref="419670421"/>
+    <nd ref="1559131409"/>
+    <nd ref="14107577334"/>
+    <nd ref="247381702"/>
+    <nd ref="30043395"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Cidade do Porto/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q359362"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1011256861">
+    <nd ref="1559131407"/>
+    <nd ref="6758628622"/>
+    <tag k="destination:backward" v="Prior Velho;Figo Maduro"/>
+    <tag k="destination:forward" v="Parque das Nações;Moscavide;Portela;Olivais Norte"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+  </way>
+  <way id="1101877659">
+    <nd ref="1559131397"/>
+    <nd ref="1559131394"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="1323494050">
+    <nd ref="1559131348"/>
+    <nd ref="1559131346"/>
+    <tag k="description" v="Toponímia: Cidades. Início: Praça do Aeroporto. Fim: Avenida Doutor Alfredo Bensaúde."/>
+    <tag k="destination" v="Prior Velho;Camarate"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name" v="Avenida Cidade do Porto"/>
+    <tag k="name:etymology:wikidata" v="Q33707919"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="625"/>
+    <tag k="start_date" v="1969-04-21"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=625"/>
+  </way>
+  <way id="1339957859">
+    <nd ref="419670499"/>
+    <nd ref="2045966290"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Prior Velho;Camarate"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="name:etymology:wikidata" v="Q1528489"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+</osm>

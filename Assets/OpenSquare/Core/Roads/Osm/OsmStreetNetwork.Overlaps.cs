@@ -106,10 +106,13 @@ namespace OpenSquare.Core.Roads.Osm
             OsmStreetProfile p = x.ProfileOrWay, q = y.ProfileOrWay;
             (int forward, int backward) dp = Driving(p), dq = Driving(q);
 
-            // Two one-way streets, opposite ways along the line: one street both ways.
-            if (dp.forward > 0 && dp.backward == 0 && dq.forward > 0 && dq.backward == 0 && reversed)
+            // Two one-way streets, opposite ways along the line: one street both ways. A way tagged oneway=-1 runs
+            // against its drawn nodes (#1248), so what counts is which way each travels along x's nodes, not how
+            // it is drawn: a oneway=-1 way drawn x's way, beside a oneway=yes way, is the other carriageway.
+            int tx = TravelAlong(dp), ty = TravelAlong(dq) * (reversed ? -1 : 1);
+            if (tx != 0 && ty == -tx)
             {
-                profile = BothWays(p, q);
+                profile = BothWays(p, q, reversed, tx);
                 return x;
             }
 
@@ -122,6 +125,9 @@ namespace OpenSquare.Core.Roads.Osm
             profile = winner.ProfileOrWay;
             return winner;
         }
+
+        /// <summary>Which way a one-way street's traffic runs along its drawn nodes: 1 with them, -1 against them, 0 for any other street.</summary>
+        static int TravelAlong((int forward, int backward) d) => d.forward > 0 && d.backward == 0 ? 1 : d.backward > 0 && d.forward == 0 ? -1 : 0;
 
         static (int forward, int backward) Driving(OsmStreetProfile p)
         {
@@ -142,25 +148,29 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         /// <summary>
-        /// One two-way street from two one-way streets drawn opposite ways over each other: <paramref name="p"/>'s
-        /// lanes as they are, <paramref name="q"/>'s turned round on the side oncoming traffic keeps to, with no
-        /// footway or parking left between the two.
+        /// One two-way street from two one-way streets drawn over each other: <paramref name="p"/>'s lanes as
+        /// they are, <paramref name="q"/>'s in <paramref name="p"/>'s frame (turned round when it is drawn the
+        /// other way, <paramref name="reversed"/>), oncoming traffic on the side it keeps to, with no footway or
+        /// parking left between the two. <paramref name="along"/> is the way <paramref name="p"/>'s traffic runs along
+        /// its nodes (1 or -1).
         /// </summary>
-        static OsmStreetProfile BothWays(OsmStreetProfile p, OsmStreetProfile q)
+        static OsmStreetProfile BothWays(OsmStreetProfile p, OsmStreetProfile q, bool reversed, int along)
         {
             OsmStreetProfile both = Copy(p);
             both.Lanes.Clear();
-            var turned = new List<OsmLane>();
-            for (int k = q.Lanes.Count - 1; k >= 0; k--)
+            var other = new List<OsmLane>();
+            for (int k = 0; k < q.Lanes.Count; k++)
             {
-                OsmLane l = q.Lanes[k];
-                l.Direction = l.Direction == LaneDirection.Forward ? LaneDirection.Backward : l.Direction == LaneDirection.Backward ? LaneDirection.Forward : l.Direction;
-                turned.Add(l);
+                OsmLane l = q.Lanes[reversed ? q.Lanes.Count - 1 - k : k];
+                if (reversed) l.Direction = l.Direction == LaneDirection.Forward ? LaneDirection.Backward : l.Direction == LaneDirection.Backward ? LaneDirection.Forward : l.Direction;
+                other.Add(l);
             }
 
             var mine = new List<OsmLane>(p.Lanes);
-            // Lanes run left to right looking along p: oncoming traffic on the left where traffic keeps right.
-            List<OsmLane> left = p.LeftHandTraffic ? mine : turned, right = p.LeftHandTraffic ? turned : mine;
+            // Lanes run left to right looking along p's nodes: oncoming traffic on the left where traffic keeps right,
+            // which is p's own side when p runs against its nodes.
+            bool pOncoming = (along < 0) != p.LeftHandTraffic;
+            List<OsmLane> left = pOncoming ? mine : other, right = pOncoming ? other : mine;
             while (left.Count > 1 && IsKerbside(left[left.Count - 1].Type)) left.RemoveAt(left.Count - 1);
             while (right.Count > 1 && IsKerbside(right[0].Type)) right.RemoveAt(0);
             both.Lanes.AddRange(left);
