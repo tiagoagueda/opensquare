@@ -22,7 +22,6 @@ namespace OpenSquare.Tests.JunctionFixtures
         /// </summary>
         static readonly Dictionary<(string check, string fixture), string> s_Known = new Dictionary<(string, string), string>
         {
-            [(nameof(DivergesAndMergesHaveNoSignals), "*")] = "#1243: every motorway diverge and merge is signalled today",
         };
 
         static IEnumerable<TestCaseData> Cases(string check)
