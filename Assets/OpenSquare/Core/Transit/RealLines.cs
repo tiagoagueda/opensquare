@@ -18,6 +18,11 @@ namespace OpenSquare.Core.Transit
         /// <summary>Where it is on the map, metres (X east, Y north), once projected.</summary>
         public Vector2 Position;
 
+        /// <summary>Where passengers wait, when the source gives it apart from the stop (an OSM platform member beside its <c>stop_position</c>, #1288), and on the map once projected.</summary>
+        public bool HasPlatform;
+        public double PlatformLatitude, PlatformLongitude;
+        public Vector2 Platform;
+
         public RealStop Clone() => (RealStop)MemberwiseClone();
     }
 
@@ -225,7 +230,11 @@ namespace OpenSquare.Core.Transit
         {
             foreach (RealLine line in lines)
             {
-                foreach (RealStop s in line.Stops) s.Position = OsmStreetNetwork.Project(centreLatitude, centreLongitude, s.Longitude, s.Latitude);
+                foreach (RealStop s in line.Stops)
+                {
+                    s.Position = OsmStreetNetwork.Project(centreLatitude, centreLongitude, s.Longitude, s.Latitude);
+                    if (s.HasPlatform) s.Platform = OsmStreetNetwork.Project(centreLatitude, centreLongitude, s.PlatformLongitude, s.PlatformLatitude);
+                }
             }
         }
 
@@ -246,7 +255,11 @@ namespace OpenSquare.Core.Transit
         /// with <c>tram=yes</c>, a GTFS stop on both) is snapped as the bus's, to
         /// the pavement, and both lines share it there.
         /// </summary>
-        public static RealLinePlan Plan(IReadOnlyList<RealLine> lines, Vector2 min, Vector2 max, Func<Vector2, TransitMode, Vector2?> snap)
+        public static RealLinePlan Plan(IReadOnlyList<RealLine> lines, Vector2 min, Vector2 max, Func<Vector2, TransitMode, Vector2?> snap) =>
+            PlanPlaces(lines, min, max, snap == null ? (Func<RealStopPlace, TransitMode, Vector2?>)null : (place, mode) => snap(place.Position, mode));
+
+        /// <summary>As <see cref="Plan"/>, with <paramref name="snap"/> told all the source says of where each stop is: its platform and the way the line runs past it (#1288).</summary>
+        public static RealLinePlan PlanPlaces(IReadOnlyList<RealLine> lines, Vector2 min, Vector2 max, Func<RealStopPlace, TransitMode, Vector2?> snap)
         {
             var plan = new RealLinePlan();
             var shared = new List<SharedStop>();
@@ -290,12 +303,17 @@ namespace OpenSquare.Core.Transit
                 float radius = ShareRadius(line.Mode);
                 foreach (RealStop stop in run)
                 {
+                    var place = new RealStopPlace
+                    {
+                        Position = stop.Position, HasPlatform = stop.HasPlatform, Platform = stop.Platform,
+                        Travel = RealStopSides.TravelAt(line.Stops, line.Stops.IndexOf(stop), line.Shape == LineShape.Loop),
+                    };
                     bool withBuses = tram && !string.IsNullOrEmpty(stop.Id) && busStops.Contains(line.Source + "|" + stop.Id);
-                    Vector2? snapped = snap != null ? snap(stop.Position, withBuses ? busMode : line.Mode) : stop.Position;
+                    Vector2? snapped = snap != null ? snap(place, withBuses ? busMode : line.Mode) : stop.Position;
                     if (snapped == null && withBuses)
                     {
                         withBuses = false; // no road for the bus there: the tram's own place
-                        snapped = snap(stop.Position, line.Mode);
+                        snapped = snap(place, line.Mode);
                     }
 
                     if (snapped == null)
