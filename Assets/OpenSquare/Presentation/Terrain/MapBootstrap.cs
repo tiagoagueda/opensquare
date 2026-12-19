@@ -25,7 +25,7 @@ namespace OpenSquare.Presentation.Terrain
     ///   -osoffline                     nothing is downloaded (Overpass, Geofabrik, elevation, map tiles): each refusal logs what was
     ///                                  wanted, and the import goes on with what is cached (issue #1239)
     ///   -osextract file.osm.pbf        every street and rail query is answered from this file: no list of regions, no download, no age check
-    ///   -osrealmaphighways motorway,trunk  with -osrealmap, only these highway classes (and their links) become streets; railways follow -osrealmaplayers
+    ///   -osrealmaphighways motorway,trunk  with -osrealmap, only these highway classes (and their links) become streets; railways are left out unless the list names rail (motorway,trunk,rail)
     ///
     /// After -osmap or -osrealmap, <see cref="CommandLineMapOpened"/> is raised: the UI starts
     /// the import of the existing city there when -osimportcity asks (issue #1098).
@@ -70,7 +70,7 @@ namespace OpenSquare.Presentation.Terrain
                 return;
             }
 
-            Debug.Log($"OpenSquare: import switches: offline={offline}, extract={extract ?? "none"}, highways={highways ?? "all"}");
+            Debug.Log($"OpenSquare: import switches: offline={offline}, extract={extract ?? "none"}, highways={(RealMapHighways.Current != null ? RealMapHighways.Current.Describe() : "all (rails in)")}");
         }
 
         void Awake()

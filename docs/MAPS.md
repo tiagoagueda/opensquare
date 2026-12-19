@@ -668,7 +668,8 @@ Three more developer switches make a test of the road network repeatable
   their `_link` ways. The street query asks for nothing else, and squares
   cached with every class are filtered again when they are read. A square
   asked for this way is cached under a name of its own, so it never replaces
-  a whole one. Railways follow `-osrealmaplayers`.
+  a whole one. Railways (with tram ways, switches and stations) are left out
+  unless the list names `rail`, as in `motorway,trunk,rail`.
 
 ```
 OpenSquare.exe -osrealmap "38.72,-9.14,4000,4000,Test" -osrealmaplayers water,streets ^

@@ -224,7 +224,7 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>
         /// Only these <c>highway</c> classes (and their links) become streets, or null for all of them
-        /// (<c>-osrealmaphighways</c>, issue #1239). Railways and trams are not affected.
+        /// (<c>-osrealmaphighways</c>, issue #1239). Railways and trams are left out unless its list names <c>rail</c>.
         /// </summary>
         public Terrain.Import.RealMapHighways Highways;
 

@@ -209,7 +209,7 @@ namespace OpenSquare.Core.Roads.Osm
         {
             string box = Box(west, south, east, north);
             return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
-                   "(" + StreetStatements(box, highways) + RailStatements(box) + ");out geom;";
+                   "(" + StreetStatements(box, highways) + (highways != null && !highways.Rails ? string.Empty : RailStatements(box)) + ");out geom;";
         }
 
         /// <summary>Cache file of a square's streets and railways downloaded together (issue #1082), on the same grid as <see cref="TileFileName"/>.</summary>
@@ -234,7 +234,8 @@ namespace OpenSquare.Core.Roads.Osm
             "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
             "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link") + ")$\"]" + box + ";" +
             // Signals and crossings, and tram ways the streets carry (issue #566).
-            "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";way[\"railway\"=\"tram\"]" + box + ";";
+            "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";" +
+            (highways != null && !highways.Rails ? string.Empty : "way[\"railway\"=\"tram\"]" + box + ";"); // no railways without rail in the list (#1239)
 
         /// <summary>Side of the squares streets are downloaded in, degrees (about 5.5 km north to south): a city at once is too much for Overpass.</summary>
         public const double TileDegrees = 0.05;
@@ -292,7 +293,7 @@ namespace OpenSquare.Core.Roads.Osm
                             if (!(isWay ? ways : nodes).Add(id)) reader.Skip();
                             else if (isWay && highways != null)
                             {
-                                // Only the classes asked for (#1239): squares cached before hold every class. A way with no highway tag (a railway) stays.
+                                // Only the classes asked for (#1239): squares cached before hold every class. A way with no highway tag (a railway, a tram way) stays only when the list names rail.
                                 var doc = new XmlDocument();
                                 using (XmlReader subtree = reader.ReadSubtree()) doc.Load(subtree);
                                 reader.Read(); // past the way's end
@@ -302,7 +303,7 @@ namespace OpenSquare.Core.Roads.Osm
                                     if (child is XmlElement tag && tag.Name == "tag" && tag.GetAttribute("k") == "highway") highway = tag.GetAttribute("v");
                                 }
 
-                                if (highway == null || highways.Keeps(highway)) doc.DocumentElement.WriteTo(writer);
+                                if (highway == null ? highways.Rails : highways.Keeps(highway)) doc.DocumentElement.WriteTo(writer);
                                 else ways.Remove(id);
                             }
                             else writer.WriteNode(reader, true);
@@ -371,6 +372,8 @@ namespace OpenSquare.Core.Roads.Osm
             var nodeTags = new Dictionary<string, string>();
             var controls = new Dictionary<long, OsmStreetControl>();
             var trams = new List<List<long>>();
+            // -osrealmaphighways without rail in the list (#1239): no railway, tram way, switch or station is read.
+            bool railsIn = (options ?? OsmStreetOptions.Default).Highways?.Rails ?? true;
             long tagged = 0; // the node whose tags are being read
             Way current = null;
             while (xml.Read())
@@ -422,18 +425,18 @@ namespace OpenSquare.Core.Roads.Osm
                 {
                     OsmStreetControl control = ControlOf(nodeTags);
                     if (control != OsmStreetControl.None) controls[tagged] = control;
-                    network.NoteRailNode(tagged, nodeTags);   // switches, stations (#1116, #1147; OsmStreetNetwork.Rail.cs)
+                    if (railsIn) network.NoteRailNode(tagged, nodeTags);   // switches, stations (#1116, #1147; OsmStreetNetwork.Rail.cs)
                     tagged = 0;
                 }
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)
                 {
-                    current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options);
+                    current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options ?? OsmStreetOptions.Default);
                     if (current.Profile != null && current.Profile.Rail == null) current.Profile.LaneControl = LaneControlTags.Read(tags); // issue #926
                     if (current.Profile != null && current.Nodes.Count >= 2) ways.Add(current);
                     else
                     {
                         // A tram way is no street of its own: the street it runs along carries it (issue #566).
-                        if (tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2) trams.Add(new List<long>(current.Nodes));
+                        if (railsIn && tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2) trams.Add(new List<long>(current.Nodes));
                         network.SkippedWays++;
                     }
 
