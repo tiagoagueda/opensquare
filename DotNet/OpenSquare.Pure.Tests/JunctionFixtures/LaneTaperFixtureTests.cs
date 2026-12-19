@@ -28,7 +28,7 @@ namespace OpenSquare.Tests.JunctionFixtures
             foreach ((long id, System.Numerics.Vector2 at, int _) in j.OsmJoins())
             {
                 if (id != osmNode) continue;
-                int n = j.NodeNear(at, ImportedJunction.Snap);
+                int n = j.NodeNear(at, ImportedJunction.PlacedSnap); // junctions move with lanes laid on the OSM line (#1252)
                 var segments = new List<int>();
                 for (int s = 0; s < j.Input.Segments.Count; s++)
                 {
