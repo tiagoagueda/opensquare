@@ -6,8 +6,9 @@ Used by europe_railways.py, which writes them into core.europe-railways:
 
 The game draws them beside tram track (Presentation/Traffic/TrafficPresenter.TramSignals.cs),
 the style the ruleset names for the game's country (`tram_signals`, docs/RULESETS.md), and lights
-their lamps itself over the dark lenses here. The plates and the lamps' places follow Core's
-TramSignals.PlateOf and TramSignals.ShapeOf, in metres in the driver's view: change both together.
+their lamps itself, lying on the dark lenses here: each lit bar or disc is centred on its lens, 3 mm
+proud of the lens face, within the lens's outline. The plates, the lenses and the lens faces' depth
+follow Core's TramSignals.PlateOf, LensOf and LensFace, in metres in the driver's view: change both together.
 
 - tram-signal-bars: white bars on black, most of Europe (Germany's BOStrab F signals, France's R17,
   the Netherlands, Belgium, the United Kingdom): the stop lamp on top, the lamp of the ways to go,
@@ -21,7 +22,8 @@ TramSignals.PlateOf and TramSignals.ShapeOf, in metres in the driver's view: cha
 
 Every head is left-right symmetric (each leaning bar or arrow lamp has its mirror image on the other
 side, or the lamp shows both), so the game's mirroring of glTF X changes nothing. Each model is only
-the head, its back at z = 0 and facing +Z (the driver); the game stands it on a post of its own.
+the head, facing +Z (the driver), built centred on its depth as infra.Pack would recentre it anyway,
+so its lens faces stand LENS_FACE in front of the origin; the game stands it on a post of its own.
 Original work, MIT like the rest of the repository.
 """
 
@@ -32,7 +34,7 @@ lowpoly.MATERIALS.update({
     "lens_off_yellow": (0.36, 0.28, 0.06, 0.2, 0.25),   # a yellow arrow lens, unlit
 })
 
-# Plates (width, height) and lamps (x, y, diameter), metres: as Core's TramSignals.PlateOf and ShapeOf.
+# Plates (width, height) and lenses (x, y, diameter), metres: as Core's TramSignals.PlateOf and LensOf.
 BARS_PLATE = (0.38, 0.98)
 BARS_LAMPS = ((0.0, 0.33, 0.26), (0.0, 0.07, 0.26), (0.0, -0.19, 0.16))
 CALL_LAMP = (0.0, -0.38, 0.1)
@@ -44,25 +46,34 @@ POINTS_PLATE = (0.34, 0.34)
 POINTS_LAMPS = ((0.0, 0.0, 0.26),)
 
 CASE = 0.14      # the case's depth, metres
+LENS = 0.015     # every lens's thickness
 HOOD = 0.12      # how far a lamp's hood reaches forward
+BRACKET = 0.08   # how far the bracket for the post reaches back
+# The head is built from z = Z0 (the bracket's back) so that its depth is centred on the origin; its lens
+# faces then stand LENS_FACE in front of the origin, Core's TramSignals.LensFace, where the game lays the
+# lit lamps.
+Z0 = -(BRACKET + CASE + HOOD) / 2 + BRACKET
+LENS_FACE = 0.065
+assert abs(Z0 + CASE + LENS - LENS_FACE) < 1e-9
 
 
 def head(m, plate, lamps, lens="lens_off_white", hoods=True, small=()):
-    """A black case `plate` wide and high, its bottom at y = 0, back at z = 0, facing +Z, a round lens
+    """A black case `plate` wide and high, its bottom at y = 0, its back at z = Z0, facing +Z, a round lens
     with a hood over it at each lamp (x, y, diameter), measured from the plate's centre; `small`
     lamps get a lens without a hood."""
     w, h = plate
     cy = h / 2
-    m.box("signal_black", -w / 2, w / 2, 0.0, h, 0.0, CASE)
-    m.box("signal_black", -0.04, 0.04, cy - 0.1, cy + 0.1, -0.08, 0.0)       # the bracket for the post
+    front = Z0 + CASE
+    m.box("signal_black", -w / 2, w / 2, 0.0, h, Z0, front)
+    m.box("signal_black", -0.04, 0.04, cy - 0.1, cy + 0.1, Z0 - BRACKET, Z0)       # the bracket for the post
     for x, y, d in lamps:
         r = d / 2
-        m.tube(lens, (x, cy + y, CASE), (x, cy + y, CASE + 0.015), r, r, 12)
+        m.tube(lens, (x, cy + y, front), (x, cy + y, front + LENS), r, r, 12)
         if hoods:
-            m.box("signal_black", x - r - 0.02, x + r + 0.02, cy + y + r, cy + y + r + 0.02, CASE, CASE + HOOD)
+            m.box("signal_black", x - r - 0.02, x + r + 0.02, cy + y + r, cy + y + r + 0.02, front, front + HOOD)
     for x, y, d in small:
         r = d / 2
-        m.tube(lens, (x, cy + y, CASE), (x, cy + y, CASE + 0.01), r, r, 10)
+        m.tube(lens, (x, cy + y, front), (x, cy + y, front + LENS), r, r, 10)
 
 
 def register(asset):
@@ -79,7 +90,7 @@ def register(asset):
            "prop", depth_m=0.3, icon="circle-dot")
     def tram_signal_bars_north_america(m):
         head(m, BARS_PLATE, BARS_LAMPS[:2])
-        m.box("signal_black", -BARS_PLATE[0] / 2 - 0.05, BARS_PLATE[0] / 2 + 0.05, 0.0, 0.03, 0.0, CASE)   # the case's foot
+        m.box("signal_black", -BARS_PLATE[0] / 2 - 0.05, BARS_PLATE[0] / 2 + 0.05, 0.0, 0.03, Z0, Z0 + CASE)   # the case's foot
 
     @asset("tram-signal-arrows", "Tram arrows (Japan)",
            "A row of three yellow arrows for trams, hung under a car signal: a tram goes the way a lit arrow points.",

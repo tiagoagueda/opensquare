@@ -159,31 +159,70 @@ namespace OpenSquare.Core.Traffic
         public static readonly (float width, float height) PointsPlate = (0.34f, 0.34f);
 
         /// <summary>
-        /// Where a lamp lies on its head's plate and its shape, in the driver's view, metres from the plate's
-        /// centre (+x to the driver's right, +y up): a bar <see cref="TramLampShape.Length"/> long at
-        /// <see cref="TramLampShape.Angle"/> degrees anticlockwise from the horizontal, or a round lamp
-        /// (length = width). On a points indicator (<paramref name="points"/>) the bars sit in its one lamp.
+        /// How far a model's lens faces stand in front of its origin, metres: the lit lamps are drawn just proud
+        /// of them. Tools/assets/tram_signals.py builds each head centred on its depth and checks its
+        /// <c>LENS_FACE</c> against this.
+        /// </summary>
+        public const float LensFace = 0.065f;
+
+        /// <summary>
+        /// The round lens a lamp lights, in the driver's view, metres from the plate's centre (+x to the driver's
+        /// right, +y up) and its diameter: a bars head's bars all lie in its stop lens or its go lens, the dot and
+        /// the call lamp in lenses of their own; on a points indicator (<paramref name="points"/>) its one lens.
+        /// The models' lenses are built to these numbers.
+        /// </summary>
+        public static (float x, float y, float diameter) LensOf(TramSignalStyle style, TramLamps lamp, bool points = false)
+        {
+            if (points)
+            {
+                return (0f, 0f, 0.26f);
+            }
+
+            switch (lamp)
+            {
+                case TramLamps.BarHorizontal: return (0f, 0.33f, 0.26f);
+                case TramLamps.BarVertical:
+                case TramLamps.BarLeft:
+                case TramLamps.BarRight: return (0f, 0.07f, 0.26f);
+                case TramLamps.Dot: return (0f, -0.19f, 0.16f);
+                case TramLamps.Call: return (0f, -0.38f, 0.1f);
+                case TramLamps.ArrowLeft: return (-0.3f, 0f, 0.24f);
+                case TramLamps.ArrowStraight: return (0f, 0f, 0.24f);
+                case TramLamps.ArrowRight: return (0.3f, 0f, 0.24f);
+                case TramLamps.TopLeft: return (-0.19f, 0.11f, 0.15f);
+                case TramLamps.TopMiddle: return (0f, 0.11f, 0.15f);
+                case TramLamps.TopRight: return (0.19f, 0.11f, 0.15f);
+                case TramLamps.Bottom: return (0f, -0.13f, 0.15f);
+                default: return default;
+            }
+        }
+
+        /// <summary>
+        /// A lit lamp's shape, centred in its lens (<see cref="LensOf"/>) and within its outline: a bar
+        /// <see cref="TramLampShape.Length"/> long at <see cref="TramLampShape.Angle"/> degrees anticlockwise
+        /// from the horizontal, or a round lamp (length = width) that fills most of its lens. On a points
+        /// indicator (<paramref name="points"/>) the bars sit in its one lens.
         /// </summary>
         public static TramLampShape ShapeOf(TramSignalStyle style, TramLamps lamp, bool points = false)
         {
-            // A bars head has a lamp for stop on top, one for the ways to go under it (an LED lamp shows
-            // the bar the way allows), the dot under that and the small call lamp at the bottom.
-            float stopY = points ? 0f : 0.33f, goY = points ? 0f : 0.07f;
+            (float x, float y, float d) = LensOf(style, lamp, points);
             switch (lamp)
             {
-                case TramLamps.BarHorizontal: return new TramLampShape(0f, stopY, 0.24f, 0.055f, 0f);
-                case TramLamps.BarVertical: return new TramLampShape(0f, goY, 0.24f, 0.055f, 90f);
-                case TramLamps.BarLeft: return new TramLampShape(0f, goY, 0.24f, 0.055f, 135f);   // its top leans left
-                case TramLamps.BarRight: return new TramLampShape(0f, goY, 0.24f, 0.055f, 45f);   // its top leans right
-                case TramLamps.Dot: return new TramLampShape(0f, -0.19f, 0.09f, 0.09f, 0f);
-                case TramLamps.Call: return new TramLampShape(0f, -0.38f, 0.08f, 0.08f, 0f);
-                case TramLamps.ArrowLeft: return new TramLampShape(-0.3f, 0f, 0.18f, 0.06f, 180f);
-                case TramLamps.ArrowStraight: return new TramLampShape(0f, 0f, 0.18f, 0.06f, 90f);
-                case TramLamps.ArrowRight: return new TramLampShape(0.3f, 0f, 0.18f, 0.06f, 0f);
-                case TramLamps.TopLeft: return new TramLampShape(-0.19f, 0.11f, 0.13f, 0.13f, 0f);
-                case TramLamps.TopMiddle: return new TramLampShape(0f, 0.11f, 0.13f, 0.13f, 0f);
-                case TramLamps.TopRight: return new TramLampShape(0.19f, 0.11f, 0.13f, 0.13f, 0f);
-                case TramLamps.Bottom: return new TramLampShape(0f, -0.13f, 0.13f, 0.13f, 0f);
+                // A bars head has a lens for stop on top and one for the ways to go under it (an LED lamp shows
+                // the bar the way allows), the dot under that and the small call lamp at the bottom.
+                case TramLamps.BarHorizontal: return new TramLampShape(x, y, 0.22f, 0.05f, 0f);
+                case TramLamps.BarVertical: return new TramLampShape(x, y, 0.22f, 0.05f, 90f);
+                case TramLamps.BarLeft: return new TramLampShape(x, y, 0.22f, 0.05f, 135f);   // its top leans left
+                case TramLamps.BarRight: return new TramLampShape(x, y, 0.22f, 0.05f, 45f);   // its top leans right
+                case TramLamps.ArrowLeft: return new TramLampShape(x, y, 0.18f, 0.055f, 180f);
+                case TramLamps.ArrowStraight: return new TramLampShape(x, y, 0.18f, 0.055f, 90f);
+                case TramLamps.ArrowRight: return new TramLampShape(x, y, 0.18f, 0.055f, 0f);
+                case TramLamps.Dot:
+                case TramLamps.Call:
+                case TramLamps.TopLeft:
+                case TramLamps.TopMiddle:
+                case TramLamps.TopRight:
+                case TramLamps.Bottom: return new TramLampShape(x, y, d * 0.85f, d * 0.85f, 0f);   // the lens lit
                 default: return default;
             }
         }

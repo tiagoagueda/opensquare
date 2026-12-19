@@ -90,6 +90,7 @@ namespace OpenSquare.Tests
                     Assert.That(shape.Length, Is.GreaterThan(0f), $"{style} {lamp}");
                     Assert.That(System.Math.Abs(shape.X) + shape.Length / 2f, Is.LessThanOrEqualTo(width / 2f), $"{style} {lamp} across");
                     Assert.That(System.Math.Abs(shape.Y) + shape.Length / 2f, Is.LessThanOrEqualTo(height / 2f), $"{style} {lamp} up");
+                    AssertInItsLens(shape, TramSignals.LensOf(style, lamp), $"{style} {lamp}");
                 }
 
                 // Whatever the rules light is a lamp the head has.
@@ -102,8 +103,23 @@ namespace OpenSquare.Tests
                 Assert.That(TramSignals.ModelOf(style), Does.StartWith("tram-signal-"));
             }
 
+            foreach (TramLamps bar in new[] { TramLamps.BarHorizontal, TramLamps.BarVertical, TramLamps.BarLeft, TramLamps.BarRight })
+            {
+                AssertInItsLens(TramSignals.ShapeOf(TramSignalStyle.Bars, bar, true), TramSignals.LensOf(TramSignalStyle.Bars, bar, true), $"points {bar}");
+            }
+
             Assert.That(TramSignals.ModelOf(TramSignalStyle.CarHeads), Is.Null);
             Assert.That(TramSignals.ModelOf(TramSignalStyle.BarsNorthAmerica), Is.EqualTo("tram-signal-bars-north-america"));
+        }
+
+        /// <summary>A lit lamp sits centred on its lens and inside its round outline (#1259 review: not beside it).</summary>
+        static void AssertInItsLens(TramLampShape shape, (float x, float y, float diameter) lens, string what)
+        {
+            Assert.That(lens.diameter, Is.GreaterThan(0f), what + " has a lens");
+            Assert.That(shape.X, Is.EqualTo(lens.x).Within(1e-5f), what + " centred across");
+            Assert.That(shape.Y, Is.EqualTo(lens.y).Within(1e-5f), what + " centred up");
+            float reach = shape.Round ? shape.Length / 2f : (float)System.Math.Sqrt(shape.Length * shape.Length + shape.Width * shape.Width) / 2f;
+            Assert.That(reach, Is.LessThan(lens.diameter / 2f), what + " within its lens");
         }
 
         // ---------------------------------------------------------------- the ruleset's choice

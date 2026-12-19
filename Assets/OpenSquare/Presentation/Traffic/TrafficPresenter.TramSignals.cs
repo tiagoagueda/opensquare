@@ -21,8 +21,14 @@ namespace OpenSquare.Presentation.Traffic
     /// </summary>
     public sealed partial class TrafficPresenter
     {
-        /// <summary>Head centre height, post offset from the track's centre line, and the lamps' distance in front of the plate, metres.</summary>
-        const float TramHeadHeight = 3.1f, TramPostAside = 1.9f, TramLampForward = 0.06f;
+        /// <summary>Head centre height and post offset from the track's centre line, metres.</summary>
+        const float TramHeadHeight = 3.1f, TramPostAside = 1.9f;
+
+        /// <summary>
+        /// A lit lamp's thickness, how far it stands proud of its lens face, and the face of the plain plate drawn
+        /// when there is no model, metres: the lamp sits on its lens, not in front of it (#1259 review).
+        /// </summary>
+        const float TramLampDepth = 0.004f, TramLampProud = 0.003f, TramPlateDepth = 0.08f;
 
         /// <summary>Points indicators stand this far before the points, and their plate this high, metres.</summary>
         const float PointsBefore = 8f, PointsHeight = 2.4f;
@@ -47,7 +53,8 @@ namespace OpenSquare.Presentation.Traffic
         readonly List<TramHead> m_TramHeads = new();
         readonly List<int> m_TramHeadTurns = new();
         readonly List<PointsIndicator> m_PointsIndicators = new();
-        readonly List<Matrix4x4> m_TramLit = new(), m_TramPlates = new();
+        readonly List<Matrix4x4> m_TramLit = new(), m_TramLitRound = new(), m_TramPlates = new();
+        Mesh m_TramDisc;
         TramSignalStyle m_TramStyle;
         CatalogAsset m_TramModel, m_PointsModel;
         int m_TramModelFor = -1;
@@ -137,6 +144,7 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             m_TramLit.Clear();
+            m_TramLitRound.Clear();
             m_TramPlates.Clear();
             bool flashOn = (int)(Time.time * 2f) % 2 == 0;
             Vector3 eye = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
@@ -156,27 +164,49 @@ namespace OpenSquare.Presentation.Traffic
                     if (node.Signals.Allows(stage, turn, out _)) allowed |= DirectionOf(network.Turns[turn].Kind);
                 }
 
+                // The model's origin is At (its depth centred there), its lens faces LensFace in front; a plain plate is centred on At.
+                float face = TramSignals.LensFace;
                 if (m_TramModel == null || !AssetModels.Draw(m_TramModel.Key, head.At - Vector3.up * (plateHeight * 0.5f), head.Yaw))
                 {
-                    m_TramPlates.Add(Matrix4x4.TRS(head.At, head.Turn, new Vector3(plateWidth, plateHeight, 0.08f)));
+                    m_TramPlates.Add(Matrix4x4.TRS(head.At, head.Turn, new Vector3(plateWidth, plateHeight, TramPlateDepth)));
+                    face = TramPlateDepth * 0.5f;
                 }
 
-                AddLamps(TramSignals.LampsOf(m_TramStyle, phase, allowed), m_TramStyle, head.At, head.Turn, false, flashOn);
+                AddLamps(TramSignals.LampsOf(m_TramStyle, phase, allowed), m_TramStyle, head.At, head.Turn, face, false, flashOn);
             }
 
             foreach (PointsIndicator indicator in m_PointsIndicators)
             {
                 if ((indicator.At - eye).sqrMagnitude > reach * reach) continue;
+                float face = TramSignals.LensFace;
                 if (m_PointsModel == null || !AssetModels.Draw(m_PointsModel.Key, indicator.At - Vector3.up * (TramSignals.PointsPlate.height * 0.5f), indicator.Yaw))
                 {
-                    m_TramPlates.Add(Matrix4x4.TRS(indicator.At, indicator.Turn, new Vector3(TramSignals.PointsPlate.width, TramSignals.PointsPlate.height, 0.08f)));
+                    m_TramPlates.Add(Matrix4x4.TRS(indicator.At, indicator.Turn, new Vector3(TramSignals.PointsPlate.width, TramSignals.PointsPlate.height, TramPlateDepth)));
+                    face = TramPlateDepth * 0.5f;
                 }
 
-                AddLamps(sim.TramPoints.LampsAt(indicator.Lane, sim.Tick), TramSignalStyle.Bars, indicator.At, indicator.Turn, true, flashOn);
+                AddLamps(sim.TramPoints.LampsAt(indicator.Lane, sim.Tick), TramSignalStyle.Bars, indicator.At, indicator.Turn, face, true, flashOn);
             }
 
             Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));
-            Draw(m_TramLit, TramSignals.YellowLamps(m_TramStyle) ? CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)) : CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f)));
+            Material lit = TramSignals.YellowLamps(m_TramStyle) ? CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)) : CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));
+            Draw(m_TramLit, lit);
+            DrawTramDiscs(lit);
+        }
+
+        /// <summary>The round lit lamps, as flat discs on their lenses (Unity's cylinder, squashed).</summary>
+        void DrawTramDiscs(Material material)
+        {
+            if (m_TramLitRound.Count == 0) return;
+            if (m_TramDisc == null) m_TramDisc = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            var parameters = new RenderParams(material) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off, receiveShadows = false };
+            for (int start = 0; start < m_TramLitRound.Count; start += Batch)
+            {
+                int count = Mathf.Min(Batch, m_TramLitRound.Count - start);
+                m_TramLitRound.CopyTo(start, m_Buffer, 0, count);
+                parameters.worldBounds = InstanceBounds.Of(m_TramDisc, m_Buffer, 0, count);
+                GraphicsGuard.RenderMeshInstanced(parameters, m_TramDisc, 0, m_Buffer, count);
+            }
         }
 
         static TramDirections DirectionOf(TurnKind kind) => kind switch
@@ -187,8 +217,11 @@ namespace OpenSquare.Presentation.Traffic
             _ => TramDirections.Straight,
         };
 
-        /// <summary>The lit lamps of one head or indicator, as thin boxes over its plate (its model's lenses stay dark).</summary>
-        void AddLamps(TramLamps lamps, TramSignalStyle style, Vector3 centre, Quaternion turn, bool points, bool flashOn)
+        /// <summary>
+        /// The lit lamps of one head or indicator: thin bars and discs lying on its lenses, <paramref name="face"/>
+        /// in front of <paramref name="centre"/>, each centred on its lens (the model's lenses stay dark).
+        /// </summary>
+        void AddLamps(TramLamps lamps, TramSignalStyle style, Vector3 centre, Quaternion turn, float face, bool points, bool flashOn)
         {
             if (lamps == TramLamps.None || ((lamps & TramLamps.Flashing) != 0 && !flashOn))
             {
@@ -204,10 +237,17 @@ namespace OpenSquare.Presentation.Traffic
                 if ((lamps & lamp) == 0) continue;
                 TramLampShape shape = TramSignals.ShapeOf(style, lamp, points);
                 if (shape.Length <= 0f) continue;
+                Vector3 at = centre + right * shape.X + Vector3.up * shape.Y + normal * (face + TramLampProud + TramLampDepth * 0.5f);
+                if (shape.Round)
+                {
+                    // Unity's cylinder is 1 m across and 2 m tall along its Y: its axis turned to the driver.
+                    m_TramLitRound.Add(Matrix4x4.TRS(at, Quaternion.LookRotation(Vector3.up, normal), new Vector3(shape.Length, TramLampDepth * 0.5f, shape.Length)));
+                    continue;
+                }
+
                 float angle = math.radians(shape.Angle);
                 Vector3 along = right * math.cos(angle) + Vector3.up * math.sin(angle);
-                Vector3 at = centre + right * shape.X + Vector3.up * shape.Y + normal * TramLampForward;
-                m_TramLit.Add(Matrix4x4.TRS(at, Quaternion.LookRotation(normal, along), new Vector3(shape.Width, shape.Length, 0.02f)));
+                m_TramLit.Add(Matrix4x4.TRS(at, Quaternion.LookRotation(normal, along), new Vector3(shape.Width, shape.Length, TramLampDepth)));
             }
         }
     }
