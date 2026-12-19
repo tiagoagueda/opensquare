@@ -530,6 +530,10 @@ the roads menu on the toolbar (its third row) or the G key, or with `road slope`
 | Constant slope, adapt the terrain | One even grade from junction to junction (`RoadGrading.ConstantProfile`) | Cut and filled to it through layer 1, 1:1.5 side slopes |
 | Constant slope, elevated where high | The same even grade | Where the road is 6 m or more above the ground (`RoadEngineering.ViaductFrom`) it is on a viaduct and the ground under it is only cut, never filled; lower down it is graded as above |
 
+A grade is the rise over the distance on the map, not along the slope (#1293,
+`GradeRun.Limit`): tram track over ground that falls at just its 12 % is laid
+at 12 % and accepted, with 0.05 % of slack for rounded heights; 12.5 % is not.
+
 All earthworks are priced like terraforming (free in the scenario editor).
 "Through layer 1" also means through the detail layer at 2 m (issue #129,
 `Terraformer.GradeRoadBed`): layer 1 holds the coarse outline, the detail the
