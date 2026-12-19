@@ -15349,11 +15349,13 @@ msgstr ""
 msgid "Established {0}"
 msgstr ""
 
+#. hint with the water hidden (Shift+I), over the sea; {0} is a depth with its unit ("12 m"). The sea's level changes with the tide.
 #: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
 #, csharp-format
 msgid "The bed here is {0} below the sea's level now."
 msgstr ""
 
+#. hint with the water hidden, over a river, lake or pond; {0} is a depth with its unit ("3 m").
 #: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
 #, csharp-format
 msgid "The bed here is {0} below the water's surface."
@@ -15363,6 +15365,7 @@ msgstr ""
 msgid "No water over the ground here."
 msgstr ""
 
+#. hint while the water surface is hidden; {0} is the contour spacing with its unit ("5 m"), {1} the key that shows the water again ("Shift+I").
 #: Assets/OpenSquare/Presentation/Terrain/WaterView.cs
 #, csharp-format
 msgid "Water hidden: the beds show their depth, a line every {0}. {1} shows the water again."
@@ -16072,6 +16075,7 @@ msgstr ""
 msgid "{0} under water."
 msgstr ""
 
+#. road tool hint for a tunnel under water; {0} is the deepest water over the tunnel, {1} the least ground (river or sea bed) between the bed and the tunnel, both with units ("8 m").
 #: Assets/OpenSquare/Presentation/Tools/RoadTool.cs
 #, csharp-format
 msgid "Water up to {0} deep over it, at least {1} of bed above it."

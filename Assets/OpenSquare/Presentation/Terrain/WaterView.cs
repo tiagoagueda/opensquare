@@ -127,10 +127,13 @@ namespace OpenSquare.Presentation.Terrain
             string key = KeyInput.Display(KeyIds.HideWater);
             string depth = !HasHover ? null : HoverKind switch
             {
+                // TRANSLATORS: hint with the water hidden (Shift+I), over the sea; {0} is a depth with its unit ("12 m"). The sea's level changes with the tide.
                 WaterBedKind.Sea => Translations.T("The bed here is {0} below the sea's level now.", DisplayUnits.Length(HoverDepth)),
+                // TRANSLATORS: hint with the water hidden, over a river, lake or pond; {0} is a depth with its unit ("3 m").
                 WaterBedKind.Inland => Translations.T("The bed here is {0} below the water's surface.", DisplayUnits.Length(HoverDepth)),
                 _ => Translations.T("No water over the ground here."),
             };
+            // TRANSLATORS: hint while the water surface is hidden; {0} is the contour spacing with its unit ("5 m"), {1} the key that shows the water again ("Shift+I").
             string line = Translations.T("Water hidden: the beds show their depth, a line every {0}. {1} shows the water again.",
                 DisplayUnits.Length(BandMetres), key);
             return depth != null ? depth + "\n" + line : line;
