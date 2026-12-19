@@ -47,7 +47,10 @@ namespace OpenSquare.UI
                 urp.shadowDistance = Mathf.Clamp(s.ShadowDistance, 100f, 5000f);
                 urp.shadowCascadeCount = Core.Setup.GraphicsPresets.CascadesFor(s.ShadowDistance); // two for the short distance (#1013)
                 urp.msaaSampleCount = Array.IndexOf(MsaaSamples, s.Msaa) >= 0 ? s.Msaa : 1;
+                UpscaleHdrOutput.ApplyPipeline(urp, s); // upscaler, after the scale and antialiasing it depends on (#1268)
             }
+
+            UpscaleHdrOutput.ApplyHdr(s);
         }
     }
 }

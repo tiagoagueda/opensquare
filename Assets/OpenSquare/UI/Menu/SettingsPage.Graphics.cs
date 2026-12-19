@@ -63,9 +63,11 @@ namespace OpenSquare.UI
                 s.RenderScale = renderScale;
                 scaleValue.text = $"{s.RenderScale * 100f:0}%";
                 GraphicsOptions.Apply(s);
+                s_RefreshUpscale?.Invoke();
                 SaveSoon(scale);
             });
             scroll.Add(Ui.Field("Render scale", Ui.Box("os-row").With(scale, scaleValue)));
+            BuildGraphicsUpscale(scroll);
 
             scroll.Add(Ui.Field("Shadow distance", Ui.Segmented(
                 GraphicsOptions.ShadowDistances.Select(d => (d, DisplayUnits.Length(d))).ToList(),
@@ -100,6 +102,7 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Field("Light while building at night", Ui.Box("os-row").With(lift, liftValue)));
             scroll.Add(Ui.Field("Spotlight under the cursor at night", Check(() => s.NightSpotlight, v => s.NightSpotlight = v)));
             scroll.Add(Ui.Text("With a tool in hand at night the city is lit a little more, so the ground reads for building; the spotlight adds a soft pool of light where you point.", "os-note"));
+            BuildGraphicsHdr(scroll);
         }
     }
 }
