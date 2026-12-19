@@ -1652,6 +1652,7 @@ def spec_toml(v):
         f"axles = {axles}",
         f"turning_radius_m = {fnum(turn)}",
         f"max_gradient_pct = {fnum(grade)}",
+    ] + ([f"min_curve_radius_m = {fnum(turn)}"] if ROLES[vid] == "tram" else []) + [  # each tram's tightest curve (#1258)
         "",
         "[vehicle_energy]",
         f"primary = {quote(primary)}",
