@@ -570,13 +570,13 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>
         /// The submesh strip <paramref name="k"/> is drawn in: its surface when it lies low, pavement
         /// grey when it stands behind a kerb, except a walking strip of gravel or dirt, which shows
-        /// its own surface so a footpath reads as a trail (#1138).
+        /// its own surface so a footpath reads as a trail (#1138), and one of grass, a verge (#1209).
         /// </summary>
         public static int StripSubMesh(CrossSection section, int k)
         {
             LaneSpec lane = section.Lanes[k];
             if (!IsRaisedStrip(section, k)) return SurfaceSubMesh(lane.Surface);
-            bool natural = lane.Type == LaneType.Sidewalk && (lane.Surface == Surface.Gravel || lane.Surface == Surface.Dirt);
+            bool natural = lane.Type == LaneType.Sidewalk && (lane.Surface == Surface.Gravel || lane.Surface == Surface.Dirt || lane.Surface == Surface.Grass);
             return natural ? SurfaceSubMesh(lane.Surface) : PavementSubMesh;
         }
 

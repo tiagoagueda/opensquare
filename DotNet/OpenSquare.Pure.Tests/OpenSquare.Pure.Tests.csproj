@@ -307,6 +307,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CorridorShapeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadGroundContactTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionSurfacesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OsmGrassVergeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ShoreDetailTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ProtectedAreaRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NumberLayerTests.cs" />

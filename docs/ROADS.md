@@ -79,9 +79,14 @@ dirt (#1138). Gravel and dirt slow cycling as they slow driving
 (`SurfaceInfo.SpeedFactor`: 0.60 and 0.45 of the limit) and cost less to lay. A
 
 junction's plate takes the best-made surface of the roads meeting there
-(asphalt, then concrete, pavers, setts, calçada, gravel, dirt), so a gravel lane joining an
+(asphalt and concrete alike, then pavers, setts, calçada, gravel, dirt), so a gravel lane joining an
 asphalt road meets an asphalt junction; where only gravel roads meet, it is
-gravel. Snow whitens a carriageway in its own surface's colour (see
+gravel. Between asphalt and concrete, the one with the most carriageway
+meeting there wins (asphalt on a tie), so a concrete motorway keeps its
+concrete where an asphalt slip road joins it; where the plate runs on along an
+arm as a strip, the strip is that road's own surface (#1209). An imported
+pavement mapped as grass (`sidewalk:surface=grass`) is a grass verge, drawn
+green (#1209). Snow whitens a carriageway in its own surface's colour (see
 [SKY.md](SKY.md), "Snow on the roads"). The developer switch `-ossurfacedemo`
 (with `-osdemo`) lays a street of each surface with its own junction plate,
 to look at them in a player build; they have not yet been checked by eye
