@@ -355,6 +355,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         var trafficStage = new TrafficSignalStage
                         {
                             GreenTicks = Ticks(stage.GreenMs), MinGreenTicks = Ticks(stage.MinGreenMs), MaxGreenTicks = Ticks(stage.MaxGreenMs),
+                            OnCall = stage.OnCall, // #1259
                         };
                         for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
                         {

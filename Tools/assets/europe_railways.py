@@ -7,7 +7,8 @@ core.europe-railways: what a railway needs between its stations: a train
 depot, a goods shed with its loading platform, freight sidings, a level
 crossing with half barriers, colour-light signals (a post signal, a dwarf
 shunting signal and a two-track signal gantry), a buffer stop, a footbridge
-over two tracks and a signal box. Stations and platforms are in
+over two tracks and a signal box; and tram signal heads in each region's
+style with a tram points indicator (#1259, from tram_signals.py). Stations and platforms are in
 core.europe-transit, catenary masts in core.europe-catenary. Original,
 generic designs at true size, on standard gauge (1435 mm), for the rail
 vehicles of core.europe-vehicles (wagons 14 to 20 m, cars up to 26 m).
@@ -49,6 +50,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
 from infra import Pack, main, track, truss, windows_band  # noqa: E402
+import tram_signals  # noqa: E402
 
 lowpoly.MATERIALS.update({
     "lens_red": (0.95, 0.10, 0.08, 0.2, 0.2),
@@ -345,6 +347,9 @@ def footbridge(m):
         m.box("paint_grey", -W / 2 - 8.0, -W / 2 - 6.5, mid - 0.3, mid, zl - 1.1, zl + 1.1)   # half landing
         for x in (-W / 2 - 7.25,):
             m.box("blue_paint", x - 0.1, x + 0.1, 0.0, mid - 0.3, zl - 0.1, zl + 0.1)
+
+
+tram_signals.register(asset)  # tram signal heads by region and the points indicator (#1259)
 
 
 if __name__ == "__main__":

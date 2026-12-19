@@ -65,7 +65,7 @@ namespace OpenSquare.Simulation.Traffic
                     m_SignalControl.Start(d.Junction, Tick, d.Timing, stage, phase, ticksLeft);
                 }
 
-                if (d.Timing.Mode == SignalMode.Actuated)
+                if (d.Timing.Mode == SignalMode.Actuated || d.Timing.HasOnCall) // adaptive control reads them for its tram stages (#1259)
                 {
                     Detect(d);
                 }
@@ -159,6 +159,8 @@ namespace OpenSquare.Simulation.Traffic
             {
                 int trav = m_Network.LaneTraversable(lane);
                 float length = m_Network.Lanes[lane].Length;
+                // Trams are detected further up the track, so their stage is ready when they arrive (#1259).
+                float reach = m_Network.Lanes[lane].Kind == LaneKind.Tram ? TramSignals.DetectorMetres : DetectorMetres;
                 foreach (int id in m_Queues[trav])
                 {
                     TrafficAgent q = m_Agents[id];
@@ -167,7 +169,7 @@ namespace OpenSquare.Simulation.Traffic
                         continue;
                     }
 
-                    if (length - CurrentDistance(q) > DetectorMetres)
+                    if (length - CurrentDistance(q) > reach)
                     {
                         break; // the ones behind are further away
                     }

@@ -1295,6 +1295,17 @@ stand at its ends; until they come, trams on a single track are not held
 apart. Tram-trains on the main line take no railway blocks either (they run
 as trams there): see "Railway signals and track ends".
 
+### Tram signals (#1259)
+
+Trams have signal heads of their own, in the style of the game's region
+(white bars in most of Europe, North America's bars, Japan's yellow arrows,
+the four lights as a T from Russia to Central Asia), a stage that runs only
+when a tram is detected up the track, signals where tram track leaves the
+street, and points indicators before facing points. See design/TRAFFIC.md,
+"Tram signals", and the ruleset's `tram_signals` (docs/RULESETS.md). The
+signals that let one tram at a time onto single track or gauntlet track
+(`SingleTrackBlocks`) are there for the track forms of #1263.
+
 ## Coaches and the coach terminal
 
 Long-distance coaches (issue #185) are road lines like any other: the same

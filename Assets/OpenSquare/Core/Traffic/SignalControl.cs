@@ -37,7 +37,30 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Per stage: the lanes it lets go, for its saturation flow (adaptive control).</summary>
         public int[] Lanes = Array.Empty<int>();
 
+        /// <summary>
+        /// Per stage: a tram stage that runs only when called (#1259, <see cref="TramSignals.PlanStages"/>):
+        /// actuated and adaptive control skip it while nobody wants it.
+        /// </summary>
+        public bool[] OnCall = Array.Empty<bool>();
+
         public int Stages => Green.Length;
+
+        /// <summary>Whether stage <paramref name="stage"/> runs only when called (#1259).</summary>
+        public bool IsOnCall(int stage) => stage >= 0 && stage < OnCall.Length && OnCall[stage];
+
+        /// <summary>Whether any stage runs only when called: adaptive control then reads the detectors too (#1259).</summary>
+        public bool HasOnCall
+        {
+            get
+            {
+                foreach (bool b in OnCall)
+                {
+                    if (b) return true;
+                }
+
+                return false;
+            }
+        }
 
         /// <summary>A timing of <paramref name="stages"/> stages, all arrays allocated.</summary>
         public static SignalTiming Of(SignalMode mode, int stages, int amber, int allRed) => new SignalTiming
@@ -49,6 +72,7 @@ namespace OpenSquare.Core.Traffic
             Min = new int[stages],
             Max = new int[stages],
             Lanes = new int[stages],
+            OnCall = new bool[stages],
         };
 
         /// <summary>The stage's minimum, at least one tick.</summary>
@@ -199,7 +223,7 @@ namespace OpenSquare.Core.Traffic
                         Begin(s, SignalPhase.AllRed, tick, timing.AllRedTicks);
                         break;
                     default:
-                        int next = timing.Mode == SignalMode.Actuated ? NextWanted(s.Stage, n, demand) : (s.Stage + 1) % n;
+                        int next = timing.Mode == SignalMode.Actuated ? NextWanted(s.Stage, n, demand, timing) : NextInOrder(s.Stage, n, demand, timing);
                         if (timing.Mode == SignalMode.Adaptive && next <= s.Stage)
                         {
                             Recompute(s, tick, timing);
@@ -250,13 +274,34 @@ namespace OpenSquare.Core.Traffic
             }
         }
 
-        /// <summary>The next stage after <paramref name="stage"/>, in order, that someone wants; the next in order when nobody wants any.</summary>
-        static int NextWanted(int stage, int n, int[] demand)
+        /// <summary>
+        /// The next stage after <paramref name="stage"/>, in order, that someone wants; when nobody wants any,
+        /// the next in order that is not on call (#1259).
+        /// </summary>
+        static int NextWanted(int stage, int n, int[] demand, SignalTiming timing)
         {
             for (int k = 1; k <= n; k++)
             {
                 int i = (stage + k) % n;
                 if (demand != null && i < demand.Length && demand[i] > 0)
+                {
+                    return i;
+                }
+            }
+
+            return NextInOrder(stage, n, null, timing);
+        }
+
+        /// <summary>
+        /// The next stage in order (fixed order, adaptive control), skipping stages on call that nobody
+        /// wants (#1259); the next in order when every stage is skipped.
+        /// </summary>
+        static int NextInOrder(int stage, int n, int[] demand, SignalTiming timing)
+        {
+            for (int k = 1; k <= n; k++)
+            {
+                int i = (stage + k) % n;
+                if (!timing.IsOnCall(i) || (demand != null && i < demand.Length && demand[i] > 0))
                 {
                     return i;
                 }
