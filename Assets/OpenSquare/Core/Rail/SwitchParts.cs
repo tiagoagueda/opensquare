@@ -66,7 +66,12 @@ namespace OpenSquare.Core.Rail
         /// as points from the toe onwards. Empty for no switch or paths too short
         /// to tell the roads apart.
         /// </summary>
-        public static List<SwitchPart> Of(byte size, int gaugeMm, IReadOnlyList<Vector3> straight, IReadOnlyList<Vector3> diverging)
+        /// <param name="bothBend">
+        /// The end of a passing loop (#1279), where both roads leave the single track in an S: the blades' heel and the
+        /// frog then stand where the two roads really are <see cref="RailSwitches.BladeHeelSpread"/> and a gauge apart,
+        /// not where the diverging road's curve off a straight one would be.
+        /// </param>
+        public static List<SwitchPart> Of(byte size, int gaugeMm, IReadOnlyList<Vector3> straight, IReadOnlyList<Vector3> diverging, bool bothBend = false)
         {
             if (CentralRail.Is(gaugeMm))
             {
@@ -82,6 +87,10 @@ namespace OpenSquare.Core.Rail
 
             float gauge = (gaugeMm > 0 ? gaugeMm : RailRules.StandardGaugeMm) / 1000f;
             float half = gauge * 0.5f;
+            if (bothBend && !FitToRoads(ref layout, gauge, straight, diverging))
+            {
+                return parts;
+            }
 
             // Which side the diverging road leaves to, seen along the straight one: +1 right, -1 left.
             float reach = Math.Min(layout.FrogNose, Math.Min(Length(straight), Length(diverging)));
@@ -127,6 +136,50 @@ namespace OpenSquare.Core.Rail
                 Size = new Vector3(0.45f, 0.35f, 1.1f),
             });
 
+            return parts;
+        }
+
+        /// <summary>Moves a layout's heel, frog and check rails to where the roads are that far apart; false when they never part by a gauge.</summary>
+        static bool FitToRoads(ref SwitchLayout layout, float gauge, IReadOnlyList<Vector3> straight, IReadOnlyList<Vector3> diverging)
+        {
+            float length = Math.Min(Length(straight), Length(diverging)), heel = 0f, frog = 0f;
+            for (float at = 0f; at <= length && frog <= 0f; at += 0.1f)
+            {
+                float apart = Flat(At(diverging, at, 0f, out _) - At(straight, at, 0f, out _));
+                if (heel <= 0f && apart >= RailSwitches.BladeHeelSpread) heel = at;
+                if (apart >= gauge) frog = at;
+            }
+
+            if (frog <= 0f) return false;
+            float check = Math.Max(1f, frog * 0.12f);
+            layout.BladeHeel = Math.Min(heel, frog * 0.6f);
+            layout.FrogNose = frog;
+            layout.CheckRailFrom = Math.Max(layout.BladeHeel, frog - check);
+            layout.CheckRailTo = Math.Min(length, frog + check);
+            layout.End = Math.Max(layout.CheckRailTo, Math.Min(layout.End, length));
+            return true;
+        }
+
+        /// <summary>
+        /// The movable blade of a central-rail switch as it lies now (#1284): on the way from the road
+        /// <paramref name="from"/> (0) to <paramref name="to"/> (1), <paramref name="length"/> metres from the toe.
+        /// It is one flexible rail, so partly thrown it lies between the two roads all along.
+        /// </summary>
+        public static List<SwitchPart> CentralRailBlade(IReadOnlyList<Vector3> from, IReadOnlyList<Vector3> to, float thrown, float length)
+        {
+            var parts = new List<SwitchPart>();
+            if (from == null || to == null || from.Count < 2 || to.Count < 2) return parts;
+            length = Math.Min(length, Math.Min(Length(from), Length(to)));
+            if (length <= 0.1f) return parts;
+            int steps = Math.Max(2, (int)Math.Ceiling(length / Step));
+            var line = new List<Vector3>(steps + 1);
+            for (int i = 0; i <= steps; i++)
+            {
+                float at = length * i / steps;
+                line.Add(Vector3.Lerp(At(from, at, 0f, out _), At(to, at, 0f, out _), Math.Max(0f, Math.Min(1f, thrown))));
+            }
+
+            AddRun(parts, SwitchPartKind.Blade, line, 0f, Length(line), 0f);
             return parts;
         }
 

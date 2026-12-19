@@ -448,6 +448,7 @@ namespace OpenSquare.Core.Rail
         /// <summary>A gauge's name in ids and the console ("standard", "iberian"), or its width ("1000mm") when the rules do not name it.</summary>
         public string GaugeName(int mm)
         {
+            if (CentralRail.Is(mm)) return CentralRail.Word; // no gauge: a central guide rail (#1283)
             foreach ((string name, int g) in m_Gauges)
             {
                 if (g == mm)
@@ -746,6 +747,17 @@ namespace OpenSquare.Core.Rail
             m_AxleLoads.AddRange(regions);
         }
 
+        readonly List<GuidedLine> m_GuidedLines = new List<GuidedLine>();
+
+        /// <summary>The real guided tram lines the city import lays with a central guide rail though their tags do not say so (#1282).</summary>
+        public IReadOnlyList<GuidedLine> KnownGuidedLines => m_GuidedLines;
+
+        public void SetGuidedLines(IEnumerable<GuidedLine> lines)
+        {
+            m_GuidedLines.Clear();
+            m_GuidedLines.AddRange(lines);
+        }
+
         /// <summary>
         /// The heaviest axle rolling stock made for <paramref name="countryOrRegion"/> may carry, tonnes:
         /// the region with that key, else the region that lists that country (ISO 3166, any case),
@@ -943,7 +955,7 @@ namespace OpenSquare.Core.Rail
         {
             // Gauges of one family interwork (#1151): a 1524 mm train on 1520 mm track.
             RailRules rules = Current;
-            if (trainGaugeMm <= 0 || (!rules.GaugesWork(trainGaugeMm, trackGaugeMm) && !(trackSecondGaugeMm > 0 && rules.GaugesWork(trainGaugeMm, trackSecondGaugeMm))))
+            if (!TrackGauges.IsSet(trainGaugeMm) || (!rules.GaugesWork(trainGaugeMm, trackGaugeMm) && !(trackSecondGaugeMm > 0 && rules.GaugesWork(trainGaugeMm, trackSecondGaugeMm))))
             {
                 return false;
             }
@@ -1020,6 +1032,7 @@ namespace OpenSquare.Core.Rail
             copy.m_Gauges.AddRange(m_Gauges);
             foreach (AxleLoadRegion a in m_AxleLoads) copy.m_AxleLoads.Add(a.Clone());
             foreach (FreightHandling h in m_Handling) copy.m_Handling.Add(h.Clone());
+            foreach (GuidedLine g in m_GuidedLines) copy.m_GuidedLines.Add(g.Clone());
             copy.m_DualGauges.AddRange(m_DualGauges);
             copy.m_Offered = m_Offered == null ? null : new List<int>(m_Offered);
             foreach (int[] f in m_Families) copy.m_Families.Add((int[])f.Clone());
@@ -1200,6 +1213,7 @@ namespace OpenSquare.Core.Rail
 
             // Axle loads (#919), as core.rules sets them: North American heavy haul takes 286 000 lb cars,
             // 32.5 t an axle (AAR); Europe's main lines line class E, 25 t (EN 15528). Elsewhere 25 t.
+            r.SetGuidedLines(GuidedLines.Default()); // #1282, as core.rules lists them
             r.SetAxleLoads(new[]
             {
                 new AxleLoadRegion { Key = "north_america", Tonnes = 32.5, Countries = new[] { "US", "CA", "MX" } },

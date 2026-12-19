@@ -769,6 +769,19 @@ the region whose key or country list matches the `country` of the vehicle's
 package manifest (an ISO 3166 code such as `"US"`, or a region key such as
 `"north_america"`), else `default`. A region left out keeps the game's
 figure (North America 32.5 t, Europe 25 t, default 25 t).
+`guided_lines` lists real guided tram lines (one central guide rail) whose
+track OpenStreetMap does not tag as such, for the city import (#1282): by a
+key, the place (`lat`, `lon` in degrees, `radius` in km, 10 when left out) and
+what its tram ways are known by there: `lines` (a `ref`, or a word of the
+name), `names` (words of the name) and `operators` (who run no other tram
+there). core.rules lists `paris_t5`, `paris_t6`, `clermont_ferrand_a` and
+`medellin_ayacucho`. A mod adds a line with a key of its own, retunes one by
+its key, or takes it out with `enabled = false`; a line left out stays:
+
+```lua
+rail = { guided_lines = { my_line = { lat = 45.4, lon = 11.88, radius = 6, lines = { "SIR1" } } } }
+```
+
 `freight_handling` sets how long a freight yard takes to load or unload a
 wagon, by its cargo kind (`cargo_kind`): `wagon_s` seconds whatever it
 carries, plus `per_tonne_s` seconds a tonne in it, at a yard worked at the

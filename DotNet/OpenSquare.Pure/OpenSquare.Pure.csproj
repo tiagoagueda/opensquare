@@ -394,6 +394,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Trams.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramLoops.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\JunctionSettings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StageTraffic.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetwork.cs" />
@@ -403,6 +404,8 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter*.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TrackSwitches.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\SwitchBlades.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramTrackCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSweep.cs" />

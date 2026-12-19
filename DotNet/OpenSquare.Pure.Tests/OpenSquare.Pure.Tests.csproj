@@ -37,6 +37,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TrainRoutesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RubberTyredMetroTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GuidedTramTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GuidedLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GuidedTramPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParisMetroTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerStopsTests.cs" />
@@ -623,6 +624,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TramSweptPathTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GradeRunTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramFormsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramFormsLaneTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramLoopSwitchTests.cs" />
     <!-- Tram assets: tram-train, heritage trams, wall rosettes and curve pull-offs (#1264). -->
     <Compile Include="$(OsDir)Tests\EditMode\TramAssetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramSignalsTests.cs" />

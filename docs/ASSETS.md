@@ -1690,7 +1690,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |
 | `core.vehicles-china` | 350 km/h high-speed trainset (3.36 m wide), suburban unit, six-axle locomotive and long-distance coaches | Wide-bodied metro, tram |
 | `core.vehicles-japan` | 1067 mm commuter units (current and 1963-1984), limited express unit, diesel car; 16-car standard-gauge Shinkansen | Subway, tram |
-| `core.vehicles-guided-trams` | none | Guided trams on a central rail of the Translohr type (#1261, below): STE3 25 m, STE4 32 m, STE6 46 m |
+| `core.vehicles-guided-trams` | none | Guided trams on a central rail of the Translohr type (#1261, below): STE3 25 m, STE4 32 m, STE5 39 m (#1285), STE6 46 m |
 | `core.vehicles-channel-tunnel` | The Channel Tunnel's shuttles for cars, coaches and lorries, Eurostar's Class 373 and 374, the Class 92, through-freight wagons, diesel rescue locomotives (#1196, below) | none |
 
 Every rail vehicle has a `line_kind`, its gauge (and `second_gauge_mm`
@@ -2164,6 +2164,7 @@ is written: that track has none.
 | --- | --- | --- | --- | --- | --- |
 | `translohr-ste3` | 25 m | 4 | 34 seats, 93 standing | 2007 | Paris T5, Padua |
 | `translohr-ste4` | 32 m | 5 | 44 seats, 126 standing | 2006 | Clermont-Ferrand, Venice-Mestre |
+| `translohr-ste5` (#1285) | 39 m | 6 | 54 seats, 159 standing | 2015 | Medellín (Ayacucho) |
 | `translohr-ste6` | 46 m | 7 | 64 seats, 190 standing | 2014 | Paris T6 |
 
 Sourced (#1257: the NTL 2013 comparison and an Alstom Translohr brochure):
@@ -2173,7 +2174,11 @@ at most 9 t an axle, 750 V DC overhead with one pantograph. The years are
 each length's first line (Wikipedia, "Translohr"). Estimates: 70 km/h
 (French Wikipedia only), places (about 5 standing a square metre), masses
 (0.95 t a metre, which keeps every axle under 9 t), power, energy and
-prices. The STE5 (39 m, Medellín) is left out.
+prices. The STE5 (#1285) has its length, five modules and five double doors
+a side from Spanish Wikipedia's list of the Valle de Aburrá's vehicles, six
+axles and 213 places in all from a published comparison of the four lengths,
+and 35.7 t empty from Translohr's press dossier for Medellín (the last two
+read in search extracts only); its share of seats is an estimate.
 
 The models are stylised and the same on both sides: a cab module at each
 end with a sloped nose and a deep windscreen in a black mask, headlights

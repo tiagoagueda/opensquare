@@ -1422,7 +1422,13 @@ Tram networks are not all double track. Three forms the game builds:
   tram track on grass** (`core.tram-single-track`). A passing loop is a short
   stretch of double track between two stretches of single track: at each end
   the single track runs into the loop's track its own way and out of the
-  other, so trams going opposite ways pass there. A loop built of two single
+  other, so trams going opposite ways pass there. Each end is a switch
+  (#1279), drawn with its blades, frog, check rails and point machine where
+  its two roads part, both in a curve of 26 m, so the joint is about 16 m long
+  on track 3.2 m apart. Trams go through at the curve's speed. A points
+  indicator stands before it on the single track and always shows the side
+  trams leave by, since those points lie one way only
+  (`TrackSwitches.FacingLoopEnds`). A loop built of two single
   tracks side by side works too, one tram on each.
 - **Gauntlet (interlaced) track.** In a street too narrow for double track,
   both tracks lie in the room of one, their four rails overlapping, with no
@@ -2741,14 +2747,30 @@ the Translohr type only: no tram that leaves its rail and runs as a bus
 - **Rule.** A vehicle whose asset says `running_gear = "central_rail"`
   (ASSETS.md) is a guided tram: its gauge is the central rail's, it runs only
   on central-rail tram track, and no tram on steel wheels runs there
-  (`Traction.TramTrackFits`, the tram lane filter in `BusService`). It runs
-  on no railway track (`TrainRoutes.CanRun`) and is never regauged.
+  (`Traction.TramTrackFits`, the tram lane filter in `BusService`). Of the
+  railways it runs only on light rail with a central guide rail (#1283,
+  `TrainRoutes.CanRun`), where no other train runs, and it is never regauged.
   Its wire is the street's, as for any tram.
 - **Its limits.** 2.20 m wide; curves down to 10.5 m and grades up to 13 %
   (`CentralRail.TightestCurveMetres`, `SteepestGradePercent`; the vehicles
   carry them as `min_curve_radius_m` and `max_gradient_pct`, so the tram
   checks of #1258 apply them). A double track takes 5.41 m against 6.50 m on
-  rails (`DoubleTrackMetres`); the street presets keep their lane widths.
+  rails (`DoubleTrackMetres`).
+- **Widths** (#1284). Giving a street's or tram track's preset a central rail
+  makes each track strip of the usual width 2.705 m wide
+  (`CentralRail.LaneMetres`), so two take 5.41 m, and giving it rails again
+  makes them as wide as they were (`CrossSectionEdits.WithTrackGauge`). A
+  strip the player made another width keeps it.
+- **Track of its own** (#1283). Light rail has a central-rail form, one to
+  four tracks, with overhead wires or none: the gauge row of the Tracks menu's
+  railways ends in **Central rail** for light rail, and the console takes
+  `rail light double central`. Its preset ids end in `-central`
+  (`RailPresets.CentralRailForm`). Two tracks take 5.41 m, on a concrete slab
+  with no sleepers or ballast under the rails. Any other railway kind, a
+  third rail and dual gauge refuse it, and a gauge of 0 anywhere else in a
+  railway preset is still a mistake (`RailCrossSection.Validate`). A guided
+  tram runs from it into a street's central-rail track as a tram on rails
+  runs from light rail into a street's rails.
 - **Drawing.** One rail on the track's middle line, no sleepers, and a
   concrete tyre path 0.4 m wide each side, 0.85 m out (an estimate from the
   body's width), where the corridor is not asphalt or concrete; on asphalt
@@ -2761,20 +2783,36 @@ the Translohr type only: no tram that leaves its rail and runs as a bus
   fixed rail of its own, so the other road's rail starts where the blade
   ends (`CentralRail.FixedRail`). A point machine stands beside the toe. No
   frog and no check rails: nothing crosses (`SwitchParts.CentralRailParts`).
-  Switches are drawn set for the straight road. Whether real switches are
+  Until a tram comes a blade lies for the straight road, or at the end of a
+  passing loop (#1279) for the tram coming up the single track. Whether real switches are
   flexible single rails or rigid two-rail pieces is not confirmed (photos
   show both); the flexible kind is drawn.
+- **The blade follows the route** (#1284). `SwitchBlades.Find` gives every
+  blade with the roads it can lie along, `RailSwitchPresenter` draws it where
+  it lies and rebuilds its mesh only while one moves, in the traffic's time
+  (two seconds, as tram points take). At facing points it lies as the
+  traffic's points do (`IBladeSource.PointsAt`); elsewhere, and at a switch
+  met from behind, the tram let onto a road or on it sets the blade over
+  (`TrafficSim.TrackTurnTaken`), and it stays so after. Display only, so
+  nothing is saved. Steel switches are drawn set for the straight road.
 - **Import.** A tram way tagged `guide_rail=centre` (as Padua and
   Venice-Mestre are, with `rollway=roadway`; `center`, `central` and
   `rubber_tires=yes` are read too, `CentralRail.IsGuidedWay`) gives the
-  street it runs in, or the street it is, central-rail track. Paris T5 and
-  T6, Clermont-Ferrand and Medellín carry no such tag in OSM (checked on
-  19 Dec 2026: their ways have `railway=tram`, `electrified`, `voltage=750`
-  and surfaces only), so they import as trams on rails until they are
-  tagged. A guided tram way laid as track of its own (#1120) is light rail
-  as before: that track has no central-rail version.
-- **Vehicles.** `core.vehicles-guided-trams`: the STE3 (25 m), STE4 (32 m)
-  and STE6 (46 m), ASSETS.md.
+  street it runs in, or the street it is, central-rail track, and a way laid
+  as track of its own (#1120) light rail with a central rail (#1283). A
+  street drawn as two carriageways has it when either is tagged.
+- **Lines OSM does not tag** (#1282). Paris T5 and T6, Clermont-Ferrand and
+  Medellín carry no such tag (checked on 19 Dec 2026: their ways have
+  `railway=tram`, `electrified`, `voltage=750` and surfaces only). The
+  ruleset lists them by place and line (`rail.guided_lines`, RULESETS.md;
+  `GuidedLines`), and the import gives a tram way the tag when it lies in the
+  line's place and its `ref`, a word of its name or its operator is the
+  line's. Nothing is asked of the network. A way with a `gauge`, a
+  `guide_rail` or a `rubber_tires` tag of its own is never matched, so T1 and
+  T8 beside T5 (tagged 1435) keep their rails; a way with none of these tags
+  (some yard tracks of T5 and T6) stays on rails too.
+- **Vehicles.** `core.vehicles-guided-trams`: the STE3 (25 m), STE4 (32 m),
+  STE5 (39 m, #1285) and STE6 (46 m), ASSETS.md.
 
 ## Switches, bends and joins (#1147, #1154, #1142)
 
@@ -2796,7 +2834,7 @@ Where railway track meets at a node, the lane network
   curve fits. The straight road runs at line speed; the diverging road at the
   switch's speed, and no faster than its curve allows with no cant
   (`RailRules.LevelCurveSpeed`). `RailSwitches.Layout` gives where the blades,
-  frog and check rails lie along it, for drawing (not drawn yet).
+  frog and check rails lie along it, for drawing (`SwitchParts`).
 - **Bends are eased, not cut** (`Core/Rail/RailBends.cs`,
   `Core/Roads/Lanes/TrackJunctionRoom.cs`). A railway node gives each of its
   curves room: its arms are cut back R tan(θ / 2) for a curve of the line's

@@ -88,14 +88,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void AGuidedTramRunsOnNoRailwayTrack()
+        public void AGuidedTramRunsOnlyOnLightRailWithACentralRail()
         {
             TransitVehicleType guided = Vehicle("central_rail", TransitMode.LightRail);
             byte light = (byte)(RailKind.LightRail + 1);
-            Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, CentralRail.GaugeMm, true, false, false), Is.False);
+            Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, CentralRail.GaugeMm, true, false, false), Is.True, "its own track off the street (#1283)");
             Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, 1435, true, false, false), Is.False);
+            Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, TrackGauges.Unset, true, false, false), Is.False);
             TransitVehicleType steel = Vehicle(null, TransitMode.LightRail);
             Assert.That(TrainRoutes.CanRun(steel, 1435, light, 1435, true, false, false), Is.True, "light rail on rails as before");
+            Assert.That(TrainRoutes.CanRun(steel, 1435, light, CentralRail.GaugeMm, true, false, false), Is.False, "no rails for steel wheels");
         }
 
         [Test]
@@ -194,7 +196,7 @@ namespace OpenSquare.Tests
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["guide_rail"] = "centre", ["rollway"] = "roadway" }), Is.True, "Padua, Venice-Mestre");
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["guide_rail"] = "center" }), Is.True);
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["rubber_tires"] = "yes" }), Is.True);
-            Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["voltage"] = "750" }), Is.False, "Paris T5 and T6 as tagged in Dec 2026");
+            Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["voltage"] = "750" }), Is.False, "Paris T5 and T6 as tagged in Dec 2026: the rules' list knows them (GuidedLineTests)");
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "monorail", ["guide_rail"] = "centre" }), Is.False, "trams only");
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["guide_rail"] = "no" }), Is.False);
             Assert.That(CentralRail.IsGuidedWay(null), Is.False);

@@ -82,6 +82,45 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void GuidedLinesAreListedRetunedAddedAndTakenOut()
+        {
+            // #1282: core.rules lists what the code's defaults do.
+            using (Ruleset core = LoadShipped("core.rules"))
+            {
+                IReadOnlyList<GuidedLine> lines = Rules.RailRulesOf(core).KnownGuidedLines, defaults = GuidedLines.Default();
+                Assert.That(lines.Count, Is.EqualTo(defaults.Count));
+                foreach (GuidedLine d in defaults)
+                {
+                    GuidedLine l = null;
+                    foreach (GuidedLine x in lines) if (x.Key == d.Key) l = x;
+                    Assert.That(l, Is.Not.Null, d.Key);
+                    Assert.That((l.Enabled, l.Latitude, l.Longitude, l.RadiusKm), Is.EqualTo((d.Enabled, d.Latitude, d.Longitude, d.RadiusKm)), d.Key);
+                    Assert.That(l.Lines, Is.EqualTo(d.Lines), d.Key);
+                    Assert.That(l.Names, Is.EqualTo(d.Names), d.Key);
+                    Assert.That(l.Operators, Is.EqualTo(d.Operators), d.Key);
+                }
+            }
+
+            RailRules rules = Read("guided_lines = { paris_t5 = { enabled = false }, paris_t6 = { radius = 2 }, mine = { lat = 45.4, lon = 11.88, lines = { 'SIR1' } } }");
+            var tags = new Dictionary<string, string> { ["railway"] = "tram", ["ref"] = "SIR1" };
+            Assert.That(GuidedLines.Find(rules.KnownGuidedLines, tags, 45.41, 11.88)?.Key, Is.EqualTo("mine"));
+            tags["ref"] = "T5";
+            Assert.That(GuidedLines.Find(rules.KnownGuidedLines, tags, 48.96, 2.374), Is.Null, "taken out");
+            tags["ref"] = "T6";
+            Assert.That(GuidedLines.Find(rules.KnownGuidedLines, tags, 48.793, 2.231)?.Key, Is.EqualTo("paris_t6"));
+            Assert.That(GuidedLines.Find(rules.KnownGuidedLines, tags, 48.84, 2.231), Is.Null, "a smaller place");
+            Assert.That(rules.KnownGuidedLines.Count, Is.EqualTo(GuidedLines.Default().Length + 1), "the others stay");
+        }
+
+        [TestCase("guided_lines = { x = { lines = { '1' } } }", "a line nowhere")]
+        [TestCase("guided_lines = { x = { lat = 1, lon = 1 } }", "nothing to know it by")]
+        [TestCase("guided_lines = { x = { lat = 91, lon = 1, lines = { '1' } } }", "a latitude off the globe")]
+        public void AGuidedLineTheImportCouldNotFindIsRefused(string rail, string why)
+        {
+            Assert.That(() => Read(rail), Throws.InstanceOf<System.Exception>(), why);
+        }
+
+        [Test]
         public void PortugalKeepsItsGaugesAndNamesTheOthers()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");

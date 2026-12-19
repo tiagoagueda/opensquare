@@ -839,6 +839,8 @@ Trams have signals of their own, apart from the cars' (Core `TramSignals`,
   flashing while not locked, dark while they move. The first tram coming up
   to them (within 120 m) asks for its route; they move in two seconds and
   lock for it (`TramPoints`).
+  Where single track opens into a passing loop the points lie one way only,
+  and an indicator always shows it (#1279).
 - **Trams wait for their points** (#1295). A tram is not let over facing
   points until they lie its way and have stopped moving
   (`TramPoints.MayPass`, asked at admission: it waits at its stop line as at

@@ -53,6 +53,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>Width a double track of trams on rails takes, metres, in the same comparison.</summary>
         public const float SteelDoubleTrackMetres = 6.5f;
 
+        /// <summary>
+        /// Width of one track's strip, metres (#1284): half of <see cref="DoubleTrackMetres"/>, so two take what
+        /// the type's double track does. A strip of rails is 3.2 m or more.
+        /// </summary>
+        public const float LaneMetres = DoubleTrackMetres * 0.5f;
+
         /// <summary>Height of the guide rail, metres (8 cm, in a 24 to 30 cm concrete slab).</summary>
         public const float RailHeightMetres = 0.08f;
 
@@ -129,8 +135,8 @@ namespace OpenSquare.Core.Rail
         /// <c>guide_rail=centre</c> (as Padua and Venice-Mestre are tagged, with
         /// <c>rollway=roadway</c>; "center" and "central" are read too), or with
         /// <c>rubber_tires=yes</c>, the tag rubber-tyred metro uses (#1189). Paris T5 and T6,
-        /// Clermont-Ferrand and Medellín carried neither on 19 Dec 2026, so they import as trams
-        /// on rails until they are tagged.
+        /// Clermont-Ferrand and Medellín carried neither on 19 Dec 2026: the ruleset lists them
+        /// (<see cref="GuidedLines"/>, #1282), and the import gives their ways the tag.
         /// </summary>
         public static bool IsGuidedWay(IReadOnlyDictionary<string, string> tags)
         {

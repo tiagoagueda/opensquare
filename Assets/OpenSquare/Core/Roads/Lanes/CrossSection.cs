@@ -600,9 +600,11 @@ namespace OpenSquare.Core.Roads.Lanes
             for (int i = 0; i < Lanes.Count; i++)
             {
                 LaneSpec lane = Lanes[i];
-                if (lane.Width < lane.Type.MinWidth() - 1e-4f)
+                // A guided tram's own track (#1283) is as narrow as its track in a street.
+                float least = lane.Type == LaneType.Rail && Rail.CentralRail.Is(TrackGaugeMm) ? LaneType.LightRail.MinWidth() : lane.Type.MinWidth();
+                if (lane.Width < least - 1e-4f)
                 {
-                    problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {lane.Type.MinWidth():0.##} m minimum");
+                    problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {least:0.##} m minimum");
                 }
 
                 string own = LaneRules.Problem(lane.Type, lane.SpeedLimit, lane.Vehicles, i); // issues #923, #926

@@ -230,9 +230,9 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
                 Surface surface = section.Lanes[k].Surface;
-                if (type == LaneType.LightRail && OpenSquare.Core.Rail.CentralRail.Is(section.TrackGaugeMm))
+                if (OpenSquare.Core.Rail.CentralRail.Is(section.TrackGaugeMm))
                 {
-                    // Guided tram track (#1261): one rail in the slab between two tyre paths, no sleepers.
+                    // Guided tram track (#1261), in a street or of its own (#1283): one rail in the slab between two tyre paths, no sleepers.
                     AddCentralRail(centre, length, middle, surface, 0f, 1f);
                     continue;
                 }

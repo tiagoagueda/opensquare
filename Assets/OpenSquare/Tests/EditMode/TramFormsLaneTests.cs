@@ -182,8 +182,8 @@ namespace OpenSquare.Tests
             Assert.That(Joined(n, s2, loopOut) && Joined(n, loopBack, s2), Is.True, "into the loop by the track its way, out by the other");
             Assert.That(Joined(n, s2, loopBack) || Joined(n, loopOut, s2), Is.False, "never against a loop track's way");
             Assert.That(Joined(n, loopOut, s3) && Joined(n, s3, loopBack), Is.True);
-            Assert.That(n.Turns.Any(t => t.SwitchSize > 0 && n.Lanes[t.From].Type == LaneType.LightRail && n.Lanes[t.To].Type == LaneType.LightRail),
-                Is.False, "no switch to choose: each way has one track");
+            Assert.That(n.Turns.Where(t => t.SwitchSize > 0 && n.Lanes[t.From].Type == LaneType.LightRail && n.Lanes[t.To].Type == LaneType.LightRail).Select(t => t.Junction).Distinct(),
+                Is.EquivalentTo(new[] { 2, 3 }), "each way has one track, but the wheels pass a switch at each end of the loop (#1279)");
 
             // The traffic: two lanes for every single piece, on the same rails, trams on both, wired.
             TrafficNetworkAdapter.Result result = TrafficNetworkAdapter.Build(n);
@@ -221,6 +221,8 @@ namespace OpenSquare.Tests
             Assert.That(n.Lanes[TramLane(n, 0)].Gauntlet, Is.False);
             Assert.That(n.Turns.Count(t => t.To == gauntlet) + n.Turns.Count(t => t.From == gauntlet), Is.GreaterThanOrEqualTo(4),
                 "in and out at both ends, each way");
+
+            Assert.That(n.Turns.Any(t => t.SwitchSize > 0 && n.Lanes[t.From].Type.IsTrack()), Is.False, "its rails only close up (#1279)");
 
             TramSingleTrack.Sections sections = TramSections.Of(n);
             Assert.That(sections.All.Count, Is.EqualTo(1));

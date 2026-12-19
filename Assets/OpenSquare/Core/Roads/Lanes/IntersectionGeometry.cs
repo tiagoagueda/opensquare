@@ -127,6 +127,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             TrackJunctionRoom.Raise(arms, result.Trims); // railway curves (#1154)
             if (trams) RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
+            RaiseForTramLoops(arms, result.Trims); // single track into double (#1279, IntersectionGeometry.TramLoops.cs); always, so a corner at the far end leaves it its room
 
             // Polygon: for each arm counter-clockwise, its right then left corner at the trimmed end, then the kerb corner.
             for (int k = 0; k < count; k++)

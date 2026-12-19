@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>True when a train of this gauge can run on the track.</summary>
         public bool Carries(int gaugeMm) =>
-            IsTrack && gaugeMm > 0 && (RailRules.Current.GaugesWork(gaugeMm, GaugeMm) || (SecondGaugeMm > 0 && RailRules.Current.GaugesWork(gaugeMm, SecondGaugeMm)));
+            IsTrack && TrackGauges.IsSet(gaugeMm) && (RailRules.Current.GaugesWork(gaugeMm, GaugeMm) || (SecondGaugeMm > 0 && RailRules.Current.GaugesWork(gaugeMm, SecondGaugeMm)));
 
         public bool IsTrack => Type == RailStripType.Track;
 
@@ -171,6 +171,9 @@ namespace OpenSquare.Core.Rail
             }
         }
 
+        /// <summary>Whether its tracks have a single central guide rail (#1283), for guided trams of the Translohr type.</summary>
+        public bool HasCentralRail => CentralRail.Is(GaugeMm);
+
         /// <summary>The second gauge of dual-gauge track, or 0.</summary>
         public int SecondGaugeMm
         {
@@ -245,7 +248,15 @@ namespace OpenSquare.Core.Rail
                     problems.Add(FormattableString.Invariant($"{s.Type} width {s.Width} m is not between 0 and 20 m"));
                 }
 
-                if (s.IsTrack && (s.GaugeMm < 600 || s.GaugeMm > 1700))
+                if (s.IsTrack && CentralRail.Is(s.GaugeMm))
+                {
+                    // A central guide rail (#1283) has no gauge; only light rail has that form.
+                    if (!RailPresets.CentralRailForm(Kind, Electrification, s.SecondGaugeMm))
+                    {
+                        problems.Add("a central guide rail is for light rail with overhead wire or none, and no second gauge");
+                    }
+                }
+                else if (s.IsTrack && (s.GaugeMm < 600 || s.GaugeMm > 1700))
                 {
                     problems.Add(FormattableString.Invariant($"gauge {s.GaugeMm} mm is not between 600 and 1700 mm"));
                 }

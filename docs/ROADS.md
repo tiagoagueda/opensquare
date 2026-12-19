@@ -1572,8 +1572,11 @@ two traffic lanes, one each way, keyed apart by `TrafficNetworkAdapter.ReverseKe
 both with the tram wire. `TrafficNetworkAdapter.Result.RoadLane` now has an
 entry for both of them (before #1263 the second way of a two-way railway track
 had none, so the entries after it were one out). Where it meets double track
-each way runs into the track of its own way: no switch is marked, since a
-tram has nothing to choose. `NetLane.Gauntlet` marks such a strip in a road
+each way runs into the track of its own way. A tram has nothing to choose
+there, but its wheels pass a switch, so both turns carry one (#1279,
+`LaneNetworkBuilder.MarkLoopEnds`; `TrackSwitch.Loop`), and the two roads are
+cut back for a curve of 26 m (`IntersectionGeometry.RaiseForTramLoops`, about
+8 m each; before, the track jumped sideways at the node). `NetLane.Gauntlet` marks such a strip in a road
 built from a gauntlet preset (`TramForms.IsGauntlet`, the preset id), drawn with
 four interlaced rails (`RoadMeshBuilder`, `TramForms.RailOffsets`). The
 presets are `core.tram-single-track` (track menu) and `core.tram-gauntlet-street`
