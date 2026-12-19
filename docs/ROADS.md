@@ -2284,6 +2284,25 @@ where the viaduct lands, not over the valley under it. Nodes already
 built keep their height. Not yet: a railway mapped steeper than its kind
 may climb is cut into the hill rather than refused with its reason.
 
+Motorways and trunk roads on the ground, and their slip roads, are planned
+the same way (#1254), so a row of trees or a roof no longer lifts the end of
+a piece and leaves the next one too steep. Their ground is read every 8 m
+along each connected stretch, leaving out what lies within 15 m of a
+bridge, a lifted street or a tunnel (the deck the surface model shows is not
+the ground beside it). At each point the height a fifth of the ground
+within 30 m each way is under is taken, then anything narrower than about 120 m that stands above the ground
+on both sides of it (a block of buildings, a tree line) is taken away; a
+slope of any grade is kept as it is. The road keeps to that ground no
+steeper than 85 % of its grade limit (a slip road its own), cutting through
+what is left of a bump, but never more than 3 m under its ground: where the
+real ground is steeper than its grade it follows the ground, which a road on
+the ground may. Its ends' ground is set to it (a pad 8 by 12 m, at most
+20 m up or down). A bridge ends where the road's ground is, not on the deck
+the surface model shows; a bridge or lifted street that crosses one of these
+roads is raised until it clears it by a level. Not yet: between its ends a
+piece still follows the ground as the surface model has it, smoothed; a dead
+end on a slope (at the map's edge) is set a few metres into it.
+
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it
 wins over `width=*`), and a two-way street's `divider` puts a median

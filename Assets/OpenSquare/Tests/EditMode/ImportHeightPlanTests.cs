@@ -11,7 +11,8 @@ namespace OpenSquare.Tests
     /// The heights the city import plans for railways and bridges (<see cref="ImportHeightPlan"/>, issues #1101,
     /// #1104, #1105, #1113): a railway on the noisy ground of a surface model gets ends a grade apart, a deck seen
     /// in the ground is not taken for it, a railway lifted over a street climbs to it on its approaches, and a
-    /// join in mid-viaduct stands on the line between where the viaduct lands.
+    /// join in mid-viaduct stands on the line between where the viaduct lands. A motorway or trunk road on the ground
+    /// keeps to its ground past buildings, trees and the decks over it, within its grade (#1254).
     /// </summary>
     public class ImportHeightPlanTests
     {
@@ -217,6 +218,132 @@ namespace OpenSquare.Tests
             Assert.That(ImportHeightPlan.Planned(Piece(0, Railway("railway", "subway", "tunnel", "yes"), Vector2.Zero, new Vector2(100f, 0f))), Is.False);
             Assert.That(ImportHeightPlan.Planned(Piece(0, Street("highway", "residential"), Vector2.Zero, new Vector2(100f, 0f))), Is.False);
             Assert.That(ImportHeightPlan.Planned(Piece(0, Railway("railway", "rail"), Vector2.Zero, new Vector2(100f, 0f))), Is.True);
+        }
+
+        // ------------------------------------------------ motorways and trunk roads on the ground (#1254)
+
+        /// <summary>The grade the plan holds a road to: its limit less the share kept for its curves.</summary>
+        static double PlannedRoadGrade => RoadGrade * new ImportHeightPlan.Rules().GradeShare;
+
+        /// <summary>A road along x from <paramref name="from"/> to <paramref name="to"/> at z, in pieces of <paramref name="step"/> metres, each its own edge.</summary>
+        static List<OsmStreetPiece> Chain(OsmStreetProfile profile, float from, float to, float step, int firstEdge, float z = 0f)
+        {
+            var pieces = new List<OsmStreetPiece>();
+            int edge = firstEdge;
+            for (float x = from; x < to - 1e-3f; x += step)
+            {
+                pieces.Add(Piece(edge++, profile, new Vector2(x, z), new Vector2(Math.Min(to, x + step), z)));
+            }
+
+            return pieces;
+        }
+
+        /// <summary>The planned heights at every piece end along x, and that each piece climbs within the road's grade.</summary>
+        static void AssertWithinGrade(ImportHeightPlan plan, float from, float to, float step)
+        {
+            for (float x = from + step; x <= to + 1e-3f; x += step)
+            {
+                double a = Height(plan, x - step, 0f), d = Height(plan, x, 0f);
+                Assert.That(Math.Abs(d - a), Is.LessThanOrEqualTo(PlannedRoadGrade * step + 1e-6),
+                    $"the piece from {x - step} m to {x} m climbs within its grade ({a:0.00} m to {d:0.00} m)");
+            }
+        }
+
+        [Test]
+        public void AMotorwayPastABuildingStaysOnTheGround()
+        {
+            // Flat ground at 10 m; the surface model has a building 15 m tall and 40 m long on the motorway's line.
+            Func<double, double, double> ground = (x, z) => x >= 300 && x <= 340 ? 25.0 : 10.0;
+            List<OsmStreetPiece> pieces = Chain(Street("highway", "motorway"), 0f, 700f, 25f, 0);
+            Assert.That(ImportHeightPlan.GroundRoad(pieces[0]), Is.True);
+            Assert.That(ImportHeightPlan.Planned(pieces[0]), Is.True);
+
+            ImportHeightPlan plan = ImportHeightPlan.Make(pieces, Rules(ground));
+            for (float x = 0f; x <= 700f; x += 25f) Assert.That(Height(plan, x, 0f), Is.EqualTo(10.0).Within(0.01), $"on the ground at {x} m, not on the roof");
+            AssertWithinGrade(plan, 0f, 700f, 25f);
+            Assert.That(plan.Pads, Has.Some.Matches<ImportHeightPlan.Pad>(p => p.Road && Math.Abs(p.X - 325) < 0.01 && Math.Abs(p.Height - 10.0) < 0.01),
+                "the end on the roof is set down to the road's ground");
+            Assert.That(plan.Pads, Has.None.Matches<ImportHeightPlan.Pad>(p => p.X < 290 || p.X > 350), "nothing to set where the ground is the road's");
+        }
+
+        [Test]
+        public void ATrunkRoadThroughATreeLineKeepsToTheGroundAndItsGrade()
+        {
+            // Ground rising 1 in 100; a line of trees 20 m tall over 100 m of the road, which the surface model takes for ground.
+            Func<double, double, double> ground = (x, z) => 0.01 * x + (x >= 300 && x <= 400 ? 20.0 : 0.0);
+            ImportHeightPlan plan = ImportHeightPlan.Make(Chain(Street("highway", "trunk"), 0f, 800f, 25f, 0), Rules(ground));
+            // Across what is taken away the road runs level with the higher side's ground: on this slope, up to 1 m over it.
+            for (float x = 0f; x <= 800f; x += 25f) Assert.That(Height(plan, x, 0f), Is.EqualTo(0.01 * x).Within(1.0), $"on the ground at {x} m, under the trees");
+            AssertWithinGrade(plan, 0f, 800f, 25f);
+        }
+
+        [Test]
+        public void AMotorwayBridgeOverAValleyLandsOnTheGroundEitherSide()
+        {
+            // A motorway on the ground at 50 m, over a valley 30 m deep on a bridge 200 m long, and on: the surface model
+            // shows the deck, and the trees and buildings by it, 8 m over the ground within 20 m of the bridge's ends.
+            Func<double, double, double> ground = (x, z) =>
+                x > 410 && x < 590 ? 20.0 : (x >= 380 && x <= 620 ? 58.0 : 50.0);
+            OsmStreetProfile road = Street("highway", "motorway");
+            OsmStreetProfile bridge = Street("highway", "motorway", "bridge", "yes");
+            var pieces = new List<OsmStreetPiece>();
+            pieces.AddRange(Chain(road, 0f, 400f, 25f, 0));
+            pieces.Add(Piece(100, bridge, new Vector2(400f, 0f), new Vector2(600f, 0f)));
+            pieces.AddRange(Chain(road, 600f, 1000f, 25f, 200));
+
+            ImportHeightPlan plan = ImportHeightPlan.Make(pieces, Rules(ground));
+            Assert.That(Height(plan, 400f, 0f), Is.EqualTo(50.0).Within(0.01), "the bridge lands on the ground on its near side");
+            Assert.That(Height(plan, 600f, 0f), Is.EqualTo(50.0).Within(0.01), "and on its far side, not on the deck or the valley floor");
+            AssertWithinGrade(plan, 0f, 400f, 25f);
+            AssertWithinGrade(plan, 600f, 1000f, 25f);
+            Assert.That(plan.Pads, Has.All.Matches<ImportHeightPlan.Pad>(p => p.Road && Math.Abs(p.Height - 50.0) < 0.01));
+        }
+
+        [Test]
+        public void AMotorwayUnderAViaductAlongItIsNotLiftedByTheDeck()
+        {
+            // An elevated railway runs 300 m right over a motorway on flat ground at 5 m; the surface model shows its deck, 12 m up.
+            Func<double, double, double> ground = (x, z) => x >= 340 && x <= 660 ? 17.0 : 5.0;
+            var pieces = new List<OsmStreetPiece> { Piece(500, Railway("railway", "rail", "bridge", "viaduct"), new Vector2(350f, 0f), new Vector2(650f, 0f)) };
+            pieces.AddRange(Chain(Street("highway", "motorway"), 0f, 1000f, 25f, 0));
+
+            ImportHeightPlan plan = ImportHeightPlan.Make(pieces, Rules(ground));
+            for (float x = 0f; x <= 1000f; x += 25f) Assert.That(Height(plan, x, 0f), Is.EqualTo(5.0).Within(0.01), $"on the ground at {x} m, not on the deck");
+        }
+
+        [Test]
+        public void AStreetLiftedOverAMotorwayKeepsItsClearance()
+        {
+            // A street on layer 1 crosses a motorway on flat ground at 10 m. The surface model has a dip 4 m deep along the
+            // street, so the street was planned from 6 m; the motorway is planned on its ground, at 10 m, and the street clears it.
+            Func<double, double, double> ground = (x, z) => x >= 490 && x <= 510 ? 6.0 : 10.0;
+            var pieces = new List<OsmStreetPiece>
+            {
+                Piece(500, Street("highway", "trunk", "layer", "1"), new Vector2(500f, -200f), new Vector2(500f, 200f), lifted: true, level: 1),
+            };
+            pieces.AddRange(Chain(Street("highway", "motorway"), 0f, 1000f, 25f, 0));
+
+            ImportHeightPlan plan = ImportHeightPlan.Make(pieces, Rules(ground));
+            double road = Height(plan, 500f, 0f);
+            Assert.That(road, Is.EqualTo(10.0).Within(0.01), "the motorway under it is on its ground");
+            double over = (Height(plan, 500f, -200f) + Height(plan, 500f, 200f)) * 0.5;
+            Assert.That(over - road, Is.GreaterThanOrEqualTo(Lift - 1e-6), "the street over it clears it by a level");
+        }
+
+        [Test]
+        public void AMotorwayUpAHillSteeperThanItsGradeFollowsTheGround()
+        {
+            // Real ground rising 6 in 100 for a kilometre, steeper than the motorway's grade: it is cut in no more than a few metres.
+            // The road goes on past both ends of the hill; at a dead end its ground is read on one side only.
+            Func<double, double, double> ground = (x, z) => 0.06 * Math.Max(0, Math.Min(1000, x));
+            ImportHeightPlan plan = ImportHeightPlan.Make(Chain(Street("highway", "motorway"), -300f, 1300f, 25f, 0), Rules(ground));
+            double most = new ImportHeightPlan.Rules().MostCut;
+            for (float x = 0f; x <= 1000f; x += 25f)
+            {
+                double h = Height(plan, x, 0f);
+                Assert.That(h, Is.LessThanOrEqualTo(0.06 * x + 1e-6), $"never over the ground at {x} m");
+                Assert.That(h, Is.GreaterThanOrEqualTo(0.06 * x - most - 2.0), $"never deep in it at {x} m");
+            }
         }
     }
 }
