@@ -343,11 +343,15 @@ msgstr "{0}, {1} de profundidade"
 msgid "Unique: at most one on a map, as a real building exists once"
 msgstr "Único: no máximo um por mapa, tal como um edifício real existe uma só vez"
 
+#. a choice of the frame-rate setting 'When paused and idle' on the Graphics tab, next to 'Off': the game draws fewer frames while it is paused and nothing moves. A short segment button; at most 8 characters.
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #: Assets/OpenSquare/UI/Menu/SettingsPage.General.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Pacing.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Perf.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Keys.cs
 msgid "Off"
@@ -356,6 +360,7 @@ msgstr "Desligado"
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 #: Assets/OpenSquare/UI/Hud/DisasterHud.cs
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
 msgid "On"
 msgstr "Ligado"
 
@@ -4196,6 +4201,7 @@ msgstr "ligeiro"
 #. Simulation detail in the pause menu, a button: every trip made on the streets (the default).
 #: Assets/OpenSquare/Core/Calendar/SimulationDetail.cs
 #: Assets/OpenSquare/UI/Hud/EmergencyPanel.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
 msgid "Full"
 msgstr "Completo"
 
@@ -21036,6 +21042,13 @@ msgstr "Guia: como isto funciona"
 msgid "Your settings could not be read, so the defaults are in use. The damaged file is kept as settings.json.bad."
 msgstr "Não foi possível ler as suas definições, por isso estão a ser usadas as predefinidas. O ficheiro danificado fica guardado como settings.json.bad."
 
+#. the name of a screen in the Monitor dropdown on the Graphics tab when the system gives it no name; {0} is its number (1, 2, 3...).
+#: Assets/OpenSquare/UI/Common/WindowScreen.cs
+#, fuzzy, csharp-format
+#| msgid "Monorail {0}"
+msgid "Monitor {0}"
+msgstr "Monocarril {0}"
+
 #: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
 msgid "Lists the agreements with neighbouring municipalities and the region, and the talks under way; lists the partners with their relations and what each would open with; proposes an agreement (waste disposal, shared public transport, emergency cover, cost sharing with a neighbour, co-funding from the region), which the partner accepts, counters or refuses; accepts a counter-proposal or an offer; or ends an agreement early."
 msgstr "Lista os acordos com os municípios vizinhos e a região, e as negociações em curso; lista os parceiros com as suas relações e com o que cada um abriria; propõe um acordo (deposição de resíduos, transportes públicos partilhados, cobertura de emergência, partilha de custos com um vizinho, cofinanciamento da região), que o parceiro aceita, contrapõe ou recusa; aceita uma contraproposta ou uma oferta; ou termina um acordo antes do prazo."
@@ -27653,10 +27666,12 @@ msgid "Little or none"
 msgstr "Pouca ou nenhuma"
 
 #: Assets/OpenSquare/UI/Hud/CrimeOverlay.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
 msgid "Very high"
 msgstr "Muito alta"
 
 #: Assets/OpenSquare/UI/Hud/CrimeOverlay.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
 msgid "High"
 msgstr "Alta"
 
@@ -27665,6 +27680,7 @@ msgid "Moderate"
 msgstr "Moderada"
 
 #: Assets/OpenSquare/UI/Hud/CrimeOverlay.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
 msgid "Low"
 msgstr "Baixa"
 
@@ -41539,6 +41555,7 @@ msgstr "Mais estreita"
 
 #. a choice of river width on the new-game page, an adjective for rivers: neither narrow nor wide.
 #: Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
 #, fuzzy
 #| msgid "Median"
 msgid "Medium"
@@ -42425,6 +42442,7 @@ msgid "CONTOUR LINES"
 msgstr "CURVAS DE NÍVEL"
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Contours.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
 msgid "Automatic"
 msgstr "Automático"
 
@@ -42620,21 +42638,216 @@ msgstr "Transferências"
 msgid "Addresses must start with https. A wrong address goes back to the default."
 msgstr "Os endereços têm de começar por https. Um endereço errado volta ao predefinido."
 
-#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Pacing.cs
+#, fuzzy
+#| msgid "Mute in the background"
+msgid "In the background"
+msgstr "Silenciar em segundo plano"
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Pacing.cs
+msgid "When paused and idle"
+msgstr ""
+
+#. a choice of the frame-rate setting 'When paused and idle' on the Graphics tab, next to 'Off': the game draws fewer frames while it is paused and nothing moves. A short segment button; at most 8 characters.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Pacing.cs
+#, fuzzy
+#| msgid "Reduced motion"
+msgid "Reduce"
+msgstr "Movimento reduzido"
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Pacing.cs
+msgid "Frames a second while another window is in front, and fewer frames while the game is paused and nothing moves."
+msgstr ""
+
+#. a section heading on the Graphics tab, above the setting that shows the frame rate on screen. Written in capitals in English; keep it short.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Perf.cs
+msgid "PERFORMANCE"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Perf.cs
+#, fuzzy
+#| msgid "Show me"
+msgid "Show frame rate"
+msgstr "Mostrar"
+
+#. a choice of 'Show frame rate' on the Graphics tab: show only the frames per second, a number in a corner of the screen. Usually the abbreviation for frames per second; a short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Perf.cs
+msgid "FPS"
+msgstr ""
+
+#. a choice of 'Show frame rate' on the Graphics tab: show the frame rate with more figures (frame time, memory), not only the number of frames a second. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Perf.cs
+#, fuzzy
+#| msgid "Details"
+msgid "Detailed"
+msgstr "Detalhes"
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Perf.cs
+msgid "Detailed shows the frame time, the processor's and the graphics card's share, and the worst recent frame. A dash means this system does not report it."
+msgstr ""
+
+#. a choice of 'Texture quality' on the Graphics tab: pictures on surfaces are drawn at half their full size (half the width and height). A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+msgid "Half"
+msgstr ""
+
+#. a choice of 'Texture quality' on the Graphics tab: pictures on surfaces are drawn at a quarter of their full size (a quarter of the width and height). A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+msgid "Quarter"
+msgstr ""
+
+#. a choice of 'Texture filtering' on the Graphics tab, after 'Off' and 'On': the game turns smooth filtering on at its highest level whatever the pictures ask for. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+msgid "Forced"
+msgstr ""
+
+#. the label of a setting on the Graphics tab: how sharp the pictures on surfaces (textures) are; the choices are Full, Half and Quarter.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+msgid "Texture quality"
+msgstr ""
+
+#. the label of a setting on the Graphics tab: texture filtering, the smoothing that keeps surfaces seen at a slant from looking blurry (anisotropic filtering); the choices are Off, On and Forced.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+msgid "Texture filtering"
+msgstr ""
+
+#. the label of a setting on the Graphics tab: how sharp and how far the shadows are drawn; the choices are Low to Very high.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+#, fuzzy
+#| msgid "Shadow distance"
+msgid "Shadow quality"
+msgstr "Distância das sombras"
+
+#. the first choice of the object detail distance setting on the Graphics tab: buildings, trees and other objects show their full detail only close to the camera, so this is the shortest distance and the fastest. Others: Medium, Far, Very far. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+msgid "Near"
+msgstr ""
+
+#. a choice of the object detail distance setting on the Graphics tab: objects keep their full detail out to a long distance from the camera. After Medium, before Very far. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+#, fuzzy
+#| msgid "Farm"
+msgid "Far"
+msgstr "Exploração agrícola"
+
+#. the last choice of the object detail distance setting on the Graphics tab: objects keep their full detail out to the longest distance from the camera, the slowest. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+#, fuzzy
+#| msgid "Very poor"
+msgid "Very far"
+msgstr "Muito fraco"
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+#, fuzzy
+#| msgid "Wall detail distance"
+msgid "Object detail distance"
+msgstr "Distância de pormenor dos muros"
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Quality.cs
+msgid "How far models with detail levels keep their detail."
+msgstr ""
+
+#. the label of a setting on the Graphics tab: the method that enlarges the picture to the screen when the render scale is below 100 %; choices are Automatic, Bilinear, FSR 1 and STP.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
+msgid "Upscaling"
+msgstr ""
+
+#. the label of a slider on the Graphics tab: how much the FSR upscaler sharpens the picture; its value shows beside it as a percentage.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
+#, fuzzy
+#| msgid "Happiness"
+msgid "Sharpness"
+msgstr "Felicidade"
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
+msgid "STP smooths edges itself: antialiasing is off while it runs."
+msgstr ""
+
+#. a choice of 'Upscaling' on the Graphics tab: the plain, fast way to enlarge the picture (bilinear interpolation). The name of a technique; often kept as it is.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
+#, fuzzy
+#| msgid "Bus line"
+msgid "Bilinear"
+msgstr "Linha de autocarro"
+
+#. a section heading on the Graphics tab, shown only on a screen that supports high dynamic range. HDR is the usual abbreviation for high dynamic range.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
+msgid "HDR"
+msgstr ""
+
+#. the label of a checkbox on the Graphics tab, shown only on an HDR screen: the game sends a high dynamic range picture to the screen.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
+msgid "HDR output"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Upscale.cs
+msgid "Brightness of white"
+msgstr ""
+
+#. a choice of 'Window mode' on the Graphics tab: the game runs in an ordinary window with a title bar. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+#, fuzzy
+#| msgctxt "session code picture"
+#| msgid "window"
+msgid "Windowed"
+msgstr "janela"
+
+#. a choice of 'Window mode' on the Graphics tab: the game fills the screen in a window without a border or title bar. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+#, fuzzy
+#| msgid "Driverless"
+msgid "Borderless"
+msgstr "Sem condutor"
+
+#. a choice of 'Window mode' on the Graphics tab: exclusive full screen, where the game takes over the monitor and may change its resolution and refresh rate. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+msgid "Exclusive"
+msgstr ""
+
+#. a choice of 'Window mode' on the Graphics tab: an ordinary window made as large as the screen allows, with its title bar. A short segment button.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+msgid "Maximized"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
 msgid "SCREEN"
 msgstr "ECRÃ"
 
-#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
-msgid "Full screen"
-msgstr "Ecrã inteiro"
+#. the label of a setting on the Graphics tab: whether the game runs in a window, borderless, exclusive full screen or maximized.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+#, fuzzy
+#| msgid "Windstorm"
+msgid "Window mode"
+msgstr "Tempestade de vento"
 
-#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+#. the label of a dropdown on the Graphics tab, shown when the computer has several screens: which monitor the game appears on.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+msgid "Monitor"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
 msgid "The screen's own"
 msgstr "A do ecrã"
 
-#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
 msgid "Resolution"
 msgstr "Resolução"
+
+#. the first entry of the 'Refresh rate' dropdown on the Graphics tab: use whatever refresh rate the monitor is set to, instead of a fixed number of Hz. The other entries are numbers such as '60 Hz'.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+msgid "Monitor's own"
+msgstr ""
+
+#. the label of a dropdown on the Graphics tab: how many times a second the monitor redraws; the entries are the monitor's own setting and numbers in Hz.
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+#, fuzzy
+#| msgid "Refresh"
+msgid "Refresh rate"
+msgstr "Atualizar"
+
+#: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.Window.cs
+msgid "Exclusive full screen switches the monitor to this resolution and refresh rate."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
 msgid "Vertical sync"
@@ -42677,7 +42890,9 @@ msgid "Render scale draws the city at a lower or higher resolution than the scre
 msgstr "A escala de renderização desenha a cidade com resolução inferior ou superior à do ecrã; a interface fica nítida."
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
-msgid "Render scale, shadow distance and antialiasing are saved here and apply in the built game; the editor keeps the project's settings."
+#, fuzzy
+#| msgid "Render scale, shadow distance and antialiasing are saved here and apply in the built game; the editor keeps the project's settings."
+msgid "Render scale, shadow distance, shadow quality and antialiasing are saved here and apply in the built game; the editor keeps the project's settings."
 msgstr "A escala de renderização, a distância das sombras e o antialiasing ficam aqui guardados e aplicam-se no jogo compilado; o editor mantém as definições do projeto."
 
 #: Assets/OpenSquare/UI/Menu/SettingsPage.Graphics.cs
@@ -56133,6 +56348,9 @@ msgstr "Vagão de poço para contentores em dupla pilha"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "Um vagão de poço de 40 pés com dois contentores um sobre o outro, o de cima até 45 pés: só o grande gabarito norte-americano permite a passagem."
+
+#~ msgid "Full screen"
+#~ msgstr "Ecrã inteiro"
 
 #~ msgid "Lists the cable cars and ski lifts, builds one through stations at the points given (in order), or takes one down."
 #~ msgstr "Lista os teleféricos e os meios mecânicos de esqui, constrói um através de estações nos pontos indicados (por ordem), ou desmonta um."
