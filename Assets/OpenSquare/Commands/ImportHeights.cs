@@ -11,17 +11,20 @@ using NVector2 = System.Numerics.Vector2;
 namespace OpenSquare.Commands
 {
     /// <summary>
-    /// The heights a batch of the city import builds its railways and road bridges at
-    /// (<see cref="ImportHeightPlan"/>, issues #1101, #1104, #1105, #1113): worked out from the
+    /// The heights a batch of the city import builds its railways, road bridges, motorways and trunk roads at
+    /// (<see cref="ImportHeightPlan"/>, issues #1101, #1104, #1105, #1113, #1254): worked out from the
     /// map and the nodes already built when the batch is applied, so every machine gets the same.
-    /// Before the batch's pieces are built, the ground at the ends of its railways on the ground is
-    /// set to the railway's planned height (a pad of a few metres, as a track bed graded there); a
+    /// Before the batch's pieces are built, the ground at the ends of its railways, motorways and trunk
+    /// roads on the ground is set to their planned height (a pad of a few metres, as a track bed graded there); a
     /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). Part of <see cref="ImportStreetsCommand"/>.
     /// </summary>
     public static class ImportHeights
     {
         /// <summary>How far along the track a pad reaches each way from a railway's end, and how far to each side of it, metres.</summary>
         public const float PadReach = 4f, PadHalfWidth = 3f;
+
+        /// <summary>How far to each side of a motorway's or trunk road's end its pad reaches, metres (#1254): a carriageway, not a track.</summary>
+        public const float RoadPadHalfWidth = 6f;
 
         /// <summary>The batch being applied's plan; null outside one.</summary>
         static ImportHeightPlan s_Plan;
@@ -70,7 +73,7 @@ namespace OpenSquare.Commands
                     new float3(at.x + along.x, y, at.y + along.y),
                 };
 
-                RoadGrading.GradeProfile(map, profile, null, PadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
+                RoadGrading.GradeProfile(map, profile, null, pad.Road ? RoadPadHalfWidth : PadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
             }
         }
 
