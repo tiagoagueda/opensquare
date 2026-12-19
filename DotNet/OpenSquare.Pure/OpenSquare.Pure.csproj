@@ -77,6 +77,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportCurves.cs" />
+    <Compile Include="$(OsDir)Core\Roads\ImportGores.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportJoinRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\StripJoints.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadForks.cs" />

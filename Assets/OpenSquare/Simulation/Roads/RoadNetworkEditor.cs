@@ -520,8 +520,15 @@ namespace OpenSquare.Simulation.Roads
                 plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh, section.Link);
                 if (s_ImportCurve.HasValue ? ImportCurveRefuses(curve, section, limitKmh, plan) : RoadCurves.Refuses(section.Class, plan.Radius, limitKmh, section.Link))
                 {
-                    plan.Issue = RoadPlan.Problem.TooTightCurve;
-                    return plan;
+                    // An imported piece built as mapped over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs) goes on;
+                    // a curve that folds on itself does not.
+                    if (!s_ImportOverLimit || plan.Radius < ImportCurves.FoldRadius)
+                    {
+                        plan.Issue = RoadPlan.Problem.TooTightCurve;
+                        return plan;
+                    }
+
+                    plan.OverLimit = RoadPlan.Problem.TooTightCurve;
                 }
 
                 plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh, section.Link);
@@ -781,7 +788,9 @@ namespace OpenSquare.Simulation.Roads
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
             if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + 0.0005f)
             {
-                plan.Issue = RoadPlan.Problem.TooSteep;
+                // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
+                if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
+                else if (!s_ImportOverLimit) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).
@@ -1230,6 +1239,8 @@ namespace OpenSquare.Simulation.Roads
             LastRefusal = RoadPlan.Problem.None;
             LastRefusalDetail = null;
             LastRefusedPlan = null;
+            LastOverLimit = RoadPlan.Problem.None;
+            LastOverLimitDetail = null;
             section ??= DefaultCrossSection();
             var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
@@ -1244,6 +1255,7 @@ namespace OpenSquare.Simulation.Roads
                 return 0;
             }
 
+            NoteOverLimit(checkedPlan);   // an imported piece built over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs)
             if (s_AllowSystemLinks) SystemLinksBuilt += checkedPlan.SystemLinks;
 
             // A ramp off a viaduct is built elevated, its free end on the ground (#164).

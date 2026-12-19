@@ -2124,13 +2124,35 @@ on a short structure (or in a cutting, climbing out of one), and the
 street beyond comes down from there. Only when the other end joins
 nothing yet, and only up to one level (the clearance under a deck, the
 deck and a margin) above or below the ground; a join higher than that is
-no short link but a join at the wrong height, and stays refused as too
-steep. A street on the ground that ends at a lifted or sunk street is built
+re-planned (below). A street on the ground that ends at a lifted or sunk street is built
 from that end back (#1211, `OsmStreetNetwork.BuildOrder`), so the piece
 beside the structure finds its other end still free. Built from the near
 end, its other end already stood on the ground, both ends were fixed, and
 the piece was refused: in the 78 km Lisbon test (#1188), 76 of the 257
 pieces on the ground refused as too steep.
+
+**No one-sided gore** (#1245, `StreetImportCommands.Gore.cs`). The first
+piece built on a street fixes the heights at its joined ends, so a later
+piece may find its ends at heights it cannot join within its grade.
+Refused, it left a gore (a diverge or a merge) with arms on one side only,
+and cars stopped there. A road piece still refused for an engineering
+reason (too steep, a curve too tight) after the fallbacks above:
+
+1. with one end joined and the other free, is tried once more with the
+   free end re-planned from the joined end: as near its planned height
+   (the ground, or its bridge's or tunnel's even grade) as its grade
+   reaches, on a structure or in a cutting as far as that needs;
+2. still refused, or with both ends joined, is built as mapped over its
+   limit (`RoadNetworkEditor.WithImportOverLimit`), and the audit warns
+   (`import-built-over-limit`, with the grade or radius and the limit).
+   A curve that folds on itself is still refused;
+3. refused for a real clash (a pier, water, a road already there, the
+   map's edge), stays refused. A node it leaves with two or more car arms,
+   all one way and all arriving or all leaving, is reported
+   (`import-gap`, at the node).
+
+Railways keep their kinds' limits. The player's road tool never builds
+over a limit.
 
 **Crossings with no node and no level** (#1107,
 `OsmStreetNetwork.Crossings.cs`). Two ways that cross with no OSM node in
@@ -2691,7 +2713,10 @@ What it checks:
   `import-refused-<reason>`. A piece whose plan was valid but which built
   nothing (#1114) is `duplicate` (every part of it on a road already built
   between the same junctions) or `tooshort` (both ends on one junction),
-  never `none` (`RoadNetworkEditor.WhyNothingBuilt`). Where a piece is
+  never `none` (`RoadNetworkEditor.WhyNothingBuilt`). A road piece built
+  as mapped over its grade or curve limit is `import-built-over-limit`,
+  and a node a refused piece left with car arms on one side only is
+  `import-gap` (#1245). Where a piece is
   refused inside its street, the street's other pieces left ending there in
   the open are dropped back to the first junction when no longer than 40 m
   (#1112, `StreetImportCommands.Stubs.cs`). Each real transport line that

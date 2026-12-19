@@ -191,6 +191,7 @@ namespace OpenSquare.Commands
         int BuildAll(EntityManager entityManager)
         {
             s_SteepLinks = 0;   // #1112, StreetImportCommands.Steep.cs
+            s_Replanned = 0;    // #1245, StreetImportCommands.Gore.cs
             var sections = new OsmStreetSections { RailSides = GameSetup.Current.TrafficSides };
             var edgeHeights = new Dictionary<int, float2>();
             long phase = ImportPhases.Start();
@@ -221,6 +222,8 @@ namespace OpenSquare.Commands
                     s_GapLength = 0f;
                     s_GapProblem = RoadPlan.Problem.None;
                     s_GapDetail = null;
+                    s_OverLimit = RoadPlan.Problem.None;
+                    s_OverLimitDetail = null;
                     phase = ImportPhases.Start();
                     if (profile != mapped.Profile) Slowed++;
                     int created = mapped.Profile?.Rail != null
@@ -230,7 +233,16 @@ namespace OpenSquare.Commands
                             () => BuildPiece(entityManager, piece, pieceSection, edgeHeights));
                     ImportPhases.Stop(created > 0 ? "piece: built (all of it)" : "piece: refused (all of it)", phase);
                     Segments += created;
-                    if (created > 0 && s_Gaps == 0) Built++;
+                    if (created > 0 && s_Gaps == 0)
+                    {
+                        Built++;
+                        if (s_OverLimit != RoadPlan.Problem.None)
+                        {
+                            // Built as mapped over its grade or curve limit (#1245, StreetImportCommands.Gore.cs): a warning, not a gap.
+                            OverLimitBuilt++;
+                            if (KeepRefusals) OverLimit.Add(OverLimitOf(piece));
+                        }
+                    }
                     else if (created > 0)
                     {
                         // Built straight by straight with some straights refused (#1248): a refusal, with its gaps. What is
@@ -244,16 +256,23 @@ namespace OpenSquare.Commands
                         Refused++;
                         if (KeepRefusals) Refusals.Add(RefusalOf(piece));
                         NoteRefused(piece);
+                        NoteRefusedRoad(piece);   // a gore it leaves one-sided is reported (#1245)
                     }
                 }
 
                 ImportPhases.Kind = null;
                 SteepLinks = s_SteepLinks;
+                Replanned = s_Replanned;
 
                 // Short streets left ending where a refused piece would have gone on (issue #1112, StreetImportCommands.Stubs.cs).
                 long stubs = ImportPhases.Start();
                 DropStubs(entityManager);
                 ImportPhases.Stop("batch: stubs of refused streets dropped", stubs);
+
+                // Nodes a refused piece left with car arms on one side only (#1245, StreetImportCommands.Gore.cs).
+                long gores = ImportPhases.Start();
+                CheckGores(entityManager);
+                ImportPhases.Stop("batch: one-sided gores checked", gores);
 
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();
@@ -437,7 +456,8 @@ namespace OpenSquare.Commands
             phase = ImportPhases.Start();
             created = BuildAgain(em, piece, section, mode, heights, curve);
             ImportPhases.Stop("piece: tried again after a refusal", phase);
-            return created;
+            // Still refused for its grade or a curve (#1245): its free end re-planned, else built as mapped over its limit.
+            return created > 0 ? created : BuildOverLimits(em, piece, section, mode, heights, curve);
         }
 
         /// <summary>What <see cref="BuildPieceSegments"/> tries when the piece as mapped is refused.</summary>
