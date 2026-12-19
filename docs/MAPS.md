@@ -1065,7 +1065,8 @@ thread and feeds the simulation, in order: the streets
 standing on a landmark is left out), then the census population
 (`SettleCensusCommand`, see [PEOPLE.md](PEOPLE.md#starting-population)),
 which needs the buildings' homes, and last the real public transport lines
-(`ImportTransitLinesCommand`, ten a batch: the GTFS feeds in the map's
+(`ImportTransitLinesCommand`, ten a batch, once the traffic follows the
+imported streets, #1272: the GTFS feeds in the map's
 `gtfs` folder and the OpenStreetMap routes in `transit.osm`, see
 [TRANSIT.md](TRANSIT.md#real-lines-from-gtfs-and-openstreetmap)). Without
 the option, none of them runs. A big city is tens of thousands of street pieces and hundreds of

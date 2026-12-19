@@ -4716,8 +4716,8 @@ speed, at most 20.
 `ImportTransitLinesCommand` then places them as the scenario editor does
 (no cost, no vote): a stop reuses the stop or station already there, else a
 bus stop (tram stop) or rail station is placed beside the road or track; the
-line runs from the nearest depot of its kind with room, else from a new
-one placed near its first or last stop; it opens as its own kind
+line runs from the nearest depot of its kind with room that reaches it, else from a new
+one placed near its first or last stop (#1272, below); it opens as its own kind
 (`AddLine`'s `kind`, else whatever its depot runs), then takes its shape,
 colour and headways. A new game that imports the existing city runs it last,
 ten lines a batch (see [MAPS.md](MAPS.md)); `transit import` in the console
@@ -4737,6 +4737,40 @@ line (the same stop id: an OSM node with `bus=yes` and `tram=yes` in both
 routes, a GTFS `stop_id` on both) is snapped as the bus's, to the pavement:
 a kerbside stop where both call (`RealLines.Plan`, tested in
 `RealLinesTests`).
+
+**The side a stop is on (#1288).** An OSM `stop_position` is a point of the
+street's centre line and has no side. `RealStopSides.Side` takes it from the
+route's nearest platform member (within 40 m; OSM platforms drawn as points),
+else from the stop itself when it is over 1 m off the centre line, else from the
+way the line runs past it (`TravelAt`: between the stops before and after) and
+the map's traffic side: the right-hand kerb in right-hand traffic, the left-hand
+one in left-hand traffic. On a one-way street the street's own way counts, not the
+line's. A tram's stop on the centre line goes to the pavement too, unless its
+tracks have a platform's width between them.
+
+**Lines that could not run (#1272).** In the 800 m round Rua Vítor Cordon, Lisbon,
+three tram lines and five bus lines were refused. What holds now, on any map:
+
+- A real stop is placed whether or not the map draws a pavement to it (a bus
+  station's service road, a country road): rule 2 of the stop rules is waived for
+  the import, never the ban on stopping.
+- A depot must reach the line. Depots are tried the nearest with room first; one
+  on track that does not join the line's is passed over (`RealLineFit.DepotOrder`),
+  and a new one is tried every 16 m along the streets or track nearest the line's
+  ends, both sides, then in the catalogue's smaller sizes.
+- A line something cuts (the map's edge, a street not joined) runs on its longest
+  part (`RealLineFit.Open`), and the log says which stops.
+- The lines wait until the traffic follows the imported streets: the first ten
+  were opened before, unchecked, and could be lines no vehicle could run.
+- A tram corner is measured as the track is laid there (`TramCurves.LaidRadius`,
+  the widest arc the mapped streets leave room for), not by the tight curve a
+  short piece of street is drawn with: 10 m trams were banned from corners they
+  turn every day.
+- Track of a street imported from OpenStreetMap is climbed whatever its slope
+  (`Traction.ClimbsTrack`): trams do run there, and surface heights with roofs in
+  them give a hill 60 % where it has 13 %. Streets the player draws keep the limit.
+- A street shorter than its two junctions keeps its lanes joined, and one whose
+  tram way cuts the corner at its end keeps its track.
 
 **Not yet.** A line keeps the game's number, not its real `ref` (lines have
 no label of their own yet); the return direction is the outbound one
