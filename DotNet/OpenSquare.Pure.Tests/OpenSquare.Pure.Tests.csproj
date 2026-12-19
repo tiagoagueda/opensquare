@@ -754,6 +754,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\StreetLiftLinkTests.cs" />
     <Compile Include="JunctionFixtures\*.cs" />
     <None Include="Fixtures\Osm\*.osm" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Height fixtures (#1254): an OSM clip and the surface model under it (Tools/osm/height_clips.tsv). -->
+    <Compile Include="HeightFixtures\*.cs" />
+    <None Include="Fixtures\Heights\*.osm;Fixtures\Heights\*.ground" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

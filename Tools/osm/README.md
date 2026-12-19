@@ -52,3 +52,16 @@ uv run -q --no-project --python 3.11 --with osmium --with pytest python -m pytes
 ```
 
 One tiny hand-written `.osm` per rule is in `fixtures/`.
+
+## Height fixtures
+
+The Unity-free tests of the motorway height plan (#1254, `DotNet/OpenSquare.Pure.Tests/HeightFixtures`) read a clip and the ground under it, both in `DotNet/OpenSquare.Pure.Tests/Fixtures/Heights`. The boxes are in `height_clips.tsv`.
+
+```
+uv run -q --no-project --python 3.11 --with osmium python Tools/osm/cut_clips.py --extract <extract>.osm.pbf \
+    --boxes Tools/osm/height_clips.tsv --out DotNet/OpenSquare.Pure.Tests/Fixtures/Heights
+uv run -q --no-project --python 3.11 --with tifffile --with imagecodecs --with numpy python Tools/osm/cut_ground.py \
+    --tiles <the game's Cache>/copernicus
+```
+
+`cut_ground.py` writes `<name>.ground`: the Copernicus GLO-30 heights over the box and 100 m round it, from a tile already on disk (the game's own cache). It never downloads anything.
