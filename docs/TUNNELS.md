@@ -46,8 +46,13 @@ Down) or start further back.
 - **Shift+M** cycles the bore layout: as the rules suggest, one bore, twin bores.
   The roads menu's bores row picks it too (#617).
 - The hint gives length, ground, method, days, water table, metres under
-  water, bores and their size, the safety works, the speed limit inside and
-  the price.
+  water (with the deepest water over it and the least bed left above it),
+  bores and their size, the safety works, the speed limit inside and the
+  price.
+- **Shift+I** hides the water (#1267), so the bed of a river or the sea
+  shows, coloured by depth with a line every 5 m, and the hint reads the
+  depth under the cursor. With the underground view (U) the tunnel under the
+  water shows whole through the bed. A view only: it never changes the city.
 
 ## Bore sizes (`TunnelProfiles`)
 
