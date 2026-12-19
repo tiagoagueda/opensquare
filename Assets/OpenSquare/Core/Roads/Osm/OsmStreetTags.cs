@@ -988,16 +988,20 @@ namespace OpenSquare.Core.Roads.Osm
         /// placement=* (issue #566): <c>left_of:N</c>, <c>middle_of:N</c>,
         /// <c>right_of:N</c> say the OSM line runs along that edge or the middle
         /// of the Nth carriageway lane from the left; <c>transition</c> and none
-        /// mean the middle. Returns metres to the right from the line to the
-        /// middle of the street; 0 when the lane is not there.
+        /// mean the middle of the driving lanes (issue #1252,
+        /// <see cref="ImportPlacement.DrivingMiddle"/>), shoulders, verges and
+        /// pavements left out. Returns metres to the right from the line to the
+        /// middle of the street; the driving lanes' middle when the lane is not there.
         /// </summary>
         public static float PlacementOffset(string value, OsmStreetProfile profile)
         {
-            if (string.IsNullOrEmpty(value) || profile == null) return 0f;
+            if (profile == null) return 0f;
+            float middle = ImportPlacement.DrivingMiddle(profile.Lanes);
+            if (string.IsNullOrEmpty(value)) return middle;
             int colon = value.IndexOf(':');
-            if (colon <= 0) return 0f;
+            if (colon <= 0) return middle;
             string where = value.Substring(0, colon);
-            if (!int.TryParse(value.Substring(colon + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int n) || n < 1) return 0f;
+            if (!int.TryParse(value.Substring(colon + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int n) || n < 1) return middle;
             float x = 0f;
             int motor = 0;
             foreach (OsmLane lane in profile.Lanes)
@@ -1012,13 +1016,13 @@ namespace OpenSquare.Core.Roads.Osm
                         "right_of" => x + lane.Width,
                         _ => float.NaN,
                     };
-                    return float.IsNaN(at) ? 0f : profile.TotalWidth * 0.5f - at;
+                    return float.IsNaN(at) ? middle : profile.TotalWidth * 0.5f - at;
                 }
 
                 x += lane.Width;
             }
 
-            return 0f;
+            return middle;
         }
 
         static int OneWay(IReadOnlyDictionary<string, string> tags, string kind, bool link)
