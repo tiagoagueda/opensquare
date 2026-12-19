@@ -390,6 +390,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSection.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Trams.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\JunctionSettings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetwork.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetworkBuilder*.cs" />
@@ -398,6 +399,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TramSections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnModel.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetSections.cs" />
     <Compile Include="$(OsDir)Core\Traffic\Polyline.cs" />
