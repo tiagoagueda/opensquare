@@ -121,6 +121,7 @@
     <Compile Include="$(OsDir)Core\Setup\GraphicsPresets.cs" />
     <Compile Include="$(OsDir)Core\Setup\FramePacing.cs" />
     <Compile Include="$(OsDir)Core\Setup\GraphicsQuality.cs" />
+    <Compile Include="$(OsDir)Core\Setup\UpscaleHdr.cs" />
     <Compile Include="$(OsDir)Core\Setup\LogoPalette.cs" />
     <Compile Include="$(OsDir)Core\Setup\ColourPalettes.cs" />
     <Compile Include="$(OsDir)Core\Rules\ScenarioDebrief.cs" />

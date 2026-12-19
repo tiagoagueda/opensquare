@@ -92,6 +92,15 @@ namespace OpenSquare.UI
         public bool NightSpotlight;
         /// <summary>How much the night is lit while building (<see cref="Presentation.Sky.NightWork.LiftStrength"/>, issue #596): 0 (off) to 0.6, 0.3 by default.</summary>
         public float NightLift = Presentation.Sky.NightWork.DefaultLift;
+        // Graphics: upscale (#1268)
+        /// <summary>How the city is brought up to the screen below 100 % render scale (<see cref="Core.Setup.UpscaleHdr"/>).</summary>
+        public Core.Setup.Upscaler Upscaler = Core.Setup.Upscaler.Automatic;
+        /// <summary>FSR 1 sharpening, 0 to 1; URP's default.</summary>
+        public float FsrSharpness = Core.Setup.UpscaleHdr.DefaultSharpness;
+        /// <summary>HDR output on an HDR screen; off by default (the game starts in SDR).</summary>
+        public bool HdrOutput;
+        /// <summary>Brightness of white (the interface, paper white) on an HDR screen, nits, 80 to 400.</summary>
+        public float HdrPaperWhite = Core.Setup.UpscaleHdr.DefaultPaperWhite;
 
         // Graphics: window (#1268)
         /// <summary>How the game fills the screen. Files from before it have only <see cref="Fullscreen"/>: on is borderless, off windowed.</summary>

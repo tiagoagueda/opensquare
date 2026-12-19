@@ -67,6 +67,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\GraphicsPresetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FramePacingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GraphicsQualityTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\UpscaleHdrTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportWorksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliFlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliCorridorsTests.cs" />
