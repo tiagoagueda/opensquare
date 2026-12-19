@@ -22,6 +22,10 @@ namespace OpenSquare.Tests.JunctionFixtures
         /// </summary>
         static readonly Dictionary<(string check, string fixture), string> s_Known = new Dictionary<(string, string), string>
         {
+            // Lanes run on in order at plain joins now (#1251), so the lanes left of a solid line (change:lanes, here the clip's
+            // two left lanes at its east edge, a 21 m piece) cannot change over to the exit's lane before the next diverge.
+            // Before, the turns at the 4 m joint crossed lanes freely. A car coming from further upstream changes earlier.
+            { (nameof(EveryLaneInFindsTheRoutesOsmJoins), "weave-a5-oeiras"), "#1251: lane changes banned in the clip's first 33 m; start the check upstream of bans (#1249)" },
         };
 
         static IEnumerable<TestCaseData> Cases(string check)

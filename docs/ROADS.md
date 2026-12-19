@@ -1211,6 +1211,13 @@ ends. Only the drawing changes: the trims kept on the segments, the lanes
 and the network audit's `acute-arms` finding are those of the junction as
 built.
 
+Where only two roads meet (a plain joint, a change in the number of lanes), the car and bus lanes run on in order across the
+joint (#1251, `LaneNetworkBuilder.RoadLanes.cs`): the nth lane from one side into the nth lane out, so no two lanes of one
+approach cross. Where the road gains a lane, the extra lane is fed from its neighbour, and where it loses one, that lane
+merges into its neighbour: on the kerb side (the right where traffic keeps right, the left where it keeps left) unless the lane
+edges say otherwise. Bus lanes run on into bus lanes, or into the nearest car lane. Cars change lanes along the road, not at the
+joint, wherever the road allows it. Tracks and a junction with three or more roads are laid as before.
+
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
 sharp angle the kerbs run on until they meet, at a nose, and the space
