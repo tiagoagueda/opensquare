@@ -67,6 +67,13 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Seconds a lane change costs a route, so routes change only when it pays.</summary>
         public const float LaneChangePenalty = 2f;
 
+        /// <summary>
+        /// Seconds a route pays to stay in a lane to its end where it ends (<see cref="Turn.LaneEnds"/>, #1251): more
+        /// than a lane change, so routes merge over the taper before the node, but less than a change on a lane too
+        /// short to find a gap on, where merging at the node is the better way.
+        /// </summary>
+        public const float LaneEndPenalty = 6f;
+
         /// <summary>Changing on a lane shorter than this costs <see cref="ShortLaneChangePenalty"/> more: there is little room to find a gap.</summary>
         const float ShortLaneMetres = 30f;
         const float ShortLaneChangePenalty = 8f;
@@ -469,6 +476,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             float penalty = turn.Kind == TurnKind.Left ? LeftTurnPenalty : turn.Kind == TurnKind.UTurn ? UTurnPenalty : 0f;
+            if (turn.LaneEnds) penalty += LaneEndPenalty; // merge over the taper before the node instead (#1251)
             Intersection node = m_Network.Intersections[turn.Intersection];
             if (node.Control == IntersectionControl.Signal)
             {

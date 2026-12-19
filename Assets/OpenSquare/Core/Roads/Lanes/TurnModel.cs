@@ -242,6 +242,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Track only (#1147): the turn takes the switch's diverging road, not its straight one.</summary>
         public bool Diverging;
+
+        /// <summary>
+        /// The lane it leaves ends here (#1251): a lane an imported motorway or trunk road drops, whose traffic
+        /// merges into the lane beside it over the taper before the node; routes change lanes rather than take it.
+        /// </summary>
+        public bool LaneEnds;
     }
 
     /// <summary>

@@ -396,6 +396,13 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public VehicleClasses ClosedTo { get; internal set; }
 
+        /// <summary>
+        /// The lane it leaves ends here (#1251, a lane a motorway drops): its traffic merges into the lane beside it
+        /// before the junction, so routes change lanes rather than take this turn (<c>Pathfinder.LaneEndPenalty</c>).
+        /// Still the way on for a vehicle that found no gap.
+        /// </summary>
+        public bool LaneEnds { get; internal set; }
+
         /// <summary>Turns at the same intersection that may not be used at the same time as this one.</summary>
         public IReadOnlyCollection<int> Conflicts => ConflictSet;
 
@@ -1205,6 +1212,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>The class of a lane's road (issue #431).</summary>
         public void SetRoadClass(int lane, Roads.Lanes.RoadClass roadClass) => m_Network.LaneList[lane].RoadClass = roadClass;
+
+        /// <summary>Marks a vehicle turn as leaving a lane that ends there (<see cref="Turn.LaneEnds"/>, #1251).</summary>
+        public void SetLaneEnds(int turn, bool ends = true) => m_Network.TurnList[turn].LaneEnds = ends;
 
         /// <summary>Forbids changing lanes into or out of a lane (a solid line, as in tunnels).</summary>
         public void SetNoLaneChange(int lane, bool noChange = true) => m_Network.LaneList[lane].NoLaneChange = noChange;
