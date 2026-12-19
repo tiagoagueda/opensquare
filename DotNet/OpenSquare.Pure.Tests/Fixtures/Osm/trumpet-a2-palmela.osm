@@ -1,0 +1,668 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- trumpet-a2-palmela: a trumpet: one loop and one direct ramp from the A2 to the toll road towards Palmela and Montijo. Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 400 m of 38.58587, -8.88621 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.5822768" minlon="-8.8908069" maxlat="38.5894632" maxlon="-8.8816131"/>
+  <node id="25417047" lat="38.5851793" lon="-8.8884279">
+    <tag k="exit_to" v="Montijo;Palmela"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="4"/>
+  </node>
+  <node id="25417048" lat="38.5847305" lon="-8.8866632"/>
+  <node id="25417049" lat="38.5845017" lon="-8.8864008"/>
+  <node id="25417050" lat="38.5842956" lon="-8.8863509"/>
+  <node id="25417051" lat="38.5841027" lon="-8.8864266"/>
+  <node id="25417052" lat="38.5839643" lon="-8.8866468"/>
+  <node id="25417054" lat="38.5839063" lon="-8.8872246"/>
+  <node id="25417055" lat="38.5837746" lon="-8.8868798"/>
+  <node id="25417056" lat="38.5837165" lon="-8.8864749"/>
+  <node id="25417057" lat="38.5837811" lon="-8.8861568"/>
+  <node id="25417058" lat="38.5840229" lon="-8.8857461"/>
+  <node id="25417059" lat="38.5842179" lon="-8.8854138"/>
+  <node id="25417060" lat="38.5843548" lon="-8.8848284"/>
+  <node id="25417061" lat="38.5843312" lon="-8.8843505"/>
+  <node id="25417062" lat="38.5840163" lon="-8.8823926"/>
+  <node id="25417067" lat="38.5842403" lon="-8.8858309"/>
+  <node id="25417068" lat="38.5853465" lon="-8.8854892"/>
+  <node id="25417069" lat="38.5856024" lon="-8.8855050"/>
+  <node id="25417081" lat="38.5858634" lon="-8.8865783"/>
+  <node id="25417086" lat="38.5855370" lon="-8.8874347"/>
+  <node id="25417087" lat="38.5854222" lon="-8.8879184"/>
+  <node id="25417569" lat="38.5851640" lon="-8.8874145"/>
+  <node id="25417570" lat="38.5847525" lon="-8.8860204"/>
+  <node id="25417574" lat="38.5836056" lon="-8.8805124"/>
+  <node id="25417575" lat="38.5840269" lon="-8.8816713"/>
+  <node id="25417576" lat="38.5833370" lon="-8.8793538"/>
+  <node id="25417662" lat="38.5855864" lon="-8.8899923"/>
+  <node id="25417663" lat="38.5854220" lon="-8.8900094"/>
+  <node id="25417665" lat="38.5856427" lon="-8.8918409"/>
+  <node id="196194578" lat="38.5847614" lon="-8.8851587">
+    <tag k="exit_to" v="Montijo;Palmela"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="4"/>
+  </node>
+  <node id="196194624" lat="38.5850701" lon="-8.8863373"/>
+  <node id="196194629" lat="38.5851173" lon="-8.8864193"/>
+  <node id="196194638" lat="38.5851756" lon="-8.8865073"/>
+  <node id="196194644" lat="38.5852643" lon="-8.8865894"/>
+  <node id="196194652" lat="38.5853335" lon="-8.8866229"/>
+  <node id="196194662" lat="38.5854286" lon="-8.8866519"/>
+  <node id="196194670" lat="38.5855341" lon="-8.8866511"/>
+  <node id="196194671" lat="38.5856297" lon="-8.8866197"/>
+  <node id="196194678" lat="38.5857190" lon="-8.8865465"/>
+  <node id="196194687" lat="38.5857985" lon="-8.8864346"/>
+  <node id="196194688" lat="38.5858454" lon="-8.8863169"/>
+  <node id="196194689" lat="38.5858721" lon="-8.8862088"/>
+  <node id="196194691" lat="38.5858765" lon="-8.8860825"/>
+  <node id="196194699" lat="38.5858628" lon="-8.8859709"/>
+  <node id="196194707" lat="38.5858251" lon="-8.8858354"/>
+  <node id="196194715" lat="38.5857561" lon="-8.8857351"/>
+  <node id="196194718" lat="38.5856880" lon="-8.8856638"/>
+  <node id="196194722" lat="38.5855903" lon="-8.8856125"/>
+  <node id="196194728" lat="38.5854884" lon="-8.8855812"/>
+  <node id="196194735" lat="38.5853651" lon="-8.8855806"/>
+  <node id="196194740" lat="38.5852295" lon="-8.8856123"/>
+  <node id="196194742" lat="38.5851611" lon="-8.8856344"/>
+  <node id="196194748" lat="38.5844216" lon="-8.8858632"/>
+  <node id="196194758" lat="38.5842510" lon="-8.8859156"/>
+  <node id="196194764" lat="38.5841249" lon="-8.8860033"/>
+  <node id="196194777" lat="38.5840065" lon="-8.8861332"/>
+  <node id="196194782" lat="38.5839184" lon="-8.8863027"/>
+  <node id="196194786" lat="38.5838608" lon="-8.8864877"/>
+  <node id="196194793" lat="38.5838595" lon="-8.8866650"/>
+  <node id="196194801" lat="38.5839050" lon="-8.8868772"/>
+  <node id="196194805" lat="38.5839532" lon="-8.8870491"/>
+  <node id="196194852" lat="38.5839954" lon="-8.8871899"/>
+  <node id="196194856" lat="38.5840562" lon="-8.8873879"/>
+  <node id="196194870" lat="38.5841866" lon="-8.8877555"/>
+  <node id="196194882" lat="38.5843995" lon="-8.8881730"/>
+  <node id="196194889" lat="38.5845283" lon="-8.8885371">
+    <tag k="barrier" v="toll_booth"/>
+  </node>
+  <node id="196194902" lat="38.5847441" lon="-8.8894754"/>
+  <node id="196194906" lat="38.5847861" lon="-8.8896375"/>
+  <node id="196194910" lat="38.5848288" lon="-8.8898872"/>
+  <node id="196194916" lat="38.5848486" lon="-8.8900511"/>
+  <node id="196194926" lat="38.5847140" lon="-8.8897176"/>
+  <node id="196194932" lat="38.5843659" lon="-8.8886294">
+    <tag k="barrier" v="toll_booth"/>
+  </node>
+  <node id="196194943" lat="38.5858991" lon="-8.8864698"/>
+  <node id="196194952" lat="38.5859446" lon="-8.8863059"/>
+  <node id="196194957" lat="38.5859633" lon="-8.8861181"/>
+  <node id="196194966" lat="38.5859350" lon="-8.8859371"/>
+  <node id="196194972" lat="38.5858538" lon="-8.8857279"/>
+  <node id="196194978" lat="38.5857406" lon="-8.8855881"/>
+  <node id="196194985" lat="38.5854356" lon="-8.8854822"/>
+  <node id="196194990" lat="38.5851498" lon="-8.8855460"/>
+  <node id="196194995" lat="38.5844059" lon="-8.8857660"/>
+  <node id="196194999" lat="38.5840862" lon="-8.8859325"/>
+  <node id="196195006" lat="38.5839670" lon="-8.8860586"/>
+  <node id="196195013" lat="38.5838103" lon="-8.8864700"/>
+  <node id="196195019" lat="38.5838019" lon="-8.8866854"/>
+  <node id="196195026" lat="38.5838253" lon="-8.8868597"/>
+  <node id="199176390" lat="38.5838779" lon="-8.8817255"/>
+  <node id="1194471347" lat="38.5848259" lon="-8.8864308"/>
+  <node id="1194471436" lat="38.5843500" lon="-8.8845728"/>
+  <node id="1194471480" lat="38.5843164" lon="-8.8851134"/>
+  <node id="1431302748" lat="38.5846923" lon="-8.8899118"/>
+  <node id="1431302756" lat="38.5846331" lon="-8.8900045"/>
+  <node id="1431302760" lat="38.5848787" lon="-8.8902355"/>
+  <node id="1431302786" lat="38.5847250" lon="-8.8898269"/>
+  <node id="1431302879" lat="38.5844342" lon="-8.8900074"/>
+  <node id="1431302897" lat="38.5849398" lon="-8.8904327"/>
+  <node id="1431303008" lat="38.5848152" lon="-8.8897810"/>
+  <node id="1431509181" lat="38.5844044" lon="-8.8863590"/>
+  <node id="1431509200" lat="38.5854049" lon="-8.8882282"/>
+  <node id="1431509209" lat="38.5848958" lon="-8.8871032"/>
+  <node id="1431509222" lat="38.5839458" lon="-8.8867840"/>
+  <node id="1431509252" lat="38.5838570" lon="-8.8862739"/>
+  <node id="1431509277" lat="38.5848368" lon="-8.8868898"/>
+  <node id="1431509292" lat="38.5846351" lon="-8.8865178"/>
+  <node id="1431509324" lat="38.5854563" lon="-8.8876928"/>
+  <node id="1431509326" lat="38.5841983" lon="-8.8863713"/>
+  <node id="1431509335" lat="38.5840239" lon="-8.8865119"/>
+  <node id="4075359854" lat="38.5829699" lon="-8.8778604"/>
+  <node id="4075359857" lat="38.5837266" lon="-8.8866538"/>
+  <node id="4075359858" lat="38.5837434" lon="-8.8862863"/>
+  <node id="4075359859" lat="38.5838985" lon="-8.8859242"/>
+  <node id="4075359860" lat="38.5841019" lon="-8.8856184"/>
+  <node id="4075359861" lat="38.5841617" lon="-8.8822690"/>
+  <node id="4075359862" lat="38.5843713" lon="-8.8832936"/>
+  <node id="4075359863" lat="38.5844332" lon="-8.8843631"/>
+  <node id="4075359867" lat="38.5855802" lon="-8.8912245"/>
+  <node id="4386946378" lat="38.5848358" lon="-8.8853660"/>
+  <node id="4386946379" lat="38.5848918" lon="-8.8855660"/>
+  <node id="4386946380" lat="38.5849980" lon="-8.8861311"/>
+  <node id="4386946381" lat="38.5850204" lon="-8.8878452"/>
+  <node id="4386946382" lat="38.5851432" lon="-8.8882047"/>
+  <node id="4386946385" lat="38.5845425" lon="-8.8900271"/>
+  <node id="4386946386" lat="38.5855820" lon="-8.8896073"/>
+  <node id="4386946387" lat="38.5840667" lon="-8.8828812"/>
+  <node id="5949459941" lat="38.5846431" lon="-8.8889088"/>
+  <node id="5949459942" lat="38.5856964" lon="-8.8909020"/>
+  <node id="6352918774" lat="38.5850568" lon="-8.8867700"/>
+  <node id="6352918775" lat="38.5838890" lon="-8.8810354"/>
+  <node id="9589545272" lat="38.5846586" lon="-8.8895010"/>
+  <node id="9589545274" lat="38.5844109" lon="-8.8886038">
+    <tag k="highway" v="toll_gantry"/>
+  </node>
+  <node id="9589545276" lat="38.5841058" lon="-8.8878109"/>
+  <node id="9589545277" lat="38.5844575" lon="-8.8885773">
+    <tag k="highway" v="toll_gantry"/>
+  </node>
+  <way id="8362952">
+    <nd ref="25417054"/>
+    <nd ref="25417055"/>
+    <nd ref="4075359857"/>
+    <nd ref="25417056"/>
+    <nd ref="4075359858"/>
+    <nd ref="25417057"/>
+    <nd ref="4075359859"/>
+    <nd ref="25417058"/>
+    <nd ref="4075359860"/>
+    <nd ref="25417059"/>
+    <nd ref="1194471480"/>
+    <nd ref="25417060"/>
+    <nd ref="1194471436"/>
+    <nd ref="25417061"/>
+    <nd ref="4386946387"/>
+    <nd ref="25417062"/>
+    <tag k="destination" v="Algarve;Espanha;Setúbal"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="8362988">
+    <nd ref="25417047"/>
+    <nd ref="4386946381"/>
+    <nd ref="1431509209"/>
+    <nd ref="1431509277"/>
+    <nd ref="25417048"/>
+    <nd ref="1431509292"/>
+    <nd ref="25417049"/>
+    <nd ref="1431509181"/>
+    <nd ref="25417050"/>
+    <nd ref="1431509326"/>
+    <nd ref="25417051"/>
+    <nd ref="1431509335"/>
+    <nd ref="25417052"/>
+    <nd ref="1431509222"/>
+    <nd ref="196194805"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="18954434">
+    <nd ref="196194629"/>
+    <nd ref="196194638"/>
+    <nd ref="196194644"/>
+    <nd ref="196194652"/>
+    <nd ref="196194662"/>
+    <nd ref="196194670"/>
+    <nd ref="196194671"/>
+    <nd ref="196194678"/>
+    <nd ref="196194687"/>
+    <nd ref="196194688"/>
+    <nd ref="196194689"/>
+    <nd ref="196194691"/>
+    <nd ref="196194699"/>
+    <nd ref="196194707"/>
+    <nd ref="196194715"/>
+    <nd ref="196194718"/>
+    <nd ref="196194722"/>
+    <nd ref="196194728"/>
+    <nd ref="196194735"/>
+    <nd ref="196194740"/>
+    <nd ref="196194742"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="18954435">
+    <nd ref="25417054"/>
+    <nd ref="196195026"/>
+    <nd ref="196195019"/>
+    <nd ref="196195013"/>
+    <nd ref="1431509252"/>
+    <nd ref="196195006"/>
+    <nd ref="196194999"/>
+    <nd ref="25417067"/>
+    <nd ref="196194995"/>
+    <tag k="destination" v="Lisboa;Barreiro"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="18954436">
+    <nd ref="196194990"/>
+    <nd ref="25417068"/>
+    <nd ref="196194985"/>
+    <nd ref="25417069"/>
+    <nd ref="196194978"/>
+    <nd ref="196194972"/>
+    <nd ref="196194966"/>
+    <nd ref="196194957"/>
+    <nd ref="196194952"/>
+    <nd ref="196194943"/>
+    <nd ref="25417081"/>
+    <nd ref="25417086"/>
+    <nd ref="1431509324"/>
+    <nd ref="25417087"/>
+    <nd ref="1431509200"/>
+    <nd ref="4386946386"/>
+    <nd ref="25417662"/>
+    <tag k="destination" v="Lisboa;Barreiro"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="18954437">
+    <nd ref="196194995"/>
+    <nd ref="196194990"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Lisboa;Barreiro"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="18954438">
+    <nd ref="196194742"/>
+    <nd ref="196194748"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="18954439">
+    <nd ref="196194748"/>
+    <nd ref="196194758"/>
+    <nd ref="196194764"/>
+    <nd ref="196194777"/>
+    <nd ref="196194782"/>
+    <nd ref="196194786"/>
+    <nd ref="196194793"/>
+    <nd ref="196194801"/>
+    <nd ref="196194805"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330682">
+    <nd ref="25417062"/>
+    <nd ref="199176390"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330683">
+    <nd ref="25417663"/>
+    <nd ref="25417047"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through|slight_right"/>
+  </way>
+  <way id="405330684">
+    <nd ref="4075359862"/>
+    <nd ref="196194578"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through|slight_right"/>
+  </way>
+  <way id="405330687">
+    <nd ref="6352918774"/>
+    <nd ref="25417569"/>
+    <nd ref="25417662"/>
+    <tag k="destination" v="Lisboa;Barreiro"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330688">
+    <nd ref="25417662"/>
+    <nd ref="5949459942"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330689">
+    <nd ref="1194471347"/>
+    <nd ref="25417570"/>
+    <nd ref="4075359863"/>
+    <nd ref="25417062"/>
+    <tag k="destination" v="Algarve;Espanha;Setúbal"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330690">
+    <nd ref="199176390"/>
+    <nd ref="25417574"/>
+    <nd ref="25417576"/>
+    <nd ref="4075359854"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330692">
+    <nd ref="196194932"/>
+    <nd ref="9589545276"/>
+    <tag k="destination" v="Lisboa;Setúbal;Algarve;Espanha"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330693">
+    <nd ref="1431302879"/>
+    <nd ref="4386946385"/>
+    <nd ref="1431302756"/>
+    <nd ref="1431302748"/>
+    <nd ref="1431302786"/>
+    <nd ref="196194926"/>
+    <nd ref="9589545272"/>
+    <tag k="destination" v="Lisboa;Setúbal;Algarve;Espanha"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330694">
+    <nd ref="196194805"/>
+    <nd ref="196194852"/>
+    <nd ref="196194856"/>
+    <nd ref="196194870"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="405330695">
+    <nd ref="196194902"/>
+    <nd ref="196194906"/>
+    <nd ref="1431303008"/>
+    <nd ref="196194910"/>
+    <nd ref="196194916"/>
+    <nd ref="1431302760"/>
+    <nd ref="1431302897"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="678478199">
+    <nd ref="25417047"/>
+    <nd ref="4386946382"/>
+    <nd ref="1194471347"/>
+    <tag k="change:lanes" v="yes|not_right|not_left"/>
+    <tag k="destination" v="Algarve;Espanha;Setúbal"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through"/>
+  </way>
+  <way id="678478200">
+    <nd ref="25417665"/>
+    <nd ref="4075359867"/>
+    <nd ref="25417663"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through;slight_right"/>
+  </way>
+  <way id="678478566">
+    <nd ref="196194578"/>
+    <nd ref="6352918774"/>
+    <tag k="change:lanes" v="yes|not_right|not_left"/>
+    <tag k="destination" v="Lisboa;Barreiro"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="678478569">
+    <nd ref="6352918775"/>
+    <nd ref="25417575"/>
+    <nd ref="4075359861"/>
+    <nd ref="4075359862"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 90"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="name" v="Autoestrada do Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through;slight_right"/>
+  </way>
+  <way id="1041635765">
+    <nd ref="9589545272"/>
+    <nd ref="9589545274"/>
+    <nd ref="9589545276"/>
+    <tag k="destination" v="Lisboa;Setúbal;Algarve;Espanha"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1041635766">
+    <nd ref="196194870"/>
+    <nd ref="9589545277"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1042078075">
+    <nd ref="196194889"/>
+    <nd ref="5949459941"/>
+    <nd ref="196194902"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1042078076">
+    <nd ref="196194870"/>
+    <nd ref="196194882"/>
+    <nd ref="196194889"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1042078077">
+    <nd ref="9589545276"/>
+    <nd ref="25417054"/>
+    <tag k="destination" v="Lisboa;Setúbal;Algarve;Espanha"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1042078078">
+    <nd ref="9589545272"/>
+    <nd ref="196194932"/>
+    <tag k="destination" v="Lisboa;Setúbal;Algarve;Espanha"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1103972745">
+    <nd ref="196194578"/>
+    <nd ref="4386946378"/>
+    <nd ref="4386946379"/>
+    <nd ref="4386946380"/>
+    <nd ref="196194624"/>
+    <nd ref="196194629"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1370507261">
+    <nd ref="9589545277"/>
+    <nd ref="196194902"/>
+    <tag k="destination" v="Montijo;Palmela"/>
+    <tag k="destination:ref" v="EN 252"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+</osm>
