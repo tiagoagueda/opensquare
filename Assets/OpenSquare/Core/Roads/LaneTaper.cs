@@ -163,7 +163,8 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// Whether the run of <paramref name="d"/> strips at <paramref name="r"/> are lanes for moving vehicles all
-        /// going one way, and the wider piece's other strips are the narrower's, kind for kind and way for way.
+        /// going one way, the wider piece's other strips are the narrower's, kind for kind and way for way, and the
+        /// narrower still has a lane that way.
         /// </summary>
         static bool Fits(CrossSection wide, CrossSection narrow, int r, int d)
         {
@@ -174,13 +175,16 @@ namespace OpenSquare.Core.Roads
                 if (!Moving(lane.Type) || lane.Direction != way || way == LaneDirection.Both) return false;
             }
 
+            bool goesOn = false;
             for (int j = 0; j < narrow.Lanes.Count; j++)
             {
                 LaneSpec a = wide.Lanes[j < r ? j : j + d], b = narrow.Lanes[j];
                 if (a.Type != b.Type || a.Direction != b.Direction) return false;
+                goesOn |= Moving(b.Type) && b.Direction == way;
             }
 
-            return true;
+            // A lane ends beside lanes that go on its way: not the last lane of a way (a two-way road whose other way stops).
+            return goesOn;
         }
 
         /// <summary>Whether the kerb of the lanes at <paramref name="r"/> lies at the high end of the strips (to their right, looking from Start to End).</summary>

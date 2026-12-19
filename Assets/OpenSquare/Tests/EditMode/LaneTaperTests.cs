@@ -145,6 +145,16 @@ namespace OpenSquare.Tests
             Assert.That(LaneTaper.Plan(Motorway(3), noShoulder, TrafficSide.Right), Is.Null, "a shoulder that stops is not a lane that ends");
             Assert.That(LaneTaper.Plan(Motorway(2), Motorway(3), TrafficSide.Right), Is.Null, "the wider piece tapers, not the narrower");
             Assert.That(LaneTaper.Plan(Motorway(2), Motorway(2), TrafficSide.Right), Is.Null);
+            // A two-way trunk road meeting one way of it: its other way stops, it does not taper away.
+            CrossSection twoWay = new CrossSection(OsmStreetSections.Id, "test", RoadClass.Trunk, 90f / 3.6f, new[]
+            {
+                new LaneSpec(LaneType.Driving, LaneDirection.Backward, Lane), new LaneSpec(LaneType.Driving, LaneDirection.Forward, Lane),
+            });
+            CrossSection oneWay = new CrossSection(OsmStreetSections.Id, "test", RoadClass.Trunk, 90f / 3.6f, new[]
+            {
+                new LaneSpec(LaneType.Driving, LaneDirection.Forward, Lane),
+            });
+            Assert.That(LaneTaper.Plan(twoWay, oneWay, TrafficSide.Right), Is.Null, "the last lane of a way does not taper");
         }
 
         static void AssertEdges(float2 actual, float2 expected)
