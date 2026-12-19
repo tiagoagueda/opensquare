@@ -32,8 +32,9 @@ namespace OpenSquare.UI
             var qualities = QualitySettings.names.ToList();
             string active = string.IsNullOrEmpty(s.Quality) ? QualitySettings.names[QualitySettings.GetQualityLevel()] : s.Quality;
             var quality = Ui.PlainChoices(new DropdownField(qualities, Math.Max(0, qualities.IndexOf(active))));
-            quality.RegisterValueChangedCallback(e => { s.Quality = e.newValue; Changed(); });
+            quality.RegisterValueChangedCallback(e => { s.Quality = e.newValue; QualityPresetChosen(s, e.newValue); Changed(); });
             scroll.Add(Ui.Field("Quality preset", quality));
+            BuildGraphicsQuality(scroll);
 
             Slider scale = SavedSlider(0.5f, 1.5f, s.RenderScale);
             var scaleValue = Ui.Raw($"{s.RenderScale * 100f:0}%", "os-dim");
@@ -63,7 +64,7 @@ namespace OpenSquare.UI
 
             scroll.Add(Ui.Text(GraphicsOptions.CanChangePipeline
                 ? "Render scale draws the city at a lower or higher resolution than the screen; the interface stays sharp."
-                : "Render scale, shadow distance and antialiasing are saved here and apply in the built game; the editor keeps the project's settings.", "os-note"));
+                : "Render scale, shadow distance, shadow quality and antialiasing are saved here and apply in the built game; the editor keeps the project's settings.", "os-note"));
 
             scroll.Add(Ui.Text("NIGHT", "os-h3"));
             Slider lift = SavedSlider(0f, Presentation.Sky.NightWork.MaxLift, s.NightLift);
