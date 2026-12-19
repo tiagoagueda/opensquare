@@ -615,6 +615,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsUnderBridgesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCornerFixtureTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramGaugeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TrackGaugesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurvesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramFormsTests.cs" />
     <!-- Tram assets: tram-train, heritage trams, wall rosettes and curve pull-offs (#1264). -->

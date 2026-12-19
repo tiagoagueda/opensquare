@@ -188,7 +188,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     : kind == LaneKind.Rail
                         ? (lane.Overhead & OverheadWires.RailCatenary) != 0
                         : (kind == LaneKind.Driving || kind == LaneKind.Bus) && (lane.Overhead & OverheadWires.Trolleybus) != 0;
-                if (wired || lane.GaugeMm != 0)
+                if (wired || Rail.TrackGauges.IsSet(lane.GaugeMm))
                 {
                     builder.SetTraction(trafficLane[i], wired, lane.GaugeMm);
                 }

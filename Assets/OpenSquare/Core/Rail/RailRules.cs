@@ -500,11 +500,12 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>
         /// Whether a train of one gauge runs on track of another (#1151): the same gauge, or two gauges of
-        /// one family (<see cref="GaugeFamilies"/>). Millimetres; 0 matches nothing.
+        /// one family (<see cref="GaugeFamilies"/>). Millimetres; the central guide rail (0) matches
+        /// only itself, and no gauge given matches nothing.
         /// </summary>
         public bool GaugesWork(int vehicleMm, int trackMm)
         {
-            if (vehicleMm <= 0 || trackMm <= 0) return false;
+            if (!TrackGauges.IsSet(vehicleMm) || !TrackGauges.IsSet(trackMm)) return false;
             if (vehicleMm == trackMm) return true;
             foreach (int[] f in m_Families)
             {
@@ -668,7 +669,7 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public int ImportGauge(RailKind kind, int mm)
         {
-            if (mm <= 0) return mm;
+            if (mm <= 0) return mm;   // none given, or a central guide rail: no gauge to match
             List<int> offered = GaugesOf(kind);
             if (offered.Contains(mm) || IsNamed(mm)) return mm;
             foreach (int g in offered)
@@ -861,7 +862,7 @@ namespace OpenSquare.Core.Rail
         /// V in km/h and cant in mm (the usual railway formula), and never less
         /// than the kind's absolute minimum.
         /// </summary>
-        public float MinCurveRadius(RailKind kind, float speed, int gaugeMm = 0)
+        public float MinCurveRadius(RailKind kind, float speed, int gaugeMm = TrackGauges.Unset)
         {
             RailKindRules k = Kind(kind);
             float kmh = speed * 3.6f;
@@ -880,7 +881,7 @@ namespace OpenSquare.Core.Rail
             service == "yard" || service == "siding" || service == "spur" || service == "crossover";
 
         /// <summary>Tightest curve on a station, yard or siding track of this kind (#1116), metres; never above the open line's.</summary>
-        public float ServiceMinRadius(RailKind kind, int gaugeMm = 0)
+        public float ServiceMinRadius(RailKind kind, int gaugeMm = TrackGauges.Unset)
         {
             RailKindRules k = Kind(kind);
             float open = MinCurveRadius(kind, 0f, gaugeMm);
@@ -1066,7 +1067,7 @@ namespace OpenSquare.Core.Rail
             // Every gauge by name, narrowest first (#1151): the narrow gauges by their width; as core.rules names them.
             r.SetGauges(new[]
             {
-                ("600mm", 600), ("610mm", 610), ("750mm", 750), ("760mm", 760), ("762mm", 762), ("891mm", 891), ("914mm", 914),
+                ("600mm", 600), ("610mm", 610), ("750mm", 750), ("760mm", 760), ("762mm", 762), ("891mm", 891), ("914mm", 914), ("950mm", TramGaugeRules.ItalianGaugeMm),
                 ("metre", MetreGaugeMm), ("cape", CapeGaugeMm), ("standard", StandardGaugeMm), ("russian", RussianGaugeMm), ("finnish", FinnishGaugeMm),
                 ("irish", IrishGaugeMm), ("iberian", IberianGaugeMm), ("iberian-old", OldIberianGaugeMm), ("indian", IndianGaugeMm),
             });
@@ -1079,7 +1080,6 @@ namespace OpenSquare.Core.Rail
                 new[] { RussianGaugeMm, FinnishGaugeMm },
                 new[] { IberianGaugeMm, OldIberianGaugeMm },
                 new[] { 1432, StandardGaugeMm, 1445 },
-                new[] { TramGaugeRules.PhiladelphiaGaugeMm, TramGaugeRules.PittsburghGaugeMm },   // Pennsylvania trolley gauge (#1260)
             });
             // Loading gauges of the broad-gauge families (#1151): Russia's T profile (GOST 9238), 3.75 m wide and 5.3 m
             // tall; India's broad-gauge moving dimensions, 3.66 m (12 ft) wide and 4.27 m (14 ft) tall. Stock of
@@ -1101,8 +1101,10 @@ namespace OpenSquare.Core.Rail
                 CostPerTrackMetreCents = 350_000, OverheadPerTrackMetreCents = 60_000, ThirdRailPerTrackMetreCents = 50_000,
                 UpkeepPerTrackKmCents = 4_000_000,
                 // Every main gauge, and Lisbon's 900 mm tram gauge (#568), which no main line is built to.
-                // Tram gauges worldwide (#1260, TramGaugeRules): Milan 1445, Toronto 1495, Russia 1520 and 1524, Pittsburgh 1588 mm.
-                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm, TramGaugeRules.MilanGaugeMm, TramGaugeRules.TorontoGaugeMm, RussianGaugeMm, FinnishGaugeMm, TramGaugeRules.PittsburghGaugeMm },
+                // Tram gauges worldwide (#1260, TramGaugeRules): Milan 1445, Toronto 1495, Russia 1520 and 1524, Philadelphia 1581, Pittsburgh 1588 mm;
+                // and Italy's 950, Dresden's 1450 and Leipzig's 1458 mm (#1277).
+                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm, TramGaugeRules.MilanGaugeMm, TramGaugeRules.TorontoGaugeMm, RussianGaugeMm, FinnishGaugeMm, TramGaugeRules.PhiladelphiaGaugeMm, TramGaugeRules.PittsburghGaugeMm,
+                    TramGaugeRules.ItalianGaugeMm, TramGaugeRules.DresdenGaugeMm, TramGaugeRules.LeipzigGaugeMm },
             });
             r.SetKind(RailKind.Metro, new RailKindRules
             {

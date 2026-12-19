@@ -252,15 +252,15 @@ namespace OpenSquare.UI
             return Describe(next);
         }
 
-        /// <summary>A track gauge from a name (standard, metre, iberian) or millimetres; 0 is standard.</summary>
+        /// <summary>A track gauge from a name (standard, metre, iberian) or millimetres; 0 is the central guide rail, as "central" (#1307).</summary>
         static bool TryGauge(string word, out int gaugeMm)
         {
             switch (word.ToLowerInvariant())
             {
-                case "standard": gaugeMm = 0; return true;
+                case "standard": gaugeMm = Core.Rail.RailRules.StandardGaugeMm; return true;
                 case "metre" or "meter": gaugeMm = 1000; return true;
                 case "iberian": gaugeMm = 1668; return true;
-                case Core.Rail.CentralRail.Word or "central-rail" or "guided": gaugeMm = Core.Rail.CentralRail.GaugeMm; return true; // no gauge: a central guide rail (#1261)
+                case Core.Rail.CentralRail.Word or "central-rail" or "guided" or "0": gaugeMm = Core.Rail.CentralRail.GaugeMm; return true; // no gauge: a central guide rail (#1261)
             }
 
             return int.TryParse(word, out gaugeMm) && gaugeMm >= 600 && gaugeMm <= 1700;

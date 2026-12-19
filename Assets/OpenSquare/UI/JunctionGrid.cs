@@ -1405,8 +1405,8 @@ namespace OpenSquare.UI
                 bool tram = section.Has(LaneType.LightRail) || (rail != null && rail.Kind == RailKind.LightRail);
                 if (!tram) continue;
                 int gauge = rail != null
-                    ? rail.Strips.Where(t => t.IsTrack && t.GaugeMm > 0).Select(t => t.GaugeMm).FirstOrDefault()
-                    : (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : RailRules.StandardGaugeMm);
+                    ? rail.GaugeMm
+                    : TrackGauges.OrStandard(section.TrackGaugeMm);
                 float open = RailRules.Current.MinCurveRadius(RailKind.LightRail, 0f, gauge);
                 float depot = RailRules.Current.ServiceMinRadius(RailKind.LightRail, gauge);
                 (float least, int cornered, int tighter) = JunctionGridChecks.TramCorners(group.Select(c => tramRadius.TryGetValue(c, out float r) ? r : float.PositiveInfinity), depot);
@@ -1467,7 +1467,7 @@ namespace OpenSquare.UI
                 RailCrossSection rail = line != null ? RailSections.RailOf(Section(line, out _)) : null;
                 if (rail == null) continue;
                 (int least, int most) = JunctionGridChecks.Angles(group.Select(c => (c.Gaps, whole[c])));
-                int gauge = rail.Strips.Where(t => t.IsTrack && t.GaugeMm > 0).Select(t => t.GaugeMm).FirstOrDefault();
+                int gauge = rail.GaugeMm;
                 float radius = RailRules.Current.MinCurveRadius(rail.Kind, rail.SpeedLimit, gauge);
                 Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
                     "rail: {0} at {1} %: least angle built whole {2}, refused or unjoined up to {3}; the rules' least curve radius {4:0} m at {5:0} km/h",

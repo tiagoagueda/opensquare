@@ -209,7 +209,7 @@ namespace OpenSquare.Presentation.Roads
             AddLaneLines(centre, length, section, edges);
 
             // Track: two rails on every track, on sleepers where it is a railway.
-            float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
+            float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(section.TrackGaugeMm) / 1000f;
             OpenSquare.Core.Rail.TrackLook look = TrackLookOf(section);
             for (int k = 0; k < lanes; k++)
             {

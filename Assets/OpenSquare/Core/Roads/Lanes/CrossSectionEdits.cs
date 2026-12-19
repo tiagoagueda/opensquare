@@ -756,11 +756,11 @@ namespace OpenSquare.Core.Roads.Lanes
             return copy;
         }
 
-        /// <summary>Sets the gauge of the road's tram track, millimetres (0 or 1435: standard gauge).</summary>
+        /// <summary>Sets the gauge of the road's tram track, millimetres: 1435 for standard gauge, 0 for a central guide rail (#1307).</summary>
         public static CrossSection WithTrackGauge(this CrossSection section, int gaugeMm)
         {
             CrossSection copy = section.Clone();
-            copy.TrackGaugeMm = gaugeMm == 1435 ? 0 : System.Math.Max(0, gaugeMm);
+            copy.TrackGaugeMm = gaugeMm;
             return copy;
         }
 

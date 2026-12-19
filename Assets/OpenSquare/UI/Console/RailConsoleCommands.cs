@@ -112,7 +112,7 @@ namespace OpenSquare.UI
             text.Append('\n');
             text.Append(Translations.T("{0} m wide · {1} km/h · clearance {2} m · curves from {3} m · grades to {4} %",
                 s.TotalWidth.ToString("0.##", Translations.Culture), (s.SpeedLimit * 3.6f).ToString("0", Translations.Culture),
-                s.Clearance.ToString("0.0", Translations.Culture), rules.MinCurveRadius(s.Kind, s.SpeedLimit, s.IsDualGauge ? 0 : s.GaugeMm).ToString("0", Translations.Culture),
+                s.Clearance.ToString("0.0", Translations.Culture), rules.MinCurveRadius(s.Kind, s.SpeedLimit, s.IsDualGauge ? TrackGauges.Unset : s.GaugeMm).ToString("0", Translations.Culture),
                 (k.MaxGrade * 100f).ToString("0.##", Translations.Culture)));
             text.Append('\n');
             text.Append(Translations.T("{0} a km to build, {1} a km a year to run · built by: {2}",

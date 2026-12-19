@@ -21,14 +21,15 @@ namespace OpenSquare.Simulation.Roads
     /// railway switch the player chose (older saves: the game's); per segment (version 11, #1139, #1150) the centre line the player chose
     /// and whether its third-rail track has a return rail (older saves: the rules' line, no return rail); per segment (version 12, #1146) its
     /// street lamps as lit, dark or automatic, in the byte that held "lamps off" (older saves: lit or dark, as they were); per segment (version 13,
-    /// #1244) whether it is a slip road, an OSM <c>*_link</c> way (older saves: none is). Kept apart from core.roads so each can change on its own;
+    /// #1244) whether it is a slip road, an OSM <c>*_link</c> way (older saves: none is). Version 14 (#1307) writes the track's gauge in real
+    /// millimetres, 0 for a central guide rail; before it, 0 was standard gauge and 1 the guide rail (<see cref="Core.Rail.TrackGauges.FromSaved"/>). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 13;
+        public override int Version => Core.Rail.TrackGauges.SavedMillimetresVersion;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -122,7 +123,7 @@ namespace OpenSquare.Simulation.Roads
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
-                    if (info.Overhead != OverheadWires.None || info.TrackGaugeMm != 0 || !info.Kerb.Equals(default(KerbParking)) ||
+                    if (info.Overhead != OverheadWires.None || Core.Rail.TrackGauges.NeedsSaving(info.TrackGaugeMm) || !info.Kerb.Equals(default(KerbParking)) ||
                         info.NoiseWalls != NoiseWallSides.None || info.Lamps != LampChoice.Lit || info.KerbPerSide ||
                         info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail || info.Link)
                     {
@@ -137,7 +138,7 @@ namespace OpenSquare.Simulation.Roads
                 w.WriteEntity(segment);
                 RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                 w.Out.Write((byte)info.Overhead);
-                w.Out.Write(info.TrackGaugeMm);
+                w.Out.Write(Core.Rail.TrackGauges.ToSaved(info.TrackGaugeMm)); // version 14 (#1307): real millimetres
                 WriteKerb(w, info.Kerb);
                 w.Out.Write((byte)info.NoiseWalls);
                 w.Out.Write(info.NoiseWallHeight);
@@ -306,7 +307,8 @@ namespace OpenSquare.Simulation.Roads
                     info.Kerb = kerb;
                     info.KerbPerSide = perSide && !leftKerb.Equals(kerb);
                     info.LeftKerb = info.KerbPerSide ? leftKerb : default;
-                    info.TrackGaugeMm = gauge;
+                    // core.roads, read first, gave the segment its lanes and so standard gauge, or none without track.
+                    info.TrackGaugeMm = Core.Rail.TrackGauges.FromSaved(gauge, r.Version, info.TrackGaugeMm);
                     info.NoiseWalls = walls;
                     info.NoiseWallHeight = wallHeight;
                     info.Lamps = lamps;

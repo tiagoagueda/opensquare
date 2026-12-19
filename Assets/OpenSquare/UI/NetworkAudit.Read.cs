@@ -418,7 +418,7 @@ namespace OpenSquare.UI
                 {
                     // Too tight is under what the track may curve to at its speed (the kind's least radius, or a slow
                     // track's service radius); under what its line speed needs, trains only slow for it (issue #1116).
-                    int gauge = rail.IsDualGauge ? 0 : rail.GaugeMm;
+                    int gauge = rail.IsDualGauge ? TrackGauges.Unset : rail.GaugeMm;
                     float least = ImportCurves.RailLeastRadius(RailRules.Current, rail.Kind, info.SpeedLimit, gauge);
                     float needs = RailRules.Current.MinCurveRadius(rail.Kind, info.SpeedLimit, gauge);
                     if (radius < least * 0.98f)

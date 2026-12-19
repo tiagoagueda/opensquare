@@ -83,7 +83,7 @@ namespace OpenSquare.Tests
                     TransitVehicleType t = TransitVehicleCatalog.FromAsset(a.Id, a.Name, TransitMode.Tram, AssetDefinition.FullId(Pack, a.Id), a);
                     Assert.That(t.CentralRail, Is.True, a.Id);
                     Assert.That(Traction.TramTrackFits(t, CentralRail.GaugeMm), Is.True, a.Id);
-                    Assert.That(Traction.TramTrackFits(t, 0), Is.False, $"{a.Id}: not on a street's rails");
+                    Assert.That(Traction.TramTrackFits(t, TrackGauges.Unset), Is.False, $"{a.Id}: not on a street's rails");
                     Assert.That(Traction.Climbs(t, 130), Is.True, $"{a.Id}: 13 %");
                     Assert.That(Traction.Climbs(t, 140), Is.False, a.Id);
                 }

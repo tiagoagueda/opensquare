@@ -213,7 +213,7 @@ namespace OpenSquare.Tests
             Assert.That(rules.GaugesOf(RailKind.HighSpeed), Has.No.Member(RailRules.CapeGaugeMm));
             Assert.That(rules.GaugeName(RailRules.CapeGaugeMm), Is.EqualTo("cape"));
             Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, RailRules.LisbonGaugeMm), Is.True);
-            Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, 0), Is.False, "not on standard-gauge tram track");
+            Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, RailRules.StandardGaugeMm), Is.False, "not on standard-gauge tram track");
             Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, RailRules.MetreGaugeMm), Is.False);
         }
 
@@ -784,7 +784,7 @@ namespace OpenSquare.Tests
 
             var bus = new AssetDefinition { Id = "b", Name = "Bus", Type = BuildingType.Vehicle, Mode = VehicleMode.Road, MaxSpeedKmh = 80, Passengers = 90, WidthMetres = 2.55, DepthMetres = 12, HeightMetres = 3.1 };
             bus.Spec = VehicleSpec.Defaults("bus", VehicleMode.Road, 90, 0, 12);
-            bus.Spec.GaugeMm = 0;
+            bus.Spec.GaugeMm = OpenSquare.Core.Rail.TrackGauges.Unset;
             Assert.That(AssetChecks.Run(bus, null).Any(c => c.Code == "vehicle-performance"), Is.False);
             bus.Spec.LineKind = "metro";
             Assert.That(AssetChecks.Run(bus, null).Any(c => c.Code == "vehicle-performance"), Is.True, "only rail vehicles have a line kind");

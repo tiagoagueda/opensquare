@@ -929,7 +929,7 @@ lanes = [                           # left to right looking forward, right-hand 
 supplements = ["water", "trees"]    # optional: road menu supplements switched on in order
 starter = ["water", "low-voltage"]  # optional: utility lines the road tool adds when a player picks the preset; not part of it
 overhead = ["trolleybus"]           # optional: trolleybus, tram, rail, third-rail
-gauge = 1000                        # optional: tram track gauge, mm (default standard)
+gauge = 1000                        # optional: tram track gauge, mm (left out: 1435, standard); 0 is a central guide rail (#1307)
 parking = "angled"                  # optional: bays of every parking strip: parallel (default), angled, perpendicular
 bays = ["disabled 2", "ev-charging 1"]  # optional: reserved bays per 100 m of kerb, 1 to 20 each
 charger = "dc-fast"                 # optional, with ev-charging bays: ac-slow (default), ac-fast, dc-fast, dc-high
@@ -954,6 +954,13 @@ Lane types: `driving`, `parking`, `sidewalk`, `shoulder`, `biking`, `bus`,
 `planting`; directions `forward`, `backward`, `both`; surfaces `asphalt`,
 `concrete`, `setts`, `calcada`, `gravel`, `dirt`, `pavers`, `grass`,
 `ballast`.
+
+*Tram gauge* (`gauge`): the width of the street's tram track in millimetres,
+standard gauge (1435) when left out. Since #1307, 0 is a single central guide
+rail, for guided trams of the Translohr type. The game has never written a 0
+for standard gauge, so files it made read as before; in a file written by hand,
+take a `gauge = 0` meant as standard gauge out. A `gauge = 1`, the guide rail
+of builds just before #1307, is read as 0.
 
 *Turn markings* (`turns=`, after the surface if there is one) are the
 arrows painted on a lane before the junction it leads into, like OSM's

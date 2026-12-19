@@ -348,7 +348,7 @@ guideway = ""road""
 
             var bus = new AssetDefinition { Id = "b", Name = "Bus", Type = BuildingType.Vehicle, Mode = VehicleMode.Road, MaxSpeedKmh = 80, Passengers = 90, WidthMetres = 2.55, DepthMetres = 12, HeightMetres = 3.1 };
             bus.Spec = VehicleSpec.Defaults("bus", VehicleMode.Road, 90, 0, 12);
-            bus.Spec.GaugeMm = 0;
+            bus.Spec.GaugeMm = OpenSquare.Core.Rail.TrackGauges.Unset;
             bus.Spec.SystemId = "trolleybus";
             Assert.That(TransitVehicleCatalog.ModeOf(bus), Is.EqualTo(TransitMode.Trolleybus));
             Assert.That(AssetChecks.Run(bus, null).Any(k => k.Code == "vehicle-system"), Is.False);

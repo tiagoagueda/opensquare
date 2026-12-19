@@ -273,7 +273,7 @@ return {
     -- Every gauge by name (#1151), for ids and the console: metre and cape gauge (Japan's 1067 mm) are narrow
     -- lines, the narrowest are named by their width; light rail also 900 mm (Lisbon's trams).
     gauges = {
-      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914,
+      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914, ["950mm"] = 950,
       metre = 1000, cape = 1067, standard = 1435, russian = 1520, finnish = 1524, irish = 1600,
       iberian = 1668, ["iberian-old"] = 1672, indian = 1676,
     },
@@ -282,7 +282,7 @@ return {
     dual_gauge = { "iberian+standard" },   -- a third rail; costs 150 % more
     -- Gauges whose trains run on each other's track: Russia's and Finland's, Spain's new and old broad
     -- gauge, standard gauge and its small metro variations (Madrid's 1445 mm). India's 1676 mm is its own.
-    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445", "1581+1588" },   -- 1581+1588: Philadelphia's and Pittsburgh's trolley gauges (#1260)
+    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445" },
     -- Wider and taller trains on Russian and Indian lines (metres): Russia's T profile (GOST 9238) and
     -- India's broad-gauge moving dimensions (12 ft by 14 ft). Standard-gauge stock that fits them is
     -- offered on their gauge too, with new bogies.
@@ -312,6 +312,8 @@ return {
         light_rail = "metre", metro = "finnish", commuter = "finnish", heavy = "finnish", high_speed = "finnish",
         offered = { "russian" },
       },
+      -- Italy (#1277): standard-gauge main lines; its narrow lines (Sardinia, Etna's Circumetnea) are 950 mm, not 1000 mm.
+      italian = { countries = { "IT" }, commuter = "standard", heavy = "standard", offered = { "950mm" } },
       -- Ireland: 1600 mm main lines; Dublin's Luas is standard gauge.
       irish = { countries = { "IE" }, commuter = "irish", heavy = "irish" },
       -- Brazil: 1600 mm and metre gauge, dual between them; São Paulo's and Rio's first metro lines are 1600 mm.

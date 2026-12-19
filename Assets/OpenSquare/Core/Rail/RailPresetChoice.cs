@@ -20,8 +20,8 @@ namespace OpenSquare.Core.Rail
         /// <summary>The power system, or none for the kind's own.</summary>
         public PowerSystem Power;
 
-        /// <summary>The gauge, or 0 for the kind's own; a second gauge makes the track dual gauge.</summary>
-        public int GaugeMm;
+        /// <summary>The gauge, or <see cref="TrackGauges.Unset"/> for the kind's own; a second gauge makes the track dual gauge.</summary>
+        public int GaugeMm = TrackGauges.Unset;
         public int SecondGaugeMm;
 
         /// <summary>
@@ -102,9 +102,10 @@ namespace OpenSquare.Core.Rail
                 if (RailKindExtensions.TryParse(w, out RailKind kind))
                 {
                     // A gauge the new kind is not built to gives way to the kind's own.
-                    if (kind != Kind && GaugeMm > 0 && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
+                    if (kind != Kind && TrackGauges.IsSet(GaugeMm) && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
                     {
-                        GaugeMm = SecondGaugeMm = 0;
+                        GaugeMm = TrackGauges.Unset;
+                        SecondGaugeMm = 0;
                     }
 
                     Kind = kind;
@@ -124,7 +125,7 @@ namespace OpenSquare.Core.Rail
                 }
                 else if (w.ToLowerInvariant() == "dual")
                 {
-                    int own = GaugeMm > 0 ? GaugeMm : rules.Kind(Kind).GaugeMm;
+                    int own = TrackGauges.Or(GaugeMm, rules.Kind(Kind).GaugeMm);
                     SecondGaugeMm = 0;
                     foreach ((int first, int second) in rules.DualGauges)
                     {

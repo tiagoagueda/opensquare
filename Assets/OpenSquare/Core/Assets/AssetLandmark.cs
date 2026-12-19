@@ -422,13 +422,13 @@ namespace OpenSquare.Core.Assets
         /// Rail: the kind's key ("heavy"), number of tracks, electrification
         /// ("overhead"), power system (none for the rules' own for the kind
         /// and electrification; the type vehicles' <c>power_systems</c> are
-        /// read into too) and gauge (0 for the kind's).
+        /// read into too) and gauge (<see cref="Rail.TrackGauges.Unset"/> for the kind's).
         /// </summary>
         public string RailKind = "heavy";
         public int Tracks = 2;
         public string Electrification = "overhead";
         public Rail.PowerSystem Power;
-        public int GaugeMm;
+        public int GaugeMm = Rail.TrackGauges.Unset;
 
         /// <summary>Rail: the second gauge of dual-gauge track (a third rail), or 0 for one gauge.</summary>
         public int SecondGaugeMm;
@@ -742,7 +742,7 @@ namespace OpenSquare.Core.Assets
                 throw new Modding.ModException($"{where} presets are for road and path decks");
             }
 
-            if (d.SecondGaugeMm > 0 && (d.GaugeMm == 0 || d.SecondGaugeMm == d.GaugeMm))
+            if (d.SecondGaugeMm > 0 && (!Rail.TrackGauges.IsSet(d.GaugeMm) || d.SecondGaugeMm == d.GaugeMm))
             {
                 throw new Modding.ModException($"{where} second_gauge_mm needs a gauge_mm of another width");
             }
@@ -752,7 +752,7 @@ namespace OpenSquare.Core.Assets
                 throw new Modding.ModException($"{where} a rail deck with choices names its railway by rail, tracks, gauge_mm and electrification, not by preset");
             }
 
-            if (d.GaugeChoices.Count > 0 && d.GaugeMm == 0)
+            if (d.GaugeChoices.Count > 0 && !Rail.TrackGauges.IsSet(d.GaugeMm))
             {
                 throw new Modding.ModException($"{where} a deck offering gauges states its own gauge_mm");
             }
@@ -934,7 +934,7 @@ namespace OpenSquare.Core.Assets
             if (Network == DeckNetwork.Rail)
             {
                 if (choice.Tracks > 0) d.Tracks = choice.Tracks;
-                if (choice.GaugeMm > 0)
+                if (Rail.TrackGauges.IsSet(choice.GaugeMm))
                 {
                     d.GaugeMm = choice.GaugeMm;
                     d.SecondGaugeMm = choice.SecondGaugeMm;
@@ -1004,7 +1004,7 @@ namespace OpenSquare.Core.Assets
                 w.Set("tracks", Tracks);
                 w.Set("electrification", Electrification);
                 if (!Power.IsNone) w.Set("power", Power.ToString());
-                if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
+                if (Rail.TrackGauges.IsSet(GaugeMm)) w.Set("gauge_mm", GaugeMm);
                 if (SecondGaugeMm > 0) w.Set("second_gauge_mm", SecondGaugeMm);
                 if (GaugeChoices.Count > 0) w.Set("gauges", GaugeChoices.ConvertAll(g => GaugeText(g.Gauge, g.Second)));
                 if (ElectrificationChoices.Count > 0) w.Set("electrifications", ElectrificationChoices);

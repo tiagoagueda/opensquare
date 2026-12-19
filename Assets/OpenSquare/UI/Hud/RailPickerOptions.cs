@@ -192,7 +192,7 @@ namespace OpenSquare.UI
             }
         }
 
-        static int Gauge(CrossSection section) => section.TrackGaugeMm > 0 ? section.TrackGaugeMm : RailRules.StandardGaugeMm;
+        static int Gauge(CrossSection section) => TrackGauges.OrStandard(section.TrackGaugeMm);
 
         /// <summary>The central-rail button's label (#1261).</summary>
         // TRANSLATORS: Tracks and Roads menus, the gauge row of tram track: the button for track with one guide rail in the middle and no gauge (guided trams on rubber tyres, as Paris T5 and T6). Keep it short.

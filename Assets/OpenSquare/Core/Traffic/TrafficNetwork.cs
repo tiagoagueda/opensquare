@@ -226,8 +226,8 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public bool Wired { get; internal set; }
 
-        /// <summary>Tram track: its gauge in millimetres, 0 for standard gauge. Railway track: its gauge.</summary>
-        public int GaugeMm { get; internal set; }
+        /// <summary>Track: its gauge in millimetres, 0 for a central guide rail (#1307); <see cref="Rail.TrackGauges.Unset"/> for none given, which trams take for standard gauge.</summary>
+        public int GaugeMm { get; internal set; } = Rail.TrackGauges.Unset;
 
         /// <summary>Railway track: the kind of line it is (<see cref="Rail.RailKind"/> + 1), 0 for anything else.</summary>
         public byte RailKind { get; internal set; }
@@ -1269,8 +1269,8 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);
 
-        /// <summary>Marks a lane as under a live wire, and its track gauge (0: standard).</summary>
-        public void SetTraction(int lane, bool wired, int gaugeMm = 0)
+        /// <summary>Marks a lane as under a live wire, and its track gauge (none given: standard).</summary>
+        public void SetTraction(int lane, bool wired, int gaugeMm = Rail.TrackGauges.Unset)
         {
             Lane l = m_Network.LaneList[lane];
             l.Wired = wired;

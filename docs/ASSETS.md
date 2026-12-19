@@ -257,7 +257,7 @@ boarding_s = 2.0       # seconds per passenger per door, boarding or alighting
 step_free = true       # low floor or level boarding
 loading_min = 0.0      # minutes to load or unload a full cargo
 max_units = 1          # rail: most cars of this kind in one train
-gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre); default 1435
+gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre, 0 with running_gear = "central_rail"); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
 # power_systems = ["25kV 50Hz", "3kV DC"]  # rail only, needed for electric ones: every electrification system it runs on
@@ -379,8 +379,9 @@ The same keys serve every mode:
   that track too (docs/TRANSIT.md, "Rubber-tyred metro"). `central_rail`
   (#1261) is a guided tram on rubber tyres steered by one central rail, of
   the Translohr type: it runs only on tram track with a central rail, and
-  no tram on steel wheels runs there; its `gauge_mm` is left out, as that
-  track has none (docs/TRANSIT.md, "Guided trams on a central rail").
+  no tram on steel wheels runs there; its `gauge_mm` is 0 or left out, as that
+  track has none; the running gear decides, so a 0 on steel wheels is only
+  warned of and runs as standard gauge (#1307) (docs/TRANSIT.md, "Guided trams on a central rail").
   Another word is refused. A tram with `tram_train = true` (#1263) also runs from street
   track onto commuter and main-line track of its gauge, under a wire of one
   of its `power_systems` (docs/TRANSIT.md, "Single track, gauntlet track and

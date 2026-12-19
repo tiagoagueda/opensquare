@@ -165,7 +165,7 @@ namespace OpenSquare.Tests
             Assert.That(v["hill-tram"].Spec.GaugeMm, Is.EqualTo(1000), "metre gauge");
             Assert.That(v["hill-tram"].Spec.MaxGradientPercent, Is.GreaterThan(v["tram"].Spec.MaxGradientPercent));
             Assert.That(v["hill-tram"].Spec.TurningRadiusMetres, Is.LessThan(v["tram"].Spec.TurningRadiusMetres));
-            Assert.That(v.Values.Where(a => a.Mode != VehicleMode.Rail).All(a => a.Spec.GaugeMm == 0), Is.True);
+            Assert.That(v.Values.Where(a => a.Mode != VehicleMode.Rail).All(a => a.Spec.GaugeMm == OpenSquare.Core.Rail.TrackGauges.Unset), Is.True);
 
             // Small buses for quiet lines: battery-electric, assigned to lines like any bus.
             foreach (string id in new[] { "electric-midibus", "electric-minibus" })

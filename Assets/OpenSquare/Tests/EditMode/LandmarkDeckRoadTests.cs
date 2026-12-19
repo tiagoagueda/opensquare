@@ -270,7 +270,7 @@ line = [[0.0, 20.0, -100.0], [0.0, 20.0, 100.0]]
             int firstForward = section.Lanes.FindIndex(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward);
             Assert.That(firstTrack, Is.GreaterThan(lastBackward));
             Assert.That(firstTrack + 1, Is.LessThan(firstForward));
-            Assert.That(section.TrackGaugeMm, Is.EqualTo(0), "standard gauge");
+            Assert.That(section.TrackGaugeMm, Is.EqualTo(1435), "standard gauge");
             Assert.That(StructureSpec.SpeedOf(a.Structure, deck), Is.EqualTo(70));
         }
 

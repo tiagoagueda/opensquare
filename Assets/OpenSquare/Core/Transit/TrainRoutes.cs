@@ -55,10 +55,10 @@ namespace OpenSquare.Core.Transit
         public static RailKind FreightKind(VehicleSpec spec) =>
             spec != null && RailKindExtensions.TryParse(spec.LineKind, out RailKind kind) && OwnFreightTrack(kind) ? kind : RailKind.Heavy;
 
-        /// <summary>The gauge a train runs on: its own, or (0) the rules' gauge for its kind of line.</summary>
+        /// <summary>The gauge a train runs on: its own (0: a guided tram's central rail), or the rules' gauge for its kind of line.</summary>
         public static int GaugeOf(TransitVehicleType type, RailRules rules)
         {
-            if (type.GaugeMm > 0) return type.GaugeMm;
+            if (TrackGauges.IsSet(type.GaugeMm)) return type.GaugeMm;
             RailKind? kind = KindOf(type);
             return kind != null && rules != null ? rules.Kind(kind.Value).GaugeMm : Traction.StandardGaugeMm;
         }

@@ -3054,7 +3054,8 @@ state road is not refused for want of permission.
   line type), `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
 - `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
-  500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's). `tramcorners`
+  500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's), or 0 for a central
+  guide rail (#1307). `tramcorners`
   stands for every kind with tram track: the tram street (also at 900 mm),
   the tram avenue, tram track on grass and on ballast, and a local street
   with tram tracks in setts. With 2 arms and a small step it gives tram

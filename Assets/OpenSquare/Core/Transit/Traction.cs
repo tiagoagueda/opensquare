@@ -26,18 +26,18 @@ namespace OpenSquare.Core.Transit
         /// <summary>Average speed of a line vehicle in service, stops and lights included, km/h: sets the power a line draws.</summary>
         public const int ServiceSpeedKmh = 18;
 
-        /// <summary>The track gauge of a road: its own, or standard gauge when it has none set.</summary>
-        public static int TrackGauge(int roadGaugeMm) => roadGaugeMm > 0 ? roadGaugeMm : StandardGaugeMm;
+        /// <summary>The track gauge of a road: its own (0: a central guide rail), or standard gauge when it has none set (<see cref="Rail.TrackGauges.Unset"/>).</summary>
+        public static int TrackGauge(int roadGaugeMm) => Rail.TrackGauges.OrStandard(roadGaugeMm);
 
         /// <summary>
-        /// Whether a rail vehicle of <paramref name="vehicleGaugeMm"/> runs on track of <paramref name="trackGaugeMm"/> (0: standard):
+        /// Whether a rail vehicle of <paramref name="vehicleGaugeMm"/> runs on track of <paramref name="trackGaugeMm"/> (none set: standard):
         /// the same gauge, or one of its family in the rules in force (#1151, <see cref="Rail.RailRules.GaugesWork"/>).
         /// </summary>
         public static bool GaugeFits(int vehicleGaugeMm, int trackGaugeMm) =>
             Rail.RailRules.Current.GaugesWork(TrackGauge(vehicleGaugeMm), TrackGauge(trackGaugeMm));
 
         /// <summary>
-        /// Whether a tram runs on a street's tram track of <paramref name="trackGaugeMm"/> (0: standard), by its running
+        /// Whether a tram runs on a street's tram track of <paramref name="trackGaugeMm"/> (none set: standard), by its running
         /// gear and gauge (#1261, built on #1189's rule): a guided tram on a central rail
         /// (<see cref="TransitVehicleType.CentralRail"/>) only on track with a central rail
         /// (<see cref="Rail.CentralRail"/>), a tram on steel wheels never there, and otherwise

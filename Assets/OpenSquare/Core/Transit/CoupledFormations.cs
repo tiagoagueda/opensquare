@@ -52,7 +52,7 @@ namespace OpenSquare.Core.Transit
         public static TransitVehicleType Formation(IReadOnlyList<TransitVehicleType> units, TransitVehicleType like = null)
         {
             if (units == null || units.Count == 0) return null;
-            int gauge = like != null && like.Id.IndexOf('@') >= 0 ? like.GaugeMm : 0;
+            int gauge = like != null && like.Id.IndexOf('@') >= 0 ? like.GaugeMm : OpenSquare.Core.Rail.TrackGauges.Unset;
             var bare = new List<TransitVehicleType>(units.Count);
             foreach (TransitVehicleType u in units)
             {
@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Transit
                 if (!s_Coupled.TryGetValue(id, out made) || made.AssetId != bare[0].AssetId) s_Coupled[id] = made = Mixed(bare, id);
             }
 
-            return made == null || gauge == 0 ? made : AtGauge(made, gauge);
+            return made == null || !OpenSquare.Core.Rail.TrackGauges.IsSet(gauge) ? made : AtGauge(made, gauge);
         }
 
         /// <summary>

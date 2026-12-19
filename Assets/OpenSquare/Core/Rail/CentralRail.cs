@@ -13,9 +13,9 @@ namespace OpenSquare.Core.Rail
     /// rubber-tyred rule of #1189: a central-rail tram runs only on such track, and a tram
     /// on steel wheels cannot use it.
     /// <para>
-    /// The track has no gauge, so it is kept as one: <see cref="GaugeMm"/>, a millimetre,
-    /// which no real track has, in the street's <see cref="CrossSection.TrackGaugeMm"/>
-    /// and its lanes' gauge. Saves, undo, multiplayer, presets and the junction stamps
+    /// The track has no gauge, so it is kept as <see cref="GaugeMm"/>, 0 (#1307; real
+    /// gauges are kept in millimetres, and no gauge given is <see cref="TrackGauges.Unset"/>),
+    /// in the street's <see cref="CrossSection.TrackGaugeMm"/> and its lanes' gauge. Saves, undo, multiplayer, presets and the junction stamps
     /// carry it as they carry any gauge, track of it joins only track of it, and the
     /// gauge menus show it as "Central rail".
     /// </para>
@@ -25,7 +25,7 @@ namespace OpenSquare.Core.Rail
     public static class CentralRail
     {
         /// <summary>The gauge, millimetres, that tram track with a central guide rail keeps: it has none.</summary>
-        public const int GaugeMm = 1;
+        public const int GaugeMm = 0;
 
         /// <summary>The console's word for it (<c>road gauge central</c>).</summary>
         public const string Word = "central";
@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Rail
         public static bool Is(int gaugeMm) => gaugeMm == GaugeMm;
 
         /// <summary>Whether track of this gauge in metres (as the drawing code passes it) has a central guide rail.</summary>
-        public static bool IsMetres(float gaugeMetres) => gaugeMetres > 0f && gaugeMetres < 0.01f;
+        public static bool IsMetres(float gaugeMetres) => gaugeMetres >= 0f && gaugeMetres < 0.01f;
 
         // ---------------------------------------------------------------- the type's figures (#1257)
 
