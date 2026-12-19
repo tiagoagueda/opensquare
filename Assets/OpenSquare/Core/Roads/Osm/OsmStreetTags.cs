@@ -96,7 +96,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>
         /// The gauge of the tram track in the street, millimetres (issue #1260): that of the tram way folded
-        /// into it, the commonest by length where several run along it. <see cref="TrackGauges.Unset"/> for none known: standard gauge.
+        /// into it, the commonest by length where several run along it; else the street's own <c>gauge</c> tag where
+        /// the street is tagged as having tram track (issue #1275). <see cref="TrackGauges.Unset"/> for none known: standard gauge.
+        /// On a tram way itself (<see cref="Rail"/>), the gauge its own tag gives, Unset where it has no such tag.
         /// </summary>
         public int TramGaugeMm = TrackGauges.Unset;
 
@@ -350,6 +352,7 @@ namespace OpenSquare.Core.Roads.Osm
             profile.Tram = Tag(tags, "railway") == "tram" || (Tag(tags, "embedded_rails") ?? string.Empty).Contains("tram") ||
                            Tag(tags, "railway:embedded") == "tram";
             profile.TramCentralRail = profile.Tram && CentralRail.IsGuidedWay(tags); // #1261
+            if (profile.Tram) profile.TramGaugeMm = OsmRail.TaggedTramGauge(tags, options.RailRules ?? RailRules.Current); // #1275: the street's own gauge tag
             profile.PlacementOffset = PlacementOffset(Tag(tags, "placement") ?? Tag(tags, "placement:forward"), profile);
             return profile;
         }

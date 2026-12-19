@@ -74,13 +74,15 @@ namespace OpenSquare.Core.Roads.Osm
         /// Marks the streets a tram way runs along (most of the street's nodes within <see cref="TramReach"/> of it).
         /// <paramref name="gauges"/> (issue #1260), one for each tram line in <paramref name="trams"/> or null: the
         /// gauge of the tram way, millimetres, <see cref="TrackGauges.Unset"/> when not known. A street takes the gauge of the lines along it that
-        /// is commonest by length (the lower on a tie), see <see cref="TramGaugeOf"/>.
+        /// is commonest by length (the lower on a tie), see <see cref="TramGaugeOf"/>. A street whose own tags give it
+        /// tram track (issue #1275) keeps the gauge of its own tag unless a line along it has a <c>gauge</c> tag: the tram way's wins.
         /// </summary>
         void MarkTrams(List<Way> ways, List<List<long>> trams, Dictionary<long, Vector2> positions, List<int> gauges = null)
         {
             if (trams == null || trams.Count == 0) return;
             var lines = new List<Vector2[]>();
             var lineGauges = new List<int>();
+            var tagged = new List<bool>(); // #1275: each line's tram way has a gauge tag of its own
             var guided = new List<bool>(); // #1261: each line's tram way has a central guide rail
             for (int t = 0; t < trams.Count; t++)
             {
@@ -93,6 +95,7 @@ namespace OpenSquare.Core.Roads.Osm
                 if (line.Count < 2) continue;
                 lines.Add(line.ToArray());
                 lineGauges.Add(gauges != null && t < gauges.Count ? gauges[t] : TrackGauges.Unset);
+                tagged.Add(m_GaugeTaggedTramLines.Contains(trams[t]));
                 guided.Add(m_GuidedTramLines.Contains(trams[t]));
             }
 
@@ -108,7 +111,9 @@ namespace OpenSquare.Core.Roads.Osm
             var nearby = new List<int>();
             foreach (Way way in ways)
             {
-                if (way.Profile.Rail != null || way.Profile.Class == RoadClass.Footway || way.Profile.Class == RoadClass.Motorway || way.Profile.Tram) continue;
+                if (way.Profile.Rail != null || way.Profile.Class == RoadClass.Footway || way.Profile.Class == RoadClass.Motorway) continue;
+                bool own = way.Profile.Tram;   // its own tags give it tram track (#1275)
+                if (own && gauges == null) continue;
                 List<Vector2> points = Points(way, positions);
                 if (points.Count < 2) continue;
                 Box(points, out Vector2 wayMin, out Vector2 wayMax);
@@ -119,6 +124,7 @@ namespace OpenSquare.Core.Roads.Osm
                 foreach (int index in nearby)
                 {
                     Vector2[] line = lines[index];
+                    if (own && !tagged[index]) continue;   // names no gauge: the street's own tag stands (#1275)
                     if (!BoxesMeet(points, line, TramReach)) continue;
                     int near = 0;
                     foreach (Vector2 p in points)
@@ -139,6 +145,7 @@ namespace OpenSquare.Core.Roads.Osm
                     way.Profile = Copy(way.Profile);
                     way.Profile.Tram = true;
                     way.Profile.TramGaugeMm = TramGaugeOf(along);
+                    if (own) continue;   // it had its tram track already, and its own tags say whether that has a guide rail
                     way.Profile.TramCentralRail |= guidedAlong; // #1261
                     TramStreets++;
                 }
@@ -590,7 +597,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             merged.SpeedLimit = Math.Max(pA.SpeedLimit, pB.SpeedLimit);
             merged.Tram = pA.Tram || pB.Tram;
-            merged.TramGaugeMm = pA.Tram ? pA.TramGaugeMm : pB.TramGaugeMm;   // #1260
+            merged.TramGaugeMm = pA.Tram ? TrackGauges.Or(pA.TramGaugeMm, pB.TramGaugeMm) : pB.TramGaugeMm;   // #1260, #1275
             merged.PlacementOffset = 0f;
             a.Profile = merged;
 

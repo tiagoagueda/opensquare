@@ -1197,6 +1197,14 @@ gauge: `OsmStreetProfile.TramGaugeMm`, then `CrossSection.TrackGaugeMm` through
 several gauges run along one street, its gauge is the commonest by length of
 tram way, the lower gauge on a tie. A way with no `gauge` tag is standard gauge.
 
+**Streets with tram track of their own** (#1275). A street tagged as having
+tram track itself (`railway=tram` or `embedded_rails=tram` on the street's own
+way) takes the `gauge` tag on that way, as `OsmRail.TaggedTramGauge` reads it:
+the first value where there are two, standard gauge where there is none. Where
+a tram way folded into such a street has a `gauge` tag too, the tram way's own
+tag wins: it describes the track, the street's way the whole street. A folded
+tram way with no `gauge` tag says nothing here, and the street's stands.
+
 **What a gauge allows.** Narrow-gauge tram track turns tighter and climbs
 steeper, from the figures in "Tram figures and the Lisbon corner fixture"
 (`TramGaugeRules`, Unity-free; `RailRules.MinCurveRadius`, `ServiceMinRadius` and

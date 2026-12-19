@@ -85,6 +85,7 @@ namespace OpenSquare.Core.Roads.Osm
                 ServiceTrack = serviceTrack,
                 Crossover = service == "crossover",
                 TramCentralRail = guided, // #1261: a guided tram way
+                TramGaugeMm = tram ? OsmRail.TaggedTramGauge(tags, rules) : TrackGauges.Unset, // #1275: whether the way itself names its gauge
             };
             if (tags.TryGetValue("layer", out string layerText) &&
                 int.TryParse(layerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
@@ -756,6 +757,9 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         readonly HashSet<List<long>> m_GuidedTramLines = new HashSet<List<long>>();
 
+        /// <summary>The folded tram ways whose own <c>gauge</c> tag gives their gauge (issue #1275): they win over a street's own tag.</summary>
+        readonly HashSet<List<long>> m_GaugeTaggedTramLines = new HashSet<List<long>>();
+
         /// <summary>
         /// A tram way within <see cref="TramReach"/> of a street for most of its
         /// length runs in that street: it is dropped and the street carries its
@@ -814,6 +818,7 @@ namespace OpenSquare.Core.Roads.Osm
                 var nodes = new List<long>(tram.Nodes);
                 along.Add(nodes);
                 alongGauges.Add(tram.Profile.Rail.GaugeMm);
+                if (TrackGauges.IsSet(tram.Profile.TramGaugeMm)) m_GaugeTaggedTramLines.Add(nodes); // #1275
                 if (tram.Profile.TramCentralRail) m_GuidedTramLines.Add(nodes); // #1261: the street's track gets its central rail
             }
 

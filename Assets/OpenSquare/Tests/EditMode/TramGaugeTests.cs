@@ -162,7 +162,10 @@ namespace OpenSquare.Tests
         /// A street of five nodes, 52 m apart, and tram ways along it: each (gauge, how many nodes it has, 0 for the
         /// street's five; more run on past the street's end).
         /// </summary>
-        static OsmStreetNetwork StreetWithTrams(params (int gauge, int nodes)[] trams)
+        static OsmStreetNetwork StreetWithTrams(params (int gauge, int nodes)[] trams) => TaggedStreetWithTrams(string.Empty, trams);
+
+        /// <summary>As <see cref="StreetWithTrams"/>, the street with more tags of its own (#1275).</summary>
+        static OsmStreetNetwork TaggedStreetWithTrams(string streetTags, params (int gauge, int nodes)[] trams)
         {
             const double lat = TramCornerFixtureTests.CornerLatitude, lon0 = TramCornerFixtureTests.CornerLongitude;
             var xml = new StringBuilder("<osm version=\"0.6\">");
@@ -172,7 +175,7 @@ namespace OpenSquare.Tests
             }
 
             string Nds(int count) => string.Concat(Enumerable.Range(1, count).Select(i => $"<nd ref=\"{i}\"/>"));
-            xml.Append("<way id=\"10\">" + Nds(5) + "<tag k=\"highway\" v=\"tertiary\"/><tag k=\"name\" v=\"Rua Teste\"/></way>");
+            xml.Append("<way id=\"10\">" + Nds(5) + "<tag k=\"highway\" v=\"tertiary\"/><tag k=\"name\" v=\"Rua Teste\"/>" + streetTags + "</way>");
             int id = 11;
             foreach ((int gauge, int nodes) in trams)
             {
@@ -223,6 +226,53 @@ namespace OpenSquare.Tests
             Assert.That(Street(n).All(p => p.Profile.TramGaugeMm == 1000), Is.True);
             n = StreetWithTrams((1000, 5), (900, 7));
             Assert.That(Street(n).All(p => p.Profile.TramGaugeMm == 900), Is.True, "whichever way round they are listed");
+        }
+
+        const string OwnTram = "<tag k=\"railway\" v=\"tram\"/>", Embedded = "<tag k=\"embedded_rails\" v=\"tram\"/>";
+
+        static string GaugeTag(string gauge) => $"<tag k=\"gauge\" v=\"{gauge}\"/>";
+
+        [TestCase(OwnTram, "900", 900)]
+        [TestCase(OwnTram, "1445", 1445)]
+        [TestCase(Embedded, "1000", 1000)]
+        [TestCase(Embedded, "1435", 1435)]
+        [TestCase(OwnTram, "1000;1435", 1000)]
+        public void AStreetTaggedWithItsOwnTramTrackTakesItsOwnGaugeTag(string tram, string tag, int gauge)
+        {
+            List<OsmStreetPiece> street = Street(TaggedStreetWithTrams(tram + GaugeTag(tag)));
+            Assert.That(street, Is.Not.Empty);
+            Assert.That(street.All(p => p.Profile.Tram && p.Profile.TramGaugeMm == gauge), Is.True);
+            Assert.That(OsmStreetSections.Make(street[0].Profile).TrackGaugeMm, Is.EqualTo(gauge), "and so does the street built");
+        }
+
+        [TestCase("")]
+        [TestCase("narrow")]
+        [TestCase("99")]
+        public void AStreetTaggedWithItsOwnTramTrackAndNoGaugeItCanReadIsStandardGauge(string tag)
+        {
+            List<OsmStreetPiece> street = Street(TaggedStreetWithTrams(OwnTram + (tag.Length > 0 ? GaugeTag(tag) : string.Empty)));
+            Assert.That(street, Is.Not.Empty);
+            Assert.That(street.All(p => p.Profile.Tram && p.Profile.TramGaugeMm == TrackGauges.Unset), Is.True);
+            Assert.That(OsmStreetSections.Make(street[0].Profile).TrackGaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
+        }
+
+        [Test]
+        public void AGaugeTagOnAStreetWithNoTramTrackSaysNothing()
+        {
+            List<OsmStreetPiece> street = Street(TaggedStreetWithTrams(GaugeTag("1000")));
+            Assert.That(street, Is.Not.Empty);
+            Assert.That(street.Any(p => p.Profile.Tram || TrackGauges.IsSet(p.Profile.TramGaugeMm)), Is.False);
+        }
+
+        [Test]
+        public void AFoldedTramWaysOwnGaugeTagWinsOverTheStreets()
+        {
+            Assert.That(Street(TaggedStreetWithTrams(OwnTram + GaugeTag("1000"), (900, 5))).All(p => p.Profile.TramGaugeMm == 900), Is.True, "the tram way's tag");
+            Assert.That(Street(TaggedStreetWithTrams(Embedded, (900, 5))).All(p => p.Profile.TramGaugeMm == 900), Is.True, "a street with none takes it too");
+            Assert.That(Street(TaggedStreetWithTrams(OwnTram + GaugeTag("1000"), (0, 5))).All(p => p.Profile.TramGaugeMm == 1000), Is.True,
+                "a tram way that names no gauge does not make the street's 1000 mm standard gauge");
+            Assert.That(Street(TaggedStreetWithTrams(OwnTram + GaugeTag("1000"), (0, 7), (900, 5))).All(p => p.Profile.TramGaugeMm == 900), Is.True,
+                "only tram ways that name a gauge are weighed");
         }
 
         [Test]
