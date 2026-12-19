@@ -65,6 +65,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // A two-way track's lane the other way (End to Start), -1 for every other lane.
             var reverseLane = new int[lanes.Lanes.Length];
             var roadLane = new List<int>();
+            Dictionary<int, Transport.KerbStretch[]> noParking = TramSweep.NoParking(lanes); // where a tram's body sweeps over the kerb lane (#1291)
             for (int i = 0; i < lanes.Lanes.Length; i++)
             {
                 NetLane lane = lanes.Lanes[i];
@@ -127,6 +128,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (kind == LaneKind.Parking)
                 {
                     builder.SetKerbParking(trafficLane[i], lane.Kerb);
+                    if (noParking != null && noParking.TryGetValue(i, out Transport.KerbStretch[] closed)) builder.SetNoParking(trafficLane[i], closed);
                 }
 
                 // Cyclists keep off lanes the road's rules close to them (a motorway's carriageway, BikeRules).
