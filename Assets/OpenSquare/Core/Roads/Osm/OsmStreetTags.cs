@@ -590,7 +590,7 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 float width = Metres(Tag(tags, "sidewalk:" + s + ":width") ?? Tag(tags, "sidewalk:both:width") ?? Tag(tags, "sidewalk:width"))
                               ?? (profile.Class == RoadClass.Arterial ? 3f : kind == "living_street" ? 1.5f : 2f);
-                Surface walk = SurfaceOf(Tag(tags, "sidewalk:" + s + ":surface") ?? Tag(tags, "sidewalk:both:surface") ?? Tag(tags, "sidewalk:surface"),
+                Surface walk = VergeSurfaceOf(Tag(tags, "sidewalk:" + s + ":surface") ?? Tag(tags, "sidewalk:both:surface") ?? Tag(tags, "sidewalk:surface"),
                     LaneType.Sidewalk.DefaultSurface());
                 strips.Add(new OsmLane(LaneType.Sidewalk, LaneDirection.Both, Clamp(LaneType.Sidewalk, width), walk));
             }
@@ -1116,6 +1116,13 @@ namespace OpenSquare.Core.Roads.Osm
                 default: return fallback;
             }
         }
+
+        /// <summary>
+        /// The surface of a walking strip beside a road (<c>sidewalk:*:surface</c>): as <see cref="SurfaceOf"/>, except that
+        /// grass is a grass verge, drawn green, not the bare earth a grass track wears to (a brown strip along the
+        /// carriageway, #1209).
+        /// </summary>
+        public static Surface VergeSurfaceOf(string value, Surface fallback) => value == "grass" ? Surface.Grass : SurfaceOf(value, fallback);
 
         /// <summary>A length in metres ("7", "7.5 m", "24'"); null when it does not read as one.</summary>
         public static float? Metres(string value)
