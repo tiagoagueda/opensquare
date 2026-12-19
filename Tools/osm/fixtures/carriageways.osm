@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="hand">
+ <node id="1" lat="38.7200" lon="-9.140"/><node id="2" lat="38.7200" lon="-9.138"/>
+ <node id="3" lat="38.7195" lon="-9.139"/><node id="4" lat="38.7205" lon="-9.139"/>
+ <node id="5" lat="38.7300" lon="-9.140"/><node id="9" lat="38.7300" lon="-9.139"/><node id="6" lat="38.7300" lon="-9.138"/>
+ <node id="7" lat="38.7400" lon="-9.140"/><node id="8" lat="38.7400" lon="-9.138"/>
+ <way id="700"><nd ref="1"/><nd ref="2"/><tag k="highway" v="motorway"/><tag k="ref" v="A 1"/><tag k="lanes" v="2"/></way>
+ <way id="701"><nd ref="3"/><nd ref="4"/><tag k="highway" v="motorway"/><tag k="ref" v="A 1"/><tag k="lanes" v="2"/></way>
+ <way id="702"><nd ref="5"/><nd ref="9"/><tag k="highway" v="motorway"/><tag k="ref" v="A 2"/><tag k="lanes" v="2"/></way>
+ <way id="703"><nd ref="6"/><nd ref="9"/><tag k="highway" v="motorway"/><tag k="ref" v="A 2"/><tag k="lanes" v="2"/></way>
+ <way id="704"><nd ref="7"/><nd ref="8"/><tag k="highway" v="motorway"/><tag k="ref" v="A 3"/><tag k="lanes" v="2"/></way>
+</osm>

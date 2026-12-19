@@ -55,6 +55,12 @@ namespace OpenSquare.Simulation.Underground
             /// <summary>Metres of tunnel under open water (river, lake, sea).</summary>
             public double UnderWater;
 
+            /// <summary>
+            /// Where it runs under open water (issue #1267): the least ground between the bed and the tunnel's
+            /// top, and the deepest water over it, metres. Meaningless while <see cref="UnderWater"/> is 0.
+            /// </summary>
+            public float CoverUnderWater, WaterDepth;
+
             /// <summary>The bores of the longest tunnel.</summary>
             public TunnelSection Section;
 
@@ -90,6 +96,8 @@ namespace OpenSquare.Simulation.Underground
                     BlockedBy = a.Problem != null ? a.BlockedBy : b.BlockedBy,
                     Deeper = a.Problem != null ? a.Deeper : b.Deeper,
                     UnderWater = a.UnderWater + b.UnderWater,
+                    CoverUnderWater = a.UnderWater <= 0.0 ? b.CoverUnderWater : b.UnderWater <= 0.0 ? a.CoverUnderWater : math.min(a.CoverUnderWater, b.CoverUnderWater),
+                    WaterDepth = math.max(a.UnderWater > 0.0 ? a.WaterDepth : 0f, b.UnderWater > 0.0 ? b.WaterDepth : 0f),
                     Section = bLonger ? b.Section : a.Section,
                     JetFanPairs = a.JetFanPairs + b.JetFanPairs,
                     VentilationShafts = a.VentilationShafts + b.VentilationShafts,
@@ -758,6 +766,8 @@ namespace OpenSquare.Simulation.Underground
                     Ground = design.Dig.MainGround,
                     Wet = design.Dig.LengthBelowWaterTable,
                     UnderWater = design.Dig.LengthUnderWater,
+                    CoverUnderWater = design.Dig.MinCoverUnderWater,
+                    WaterDepth = design.Dig.MaxWaterDepth,
                     Method = design.Method,
                     Days = design.Days,
                     Section = design.Section,

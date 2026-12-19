@@ -1,0 +1,296 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- weave-a5-oeiras: a weave: an on-ramp then an off-ramp close together on the A5 at Oeiras. Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 400 m of 38.71402, -9.28691 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7104268" minlon="-9.2915151" maxlat="38.7176132" maxlon="-9.2823049"/>
+  <node id="177205601" lat="38.7146592" lon="-9.2826869"/>
+  <node id="177205605" lat="38.7142868" lon="-9.2850620"/>
+  <node id="177205670" lat="38.7134761" lon="-9.2941830"/>
+  <node id="177205689" lat="38.7140183" lon="-9.2869135"/>
+  <node id="177205696" lat="38.7134441" lon="-9.2920742"/>
+  <node id="177206199" lat="38.7137799" lon="-9.2874253"/>
+  <node id="177206207" lat="38.7136748" lon="-9.2868598"/>
+  <node id="177206278" lat="38.7142787" lon="-9.2841389"/>
+  <node id="258179009" lat="38.7136381" lon="-9.2894290">
+    <tag k="exit_to" v="Cacém;Porto Salvo"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="7"/>
+  </node>
+  <node id="258180002" lat="38.7136285" lon="-9.2967121"/>
+  <node id="2190059529" lat="38.7147658" lon="-9.2834188"/>
+  <node id="2190059555" lat="38.7147391" lon="-9.2832659"/>
+  <node id="2190059589" lat="38.7147841" lon="-9.2835221"/>
+  <node id="3267138177" lat="38.7136176" lon="-9.2914185"/>
+  <node id="3267856211" lat="38.7133349" lon="-9.2941904"/>
+  <node id="3267856216" lat="38.7133066" lon="-9.2931270"/>
+  <node id="3267856220" lat="38.7133119" lon="-9.2920702"/>
+  <node id="3267859270" lat="38.7136582" lon="-9.2902932"/>
+  <node id="3269748646" lat="38.7141402" lon="-9.2846426"/>
+  <node id="3269748647" lat="38.7141297" lon="-9.2846882"/>
+  <node id="3269748648" lat="38.7141172" lon="-9.2847298"/>
+  <node id="3269748649" lat="38.7141004" lon="-9.2847787"/>
+  <node id="3269748650" lat="38.7140826" lon="-9.2848257"/>
+  <node id="3269748651" lat="38.7140638" lon="-9.2848659"/>
+  <node id="3269748652" lat="38.7140502" lon="-9.2848914"/>
+  <node id="3269748663" lat="38.7146402" lon="-9.2818578"/>
+  <node id="3269798184" lat="38.7137317" lon="-9.2871757"/>
+  <node id="3269798196" lat="38.7135000" lon="-9.2893958"/>
+  <node id="3270668075" lat="38.7141312" lon="-9.2864458"/>
+  <node id="3270668076" lat="38.7141534" lon="-9.2863729"/>
+  <node id="3270668077" lat="38.7141670" lon="-9.2863260"/>
+  <node id="3270668078" lat="38.7141858" lon="-9.2862710"/>
+  <node id="3270668079" lat="38.7142067" lon="-9.2862268"/>
+  <node id="3270668080" lat="38.7142245" lon="-9.2861932"/>
+  <node id="3270668089" lat="38.7147192" lon="-9.2831432"/>
+  <node id="3270668090" lat="38.7147056" lon="-9.2830581"/>
+  <node id="3270668091" lat="38.7146983" lon="-9.2830051"/>
+  <node id="3270668092" lat="38.7146930" lon="-9.2829494"/>
+  <node id="3929528245" lat="38.7134970" lon="-9.2967833"/>
+  <node id="4186790420" lat="38.7133909" lon="-9.2905149"/>
+  <node id="4186790421" lat="38.7134453" lon="-9.2931166"/>
+  <node id="4186790422" lat="38.7135248" lon="-9.2905283"/>
+  <node id="4186790423" lat="38.7136839" lon="-9.2880492"/>
+  <node id="4186790425" lat="38.7137299" lon="-9.2886910"/>
+  <node id="4186790443" lat="38.7147355" lon="-9.2821591"/>
+  <node id="9588718256" lat="38.7142854" lon="-9.2861264"/>
+  <node id="9588718275" lat="38.7136183" lon="-9.2916422"/>
+  <way id="23821154">
+    <nd ref="3929528245"/>
+    <nd ref="3267856211"/>
+    <nd ref="3267856216"/>
+    <nd ref="3267856220"/>
+    <nd ref="4186790420"/>
+    <nd ref="3269798196"/>
+    <nd ref="4186790423"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="95252666">
+    <nd ref="4186790422"/>
+    <nd ref="177205696"/>
+    <nd ref="4186790421"/>
+    <nd ref="177205670"/>
+    <nd ref="258180002"/>
+    <tag k="destination" v="Cascais;Carcavelos"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="320283687">
+    <nd ref="258179009"/>
+    <nd ref="3267859270"/>
+    <tag k="destination" v="Cacém;Porto Salvo"/>
+    <tag k="destination:ref" v="EN 249-3"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="418240457">
+    <nd ref="4186790423"/>
+    <nd ref="177206199"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="418240459">
+    <nd ref="177206199"/>
+    <nd ref="177206278"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="418240460">
+    <nd ref="177206278"/>
+    <nd ref="3269748663"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="418240461">
+    <nd ref="258179009"/>
+    <nd ref="4186790422"/>
+    <tag k="change:lanes" v="yes|not_right|not_left"/>
+    <tag k="destination" v="Cascais;Carcavelos"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="418240462">
+    <nd ref="4186790443"/>
+    <nd ref="177205601"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="418240463">
+    <nd ref="177205689"/>
+    <nd ref="4186790425"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="418240464">
+    <nd ref="4186790425"/>
+    <nd ref="258179009"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="418240466">
+    <nd ref="177205601"/>
+    <nd ref="177205605"/>
+    <nd ref="177205689"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada da Costa do Estoril"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 5"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="418240483">
+    <nd ref="3267859270"/>
+    <nd ref="3267138177"/>
+    <tag k="destination" v="Cacém;Porto Salvo"/>
+    <tag k="destination:ref" v="EN 249-3"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="418240486">
+    <nd ref="177206199"/>
+    <nd ref="3269798184"/>
+    <nd ref="177206207"/>
+    <tag k="destination" v="Área de Serviço de Oeiras"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="418240494">
+    <nd ref="3269748652"/>
+    <nd ref="3269748651"/>
+    <nd ref="3269748650"/>
+    <nd ref="3269748649"/>
+    <nd ref="3269748648"/>
+    <nd ref="3269748647"/>
+    <nd ref="3269748646"/>
+    <nd ref="177206278"/>
+    <tag k="destination" v="saída"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="418240496">
+    <nd ref="177205601"/>
+    <nd ref="3270668092"/>
+    <nd ref="3270668091"/>
+    <nd ref="3270668090"/>
+    <nd ref="3270668089"/>
+    <nd ref="2190059555"/>
+    <nd ref="2190059529"/>
+    <nd ref="2190059589"/>
+    <tag k="destination" v="Área de Serviço de Oeiras"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="1041543279">
+    <nd ref="9588718256"/>
+    <nd ref="3270668080"/>
+    <nd ref="3270668079"/>
+    <nd ref="3270668078"/>
+    <nd ref="3270668077"/>
+    <nd ref="3270668076"/>
+    <nd ref="3270668075"/>
+    <nd ref="177205689"/>
+    <tag k="destination" v="saída"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1335131433">
+    <nd ref="3267138177"/>
+    <nd ref="9588718275"/>
+    <tag k="destination" v="Cacém;Porto Salvo"/>
+    <tag k="destination:ref" v="EN 249-3"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

@@ -75,6 +75,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<SolarPlantView>(city);
             AddIfMissing<RooftopSolarView>(city);
             AddIfMissing<Underground.UndergroundView>(city);
+            AddIfMissing<WaterView>(city);   // the water surface hidden, to see the beds (#1267)
             AddIfMissing<Underground.TunnelPresenter>(city);
             AddIfMissing<Underground.MallPresenter>(city);   // malls' stair pavilions (#572)
             AddIfMissing<UtilityTool>(city);

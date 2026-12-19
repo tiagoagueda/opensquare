@@ -311,6 +311,16 @@ namespace OpenSquare.Scripting
         public long MinClearanceCm { get; internal set; }
 
         /// <summary>
+        /// Slip roads of this class (issue #1244, OSM <c>*_link</c>): their steepest grade in basis points, from
+        /// `link_max_grade` (0 when left out: the class's own), their design speed in km/h, from `link_design_speed`
+        /// (0 when left out: the game's link default), and their tightest curve in centimetres, from
+        /// `link_min_curve_radius` (0 when left out: the standard radius of that speed).
+        /// </summary>
+        public int LinkMaxGradeBp { get; internal set; }
+        public int LinkDesignSpeedKmh { get; internal set; }
+        public long LinkMinCurveRadiusCm { get; internal set; }
+
+        /// <summary>
         /// The game's own kind of road this class governs (`local`, `collector`,
         /// `arterial`, `rural`, `trunk`, `motorway` or `footway`), from `game_class`;
         /// empty when the class governs none. Its grade and clearance limits apply

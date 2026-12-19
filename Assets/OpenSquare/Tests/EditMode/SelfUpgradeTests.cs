@@ -166,11 +166,12 @@ namespace OpenSquare.Tests.EditMode
         [Test]
         public void AGoodWindowsPlayerIsCheckedUnpackedAndMadePending()
         {
-            UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release);
+            byte[] zip = GoodZip(); // once: each build stamps its entries with the time, so a second one can differ
+            UpdateCheckTests.ScriptedWeb web = Serve(Zip, zip, out ReleaseInfo release);
             string seen = null;
             SelfUpgrade.Pending pending = SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None, path => seen = path);
             Assert.That(pending.Version, Is.EqualTo(Version));
-            Assert.That(pending.Sha256, Is.EqualTo(Sha(GoodZip())));
+            Assert.That(pending.Sha256, Is.EqualTo(Sha(zip)));
             Assert.That(seen, Does.EndWith(Zip));
             Assert.That(File.ReadAllText(Path.Combine(Stage, "new", "OpenSquare.exe")), Is.EqualTo("the new player"));
             Assert.That(File.Exists(Path.Combine(Stage, "new", "OpenSquare_Data", "data.unity3d")), Is.True);

@@ -32,13 +32,106 @@ options page shows them for the player to change:
 Integrated graphics are known by name: they report shared memory, often
 several GB, which says little about their speed. The shadow cascades follow
 the shadow distance (two at 500 m, four farther). A scripted or batch launch
-keeps the defaults. While the game is not the window in front it draws at
-most 15 frames a second (`UI/Common/BackgroundFrameCap.cs`), except in a
-multiplayer session, and goes back to the player's settings when in front
-again.
+keeps the defaults.
+
+### Fewer frames when nobody is looking
+
+Two rows under "Frame rate limit" on the graphics page (issue #1268;
+`Core/Setup/FramePacing.cs` decides, `UI/Common/BackgroundFrameCap.cs` puts
+it in force):
+
+| Setting | Choices | Default | What it does |
+| --- | --- | --- | --- |
+| In the background | Off, 5, 15, 30 | 15 | While another window is in front, at most that many frames a second, without vertical sync (#1013). |
+| When paused and idle | Off, Reduce | Reduce | In a paused city with no key, mouse or camera move for a second, the game loop runs at most 60 times a second and draws one frame in n (`OnDemandRendering.renderFrameInterval`), about 20 a second: one in 3 at 60 Hz or uncapped, one in 2 at a 30 cap. |
+
+Input is still read every loop, so a key, the mouse, the camera moving, a
+window resize or unpausing draws every frame again at once. Back to normal,
+the frame cap and vertical sync are the settings as they are then, changed in
+the meantime too. Neither applies in a multiplayer session (every machine must
+keep up with the ticks), the editor, a batch run, a run with any `-os…`
+switch, or while the scenario town builder runs; the idle one also waits
+while a screenshot is taken, a city is imported, a tutorial plays or
+fireworks go off. What still moves while paused (the clouds easing to the
+weather, rain and snow particles, the stars twinkling, lightning in a storm) is
+drawn at the idle rate.
 
 Not yet measured on a machine near the minimum (frigg): the figures for the
 Medium preset there are to be added here.
+
+### Texture, filtering and shadow quality (issue #1268)
+
+Three settings sit under the quality preset on the graphics page, stored in
+`settings.json` as `TextureQuality`, `TextureFiltering` and `ShadowQuality`
+(`Core/Setup/GraphicsQuality.cs`, put in force by
+`UI/Common/GraphicsQualityOptions.cs` after the quality level, as
+`SetQualityLevel` puts the level's own values back):
+
+| Setting | Steps | Unity |
+| --- | --- | --- |
+| Texture quality | Full, Half, Quarter | `QualitySettings.globalTextureMipmapLimit` 0, 1, 2 |
+| Texture filtering | Off, On, Forced | `QualitySettings.anisotropicFiltering` Disable, Enable, ForceEnable |
+| Shadow quality | Low, Medium, High, Very high | URP main light shadow map 1024, 2048, 4096, 8192 (player build only, like the other pipeline values) |
+
+Choosing a preset stores the preset's values (Very Low: half textures; filtering
+off up to Low, on for Medium and High, forced for Very High and Ultra; shadow maps
+1024 up to Low, 2048 for Medium and High, 4096 above), and each can then be
+changed alone. A first launch picks them from the machine too: integrated
+graphics get small shadow maps (1024), a card with under 2 GB half-size
+textures. A settings file from before them has the value -1 ("follow the
+quality level"): nothing is changed for that player until they choose.
+
+Object detail distance (`ObjectDetail`: Near, Medium, Far, Very far) sets
+`QualitySettings.lodBias` to 0.5, 1, 1.5, 2 and `QualitySettings.meshLodThreshold`
+(Mesh LOD, Unity 6.2+; a higher value goes to coarser levels sooner) to 2, 1,
+0.5, 0.25. Presets: Very Low and Low Near, Medium and High Medium, Very High
+Far, Ultra Very far; a first launch gives the light tier Near and the middle
+tier Medium. It currently affects only models that have detail levels (a
+`LODGroup` or imported Mesh LODs): the game's own meshes are built at run time
+without any, so today it changes nothing you can see; it is there for imported
+glTF models and future assets with LODs. Walls have their own detail distance.
+Soft shadows are not offered either: the URP
+asset's soft-shadow switch and quality are not settable at run time (the
+setters are internal) and the project's asset has them off.
+
+### Upscaling and HDR (issue #1268)
+
+Below 100 % render scale the Graphics tab shows **Upscaling**, the URP
+asset's upscaling filter (`Core/Setup/UpscaleHdr.cs`,
+`UI/Common/UpscaleHdrOutput.cs`); at 95 % and above URP draws at full size,
+so the row hides and the asset gets Automatic:
+
+| Choice | What URP does | Needs |
+| --- | --- | --- |
+| Automatic (default) | nearest pixel at whole-number scales (50 %), else bilinear | nothing |
+| Bilinear | bilinear | nothing |
+| FSR 1 | AMD FidelityFX Super Resolution 1: edge-aware upscale, then sharpening (**Sharpness** slider, 92 % by default) | shader model 4.5 |
+| STP | Spatial-Temporal Post-processing: temporal upscale on URP's temporal antialiasing | compute shaders, not OpenGL ES |
+
+A choice the machine cannot run is not offered (and a saved one falls back
+to Automatic). FSR and STP run in URP's post-processing passes, and the game
+camera draws without post-processing, so while one of them is in use the
+game turns post-processing on for its screen cameras (no volume changes the
+picture; the colour grading pass costs a little). STP needs URP's temporal
+antialiasing, which does not run with MSAA, so STP sets MSAA off; it smooths
+edges itself, and the page says so. Like the render scale, the upscaler
+changes the URP asset, so it only applies in a player build.
+
+**HDR output** shows only on an HDR screen whose HDR the game can switch
+(`HDROutputSettings.main.available`, runtime switchable). The build allows
+HDR (`allowHDRDisplaySupport`) but starts in SDR (`useHDRDisplay` off); the
+setting asks Unity for HDR (`RequestHDRModeChange`), never in batch mode or
+with an `-os…` switch. **Brightness of white** (80 to 400 nits, 200 by
+default) is URP's paper white: the brightness of the interface and of a
+white surface; brighter light, such as lit windows at night, goes above it
+up to what the screen can show. URP reads it from the Tonemapping volume
+(not from `HDROutputSettings.paperWhiteNits`), so a global volume of the
+game's overrides the tonemapping's paper white. While HDR is on, the same
+volume turns **Neutral tonemapping** on, so bright sunlight rolls off towards
+the screen's peak instead of clipping, and the game turns post-processing on
+for its screen cameras (tonemapping is a post-processing pass); in SDR the
+project's tonemapping mode (None) stays and post-processing is only on for
+FSR or STP.
 
 ## Frame and tick budgets
 
@@ -1218,6 +1311,31 @@ with `[Category(Benchmark.Category)]` that builds a seeded scenario at the
 milestone's scale and calls `Benchmark.Measure(name, budgetMs, warmup, runs,
 action)`. Put Unity-free ones in `CoreBenchmarks.cs` so the .NET run covers
 them.
+
+## Frame rate overlay and timings in reports (#1268)
+
+Settings, Graphics, PERFORMANCE, **Show frame rate**: Off (the default), FPS,
+or Detailed. It is a small label at the top right of the screen, under the top bar, in the
+menus and in the city, refreshed four times a second, and it never takes a
+click. `UI/Common/PerfOverlay.cs` collects the numbers every frame (also while
+the overlay is off) with `FrameTimingManager` (player setting Frame Timing
+Stats, kept on by `Editor/ProjectSetup.cs`) and the frame's own length
+(`unscaledDeltaTime`); `Core/Setup/FrameTimings.cs` (Unity-free,
+`FrameTimingsTests`) does the statistics.
+
+- **fps and ms**: the average over the last second.
+- **CPU main, render**: the average time the main thread and the render
+  thread worked in a frame, over the same second. Whichever is near the frame
+  time is what holds the frame rate back.
+- **GPU**: the graphics card's time for the frame. A dash means the graphics
+  API or the editor does not report it.
+- **worst, 1% low**: the longest frame and the frame rate of the slowest 1 %
+  of frames over the last 10 seconds; they show stutter that the average hides.
+
+A bug report carries the same numbers as one line under its description
+(average fps and frame time, CPU main and render time, GPU time, 1 % low), so
+that "it runs slowly" comes with data. The developer overlay (Ctrl+F3) is
+unchanged.
 
 ## Not yet covered
 

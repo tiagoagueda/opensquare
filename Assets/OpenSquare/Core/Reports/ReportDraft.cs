@@ -43,6 +43,18 @@ namespace OpenSquare.Core.Reports
         public static bool CanSend(string title, string description, string contact) =>
             TitleFits(title) && DescriptionFits(description) && ContactFits(contact);
 
+        /// <summary>
+        /// The description with the recent frame timings on a last line (#1268), when they fit under the relay's limit;
+        /// a long description is sent as the player wrote it.
+        /// </summary>
+        public static string WithPerformance(string description, string performanceLine)
+        {
+            string text = description ?? string.Empty;
+            if (string.IsNullOrEmpty(performanceLine)) return text;
+            string joined = text + "\n\n" + performanceLine;
+            return joined.Length <= DescriptionMax ? joined : text;
+        }
+
         /// <summary>Cuts a one-line field to its length, as the relay would refuse it longer.</summary>
         public static string Cut(string value, int max)
         {

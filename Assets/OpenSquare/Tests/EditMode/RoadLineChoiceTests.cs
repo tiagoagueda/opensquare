@@ -79,7 +79,7 @@ namespace OpenSquare.Tests
 
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, Sections, warnings);
-            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(12));
+            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(13));
             WorldSaver.Restore(Em, chunks, Sections, warnings);
             Assert.That(warnings, Is.Empty);
             Assert.That(At(-300f).CentreLine, Is.EqualTo(CentreLineChoice.DoubleSolid));
@@ -94,7 +94,7 @@ namespace OpenSquare.Tests
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, Sections, warnings);
 
-            // The same save written before version 11: the street's last two bytes, its centre line and return rail, were not there.
+            // The same save written before version 11: the street's last three bytes, its centre line, return rail and (version 13) link flag, were not there.
             var older = new List<SaveChunk>();
             foreach (SaveChunk c in chunks)
             {
@@ -104,7 +104,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 2];
+                var data = new byte[c.Data.Length - 3];
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 10, data));
             }

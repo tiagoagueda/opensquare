@@ -194,6 +194,40 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AReversedOneWayBesideAOneWayIsTheOtherCarriageway()
+        {
+            // oneway=-1 runs against the way's nodes (#1248): drawn the same way as a oneway=yes way beside it, it
+            // is the other carriageway, not an overlap to drop. Both ways, each lane its own way.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-100, 0), [2] = new Vector2(100, 0), [3] = new Vector2(0, 0.5f), [4] = new Vector2(0, -0.5f),
+                [5] = new Vector2(-100, 200), [6] = new Vector2(100, 200),
+            };
+            OsmStreetProfile yes = Street("highway", "secondary", "oneway", "yes", "lanes", "2");
+            OsmStreetProfile minus = Street("highway", "secondary", "oneway", "-1", "lanes", "2");
+            foreach (bool reversedDrawing in new[] { false, true })
+            {
+                // Drawn the same way (nodes 1 to 2 both), or the -1 way drawn 2 to 1 where it travels 1 to 2 like the first: a duplicate.
+                OsmStreetNetwork pair = Network(positions,
+                    (130L, yes, new long[] { 1, 3, 2 }), (131L, minus, reversedDrawing ? new long[] { 2, 4, 1 } : new long[] { 1, 4, 2 }),
+                    (122L, Street("highway", "residential"), new long[] { 5, 1 }), (123L, Street("highway", "residential"), new long[] { 6, 2 }));
+                if (reversedDrawing)
+                {
+                    Assert.That(pair.MergedTwins, Is.EqualTo(1));
+                    Assert.That(pair.Pieces.Select(p => p.WayId).Distinct().Count(), Is.EqualTo(3), "a true duplicate is merged to one way");
+                    continue;
+                }
+
+                Assert.That(pair.MergedTwins, Is.EqualTo(1));
+                List<OsmStreetPiece> between = pair.Pieces.Where(p => p.WayId == 130 || p.WayId == 131).ToList();
+                Assert.That(between.Select(p => p.WayId).Distinct().Count(), Is.EqualTo(1));
+                Assert.That(between.All(p => p.Profile.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward) == 2 &&
+                                             p.Profile.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Backward) == 2), Is.True,
+                    "the oneway=-1 lanes run the other way along the nodes, beside the oneway=yes lanes");
+            }
+        }
+
+        [Test]
         public void AJunctionAMetreOffAStreetIsPutOnIt()
         {
             // Two streets meet 2 m north of an avenue that passes with no shared node: built as they were, the

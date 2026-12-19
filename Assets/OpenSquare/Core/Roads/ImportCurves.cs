@@ -41,7 +41,7 @@ namespace OpenSquare.Core.Roads
         /// The least radius an imported road of this class keeps to, signed at
         /// <paramref name="limitKmh"/> (0 for none), metres: a ramp's from its own speed
         /// (R = V² / (127 (e + f)), <see cref="RoadCurves.RadiusFor"/>), any other road's
-        /// as the road tool's (<see cref="RoadCurves.MinRadius(RoadClass, float)"/>).
+        /// as the road tool's (<see cref="RoadCurves.MinRadius(RoadClass, float, bool)"/>).
         /// </summary>
         public static float LeastRadius(RoadClass roadClass, float limitKmh, bool ramp) =>
             ramp ? RoadCurves.RadiusFor(RoadCurves.DesignSpeedKmh(roadClass, limitKmh)) : RoadCurves.MinRadius(roadClass, limitKmh);

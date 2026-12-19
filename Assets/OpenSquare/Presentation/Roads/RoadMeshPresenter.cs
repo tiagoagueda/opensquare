@@ -654,7 +654,7 @@ namespace OpenSquare.Presentation.Roads
         {
             if (section == null || section.Network != TrackNetwork.Road) return 0f;
             int lanes = section.Count(LaneType.Driving, LaneDirection.Forward) + section.Count(LaneType.Driving, LaneDirection.Backward);
-            return OpenSquare.Core.Roads.RoadSurfaceOrder.Bias(OpenSquare.Core.Roads.RoadSurfaceOrder.Rank(section.Class, lanes));
+            return OpenSquare.Core.Roads.RoadSurfaceOrder.Bias(OpenSquare.Core.Roads.RoadSurfaceOrder.Rank(section.Class, lanes, section.Link)); // a slip road below its carriageway (#1244)
         }
 
         LaneNetwork m_LanesFor;

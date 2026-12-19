@@ -1,0 +1,1208 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- flyovers-link-eixo-ns-lumiar: a 52 m trunk link between two flyovers at the Eixo Norte-Sul (#1248: brought down between them, both its ends were too steep). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 250 m of 38.75829, -9.17185 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7560442" minlon="-9.1747300" maxlat="38.7605358" maxlon="-9.1689700"/>
+  <node id="21272071" lat="38.7576921" lon="-9.1762795"/>
+  <node id="82779219" lat="38.7571604" lon="-9.1722242"/>
+  <node id="82779226" lat="38.7564832" lon="-9.1721001"/>
+  <node id="82779237" lat="38.7561175" lon="-9.1720224"/>
+  <node id="82779839" lat="38.7561422" lon="-9.1718762"/>
+  <node id="82779841" lat="38.7564933" lon="-9.1719591"/>
+  <node id="82779844" lat="38.7571527" lon="-9.1720340"/>
+  <node id="236083005" lat="38.7575773" lon="-9.1746309">
+    <tag k="exit_to" v="Eixo Norte-Sul/Sul;Hospital de Santa Maria;Sete Rios"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="6"/>
+  </node>
+  <node id="236083073" lat="38.7574080" lon="-9.1713117">
+    <tag k="exit_to" v="Eixo Norte-Sul/Oeste;Lumiar;Telheiras"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="6"/>
+  </node>
+  <node id="236083252" lat="38.7577101" lon="-9.1745572"/>
+  <node id="236101374" lat="38.7575912" lon="-9.1723077">
+    <tag k="destination" v="Eixo Norte-Sul/Sul;Hospital de Santa Maria;Sete Rios"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="6"/>
+  </node>
+  <node id="239650471" lat="38.7594027" lon="-9.1724819"/>
+  <node id="239650492" lat="38.7570302" lon="-9.1709551"/>
+  <node id="239650499" lat="38.7568211" lon="-9.1709632"/>
+  <node id="239650504" lat="38.7566851" lon="-9.1710651"/>
+  <node id="239650509" lat="38.7565742" lon="-9.1712931"/>
+  <node id="239650524" lat="38.7565617" lon="-9.1715479"/>
+  <node id="239650532" lat="38.7566788" lon="-9.1718146">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="239650537" lat="38.7568697" lon="-9.1719465"/>
+  <node id="239650545" lat="38.7570271" lon="-9.1720166"/>
+  <node id="239650552" lat="38.7570370" lon="-9.1722077">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="239650560" lat="38.7567646" lon="-9.1723687"/>
+  <node id="239650574" lat="38.7566328" lon="-9.1726476"/>
+  <node id="239650579" lat="38.7566402" lon="-9.1729174">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="239650585" lat="38.7567562" lon="-9.1731331"/>
+  <node id="239650593" lat="38.7570051" lon="-9.1732511"/>
+  <node id="239650599" lat="38.7572017" lon="-9.1731760"/>
+  <node id="239650619" lat="38.7574751" lon="-9.1724892"/>
+  <node id="239650666" lat="38.7579044" lon="-9.1723183"/>
+  <node id="239650725" lat="38.7575740" lon="-9.1719248"/>
+  <node id="239650878" lat="38.7558049" lon="-9.1716222"/>
+  <node id="239650884" lat="38.7560665" lon="-9.1715157"/>
+  <node id="239650890" lat="38.7558607" lon="-9.1721467"/>
+  <node id="239650897" lat="38.7561063" lon="-9.1723818"/>
+  <node id="239650905" lat="38.7564964" lon="-9.1729843">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="239650912" lat="38.7568195" lon="-9.1706763"/>
+  <node id="239650920" lat="38.7570194" lon="-9.1704450"/>
+  <node id="239650925" lat="38.7572175" lon="-9.1699786"/>
+  <node id="239650939" lat="38.7573325" lon="-9.1696113"/>
+  <node id="239650954" lat="38.7573741" lon="-9.1740615">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="239650960" lat="38.7571995" lon="-9.1738037">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="239650967" lat="38.7568750" lon="-9.1734684">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="239651024" lat="38.7573803" lon="-9.1683412">
+    <tag k="destination" v="Eixo Norte-Sul/Oeste;Odivelas;Telheiras;Lumiar"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="6"/>
+  </node>
+  <node id="412251914" lat="38.7576369" lon="-9.1768374">
+    <tag k="destination" v="Pontinha;Carnide;Largo da Luz"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="7"/>
+  </node>
+  <node id="434351424" lat="38.7557983" lon="-9.1717966"/>
+  <node id="434351425" lat="38.7559878" lon="-9.1722509"/>
+  <node id="434351426" lat="38.7557750" lon="-9.1719351"/>
+  <node id="662678583" lat="38.7575772" lon="-9.1761270"/>
+  <node id="3144755948" lat="38.7573879" lon="-9.1728648"/>
+  <node id="3144755949" lat="38.7571160" lon="-9.1732296"/>
+  <node id="3144755950" lat="38.7568754" lon="-9.1732296"/>
+  <node id="3144755951" lat="38.7569277" lon="-9.1732457"/>
+  <node id="3144755952" lat="38.7566914" lon="-9.1730446"/>
+  <node id="3144755953" lat="38.7566203" lon="-9.1727898"/>
+  <node id="3144755954" lat="38.7566663" lon="-9.1725242"/>
+  <node id="3144755955" lat="38.7567060" lon="-9.1724438"/>
+  <node id="3144755956" lat="38.7568127" lon="-9.1731894"/>
+  <node id="3144755957" lat="38.7572645" lon="-9.1731143"/>
+  <node id="3144755958" lat="38.7573335" lon="-9.1729936"/>
+  <node id="3144755959" lat="38.7572059" lon="-9.1710866"/>
+  <node id="3144755960" lat="38.7569277" lon="-9.1709498"/>
+  <node id="3144755961" lat="38.7571222" lon="-9.1710034"/>
+  <node id="3144755962" lat="38.7567416" lon="-9.1710088"/>
+  <node id="3144755963" lat="38.7566286" lon="-9.1711483"/>
+  <node id="3144755964" lat="38.7565952" lon="-9.1712260"/>
+  <node id="3144755965" lat="38.7565575" lon="-9.1714084"/>
+  <node id="3144755966" lat="38.7565847" lon="-9.1716632"/>
+  <node id="3144755967" lat="38.7566182" lon="-9.1717357"/>
+  <node id="3144755968" lat="38.7567646" lon="-9.1718751"/>
+  <node id="3328581815" lat="38.7571153" lon="-9.1702671"/>
+  <node id="3442209190" lat="38.7572626" lon="-9.1681378"/>
+  <node id="3646654044" lat="38.7565319" lon="-9.1710706"/>
+  <node id="3646659971" lat="38.7577227" lon="-9.1755331"/>
+  <node id="3646672038" lat="38.7578940" lon="-9.1721291">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="3998579036" lat="38.7575919" lon="-9.1752022">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="Avenida General Norton de Matos (Torres de Lisboa)"/>
+    <tag k="network" v="Carris"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="public_transport" v="stop_position"/>
+  </node>
+  <node id="4065669937" lat="38.7573588" lon="-9.1720610"/>
+  <node id="6433482635" lat="38.7574691" lon="-9.1723541"/>
+  <node id="6433482638" lat="38.7574461" lon="-9.1719086"/>
+  <node id="6433545929" lat="38.7577240" lon="-9.1750851"/>
+  <node id="6433545930" lat="38.7577233" lon="-9.1753469">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="Avenida General Norton de Matos (Torres de Lisboa)"/>
+    <tag k="network" v="Carris"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="public_transport" v="stop_position"/>
+  </node>
+  <node id="6983607468" lat="38.7571749" lon="-9.1700987"/>
+  <node id="7319551657" lat="38.7584473" lon="-9.1731591"/>
+  <node id="7319551658" lat="38.7595973" lon="-9.1722761"/>
+  <node id="7319551659" lat="38.7583356" lon="-9.1716850"/>
+  <node id="7319551660" lat="38.7592316" lon="-9.1723089"/>
+  <node id="7319551661" lat="38.7583168" lon="-9.1714650"/>
+  <node id="7319551662" lat="38.7581984" lon="-9.1736044"/>
+  <node id="7319551663" lat="38.7585602" lon="-9.1719387"/>
+  <node id="7319551664" lat="38.7592258" lon="-9.1722206"/>
+  <node id="7319551665" lat="38.7580825" lon="-9.1720524"/>
+  <node id="7319551666" lat="38.7581641" lon="-9.1724119"/>
+  <node id="7319551667" lat="38.7582624" lon="-9.1713390"/>
+  <node id="7319551669" lat="38.7590329" lon="-9.1726200"/>
+  <node id="7319551670" lat="38.7576608" lon="-9.1718985"/>
+  <node id="7319551671" lat="38.7579675" lon="-9.1738629"/>
+  <node id="7319551672" lat="38.7582770" lon="-9.1718808"/>
+  <node id="7319551673" lat="38.7578031" lon="-9.1743585"/>
+  <node id="7319551674" lat="38.7577382" lon="-9.1730921"/>
+  <node id="7319551675" lat="38.7606027" lon="-9.1726372"/>
+  <node id="7319551676" lat="38.7576852" lon="-9.1714893"/>
+  <node id="7319551677" lat="38.7576621" lon="-9.1718218"/>
+  <node id="7319551678" lat="38.7584933" lon="-9.1729070"/>
+  <node id="7319551679" lat="38.7579821" lon="-9.1720659"/>
+  <node id="7319551680" lat="38.7599774" lon="-9.1723625"/>
+  <node id="7319551681" lat="38.7577939" lon="-9.1712800"/>
+  <node id="7319551682" lat="38.7581524" lon="-9.1734247"/>
+  <node id="7319551683" lat="38.7577876" lon="-9.1732273"/>
+  <node id="7319551684" lat="38.7578885" lon="-9.1712729"/>
+  <node id="7319559785" lat="38.7590822" lon="-9.1725996"/>
+  <node id="7319559786" lat="38.7577905" lon="-9.1745726"/>
+  <node id="7319559787" lat="38.7581942" lon="-9.1734113"/>
+  <node id="7319559788" lat="38.7582540" lon="-9.1721839"/>
+  <node id="7319559789" lat="38.7582226" lon="-9.1719666"/>
+  <node id="7319559790" lat="38.7588133" lon="-9.1727890"/>
+  <node id="7319559791" lat="38.7580909" lon="-9.1737020"/>
+  <node id="7319559792" lat="38.7582582" lon="-9.1735572"/>
+  <node id="7319559793" lat="38.7587351" lon="-9.1728812"/>
+  <node id="7319559794" lat="38.7596824" lon="-9.1725191"/>
+  <node id="7319559795" lat="38.7605421" lon="-9.1724789"/>
+  <node id="7319559796" lat="38.7588543" lon="-9.1727471"/>
+  <node id="7319559797" lat="38.7594900" lon="-9.1725701"/>
+  <node id="7319559798" lat="38.7601970" lon="-9.1724349"/>
+  <node id="7319559799" lat="38.7587706" lon="-9.1728356"/>
+  <node id="7319559800" lat="38.7590936" lon="-9.1724430"/>
+  <node id="7319559801" lat="38.7578817" lon="-9.1740346"/>
+  <node id="7319559802" lat="38.7579194" lon="-9.1721410"/>
+  <node id="7319559803" lat="38.7584548" lon="-9.1723609"/>
+  <node id="7319559804" lat="38.7578587" lon="-9.1733238"/>
+  <node id="7319559805" lat="38.7577165" lon="-9.1729993"/>
+  <node id="7319559806" lat="38.7579474" lon="-9.1733952"/>
+  <node id="7319559807" lat="38.7591114" lon="-9.1721812"/>
+  <node id="7319559808" lat="38.7597859" lon="-9.1723813"/>
+  <node id="7319559809" lat="38.7575471" lon="-9.1699120"/>
+  <node id="7319559810" lat="38.7576337" lon="-9.1721667"/>
+  <node id="7319559811" lat="38.7584736" lon="-9.1727579"/>
+  <node id="7319559812" lat="38.7582707" lon="-9.1717869"/>
+  <node id="7319559813" lat="38.7578344" lon="-9.1712467"/>
+  <node id="7319559814" lat="38.7576378" lon="-9.1723947"/>
+  <node id="7319559815" lat="38.7583636" lon="-9.1732986"/>
+  <node id="7319559816" lat="38.7581829" lon="-9.1720015"/>
+  <node id="7319559817" lat="38.7581390" lon="-9.1720310"/>
+  <node id="7319559818" lat="38.7582109" lon="-9.1724269"/>
+  <node id="7319559819" lat="38.7576684" lon="-9.1716850"/>
+  <node id="7319559820" lat="38.7599146" lon="-9.1725862"/>
+  <node id="7319559821" lat="38.7584799" lon="-9.1730449"/>
+  <node id="7319559822" lat="38.7596824" lon="-9.1725782"/>
+  <node id="7319559823" lat="38.7583230" lon="-9.1717547"/>
+  <node id="7319559824" lat="38.7582247" lon="-9.1712907"/>
+  <node id="7319559825" lat="38.7584360" lon="-9.1733882"/>
+  <node id="7319559826" lat="38.7579516" lon="-9.1722981"/>
+  <node id="7319559827" lat="38.7583573" lon="-9.1725261"/>
+  <node id="7319559828" lat="38.7583971" lon="-9.1732610"/>
+  <node id="7319559829" lat="38.7579967" lon="-9.1734177"/>
+  <node id="7319559830" lat="38.7579580" lon="-9.1720753"/>
+  <node id="7319559831" lat="38.7584715" lon="-9.1733453"/>
+  <node id="7319559832" lat="38.7589158" lon="-9.1726978"/>
+  <node id="7319559833" lat="38.7581503" lon="-9.1712279"/>
+  <node id="7319559834" lat="38.7580574" lon="-9.1715938"/>
+  <node id="7319559835" lat="38.7576546" lon="-9.1720165"/>
+  <node id="7319559836" lat="38.7578781" lon="-9.1712201"/>
+  <node id="7319559837" lat="38.7585037" lon="-9.1732986"/>
+  <node id="7319559838" lat="38.7589702" lon="-9.1726576"/>
+  <node id="7319559839" lat="38.7581879" lon="-9.1712548"/>
+  <node id="7319559840" lat="38.7591888" lon="-9.1725674"/>
+  <node id="7319559841" lat="38.7583335" lon="-9.1715428"/>
+  <node id="7319559842" lat="38.7579683" lon="-9.1714586"/>
+  <node id="7319559843" lat="38.7576182" lon="-9.1703305"/>
+  <node id="7319559844" lat="38.7593655" lon="-9.1725610"/>
+  <node id="7319559845" lat="38.7599778" lon="-9.1724054"/>
+  <node id="7319559846" lat="38.7601987" lon="-9.1725851">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="7319559847" lat="38.7590350" lon="-9.1721506"/>
+  <node id="7319559848" lat="38.7580469" lon="-9.1737530"/>
+  <node id="7319559849" lat="38.7597229" lon="-9.1722952"/>
+  <node id="7319559850" lat="38.7580344" lon="-9.1723877"/>
+  <node id="7319559851" lat="38.7583071" lon="-9.1724778"/>
+  <node id="7319559852" lat="38.7578566" lon="-9.1741097"/>
+  <node id="7319559853" lat="38.7578349" lon="-9.1711186"/>
+  <node id="7319559854" lat="38.7583134" lon="-9.1735105"/>
+  <node id="7319559855" lat="38.7576985" lon="-9.1714371"/>
+  <node id="7319559856" lat="38.7577960" lon="-9.1750108"/>
+  <node id="7319559857" lat="38.7583941" lon="-9.1725701"/>
+  <node id="7319559858" lat="38.7578148" lon="-9.1732728"/>
+  <node id="7319559859" lat="38.7576475" lon="-9.1704431"/>
+  <node id="7319559860" lat="38.7578138" lon="-9.1742850"/>
+  <node id="7319559861" lat="38.7583762" lon="-9.1734515"/>
+  <node id="7319559862" lat="38.7599797" lon="-9.1725879"/>
+  <node id="7319559863" lat="38.7577834" lon="-9.1751154"/>
+  <node id="7319559864" lat="38.7585364" lon="-9.1732460"/>
+  <node id="7319559865" lat="38.7581432" lon="-9.1736484"/>
+  <node id="7319559866" lat="38.7580114" lon="-9.1711861"/>
+  <node id="7319559867" lat="38.7576818" lon="-9.1726120"/>
+  <node id="7319559868" lat="38.7593687" lon="-9.1722482"/>
+  <node id="7319559869" lat="38.7576767" lon="-9.1715589"/>
+  <node id="7319559870" lat="38.7592955" lon="-9.1722348"/>
+  <node id="7319559871" lat="38.7577186" lon="-9.1713846"/>
+  <node id="7319559872" lat="38.7581210" lon="-9.1716625"/>
+  <node id="7319559873" lat="38.7587966" lon="-9.1720487"/>
+  <node id="7319559874" lat="38.7580532" lon="-9.1734311"/>
+  <node id="7319559875" lat="38.7574227" lon="-9.1690962"/>
+  <node id="7319559876" lat="38.7578328" lon="-9.1741872"/>
+  <node id="7319559877" lat="38.7583398" lon="-9.1716179"/>
+  <node id="7319559878" lat="38.7576642" lon="-9.1724789"/>
+  <node id="7319559879" lat="38.7584883" lon="-9.1728303"/>
+  <node id="7319559880" lat="38.7591679" lon="-9.1722026"/>
+  <node id="7319559881" lat="38.7592955" lon="-9.1725594"/>
+  <node id="7319559882" lat="38.7585770" lon="-9.1731645"/>
+  <node id="7319559883" lat="38.7594524" lon="-9.1722590"/>
+  <node id="7319559884" lat="38.7580051" lon="-9.1738066"/>
+  <node id="7319559885" lat="38.7599794" lon="-9.1725582"/>
+  <node id="7319559886" lat="38.7591312" lon="-9.1725824"/>
+  <node id="7319559887" lat="38.7574717" lon="-9.1699997"/>
+  <node id="7319559888" lat="38.7578001" lon="-9.1748822"/>
+  <node id="7319559889" lat="38.7586083" lon="-9.1731001"/>
+  <node id="7319559890" lat="38.7582979" lon="-9.1714033"/>
+  <node id="7319559891" lat="38.7582841" lon="-9.1733683"/>
+  <node id="7319559892" lat="38.7582423" lon="-9.1733925"/>
+  <node id="7319559893" lat="38.7583670" lon="-9.1718432"/>
+  <node id="7319559894" lat="38.7579655" lon="-9.1711894"/>
+  <node id="7319559895" lat="38.7579047" lon="-9.1733640"/>
+  <node id="7319559896" lat="38.7584234" lon="-9.1732138"/>
+  <node id="7319559897" lat="38.7595779" lon="-9.1725755"/>
+  <node id="7319559898" lat="38.7599203" lon="-9.1723472"/>
+  <node id="7319559899" lat="38.7586899" lon="-9.1722418"/>
+  <node id="7319559900" lat="38.7592537" lon="-9.1725594"/>
+  <node id="7319559901" lat="38.7586355" lon="-9.1730438"/>
+  <node id="7319559903" lat="38.7582561" lon="-9.1719210"/>
+  <node id="7319559904" lat="38.7581001" lon="-9.1734327"/>
+  <node id="7319559905" lat="38.7583281" lon="-9.1733335"/>
+  <node id="7319559906" lat="38.7584640" lon="-9.1731082"/>
+  <node id="7319559907" lat="38.7575680" lon="-9.1700676"/>
+  <node id="7319559908" lat="38.7582917" lon="-9.1718513"/>
+  <node id="7319559909" lat="38.7577604" lon="-9.1731656"/>
+  <node id="7319559910" lat="38.7581034" lon="-9.1712075"/>
+  <node id="7319559911" lat="38.7581076" lon="-9.1724011"/>
+  <node id="7319559912" lat="38.7580344" lon="-9.1720605"/>
+  <node id="7319559913" lat="38.7582611" lon="-9.1724483"/>
+  <node id="7319559914" lat="38.7579089" lon="-9.1739675"/>
+  <node id="7319559915" lat="38.7595005" lon="-9.1723448"/>
+  <node id="7319559916" lat="38.7577960" lon="-9.1747534"/>
+  <node id="7319559917" lat="38.7584912" lon="-9.1729714"/>
+  <node id="7319559918" lat="38.7579220" lon="-9.1711979"/>
+  <node id="7319559919" lat="38.7577926" lon="-9.1744761"/>
+  <node id="7319559920" lat="38.7574948" lon="-9.1694292"/>
+  <node id="7319559921" lat="38.7586661" lon="-9.1729859"/>
+  <node id="7319559922" lat="38.7597966" lon="-9.1723115"/>
+  <node id="7319559923" lat="38.7580595" lon="-9.1711941"/>
+  <node id="7319559924" lat="38.7584548" lon="-9.1726908"/>
+  <node id="7319559925" lat="38.7579277" lon="-9.1713765"/>
+  <node id="7319559926" lat="38.7577541" lon="-9.1713282"/>
+  <node id="7319559927" lat="38.7586974" lon="-9.1729349"/>
+  <node id="7319559928" lat="38.7579361" lon="-9.1739166"/>
+  <node id="7319559929" lat="38.7584360" lon="-9.1718808"/>
+  <node id="7319559930" lat="38.7584285" lon="-9.1726227"/>
+  <node id="7319559931" lat="38.7583098" lon="-9.1718021"/>
+  <node id="7319559932" lat="38.7580114" lon="-9.1715321"/>
+  <node id="7319559933" lat="38.7575897" lon="-9.1702033"/>
+  <node id="7319559934" lat="38.7581850" lon="-9.1717225"/>
+  <node id="13413069174" lat="38.7563956" lon="-9.1712350"/>
+  <node id="13413069175" lat="38.7561493" lon="-9.1714664"/>
+  <node id="13413069176" lat="38.7562476" lon="-9.1713812"/>
+  <node id="13413069177" lat="38.7559454" lon="-9.1715777"/>
+  <node id="13413069180" lat="38.7562628" lon="-9.1725721"/>
+  <node id="13413069181" lat="38.7563496" lon="-9.1727096"/>
+  <way id="21910478">
+    <nd ref="82779844"/>
+    <nd ref="4065669937"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right|through;right"/>
+  </way>
+  <way id="22278059">
+    <nd ref="7319559846"/>
+    <nd ref="7319559885"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278061">
+    <nd ref="7319559845"/>
+    <nd ref="7319559798"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278064">
+    <nd ref="82779219"/>
+    <nd ref="239650552"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="4"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through;right"/>
+  </way>
+  <way id="22278066">
+    <nd ref="236083073"/>
+    <nd ref="3144755959"/>
+    <nd ref="3144755961"/>
+    <nd ref="239650492"/>
+    <nd ref="3144755960"/>
+    <nd ref="239650499"/>
+    <nd ref="3144755962"/>
+    <nd ref="239650504"/>
+    <nd ref="3144755963"/>
+    <nd ref="3144755964"/>
+    <nd ref="239650509"/>
+    <nd ref="3144755965"/>
+    <nd ref="239650524"/>
+    <nd ref="3144755966"/>
+    <nd ref="3144755967"/>
+    <nd ref="239650532"/>
+    <nd ref="3144755968"/>
+    <nd ref="239650537"/>
+    <nd ref="239650545"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Eixo Norte-Sul/Oeste;Lumiar;Telheiras"/>
+    <tag k="destination:ref" v="IP 7"/>
+    <tag k="destination:ref:to" v="A 8"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278067">
+    <nd ref="239650552"/>
+    <nd ref="239650560"/>
+    <nd ref="3144755955"/>
+    <nd ref="3144755954"/>
+    <nd ref="239650574"/>
+    <nd ref="3144755953"/>
+    <nd ref="239650579"/>
+    <nd ref="3144755952"/>
+    <nd ref="239650585"/>
+    <nd ref="3144755956"/>
+    <nd ref="3144755950"/>
+    <nd ref="3144755951"/>
+    <nd ref="239650593"/>
+    <nd ref="3144755949"/>
+    <nd ref="239650599"/>
+    <nd ref="3144755957"/>
+    <nd ref="3144755958"/>
+    <nd ref="3144755948"/>
+    <nd ref="239650619"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Norte;Aeroporto;Campo Grande"/>
+    <tag k="destination:ref:to" v="A 1"/>
+    <tag k="destination:symbol" v="airport"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278068">
+    <nd ref="236101374"/>
+    <nd ref="7319559814"/>
+    <nd ref="7319559878"/>
+    <nd ref="7319559867"/>
+    <nd ref="7319559805"/>
+    <nd ref="7319551674"/>
+    <nd ref="7319559909"/>
+    <nd ref="7319551683"/>
+    <nd ref="7319559858"/>
+    <nd ref="7319559804"/>
+    <nd ref="7319559895"/>
+    <nd ref="7319559806"/>
+    <nd ref="7319559829"/>
+    <nd ref="7319559874"/>
+    <nd ref="7319559904"/>
+    <nd ref="7319551682"/>
+    <nd ref="7319559787"/>
+    <nd ref="7319559892"/>
+    <nd ref="7319559891"/>
+    <nd ref="7319559905"/>
+    <nd ref="7319559815"/>
+    <nd ref="7319559828"/>
+    <nd ref="7319559896"/>
+    <nd ref="7319551657"/>
+    <nd ref="7319559906"/>
+    <nd ref="7319559821"/>
+    <nd ref="7319559917"/>
+    <nd ref="7319551678"/>
+    <nd ref="7319559879"/>
+    <nd ref="7319559811"/>
+    <nd ref="7319559924"/>
+    <nd ref="7319559930"/>
+    <nd ref="7319559857"/>
+    <nd ref="7319559827"/>
+    <nd ref="7319559851"/>
+    <nd ref="7319559913"/>
+    <nd ref="7319559818"/>
+    <nd ref="7319551666"/>
+    <nd ref="7319559911"/>
+    <nd ref="7319559850"/>
+    <nd ref="239650666"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Eixo Norte-Sul/Sul;Hospital de Santa Maria;Sete Rios"/>
+    <tag k="destination:ref" v="IP 7"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="destination:symbol" v="motorway;hospital"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278069">
+    <nd ref="239650666"/>
+    <nd ref="82779219"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right|through;right"/>
+  </way>
+  <way id="22278071">
+    <nd ref="3646672038"/>
+    <nd ref="7319559830"/>
+    <nd ref="7319551679"/>
+    <nd ref="7319559912"/>
+    <nd ref="7319551665"/>
+    <nd ref="7319559817"/>
+    <nd ref="7319559816"/>
+    <nd ref="7319559789"/>
+    <nd ref="7319559903"/>
+    <nd ref="7319551672"/>
+    <nd ref="7319559908"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Algés;Monsanto;Benfica"/>
+    <tag k="destination:ref:to" v="IC 19;A 36"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278078">
+    <nd ref="236083005"/>
+    <nd ref="239650954"/>
+    <nd ref="239650960"/>
+    <nd ref="239650967"/>
+    <nd ref="239650905"/>
+    <nd ref="13413069181"/>
+    <nd ref="13413069180"/>
+    <nd ref="239650897"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Eixo Norte-Sul/Sul;Hospital de Santa Maria;Sete Rios"/>
+    <tag k="destination:ref" v="IP 7"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="destination:symbol" v="motorway;hospital"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278081">
+    <nd ref="7319559846"/>
+    <nd ref="7319559862"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Sintra;Algés;Monsanto;Benfica"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278082">
+    <nd ref="239651024"/>
+    <nd ref="7319559920"/>
+    <nd ref="7319559809"/>
+    <nd ref="7319559907"/>
+    <nd ref="7319559933"/>
+    <nd ref="7319559843"/>
+    <nd ref="7319559859"/>
+    <nd ref="7319559853"/>
+    <nd ref="7319551684"/>
+    <nd ref="7319559925"/>
+    <nd ref="7319559842"/>
+    <nd ref="7319559932"/>
+    <nd ref="7319559834"/>
+    <nd ref="7319559872"/>
+    <nd ref="7319559934"/>
+    <nd ref="7319559812"/>
+    <nd ref="7319559893"/>
+    <nd ref="7319559929"/>
+    <nd ref="7319551663"/>
+    <nd ref="7319559873"/>
+    <nd ref="7319559847"/>
+    <nd ref="7319559807"/>
+    <nd ref="7319559880"/>
+    <nd ref="7319551664"/>
+    <nd ref="7319559870"/>
+    <nd ref="7319559868"/>
+    <nd ref="7319559883"/>
+    <nd ref="7319551658"/>
+    <nd ref="7319559849"/>
+    <nd ref="7319559922"/>
+    <nd ref="7319559898"/>
+    <nd ref="7319551680"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Oeste;Odivelas;Telheiras;Lumiar"/>
+    <tag k="destination:ref" v="IP 7"/>
+    <tag k="destination:ref:to" v="A 36;A 8"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278736">
+    <nd ref="239650897"/>
+    <nd ref="434351425"/>
+    <nd ref="239650890"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Eixo Norte-Sul/Sul;Hospital de Santa Maria;Sete Rios"/>
+    <tag k="destination:ref" v="IP 7"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="destination:symbol" v="motorway;hospital"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="37278739">
+    <nd ref="82779237"/>
+    <nd ref="434351426"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278740">
+    <nd ref="82779839"/>
+    <nd ref="82779841"/>
+    <nd ref="239650545"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278741">
+    <nd ref="434351424"/>
+    <nd ref="82779839"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278742">
+    <nd ref="239650878"/>
+    <nd ref="13413069177"/>
+    <nd ref="239650884"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="2ª Circular/Nascente;Aeroporto;Campo Grande"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="37278743">
+    <nd ref="239650884"/>
+    <nd ref="13413069175"/>
+    <nd ref="13413069176"/>
+    <nd ref="13413069174"/>
+    <nd ref="3646654044"/>
+    <nd ref="239650912"/>
+    <nd ref="239650920"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="2ª Circular/Nascente;Aeroporto;Campo Grande"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278838">
+    <nd ref="7319559918"/>
+    <nd ref="7319559836"/>
+    <nd ref="7319559813"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Sintra;Algés;Monsanto;Benfica"/>
+    <tag k="destination:ref:to" v="IC 19;A 36"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278839">
+    <nd ref="7319559813"/>
+    <nd ref="7319551681"/>
+    <nd ref="7319559926"/>
+    <nd ref="7319559871"/>
+    <nd ref="7319559855"/>
+    <nd ref="7319551676"/>
+    <nd ref="7319559869"/>
+    <nd ref="7319559819"/>
+    <nd ref="7319551677"/>
+    <nd ref="7319551670"/>
+    <nd ref="7319559835"/>
+    <nd ref="7319559810"/>
+    <nd ref="236101374"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Algés;Monsanto;Benfica"/>
+    <tag k="destination:ref:to" v="IC 19;A 36"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278840">
+    <nd ref="7319559823"/>
+    <nd ref="7319551659"/>
+    <nd ref="7319559877"/>
+    <nd ref="7319559841"/>
+    <nd ref="7319551661"/>
+    <nd ref="7319559890"/>
+    <nd ref="7319551667"/>
+    <nd ref="7319559824"/>
+    <nd ref="7319559839"/>
+    <nd ref="7319559833"/>
+    <nd ref="7319559910"/>
+    <nd ref="7319559923"/>
+    <nd ref="7319559866"/>
+    <nd ref="7319559894"/>
+    <nd ref="7319559918"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Algés;Monsanto;Benfica"/>
+    <tag k="destination:ref:to" v="IC 19;A 36"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="37278842">
+    <nd ref="7319559908"/>
+    <nd ref="7319559931"/>
+    <nd ref="7319559823"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Sintra;Algés;Monsanto;Benfica"/>
+    <tag k="destination:ref:to" v="IC 19;A 36"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="320578193">
+    <nd ref="236083005"/>
+    <nd ref="239650619"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="360064177">
+    <nd ref="239650925"/>
+    <nd ref="239650939"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="2ª Circular/Nascente;Aeroporto;Campo Grande"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="360064178">
+    <nd ref="239650920"/>
+    <nd ref="3328581815"/>
+    <nd ref="6983607468"/>
+    <nd ref="239650925"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="2ª Circular/Nascente;Aeroporto;Campo Grande"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="merge_to_right|none"/>
+  </way>
+  <way id="360064697">
+    <nd ref="662678583"/>
+    <nd ref="3998579036"/>
+    <nd ref="236083005"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Eusébio da Silva Ferreira/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q162043"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through;right|right"/>
+  </way>
+  <way id="360064698">
+    <nd ref="236083252"/>
+    <nd ref="6433545929"/>
+    <nd ref="6433545930"/>
+    <nd ref="3646659971"/>
+    <nd ref="21272071"/>
+    <nd ref="412251914"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Eusébio da Silva Ferreira/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q162043"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="360064701">
+    <nd ref="236101374"/>
+    <nd ref="236083252"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="360064705">
+    <nd ref="239651024"/>
+    <nd ref="7319559875"/>
+    <nd ref="7319559887"/>
+    <nd ref="239650725"/>
+    <nd ref="236101374"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="360064706">
+    <nd ref="239650619"/>
+    <nd ref="6433482635"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through;right|right"/>
+  </way>
+  <way id="360064708">
+    <nd ref="236083073"/>
+    <nd ref="239650939"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="360065992">
+    <nd ref="239650545"/>
+    <nd ref="82779844"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right|through;right"/>
+  </way>
+  <way id="360065993">
+    <nd ref="239650552"/>
+    <nd ref="82779226"/>
+    <nd ref="82779237"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="|||merge_to_left"/>
+  </way>
+  <way id="397027922">
+    <nd ref="239650939"/>
+    <nd ref="3442209190"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="404294023">
+    <nd ref="4065669937"/>
+    <nd ref="3646672038"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right|through;right"/>
+  </way>
+  <way id="404294028">
+    <nd ref="7319559899"/>
+    <nd ref="7319551660"/>
+    <nd ref="7319559915"/>
+    <nd ref="7319559808"/>
+    <nd ref="7319559845"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="404294031">
+    <nd ref="7319551675"/>
+    <nd ref="7319559846"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="686378300">
+    <nd ref="6433482638"/>
+    <nd ref="236083073"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through;right|right"/>
+  </way>
+  <way id="686378301">
+    <nd ref="6433482635"/>
+    <nd ref="6433482638"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through;right|right"/>
+  </way>
+  <way id="783646961">
+    <nd ref="7319559862"/>
+    <nd ref="7319559820"/>
+    <nd ref="7319559822"/>
+    <nd ref="7319559897"/>
+    <nd ref="7319559797"/>
+    <nd ref="7319559844"/>
+    <nd ref="7319559881"/>
+    <nd ref="7319559900"/>
+    <nd ref="7319559840"/>
+    <nd ref="7319559886"/>
+    <nd ref="7319559785"/>
+    <nd ref="7319551669"/>
+    <nd ref="7319559838"/>
+    <nd ref="7319559832"/>
+    <nd ref="7319559796"/>
+    <nd ref="7319559790"/>
+    <nd ref="7319559799"/>
+    <nd ref="7319559793"/>
+    <nd ref="7319559927"/>
+    <nd ref="7319559921"/>
+    <nd ref="7319559901"/>
+    <nd ref="7319559889"/>
+    <nd ref="7319559882"/>
+    <nd ref="7319559864"/>
+    <nd ref="7319559837"/>
+    <nd ref="7319559831"/>
+    <nd ref="7319559825"/>
+    <nd ref="7319559861"/>
+    <nd ref="7319559854"/>
+    <nd ref="7319559792"/>
+    <nd ref="7319551662"/>
+    <nd ref="7319559865"/>
+    <nd ref="7319559791"/>
+    <nd ref="7319559848"/>
+    <nd ref="7319559884"/>
+    <nd ref="7319551671"/>
+    <nd ref="7319559928"/>
+    <nd ref="7319559914"/>
+    <nd ref="7319559801"/>
+    <nd ref="7319559852"/>
+    <nd ref="7319559876"/>
+    <nd ref="7319559860"/>
+    <nd ref="7319551673"/>
+    <nd ref="7319559919"/>
+    <nd ref="7319559786"/>
+    <nd ref="7319559916"/>
+    <nd ref="7319559888"/>
+    <nd ref="7319559856"/>
+    <nd ref="7319559863"/>
+    <nd ref="6433545930"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Algés;Monsanto;Benfica"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="783646963">
+    <nd ref="7319551680"/>
+    <nd ref="7319559798"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Oeste;Odivelas;Telheiras;Lumiar"/>
+    <tag k="destination:ref" v="IP 7"/>
+    <tag k="destination:ref:to" v="A 36;A 8"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="783646964">
+    <nd ref="7319559798"/>
+    <nd ref="7319559795"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="783646965">
+    <nd ref="7319559885"/>
+    <nd ref="7319559794"/>
+    <nd ref="239650471"/>
+    <nd ref="7319559800"/>
+    <nd ref="7319559803"/>
+    <nd ref="7319559826"/>
+    <nd ref="239650666"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1307223933">
+    <nd ref="3646672038"/>
+    <nd ref="7319559802"/>
+    <nd ref="7319559788"/>
+    <nd ref="7319559899"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

@@ -11,17 +11,22 @@ using NVector2 = System.Numerics.Vector2;
 namespace OpenSquare.Commands
 {
     /// <summary>
-    /// The heights a batch of the city import builds its railways and road bridges at
-    /// (<see cref="ImportHeightPlan"/>, issues #1101, #1104, #1105, #1113): worked out from the
+    /// The heights a batch of the city import builds its railways, road bridges, motorways and trunk roads at
+    /// (<see cref="ImportHeightPlan"/>, issues #1101, #1104, #1105, #1113, #1254): worked out from the
     /// map and the nodes already built when the batch is applied, so every machine gets the same.
-    /// Before the batch's pieces are built, the ground at the ends of its railways on the ground is
-    /// set to the railway's planned height (a pad of a few metres, as a track bed graded there); a
-    /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). Part of <see cref="ImportStreetsCommand"/>.
+    /// Before the batch's pieces are built, the ground at the ends of its railways, motorways and trunk
+    /// roads on the ground is set to their planned height (a pad of a few metres, as a track bed graded there); a
+    /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). A motorway's or trunk road's piece on the ground
+    /// has the ground along its whole planned line graded to it first (#1254, <see cref="ImportHeightPlan.Beds"/>), as
+    /// the road editor grades a player's road: cuttings and embankments. Part of <see cref="ImportStreetsCommand"/>.
     /// </summary>
     public static class ImportHeights
     {
         /// <summary>How far along the track a pad reaches each way from a railway's end, and how far to each side of it, metres.</summary>
         public const float PadReach = 4f, PadHalfWidth = 3f;
+
+        /// <summary>How far to each side of a motorway's or trunk road's end its pad reaches, metres (#1254): a carriageway, not a track.</summary>
+        public const float RoadPadHalfWidth = 6f;
 
         /// <summary>The batch being applied's plan; null outside one.</summary>
         static ImportHeightPlan s_Plan;
@@ -58,19 +63,37 @@ namespace OpenSquare.Commands
             };
 
             s_Plan = ImportHeightPlan.Make(pieces, rules);
+
+            // Each motorway's and trunk road's piece on the ground keeps to its planned line between its ends too (#1254):
+            // the ground is graded to it where it stands off it, so the road editor, which follows the ground, finds it there.
+            long phase = ImportPhases.Start();
+            foreach (ImportHeightPlan.Bed bed in s_Plan.Beds)
+            {
+                foreach ((int from, int to) in ImportHeightPlan.GradedRuns(bed, rules))
+                {
+                    var line = new float3[to - from + 1];
+                    for (int k = from; k <= to; k++) line[k - from] = new float3((float)bed.X[k], (float)bed.Height[k], (float)bed.Z[k]);
+                    RoadGrading.GradeProfile(map, line, null, RoadPadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
+                }
+            }
+
+            ImportPhases.Stop("batch: motorway and trunk beds graded to their planned heights", phase);
             foreach (ImportHeightPlan.Pad pad in s_Plan.Pads)
             {
                 float y = (float)pad.Height;
                 var at = new float2((float)pad.X, (float)pad.Z);
                 var along = new float2((float)pad.DirX, (float)pad.DirZ) * PadReach;
-                float3[] profile =
-                {
-                    new float3(at.x - along.x, y, at.y - along.y),
-                    new float3(at.x, y, at.y),
-                    new float3(at.x + along.x, y, at.y + along.y),
-                };
+                // At a bridge's, lifted street's or tunnel's end the pad reaches along the piece only, not under the deck (#1254).
+                float3[] profile = pad.Abutment
+                    ? new[] { new float3(at.x, y, at.y), new float3(at.x + along.x, y, at.y + along.y) }
+                    : new[]
+                    {
+                        new float3(at.x - along.x, y, at.y - along.y),
+                        new float3(at.x, y, at.y),
+                        new float3(at.x + along.x, y, at.y + along.y),
+                    };
 
-                RoadGrading.GradeProfile(map, profile, null, PadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
+                RoadGrading.GradeProfile(map, profile, null, pad.Road ? RoadPadHalfWidth : PadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
             }
         }
 
@@ -83,13 +106,13 @@ namespace OpenSquare.Commands
             return true;
         }
 
-        /// <summary>The grade a section may climb, as the road editor holds it to: a railway its kind's, a road its class's.</summary>
+        /// <summary>The grade a section may climb, as the road editor holds it to: a railway its kind's, a road its class's (a slip road its class's link grade, #1244).</summary>
         static double GradeOf(CrossSection section)
         {
             if (section == null) return RoadEngineering.MaxGrade(RoadClass.Local);
             return RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail)
-                : RoadEngineering.MaxGrade(section.Class);
+                : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
         }
 
         /// <summary>How high a lifted street stands over the ground per level, as the import has it: the most any road needs below a deck, the deck, and a margin.</summary>

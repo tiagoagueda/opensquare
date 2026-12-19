@@ -437,6 +437,7 @@ namespace OpenSquare.Core.Terrain.Import
         /// </summary>
         public void Fetch(string query, string path, CancellationToken cancel, Func<string, string> check = null)
         {
+            OfflineMode.ThrowIfOffline("an Overpass answer from " + Host(m_Servers[0])); // -osoffline (#1239): not even a status page is asked for
             check ??= DownloadChecks.OverpassFileProblem;
             int n = m_Servers.Length;
             var busy = new int[n];

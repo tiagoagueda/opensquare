@@ -22,6 +22,10 @@ namespace OpenSquare.Presentation.Terrain
     ///   -osrealmap lat,lon,width,length[,name[,cell]]  a real place, downloaded and built on first use (cell: grid spacing, 8 m by default)
     ///   -osrealmaplayers water,streets[,...]  with -osrealmap, only these layers are downloaded and imported
     ///                                  (<see cref="RealMapLayers"/>; every layer without it). A map already built is opened as it is.
+    ///   -osoffline                     nothing is downloaded (Overpass, Geofabrik, elevation, map tiles): each refusal logs what was
+    ///                                  wanted, and the import goes on with what is cached (issue #1239)
+    ///   -osextract file.osm.pbf        every street and rail query is answered from this file: no list of regions, no download, no age check
+    ///   -osrealmaphighways motorway,trunk  with -osrealmap, only these highway classes (and their links) become streets; railways are left out unless the list names rail (motorway,trunk,rail)
     ///
     /// After -osmap or -osrealmap, <see cref="CommandLineMapOpened"/> is raised: the UI starts
     /// the import of the existing city there when -osimportcity asks (issue #1098).
@@ -43,6 +47,31 @@ namespace OpenSquare.Presentation.Terrain
         /// landmarks queued: what <c>GameFlow</c> does before it imports the existing city.
         /// </summary>
         public static event System.Action CommandLineMapOpened;
+
+        static bool s_SwitchesWrong;
+
+        /// <summary>
+        /// Puts -osoffline, -osextract and -osrealmaphighways in force before any scene loads (issue #1239), so a build from
+        /// the menu obeys them too. A wrong one is logged and the game quits, as for -osrealmaplayers.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ApplyImportSwitches()
+        {
+            s_SwitchesWrong = false;
+            bool offline = DevCommandLine.Has("-osoffline");
+            string extract = DevCommandLine.Value("-osextract");
+            string highways = DevCommandLine.Value("-osrealmaphighways");
+            if (!offline && extract == null && highways == null) return;
+            if (!MapServices.UseImportSwitches(offline, extract, highways, out string error))
+            {
+                Debug.LogError($"OpenSquare: {error}");
+                s_SwitchesWrong = true;
+                Application.Quit(2);
+                return;
+            }
+
+            Debug.Log($"OpenSquare: import switches: offline={offline}, extract={extract ?? "none"}, highways={(RealMapHighways.Current != null ? RealMapHighways.Current.Describe() : "all (rails in)")}");
+        }
 
         void Awake()
         {
@@ -69,6 +98,7 @@ namespace OpenSquare.Presentation.Terrain
         /// <summary>Opens the map the command line names; true when it is a map folder (-osmap, -osrealmap).</summary>
         static bool OpenFromCommandLine()
         {
+            if (s_SwitchesWrong) return false; // -osextract or -osrealmaphighways was wrong, and the game is quitting
             // -osrealmap lat,lon,width,length[,name[,cell]]: download and build a real place, then open it.
             string real = DevCommandLine.Value("-osrealmap");
             if (real != null)
@@ -102,7 +132,8 @@ namespace OpenSquare.Presentation.Terrain
                             double.Parse(p[0], CultureInfo.InvariantCulture), double.Parse(p[1], CultureInfo.InvariantCulture),
                             float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture),
                             output, cell, includeWater: layers.Water, includeLandUse: layers.LandUse, includeBoundary: layers.Boundary,
-                            includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology);
+                            includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology,
+                            includeSeaFloor: layers.SeaFloor);
                     }
                     catch (System.Exception e)
                     {

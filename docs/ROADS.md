@@ -571,6 +571,14 @@ street's. Without a ruleset the limits are 10 % and 4.5 m. A constant slope
 steeper than its limit is refused; following the terrain caps the profile at
 it instead.
 
+**Slip roads** (issue #1244): an imported OSM `*_link` way (`motorway_link`,
+`trunk_link`, `primary_link`...) takes its road's kind but stays a slip road
+(`CrossSection.Link`, saved with the road). It climbs to its class's `link_max_grade`,
+is designed for `link_design_speed` (curves, advised speeds; 60 km/h by default) and its
+surface lies one rank below its class (`RoadSurfaceOrder`), so below its carriageway where
+the two overlap at a gore. Code that must tell a link asks `CrossSection.Link` (or
+`RoadCrossSectionInfo.Link` on a segment), not the class and lane count.
+
 **Curves** (`RoadCurves`): each class has a design speed and a least curve
 radius (`min_curve_radius`, or R = V² / (127 (e + f)) without one: about 55 m
 at 40 km/h, 130 m at 60, 700 m at 120). A road signed slower than its class's
@@ -883,6 +891,19 @@ solid's top is on it (the road off the Ponte's Almada anchorage). The
 viaduct's declared underside stops 30 m short of where its road lands, so a
 road built on from that end at the deck's level is not taken for one
 passing under it.
+
+**A city import's road through a landmark's pier** (#1212,
+`RoadNetworkEditor.ImportLandmarks.cs`). A long landmark's piers are often
+placed by estimate: the Águas Livres Aqueduct's 36 are spaced evenly along
+its OSM outline. Where OSM maps a road or track under it, the road really
+passes between the real piers, so the import builds it as mapped: a
+landmark's tower or pier neither refuses the piece nor asks its bridge to
+clear the pier's top (its own piers still keep off the landmark's). The
+audit warns (`import-built-over-limit`, `Pier`, "through a landmark's pier
+or tower, as mapped"), as the model may show the road through a pier
+there; the landmark's pier positions are the thing to correct. The
+player's road through a landmark's pier is still refused, and so is an
+imported road through a road bridge's pier.
 
 ### Landmark structures carry their own networks
 
@@ -1219,6 +1240,13 @@ ends. Only the drawing changes: the trims kept on the segments, the lanes
 and the network audit's `acute-arms` finding are those of the junction as
 built.
 
+Where only two roads meet (a plain joint, a change in the number of lanes), the car and bus lanes run on in order across the
+joint (#1251, `LaneNetworkBuilder.RoadLanes.cs`): the nth lane from one side into the nth lane out, so no two lanes of one
+approach cross. Where the road gains a lane, the extra lane is fed from its neighbour, and where it loses one, that lane
+merges into its neighbour: on the kerb side (the right where traffic keeps right, the left where it keeps left) unless the lane
+edges say otherwise. Bus lanes run on into bus lanes, or into the nearest car lane. Cars change lanes along the road, not at the
+joint, wherever the road allows it. Tracks and a junction with three or more roads are laid as before.
+
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
 sharp angle the kerbs run on until they meet, at a nose, and the space
@@ -1507,7 +1535,10 @@ NativeArrays or blobs for jobs.
   the road they go to (or one crossing), with a conflict bit mask per junction.
 - **Control** (`NetJunction.Control`, `NetArm.Rule`): none for bends and dead
   ends; roundabout on a ring node (the ring is major, the road joining it
-  yields); signals where three or more arms are arterials or motorways; priority
+  yields); no signals at a fork or join of one-way motorway or trunk roads
+  (three arms, one in and two out or two in and one out, #1243): a fork flows
+  freely, and at a join the road with fewer lanes (then the lower speed limit,
+  then the sharper angle) gives way; signals where three or more arms are arterials or motorways; priority
   for the bigger road where smaller ones join it (minor roads yield, or stop
   when the major road is 70 km/h or faster); uncontrolled between equals,
   where the ruleset's rule applies (priority to the right in Portugal).
@@ -2103,12 +2134,39 @@ level it needs: one above the highest street it crosses, not its OSM
 ground is one level up). The streets leading to it climb to it, unless one
 is too short to (under 120 m a level) and the bridge has more room before
 what it crosses: then the bridge lands there, on the ground, and that
-stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A tunnel under a street
+stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A landing
+leaves no piece shorter than 9 m: a crossing that near the far end is
+passed by the ramp itself, as one piece (#1248; a 1 m piece was refused as
+too short and its join lost). The ramp tops out short of what it crosses,
+1 m clear of its edge (`OsmStreetNetwork.LandingClearance`), not on its
+line: there the ramp's top lay on the street below, and the road editor
+joined the two where that street had a point under it (#1211, #1215: a
+slip road joined to the 2a Circular at Lumiar, 73 routes of the wave 2
+run lost). A street on the ground between two lifted
+ends, too short to come down to the ground and climb back (under 120 m a
+level), stays up at the lower end's level (`OsmStreetNetwork.KeptUp`,
+#1248): a link between two flyovers, whose first and last pieces were
+refused as too steep. Not a railway, an OSM bridge or tunnel, or a street a
+lifted one passes over. No piece of a road is shorter than 9 m either: an
+OSM point a metre or two from the end of a ramp's line is taken into the
+piece before it. A tunnel under a street
 is sunk deep enough to be in a tunnel any road may cross. Lifted and sunk
 streets are built first, so streets crossing them later pass under or over;
 then the other bridges and tunnels (one even grade between their ends,
 which the editor carries on viaducts or digs where it runs high or deep);
 then everything else, main roads first.
+
+Built first, a bridge's piers once stood wherever its spans fell, as it
+knew only what was already built: a street coming later under it could
+meet a pier and was refused (a Pier refusal; 118 in the 78 km Lisbon test,
+#1188). Each piece of a bridge or lifted street now carries the streets of
+a lower OSM level that cross under it later (#1246,
+`OsmStreetNetwork.Under.cs`, `OsmStreetPiece.Under`), whichever batch they
+come in, and its bridge keeps its piers off them as off a street already
+built there. They ask nothing of the deck's height, which the import has
+planned. The order stays: built the other way round, a street on the
+ground would fix the height of the junction it shares with the bridge's
+approach, and the bridge would come down to it.
 
 **Building** (`ImportStreetsCommand`). Each piece goes through
 `RoadNetworkEditor.BuildRoad` in the scenario-editor context (the city is
@@ -2134,13 +2192,36 @@ on a short structure (or in a cutting, climbing out of one), and the
 street beyond comes down from there. Only when the other end joins
 nothing yet, and only up to one level (the clearance under a deck, the
 deck and a margin) above or below the ground; a join higher than that is
-no short link but a join at the wrong height, and stays refused as too
-steep. A street on the ground that ends at a lifted or sunk street is built
+re-planned (below). A street on the ground that ends at a lifted or sunk street is built
 from that end back (#1211, `OsmStreetNetwork.BuildOrder`), so the piece
 beside the structure finds its other end still free. Built from the near
 end, its other end already stood on the ground, both ends were fixed, and
 the piece was refused: in the 78 km Lisbon test (#1188), 76 of the 257
 pieces on the ground refused as too steep.
+
+**No one-sided gore** (#1245, `StreetImportCommands.Gore.cs`). The first
+piece built on a street fixes the heights at its joined ends, so a later
+piece may find its ends at heights it cannot join within its grade.
+Refused, it left a gore (a diverge or a merge) with arms on one side only,
+and cars stopped there. A road piece still refused for an engineering
+reason (too steep, a curve too tight) after the fallbacks above:
+
+1. with one end joined and the other free, is tried once more with the
+   free end re-planned from the joined end: as near its planned height
+   (the ground, or its bridge's or tunnel's even grade) as its grade
+   reaches, on a structure or in a cutting as far as that needs;
+2. still refused, or with both ends joined, is built as mapped over its
+   limit (`RoadNetworkEditor.WithImportOverLimit`), and the audit warns
+   (`import-built-over-limit`, with the grade or radius and the limit).
+   A curve that folds on itself is still refused;
+3. refused for a real clash (a road bridge's pier, water, a road already
+   there, the map's edge), stays refused (a landmark's pier does not
+   refuse an imported piece, #1212, above). A node it leaves with two or more car arms,
+   all one way and all arriving or all leaving, is reported
+   (`import-gap`, at the node).
+
+Railways keep their kinds' limits. The player's road tool never builds
+over a limit.
 
 **Crossings with no node and no level** (#1107,
 `OsmStreetNetwork.Crossings.cs`). Two ways that cross with no OSM node in
@@ -2294,6 +2375,34 @@ where the viaduct lands, not over the valley under it. Nodes already
 built keep their height. Not yet: a railway mapped steeper than its kind
 may climb is cut into the hill rather than refused with its reason.
 
+Motorways and trunk roads on the ground, and their slip roads, are planned
+the same way (#1254), so a row of trees or a roof no longer lifts the end of
+a piece and leaves the next one too steep. Their ground is read every 8 m
+along each connected stretch, leaving out what lies within 15 m of a
+bridge, a lifted street or a tunnel (the deck the surface model shows is not
+the ground beside it). At each point the height a fifth of the ground
+within 30 m each way is under is taken, then anything narrower than about 120 m that stands above the ground
+on both sides of it (a block of buildings, a tree line) is taken away; a
+slope of any grade is kept as it is. The road keeps to that ground no
+steeper than 85 % of its grade limit (a slip road its own), cutting through
+what is left of a bump, but never more than 3 m under its ground: where the
+real ground is steeper than its grade it follows the ground, which a road on
+the ground may. Before a piece is built the ground along its whole planned
+line is graded to it, with cuttings and embankments as the road editor makes
+for a player's road (12 m wide; the road editor then grades the rest of the
+road's width), wherever the line stands more than 25 cm off the ground and no
+more than 20 m: the road, which follows the ground, keeps to the plan between
+its ends as well as at them, and its approach to a bridge climbs on an
+embankment at its grade instead of jumping up at the bridge's end. Its ends'
+ground is set to it too (a pad 8 by 12 m); where a bridge, a lifted street or
+a tunnel goes on from the end, the pad stops at the end, so it raises no
+ground under the deck. At a dead end (the map's edge, a bridge's end) the
+ground is read on one side only, so the trend of the last 120 m before it is
+carried on past it, and the end stands as the rest of the road does rather
+than a few metres into a slope. A bridge ends where the road's ground is, not
+on the deck the surface model shows; a bridge or lifted street that crosses
+one of these roads is raised until it clears it by a level.
+
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it
 wins over `width=*`), and a two-way street's `divider` puts a median
@@ -2423,6 +2532,20 @@ junction (a way's end, or a node ways share) within 2.5 m of a street that
 passes it with no shared node, on the same level and neither a bridge, a
 tunnel, a railway nor a path, is put on that street, so the two meet there
 instead of leaving the next junction as two arms over each other.
+
+The two one-way streets are paired by the way their traffic runs, not by how they are drawn (#1248): a `oneway=-1` way
+runs against its nodes, so beside a `oneway=yes` way drawn the same way it is the other carriageway, reversed and paired, not
+dropped. Two one-way streets running the same way are still one.
+
+**Pieces the import skips** (#1248; `RoadNetworkEditor.cs`, `StreetImportCommands.cs`): a piece between two joined
+nodes whose middle lies within 6 m of a segment already between them is skipped as a duplicate, but a one-way piece is
+a duplicate only of a segment running the same way (a two-way piece over any road, as before): the other carriageway of
+a motorway, or a link beside it, is built. A crossing is tied into a node within 16 m of it (a junction made earlier on
+the same road, or an end of the crossed road) only when the node stands within 1.5 m of the height the crossed road has
+there, or is closer than the shortest segment (8 m); a flyover near a gore is not tied into it. A piece built straight by
+straight with some straights refused counts as refused, not built (`PartialBuilds`): the straights built stay, and the
+audit's `import-refused-<reason>` warning for the piece says "built in part", how many straights and how many metres
+were refused, and why.
 
 Streets and caches downloaded before this keep no signal or crossing nodes
 and no tram ways: delete `Cache/osm/streets_*.osm` to fetch them again.
@@ -2643,7 +2766,9 @@ What it checks:
 - Segments: geometry that is not a number, a missing or looping end node,
   zero or very short length, a stored length that is out of date, an end
   off its node, a curve that folds back on itself, no lanes. Curves tighter
-  than `RoadCurves` or the railway rules allow, grades over the limit (rail
+  than `RoadCurves` or the railway rules allow (a road's radius is read as the
+  city import reads it, over 40 m of road, and a slip road, by OSM's
+  `_link` tag, is held to its own speed: `ImportCurves`, #1240), grades over the limit (rail
   by its kind; a road steeper only because the ground is is info), roads
   above or below the ground off any structure (only roads that can stand on
   structures: a road on the ground is drawn on it, so where its curve's
@@ -2656,7 +2781,9 @@ What it checks:
   under what its line speed needs, trains only slow for it
   (`rail-curve-slows`, info) (#1116).
 - Nodes: arms that do not match the segments, nodes with no segment, many
-  arms, arms at a sharp angle, kinks (railways over 6 degrees, roads over
+  arms, arms at a sharp angle (not at a gore, where three one-way roads meet,
+  one in and two out or two in and one out: those meet sharply by design,
+  #1240), kinks (railways over 6 degrees, roads over
   60), dead ends (at the map's edge; where OSM joins two or more pieces and
   the game has one: `dead-end-lost-join`; where the piece that goes on was
   refused by the import, whose `import-refused-*` warning says why:
@@ -2667,10 +2794,18 @@ What it checks:
   cross with no node: on the level (an error; a footpath, a warning) or too
   close in height to pass.
 - Lanes (`LaneNetworkSingleton`): segments with no lanes in the network,
-  traffic lanes no turn leaves or enters at a junction of two or more arms,
+  traffic lanes no turn leaves or enters at a junction of two or more arms
+  (`lane-no-exit`, `lane-no-entry`, errors; where the junction lies within 50 m of
+  the map's edge, the road goes on beyond the map: `lane-cut-map-edge`, info;
+  where no other arm has a lane to turn to or come from, as with two one-way
+  pieces meeting head on or a road cut where it changes class:
+  `lane-one-way-clash`, info, and the junction's own findings say so, #1214),
   and islands: for cars, trams and trains, every lane outside the largest
   strongly connected part, with its shape (source, sink, through or
-  isolated). A two-way railway track counts once for each way. Trains change
+  isolated). For cars they are one line of `summary.txt` (how many, their
+  shapes, how many lie by a dead end, the biggest), not a finding each
+  (#1240): thousands are normal on one-way roads cut by the map's edge, and
+  only the largest part's share means much. A two-way railway track counts once for each way. Trains change
   ends on any track, so each way of a railway segment reaches the other
   (`TrackReversals`, #1111): without that, every one-way piece of a working
   double-track line counted as an island. Track islands, for trains and
@@ -2680,7 +2815,11 @@ What it checks:
   `import-refused-<reason>`. A piece whose plan was valid but which built
   nothing (#1114) is `duplicate` (every part of it on a road already built
   between the same junctions) or `tooshort` (both ends on one junction),
-  never `none` (`RoadNetworkEditor.WhyNothingBuilt`). Where a piece is
+  never `none` (`RoadNetworkEditor.WhyNothingBuilt`). A road piece built
+  as mapped over its grade or curve limit, or through a landmark's pier
+  (#1212, reason `Pier`), is `import-built-over-limit`,
+  and a node a refused piece left with car arms on one side only is
+  `import-gap` (#1245). Where a piece is
   refused inside its street, the street's other pieces left ending there in
   the open are dropped back to the first junction when no longer than 40 m
   (#1112, `StreetImportCommands.Stubs.cs`). Each real transport line that
@@ -2708,14 +2847,22 @@ so many, spread over the map; all when not given.
   or all lead out (`junction-all-in`, `junction-all-out`), an arm whose only
   way on is a U-turn (`junction-uturn-only`), and two lanes of one approach
   whose turns cross (`junction-turns-cross`; turns from different arms cross
-  where the junction controls them, and that is not a finding).
+  where the junction controls them, and that is not a finding). Turns cross
+  only when their lanes swap sides, lane i left of lane j where they start
+  but right of it where they end (#1216): a split of 3 lanes into 2 + 2 keeps
+  its order though the curves may touch.
 - **Routes through it.** For each way through (16 at most, U-turns last), the
   traffic's own pathfinder (`Pathfinder`, free-flowing traffic) is asked for a
   car's route from about 1 km up the arm in (or its far end) to about 1 km down
   the arm out, following each arm straight on. Findings: no route
   (`junction-route-none`), a route through the junction twice: it leaves and
   comes back (`junction-route-loops`), and one over 3 times the way along the
-  arms (`junction-route-detour`).
+  arms (`junction-route-detour`). A walk along an arm that stops short of
+  1 km, at a dead end, a loop or too many short lanes, is
+  `junction-walk-short` (info, #1240): that route is shorter than it says.
+- **Plain joins.** Nodes of two car arms of one class and the same lanes are
+  not routed or pictured, but their turn coverage is checked as above, with
+  "plain join" in the finding (#1240).
 - **Exits and entries.** Then routes between every pair of up to 200 of the
   motorway's exits and entries (`-osnetauditjunctionsample n`, 0 for none):
   where a motorway or trunk road's slip road meets another road, or the map's
@@ -2725,6 +2872,31 @@ so many, spread over the map; all when not given.
   (`junction-sample-detour`). The pairs are taken in an order spread over all
   the points, and stop after an hour; the summary says how many were tried.
   With no city import in the game there is no sample.
+  For each pair, a breadth-first search over the traffic lanes from every lane
+  leaving the exit (car turns, and the lane changes the pathfinder allows). If
+  it reaches a lane arriving at the entry, the pathfinder is asked for that
+  route; when it finds none, the pathfinder is at fault, and it is asked again
+  without its hierarchy. If the search reaches none, the network is at fault:
+  OSM's way between the two is walked piece by piece (`OsmRoadGraph`: by
+  edges, no U-turn but at a dead end, no turn restrictions; without the
+  pieces the import refused where it can) to the first piece the reached
+  lanes no longer follow. The cause there is one of `refused-piece`,
+  `lost-join`, `one-sided-gore`, `skipped-duplicate`, `partial-build`,
+  `missing-turn`, `missing-lane-change` or `unknown` (`RouteBreaks`), and
+  the finding is placed there, not at the route's start (#1240). A piece the
+  import built nothing of (refused whole, not as a duplicate) is never passed:
+  the way is cut there at the latest, and it is `refused-piece` (or
+  `one-sided-gore`), whatever lanes of other roads lie on its points (#1248:
+  a 14 m piece refused at a gore, its points on the gore's other arms, was
+  counted as a `lost-join`).
+  `breaks.tsv` has one line a place and cause, most routes cut first: rank,
+  x, z, cause, routes cut, the game's node, the segments before and after,
+  OSM's ways before and after, `osm_qa` (for the OSM QA tool's word on the
+  place, #1241; `-` until it is joined in) and detail. `segments.tsv` has the
+  routes found along each segment and the routes cut on it, with its class
+  and whether it is mainline or link (by OSM's `_link` tag). `summary.txt`
+  gives the breakdown: found, pathfinder at fault, network at fault by cause,
+  refused (OSM joins the two only through refused pieces), and OSM data.
 - **Pictures.** `junctions/NNNN-<x>_<z>-top.png`, straight down, framed to
   the junction's outline and turns and 60 m round them, and `-low.png`, 30
   degrees up, from out along its busiest arm, in photo mode's light at 13:00
@@ -2747,10 +2919,46 @@ OpenSquare.exe -osrealmap "38.72,-9.14,78000,78000,Lisboa 78 km" -osrealmaplayer
   -osimportcity -osnetaudit D:/audit/lisboa -osnetauditjunctions -osnetauditquit
 ```
 
-The checks are `JunctionCoverage`, `LaneWalk`, `JunctionRoutes` and
-`OsmRoadGraph` in `Core/Roads/Audit`, tested without Unity
-(`JunctionAuditTests`); `UI/NetworkAudit.Junctions.cs` reads the lanes,
-builds the traffic's network from them and moves the camera.
+The checks are `JunctionCoverage`, `LaneWalk`, `JunctionRoutes`,
+`OsmRoadGraph` and `RouteBreaks` in `Core/Roads/Audit`, tested without Unity
+(`JunctionAuditTests`, `RouteBreaksTests`); `UI/NetworkAudit.Junctions.cs` and
+`NetworkAudit.Routes.cs` read the lanes, build the traffic's network from them
+and move the camera.
+
+### The drive pass
+
+`-osnetauditdrive N`, with `-osnetaudit`, goes on after the route passes and
+drives the network (#1240): the pathfinder finding a route says nothing about
+cars managing it.
+
+- **The cars.** N trips on the running traffic, each from just inside the start
+  of one lane to just inside the end of another. The pairs are drawn from the
+  exit-to-entry routes the route pass sampled and found OSM joins, so the cars
+  measure the network, not random lanes (with no route pass, random pairs of
+  motorway and trunk lanes). The pairs and the departures (spread over the first
+  five game minutes) are drawn from the world seed, so the same game gives the
+  same cars. A pair the game cannot route is a row of its own, a finding about
+  the network, with the rank in `breaks.tsv` of the break where it is cut. The
+  summary gives arrivals out of all cars and out of cars with a route.
+- **The run.** The game runs at its fastest speed for `-osnetauditdrivetime`
+  minutes of game time (30 by default), or until every car is done, or for two
+  hours of real time. Whatever is still on the road is then taken off, so the
+  pictures show empty roads.
+- **`drive.tsv`**, one row a car: the lanes and places, the route (`found` or
+  `none`), the outcome, why a car was removed, when it left, the seconds it took,
+  the pathfinder's free-flow estimate for its first route, their ratio, the
+  route's metres and the longest time it stood still.
+- **Outcomes.** `arrived`; `stuck`, still on the road at the end and not moving
+  for 120 game seconds or more (a car that stood still that long and moved on
+  again is not stuck, but its `still_s` shows it); `removed`, taken off by the
+  traffic, with the reason from the traffic's own counters (`traffic stats`):
+  `traffic-stuck-removal` (ten minutes without moving), `gridlock-removal`,
+  `road-edit-removal`, `flood-removal`, or `unknown`; `moving`; `not-left`;
+  `no-route`. When counters of two kinds rise in one look, the counts are right
+  but which car got which reason is a guess.
+- **`summary.txt`** gets arrivals (a percent of the cars asked), stuck, removed
+  by reason, and the median and 95th percentile of the delay ratio over the
+  cars that arrived.
 
 ## Street lamps and signals
 

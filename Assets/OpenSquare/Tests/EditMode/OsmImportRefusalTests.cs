@@ -171,19 +171,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ALinkJoinedFarTooHighStaysRefusedForItsGrade()
+        public void ALinkJoinedFarTooHighStandsItsFreeEndWhereItsGradeReaches()
         {
-            // A join 30 m up with 40 m to come down is no short link but a join at the wrong height: refused, saying why.
+            // A join 30 m up with 40 m to come down: more than a level, so no steep link (#1112). Refused, it cut the road
+            // where it joins (#1245); now its free end is re-planned from the joined end, as low as its grade reaches.
             ViaductEndingAtTheOrigin(30f);
             OsmStreetProfile link = OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "primary_link", ["oneway"] = "yes" });
+            float grade = RoadEngineering.MaxGrade(link.Class);
             ImportStreetsCommand.KeepRefusals = true;
             var command = new ImportStreetsCommand(Street(1, 0, link, new NVector2(0, 0), new NVector2(0, 40)));
             command.Apply(Em, 0);
 
-            Assert.That(command.Refused, Is.EqualTo(1));
+            Assert.That(command.Refused, Is.Zero, command.Refusals.Count > 0 ? command.Refusals[0].First + " " + command.Refusals[0].FirstDetail : "");
             Assert.That(command.SteepLinks, Is.Zero);
-            Assert.That(command.Refusals[0].First, Is.EqualTo(RoadPlan.Problem.TooSteep));
-            Assert.That(command.Refusals[0].Last, Is.EqualTo(RoadPlan.Problem.TooSteep));
+            Assert.That(command.Replanned, Is.EqualTo(1));
+            Assert.That(command.OverLimitBuilt, Is.Zero, "within its grade");
+            Assert.That(NodeHeightAt(0f, 40f), Is.EqualTo(30f - grade * ImportStreetsCommand.SteepMargin * 40f).Within(0.3f));
         }
 
         [Test]

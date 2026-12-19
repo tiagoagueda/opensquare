@@ -1371,6 +1371,57 @@ namespace OpenSquare.Core.Traffic
         const float MaxNeighbourSpacing = 5.5f;
 
         /// <summary>
+        /// Whether <paramref name="o"/> runs beside <paramref name="lane"/> (#1249): across is how far to
+        /// its left (positive) or right, in metres. Lanes whose middles are level (within 3 m along) are
+        /// measured middle to middle, as ever. Where a fork trims the lanes of a piece at a skew the
+        /// middles drift apart along the road, so then the other lane is measured at the point nearest
+        /// this lane's middle, provided the two overlap along the road: lane order decides, not distance along.
+        /// </summary>
+        internal static bool SideBySide(Lane lane, float3 dir, float3 mid, Lane o, out float across)
+        {
+            float3 rel = o.Path.PointAt(o.Length * 0.5f) - mid;
+            float along = math.abs(math.dot(rel.xz, dir.xz));
+            across = dir.x * rel.z - dir.z * rel.x;
+            if (along > 3f)
+            {
+                // Skewed: measure at the other lane's point nearest this lane's middle.
+                float3 near = NearestPoint(o.Path, mid);
+                float3 d = near - mid;
+                float shift = math.dot(d.xz, dir.xz);
+                if (math.abs(shift) > (lane.Length + o.Length) * 0.5f - 1f)
+                {
+                    return false; // they do not run alongside each other
+                }
+
+                across = dir.x * d.z - dir.z * d.x;
+            }
+
+            float side = math.abs(across);
+            return side >= 0.5f && side <= MaxNeighbourSpacing;
+        }
+
+        static float3 NearestPoint(Polyline path, float3 p)
+        {
+            float3 best = path.Start;
+            float bestSq = float.PositiveInfinity;
+            for (int i = 0; i + 1 < path.PointCount; i++)
+            {
+                float3 a = path[i];
+                float3 ab = path[i + 1] - a;
+                float t = math.clamp(math.dot(p.xz - a.xz, ab.xz) / math.max(1e-6f, math.lengthsq(ab.xz)), 0f, 1f);
+                float3 q = a + ab * t;
+                float sq = math.lengthsq((q - p).xz);
+                if (sq < bestSq)
+                {
+                    bestSq = sq;
+                    best = q;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
         /// Sets each driving and bus lane's <see cref="Lane.LeftLane"/> and <see cref="Lane.RightLane"/>:
         /// among the lanes running the same way between the same two junctions, the nearest to
         /// either side, measured across at the middle of the lane.
@@ -1424,16 +1475,12 @@ namespace OpenSquare.Core.Traffic
                             continue;
                         }
 
-                        float3 rel = o.Path.PointAt(o.Length * 0.5f) - mid;
-                        float along = math.abs(math.dot(rel.xz, dir.xz));
-                        // Positive to the left of the way the lane runs (x east, z north).
-                        float across = dir.x * rel.z - dir.z * rel.x;
-                        float side = math.abs(across);
-                        if (along > 3f || side < 0.5f || side > MaxNeighbourSpacing)
+                        if (!SideBySide(lane, dir, mid, o, out float across))
                         {
                             continue;
                         }
 
+                        float side = math.abs(across);
                         if (across > 0f && side < bestLeft)
                         {
                             bestLeft = side;

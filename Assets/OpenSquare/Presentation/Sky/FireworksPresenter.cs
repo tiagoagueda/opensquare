@@ -54,6 +54,9 @@ namespace OpenSquare.Presentation.Sky
             new GameObject("Fireworks").AddComponent<FireworksPresenter>();
         }
 
+        /// <summary>Whether a show is going on: they play on while the game is paused, so every frame is drawn (#1268).</summary>
+        public static bool Showing => s_Instance != null && s_Instance.m_Nights.Showing;
+
         /// <summary>
         /// Celebrates with fireworks at a place in the city, or, with none,
         /// where the player is looking when the show begins. Does nothing

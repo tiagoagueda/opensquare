@@ -75,6 +75,14 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
 - **Elevation**: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus
   Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European
   Union and ESA. Each imported map records this in its `map.json`.
+- **Sea floor** (docs/MAPS.md "The sea floor", #1266): NOAA National Centers
+  for Environmental Information, DEM global mosaic: ETOPO 2022 15 Arc-Second
+  Global Relief Model (doi:10.25921/fd45-gt74) and NOAA's coastal digital
+  elevation models, public domain; over European seas, EMODnet Bathymetry
+  Consortium, EMODnet Digital Bathymetry (DTM),
+  https://emodnet.ec.europa.eu/en/bathymetry, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Each imported map records
+  the grids it used in its `map.json`.
 - **Water, coastlines and land use**: (c) OpenStreetMap contributors, ODbL 1.0.
 - **Test fixtures** (`Assets/OpenSquare/Tests/EditMode/Fixtures/*.osm`, #1257):
   cuts of OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.

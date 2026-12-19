@@ -72,7 +72,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 Bezier3 centre = seg.Curve.Sub(t0, math.max(t0, t1));
                 // Road traffic keeps to the advised speed on a curve tighter than the class's least radius (m/s, +inf for none).
                 float curveSpeed = RailSections.RailOf(seg.Section) == null
-                    ? RoadCurves.AdvisedSpeedKmh(seg.Section.Class, RailSections.MinRadius(centre, 16), seg.Section.SpeedLimit * 3.6f) / 3.6f
+                    ? RoadCurves.AdvisedSpeedKmh(seg.Section.Class, RailSections.MinRadius(centre, 16), seg.Section.SpeedLimit * 3.6f, seg.Section.Link) / 3.6f
                     : float.PositiveInfinity;
                 // A structure's advisory speed (#591) is a target as a curve's is.
                 if (seg.AdvisorySpeed > 0f && RailSections.RailOf(seg.Section) == null)
@@ -232,7 +232,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 int firstTurn = turns.Count;
-                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0));
+                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Side);
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
                 int vehicleTurns = turns.Count - firstTurn;
@@ -483,7 +483,7 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
-            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0)
+            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right)
         {
             int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
@@ -629,11 +629,13 @@ namespace OpenSquare.Core.Roads.Lanes
             // Lane markings first, then no merging left and right turns; keep the result only if it orphans no lane.
             var filtered = laid.FindAll(t => PermittedByLane(lanes[t.turn.From], t.turn.Type) || unmarked != null && unmarked.Contains(t.turn.From));
             filtered = MatchTracksInLine(filtered, lanes, armList, node); // each track runs on into its own (#1147)
-            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right);
-            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left);
+            filtered = MatchRoadLanesInLine(filtered, lanes, armList, side, out HashSet<long> inLine); // where two roads meet, lane i runs on into lane i (#1251)
+            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right, inLine);
+            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left, inLine);
             filtered = KeepToRingLanes(filtered, lanes, armList, node);
-            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : laid;
-            chosen = LinkLanesThrough(chosen, laid, lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
+            // Should the markings orphan a lane, every turn that could be laid is the way on, but still in order where two roads meet.
+            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : MatchRoadLanesInLine(laid, lanes, armList, side, out _);
+            chosen = LinkLanesThrough(chosen, MatchRoadLanesInLine(laid, lanes, armList, side, out _), lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
 
             // Then the player's lane connections (issue #160, LaneNetworkBuilder.LaneRules.cs).
             chosen = ApplyLaneRules(all, chosen, laneRules, lanes, armList, out laneProblem);
@@ -747,7 +749,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>A/B Street's remove_merging_turns, for driving lanes.</summary>
         static List<(NetTurn turn, int srcArm, int dstArm)> RemoveMergingTurns(
-            List<(NetTurn turn, int srcArm, int dstArm)> input, List<NetLane> lanes, List<ArmInfo> armList, TurnType type)
+            List<(NetTurn turn, int srcArm, int dstArm)> input, List<NetLane> lanes, List<ArmInfo> armList, TurnType type, HashSet<long> inLine = null)
         {
             // Which of the input's turns are kept, by place in the input (issue #1081: the result was
             // put back in order by searching the input for each turn, comparing turns field by field,
@@ -765,6 +767,12 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 long key = ((long)t.srcArm << 32) | (uint)t.dstArm;
+                if (inLine != null && inLine.Contains(key))
+                {
+                    kept[i] = true; // two roads meeting: the lanes are already matched in order (#1251)
+                    continue;
+                }
+
                 if (!groups.TryGetValue(key, out var group))
                 {
                     groups[key] = group = new List<int>();
@@ -1521,6 +1529,12 @@ namespace OpenSquare.Core.Roads.Lanes
                 return;
             }
 
+            // A one-way motorway or trunk fork or join (#1243): cars flow, there is nothing to signal.
+            if (FreeFlowControl(ref junction, armList, arms, vehicleArms))
+            {
+                return;
+            }
+
             // Signals where three or more arms are main roads (two avenues crossing).
             int top = 0, topCount = 0, mainRoads = 0;
             foreach (ArmInfo a in armList)
@@ -1580,6 +1594,134 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 SetRule(arms, junction.ArmStart + a, ApproachRule.Yield);
             }
+        }
+
+        /// <summary>
+        /// A diverge or a merge of one-way motorway or trunk roads (issue #1243): three arms, all motorway or
+        /// trunk class (a slip road is one of those classes in the import), every one carrying traffic one way only,
+        /// one in and two out or two in and one out. A diverge needs no control: Priority with every approach on
+        /// the major road, so nobody waits. At a merge the joining arm gives way (Yield) and the other goes first.
+        /// The joining arm is the slip road (the link flag of #1244) when only one is; then the one with fewer driving
+        /// lanes; then the one with the lower speed limit; then the one
+        /// whose road lies at the sharper angle to the road that leaves (its direction away from the junction is the
+        /// less opposite to the leaving road's); then the later one in arm order. Two-way nodes, crossings and nodes of four
+        /// or more arms are left to the usual rule. Returns false when the node is not one.
+        /// </summary>
+        static bool FreeFlowControl(ref NetJunction junction, List<ArmInfo> armList, List<NetArm> arms, int vehicleArms)
+        {
+            if (vehicleArms != 3 || armList.Count != 3)
+            {
+                return false;
+            }
+
+            var laneCount = new int[3];
+            var leaving = new bool[3];
+            int outs = 0;
+            for (int a = 0; a < 3; a++)
+            {
+                CrossSection section = armList[a].Section;
+                if (section.Class != RoadClass.Motorway && section.Class != RoadClass.Trunk)
+                {
+                    return false;
+                }
+
+                int away = 0, towards = 0;
+                foreach (LaneSpec lane in section.Lanes)
+                {
+                    if (lane.Type != LaneType.Driving && lane.Type != LaneType.Bus)
+                    {
+                        continue;
+                    }
+
+                    if (lane.Direction == LaneDirection.Forward)
+                    {
+                        away++;
+                    }
+                    else if (lane.Direction == LaneDirection.Backward)
+                    {
+                        towards++;
+                    }
+                    else
+                    {
+                        return false;
+                    }
+                }
+
+                // Seen from the junction, Forward leads away from it.
+                if (away > 0 == towards > 0)
+                {
+                    return false;
+                }
+
+                laneCount[a] = away + towards;
+                leaving[a] = away > 0;
+                if (leaving[a])
+                {
+                    outs++;
+                }
+            }
+
+            if (outs == 2)
+            {
+                junction.Control = IntersectionControl.Priority;
+                SetAllRules(junction, armList, arms, ApproachRule.Major);
+                return true;
+            }
+
+            if (outs != 1)
+            {
+                return false;
+            }
+
+            int exit = leaving[0] ? 0 : leaving[1] ? 1 : 2;
+            int first = -1, second = -1;
+            for (int a = 0; a < 3; a++)
+            {
+                if (a == exit)
+                {
+                    continue;
+                }
+
+                if (first < 0)
+                {
+                    first = a;
+                }
+                else
+                {
+                    second = a;
+                }
+            }
+
+            int joining = second;
+            if (armList[first].Section.Link != armList[second].Section.Link)
+            {
+                joining = armList[first].Section.Link ? first : second;
+            }
+            else if (laneCount[first] != laneCount[second])
+            {
+                joining = laneCount[first] < laneCount[second] ? first : second;
+            }
+            else if (armList[first].Section.SpeedLimit != armList[second].Section.SpeedLimit)
+            {
+                joining = armList[first].Section.SpeedLimit < armList[second].Section.SpeedLimit ? first : second;
+            }
+            else
+            {
+                float dotFirst = math.dot(armList[first].Direction, armList[exit].Direction);
+                float dotSecond = math.dot(armList[second].Direction, armList[exit].Direction);
+                if (dotFirst > dotSecond)
+                {
+                    joining = first;
+                }
+            }
+
+            junction.Control = IntersectionControl.Priority;
+            for (int a = 0; a < 3; a++)
+            {
+                SetRule(arms, junction.ArmStart + a, a == joining ? ApproachRule.Yield : ApproachRule.Major);
+            }
+
+            return true;
         }
 
         static bool HasCrossing(List<NetMovement> movements, NetJunction junction)

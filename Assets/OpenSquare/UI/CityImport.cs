@@ -304,6 +304,8 @@ namespace OpenSquare.UI
                     m_Segments += streets.Segments;
                     m_Decks.Add(streets.CarriedWays, streets.CutWays, streets.JoinedWays);
                     if (KeepForAudit && Last != null) Last.Refusals.AddRange(streets.Refusals);
+                    if (KeepForAudit && Last != null) Last.OverLimit.AddRange(streets.OverLimit);   // #1245
+                    if (KeepForAudit && Last != null) Last.Gaps.AddRange(streets.Gaps);             // #1245
                     Progress.Advance(CityImportProgress.Stage.Streets, m_InFlightUnits);
                     // Sized by the time the batch itself took (#1100); the frame's when it was not measured here.
                     // Its budget grows with the rest of the frame (drawing, the simulation), so the import keeps its share of the time.
@@ -537,6 +539,12 @@ namespace OpenSquare.UI
 
         /// <summary>Each piece it refused, while <see cref="CityImport.KeepForAudit"/>.</summary>
         public readonly List<StreetRefusal> Refusals = new List<StreetRefusal>();
+
+        /// <summary>Each piece it built as mapped over its grade or curve limit (#1245), the limit in <see cref="StreetRefusal.First"/>, while <see cref="CityImport.KeepForAudit"/>.</summary>
+        public readonly List<StreetRefusal> OverLimit = new List<StreetRefusal>();
+
+        /// <summary>Each node a refused piece left with car arms on one side only (#1245), at the piece's <see cref="StreetRefusal.AX"/> end, while <see cref="CityImport.KeepForAudit"/>.</summary>
+        public readonly List<StreetRefusal> Gaps = new List<StreetRefusal>();
 
         /// <summary>The pieces it was given, while <see cref="CityImport.KeepForAudit"/> (where OSM's ways end and meet); null otherwise.</summary>
         public IReadOnlyList<OsmStreetPiece> OsmPieces;

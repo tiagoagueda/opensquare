@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Underground;
+using OpenSquare.Presentation.Terrain;
 using OpenSquare.Presentation.Underground;
 
 namespace OpenSquare.UI
@@ -26,6 +27,15 @@ namespace OpenSquare.UI
             });
             View("underground.xray", "See through the ground (U)", IconKind.Underground, "U", UndergroundViewMode.XRay);
             View("underground.slice", "Cut the ground away to a depth (U, then I and K)", IconKind.Lower, null, UndergroundViewMode.Slice);
+
+            // The water surface hidden, to see the beds under it (#1267); with the views above, a tunnel under a river shows whole.
+            HudRegistry.Register(new HudTool
+            {
+                Id = "underground.nowater", Group = group, Order = 60, Name = "Hide the water, to see the beds (Shift+I)", Icon = IconKind.Water, Key = "Shift+I",
+                IsActive = () => WaterView.Hidden,
+                Toggle = WaterView.Toggle,
+                Hint = WaterView.Hint,
+            });
 
             HudRegistry.Register(new HudMenuOption
             {

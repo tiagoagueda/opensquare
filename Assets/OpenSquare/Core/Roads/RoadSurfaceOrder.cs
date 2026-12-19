@@ -32,7 +32,14 @@ namespace OpenSquare.Core.Roads
         /// or more, two for five or more. Deterministic, so a junction's pieces
         /// always lie in the same order.
         /// </summary>
-        public static int Rank(RoadClass roadClass, int drivingLanes)
+        public static int Rank(RoadClass roadClass, int drivingLanes) => Rank(roadClass, drivingLanes, false);
+
+        /// <summary>
+        /// A road's rank, as <see cref="Rank(RoadClass, int)"/>; a slip road (<paramref name="link"/>,
+        /// <see cref="Lanes.CrossSection.Link"/>, issue #1244) lies one below its class whatever its lanes,
+        /// so always below its carriageway (which is never below its class), where they overlap at a gore.
+        /// </summary>
+        public static int Rank(RoadClass roadClass, int drivingLanes, bool link)
         {
             int tier;
             switch (roadClass)
@@ -45,6 +52,7 @@ namespace OpenSquare.Core.Roads
                 default: tier = 0; break;
             }
 
+            if (link) return Math.Max(0, tier - 1);
             int lanes = drivingLanes >= 5 ? 2 : drivingLanes >= 3 ? 1 : 0;
             return Math.Min(MaxRank, tier + lanes);
         }
