@@ -53,6 +53,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>Width a double track of trams on rails takes, metres, in the same comparison.</summary>
         public const float SteelDoubleTrackMetres = 6.5f;
 
+        /// <summary>
+        /// Width of one track's strip, metres (#1284): half of <see cref="DoubleTrackMetres"/>, so two take what
+        /// the type's double track does. A strip of rails is 3.2 m or more.
+        /// </summary>
+        public const float LaneMetres = DoubleTrackMetres * 0.5f;
+
         /// <summary>Height of the guide rail, metres (8 cm, in a 24 to 30 cm concrete slab).</summary>
         public const float RailHeightMetres = 0.08f;
 

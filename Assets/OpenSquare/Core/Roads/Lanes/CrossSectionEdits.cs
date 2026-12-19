@@ -756,12 +756,45 @@ namespace OpenSquare.Core.Roads.Lanes
             return copy;
         }
 
-        /// <summary>Sets the gauge of the road's tram track, millimetres: 1435 for standard gauge, 0 for a central guide rail (#1307).</summary>
+        /// <summary>
+        /// Sets the gauge of the road's tram track, millimetres: 1435 for standard gauge, 0 for a central guide rail (#1307).
+        /// Guided trams are narrower, so a track strip of the usual width becomes <see cref="Rail.CentralRail.LaneMetres"/>
+        /// wide with a central guide rail, and gets its width back with rails (#1284). A strip the player made another
+        /// width keeps it.
+        /// </summary>
         public static CrossSection WithTrackGauge(this CrossSection section, int gaugeMm)
         {
             CrossSection copy = section.Clone();
+            bool was = Rail.CentralRail.Is(copy.TrackGaugeMm), becomes = Rail.CentralRail.Is(gaugeMm);
             copy.TrackGaugeMm = gaugeMm;
+            if (was == becomes)
+            {
+                return copy;
+            }
+
+            CrossSection preset = RoadPresets.Get(copy.Id);
+            for (int i = 0; i < copy.Lanes.Count; i++)
+            {
+                LaneSpec lane = copy.Lanes[i];
+                if (lane.Type != LaneType.LightRail) continue;
+                float rails = RailsWidth(preset, copy, i);
+                if (Math.Abs(lane.Width - (becomes ? rails : Rail.CentralRail.LaneMetres)) > 0.011f) continue;
+                lane.Width = becomes ? Math.Min(rails, Rail.CentralRail.LaneMetres) : rails;
+                copy.Lanes[i] = lane;
+            }
+
             return copy;
+        }
+
+        /// <summary>How wide a tram track's strip with rails is: as in the preset the road was built from (3.3 m on ballast), else the usual.</summary>
+        static float RailsWidth(CrossSection preset, CrossSection section, int lane)
+        {
+            if (preset != null && preset.Lanes.Count == section.Lanes.Count && preset.Lanes[lane].Type == LaneType.LightRail && !Rail.CentralRail.Is(preset.TrackGaugeMm))
+            {
+                return preset.Lanes[lane].Width;
+            }
+
+            return LaneType.LightRail.DefaultWidth();
         }
 
         /// <summary>Strings wires over the road or takes them down.</summary>
