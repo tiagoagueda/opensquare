@@ -395,6 +395,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnModel.cs" />
+    <Compile Include="$(OsDir)Core\Roads\MotorwayForks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetSections.cs" />
     <Compile Include="$(OsDir)Core\Traffic\Polyline.cs" />
     <Compile Include="$(OsDir)Core\Traffic\SignalPlan.cs" />

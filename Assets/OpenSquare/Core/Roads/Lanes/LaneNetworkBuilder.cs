@@ -627,6 +627,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // Should the markings orphan a lane, every turn that could be laid is the way on, but still in order where two roads meet.
             var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : MatchRoadLanesInLine(laid, lanes, armList, side, out _);
             chosen = LinkLanesThrough(chosen, MatchRoadLanesInLine(laid, lanes, armList, side, out _), lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
+            chosen = MapMotorwayFork(chosen, laid, lanes, armList, node, side); // a motorway diverge or merge: lanes one by one, none crossing (#1250)
 
             // Then the player's lane connections (issue #160, LaneNetworkBuilder.LaneRules.cs).
             chosen = ApplyLaneRules(all, chosen, laneRules, lanes, armList, out laneProblem);

@@ -1236,6 +1236,27 @@ merges into its neighbour: on the kerb side (the right where traffic keeps right
 edges say otherwise. Bus lanes run on into bus lanes, or into the nearest car lane. Cars change lanes along the road, not at the
 joint, wherever the road allows it. Tracks and a junction with three or more roads are laid as before.
 
+At a motorway or trunk diverge or merge (#1250, `MotorwayForks`, `LaneNetworkBuilder.MotorwayForks.cs`), the lanes are mapped
+one by one too, instead of every lane to every lane. A fork is a node of three one-way motorway or trunk roads (slip roads
+included), one in and two out, or two in and one out. The slip road is the one marked as a link, else the one with fewer lanes,
+then the lower speed limit, then the sharper angle: the same choice that decides who gives way at a merge. Its side is read from
+where the lanes lie a little way out, else the kerb side, so left-hand traffic is the mirror.
+- At a diverge, the lanes on the slip road's side go to it and the others run on along the main road, in order. How many go to the
+  slip road: the lanes marked for its side in `turn:lanes` where the marks are whole and in order, else as many as the main road
+  does not need. Where the main road needs every lane (three lanes on and a lane off), the lane next to the slip road may go
+  either way.
+- At a merge, the slip road feeds the lanes on its side and the main road the rest; where the main road fills every lane, the
+  slip road merges into the lane beside it.
+- Within each side, a lane gained is fed from its neighbour and a lane dropped merges into it, on the slip road's side. Bus lanes
+  run on into bus lanes.
+- Cars change lanes before the fork. Where a lane cannot (a solid line, `change:lanes`, or a tunnel where drivers keep to their
+  lane), it keeps a way to the other branch, so no route is lost; those turns may cross, as the lines on the road say.
+- Where a branch has no lane for cars (a bus-only slip road), or a vehicle could no longer reach a branch, the junction keeps
+  every turn as before.
+
+The control stays as it was (#1243). `MotorwayForks.Events` says how a node of four or more such roads would split into forks a
+few metres apart (joins first, nearest first; then exits, furthest out first); those nodes keep every turn for now.
+
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
 sharp angle the kerbs run on until they meet, at a nose, and the space
