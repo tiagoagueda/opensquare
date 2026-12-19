@@ -777,6 +777,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             var along = new List<List<long>>();
+            var alongGauges = new List<int>();   // each folded way's gauge, for its street (#1260)
             var folded = new HashSet<Way>();
             var nearby = new List<int>();
             foreach (Way tram in trams)
@@ -802,6 +803,7 @@ namespace OpenSquare.Core.Roads.Osm
                 if (near < total * 0.6f) continue;
                 folded.Add(tram);
                 along.Add(new List<long>(tram.Nodes));
+                alongGauges.Add(tram.Profile.Rail.GaugeMm);
             }
 
             if (folded.Count == 0)
@@ -812,7 +814,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             ways.RemoveAll(w => folded.Contains(w));
             TramTracks += trams.Count - folded.Count;
-            MarkTrams(ways, along, positions);
+            MarkTrams(ways, along, positions, alongGauges);
         }
 
         static bool UsedElsewhere(List<Way> users, HashSet<Way> dropped)

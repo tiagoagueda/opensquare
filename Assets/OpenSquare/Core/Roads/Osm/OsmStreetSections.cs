@@ -56,7 +56,10 @@ namespace OpenSquare.Core.Roads.Osm
             // Its lamps as OSM's lit tag says, or its kind's default where the way says nothing (issue #1146).
             section.Lamps = profile.Lit ?? LampRules.DefaultFor(profile.Class);
             // Tram tracks in the street (issue #566): the street's own tram option, as the road tool adds it.
-            return profile.Tram && profile.Class != RoadClass.Motorway && profile.Class != RoadClass.Footway ? section.WithTramTracks(true) : section;
+            if (!profile.Tram || profile.Class == RoadClass.Motorway || profile.Class == RoadClass.Footway) return section;
+            section = section.WithTramTracks(true);
+            // The gauge of the tram way folded into the street (issue #1260); none known: standard gauge.
+            return profile.TramGaugeMm > 0 ? section.WithTrackGauge(profile.TramGaugeMm) : section;
         }
     }
 }

@@ -282,7 +282,7 @@ return {
     dual_gauge = { "iberian+standard" },   -- a third rail; costs 150 % more
     -- Gauges whose trains run on each other's track: Russia's and Finland's, Spain's new and old broad
     -- gauge, standard gauge and its small metro variations (Madrid's 1445 mm). India's 1676 mm is its own.
-    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445" },
+    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445", "1581+1588" },   -- 1581+1588: Philadelphia's and Pittsburgh's trolley gauges (#1260)
     -- Wider and taller trains on Russian and Indian lines (metres): Russia's T profile (GOST 9238) and
     -- India's broad-gauge moving dimensions (12 ft by 14 ft). Standard-gauge stock that fits them is
     -- offered on their gauge too, with new bogies.

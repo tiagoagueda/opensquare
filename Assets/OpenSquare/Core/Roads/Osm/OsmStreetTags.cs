@@ -88,6 +88,12 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Tram;
 
         /// <summary>
+        /// The gauge of the tram track in the street, millimetres (issue #1260): that of the tram way folded
+        /// into it, the commonest by length where several run along it. 0 for none known: standard gauge.
+        /// </summary>
+        public int TramGaugeMm;
+
+        /// <summary>
         /// Metres to the right (looking along the way) from the OSM line to the
         /// middle of the street (issue #566, <c>placement</c>): the line is drawn
         /// along one lane's edge or middle rather than the carriageway's middle.
@@ -184,6 +190,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (Tram) text.Append(" +tram");
+            if (Tram && TramGaugeMm > 0) text.Append(' ').Append(TramGaugeMm).Append("mm");   // #1260
             if (Lit.HasValue) text.Append(" lit:").Append(Lit.Value);
             return text.ToString();
         }

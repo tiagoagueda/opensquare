@@ -97,7 +97,8 @@ namespace OpenSquare.Tests
             Assert.That(rules.GaugesOf(RailKind.Commuter), Has.No.Member(RailRules.RussianGaugeMm));
             Assert.That(rules.GaugesOf(RailKind.Metro), Has.No.Member(RailRules.IndianGaugeMm));
             Assert.That(RailPresets.GaugeOptions(RailKind.Heavy, rules), Is.EquivalentTo(new[] { (1000, 0), (1067, 0), (1435, 0), (1668, 0), (1668, 1435) }));
-            Assert.That(RailPicker.Gauges(rules), Has.No.Member((RailRules.RussianGaugeMm, 0)));
+            Assert.That(RailPicker.Gauges(rules), Has.Member((RailRules.RussianGaugeMm, 0)), "offered to tram track (#1260)");
+            Assert.That(RailPicker.Gauges(rules), Has.No.Member((RailRules.IndianGaugeMm, 0)));
 
             // A ruleset that names gauges but offers none in particular offers each, as before.
             rules.SetOfferedGauges(null);
