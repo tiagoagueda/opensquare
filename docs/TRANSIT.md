@@ -1289,10 +1289,12 @@ of two-way tram track joined end to end at nodes where nothing else of the
 tram network meets, and it ends where one-way track meets it (a loop, double
 track) or where three or more tracks meet. Each section lists its tracks in
 order and the nodes at its ends; `SectionOfTrafficLane` finds the section of
-a traffic lane (both ways of a single track give the same). This is the hook
-for tram signals (#1259), which let one tram into a section at a time and
-stand at its ends; until they come, trams on a single track are not held
-apart. Tram-trains on the main line take no railway blocks either (they run
+a traffic lane (both ways of a single track give the same). The traffic
+network carries them by traffic lane (`TrafficNetwork.TramBlocks`, a
+`TramBlockMap` the lane network's adapter builds), and tram signals (#1259)
+hold trams apart on them: see "Tram signals (#1259)" below. A gauntlet lets
+trams going the same way follow each other in (it is short and in sight end
+to end); single track lets one tram in at a time. Tram-trains on the main line take no railway blocks either (they run
 as trams there): see "Railway signals and track ends".
 
 ## Tram signals (#1259)
@@ -1302,9 +1304,28 @@ Trams have signal heads of their own, in the style of the game's region
 the four lights as a T from Russia to Central Asia), a stage that runs only
 when a tram is detected up the track, signals where tram track leaves the
 street, and points indicators before facing points. See design/TRAFFIC.md,
-"Tram signals", and the ruleset's `tram_signals` (docs/RULESETS.md). The
-signals that let one tram at a time onto single track or gauntlet track
-(`SingleTrackBlocks`) are there for the track forms of #1263.
+"Tram signals", and the ruleset's `tram_signals` (docs/RULESETS.md).
+
+**Single-track signals** (with #1263). Every single-track or gauntlet
+section is a block (`SingleTrackBlocks`), and a signal head stands at each of
+its ends beside every tram track into it, in the region's tram signal style
+(white bars where trams follow car heads or Japan's arrows). A tram whose
+next lane is in a section it is not in asks the block at the junction before
+it every tick it waits there, and waits at its stop line until it is let in;
+first come, first served across the ends. Its signal shows proceed until it
+is on the section's track, then stop again, with the call lamp lit while a
+tram waits. The tram leaves the block once its tail is off the section. A
+tram that stops at a stop inside a section keeps it while it stands there,
+and its next trip from that stop takes the hold over, so a tram coming the
+other way cannot run in on it (a hold left by a tram that does not set off
+again goes after 30 minutes). A tram found on a section it does not hold
+(it set off there, the track was rebuilt round it, or a save from before
+the blocks) takes a hold too, so every tram on single track holds it. The
+blocks are saved (`traffic.tram-blocks`, docs/SAVES.md). Where single track
+meets single track at a junction, two trams wanting each other's section
+both wait; the traffic takes one off after ten minutes, as any stuck
+vehicle, so lay a passing loop between them. Details: design/TRAFFIC.md,
+"Tram signals".
 
 ## Coaches and the coach terminal
 

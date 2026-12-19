@@ -828,12 +828,48 @@ Trams have signals of their own, apart from the cars' (Core `TramSignals`,
   far end, `Forget` when taken off the line. First come, first served across
   the ends; a waiter that stops calling for two seconds is dropped. Its
   heads show `LampsAt(block, end, style)`; `Write`/`Read` save it.
+- **Single-track blocks in the traffic** (with #1263). The lane network's
+  adapter gives the traffic network its single-track sections by traffic
+  lane (`TrafficNetwork.TramBlocks`, a `TramBlockMap`; section ends are
+  junction numbers, which are the traffic's intersections). The traffic
+  defines a block per section with ends (`TramBlockMap.DefineIn`: gauntlets
+  are convoy blocks, single track is not; a section with the same ends
+  keeps who is in it). Each tick, after the junction requests and before
+  admission, `TrafficSim.FollowTramBlocks` (TrafficSim.TramBlocks.cs) goes
+  through the trams in id order with the pure rules of `TramBlockRules`: a
+  tram on a section's track (a turn counts as the lane it goes into) has
+  passed its signal; one whose tail (its length back along its route) is off
+  the section leaves it; one let in that no longer asks to go in leaves it;
+  one on a section without a hold takes one (`Occupy`), or takes over the
+  hold of a tram whose trip ended there (`Hand`: a stop inside the section,
+  the same tram's next trip); one waiting at a junction to go into a section
+  it does not hold asks its block (`RequestAt` by the junction). Admission
+  (`CanGo`) keeps a tram that does not hold the section beyond at its stop
+  line (`WaitReason.Barrier`, as a railway route at danger), so held trams
+  move as any vehicle at a stop line, in Burst or not, alike on every
+  machine. A tram's trip ending (`Finish`) takes it out of every block when
+  it was taken off the line; arrived, it keeps the sections its tail is in
+  (`TramBlockRules.ParkedTicks`, 30 minutes at most, unless its next trip
+  takes them over). After a road edit the blocks are defined again on the
+  new sections, trams standing at stops on single track keep it, and trams
+  on sections are found at the first tick; waiters ask again. Saved as
+  `traffic.tram-blocks` (Order 524, after the traffic; a save without it
+  held nothing, and trams on single track take holds at the first tick).
+  The heads (`TrafficSim.TramBlockSignals`: the end of every tram lane with
+  a turn into a section it is not in) are drawn by
+  TrafficPresenter.TramSignals.cs, 4 m behind a signalled junction's tram
+  head where they share a stop line.
 
 **Open:** the call lamp is not lit on junction heads yet (the drawing does
 not know whether a tram waits); a player's stage cannot name a tram's
 movement apart from the cars' going the same way; trams are not held for
-points that are still moving; the single-track blocks are not used until
-#1263 builds the track forms.
+points that are still moving; two trams each holding a single-track section
+the other wants (single track meeting single track at a junction) wait for
+each other until the traffic takes one off as stuck (ten minutes); a tram
+that starts a trip inside a section where another tram's trip ended takes
+over that tram's hold instead of holding the section beside it; single-track
+signals in Japan light their bars in the region's yellow; only trams are
+held by the blocks (a train on light-rail track is not).
 
 ## Collisions (28 November 2026)
 
