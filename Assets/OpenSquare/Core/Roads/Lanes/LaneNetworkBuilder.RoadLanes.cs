@@ -92,6 +92,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 var keep = new HashSet<(int, int)>();
                 foreach (var (pf, pt) in wanted) keep.Add((src[pf], dst[pt]));
+                // A lane that ends along an imported motorway merges over the taper before the node (#1251, LaneNetworkBuilder.Taper.cs).
+                if (LaneTaper.Applies(srcArm.Section, dstArm.Section)) MarkEndingLanes(input, group, src, EndingLanes(wanted, ls, ld, kerbHigh));
                 foreach (int i in group)
                 {
                     if (!keep.Contains((input[i].turn.From, input[i].turn.To))) drop.Add(i);

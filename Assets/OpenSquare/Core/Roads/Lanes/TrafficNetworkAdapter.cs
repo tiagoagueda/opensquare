@@ -242,6 +242,12 @@ namespace OpenSquare.Core.Roads.Lanes
                     }
                 }
 
+                // A lane a motorway drops: routes merge out of it over the taper before the node (#1251).
+                if (turn.LaneEnds && !turn.Type.IsPedestrian())
+                {
+                    builder.SetLaneEnds(trafficTurn[t]);
+                }
+
                 // No way into a turn pocket from the junction before (#563): vehicles come in by the lane it
                 // widens out of and change into it over its taper (TrafficNetworkBuilder links them).
             }

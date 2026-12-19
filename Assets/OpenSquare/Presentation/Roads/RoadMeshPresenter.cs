@@ -51,6 +51,7 @@ namespace OpenSquare.Presentation.Roads
         readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
         readonly List<RoadMeshBuilder.JunctionArm> m_Arms = new List<RoadMeshBuilder.JunctionArm>();
         readonly RoadForkLayout m_Forks = new RoadForkLayout();
+        readonly RoadTaperLayout m_Tapers = new RoadTaperLayout();
 
         World m_World;
         EntityQuery m_NetworkQuery;
@@ -251,6 +252,7 @@ namespace OpenSquare.Presentation.Roads
 
             m_BuiltVersion = network.Version;
             m_Forks.Refresh(network.Version);
+            m_Tapers.Refresh(network.Version);
             SyncSegments(em);
             SyncNodes(em);
             TintSnow(true);
@@ -369,6 +371,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float trimmedLength = math.max(0.01f, s.Length - s.StartTrim - s.EndTrim);
+                m_Tapers.Segment(em, entities[i], s, trimmedLength, m_Builder.Tapers); // a lane gained or dropped tapers (#1251)
                 bool elevated = s.Vertical.Elevates();
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
@@ -625,6 +628,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
+                m_Tapers.NodeArms(em, entities[i], m_Arms); // a lane gained or dropped: the strips run on one to one (#1251)
 
                 m_Builder.Clear();
                 // The junction's surface at the highest road's rank, over any end of a lesser one (#1203); level with

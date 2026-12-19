@@ -267,6 +267,8 @@ namespace OpenSquare.Presentation.Roads
 
             float straight = -math.dot(math.normalizesafe(a.Direction.xz), math.normalizesafe(b.Direction.xz));
             if (straight < math.cos(math.radians(JunctionPlate.StraightOnDegrees))) return false;
+            // An imported motorway gaining or dropping a lane tapers along the wider piece instead (#1251, RoadTaperLayout).
+            if (RoadTaperLayout.Tapers(a.Section, b.Section, RoadTaperLayout.Side)) return false;
             float2 ca = Carriageway(a.Section), cb = Carriageway(b.Section);
             float ta = JunctionPlate.TaperLength(new V2(ca.x, ca.y), new V2(-a.Half, a.Half), new V2(cb.x, cb.y), new V2(-b.Half, b.Half));
             float tb = JunctionPlate.TaperLength(new V2(cb.x, cb.y), new V2(-b.Half, b.Half), new V2(ca.x, ca.y), new V2(-a.Half, a.Half));
