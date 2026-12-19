@@ -390,14 +390,14 @@ namespace OpenSquare.Core.Roads.Lanes
             foreach (ArmInfo a in armList)
             {
                 NetworkInput.Segment seg = input.Segments[a.Segment];
-                geometryArms.Add(new IntersectionGeometry.Arm
+                geometryArms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                 {
                     Centre = IntersectionGeometry.Sample(seg.Curve, !a.AtStart),
                     LeftHalfWidth = a.LeftHalf,
                     RightHalfWidth = a.RightHalf,
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                     SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(seg.Section), // #1147
-                });
+                }, a.Section)); // tram corners (#1258)
             }
 
             return IntersectionGeometry.Compute(geometryArms).Polygon;
@@ -578,7 +578,7 @@ namespace OpenSquare.Core.Roads.Lanes
                                 // Railway track turns through a switch or round an eased bend, a tram
                                 // round a street corner, never round a hairpin (#1147, #1154, #1142).
                                 curve = TrackTurn(fromCurve, toCurve, out float radius, out float turned);
-                                if (!LaysTrackTurn(from, to, railArms, turned, radius))
+                                if (!LaysTrackTurn(from, to, railArms, turned, radius, drivingArms > 0))
                                 {
                                     continue;
                                 }

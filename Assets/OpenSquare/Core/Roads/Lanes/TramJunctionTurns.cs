@@ -33,7 +33,20 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public TramTurnGap Gap;
 
+        /// <summary>Joined: the radius of its curve, the tightest of its tracks', metres (#1258); infinite straight on.</summary>
+        public float Radius;
+
+        /// <summary>
+        /// Joined: how far the junction's kerb corners inside the turn stay from its tracks' centre
+        /// lines, metres (#1258, the swept path); infinite where none lies inside it. Under
+        /// <see cref="TramCurves.CornerClearance"/> a tram's body sweeps over the kerb.
+        /// </summary>
+        public float Clearance;
+
         public bool Joined => Gap == TramTurnGap.None;
+
+        /// <summary>Whether a tram's body clears the kerbs round this turn (#1258).</summary>
+        public bool SweptPathClear => Clearance >= TramCurves.CornerClearance * (1f - RailBends.RadiusTolerance);
     }
 
     /// <summary>
@@ -74,11 +87,30 @@ namespace OpenSquare.Core.Roads.Lanes
                 return result;
             }
 
+            // The junction's outline: its kerb corners, for the swept path (#1258).
+            var outline = new List<float2>();
+            if (network.Junctions != null && network.Outlines != null)
+            {
+                foreach (NetJunction j in network.Junctions)
+                {
+                    if (j.Node != node) continue;
+                    for (int k = j.OutlineStart; k < j.OutlineStart + j.OutlineCount && k < network.Outlines.Length; k++) outline.Add(network.Outlines[k]);
+                    break;
+                }
+            }
+
             var joined = new HashSet<long>();
+            var radius = new Dictionary<long, float>();
+            var clearance = new Dictionary<long, float>();
             foreach (NetTurn turn in network.Turns)
             {
                 if (turn.Junction != node || !network.Lanes[turn.From].Type.IsTrack() || !network.Lanes[turn.To].Type.IsTrack()) continue;
-                joined.Add(((long)network.Lanes[turn.From].Segment << 32) | (uint)network.Lanes[turn.To].Segment);
+                long key = ((long)network.Lanes[turn.From].Segment << 32) | (uint)network.Lanes[turn.To].Segment;
+                joined.Add(key);
+                float r = RailSections.MinRadius(turn.Curve, 16);
+                radius[key] = radius.TryGetValue(key, out float had) ? math.min(had, r) : r;
+                float c = InsideClearance(turn.Curve, outline);
+                clearance[key] = clearance.TryGetValue(key, out float was) ? math.min(was, c) : c;
             }
 
             foreach (KeyValuePair<int, float2> from in into)
@@ -87,12 +119,15 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     if (from.Key == to.Key) continue;
                     float degrees = TrackJunctionRoom.TurnDegrees(from.Value, to.Value);
-                    TramTurnGap gap = joined.Contains(((long)from.Key << 32) | (uint)to.Key) ? TramTurnGap.None
+                    long key = ((long)from.Key << 32) | (uint)to.Key;
+                    TramTurnGap gap = joined.Contains(key) ? TramTurnGap.None
                         : degrees > RailBends.TramMaxTurnDegrees + RailBends.AngleTolerance ? TramTurnGap.TooSharp
                         : TramTurnGap.NotJoined;
                     result.Add(new TramJunctionTurn
                     {
                         FromSegment = from.Key, ToSegment = to.Key, FromDirection = from.Value, ToDirection = to.Value, Degrees = degrees, Gap = gap,
+                        Radius = radius.TryGetValue(key, out float r) ? r : float.PositiveInfinity,
+                        Clearance = clearance.TryGetValue(key, out float c) ? c : float.PositiveInfinity,
                     });
                 }
             }
@@ -103,6 +138,43 @@ namespace OpenSquare.Core.Roads.Lanes
         static void Add(SortedDictionary<int, float2> arms, int segment, float2 away)
         {
             if (!arms.ContainsKey(segment)) arms[segment] = away;
+        }
+
+        /// <summary>
+        /// How near the outline's corners on the inside of a turning curve come to it, metres (#1258): for each
+        /// corner whose nearest point of the curve has it on the side the curve turns to, its distance; infinite
+        /// for a straight run or none inside. The curve's own ends lie on the outline's arm ends and are skipped.
+        /// </summary>
+        public static float InsideClearance(in Bezier3 curve, List<float2> outline)
+        {
+            const int Steps = 24;
+            float2 a0 = math.normalizesafe(curve.Direction(0f).xz), a1 = math.normalizesafe(curve.Direction(1f).xz);
+            float turn = a0.x * a1.y - a0.y * a1.x;
+            if (outline == null || outline.Count == 0 || math.abs(turn) < 1e-3f) return float.PositiveInfinity;
+            var points = new float2[Steps + 1];
+            for (int i = 0; i <= Steps; i++) points[i] = curve.Position(i / (float)Steps).xz;
+            float least = float.PositiveInfinity;
+            foreach (float2 k in outline)
+            {
+                float best = float.PositiveInfinity;
+                int at = 0;
+                for (int i = 0; i <= Steps; i++)
+                {
+                    float d = math.distancesq(points[i], k);
+                    if (d < best)
+                    {
+                        best = d;
+                        at = i;
+                    }
+                }
+
+                if (at == 0 || at == Steps) continue; // beside an end: the arm's edge, not a corner the curve rounds
+                float2 dir = math.normalizesafe(curve.Direction(at / (float)Steps).xz), v = k - points[at];
+                if ((dir.x * v.y - dir.y * v.x) * turn <= 0f) continue; // outside the turn
+                least = math.min(least, math.sqrt(best));
+            }
+
+            return least;
         }
 
         /// <summary>Which way a curve leaving the junction at its start runs, unit length on the ground.</summary>

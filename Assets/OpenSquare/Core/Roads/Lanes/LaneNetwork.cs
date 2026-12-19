@@ -108,14 +108,14 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 foreach ((Segment s, bool atStart) in ends)
                 {
-                    arms.Add(new IntersectionGeometry.Arm
+                    arms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                     {
                         Centre = IntersectionGeometry.Sample(s.Curve, !atStart),
                         LeftHalfWidth = s.Section.HalfWidth,
                         RightHalfWidth = s.Section.HalfWidth,
                         TrackRadius = TrackJunctionRoom.RadiusOf(s.Section), // #1154
                         SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(s.Section), // #1147
-                    });
+                    }, atStart ? s.Section : s.Section.Reversed())); // tram corners (#1258)
                 }
 
                 IntersectionGeometry.Result shape = IntersectionGeometry.Compute(arms);

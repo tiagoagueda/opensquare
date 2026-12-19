@@ -92,9 +92,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <see cref="RailBends.SwitchDegrees"/> (with a little slack), or
         /// sharper when the junction has room for a curve of the line's least
         /// radius beyond it. A tram turns street corners, at most
-        /// <see cref="RailBends.TramMaxTurnDegrees"/>.
+        /// <see cref="RailBends.TramMaxTurnDegrees"/>. Light-rail track meeting
+        /// streets (<paramref name="street"/>) turns their corners as trams do, on
+        /// curves down to its gauge's tightest street curve (#1258,
+        /// <see cref="TramCurves.MinRadius"/>), not the open line's.
         /// </summary>
-        static bool LaysTrackTurn(in NetLane from, in NetLane to, int railArms, float turnDegrees, float radius)
+        static bool LaysTrackTurn(in NetLane from, in NetLane to, int railArms, float turnDegrees, float radius, bool street = false)
         {
             if (from.Type == LaneType.LightRail || to.Type == LaneType.LightRail)
             {
@@ -106,6 +109,13 @@ namespace OpenSquare.Core.Roads.Lanes
                 return true;
             }
 
+            if (street && TrackKind(from) == RailKind.LightRail && TrackKind(to) == RailKind.LightRail)
+            {
+                // A tram corner (#1258): no hairpin, and a curve no tighter than the gauge's street track.
+                return turnDegrees <= RailBends.TramMaxTurnDegrees + RailBends.AngleTolerance &&
+                       RailBends.WideEnough(radius, math.max(TramCurves.MinRadius(from.GaugeMm), TramCurves.MinRadius(to.GaugeMm)));
+            }
+
             float least = math.max(LeastRadius(from), LeastRadius(to));
             return least > 0f && RailBends.WideEnough(radius, least);
         }
@@ -113,8 +123,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>
         /// The speed of a track turn, m/s (#1147): the slower lane's, and on a
         /// railway no faster than its curve allows (straight on: line speed, not
-        /// the junction's). A tram round a street corner keeps the junction's
-        /// speed (0 here); a switch's diverging road is slowed further by
+        /// the junction's). A tram round a street corner takes it at its curve's
+        /// speed laid level (#1258: the curve is sized by radius now, not by the
+        /// junction's room); a switch's diverging road is slowed further by
         /// <see cref="MarkSwitches"/>.
         /// </summary>
         static float TrackTurnSpeed(in NetLane from, in NetLane to, float radius)
@@ -125,9 +136,17 @@ namespace OpenSquare.Core.Roads.Lanes
                 return float.IsInfinity(radius) ? speed : math.min(speed, RailRules.Current.CurveSpeed(TrackKind(from), radius));
             }
 
-            float level = float.IsInfinity(radius) ? speed : math.min(speed, RailRules.Current.LevelCurveSpeed(RailKind.LightRail, radius));
-            return level > Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed ? level : 0f;
+            if (float.IsInfinity(radius))
+            {
+                return speed > Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed ? speed : 0f;
+            }
+
+            // Never quite to a stand: a curve made tight by a short arm is still crept round.
+            return math.max(TramCreepSpeed, math.min(speed, RailRules.Current.LevelCurveSpeed(RailKind.LightRail, radius)));
         }
+
+        /// <summary>The slowest a tram takes a street corner, m/s (#1258): 10 km/h, as Lisbon's cars round theirs.</summary>
+        const float TramCreepSpeed = 10f / 3.6f;
 
         /// <summary>Across its arm at the node, metres to the right of its travel, of a track lane's end there (to match tracks in order).</summary>
         static float TrackLateral(in NetLane lane, ArmInfo arm, int node, bool arriving)
