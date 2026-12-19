@@ -91,7 +91,30 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int trav = agent.CurrentStep.Traversable;
-            return !IsTurn(trav) && m_StopHolds.TryGetValue(trav, out place) && agent.EnterDistance < place + StopHoldGrace && Target(agent) > place;
+            if (IsTurn(trav) || !m_StopHolds.TryGetValue(trav, out float held)) return false;
+            place = PlaceHeld(trav, held, agent.EnterDistance);
+            return place < float.PositiveInfinity && Target(agent) > place;
+        }
+
+        /// <summary>Beside the tail of a tram at a cape, no further back than this from the start of the shared stretch, metres.</summary>
+        const float HoldToStretch = 60f;
+
+        /// <summary>
+        /// Where a vehicle <paramref name="distance"/> metres along a held lane stops: at the place held, or one past
+        /// it but short of the stretch where its lane runs onto the track (#1286) at the start of that, as the tram
+        /// stands on it. Infinity for one past both.
+        /// </summary>
+        float PlaceHeld(int lane, float held, float distance)
+        {
+            if (distance < held + StopHoldGrace) return held;
+            if (!IsShared(lane)) return float.PositiveInfinity;
+            foreach ((Core.Traffic.SharedStretch s, int place) in m_Shared[lane])
+            {
+                float from = s.From[place];
+                if (distance <= from && from < held + HoldToStretch) return from;
+            }
+
+            return float.PositiveInfinity;
         }
 
         /// <summary>Where a free run ends: the place held on the lane, or the end of the step or trip (<see cref="Target"/>).</summary>
@@ -120,9 +143,7 @@ namespace OpenSquare.Simulation.Traffic
 
             if (!IsTurn(trav) && m_StopHolds.TryGetValue(trav, out float here))
             {
-                return agent.Distance < here + StopHoldGrace
-                    ? IdmMath.Plus(IdmMath.Minus(here, agent.Distance), agent.Profile.MinGap)
-                    : float.PositiveInfinity;
+                return IdmMath.Plus(IdmMath.Minus(PlaceHeld(trav, here, agent.Distance), agent.Distance), agent.Profile.MinGap);
             }
 
             float ahead = IdmMath.Minus(LengthOf(trav), agent.Distance);

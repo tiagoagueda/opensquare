@@ -389,6 +389,7 @@ namespace OpenSquare.Simulation.Traffic
                 m_Waiting[i] = new List<int>();
             }
 
+            FindSharedStretches(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
             SetDetail(DetailMode.Everything, default);
             KeepCarTable(); // with car following in Burst: TrafficSim.Burst.cs
         }
@@ -1228,6 +1229,11 @@ namespace OpenSquare.Simulation.Traffic
                     return false; // would appear on top of a vehicle coming off the junction (TrafficSim.Collisions.cs)
                 }
 
+                if (!ClearOnStretch(agent, trav, d))
+                {
+                    return false; // a vehicle of a lane on the same path past a tram stop is there (#1286)
+                }
+
                 m_Reserved[trav] += footprint;
             }
 
@@ -1817,8 +1823,16 @@ namespace OpenSquare.Simulation.Traffic
                 float held = StopHoldGap(agent, trav);
                 if (held < found.gap)
                 {
-                    return (held, 0f, false);
+                    found = (held, 0f, false);
                 }
+            }
+
+            if (m_IsShared != null)
+            {
+                // The others on lanes that share the road past a tram stop (#1286): TrafficSim.SharedStretches.cs.
+                (float gap, float speed, bool vehicle) beside = SharedGap(agent, trav);
+                if (!beside.vehicle) beside.gap = IdmMath.Plus(beside.gap, agent.Profile.MinGap); // a line, as a stop line counts
+                if (beside.gap < found.gap) found = beside;
             }
 
             return found;

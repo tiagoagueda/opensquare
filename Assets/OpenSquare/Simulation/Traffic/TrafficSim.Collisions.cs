@@ -86,6 +86,16 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             float gap = GapToVehicleAhead(agent);
+            bool beside = false;
+            float besideSpeed = 0f;
+            if (m_IsShared != null)
+            {
+                // Nor into one of another lane on the same path past a tram stop (#1286, TrafficSim.SharedStretches.cs).
+                (float near, float speed, bool vehicle) = SharedGap(agent, agent.CurrentStep.Traversable);
+                if (!vehicle) near += CollisionMargin; // a line: up to it
+                if (near < gap) (gap, besideSpeed, beside) = (near, speed, true);
+            }
+
             float room = gap - CollisionMargin;
             if (dx <= room)
             {
@@ -93,7 +103,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             room = math.max(0f, room);
-            agent.Speed = room < 0.05f ? 0f : math.min(agent.Speed, LeaderSpeedAhead(agent));
+            agent.Speed = room < 0.05f ? 0f : math.min(agent.Speed, beside ? besideSpeed : LeaderSpeedAhead(agent));
             return room;
         }
 
