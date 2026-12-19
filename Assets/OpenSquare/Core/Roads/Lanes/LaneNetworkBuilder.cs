@@ -231,7 +231,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 int firstTurn = turns.Count;
-                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0));
+                MakeVehicleTurns(n, armList, lanes, outline, turns, settings?.LaneRules, out LaneConnectionProblem laneProblem, (byte)(settings?.Settings.SwitchSize ?? 0), input.Side);
                 junction.LaneProblem = laneProblem; // the player's lane connections (issue #160)
                 junction.PlayerLanes = settings?.LaneRules != null && settings.LaneRules.Count > 0 && !LaneConnections.IsFatal(laneProblem);
                 int vehicleTurns = turns.Count - firstTurn;
@@ -475,7 +475,7 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
-            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0)
+            List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right)
         {
             int drivingArms = 0, tramArms = 0, tramArm = -1, railArms = 0;
             for (int a = 0; a < armList.Count; a++)
@@ -620,11 +620,13 @@ namespace OpenSquare.Core.Roads.Lanes
             // Lane markings first, then no merging left and right turns; keep the result only if it orphans no lane.
             var filtered = laid.FindAll(t => PermittedByLane(lanes[t.turn.From], t.turn.Type) || unmarked != null && unmarked.Contains(t.turn.From));
             filtered = MatchTracksInLine(filtered, lanes, armList, node); // each track runs on into its own (#1147)
-            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right);
-            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left);
+            filtered = MatchRoadLanesInLine(filtered, lanes, armList, side, out HashSet<long> inLine); // where two roads meet, lane i runs on into lane i (#1251)
+            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Right, inLine);
+            filtered = RemoveMergingTurns(filtered, lanes, armList, TurnType.Left, inLine);
             filtered = KeepToRingLanes(filtered, lanes, armList, node);
-            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : laid;
-            chosen = LinkLanesThrough(chosen, laid, lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
+            // Should the markings orphan a lane, every turn that could be laid is the way on, but still in order where two roads meet.
+            var chosen = VerifyConnectivity(filtered, node, armList, lanes) ? filtered : MatchRoadLanesInLine(laid, lanes, armList, side, out _);
+            chosen = LinkLanesThrough(chosen, MatchRoadLanesInLine(laid, lanes, armList, side, out _), lanes, armList, node); // no lane ends at a joint between two pieces (#1106)
 
             // Then the player's lane connections (issue #160, LaneNetworkBuilder.LaneRules.cs).
             chosen = ApplyLaneRules(all, chosen, laneRules, lanes, armList, out laneProblem);
@@ -738,7 +740,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>A/B Street's remove_merging_turns, for driving lanes.</summary>
         static List<(NetTurn turn, int srcArm, int dstArm)> RemoveMergingTurns(
-            List<(NetTurn turn, int srcArm, int dstArm)> input, List<NetLane> lanes, List<ArmInfo> armList, TurnType type)
+            List<(NetTurn turn, int srcArm, int dstArm)> input, List<NetLane> lanes, List<ArmInfo> armList, TurnType type, HashSet<long> inLine = null)
         {
             // Which of the input's turns are kept, by place in the input (issue #1081: the result was
             // put back in order by searching the input for each turn, comparing turns field by field,
@@ -756,6 +758,12 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 long key = ((long)t.srcArm << 32) | (uint)t.dstArm;
+                if (inLine != null && inLine.Contains(key))
+                {
+                    kept[i] = true; // two roads meeting: the lanes are already matched in order (#1251)
+                    continue;
+                }
+
                 if (!groups.TryGetValue(key, out var group))
                 {
                     groups[key] = group = new List<int>();
