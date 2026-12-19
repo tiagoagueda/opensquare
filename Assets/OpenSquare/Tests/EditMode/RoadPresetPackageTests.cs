@@ -147,7 +147,7 @@ lanes = [""driving both 3""]
                 });
 
             var errors = new List<string>();
-            Assert.That(RoadPresetLoader.Load(new[] { core, mod }, errors), Is.EqualTo(26 + 3)); // 26 base presets: the median-busway avenue (#421), the avenue with tram and the shared path (#897), the motorway viaduct (#946)
+            Assert.That(RoadPresetLoader.Load(new[] { core, mod }, errors), Is.EqualTo(28 + 3)); // 28 base presets: the median-busway avenue (#421), the avenue with tram and the shared path (#897), the motorway viaduct (#946), single and gauntlet tram track (#1263)
             Assert.That(errors.Single(), Does.StartWith("test.roads: roads.toml: test.broken: "));
             Assert.That(RoadPresets.Ids.Last(), Is.EqualTo("test.boulevard"));
             Assert.That(RoadPresets.Get("test.broken"), Is.Null);
