@@ -193,8 +193,17 @@ namespace OpenSquare.Commands
                     // A tram's island or cape is no stop for buses (#1271): the nearest one they call at, else a new one on the pavement.
                     stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && TransportEditor.BusesCallAt(em, e));
                 }
-                if (stop == Entity.Null) stop = PlaceStop(em, p, rail, mode);
+                bool placedNow = stop == Entity.Null;
+                if (placedNow) stop = PlaceStop(em, p, rail, mode);
                 if (stop == Entity.Null) continue;
+                if (!rail && !TransitSystems.Of(mode).StreetTrack && !TransportEditor.BusesCallAt(em, stop))
+                {
+                    // The stop tool made it a tram's island (#1271: a crossing street's track was nearer than the pavement):
+                    // the bus line goes without this stop rather than not at all.
+                    if (placedNow && TransportEditor.Remove(em, stop) != null) StopsPlaced--;
+                    continue;
+                }
+
                 float3 at = em.GetComponentData<TransportFacility>(stop).Position;
                 if (stops.Count == 0 || math.distance(stops[stops.Count - 1], at) > 0.5f) stops.Add(at);
             }
