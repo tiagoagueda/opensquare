@@ -40,6 +40,35 @@ again.
 Not yet measured on a machine near the minimum (frigg): the figures for the
 Medium preset there are to be added here.
 
+### Texture, filtering and shadow quality (issue #1268)
+
+Three settings sit under the quality preset on the graphics page, stored in
+`settings.json` as `TextureQuality`, `TextureFiltering` and `ShadowQuality`
+(`Core/Setup/GraphicsQuality.cs`, put in force by
+`UI/Common/GraphicsQualityOptions.cs` after the quality level, as
+`SetQualityLevel` puts the level's own values back):
+
+| Setting | Steps | Unity |
+| --- | --- | --- |
+| Texture quality | Full, Half, Quarter | `QualitySettings.globalTextureMipmapLimit` 0, 1, 2 |
+| Texture filtering | Off, On, Forced | `QualitySettings.anisotropicFiltering` Disable, Enable, ForceEnable |
+| Shadow quality | Low, Medium, High, Very high | URP main light shadow map 1024, 2048, 4096, 8192 (player build only, like the other pipeline values) |
+
+Choosing a preset stores the preset's values (Very Low: half textures; filtering
+off up to Low, on for Medium and High, forced for Very High and Ultra; shadow maps
+1024 up to Low, 2048 for Medium and High, 4096 above), and each can then be
+changed alone. A first launch picks them from the machine too: integrated
+graphics get small shadow maps (1024), a card with under 2 GB half-size
+textures. A settings file from before them has the value -1 ("follow the
+quality level"): nothing is changed for that player until they choose.
+
+Not offered: object detail distance (`QualitySettings.lodBias`) and the mesh LOD
+threshold. The game's meshes are built at run time and no scene or prefab of
+the game uses a `LODGroup` or imports mesh LODs, so both would do nothing; walls
+have their own detail distance. Soft shadows are not offered either: the URP
+asset's soft-shadow switch and quality are not settable at run time (the
+setters are internal) and the project's asset has them off.
+
 ## Frame and tick budgets
 
 The simulation ticks 30 times a second at 1x (`SimConstants.TicksPerSecond`),

@@ -35,6 +35,9 @@ namespace OpenSquare.UI
                 }
             }
 
+            // After the quality level: SetQualityLevel puts the level's own mipmap limit and filtering back (#1268).
+            GraphicsQualityOptions.Apply(s);
+
             QualitySettings.vSyncCount = s.VSync ? 1 : 0;
             Presentation.Sky.NightWork.Spotlight = s.NightSpotlight;
             Presentation.Sky.NightWork.LiftStrength = s.NightLift;

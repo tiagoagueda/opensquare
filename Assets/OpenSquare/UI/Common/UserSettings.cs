@@ -92,6 +92,14 @@ namespace OpenSquare.UI
         /// <summary>How much the night is lit while building (<see cref="Presentation.Sky.NightWork.LiftStrength"/>, issue #596): 0 (off) to 0.6, 0.3 by default.</summary>
         public float NightLift = Presentation.Sky.NightWork.DefaultLift;
 
+        // Graphics: quality (#1268). Steps of Core.Setup.GraphicsQuality; -1 follows the quality level (a file from before them).
+        /// <summary>Texture quality: 0 full, 1 half, 2 quarter (the mipmap limit); -1 follows the quality level.</summary>
+        public int TextureQuality = GraphicsQuality.Unset;
+        /// <summary>Texture filtering (anisotropic): 0 off, 1 on, 2 forced; -1 follows the quality level.</summary>
+        public int TextureFiltering = GraphicsQuality.Unset;
+        /// <summary>Shadow quality (the main light's shadow map): 0 low (1024), 1 medium (2048), 2 high (4096), 3 very high (8192); -1 leaves the project's.</summary>
+        public int ShadowQuality = GraphicsQuality.Unset;
+
         // Sound.
         public float MasterVolume = 0.8f;
         public float EffectsVolume = 1f;
@@ -396,6 +404,9 @@ namespace OpenSquare.UI
             settings.DrawSnapStep = Core.Draw.DrawAids.ClampStep(settings.DrawSnapStep);
             settings.DrawLengthStep = Core.Draw.DrawAids.ClampLengthStep(settings.DrawLengthStep);
             if (!(settings.WallDetailDistance >= 500f && settings.WallDetailDistance <= 20000f)) settings.WallDetailDistance = Presentation.Utilities.NetworkLinesView.DefaultDetailDistanceM;
+            settings.TextureQuality = GraphicsQuality.ClampTexture(settings.TextureQuality);
+            settings.TextureFiltering = GraphicsQuality.ClampFiltering(settings.TextureFiltering);
+            settings.ShadowQuality = GraphicsQuality.ClampShadow(settings.ShadowQuality);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);

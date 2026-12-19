@@ -34,6 +34,11 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>3D rendering resolution relative to the screen.</summary>
         public float RenderScale;
+
+        /// <summary>Texture quality, texture filtering and shadow quality steps (<see cref="GraphicsQuality"/>, issue #1268).</summary>
+        public int Texture;
+        public int Filtering;
+        public int Shadow;
     }
 
     /// <summary>
@@ -52,6 +57,9 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>Below this much graphics memory, a card gets the light settings.</summary>
         public const int LightBelowMB = 3 * 1024;
+
+        /// <summary>Below this much (known) graphics memory, the light settings use half-size textures.</summary>
+        public const int HalfTexturesBelowMB = 2 * 1024;
 
         /// <summary>Below this much (and at least <see cref="LightBelowMB"/>), the middle settings.</summary>
         public const int MiddleBelowMB = 6 * 1024;
@@ -110,6 +118,10 @@ namespace OpenSquare.Core.Setup
                     ShadowDistance = 500f,
                     ShadowCascades = 2,
                     RenderScale = aboveFullHd ? 0.8f : 1f,
+                    // Light: half-size textures on a card with under 2 GB (known), small shadow maps.
+                    Texture = !unknown && m.GraphicsMemoryMB < HalfTexturesBelowMB ? GraphicsQuality.TextureHalf : GraphicsQuality.TextureFull,
+                    Filtering = GraphicsQuality.FilteringOn,
+                    Shadow = GraphicsQuality.ShadowLow,
                 };
             }
 
@@ -122,6 +134,9 @@ namespace OpenSquare.Core.Setup
                     ShadowDistance = 1000f,
                     ShadowCascades = 4,
                     RenderScale = 1f,
+                    Texture = GraphicsQuality.ForPreset(High).Texture,
+                    Filtering = GraphicsQuality.ForPreset(High).Filtering,
+                    Shadow = GraphicsQuality.ForPreset(High).Shadow,
                 };
             }
 
@@ -133,6 +148,9 @@ namespace OpenSquare.Core.Setup
                 ShadowDistance = 1500f,
                 ShadowCascades = 4,
                 RenderScale = 1f,
+                Texture = GraphicsQuality.ForPreset(Ultra).Texture,
+                Filtering = GraphicsQuality.ForPreset(Ultra).Filtering,
+                Shadow = GraphicsQuality.ForPreset(Ultra).Shadow,
             };
         }
 
