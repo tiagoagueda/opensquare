@@ -99,6 +99,8 @@ namespace OpenSquare.UI
         public int TextureFiltering = GraphicsQuality.Unset;
         /// <summary>Shadow quality (the main light's shadow map): 0 low (1024), 1 medium (2048), 2 high (4096), 3 very high (8192); -1 leaves the project's.</summary>
         public int ShadowQuality = GraphicsQuality.Unset;
+        /// <summary>Object detail distance (lodBias, meshLodThreshold): 0 near, 1 medium, 2 far, 3 very far; -1 follows the quality level.</summary>
+        public int ObjectDetail = GraphicsQuality.Unset;
 
         // Sound.
         public float MasterVolume = 0.8f;
@@ -407,6 +409,7 @@ namespace OpenSquare.UI
             settings.TextureQuality = GraphicsQuality.ClampTexture(settings.TextureQuality);
             settings.TextureFiltering = GraphicsQuality.ClampFiltering(settings.TextureFiltering);
             settings.ShadowQuality = GraphicsQuality.ClampShadow(settings.ShadowQuality);
+            settings.ObjectDetail = GraphicsQuality.ClampDetail(settings.ObjectDetail);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);

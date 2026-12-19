@@ -21,6 +21,51 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(v.Shadow, Is.EqualTo(shadow));
         }
 
+        [TestCase("Very Low", 0)]
+        [TestCase("Low", 0)]
+        [TestCase("Medium", 1)]
+        [TestCase("High", 1)]
+        [TestCase("Very High", 2)]
+        [TestCase("Ultra", 3)]
+        public void PresetsStandForTheirObjectDetail(string preset, int detail)
+        {
+            Assert.That(GraphicsQuality.ForPreset(preset).Detail, Is.EqualTo(detail));
+        }
+
+        [Test]
+        public void ObjectDetailStepsMapToLodBiasAndMeshThreshold()
+        {
+            Assert.That(GraphicsQuality.LodBias(0), Is.EqualTo(0.5f));
+            Assert.That(GraphicsQuality.LodBias(3), Is.EqualTo(2f));
+            Assert.That(GraphicsQuality.LodBias(GraphicsQuality.Unset), Is.EqualTo(1f));
+            Assert.That(GraphicsQuality.LodBias(9), Is.EqualTo(2f));
+            Assert.That(GraphicsQuality.MeshLodThreshold(0), Is.EqualTo(2f));
+            Assert.That(GraphicsQuality.MeshLodThreshold(3), Is.EqualTo(0.25f));
+            Assert.That(GraphicsQuality.ClampDetail(GraphicsQuality.Unset), Is.EqualTo(GraphicsQuality.Unset));
+            Assert.That(GraphicsQuality.ClampDetail(7), Is.EqualTo(3));
+        }
+
+        [TestCase(0.3f, 0)]
+        [TestCase(0.7f, 0)]
+        [TestCase(1f, 1)]
+        [TestCase(1.5f, 2)]
+        [TestCase(2f, 3)]
+        public void NearestDetailFollowsTheLevelsLodBias(float lodBias, int step)
+        {
+            Assert.That(GraphicsQuality.NearestDetail(lodBias), Is.EqualTo(step));
+        }
+
+        [Test]
+        public void FirstLaunchObjectDetailFollowsTheTier()
+        {
+            var light = GraphicsPresets.For(new GraphicsMachine { DeviceName = "Intel(R) UHD Graphics", Vendor = "Intel", GraphicsMemoryMB = 4096 });
+            var middle = GraphicsPresets.For(new GraphicsMachine { DeviceName = "NVIDIA GeForce GTX 1660", Vendor = "NVIDIA", GraphicsMemoryMB = 4096 });
+            var strong = GraphicsPresets.For(new GraphicsMachine { DeviceName = "NVIDIA GeForce RTX 4070", Vendor = "NVIDIA", GraphicsMemoryMB = 12288 });
+            Assert.That(light.Detail, Is.EqualTo(GraphicsQuality.DetailNear));
+            Assert.That(middle.Detail, Is.EqualTo(GraphicsQuality.DetailMedium));
+            Assert.That(strong.Detail, Is.EqualTo(GraphicsQuality.DetailVeryFar));
+        }
+
         [Test]
         public void ClampingKeepsUnsetAndBringsOthersInRange()
         {

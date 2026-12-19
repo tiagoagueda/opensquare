@@ -62,10 +62,16 @@ graphics get small shadow maps (1024), a card with under 2 GB half-size
 textures. A settings file from before them has the value -1 ("follow the
 quality level"): nothing is changed for that player until they choose.
 
-Not offered: object detail distance (`QualitySettings.lodBias`) and the mesh LOD
-threshold. The game's meshes are built at run time and no scene or prefab of
-the game uses a `LODGroup` or imports mesh LODs, so both would do nothing; walls
-have their own detail distance. Soft shadows are not offered either: the URP
+Object detail distance (`ObjectDetail`: Near, Medium, Far, Very far) sets
+`QualitySettings.lodBias` to 0.5, 1, 1.5, 2 and `QualitySettings.meshLodThreshold`
+(Mesh LOD, Unity 6.2+; a higher value goes to coarser levels sooner) to 2, 1,
+0.5, 0.25. Presets: Very Low and Low Near, Medium and High Medium, Very High
+Far, Ultra Very far; a first launch gives the light tier Near and the middle
+tier Medium. It currently affects only models that have detail levels (a
+`LODGroup` or imported Mesh LODs): the game's own meshes are built at run time
+without any, so today it changes nothing you can see; it is there for imported
+glTF models and future assets with LODs. Walls have their own detail distance.
+Soft shadows are not offered either: the URP
 asset's soft-shadow switch and quality are not settable at run time (the
 setters are internal) and the project's asset has them off.
 

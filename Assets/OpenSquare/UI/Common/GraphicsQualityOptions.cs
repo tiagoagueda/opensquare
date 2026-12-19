@@ -34,6 +34,12 @@ namespace OpenSquare.UI
                 };
             }
 
+            if (s.ObjectDetail != GraphicsQuality.Unset)
+            {
+                QualitySettings.lodBias = GraphicsQuality.LodBias(s.ObjectDetail);
+                QualitySettings.meshLodThreshold = GraphicsQuality.MeshLodThreshold(s.ObjectDetail);
+            }
+
             // Pipeline values only in a player build (GraphicsOptions.CanChangePipeline).
             if (s.ShadowQuality != GraphicsQuality.Unset && GraphicsOptions.CanChangePipeline
                 && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
@@ -49,6 +55,7 @@ namespace OpenSquare.UI
             s.TextureQuality = v.Texture;
             s.TextureFiltering = v.Filtering;
             s.ShadowQuality = v.Shadow;
+            s.ObjectDetail = v.Detail;
         }
 
         /// <summary>The step to show: the stored one, or what the level (or the project's asset) has now.</summary>
@@ -65,6 +72,9 @@ namespace OpenSquare.UI
                 default: return GraphicsQuality.FilteringOn;
             }
         }
+
+        public static int ShownDetail(UserSettings s) =>
+            s.ObjectDetail != GraphicsQuality.Unset ? s.ObjectDetail : GraphicsQuality.NearestDetail(QualitySettings.lodBias);
 
         public static int ShownShadow(UserSettings s)
         {

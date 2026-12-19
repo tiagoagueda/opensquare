@@ -39,6 +39,7 @@ namespace OpenSquare.Core.Setup
         public int Texture;
         public int Filtering;
         public int Shadow;
+        public int Detail;
     }
 
     /// <summary>
@@ -122,6 +123,7 @@ namespace OpenSquare.Core.Setup
                     Texture = !unknown && m.GraphicsMemoryMB < HalfTexturesBelowMB ? GraphicsQuality.TextureHalf : GraphicsQuality.TextureFull,
                     Filtering = GraphicsQuality.FilteringOn,
                     Shadow = GraphicsQuality.ShadowLow,
+                    Detail = GraphicsQuality.DetailNear,
                 };
             }
 
@@ -137,6 +139,7 @@ namespace OpenSquare.Core.Setup
                     Texture = GraphicsQuality.ForPreset(High).Texture,
                     Filtering = GraphicsQuality.ForPreset(High).Filtering,
                     Shadow = GraphicsQuality.ForPreset(High).Shadow,
+                    Detail = GraphicsQuality.ForPreset(High).Detail,
                 };
             }
 
@@ -151,6 +154,7 @@ namespace OpenSquare.Core.Setup
                 Texture = GraphicsQuality.ForPreset(Ultra).Texture,
                 Filtering = GraphicsQuality.ForPreset(Ultra).Filtering,
                 Shadow = GraphicsQuality.ForPreset(Ultra).Shadow,
+                Detail = GraphicsQuality.ForPreset(Ultra).Detail,
             };
         }
 

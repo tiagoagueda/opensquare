@@ -51,9 +51,20 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Field("Texture quality", texture));
             scroll.Add(Ui.Field("Texture filtering", filtering));
             scroll.Add(Ui.Field("Shadow quality", shadow));
+            var detail = Ui.Segmented(
+                new List<(int, string)>
+                {
+                    (GraphicsQuality.DetailNear, Translations.Mark("Near")),
+                    (GraphicsQuality.DetailMedium, Translations.Mark("Medium")),
+                    (GraphicsQuality.DetailFar, Translations.Mark("Far")),
+                    (GraphicsQuality.DetailVeryFar, Translations.Mark("Very far")),
+                },
+                () => GraphicsQualityOptions.ShownDetail(s), v => { s.ObjectDetail = v; Changed(); });
+            scroll.Add(Ui.Field("Object detail distance", detail));
+            scroll.Add(Ui.Text("How far models with detail levels keep their detail.", "os-note"));
             s_RefreshQuality = () =>
             {
-                foreach (VisualElement row in new[] { texture, filtering, shadow })
+                foreach (VisualElement row in new[] { texture, filtering, shadow, detail })
                 {
                     (row.userData as System.Action)?.Invoke();
                 }

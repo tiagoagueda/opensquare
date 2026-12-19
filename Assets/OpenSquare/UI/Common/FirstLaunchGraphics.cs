@@ -44,8 +44,9 @@ namespace OpenSquare.UI
             settings.TextureQuality = choice.Texture;
             settings.TextureFiltering = choice.Filtering;
             settings.ShadowQuality = choice.Shadow;
+            settings.ObjectDetail = choice.Detail;
             Debug.Log($"OpenSquare: first launch on {machine.DeviceName} ({machine.GraphicsMemoryMB} MB, {machine.ScreenWidth}x{machine.ScreenHeight}): " +
-                      $"{choice.Quality}, MSAA {choice.Msaa}, shadows {choice.ShadowDistance:0} m in {choice.ShadowCascades} cascades, render scale {choice.RenderScale:0.0#}, textures {choice.Texture}, filtering {choice.Filtering}, shadow quality {choice.Shadow}");
+                      $"{choice.Quality}, MSAA {choice.Msaa}, shadows {choice.ShadowDistance:0} m in {choice.ShadowCascades} cascades, render scale {choice.RenderScale:0.0#}, textures {choice.Texture}, filtering {choice.Filtering}, shadow quality {choice.Shadow}, object detail {choice.Detail}");
         }
     }
 }
