@@ -42,6 +42,18 @@ namespace OpenSquare.Presentation.Traffic
             public float Yaw;
         }
 
+        /// <summary>A single-track signal (#1259 with #1263): at the end of a tram lane into a single-track section, for that section's end there.</summary>
+        struct BlockHead
+        {
+            public int Section, Node;
+            public Vector3 At;
+            public Quaternion Turn;
+            public float Yaw;
+        }
+
+        /// <summary>A single-track signal stands this far back from a signalled junction's stop line, behind its tram head there, metres.</summary>
+        const float BlockHeadBack = 4f;
+
         struct PointsIndicator
         {
             public int Lane;
@@ -53,10 +65,11 @@ namespace OpenSquare.Presentation.Traffic
         readonly List<TramHead> m_TramHeads = new();
         readonly List<int> m_TramHeadTurns = new();
         readonly List<PointsIndicator> m_PointsIndicators = new();
+        readonly List<BlockHead> m_BlockHeads = new();
         readonly List<Matrix4x4> m_TramLit = new(), m_TramLitRound = new(), m_TramPlates = new();
         Mesh m_TramDisc;
         TramSignalStyle m_TramStyle;
-        CatalogAsset m_TramModel, m_PointsModel;
+        CatalogAsset m_TramModel, m_PointsModel, m_BlockModel;
         int m_TramModelFor = -1;
         TramSignalStyle m_TramModelStyle;
 
@@ -126,10 +139,46 @@ namespace OpenSquare.Presentation.Traffic
             }
         }
 
+        /// <summary>
+        /// The style of the single-track signals: the region's tram heads, or white bars where trams follow car
+        /// heads or Japan's arrows (those say nothing of a block of track ahead).
+        /// </summary>
+        static TramSignalStyle BlockStyleOf(TramSignalStyle style) =>
+            TramSignals.ReplacesCarHead(style) ? style : TramSignalStyle.Bars;
+
+        /// <summary>A head beside each tram track into single track, at the junction at its end (TrafficSim.TramBlocks.cs).</summary>
+        void LayOutBlockHeads(TrafficSim sim, bool driveOnLeft)
+        {
+            m_BlockHeads.Clear();
+            if (sim == null)
+            {
+                return;
+            }
+
+            foreach ((int laneId, int section, int nodeId) in sim.TramBlockSignals)
+            {
+                Lane lane = sim.Network.Lanes[laneId];
+                float2 heading = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
+                float2 aside = driveOnLeft ? new float2(-heading.y, heading.x) : new float2(heading.y, -heading.x); // the kerb side of the track
+                bool sharesStopLine = sim.Network.Intersections[nodeId].Control == IntersectionControl.Signal && TramSignals.HasTramHeads(m_TramStyle);
+                float back = sharesStopLine ? math.min(BlockHeadBack, lane.Length * 0.5f) : 0f;
+                float2 xz = lane.Path.End.xz - heading * back + aside * TramPostAside;
+                float yaw = AssetModels.YawOf(-heading); // facing the driver
+                float ground = MapSession.GroundHeight(xz.x, xz.y);
+                m_BlockHeads.Add(new BlockHead
+                {
+                    Section = section, Node = nodeId, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw,
+                    At = new Vector3(xz.x, ground + TramHeadHeight, xz.y),
+                });
+                m_Steel.Add(Matrix4x4.TRS(new Vector3(xz.x, ground + TramHeadHeight * 0.5f, xz.y), Quaternion.identity,
+                    new Vector3(0.12f, TramHeadHeight, 0.12f))); // its post
+            }
+        }
+
         /// <summary>The tram heads and points indicators this frame, after the car signals.</summary>
         void DrawTramSignals(TrafficSim sim, TrafficNetwork network)
         {
-            if (m_TramHeads.Count == 0 && m_PointsIndicators.Count == 0)
+            if (m_TramHeads.Count == 0 && m_PointsIndicators.Count == 0 && m_BlockHeads.Count == 0)
             {
                 return;
             }
@@ -138,6 +187,8 @@ namespace OpenSquare.Presentation.Traffic
             {
                 string model = TramSignals.ModelOf(m_TramStyle);
                 m_TramModel = model != null ? AssetCatalog.Current.FindLoose(model) : null;
+                string blockModel = TramSignals.ModelOf(BlockStyleOf(m_TramStyle));
+                m_BlockModel = blockModel != null ? AssetCatalog.Current.FindLoose(blockModel) : null;
                 m_PointsModel = AssetCatalog.Current.FindLoose(TramSignals.PointsModel);
                 m_TramModelFor = AssetCatalog.Generation;
                 m_TramModelStyle = m_TramStyle;
@@ -173,6 +224,25 @@ namespace OpenSquare.Presentation.Traffic
                 }
 
                 AddLamps(TramSignals.LampsOf(m_TramStyle, phase, allowed), m_TramStyle, head.At, head.Turn, face, false, flashOn);
+            }
+
+            // Single-track signals: proceed while a tram from this end holds the section and has not yet passed, stop otherwise, the call lamp lit while one waits.
+            TramSignalStyle blockStyle = BlockStyleOf(m_TramStyle);
+            (float blockWidth, float blockHeight) = TramSignals.PlateOf(blockStyle);
+            SingleTrackBlocks blocks = m_BlockHeads.Count > 0 ? sim.TramBlocks : null;
+            foreach (BlockHead head in m_BlockHeads)
+            {
+                if ((head.At - eye).sqrMagnitude > reach * reach) continue;
+                int end = blocks.EndAt(head.Section, head.Node);
+                if (end < 0) continue;
+                float face = TramSignals.LensFace;
+                if (m_BlockModel == null || !AssetModels.Draw(m_BlockModel.Key, head.At - Vector3.up * (blockHeight * 0.5f), head.Yaw))
+                {
+                    m_TramPlates.Add(Matrix4x4.TRS(head.At, head.Turn, new Vector3(blockWidth, blockHeight, TramPlateDepth)));
+                    face = TramPlateDepth * 0.5f;
+                }
+
+                AddLamps(blocks.LampsAt(head.Section, end, blockStyle), blockStyle, head.At, head.Turn, face, false, flashOn);
             }
 
             foreach (PointsIndicator indicator in m_PointsIndicators)

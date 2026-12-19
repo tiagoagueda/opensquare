@@ -103,7 +103,7 @@ namespace OpenSquare.Presentation.Traffic
                 using (m_SignalGround.Watching(map)) LayOutSignals(sim, network, driveOnLeft);
             }
 
-            if (m_SignalApproaches.Count == 0 && m_TramHeads.Count == 0 && m_PointsIndicators.Count == 0) return;
+            if (m_SignalApproaches.Count == 0 && m_TramHeads.Count == 0 && m_PointsIndicators.Count == 0 && m_BlockHeads.Count == 0) return;
             Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));
             m_SignalSteel.Draw(new RenderParams(steel) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true }, m_Cube, 0, SignalReach);
 
@@ -222,6 +222,7 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             LayOutPointsIndicators(sim, driveOnLeft); // #1259
+            LayOutBlockHeads(sim, driveOnLeft); // single-track signals, #1259 with #1263
             m_SignalSteel.Set(m_Cube, m_Steel);
             m_Steel.Clear();
         }
