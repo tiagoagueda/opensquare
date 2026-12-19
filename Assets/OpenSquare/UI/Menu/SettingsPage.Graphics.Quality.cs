@@ -27,7 +27,9 @@ namespace OpenSquare.UI
                 new List<(int, string)>
                 {
                     (GraphicsQuality.TextureFull, Translations.Mark("Full")),
+                    // TRANSLATORS: a choice of 'Texture quality' on the Graphics tab: pictures on surfaces are drawn at half their full size (half the width and height). A short segment button.
                     (GraphicsQuality.TextureHalf, Translations.Mark("Half")),
+                    // TRANSLATORS: a choice of 'Texture quality' on the Graphics tab: pictures on surfaces are drawn at a quarter of their full size (a quarter of the width and height). A short segment button.
                     (GraphicsQuality.TextureQuarter, Translations.Mark("Quarter")),
                 },
                 () => GraphicsQualityOptions.ShownTexture(s), v => { s.TextureQuality = v; Changed(); });
@@ -36,6 +38,7 @@ namespace OpenSquare.UI
                 {
                     (GraphicsQuality.FilteringOff, Translations.Mark("Off")),
                     (GraphicsQuality.FilteringOn, Translations.Mark("On")),
+                    // TRANSLATORS: a choice of 'Texture filtering' on the Graphics tab, after 'Off' and 'On': the game turns smooth filtering on at its highest level whatever the pictures ask for. A short segment button.
                     (GraphicsQuality.FilteringForced, Translations.Mark("Forced")),
                 },
                 () => GraphicsQualityOptions.ShownFiltering(s), v => { s.TextureFiltering = v; Changed(); });
@@ -48,15 +51,21 @@ namespace OpenSquare.UI
                     (GraphicsQuality.ShadowVeryHigh, Translations.Mark("Very high")),
                 },
                 () => GraphicsQualityOptions.ShownShadow(s), v => { s.ShadowQuality = v; Changed(); });
+            // TRANSLATORS: the label of a setting on the Graphics tab: how sharp the pictures on surfaces (textures) are; the choices are Full, Half and Quarter.
             scroll.Add(Ui.Field("Texture quality", texture));
+            // TRANSLATORS: the label of a setting on the Graphics tab: texture filtering, the smoothing that keeps surfaces seen at a slant from looking blurry (anisotropic filtering); the choices are Off, On and Forced.
             scroll.Add(Ui.Field("Texture filtering", filtering));
+            // TRANSLATORS: the label of a setting on the Graphics tab: how sharp and how far the shadows are drawn; the choices are Low to Very high.
             scroll.Add(Ui.Field("Shadow quality", shadow));
             var detail = Ui.Segmented(
                 new List<(int, string)>
                 {
+                    // TRANSLATORS: the first choice of the object detail distance setting on the Graphics tab: buildings, trees and other objects show their full detail only close to the camera, so this is the shortest distance and the fastest. Others: Medium, Far, Very far. A short segment button.
                     (GraphicsQuality.DetailNear, Translations.Mark("Near")),
                     (GraphicsQuality.DetailMedium, Translations.Mark("Medium")),
+                    // TRANSLATORS: a choice of the object detail distance setting on the Graphics tab: objects keep their full detail out to a long distance from the camera. After Medium, before Very far. A short segment button.
                     (GraphicsQuality.DetailFar, Translations.Mark("Far")),
+                    // TRANSLATORS: the last choice of the object detail distance setting on the Graphics tab: objects keep their full detail out to the longest distance from the camera, the slowest. A short segment button.
                     (GraphicsQuality.DetailVeryFar, Translations.Mark("Very far")),
                 },
                 () => GraphicsQualityOptions.ShownDetail(s), v => { s.ObjectDetail = v; Changed(); });

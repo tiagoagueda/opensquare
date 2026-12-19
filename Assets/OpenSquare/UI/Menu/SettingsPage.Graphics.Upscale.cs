@@ -20,6 +20,7 @@ namespace OpenSquare.UI
             UpscaleMachine machine = UpscaleHdrOutput.Machine;
 
             var choices = UpscaleHdr.Choices(machine).Select(u => (u, UpscalerLabel(u))).ToList();
+            // TRANSLATORS: the label of a setting on the Graphics tab: the method that enlarges the picture to the screen when the render scale is below 100 %; choices are Automatic, Bilinear, FSR 1 and STP.
             VisualElement upscaling = Ui.Field("Upscaling", Ui.Segmented(choices,
                 () => UpscaleHdr.Clean(s.Upscaler), v => { s.Upscaler = v; Changed(); s_RefreshUpscale?.Invoke(); }));
             scroll.Add(upscaling);
@@ -37,6 +38,7 @@ namespace OpenSquare.UI
                 GraphicsOptions.Apply(s);
                 SaveSoon(sharpness);
             });
+            // TRANSLATORS: the label of a slider on the Graphics tab: how much the FSR upscaler sharpens the picture; its value shows beside it as a percentage.
             VisualElement sharpnessRow = Ui.Field("Sharpness", Ui.Box("os-row").With(sharpness, sharpnessValue));
             scroll.Add(sharpnessRow);
 
@@ -54,6 +56,7 @@ namespace OpenSquare.UI
 
         static string UpscalerLabel(Upscaler u) => u switch
         {
+            // TRANSLATORS: a choice of 'Upscaling' on the Graphics tab: the plain, fast way to enlarge the picture (bilinear interpolation). The name of a technique; often kept as it is.
             Upscaler.Bilinear => Translations.Mark("Bilinear"),
             Upscaler.Fsr => "FSR 1",
             Upscaler.Stp => "STP",
@@ -67,8 +70,10 @@ namespace OpenSquare.UI
             HdrDisplay display = UpscaleHdrOutput.HdrState;
             if (!UpscaleHdr.ShowsHdr(display)) return;
 
+            // TRANSLATORS: a section heading on the Graphics tab, shown only on a screen that supports high dynamic range. HDR is the usual abbreviation for high dynamic range.
             scroll.Add(Ui.Text("HDR", "os-h3"));
             VisualElement whiteRow = null;
+            // TRANSLATORS: the label of a checkbox on the Graphics tab, shown only on an HDR screen: the game sends a high dynamic range picture to the screen.
             scroll.Add(Ui.Field("HDR output", Check(() => s.HdrOutput, v => s.HdrOutput = v, () =>
             {
                 Changed();

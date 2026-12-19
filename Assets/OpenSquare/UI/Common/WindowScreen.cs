@@ -71,6 +71,7 @@ namespace OpenSquare.UI
         public static string MonitorLabel(IReadOnlyList<string> names, int index)
         {
             string name = names[index];
+            // TRANSLATORS: the name of a screen in the Monitor dropdown on the Graphics tab when the system gives it no name; {0} is its number (1, 2, 3...).
             if (string.IsNullOrWhiteSpace(name)) return Translations.T("Monitor {0}", index + 1);
             int same = 0;
             foreach (string n in names)
