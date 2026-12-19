@@ -14,11 +14,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <paramref name="arm"/> with its tram track (#1258) read from <paramref name="away"/>, its
         /// section as seen looking away from the junction: tram track in a street, or light-rail
         /// track (trams run on into it, #1111). Its gauge's tightest street curve
-        /// (<see cref="TramCurves.MinRadius"/>) and where its tracks lie across it.
+        /// (<see cref="TramCurves.MinRadius"/>) and where its tracks lie across it; and, of any road, its kerbs
+        /// (<see cref="Arm.Carriageway"/>), which the curve keeps clear of.
         /// </summary>
         public static Arm WithTram(Arm arm, CrossSection away)
         {
             if (away == null) return arm;
+            arm.Carriageway = away.CarriagewayEdges();
             bool lightRail = RailSections.RailOf(away) is RailCrossSection rail && rail.Kind == RailKind.LightRail;
             float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
             for (int i = 0; i < away.Lanes.Count; i++)
@@ -117,6 +119,12 @@ namespace OpenSquare.Core.Roads.Lanes
             return turn >= (arms.Count == 2 ? RailBends.SwitchDegrees : TramCornerDegrees) && turn <= RailBends.TramMaxTurnDegrees + RailBends.AngleTolerance;
         }
 
+        /// <summary>An arm's left or right kerb (<see cref="Arm.Carriageway"/>); its <paramref name="edge"/> where the kerbs are not known.</summary>
+        static float2[] KerbLine(in Arm arm, float2[] edge, bool left)
+        {
+            return arm.Carriageway.y > arm.Carriageway.x ? OffsetPolyline(arm.Centre, left ? arm.Carriageway.x : arm.Carriageway.y) : edge;
+        }
+
         /// <summary>
         /// Raises <paramref name="trims"/> so each tram corner's curve fits (#1258): for each two arms
         /// with tram track that a tram turns between (from <see cref="TramCornerDegrees"/>, at a
@@ -141,7 +149,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 return;
             }
 
-            // The kerb corners: where each road's left kerb meets the next road's right kerb, counter-clockwise, past railway formations between them.
+            // The kerb corners: where each road's left kerb meets the next road's right kerb, counter-clockwise, past railway formations
+            // between them. The kerbs, not the pavements' far edges (left, right): a tram's curve may not cross the pavement.
             var kerbed = new List<int>();
             foreach (int k in order)
             {
@@ -152,7 +161,7 @@ namespace OpenSquare.Core.Roads.Lanes
             for (int k = 0; kerbed.Count >= 2 && k < kerbed.Count; k++)
             {
                 int a = kerbed[k], b = kerbed[(k + 1) % kerbed.Count];
-                if (a != b && FirstIntersection(left[a], right[b], out float2 hit)) corners.Add(hit);
+                if (a != b && FirstIntersection(KerbLine(arms[a], left[a], true), KerbLine(arms[b], right[b], false), out float2 hit)) corners.Add(hit);
             }
 
             var inside = new List<Vector2>();

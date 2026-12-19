@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using Unity.Mathematics;
@@ -86,6 +87,36 @@ namespace OpenSquare.Tests
                 Assert.That(piece.StartTrim, Is.GreaterThan(0f));
                 Assert.That(piece.StartTrim + piece.EndTrim, Is.LessThanOrEqualTo(length * IntersectionGeometry.MaxBothTrimShare + 1e-3f), $"{length} m");
             }
+        }
+
+        [TestCase(60f)]
+        [TestCase(90f)]
+        [TestCase(120f)]
+        public void ANarrowGaugeCornerKeepsClearOfThePavement(float degrees)
+        {
+            // 900 mm track may turn on 10.5 m: round the tram street's corner it must stay on the carriageway, not cut across the pavement.
+            CrossSection street = RoadPresets.Get(RoadPresets.TramStreet).Clone();
+            street.TrackGaugeMm = 900;
+            float a = math.radians(degrees);
+            var away = new float2(math.cos(a), math.sin(a));
+            LaneNetwork lanes = LaneNetworkBuilder.Build(Streets(street, new float2(120f, 0f), float2.zero, away * 120f));
+            float kerb = street.CarriagewayEdges().y;
+            float2 corner = math.normalize(new float2(1f, 0f) + away) * (kerb / math.sin(a * 0.5f));
+            int tested = 0;
+            foreach (NetTurn turn in lanes.Turns)
+            {
+                if (turn.Junction != 1 || turn.Type == TurnType.UTurn || lanes.Lanes[turn.From].Type != LaneType.LightRail || lanes.Lanes[turn.To].Type != LaneType.LightRail) continue;
+                tested++;
+                for (int i = 0; i <= 40; i++)
+                {
+                    float2 p = turn.Curve.Position(i / 40f).xz;
+                    bool beyond = p.y > kerb && away.y * p.x - away.x * p.y > kerb; // over both streets' inner kerbs
+                    Assert.That(beyond, Is.False, "past the kerb corner, on the pavement");
+                    Assert.That(math.distance(p, corner), Is.GreaterThan(TramCurves.CornerClearance - 0.3f), "clear of the kerb corner");
+                }
+            }
+
+            Assert.That(tested, Is.EqualTo(2), "a track each way");
         }
 
         static IntersectionGeometry.Arm Arm(float degrees, CrossSection section, float length = 200f)

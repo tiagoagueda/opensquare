@@ -1169,7 +1169,8 @@ or light-rail track meeting streets) carries its gauge's tightest street
 curve and where its tracks lie across it (`IntersectionGeometry.WithTram`).
 For each two such arms a tram turns between (10° to 120°; 30° or more at a
 two-road bend), the inner track's curve is made as large as the kerb
-corners inside the turn allow, keeping 1.6 m from them
+corners inside the turn allow (the carriageway's edges, not the pavements' far
+edges), keeping 1.6 m from them
 (`TramCurves.CornerRadius`), never below the track's tightest street curve
 (the rules' light-rail curve off the open line, by gauge: #1260) and never
 above 25 m; both arms are cut back to where that curve begins

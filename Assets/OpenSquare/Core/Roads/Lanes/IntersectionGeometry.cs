@@ -46,6 +46,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>Where the arm's tram tracks lie across it (#1258): the leftmost and the rightmost, metres right of its centre line looking away from the junction.</summary>
             public float2 TramTracks;
 
+            /// <summary>The arm's kerbs (#1258): its carriageway's left and right edges, metres right of its centre line looking away from the junction (<see cref="WithTram"/>); both 0 when not known. The half-widths reach past them, to the far edges of the pavements.</summary>
+            public float2 Carriageway;
+
             /// <summary>Metres of the arm kept for the cut at its far end (#1290, <see cref="FarRoom"/>), so a tram corner here never meets it; 0 when there is none to speak of.</summary>
             public float FarRoom;
 
