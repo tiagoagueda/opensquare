@@ -450,6 +450,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RoadCurveTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SlipRoadRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportCurvesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ImportGoresTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpeedRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LampCoverageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneRulesTests.cs" />
