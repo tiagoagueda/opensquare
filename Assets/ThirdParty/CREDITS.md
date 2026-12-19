@@ -76,6 +76,8 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
   Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European
   Union and ESA. Each imported map records this in its `map.json`.
 - **Water, coastlines and land use**: (c) OpenStreetMap contributors, ODbL 1.0.
+- **Test fixtures** (`Assets/OpenSquare/Tests/EditMode/Fixtures/*.osm`, #1257):
+  cuts of OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.
 - **Plots** (land parcels, docs/MAPS.md "Plots"): (c) OpenStreetMap
   contributors, ODbL 1.0; in France the cadastre (plan cadastral informatisé),
   (c) DGFiP, Licence Ouverte / Etalab 2.0, through IGN's API Carto; in
