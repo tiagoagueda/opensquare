@@ -2699,8 +2699,8 @@ the Translohr type only: no tram that leaves its rail and runs as a bus
   `guide_rail` or a `rubber_tires` tag of its own is never matched, so T1 and
   T8 beside T5 (tagged 1435) keep their rails; a way with none of these tags
   (some yard tracks of T5 and T6) stays on rails too.
-- **Vehicles.** `core.vehicles-guided-trams`: the STE3 (25 m), STE4 (32 m)
-  and STE6 (46 m), ASSETS.md.
+- **Vehicles.** `core.vehicles-guided-trams`: the STE3 (25 m), STE4 (32 m),
+  STE5 (39 m, #1285) and STE6 (46 m), ASSETS.md.
 
 ## Switches, bends and joins (#1147, #1154, #1142)
 
