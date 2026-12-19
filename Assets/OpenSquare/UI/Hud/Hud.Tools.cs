@@ -907,7 +907,7 @@ namespace OpenSquare.UI
                 case RoadPresets.TramTrack: return "sprout";
                 case RoadPresets.TramTrackBallast: return "circle-dot";
                 case RoadPresets.TramSingleTrack: return "minus";            // one track, both ways (#1263)
-                case RoadPresets.TramGauntletStreet: return "tram-front";    // a narrow street's interlaced tram track (#1263)
+                case RoadPresets.TramGauntletStreet: return "fold-horizontal"; // two tracks interlaced to fit a narrow street, not the tram street's tram-front (#1263)
                 case RoadPresets.TrolleybusAvenue: return "cable-car";
                 case RoadPresets.BusRapidTransitAvenue: return "bus-front"; // its own, not the avenues' trees (#421)
                 case RoadPresets.TrunkRoad: return "route";
