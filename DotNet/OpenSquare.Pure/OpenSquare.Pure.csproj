@@ -152,6 +152,8 @@
     <Compile Include="$(OsDir)Core\Zoning\SlopedSite.cs" />
     <Compile Include="$(OsDir)Core\Zoning\DevelopmentDemand.cs" />
     <Compile Include="$(OsDir)Core\Zoning\FootprintOutline.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\Rect2.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\BuildingFronts.cs" />
     <Compile Include="$(OsDir)Core\Zoning\Redevelopment.cs" />
     <Compile Include="$(OsDir)Core\Zoning\BuildingAgeing.cs" />
     <Compile Include="$(OsDir)Core\Zoning\BuildingOwnership.cs" />

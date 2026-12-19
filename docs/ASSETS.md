@@ -2461,9 +2461,13 @@ sizes, the `.osmod` reads back).
   0.6 m from the kerb, the pole and 1.2 m to walk past it:
   `TramWireAnchors`), the presenter fixes that side's span wires, and the
   pull-off wires at its junction corners and curves, to a rosette on the
-  building's front at the street's edge, 7 m up, instead of a pole; a
+  building's front, 7 m up, instead of a pole; a
   street with a rosette on either side hangs its tram wires from span wires,
-  not tram poles. Every pull-off wire over a tram's contact wire (not a
+  not tram poles. The rosette goes on the wall itself, where a finished
+  building's front stands within 3 m of the street's edge and reaches above
+  it (#1281, `TramWireAnchors.FrontInReach`, `BuildingFronts`); anywhere
+  else a pole stands on the narrow pavement after all. A building going up
+  or coming down there has the wires strung again. Every pull-off wire over a tram's contact wire (not a
   railway's, nor one shared with trolleybus wires) clamps it with a
   pull-off fitting.
   On streets with tram wires only it stands a centre pole between two

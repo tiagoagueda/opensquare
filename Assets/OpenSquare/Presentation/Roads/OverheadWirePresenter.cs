@@ -7,11 +7,13 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Underground;
 using OpenSquare.Core.Utilities;
+using OpenSquare.Core.Zoning;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Utilities;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
+using OpenSquare.Simulation.Zoning;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -209,6 +211,21 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Corners of a node on a pavement too narrow for a pole, by node and corner (#1264): the corner is on the building's front and takes a wall rosette.</summary>
         readonly HashSet<(Entity node, int corner)> m_WallCorners = new HashSet<(Entity, int)>();
 
+        /// <summary>The buildings' fronts along the streets whose wires want a wall (#1281), as they stood when the wires were strung.</summary>
+        BuildingFronts m_Fronts = new BuildingFronts();
+
+        /// <summary>The box round those streets, and every place asked for a front, with how far off it stands (infinite for none).</summary>
+        float4 m_FrontBounds;
+        readonly List<(float2 edge, float2 outward, float height, float distance)> m_WallAsks = new List<(float2, float2, float, float)>();
+
+        /// <summary>The buildings the fronts were read from; whether one that wires hang from has gone or come since; when to look again.</summary>
+        (uint, uint) m_FrontsVersion;
+        bool m_FrontsMoved;
+        float m_NextFrontCheck;
+
+        /// <summary>Seconds between two looks at the buildings: a growing city changes them all the time.</summary>
+        const float FrontCheckSeconds = 1f;
+
         /// <summary>Corner poles put up so far, by node and corner, with the eye their pull-off wires start from.</summary>
         readonly Dictionary<(Entity node, int corner), float3> m_CornerPoles = new Dictionary<(Entity, int), float3>();
 
@@ -242,7 +259,8 @@ namespace OpenSquare.Presentation.Roads
             // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
             bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
                 lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount)
-                         || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map); // the ground, where it was read (issue #1028)
+                         || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map) // the ground, where it was read (issue #1028)
+                         || FrontsMoved(em); // a building its wires hang from, or could (#1281)
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
@@ -257,6 +275,52 @@ namespace OpenSquare.Presentation.Roads
             if (m_Mesh.subMeshCount < Buckets) return;
             if (m_Mesh.GetSubMesh(Wire).indexCount > 0) Graphics.RenderMesh(new RenderParams(m_WireMaterial), m_Mesh, Wire, Matrix4x4.identity);
             if (m_Mesh.GetSubMesh(Mast).indexCount > 0) Graphics.RenderMesh(new RenderParams(m_MastMaterial), m_Mesh, Mast, Matrix4x4.identity);
+        }
+
+        /// <summary>
+        /// Whether a building has gone up or come down where a wire asked for a front (#1281): only then are the wires
+        /// strung again, not for every building of the city.
+        /// </summary>
+        bool FrontsMoved(EntityManager em)
+        {
+            if (m_FrontsMoved || m_WallAsks.Count == 0 || Time.unscaledTime < m_NextFrontCheck) return m_FrontsMoved;
+            (uint, uint) version = StandingFronts.Version(em);
+            if (version.Equals(m_FrontsVersion)) return false;
+            m_NextFrontCheck = Time.unscaledTime + FrontCheckSeconds;
+            m_FrontsVersion = version;
+            BuildingFronts now = StandingFronts.Near(em, m_FrontBounds);
+            foreach ((float2 edge, float2 outward, float height, float distance) in m_WallAsks)
+            {
+                bool front = OpenSquare.Core.Rail.TramWireAnchors.FrontInReach(now, edge, outward, height, out float at);
+                if (front == float.IsInfinity(distance) || (front && math.abs(at - distance) > 0.05f))
+                {
+                    m_FrontsMoved = true;
+                    break;
+                }
+            }
+
+            return m_FrontsMoved;
+        }
+
+        /// <summary>Reads the fronts along the streets whose wires want a wall (#1281); none where there are no such streets.</summary>
+        void ReadFronts(EntityManager em, NativeArray<RoadSegment> segments, CrossSection[] sections)
+        {
+            m_WallAsks.Clear();
+            m_FrontsMoved = false;
+            m_FrontsVersion = StandingFronts.Version(em);
+            var bounds = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            bool any = false;
+            for (int i = 0; i < sections.Length; i++)
+            {
+                if (sections[i] == null || !(WantsWall(sections[i], -1f) || WantsWall(sections[i], 1f))) continue;
+                float4 b = segments[i].Curve.BoundsXZ();
+                float margin = sections[i].HalfWidth + OpenSquare.Core.Rail.TramWireAnchors.WallReach;
+                bounds = new float4(math.min(bounds.xy, b.xy - margin), math.max(bounds.zw, b.zw + margin));
+                any = true;
+            }
+
+            m_FrontBounds = bounds;
+            m_Fronts = any ? StandingFronts.Near(em, bounds) : new BuildingFronts();
         }
 
         void Rebuild(EntityManager em, LaneNetworkSingleton lanes)
@@ -290,6 +354,7 @@ namespace OpenSquare.Presentation.Roads
             var sections = new CrossSection[entities.Length];
             // A landmark's decks (#591) carry the wires its model draws: no masts of the game's own on them.
             for (int i = 0; i < entities.Length; i++) sections[i] = RoadNetworkEditor.IsLandmarkDeck(em, entities[i]) ? null : SegmentCrossSection.Read(em, entities[i]);
+            ReadFronts(em, segments, sections);
             var lines = new List<(float offset, float height, float stagger)>[entities.Length];
             for (int i = 0; i < entities.Length; i++)
             {
@@ -1074,8 +1139,9 @@ namespace OpenSquare.Presentation.Roads
             float yaw = math.atan2(across.z, -across.x);
             bool deck = mount == Mount.Deck;
             float footLeft = deck ? -section.HalfWidth + MastFromDeckEdge : left, footRight = deck ? section.HalfWidth - MastFromDeckEdge : right;
-            // A side whose pavement is too narrow for a pole has its span wire fixed to the building's front (#1264).
-            bool wallLeft = WallAnchored(section, mount, -1f), wallRight = WallAnchored(section, mount, 1f);
+            // A side whose pavement is too narrow for a pole has its span wire fixed to the building's front (#1264), where one stands (#1281).
+            bool wallLeft = WallAnchored(section, mount, -1f, centre - across * section.HalfWidth, -across, out float3 frontLeft);
+            bool wallRight = WallAnchored(section, mount, 1f, centre + across * section.HalfWidth, across, out float3 frontRight);
             if (tramPoles && !wallLeft && !wallRight && AddTramPoles(centre, across, section, footLeft, footRight))
             {
                 return;
@@ -1092,7 +1158,7 @@ namespace OpenSquare.Presentation.Roads
             float3 eyeA, eyeB;
             if (wallLeft)
             {
-                eyeA = AddRosette(centre - across * section.HalfWidth, across, centre.y);
+                eyeA = AddRosette(frontLeft, across, centre.y);
             }
             else
             {
@@ -1102,7 +1168,7 @@ namespace OpenSquare.Presentation.Roads
 
             if (wallRight)
             {
-                eyeB = AddRosette(centre + across * section.HalfWidth, -across, centre.y);
+                eyeB = AddRosette(frontRight, -across, centre.y);
             }
             else
             {
@@ -1418,11 +1484,12 @@ namespace OpenSquare.Presentation.Roads
             if (mount == Mount.Tunnel || !Reach(section, mount, out float2 reach)) return;
             if (!m_Corners.TryGetValue(node, out List<float3> corners)) m_Corners[node] = corners = new List<float3>();
             // On a pavement too narrow for a pole the corner is on the building's front, for a wall rosette (#1264).
-            bool wallLeft = WallAnchored(section, mount, -1f), wallRight = WallAnchored(section, mount, 1f);
+            bool wallLeft = WallAnchored(section, mount, -1f, mouth - right * section.HalfWidth, -right, out float3 frontLeft);
+            bool wallRight = WallAnchored(section, mount, 1f, mouth + right * section.HalfWidth, right, out float3 frontRight);
             if (wallLeft) m_WallCorners.Add((node, corners.Count));
-            corners.Add(mouth + right * (wallLeft ? -section.HalfWidth : reach.x));
+            corners.Add(wallLeft ? frontLeft : mouth + right * reach.x);
             if (wallRight) m_WallCorners.Add((node, corners.Count));
-            corners.Add(mouth + right * (wallRight ? section.HalfWidth : reach.y));
+            corners.Add(wallRight ? frontRight : mouth + right * reach.y);
         }
 
         /// <summary>
@@ -1430,11 +1497,29 @@ namespace OpenSquare.Presentation.Roads
         /// -1 its left, +1 its right, in its own direction) is fixed to the building's
         /// front rather than a pole (#1264): a street with tram wires, on the ground,
         /// whose pavement on that side is too narrow for a pole
-        /// (<see cref="OpenSquare.Core.Rail.TramWireAnchors.OnWall"/>). Never without the rosette model.
+        /// (<see cref="OpenSquare.Core.Rail.TramWireAnchors.OnWall"/>), where such a front stands
+        /// in reach (<see cref="OpenSquare.Core.Rail.TramWireAnchors.FrontInReach"/>, #1281): with none, a pole.
+        /// Never without the rosette model.
         /// </summary>
-        bool WallAnchored(CrossSection section, Mount mount, float side)
+        /// <param name="edge">The street's edge on that side, at street level.</param>
+        /// <param name="outward">Away from the street there.</param>
+        /// <param name="wall">Where the wire is fixed: on the building's front; the street's edge when it is not.</param>
+        bool WallAnchored(CrossSection section, Mount mount, float side, float3 edge, float3 outward, out float3 wall)
         {
-            if (m_RosetteKey == 0 || mount != Mount.Ground || section.Network == TrackNetwork.Rail || section.Lanes.Count == 0) return false;
+            wall = edge;
+            if (mount != Mount.Ground || !WantsWall(section, side)) return false;
+            float2 away = math.normalizesafe(outward.xz);
+            float height = edge.y + SpanWireHeight;
+            bool front = OpenSquare.Core.Rail.TramWireAnchors.FrontInReach(m_Fronts, edge.xz, away, height, out float distance);
+            m_WallAsks.Add((edge.xz, away, height, front ? distance : float.PositiveInfinity));
+            if (front) wall = edge + new float3(away.x, 0f, away.y) * distance;
+            return front;
+        }
+
+        /// <summary>Whether one side of a street leaves no room for a pole, so its wires want a building's front (<see cref="WallAnchored"/>).</summary>
+        bool WantsWall(CrossSection section, float side)
+        {
+            if (m_RosetteKey == 0 || section.Network == TrackNetwork.Rail || section.Lanes.Count == 0) return false;
             if ((section.Overhead & OverheadWires.TramCatenary) == 0) return false;
             float2 kerbs = section.CarriagewayEdges();
             if (math.all(kerbs == float2.zero)) return false;
@@ -1516,9 +1601,8 @@ namespace OpenSquare.Presentation.Roads
             // A tram's contact wire round a curve gets a pull-off fitting where the wire pulls it (#1264).
             bool fittings = !rail && (section.Overhead & OverheadWires.TramCatenary) != 0 && (section.Overhead & OverheadWires.Trolleybus) == 0;
             // The section's own side is the line's other one where the line runs it backward.
-            if (WallAnchored(section, mount, reversed ? -side : side))
+            if (WallAnchored(section, mount, reversed ? -side : side, centre + lineRight * (side * section.HalfWidth), lineRight * side, out float3 wall))
             {
-                float3 wall = centre + lineRight * (side * section.HalfWidth);
                 HangFrom(AddRosette(wall, -lineRight * side, centre.y), points, fittings);
                 return;
             }
