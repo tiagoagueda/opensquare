@@ -252,8 +252,9 @@ namespace OpenSquare.Core.Roads.Lanes
                     }
                 }
 
-                // A track turn's curve, for trams and trains that need a wider one (#1258).
-                if (!turn.Type.IsPedestrian() && lanes.Lanes[turn.From].Type.IsTrack() && lanes.Lanes[turn.To].Type.IsTrack())
+                // A track turn's curve, for trams and trains that need a wider one (#1258). Not a U-turn: at the end of
+                // the track it stands for the turning loop or crossover the vehicle turns on, not a curve to measure.
+                if (!turn.Type.IsPedestrian() && turn.Type != TurnType.UTurn && lanes.Lanes[turn.From].Type.IsTrack() && lanes.Lanes[turn.To].Type.IsTrack())
                 {
                     builder.SetTurnTrackRadius(trafficTurn[t], RailSections.MinRadius(turn.Curve, 16));
                 }
