@@ -353,6 +353,8 @@ DATES = {
     "rail-twin-cantilever-mast": ("1950", None),
     "tram-centre-pole": ("1900", None),
     "tram-side-pole": ("1900", None),
+    "tram-wall-rosette": ("1895", None),         # span wires fixed to house fronts, from the first electric tramways (#1264)
+    "tram-curve-pull-off": ("1895", None),
     "trolleybus-bracket-pole": ("1930", None),
     "trolleybus-span-pole": ("1930", None),
 

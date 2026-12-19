@@ -64,6 +64,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheWallFittingsHangAtTheirFixingNotOnTheGround()
+        {
+            using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), Catenary));
+            Dictionary<string, AssetDefinition> a = ReadAssets(package).ToDictionary(x => x.Id);
+            foreach (string id in new[] { "tram-wall-rosette", "tram-curve-pull-off" })
+            {
+                Assert.That(a.ContainsKey(id), Is.True, id);
+                Assert.That(a[id].Type, Is.EqualTo(BuildingType.Prop), $"{id}: drawn by the wires, not bought");
+                Assert.That(a[id].HeightMetres, Is.LessThan(0.5), $"{id}: drawn about its fixing, which the presenter puts up at the wire");
+                Assert.That(a[id].DepthMetres, Is.InRange(0.4, 1.0), $"{id}: reaches out from the wall or the wire");
+            }
+        }
+
+        [Test]
         public void ASpanWireIsFixedToTheWallOnlyWhereAPavementIsTooNarrowForAPole()
         {
             Assert.That(TramWireAnchors.MinPolePavement, Is.EqualTo(2.1f).Within(1e-4f));

@@ -2354,6 +2354,23 @@ sizes, the `.osmod` reads back).
   bridges; a family's models are `<family>-rail-...` and any missing one falls back to the
   original set. Only the original set is drawn so far; the other families' models and the
   presenter's choice of family are still to do.
+  Round tight tram corners, as in Lisbon (#1264), two fittings that hang
+  where the wires need them, type `prop` (drawn by the wires, not bought)
+  and drawn about their fixing rather than the ground: `tram-wall-rosette`,
+  a cast rosette bolted to a building's front with a rod insulator and a
+  turnbuckle (wall face 0.29 m behind its origin, eye 0.31 m in front, +Z
+  out to the street), and `tram-curve-pull-off`, the clamp, registration
+  arm and insulator where a pull-off wire holds a tram's contact wire on a
+  curve (clamp 0.367 m behind its origin, pulled along +Z). On a street
+  with tram wires whose pavement on one side is narrower than 2.1 m (a pole
+  0.6 m from the kerb, the pole and 1.2 m to walk past it:
+  `TramWireAnchors`), the presenter fixes that side's span wires, and the
+  pull-off wires at its junction corners and curves, to a rosette on the
+  building's front at the street's edge, 7 m up, instead of a pole; a
+  street with a rosette on either side hangs its tram wires from span wires,
+  not tram poles. Every pull-off wire over a tram's contact wire (not a
+  railway's, nor one shared with trolleybus wires) clamps it with a
+  pull-off fitting.
   On streets with tram wires only it stands a centre pole between two
   tracks on a reservation (a median, planting or buffer between them, or
   tram track of its own), otherwise a side pole at the kerb for each track;
