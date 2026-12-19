@@ -47,8 +47,8 @@ namespace OpenSquare.UI
         /// </summary>
         readonly List<(int node, float3 at)> m_ExitSamples = new List<(int node, float3 at)>();
 
-        /// <summary>The routes the route pass asked for, as indices into <see cref="m_ExitSamples"/>, and whether each was found; for the drive pass.</summary>
-        readonly List<(int from, int to, bool found)> m_RouteSamples = new List<(int from, int to, bool found)>();
+        /// <summary>The routes the route pass asked for that OSM joins: the lanes each started and ended on, whether it was found, and its break; for the drive pass.</summary>
+        readonly List<DriveRouteSample> m_RouteSamples = new List<DriveRouteSample>();
 
         // The route pass's own view: the lanes as a graph, lane points to match OSM's pieces with, OSM's pieces.
         DirectedGraph m_LaneGraph;
@@ -312,9 +312,16 @@ namespace OpenSquare.UI
 
                 float3 pa = m_JLanes.Junctions[ja].Position, pb = m_JLanes.Junctions[jb].Position;
                 double straight = math.distance(pa.xz, pb.xz);
-                m_RouteSamples.Add((a, b, route != null));
+                var driveSample = new DriveRouteSample
+                {
+                    FromLane = end >= 0 ? root[end] : departs[ja][0],
+                    ToLane = end >= 0 ? end : arrives[jb][0],
+                    Found = route != null,
+                    OsmJoins = true,
+                };
                 if (route != null)
                 {
+                    m_RouteSamples.Add(driveSample);
                     found++;
                     attribution.Add(RouteOutcome.Found);
                     stepSegments.Clear();
@@ -345,6 +352,7 @@ namespace OpenSquare.UI
                 }
 
                 missing++;
+                m_RouteSamples.Add(driveSample);
                 string towards = string.Format(CultureInfo.InvariantCulture, "from the exit or entry at {0:0},{1:0} (node {2}) to the one at {3:0},{4:0} (node {5}), {6:0} m in a straight line",
                     pa.x, pa.z, NodeEntityOf(ja), pb.x, pb.z, NodeEntityOf(jb), straight);
                 if (end >= 0)
@@ -362,6 +370,7 @@ namespace OpenSquare.UI
                 bool onlyRefused = path == null;
                 path ??= fullPath;
                 RouteBreak at = WalkToBreak(osm, pieces, pieceOf, refusals, path, root, departs[ja], junctionAt, breaks, segmentRoutes);
+                driveSample.Break = at;
                 attribution.Add(onlyRefused ? RouteOutcome.Refused : RouteOutcome.Network, at.Cause);
                 JReport(JunctionRoutes.SampleNone, AuditSeverity.Error, at.Node, new float3(at.X, m_Map.HeightAt(new float2(at.X, at.Z)), at.Z),
                     string.Format(CultureInfo.InvariantCulture, "cut here ({0}{1}): {2}", RouteBreaks.Name(at.Cause), onlyRefused ? "; OSM joins them only through refused pieces" : string.Empty, towards));
@@ -609,7 +618,11 @@ namespace OpenSquare.UI
             {
                 using var tsv = new StreamWriter(Path.Combine(m_Folder, "breaks.tsv"), false, new UTF8Encoding(false), 1 << 16);
                 tsv.WriteLine(RouteBreakTable.Header);
-                for (int i = 0; i < ranked.Count; i++) tsv.WriteLine(RouteBreakTable.Line(i + 1, ranked[i]));
+                for (int i = 0; i < ranked.Count; i++)
+                {
+                    ranked[i].Rank = i + 1;
+                    tsv.WriteLine(RouteBreakTable.Line(i + 1, ranked[i]));
+                }
             }
             catch (Exception e)
             {

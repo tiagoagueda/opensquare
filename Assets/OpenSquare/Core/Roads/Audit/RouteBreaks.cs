@@ -130,6 +130,9 @@ namespace OpenSquare.Core.Roads.Audit
 
         public int RoutesCut;
         public string Detail;
+
+        /// <summary>The row's rank in breaks.tsv, 1 for the first; 0 until the file is written (the drive pass names it, #1240).</summary>
+        public int Rank;
     }
 
     /// <summary>The breaks of the failed routes, one row a place and cause, ranked by the routes each cuts (#1240).</summary>

@@ -35,11 +35,15 @@ namespace OpenSquare.Core.Roads.Audit
         /// <summary>Ticks after the pass begins that the car leaves.</summary>
         public readonly int DepartTicks;
 
-        public DrivePair(int origin, int destination, int departTicks)
+        /// <summary>The rank in breaks.tsv of the break the route pass found on this pair's route; 0 when it has none (#1240).</summary>
+        public readonly int BreakRank;
+
+        public DrivePair(int origin, int destination, int departTicks, int breakRank = 0)
         {
             Origin = origin;
             Destination = destination;
             DepartTicks = departTicks;
+            BreakRank = breakRank;
         }
     }
 
@@ -48,6 +52,10 @@ namespace OpenSquare.Core.Roads.Audit
     {
         public int Index;
         public int OriginLane, DestinationLane;
+
+        /// <summary>Rank in breaks.tsv of the break the route pass named for this pair; 0 for none.</summary>
+        public int BreakRank;
+
         public float OriginX, OriginZ, DestinationX, DestinationZ;
         public bool RouteFound;
         public DriveOutcome Outcome;
@@ -73,6 +81,22 @@ namespace OpenSquare.Core.Roads.Audit
         public double DelayRatio => Outcome == DriveOutcome.Arrived && FreeFlowSeconds > 0 ? Seconds / FreeFlowSeconds : 0;
     }
 
+    /// <summary>
+    /// One exit-to-entry route the route pass asked for (#1240): the lanes it started and ended on, whether the game found
+    /// it, whether OSM joins the two places, and, for one the lanes do not join, the break it was cut at.
+    /// </summary>
+    public sealed class DriveRouteSample
+    {
+        public int FromLane, ToLane;
+        public bool Found;
+
+        /// <summary>OSM has a way between the two places (true for every route the game found).</summary>
+        public bool OsmJoins;
+
+        /// <summary>Where the route breaks, once the route pass named it; its <see cref="RouteBreak.Rank"/> is set when breaks.tsv is written.</summary>
+        public RouteBreak Break;
+    }
+
     /// <summary>The pairs of lanes the drive pass sends cars between, drawn from a seed so the same game gives the same pairs.</summary>
     public static class DrivePairs
     {
@@ -94,6 +118,50 @@ namespace OpenSquare.Core.Roads.Audit
                 int depart = spreadTicks > 0 ? (int)(Next(ref state) % (ulong)spreadTicks) : 0;
                 if (from == to) continue;
                 pairs.Add(new DrivePair(from, to, depart));
+            }
+
+            return pairs;
+        }
+
+        /// <summary>
+        /// <paramref name="count"/> pairs drawn from the routes the audit sampled and found OSM joins (#1240), without
+        /// repeating one until all have been used, then from a fresh shuffle; each leaving within <paramref name="spreadTicks"/>.
+        /// A pair the game cannot route stays (that is a finding), with its break's rank. Fewer when no sample qualifies.
+        /// The same samples and seed give the same pairs.
+        /// </summary>
+        public static List<DrivePair> FromRoutes(IReadOnlyList<DriveRouteSample> samples, int count, uint seed, int spreadTicks)
+        {
+            var pairs = new List<DrivePair>();
+            var pool = new List<DriveRouteSample>();
+            if (samples != null)
+            {
+                foreach (DriveRouteSample s in samples)
+                {
+                    if (s != null && s.OsmJoins && s.FromLane != s.ToLane) pool.Add(s);
+                }
+            }
+
+            if (pool.Count == 0 || count <= 0) return pairs;
+            ulong state = seed ^ 0x9E3779B97F4A7C15UL;
+            var order = new int[pool.Count];
+            int at = order.Length;
+            while (pairs.Count < count)
+            {
+                if (at >= order.Length)
+                {
+                    for (int i = 0; i < order.Length; i++) order[i] = i;
+                    for (int i = order.Length - 1; i > 0; i--)
+                    {
+                        int j = (int)(Next(ref state) % (ulong)(i + 1));
+                        (order[i], order[j]) = (order[j], order[i]);
+                    }
+
+                    at = 0;
+                }
+
+                DriveRouteSample sample = pool[order[at++]];
+                int depart = spreadTicks > 0 ? (int)(Next(ref state) % (ulong)spreadTicks) : 0;
+                pairs.Add(new DrivePair(sample.FromLane, sample.ToLane, depart, sample.Break != null ? sample.Break.Rank : 0));
             }
 
             return pairs;
@@ -191,7 +259,7 @@ namespace OpenSquare.Core.Roads.Audit
     /// <summary>drive.tsv: one row a car.</summary>
     public static class DriveTsv
     {
-        public const string Header = "car\torigin_lane\torigin_x\torigin_z\tdestination_lane\tdestination_x\tdestination_z\troute\toutcome\treason\tdepart_s\tseconds\tfree_flow_s\tdelay_ratio\troute_m\tstill_s";
+        public const string Header = "car\torigin_lane\torigin_x\torigin_z\tdestination_lane\tdestination_x\tdestination_z\troute\toutcome\treason\tdepart_s\tseconds\tfree_flow_s\tdelay_ratio\troute_m\tstill_s\tbreak";
 
         public static string OutcomeName(DriveOutcome outcome) => outcome switch
         {
@@ -223,7 +291,8 @@ namespace OpenSquare.Core.Roads.Audit
                 .Append(car.RouteFound ? car.FreeFlowSeconds.ToString("0.0", c) : "-").Append('\t')
                 .Append(arrived && car.FreeFlowSeconds > 0 ? car.DelayRatio.ToString("0.00", c) : "-").Append('\t')
                 .Append(car.RouteFound ? car.RouteMetres.ToString("0", c) : "-").Append('\t')
-                .Append(car.StillSeconds.ToString("0", c));
+                .Append(car.StillSeconds.ToString("0", c)).Append('\t')
+                .Append(car.BreakRank > 0 ? car.BreakRank.ToString(c) : "-");
             return text.ToString();
         }
     }
@@ -268,7 +337,8 @@ namespace OpenSquare.Core.Roads.Audit
             {
                 string.Format(c, "Drive pass (#1240): {0} cars on sampled pairs of lanes, {1} with a route, driven {2:0} game seconds ({3:0.0} min)",
                     asked, found, gameSeconds, gameSeconds / 60.0),
-                string.Format(c, "  arrivals: {0:0.0} % ({1} of {2})", asked == 0 ? 0.0 : 100.0 * arrived / asked, arrived, asked),
+                string.Format(c, "  arrivals: {0:0.0} % ({1} of {2}); of the cars with a route: {3:0.0} % ({1} of {4})",
+                    asked == 0 ? 0.0 : 100.0 * arrived / asked, arrived, asked, found == 0 ? 0.0 : 100.0 * arrived / found, found),
                 string.Format(c, "  stuck: {0} (still on the road at the end, not moving for {1:0} s or more)", counts[(int)DriveOutcome.Stuck], stuckSeconds),
             };
 

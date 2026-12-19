@@ -2799,11 +2799,14 @@ drives the network (#1240): the pathfinder finding a route says nothing about
 cars managing it.
 
 - **The cars.** N trips on the running traffic, each from just inside the start
-  of one lane to just inside the end of another, between lanes of motorway and
-  trunk roads (any car lane when the network has fewer than two). The pairs and
-  the departures (spread over the first five game minutes) are drawn from the
-  world seed, so the same game gives the same cars. A pair with no route is a
-  row of its own.
+  of one lane to just inside the end of another. The pairs are drawn from the
+  exit-to-entry routes the route pass sampled and found OSM joins, so the cars
+  measure the network, not random lanes (with no route pass, random pairs of
+  motorway and trunk lanes). The pairs and the departures (spread over the first
+  five game minutes) are drawn from the world seed, so the same game gives the
+  same cars. A pair the game cannot route is a row of its own, a finding about
+  the network, with the rank in `breaks.tsv` of the break where it is cut. The
+  summary gives arrivals out of all cars and out of cars with a route.
 - **The run.** The game runs at its fastest speed for `-osnetauditdrivetime`
   minutes of game time (30 by default), or until every car is done, or for two
   hours of real time. Whatever is still on the road is then taken off, so the
