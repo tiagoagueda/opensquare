@@ -19,7 +19,7 @@ colours and without logos:
 - a Melbourne W-class tram (W5/W6): a 14.6 m drop-centre car on two bogies,
   standard gauge, 600 V DC, green with cream bands, a pantograph.
 
-Each carries its tightest curve, `min_curve_radius_m` in [vehicle] (#1258):
+Each carries its tightest curve, `min_curve_radius_m` in [vehicle_performance] (#1258):
 the figure and its source are in SOURCES below and docs/ASSETS.md. The
 other figures (power, masses, costs) are estimates in the manner of the
 country packs. Drawn from the country packs' parts (bogies, doors,
@@ -280,15 +280,20 @@ add("au-w-class-tram", "W-class tram, Melbourne",
 # =============================================================================
 
 def asset_toml(v, lo, hi, parts):
-    """country_vehicles' asset.toml, named for this script, with the cabs and the tightest curve in [vehicle]."""
+    """country_vehicles' asset.toml, named for this script, with the cabs, the tram-train key and the sourced tightest curve."""
     text = cv.vehicle_toml(v, lo, hi, parts).replace("Tools/assets/country_vehicles.py", SCRIPT)
     lines = text.split("\n")
     at = next(i for i, line in enumerate(lines) if line.startswith("gauge_mm = "))
     extra = []
     if v["cabs"]:
         extra.append(f"cabs = {v['cabs']}")
-    if not any(line.startswith("min_curve_radius_m = ") for line in lines):
-        extra.append(f"min_curve_radius_m = {cv.fnum(SOURCES[v['id']][0])}")
+    # The tightest curve (#1258) sits in [vehicle_performance], where country_vehicles writes it for every tram:
+    # this pack's sourced figure in place of the turning radius it defaults to.
+    curve = f"min_curve_radius_m = {cv.fnum(SOURCES[v['id']][0])}"
+    lines = [curve if line.startswith("min_curve_radius_m = ") else line for line in lines]
+    if curve not in lines:
+        perf = next(i for i, line in enumerate(lines) if line == "[vehicle_performance]")
+        lines.insert(perf + 1, curve)
     if v["tram_train"]:
         # A tram that runs on from street track onto main-line track under a wire it takes (#1263, VehicleSpec.TramTrain).
         extra.append("tram_train = true")

@@ -31,7 +31,6 @@ loading_min = 0.0
 max_units = 1
 gauge_mm = 1067
 cabs = 1
-min_curve_radius_m = 11.0
 power_systems = ["550V DC", "600V DC"]
 line_kind = "tram"
 
@@ -45,6 +44,7 @@ gross_mass_t = 20.8
 axles = 2
 turning_radius_m = 11.0
 max_gradient_pct = 6.0
+min_curve_radius_m = 11.0
 
 [vehicle_energy]
 primary = "overhead_wire"

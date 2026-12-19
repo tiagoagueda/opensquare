@@ -30,7 +30,6 @@ step_free = false
 loading_min = 0.0
 max_units = 3
 gauge_mm = 1435
-min_curve_radius_m = 22.0
 tram_train = true
 power_systems = ["750V DC", "15kV 16.7Hz"]
 line_kind = "tram"
@@ -45,6 +44,7 @@ gross_mass_t = 80.0
 axles = 8
 turning_radius_m = 22.0
 max_gradient_pct = 6.0
+min_curve_radius_m = 22.0
 
 [vehicle_energy]
 primary = "overhead_wire"

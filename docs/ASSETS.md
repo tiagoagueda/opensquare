@@ -2200,7 +2200,7 @@ packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
 | `hk-double-deck-tram` | Hong Kong Island's double-deck trams | 8.84 × 1.9 m, two decks (4.25 m roof), one two-axle truck, a trolley pole | 1067 mm; 550 V DC (600 V too) | 11.0 m |
 | `au-w-class-tram` | Melbourne's W-class (W5/W6) | 14.6 × 2.74 m, drop centre, two bogies, a pantograph | 1435 mm; 600 V DC | 15 m (estimate) |
 
-- Every one sets `min_curve_radius_m` in `[vehicle]`, the tightest curve
+- Every one sets `min_curve_radius_m` in `[vehicle_performance]`, the tightest curve
   it takes (#1258 reads it and refuses a corner tighter than the vehicle).
   Sources: Stadler's CITYLINK VDV TramTrain data sheet (2025, "smallest
   traversable curve radius" 22 m, for the Karlsruhe, Saarbrücken and
