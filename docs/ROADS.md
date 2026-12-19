@@ -2091,7 +2091,12 @@ what it crosses: then the bridge lands there, on the ground, and that
 stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A landing
 leaves no piece shorter than 9 m: a crossing that near the far end is
 passed by the ramp itself, as one piece (#1248; a 1 m piece was refused as
-too short and its join lost). A street on the ground between two lifted
+too short and its join lost). The ramp tops out short of what it crosses,
+1 m clear of its edge (`OsmStreetNetwork.LandingClearance`), not on its
+line: there the ramp's top lay on the street below, and the road editor
+joined the two where that street had a point under it (#1211, #1215: a
+slip road joined to the 2a Circular at Lumiar, 73 routes of the wave 2
+run lost). A street on the ground between two lifted
 ends, too short to come down to the ground and climb back (under 120 m a
 level), stays up at the lower end's level (`OsmStreetNetwork.KeptUp`,
 #1248): a link between two flyovers, whose first and last pieces were

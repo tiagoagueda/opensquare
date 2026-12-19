@@ -140,8 +140,47 @@ namespace OpenSquare.Tests
             Assert.That(n.Landings, Is.EqualTo(1));
             Assert.That(flyover.Min(p => p.ChordLength), Is.GreaterThanOrEqualTo(OsmStreetNetwork.MinPiece), "no piece the road editor refuses as too short");
             OsmStreetPiece ramp = flyover.Single(p => p.EdgeStartLevel == 0);
-            Assert.That(ramp.D.Y, Is.EqualTo(2f).Within(0.01f), "the ramp runs to the crossing in one piece");
+            float clear = Below.TotalWidth * 0.5f + OsmStreetNetwork.LandingClearance;
+            Assert.That(OsmStreetNetwork.DistanceToSegment(ramp.D, positions[6], positions[7]), Is.GreaterThanOrEqualTo(clear - 0.01f),
+                "the ramp runs in one piece to where it is clear of the street it crosses (#1211), not onto its line");
             Assert.That(flyover.Any(p => Vector2.Distance(p.D, positions[4]) < 0.01f), Is.True, "and the flyover on to the next");
+        }
+
+        [Test]
+        public void ALandingRampTopsOutClearOfTheStreetItCrosses()
+        {
+            // As at the Eixo Norte-Sul in Lumiar (ways 22875284 and 29992982, #1211, #1215): a flyover lands at its start and
+            // passes over a slip road on the ground that has an OSM point right under it. Cut at the crossing, the ramp's top
+            // lay on that point: the road editor (its snap is flat) joined the ramp and the slip road there, and the audit's
+            // map of OSM's roads took it for a junction of four arms that the game had not built.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-40f, 0f), [2] = new Vector2(0f, 0f), [3] = new Vector2(200f, 0f),
+                [5] = new Vector2(70f, -80f), [6] = new Vector2(60f, 0f), [7] = new Vector2(50f, 80f),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (50, Link, new long[] { 1, 2 }),
+                (51, Flyover, new long[] { 2, 3 }),
+                (52, Link, new long[] { 5, 6, 7 }));
+            Assert.That(n.Landings, Is.EqualTo(1));
+            OsmStreetPiece[] flyover = n.Pieces.Where(p => p.WayId == 51).ToArray();
+            OsmStreetPiece ramp = flyover.Single(p => p.EdgeStartLevel == 0);
+            Assert.That(ramp.EdgeEndLevel, Is.EqualTo(1), "up at the flyover's level at its top");
+            float clear = Link.TotalWidth * 0.5f + OsmStreetNetwork.LandingClearance;
+            float off = Math.Min(OsmStreetNetwork.DistanceToSegment(ramp.D, positions[5], positions[6]), OsmStreetNetwork.DistanceToSegment(ramp.D, positions[6], positions[7]));
+            Assert.That(off, Is.GreaterThanOrEqualTo(clear - 0.01f), "its top is clear of the slip road's edge");
+            Assert.That(ramp.D.X, Is.LessThan(60f), "short of the crossing, on the side it climbs from");
+            foreach (OsmStreetPiece p in flyover)
+            {
+                foreach (OsmStreetPiece q in n.Pieces.Where(q => q.WayId == 52))
+                {
+                    foreach (Vector2 end in new[] { q.A, q.D })
+                    {
+                        Assert.That(Vector2.Distance(p.A, end), Is.GreaterThan(1.5f), "no end of the flyover on an end of the slip road");
+                        Assert.That(Vector2.Distance(p.D, end), Is.GreaterThan(1.5f), "no end of the flyover on an end of the slip road");
+                    }
+                }
+            }
         }
     }
 }

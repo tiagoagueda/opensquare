@@ -1284,6 +1284,14 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             int count = edges.Count;
+            var lines = new Vector2[count][];   // as before any landing: a street crossed may land itself, its line cut
+            var crossed = new OsmStreetProfile[count];
+            for (int e = 0; e < count; e++)
+            {
+                lines[e] = edges[e].Line;
+                crossed[e] = edges[e].ProfileOrWay;
+            }
+
             for (int e = 0; e < count; e++)
             {
                 Edge edge = edges[e];
@@ -1295,11 +1303,17 @@ namespace OpenSquare.Core.Roads.Osm
                 bool endLands = endApproach > 0f && length - last > endApproach && length - last >= MinPiece;
                 if (!startLands && !endLands) continue;
 
+                // The ramp tops out short of the street it crosses, clear of its edge (#1211, #1215), not on its line: a cut
+                // there is a node on the street below, and the road editor joined the two where an end of that street lay
+                // under it (its snap is flat), a false junction of the ramp and the street it passes over.
+                float startCut = startLands ? Math.Max(MinPiece, ClearOf(edge.Line, first, -1f, lines[found[0].Other], crossed[found[0].Other])) : first;
+                float endCut = endLands ? Math.Min(length - MinPiece, ClearOf(edge.Line, last, 1f, lines[found[found.Count - 1].Other], crossed[found[found.Count - 1].Other])) : last;
+
                 // No cut leaves a part shorter than a piece (#1248): the road editor refuses one that short, and the join
                 // at the street's end goes with it. A crossing that near the far end is passed by the ramp itself.
                 var cuts = new List<float> { 0f };
-                if (startLands && length - first >= MinPiece) cuts.Add(first);
-                if (endLands && last - cuts[cuts.Count - 1] >= MinPiece) cuts.Add(last);
+                if (startLands && length - startCut >= MinPiece) cuts.Add(startCut);
+                if (endLands && endCut - cuts[cuts.Count - 1] >= MinPiece) cuts.Add(endCut);
                 cuts.Add(length);
 
                 long previous = edge.Nodes[0];
@@ -1328,6 +1342,32 @@ namespace OpenSquare.Core.Roads.Osm
 
                 Landings++;
             }
+        }
+
+        /// <summary>How far clear of the edge of a street it crosses a landing's ramp tops out, metres (#1211, #1215).</summary>
+        public const float LandingClearance = 1f;
+
+        /// <summary>The longest stretch a landing's ramp is shortened by to clear the street it crosses, metres: a street crossed at a glancing angle.</summary>
+        const float LandingClearReach = 40f;
+
+        /// <summary>
+        /// From <paramref name="at"/> metres along <paramref name="line"/>, where it crosses <paramref name="other"/> (a street of profile <paramref name="p"/>), the
+        /// nearest point back towards its start (<paramref name="towards"/> -1) or on towards its end (+1) that is clear of
+        /// the crossed street: <see cref="LandingClearance"/> beyond half its width from its line. Metres along the line,
+        /// at most <see cref="LandingClearReach"/> from the crossing, and never past the line's ends.
+        /// </summary>
+        static float ClearOf(Vector2[] line, float at, float towards, Vector2[] other, OsmStreetProfile p)
+        {
+            float half = p == null ? 0f : (p.Rail != null ? p.Rail.TotalWidth : p.TotalWidth) * 0.5f;
+            float clear = half + LandingClearance, length = Length(line);
+            for (float d = 0.5f; d <= LandingClearReach; d += 0.5f)
+            {
+                float along = at + towards * d;
+                if (along <= 0f || along >= length) return Math.Max(0f, Math.Min(length, along));
+                if (DistanceToPolyline(PointAlong(line, along), other, 0, other.Length - 1) >= clear) return along;
+            }
+
+            return at + towards * LandingClearReach;
         }
 
         static bool SharesNode(Edge a, Edge b)
