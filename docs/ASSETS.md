@@ -2185,6 +2185,50 @@ passenger module. White with a dark glazing band and grey skirts, as the
 Paris trams run; no operator's logo or name. How many modules each length
 has is a drawing choice, not the maker's.
 
+## Trams of the world (#1264)
+
+`core.vehicles-trams` (`Tools/assets/world_trams.py`) holds trams the
+country packs and `core.europe-vehicles` do not cover, each after a real
+type in its real colours, without logos. They are drawn from the country
+packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
+`taillight±z`) and their `asset.toml` is written by
+`country_vehicles.vehicle_toml`, so they read like the rest of the stock.
+
+| Id | After | Size | Gauge, power | Tightest curve |
+|---|---|---|---|---|
+| `tram-train` | the Karlsruhe-type dual-system tram-trains (GT8-100D/2S-M, Stadler CITYLINK VDV TramTrain) | 37.2 × 2.65 m, three sections, 4 doors a side, 100 km/h | 1435 mm; 750 V DC and 15 kV 16.7 Hz | 22 m |
+| `hk-double-deck-tram` | Hong Kong Island's double-deck trams | 8.84 × 1.9 m, two decks (4.25 m roof), one two-axle truck, a trolley pole | 1067 mm; 550 V DC (600 V too) | 11.0 m |
+| `au-w-class-tram` | Melbourne's W-class (W5/W6) | 14.6 × 2.74 m, drop centre, two bogies, a pantograph | 1435 mm; 600 V DC | 15 m (estimate) |
+
+- Every one sets `min_curve_radius_m` in `[vehicle]`, the tightest curve
+  it takes (#1258 reads it and refuses a corner tighter than the vehicle).
+  Sources: Stadler's CITYLINK VDV TramTrain data sheet (2025, "smallest
+  traversable curve radius" 22 m, for the Karlsruhe, Saarbrücken and
+  Heilbronn networks; 37.2 m, 2.65 m, 750 V DC + 15 kV AC, 100 km/h); a
+  1967 Hong Kong Government report as quoted on railforums.co.uk (cars
+  "29 feet long, 14 feet 9 inches in height ... designed for ... 36 foot
+  radius curves"), with the University of Hong Kong's record of the
+  fifth-generation car (8.8 × 1.9 m); for the W class no figure was found:
+  Melbourne's old street corners are tighter than the 25 m that Yarra
+  Trams' standard CE-019-ST-0006 sets for new track, and 15 m is an
+  estimate for a 14.6 m bogie car. W-class size: Tramway Museum Society of
+  Victoria (48 ft, 52 seated and 93 standing) and railtram.com.au (the W5's
+  2.74 m body against the W2's 2.29 m).
+- The tram-train is a tram (`role = "tram"`, `line_kind = "tram"`) marked
+  `tram_train = true`, the key the tram-train rule (#1263) reads; its
+  `power_systems` take the main line's 15 kV 16.7 Hz as well as the
+  street's 750 V DC, as it runs onto main-line track only under a wire it
+  takes.
+- The Hong Kong car has its doors on its left only (+x in glTF, which the
+  game mirrors: the right of a vehicle facing +Z is -x), so it is
+  single-ended (`cabs = 1`) and turns on loops, as Hong Kong's do.
+- The other figures (power, masses, costs, energy) are estimates in the
+  manner of the country packs.
+
+`TramAssetsTests` checks the pack (the checks pass without warnings, the
+gauges, sizes, power systems and tightest curves), and the wall fittings
+below.
+
 ## The base game's city assets
 
 `core.europe-city` widens the choice for every zone, so streets do not
@@ -2405,6 +2449,23 @@ sizes, the `.osmod` reads back).
   bridges; a family's models are `<family>-rail-...` and any missing one falls back to the
   original set. Only the original set is drawn so far; the other families' models and the
   presenter's choice of family are still to do.
+  Round tight tram corners, as in Lisbon (#1264), two fittings that hang
+  where the wires need them, type `prop` (drawn by the wires, not bought)
+  and drawn about their fixing rather than the ground: `tram-wall-rosette`,
+  a cast rosette bolted to a building's front with a rod insulator and a
+  turnbuckle (wall face 0.29 m behind its origin, eye 0.31 m in front, +Z
+  out to the street), and `tram-curve-pull-off`, the clamp, registration
+  arm and insulator where a pull-off wire holds a tram's contact wire on a
+  curve (clamp 0.367 m behind its origin, pulled along +Z). On a street
+  with tram wires whose pavement on one side is narrower than 2.1 m (a pole
+  0.6 m from the kerb, the pole and 1.2 m to walk past it:
+  `TramWireAnchors`), the presenter fixes that side's span wires, and the
+  pull-off wires at its junction corners and curves, to a rosette on the
+  building's front at the street's edge, 7 m up, instead of a pole; a
+  street with a rosette on either side hangs its tram wires from span wires,
+  not tram poles. Every pull-off wire over a tram's contact wire (not a
+  railway's, nor one shared with trolleybus wires) clamps it with a
+  pull-off fitting.
   On streets with tram wires only it stands a centre pole between two
   tracks on a reservation (a median, planting or buffer between them, or
   tram track of its own), otherwise a side pole at the kerb for each track;
