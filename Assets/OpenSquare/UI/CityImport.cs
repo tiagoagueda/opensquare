@@ -232,7 +232,7 @@ namespace OpenSquare.UI
                     if (Applied()) Settle();
                     break;
                 case Phase.Lines:
-                    if (Applied()) NextLines();
+                    if (Applied() && StreetsCarryTraffic()) NextLines();
                     break;
                 case Phase.Done:
                     if (Time.unscaledTime - m_DoneAt > DoneShownFor) Destroy(gameObject);
@@ -404,6 +404,26 @@ namespace OpenSquare.UI
             Send(new SettleCensusCommand(census), 1);
         }
 
+        /// <summary>Longest the lines wait for the traffic to take up the streets just built, seconds.</summary>
+        const float MostTrafficWait = 120f;
+
+        float m_TrafficWait;
+
+        /// <summary>
+        /// Whether the traffic runs on the streets as they now are, so a line's way can be checked (#1272): the first lines,
+        /// sent before it did, opened unchecked from whatever depot was nearest and were suspended later. Given up on
+        /// after <see cref="MostTrafficWait"/> of running time.
+        /// </summary>
+        bool StreetsCarryTraffic()
+        {
+            if (m_TrafficWait >= MostTrafficWait) return true;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            Simulation.Traffic.TrafficSystem traffic = world != null && world.IsCreated ? world.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>() : null;
+            if (traffic == null || traffic.FollowsRoads) return true;
+            if (!GameSpeed.Paused) m_TrafficWait += Time.unscaledDeltaTime;
+            return false;
+        }
+
         void NextLines()
         {
             int count = Math.Min(LineBatch, m_Lines.Count - m_Next);
@@ -426,7 +446,6 @@ namespace OpenSquare.UI
                 // The population is in; the real lines go last, on the streets and tracks now built.
                 m_Phase = Phase.Lines;
                 m_Next = 0;
-                NextLines();
                 return;
             }
 
