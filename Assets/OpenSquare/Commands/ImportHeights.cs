@@ -16,7 +16,9 @@ namespace OpenSquare.Commands
     /// map and the nodes already built when the batch is applied, so every machine gets the same.
     /// Before the batch's pieces are built, the ground at the ends of its railways, motorways and trunk
     /// roads on the ground is set to their planned height (a pad of a few metres, as a track bed graded there); a
-    /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). Part of <see cref="ImportStreetsCommand"/>.
+    /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). A motorway's or trunk road's piece on the ground
+    /// has the ground along its whole planned line graded to it first (#1254, <see cref="ImportHeightPlan.Beds"/>), as
+    /// the road editor grades a player's road: cuttings and embankments. Part of <see cref="ImportStreetsCommand"/>.
     /// </summary>
     public static class ImportHeights
     {
@@ -61,17 +63,35 @@ namespace OpenSquare.Commands
             };
 
             s_Plan = ImportHeightPlan.Make(pieces, rules);
+
+            // Each motorway's and trunk road's piece on the ground keeps to its planned line between its ends too (#1254):
+            // the ground is graded to it where it stands off it, so the road editor, which follows the ground, finds it there.
+            long phase = ImportPhases.Start();
+            foreach (ImportHeightPlan.Bed bed in s_Plan.Beds)
+            {
+                foreach ((int from, int to) in ImportHeightPlan.GradedRuns(bed, rules))
+                {
+                    var line = new float3[to - from + 1];
+                    for (int k = from; k <= to; k++) line[k - from] = new float3((float)bed.X[k], (float)bed.Height[k], (float)bed.Z[k]);
+                    RoadGrading.GradeProfile(map, line, null, RoadPadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
+                }
+            }
+
+            ImportPhases.Stop("batch: motorway and trunk beds graded to their planned heights", phase);
             foreach (ImportHeightPlan.Pad pad in s_Plan.Pads)
             {
                 float y = (float)pad.Height;
                 var at = new float2((float)pad.X, (float)pad.Z);
                 var along = new float2((float)pad.DirX, (float)pad.DirZ) * PadReach;
-                float3[] profile =
-                {
-                    new float3(at.x - along.x, y, at.y - along.y),
-                    new float3(at.x, y, at.y),
-                    new float3(at.x + along.x, y, at.y + along.y),
-                };
+                // At a bridge's, lifted street's or tunnel's end the pad reaches along the piece only, not under the deck (#1254).
+                float3[] profile = pad.Abutment
+                    ? new[] { new float3(at.x, y, at.y), new float3(at.x + along.x, y, at.y + along.y) }
+                    : new[]
+                    {
+                        new float3(at.x - along.x, y, at.y - along.y),
+                        new float3(at.x, y, at.y),
+                        new float3(at.x + along.x, y, at.y + along.y),
+                    };
 
                 RoadGrading.GradeProfile(map, profile, null, pad.Road ? RoadPadHalfWidth : PadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
             }

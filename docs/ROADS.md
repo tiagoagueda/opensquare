@@ -2354,12 +2354,21 @@ slope of any grade is kept as it is. The road keeps to that ground no
 steeper than 85 % of its grade limit (a slip road its own), cutting through
 what is left of a bump, but never more than 3 m under its ground: where the
 real ground is steeper than its grade it follows the ground, which a road on
-the ground may. Its ends' ground is set to it (a pad 8 by 12 m, at most
-20 m up or down). A bridge ends where the road's ground is, not on the deck
-the surface model shows; a bridge or lifted street that crosses one of these
-roads is raised until it clears it by a level. Not yet: between its ends a
-piece still follows the ground as the surface model has it, smoothed; a dead
-end on a slope (at the map's edge) is set a few metres into it.
+the ground may. Before a piece is built the ground along its whole planned
+line is graded to it, with cuttings and embankments as the road editor makes
+for a player's road (12 m wide; the road editor then grades the rest of the
+road's width), wherever the line stands more than 25 cm off the ground and no
+more than 20 m: the road, which follows the ground, keeps to the plan between
+its ends as well as at them, and its approach to a bridge climbs on an
+embankment at its grade instead of jumping up at the bridge's end. Its ends'
+ground is set to it too (a pad 8 by 12 m); where a bridge, a lifted street or
+a tunnel goes on from the end, the pad stops at the end, so it raises no
+ground under the deck. At a dead end (the map's edge, a bridge's end) the
+ground is read on one side only, so the trend of the last 120 m before it is
+carried on past it, and the end stands as the rest of the road does rather
+than a few metres into a slope. A bridge ends where the road's ground is, not
+on the deck the surface model shows; a bridge or lifted street that crosses
+one of these roads is raised until it clears it by a level.
 
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it
