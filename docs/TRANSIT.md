@@ -996,6 +996,59 @@ street's width; nothing else marks it, so saves are unchanged. Only trams
 call there: a new bus line through an island stop is refused (as a new
 tram line through a stop away from track is).
 
+**Forms of tram stop (#1262).** On a street with tram track the stop tool
+picks the stop's form from where the cursor is across the street, and a
+placed stop's form is read back the same way from where it stands
+(`TramStops.Layout`, `TransportEditor.StopLayout`): every form's own place
+reads back as that form, so nothing more is saved and stops placed before
+keep working.
+
+| Cursor | Form | Who calls | Traffic |
+|---|---|---|---|
+| On the pavement, traffic lanes between it and the track | **Kerbside stop**: the tram stops at its track, people cross the lanes between | trams and buses | the lanes between wait behind the tram while its doors are open |
+| On the pavement, nothing that drives between (track on its own right of way, a buffer) | plain stop at the kerb | trams and buses | - |
+| Over the traffic lanes beyond an island's width of the track, or anywhere beside the track where an island would leave less than a 2.75 m lane | **Boarding cape**: the pavement raised and brought out to the track, taking the lanes between | trams only | the lanes it takes wait behind the tram while its doors are open |
+| Within 2.5 m of the outer track | **Side island**, part of the street's layout: it takes the buffer beside the track, then narrows the next lane (none below 2.75 m), or takes it whole and the lane beyond carries on | trams only | - |
+| Between two tracks with nothing that drives between them | **Central platform**: on the median when it is at least 2 m wide; else 3 m wide with the tracks spread 1.5 m round it, taking the buffers and narrowing the lanes beside them (each no narrower than 2.75 m) | trams only | - |
+
+On the tram avenue (`core.tram-avenue`) every form fits: the central
+platform spreads the two tracks, taking the 0.6 m buffers and 0.9 m from
+the two lanes each side (3.25 m to 2.75 and 2.85 m); a side island takes the
+buffer and the inner lane; a cape both lanes. On the street with tram
+(`core.tram-street`, one lane each side) there is no room for an island or
+a central platform: pointing there makes a cape.
+
+Who calls: a bus line through a cape (*"Only trams call at a boarding cape:
+it stands where buses would drive."*), an island or a central platform is
+refused; trams call at every form.
+
+Traffic at kerbside stops and capes: while a tram stands at one with its
+doors open (from when it pulls in for its dwell), each lane that waits is
+held in the traffic 2 m behind the tram's tail (`TrafficSim.SetStopHold`,
+set every tick by `BusService.Kerbside.cs` from the trams standing; derived
+state, not saved). A held place counts as a stopped vehicle in car
+following, as a stop line does: road vehicles on the lane, or coming to it
+within two steps, stop short of it and go on when the doors shut. Those
+vehicles are left to the managed step (the Burst car table knows nothing of
+holds), on every machine alike. Vehicles moved by events, on lanes away
+from every player's view, keep their free run and do not wait.
+
+Drawn: the kerbside stop as its own model on the pavement (shelter, totem,
+a sign for the traffic and the yellow kerb line,
+`core.europe-transit/tram-stop-kerbside`); the cape as its raised slab
+(`tram-stop-cape`, made 1 m deep and stretched across to the track) with the
+kerbside stop's furniture on it; the central platform as
+`tram-stop-central`; side islands and stops at the kerb of track on its own
+as the tram stop platform (`tram-stop`). A form whose model has not loaded
+is drawn as `tram-stop`.
+
+**Not yet (#1262).** The street's lanes are not rebuilt round an island, a
+cape or a central platform: the layout says which lanes are narrowed or
+taken, and the models stand there, but the lanes keep their width and
+vehicles drive through the cape when no tram is at it (in a real street
+they would drive over the track past it, as at a Vienna cape). The
+tracks do not spread round a central platform either.
+
 **Termini.** Tram track that ends at a junction where the street goes on
 without it ends in a turning loop (a U-turn from the arriving track onto
 the leaving one, `LaneNetworkBuilder`); at a dead end the tram turns there
@@ -4412,7 +4465,8 @@ streets are, each line keeping its longest run of stops on the map; each
 stop snapped to the nearest road (tram stops to tram track, stations to
 railway track) or left out when there is none within 60 m (150 m for
 track); stops of one line closer than 40 m are one; stops of different
-lines within 30 m (stations 250 m) are one; lines of modes with no depot
+lines within 30 m (stations 250 m) are one, except that a bus line never
+takes a tram's stop (#1271, below); lines of modes with no depot
 (ferries, cable cars), lines with fewer than two stops left and repeats
 are left out. Each starts with the vehicles its peak headway needs (the
 mode's usual headway when unknown) over the round at the mode's average
@@ -4428,6 +4482,20 @@ colour and headways. A new game that imports the existing city runs it last,
 ten lines a batch (see [MAPS.md](MAPS.md)); `transit import` in the console
 runs it on any real-place map and posts what it did. Nothing new is saved:
 the stops, depots and lines are ordinary ones.
+
+**Bus stops on streets with tram track (#1271).** A tram's stop is snapped
+beside its track, where the stop tool may make it an island, a cape or a
+central platform, at which buses do not call: importing central Lisbon
+refused 13 Carris bus lines for that. So a bus's stop on a street with tram
+track is snapped to the pavement on the side the real stop is (straight out
+from the street's centre line to 1 m beyond its kerb), never shares a
+tram's own stop in planning, and when the nearest stop already placed is
+one buses do not call at, the nearest they do (else a new one on the
+pavement) is used. A stop the source gives to both a bus line and a tram
+line (the same stop id: an OSM node with `bus=yes` and `tram=yes` in both
+routes, a GTFS `stop_id` on both) is snapped as the bus's, to the pavement:
+a kerbside stop where both call (`RealLines.Plan`, tested in
+`RealLinesTests`).
 
 **Not yet.** A line keeps the game's number, not its real `ref` (lines have
 no label of their own yet); the return direction is the outbound one
