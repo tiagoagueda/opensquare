@@ -150,9 +150,18 @@ namespace OpenSquare.Core.Terrain.Import
 
                 double[] scale = Doubles(tags, 33550);
                 double[] tie = Doubles(tags, 33922);
+                double[] transform = Doubles(tags, 34264);
+                if ((scale == null || tie == null) && transform != null && transform.Length >= 16 &&
+                    transform[1] == 0 && transform[4] == 0)
+                {
+                    // ModelTransformation without rotation (EMODnet's WCS, issue #1266): the same as a scale and a tie point at pixel (0, 0).
+                    scale = new[] { transform[0], -transform[5], 0.0 };
+                    tie = new[] { 0.0, 0.0, 0.0, transform[3], transform[7], 0.0 };
+                }
+
                 if (scale == null || tie == null || scale.Length < 2 || tie.Length < 6)
                 {
-                    throw new InvalidDataException($"{path} has no georeference (ModelPixelScale and ModelTiepoint).");
+                    throw new InvalidDataException($"{path} has no georeference (ModelPixelScale and ModelTiepoint, or an unrotated ModelTransformation).");
                 }
 
                 PixelLon = scale[0];

@@ -133,6 +133,7 @@ namespace OpenSquare.Core.Terrain.Import
             Use(null, null);
             UseExtracts(null, false);
             UseOwnOverpass(null, MapSourceChoice.DefaultMaxAreaKm2);
+            SeaFloorServices.Use(null, null);
         }
 
         /// <summary>Whether <paramref name="address"/> is an absolute http or https address.</summary>

@@ -626,7 +626,8 @@ OpenSquare.exe -osrealmap 38.72,-9.14,40000,30000,Lisbon
 
 `-osrealmaplayers` picks the layers `-osrealmap` downloads and imports
 (#1098): `water`, `landuse`, `boundary`, `buildings`, `streets` (with the
-railways), `plots` and `geology`, comma-separated, or `all` or `none`.
+railways), `plots`, `geology` and `seafloor` (the real sea floor, #1266),
+comma-separated, or `all` or `none`.
 Without it every layer comes. The heights always come. A stress test of the
 road network needs only water and streets:
 
@@ -661,13 +662,16 @@ project is; it never names a person.
 | OpenStreetMap tiles, `tile.openstreetmap.org` | the place picker's map; tiles cached for 7 days, attribution shown | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | `TileServer` |
 | Nominatim, `nominatim.openstreetmap.org` | place search; Enter or the button only, one search a second, answers cached for the session and on disk for 3 days (`Cache/place-search/`) | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | `SearchServer` |
 | Copernicus GLO-30 on AWS, `copernicus-dem-30m.s3.amazonaws.com` | elevation tiles; cached, open sea remembered for 30 days | [Copernicus DEM licence](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | `ElevationServer` (with `{0}` for the tile) |
+| NOAA NCEI DEM global mosaic, `gis.ngdc.noaa.gov` | sea-floor depths everywhere: ETOPO 2022, NOAA's coastal models where finer; one GeoTIFF of the map's box, cached ("The sea floor" below) | public domain; NOAA asks for credit | `SeaFloorServer` (with `{west}`, `{south}`, `{east}`, `{north}`, optionally `{width}`, `{height}`) |
+| EMODnet Bathymetry WCS, `ows.emodnet-bathymetry.eu` | finer sea-floor depths over European seas, only where it covers the map; cached | [CC BY 4.0](https://emodnet.ec.europa.eu/en/bathymetry) | `EuropeanSeaFloorServer` (the same placeholders) |
 | Geofabrik, `download.geofabrik.de` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap: one extract per region, downloaded once and cut on this computer ("OpenStreetMap from Geofabrik" below) | [Geofabrik downloads](https://download.geofabrik.de/) (data: ODbL) | `ExtractIndex` |
 | Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | off by default (issue #1099); with `OverpassForRealMaps` on, the same data by query: status read before a batch, one query at a time per server, 1 to 4 random seconds between requests, busy answers waited for ("Busy servers" below), every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list), `OverpassForRealMaps` |
 | Geological surveys (EGDI, LNEG) and cadastres (IGN, DGT) | geology and plots where they exist ([GEOLOGY.md](GEOLOGY.md), "Plots" below); cached | each source's terms | none yet |
 
 The player can change the tile, search, elevation and Overpass addresses
-on the Settings page (General, "Map data servers"); `ExtractIndex` and
-`OverpassForRealMaps` only in `settings.json` for now. A setting that is not
+on the Settings page (General, "Map data servers"); `ExtractIndex`,
+`OverpassForRealMaps` and the two sea-floor servers only in `settings.json`
+for now. A setting that is not
 a web address, or an elevation address without `{0}`, goes back to the
 default (`MapServices.Clean…`), so a typing mistake cannot stop map building.
 If an operator asks the project to stop, players can point the game
@@ -1240,6 +1244,51 @@ The tide table is derived from EOT20 (Hart-Davis et al. 2021, DGFI-TUM,
 doi:10.17882/79489, CC BY 4.0) by `Tools/tides/build_tide_table.py`: ocean
 points next to land every 0.25 degrees, 31,777 points, 0.6 MB. See
 `Assets/ThirdParty/CREDITS.md`.
+
+## The sea floor
+
+Copernicus covers land only: it gives the sea as 0 m, and open-ocean tiles
+do not exist. Ground the importer takes for the sea (flat 0 m ground joined
+to the open sea or the map's edge, not a polder or an inland hollow, issue
+#528) used to be lowered to a flat 4 m deep everywhere. A real map now takes
+its sea, estuaries and river mouths from open sea-floor grids (issue #1266):
+
+| Grid | Covers | Cells | Vertical reference | Licence |
+| --- | --- | --- | --- | --- |
+| NOAA NCEI DEM global mosaic | the whole world: ETOPO 2022 (15 arc-seconds, about 460 m), with NOAA's coastal relief models and CUDEM where they are finer (US coasts, down to a few metres) | 15 arc-seconds and finer | about mean sea level (some coastal models use a high-water datum) | public domain |
+| EMODnet Bathymetry DTM | European seas (11 to 90 degrees north, 70.5 west to 43 east) | 1/16 arc-minute, about 115 m | the lowest astronomical tide where the tide is large | CC BY 4.0 |
+
+GEBCO, the other global grid, has no service that cuts out a small box,
+which is why the global base is NOAA's. `RealMapBuilder` asks each service
+covering the map for one GeoTIFF of its box (NOAA's at about 60 m a pixel,
+at most 2048 along a side; EMODnet's at its own cells) and keeps it under
+`Cache/seafloor/`, named by the service, the box and the address, so a
+rebuild or a test run never downloads it again. A service that says it has
+no data for the box (EMODnet's empty subset) is remembered for 30 days.
+
+`SeaFloorModel` merges them (Unity-free, `SeaFloorTests`):
+
+- Land keeps Copernicus. Only ground `IsSea` marks takes the sea floor, so
+  a polder or the Dead Sea shore stays land below sea level.
+- The finer grid wins where it has data, faded into the global one over its
+  last three cells so its edge leaves no step.
+- EMODnet's depths, below the lowest tide, are lowered by the map's tide fall
+  to stand on mean sea level.
+- Near the shore the depth is blended up to just under low water over about
+  one cell of the grid used (60 to 400 m), so the coast gets no cliff from a
+  grid too coarse to see it; and the floor is never above the low-tide line
+  (0.5 m under the lowest tide).
+- Big lakes stay as they are: the grids are not used for them.
+
+When no grid can be had (offline, a service down, a file that cannot be
+read) the map is still built, with the old flat floor 4 m deep; the log says
+so, and so does the map's attribution in `map.json` ("Sea floor: flat, 4 m
+deep (no sea-floor data: ...)"). Each grid used is credited in the map's
+attribution and in `Assets/ThirdParty/CREDITS.md`. `-osrealmaplayers`
+without `seafloor` builds the flat floor and asks no sea-floor service. A
+map built before (its recorded layers lack `seafloor`) is not taken for the
+same place by a new game from the menu (#1222): the place is built again,
+with its sea floor, under a free name.
 
 ## Water that changes in play
 

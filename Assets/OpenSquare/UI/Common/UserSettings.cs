@@ -194,6 +194,12 @@ namespace OpenSquare.UI
         /// <summary>Elevation tiles for a real map, with {0} for the tile's name (issue #1010, <see cref="Core.Terrain.Import.MapServices"/>).</summary>
         public string ElevationServer = Core.Terrain.Import.MapServices.DefaultElevation;
 
+        /// <summary>The global sea-floor grid a real map's depths come from, with {west}, {south}, {east}, {north} and optionally {width}, {height} (issue #1266, <see cref="Core.Terrain.Import.SeaFloorServices"/>).</summary>
+        public string SeaFloorServer = Core.Terrain.Import.SeaFloorServices.DefaultGlobal;
+
+        /// <summary>The finer sea-floor grid over European seas (EMODnet), the same way (issue #1266).</summary>
+        public string EuropeanSeaFloorServer = Core.Terrain.Import.SeaFloorServices.DefaultEuropean;
+
         /// <summary>The Overpass servers a real map's OpenStreetMap data comes from, tried in turn (issue #1010).</summary>
         public string[] OverpassServers = (string[])Core.Terrain.Import.MapServices.DefaultOverpass.Clone();
 
@@ -385,6 +391,8 @@ namespace OpenSquare.UI
             settings.ExcludedMusic ??= Array.Empty<string>();
             settings.ElevationServer = Core.Terrain.Import.MapServices.CleanElevation(settings.ElevationServer);
             settings.OverpassServers = Core.Terrain.Import.MapServices.CleanOverpass(settings.OverpassServers);
+            settings.SeaFloorServer = Core.Terrain.Import.SeaFloorServices.CleanAddress(settings.SeaFloorServer, Core.Terrain.Import.SeaFloorServices.DefaultGlobal);
+            settings.EuropeanSeaFloorServer = Core.Terrain.Import.SeaFloorServices.CleanAddress(settings.EuropeanSeaFloorServer, Core.Terrain.Import.SeaFloorServices.DefaultEuropean);
             settings.OwnOverpassServer = Core.Terrain.Import.MapSourceChoice.CleanOwn(settings.OwnOverpassServer);
             settings.OwnOverpassMaxKm2 = Core.Terrain.Import.MapSourceChoice.ClampMaxArea(settings.OwnOverpassMaxKm2);
             settings.Favourites = HudFavourites.Clean(settings.Favourites);
@@ -563,6 +571,7 @@ namespace OpenSquare.UI
             Core.Terrain.Import.MapServices.Use(ElevationServer, OverpassServers);
             Core.Terrain.Import.MapServices.UseExtracts(ExtractIndex, OverpassForRealMaps);
             Core.Terrain.Import.MapServices.UseOwnOverpass(OwnOverpassServer, OwnOverpassMaxKm2);
+            Core.Terrain.Import.SeaFloorServices.Use(SeaFloorServer, EuropeanSeaFloorServer);
 
             GameAudio.Master = MasterVolume;
             GameAudio.SetVolume(AudioChannel.Effects, EffectsVolume);

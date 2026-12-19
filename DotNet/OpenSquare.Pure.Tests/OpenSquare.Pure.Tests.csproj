@@ -56,6 +56,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ReportDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildInfoTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapServicesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SeaFloorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OverpassClientTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfFixture.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmPbfReaderTests.cs" />
