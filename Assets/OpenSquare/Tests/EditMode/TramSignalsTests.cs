@@ -434,6 +434,108 @@ namespace OpenSquare.Tests
             Assert.That(points.LampsAt(20, free + (ulong)TramPoints.ThrowTicks), Is.EqualTo(TramLamps.BarLeft | TramLamps.Flashing), "not locked");
         }
 
+        static PointsCall To(int tram, int branch) => new PointsCall(tram, branch, branch == 1 ? PointsLie.Straight : PointsLie.Left);
+
+        [Test]
+        public void ATramWaitsForPointsUntilTheyLieItsWayAndHaveStoppedMoving()
+        {
+            var points = new TramPoints();
+            Assert.That(points.MayPass(20, 1, 0), Is.False, "not laid yet");
+            points.Serve(20, PointsCall.None, To(5, 1), 0);
+            Assert.That(points.MayPass(20, 1, 0), Is.True, "laid for the first tram at once");
+            Assert.That(points.MayPass(20, 2, 0), Is.False);
+
+            points.Serve(20, PointsCall.None, To(6, 2), 1); // tram 5 went elsewhere: no wait for its lock
+            Assert.That(points.MayPass(20, 2, 1), Is.False, "moving");
+            Assert.That(points.MayPass(20, 1, 1), Is.False, "nor the old way");
+            PointsState half = points.At(20, 1 + (ulong)TramPoints.ThrowTicks / 2);
+            Assert.That(half.Moving && !half.Locked);
+            Assert.That((half.FromBranch, half.Branch, half.Lie), Is.EqualTo((1, 2, PointsLie.Left)));
+            Assert.That(half.Thrown, Is.EqualTo(0.5f).Within(0.05f));
+
+            ulong there = 1 + (ulong)TramPoints.ThrowTicks;
+            points.Serve(20, PointsCall.None, To(6, 2), there);
+            Assert.That(points.MayPass(20, 2, there), Is.True);
+            Assert.That(points.At(20, there).Locked && !points.At(20, there).Moving);
+            Assert.That(points.At(99, there).Known, Is.False, "points no tram has asked");
+        }
+
+        [Test]
+        public void PointsNeverMoveUnderATramAndTheNextTramGetsThemAsItsTailClears()
+        {
+            var points = new TramPoints();
+            points.Serve(20, PointsCall.None, To(9, 1), 0);
+            ulong t = 1;
+            for (; t < 10UL * Second; t++)
+            {
+                points.Serve(20, To(9, 1), To(3, 2), t); // tram 9 over them, tram 3 (the lower number) behind it wants the other branch
+                Assert.That(points.At(20, t).Branch, Is.EqualTo(1));
+                Assert.That(points.MayPass(20, 2, t), Is.False);
+                Assert.That(points.MayPass(20, 1, t), Is.True, "a tram to the same branch may follow");
+            }
+
+            ulong clear = t;
+            while (!points.MayPass(20, 2, t) && t < clear + 60UL * Second) points.Serve(20, PointsCall.None, To(3, 2), ++t);
+            Assert.That(t - clear, Is.LessThanOrEqualTo((ulong)TramPoints.ThrowTicks + 1), "only the time the points take to move");
+        }
+
+        [Test]
+        public void PointsUnderATramLieItsWayWhateverWasKnown()
+        {
+            var points = new TramPoints();
+            points.Serve(20, To(4, 2), PointsCall.None, 7); // a save from before trams were held
+            Assert.That(points.MayPass(20, 2, 7), Is.True);
+            points.Serve(20, PointsCall.None, PointsCall.None, 8);
+            Assert.That(points.At(20, 8).Locked, Is.False, "let go, as they lie");
+            Assert.That(points.At(20, 8).Branch, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void PointsComeThroughASaveStillMoving()
+        {
+            var points = new TramPoints();
+            points.Serve(20, PointsCall.None, To(5, 1), 0);
+            points.Serve(20, PointsCall.None, To(6, 2), 1);
+            points.Serve(31, PointsCall.None, To(7, 1), 1);
+
+            var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) points.Write(w);
+            stream.Position = 0;
+            var loaded = new TramPoints();
+            using (var r = new BinaryReader(stream, System.Text.Encoding.UTF8, true)) loaded.Read(r, TramPoints.SaveVersion, (at, branch) => at != 31);
+
+            Assert.That(stream.Position, Is.EqualTo(stream.Length));
+            Assert.That(loaded.Count, Is.EqualTo(1), "points no longer there are left out");
+            Assert.That(loaded.Throws, Is.EqualTo(1));
+            ulong there = 1 + (ulong)TramPoints.ThrowTicks;
+            for (ulong t = 2; t <= there; t++)
+            {
+                points.Serve(20, PointsCall.None, To(6, 2), t);
+                loaded.Serve(20, PointsCall.None, To(6, 2), t);
+                Assert.That(loaded.MayPass(20, 2, t), Is.EqualTo(points.MayPass(20, 2, t)), $"tick {t}");
+                Assert.That(loaded.At(20, t).Thrown, Is.EqualTo(points.At(20, t).Thrown));
+            }
+
+            Assert.That(loaded.MayPass(20, 2, there), Is.True);
+        }
+
+        // ---------------------------------------------------------------- the call lamp (#1294)
+
+        [Test]
+        public void TheCallLampLightsWhileACalledTramWaitsForItsStage()
+        {
+            Assert.That(TramSignals.IsCalled(true, TramSignals.DetectorMetres + 1f), Is.False, "not on the detectors yet");
+            Assert.That(TramSignals.IsCalled(true, 60f), Is.True);
+            Assert.That(TramSignals.IsCalled(false, 10f), Is.False, "its trip ends before the junction");
+
+            Assert.That(TramSignals.LampsOf(TramSignalStyle.Bars, SignalPhase.Green, TramDirections.None, true), Is.EqualTo(TramLamps.BarHorizontal | TramLamps.Call));
+            Assert.That(TramSignals.LampsOf(TramSignalStyle.Bars, SignalPhase.Green, TramDirections.Straight, true), Is.EqualTo(TramLamps.BarVertical), "out once its stage shows");
+            foreach (TramSignalStyle style in new[] { TramSignalStyle.BarsNorthAmerica, TramSignalStyle.Arrows, TramSignalStyle.FourLights, TramSignalStyle.CarHeads })
+            {
+                Assert.That(TramSignals.LampsOf(style, SignalPhase.AllRed, TramDirections.None, true) & TramLamps.Call, Is.EqualTo(TramLamps.None), $"{style} has no call lamp");
+            }
+        }
+
         [Test]
         public void BranchesAreToldStraightLeftOrRight()
         {

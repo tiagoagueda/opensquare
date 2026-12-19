@@ -786,8 +786,17 @@ Trams have signals of their own, apart from the cars' (Core `TramSignals`,
   (all but `arrows`), tram track has no car head any more.
 - **Tram movements apart.** A junction keeps the movements out of tram
   track apart from the cars' going the same way (`NetMovement.Tram`), so a
-  tram's stage and head are its own. A player's stage names roads, so it
-  lets both go (the junction panel shows one chip for both).
+  tram's stage and head are its own.
+- **Trams in the player's stages** (#1296). The junction panel shows each
+  road's tram movements after the cars', behind a tram's picture, and each
+  has its own state (off, go, go giving way), so trams can be taken out of a
+  cars' stage or given a stage of their own; a stage that lets only trams go
+  shows a tram instead of its number and runs on call. A stage's movement
+  says whose it is (`StageTraffic`: all, others, trams;
+  `StageMovementInput.Traffic`, `JunctionStageMovement.Traffic`). A plan from
+  before #1296 says "all": it lets both go as it did, and the panel shows it
+  as one of each, sent apart with the next change. Saved in `core.junctions`
+  in the byte of the movement's "gives way" (docs/SAVES.md).
 - **The tram stage, on call.** The default plan first fills stages with
   every other movement as before, then lets trams go with whatever stage
   they cross nothing in (a tram in the middle of an avenue goes with the
@@ -815,10 +824,28 @@ Trams have signals of their own, apart from the cars' (Core `TramSignals`,
 - **Points indicators.** Before each set of facing points on tram track (a
   tram lane with two or more tram turns out of its end) an indicator shows
   which way the points lie: a bar upright, leaning left or leaning right,
-  flashing while not locked, dark while they move. Each tram coming up to
-  them (within 120 m) asks for its route; they move in two seconds and lock
-  for it while it asks (`TramPoints`). Information only: no tram is held for
-  its points, so nothing is saved (they lie the way the next tram asks).
+  flashing while not locked, dark while they move. The first tram coming up
+  to them (within 120 m) asks for its route; they move in two seconds and
+  lock for it (`TramPoints`).
+- **Trams wait for their points** (#1295). A tram is not let over facing
+  points until they lie its way and have stopped moving
+  (`TramPoints.MayPass`, asked at admission: it waits at its stop line as at
+  a barrier). Each tick every set of points is served once
+  (`TramPoints.Serve`): a tram whose front is past them and whose tail is
+  not keeps them, so they never move under one; otherwise the first tram on
+  that track has them. Only that tram asks, so one behind it that wants the
+  other branch waits for it and never the other way round, and nobody waits
+  for good; a tram to the same branch follows without waiting. The next tram
+  gets them as the last one's tail clears. The first tram ever to ask finds
+  them laid its way. `TrafficSim.TramPointsAt(lane)` gives the lie for
+  drawing the switch blades (the branch, the one before, how far they have
+  moved, whether locked; the branches are the turns of
+  `FacingTramPoints[lane]`). Saved as `traffic.tram-points` (Order 525); a
+  road edit keeps the lie of points whose track and branch are still there.
+- **The call lamp** (#1294) of a European head lights while the first tram on
+  its track that has not been let through is on the detectors and goes on
+  over the junction (`TrafficSim.TramCalled`, `TramSignals.IsCalled`), until
+  its stage shows. Read from where the trams are: nothing is saved.
 - **Single-track and gauntlet sections.** `SingleTrackBlocks` is the
   signal for a stretch only one tram may be on at a time (or, in a convoy
   block, several from the same end), for the track forms of #1263 to call:
@@ -860,10 +887,8 @@ Trams have signals of their own, apart from the cars' (Core `TramSignals`,
   TrafficPresenter.TramSignals.cs, 4 m behind a signalled junction's tram
   head where they share a stop line.
 
-**Open:** the call lamp is not lit on junction heads yet (the drawing does
-not know whether a tram waits); a player's stage cannot name a tram's
-movement apart from the cars' going the same way; trams are not held for
-points that are still moving; two trams each holding a single-track section
+**Open:** points where a tram line runs on into railway track one way and
+stays in the street the other have no indicator and hold no tram; two trams each holding a single-track section
 the other wants (single track meeting single track at a junction) wait for
 each other until the traffic takes one off as stuck (ten minutes); a tram
 that starts a trip inside a section where another tram's trip ended takes

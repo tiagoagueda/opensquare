@@ -266,6 +266,14 @@ namespace OpenSquare.Core.Traffic
         // ---------------------------------------------------------------- the tram stage
 
         /// <summary>
+        /// Whether the first tram not yet let through on a track has called the junction at its end (#1294): it
+        /// goes on over it (<paramref name="goesOn"/>; a tram whose trip ends at a stop before it does not call)
+        /// and is on the detectors, <paramref name="metresToLine"/> before the stop line. The call lamp lights
+        /// for it until its stage shows (<see cref="LampsOf"/>).
+        /// </summary>
+        public static bool IsCalled(bool goesOn, float metresToLine) => goesOn && metresToLine <= DetectorMetres;
+
+        /// <summary>
         /// Whether a tram should call for an on-call tram stage now, where the junction gives it no
         /// priority (#430 off): only when the stage showing ends (amber or all-red), so the tram stage
         /// comes in its turn between two stages and no green is cut short; and only when the tram is

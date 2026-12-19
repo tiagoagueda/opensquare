@@ -896,6 +896,7 @@ namespace OpenSquare.Simulation.Traffic
             sim.m_Active.RemoveAll(id => !sim.m_Agents[id].Spawned); // put back on a lane beyond the municipality: handed over
             sim.CarryIncidentsFrom(old); // vehicles stopped by incidents stay stopped (TrafficSim.Incidents.cs, #580)
             sim.CarryParkedTramsFrom(old, byKey); // trams standing at stops on single track keep it (TrafficSim.TramBlocks.cs, #1259)
+            sim.CarryTramPointsFrom(old, byKey); // tram points lie as they did (TrafficSim.TramSignals.cs, #1295)
             return sim;
         }
 
@@ -2134,6 +2135,12 @@ namespace OpenSquare.Simulation.Traffic
 
             // A tram at the signal before single track another tram holds (#1259, #1263; TrafficSim.TramBlocks.cs).
             if (HeldAtTramBlock(agent, turn))
+            {
+                return WaitReason.Barrier;
+            }
+
+            // A tram before facing points that do not lie its way yet, or are still moving (#1295; TrafficSim.TramSignals.cs).
+            if (HeldAtPoints(agent, turn))
             {
                 return WaitReason.Barrier;
             }

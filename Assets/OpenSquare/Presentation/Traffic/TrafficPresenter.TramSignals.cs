@@ -35,7 +35,7 @@ namespace OpenSquare.Presentation.Traffic
 
         struct TramHead
         {
-            public int Node;
+            public int Node, Lane;
             public int TurnStart, TurnCount;
             public Vector3 At;
             public Quaternion Turn;
@@ -98,7 +98,7 @@ namespace OpenSquare.Presentation.Traffic
                 float ground = MapSession.GroundHeight(xz.x, xz.y);
                 var head = new TramHead
                 {
-                    Node = nodeIndex, TurnStart = m_TramHeadTurns.Count, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw,
+                    Node = nodeIndex, Lane = laneId, TurnStart = m_TramHeadTurns.Count, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw,
                     At = new Vector3(xz.x, ground + TramHeadHeight, xz.y),
                 };
                 foreach (int t in lane.TurnsAtEnd)
@@ -223,7 +223,7 @@ namespace OpenSquare.Presentation.Traffic
                     face = TramPlateDepth * 0.5f;
                 }
 
-                AddLamps(TramSignals.LampsOf(m_TramStyle, phase, allowed), m_TramStyle, head.At, head.Turn, face, false, flashOn);
+                AddLamps(TramSignals.LampsOf(m_TramStyle, phase, allowed, sim.TramCalled(head.Lane)), m_TramStyle, head.At, head.Turn, face, false, flashOn);
             }
 
             // Single-track signals: proceed while a tram from this end holds the section and has not yet passed, stop otherwise, the call lamp lit while one waits.
