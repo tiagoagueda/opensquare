@@ -43,8 +43,8 @@ namespace OpenSquare.Core.Roads.Lanes
         /// How far a tram corner's curve may cut an arm back, as a share of the arm (#1258): more than
         /// <see cref="MaxTrimShare"/>, as tram track at a corner is often a short piece of its way (the
         /// curve's own stretch, its far end a joint in the same line). The Lisbon corner's track into
-        /// R. dos Duques de Bragança is 15.5 m long: its 900 mm street curve (12 m) at the corner's 70°
-        /// needs 8 to 9 m of it, which 45 % (7 m) does not give.
+        /// R. dos Duques de Bragança is 15.5 m long: its 900 mm street curve (10.5 m) at the corner's 70°
+        /// needs 7 to 8 m of it, which 45 % (7 m) does not safely give.
         /// </summary>
         public const float MaxTramTrimShare = 0.6f;
 
