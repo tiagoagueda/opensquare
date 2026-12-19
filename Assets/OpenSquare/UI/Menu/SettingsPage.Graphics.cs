@@ -20,25 +20,7 @@ namespace OpenSquare.UI
         {
             UserSettings s = UserSettings.Current;
 
-            scroll.Add(Ui.Text("SCREEN", "os-h3"));
-            scroll.Add(Ui.Field("Full screen", Check(() => s.Fullscreen, v => s.Fullscreen = v, () => { s.Apply(window: true); s.Save(); })));
-
-            var resolutions = Screen.resolutions
-                .Select(r => (r.width, r.height)).Distinct()
-                .OrderByDescending(r => r.width * r.height).ToList();
-            var labels = new List<string> { Translations.T("The screen's own") };
-            labels.AddRange(resolutions.Select(r => $"{r.width} × {r.height}"));
-            int current = resolutions.FindIndex(r => r.width == s.ResolutionWidth && r.height == s.ResolutionHeight) + 1;
-            var resolution = Ui.PlainChoices(new DropdownField(labels, Math.Max(0, current)));
-            resolution.RegisterValueChangedCallback(_ =>
-            {
-                int i = resolution.index - 1;
-                s.ResolutionWidth = i >= 0 ? resolutions[i].width : 0;
-                s.ResolutionHeight = i >= 0 ? resolutions[i].height : 0;
-                s.Apply(window: true);
-                s.Save();
-            });
-            scroll.Add(Ui.Field("Resolution", resolution));
+            BuildGraphicsWindow(scroll);
 
             scroll.Add(Ui.Field("Vertical sync", Check(() => s.VSync, v => s.VSync = v)));
             scroll.Add(Ui.Field("Frame rate limit", Ui.Segmented(
