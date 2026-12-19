@@ -21,7 +21,7 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The audit's drive pass (#1240), with <c>-osnetauditdrive N</c>: after the route pass, N cars are put on the
-    /// game's own traffic between sampled pairs of motorway and trunk lanes, the simulation runs at its fastest speed
+    /// game's own traffic between the exit-to-entry routes the route pass sampled, the simulation runs at its fastest speed
     /// for a bounded game time, and drive.tsv says how each car fared. The sampling, stuck detection and writing are
     /// Unity-free (<see cref="DrivePairs"/>, <see cref="DriveStuckWatch"/>, <see cref="DriveTsv"/>, <see cref="DriveSummary"/>);
     /// this adds the trips to the running traffic and watches them. docs/ROADS.md, "The drive pass".
@@ -83,30 +83,39 @@ namespace OpenSquare.UI
             }
 
             TrafficNet network = sim.Network;
-            var origins = new List<int>();
-            bool mainOnly = true;
-            for (int pass = 0; pass < 2 && origins.Count < 2; pass++)
-            {
-                mainOnly = pass == 0;
-                origins.Clear();
-                foreach (TrafficLane lane in network.Lanes)
-                {
-                    if (lane.PocketOf >= 0 || lane.Length < 4f * DriveEndInset || !TrafficNet.Allows(lane, TravelMode.Car)) continue;
-                    if (mainOnly && lane.RoadClass != Core.Roads.Lanes.RoadClass.Motorway && lane.RoadClass != Core.Roads.Lanes.RoadClass.Trunk) continue;
-                    origins.Add(lane.Id);
-                }
-            }
-
             uint seed = 1u;
             using (EntityQuery query = m_Em.CreateEntityQuery(typeof(SimClock)))
             {
                 if (query.TryGetSingleton(out SimClock clock)) seed = clock.WorldSeed;
             }
 
-            List<DrivePair> pairs = DrivePairs.Sample(origins, origins, wanted, seed ^ 0x1240u, DriveSpreadSeconds * SimConstants.TicksPerSecond);
+            // The pairs are the exit-to-entry routes the route pass sampled and found OSM joins, so the cars measure the
+            // network and not random lanes. Without a route pass, the old way: random pairs of motorway and trunk lanes.
+            List<DrivePair> pairs = DrivePairs.FromRoutes(m_RouteSamples, wanted, seed ^ 0x1240u, DriveSpreadSeconds * SimConstants.TicksPerSecond);
+            string drawn = "sampled exit-to-entry routes that OSM joins";
             if (pairs.Count == 0)
             {
-                Line("Drive pass (#1240): fewer than two car lanes, no cars driven");
+                drawn = "random pairs of motorway and trunk lanes (the route pass sampled no routes)";
+                var origins = new List<int>();
+                for (int pass = 0; pass < 2 && origins.Count < 2; pass++)
+                {
+                    bool mainOnly = pass == 0;
+                    drawn = mainOnly ? drawn : "random pairs of car lanes (the route pass sampled no routes)";
+                    origins.Clear();
+                    foreach (TrafficLane lane in network.Lanes)
+                    {
+                        if (lane.PocketOf >= 0 || lane.Length < 4f * DriveEndInset || !TrafficNet.Allows(lane, TravelMode.Car)) continue;
+                        if (mainOnly && lane.RoadClass != Core.Roads.Lanes.RoadClass.Motorway && lane.RoadClass != Core.Roads.Lanes.RoadClass.Trunk) continue;
+                        origins.Add(lane.Id);
+                    }
+                }
+
+                pairs = DrivePairs.Sample(origins, origins, wanted, seed ^ 0x1240u, DriveSpreadSeconds * SimConstants.TicksPerSecond);
+            }
+
+            if (pairs.Count == 0)
+            {
+                Line("Drive pass (#1240): no sampled routes and fewer than two car lanes, no cars driven");
                 yield break;
             }
 
@@ -124,6 +133,7 @@ namespace OpenSquare.UI
                     Index = i + 1,
                     OriginLane = pair.Origin,
                     DestinationLane = pair.Destination,
+                    BreakRank = pair.BreakRank,
                     OriginX = a.x,
                     OriginZ = a.z,
                     DestinationX = b.x,
@@ -151,7 +161,7 @@ namespace OpenSquare.UI
 
             int active = 0;
             foreach (DriveRun run in runs) if (run.Agent != null) active++;
-            Debug.Log(LogPrefix + $"drive pass: {pairs.Count} cars on {(mainOnly ? "motorway and trunk" : "all car")} lanes, {active} with a route; driving {DriveMinutes():0} game min");
+            Debug.Log(LogPrefix + $"drive pass: {pairs.Count} cars on {drawn}, {active} with a route; driving {DriveMinutes():0} game min");
             Phase("drive", pairs.Count);
 
             // Run the simulation at its fastest speed, looking at it every few ticks.
@@ -264,8 +274,8 @@ namespace OpenSquare.UI
             }
 
             foreach (string line in DriveSummary.Lines(cars, end, DriveStuckSeconds)) Line(line);
-            Line("  drive.tsv has one line a car; the pairs are drawn from the world seed (same game, same cars); {0}",
-                stopped ?? "ran to the game time asked (-osnetauditdrivetime) or until every car was done");
+            Line("  drive.tsv has one line a car; the pairs are drawn from {1} by the world seed (same game, same cars); no-route cars carry the break id of breaks.tsv where the route pass named one; {0}",
+                stopped ?? "ran to the game time asked (-osnetauditdrivetime) or until every car was done", drawn);
             Line("  the reasons a car was removed are the traffic's own counters (traffic stats); with two kinds in one look, which car got which is a guess");
             Timed("drive", watch);
         }

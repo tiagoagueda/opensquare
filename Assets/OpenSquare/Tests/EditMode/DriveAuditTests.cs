@@ -38,6 +38,54 @@ namespace OpenSquare.Tests
             Assert.That(DrivePairs.Sample(Lanes, Lanes, 0, 1u, 100), Is.Empty);
         }
 
+        // ---------- pairs from the sampled routes ----------
+
+        static List<DriveRouteSample> Samples()
+        {
+            var cut = new RouteBreak { Rank = 3 };
+            var list = new List<DriveRouteSample>();
+            for (int i = 0; i < 20; i++) list.Add(new DriveRouteSample { FromLane = i, ToLane = 100 + i, Found = i % 2 == 0, OsmJoins = true });
+            list[1].Break = cut;
+            list.Add(new DriveRouteSample { FromLane = 500, ToLane = 501, OsmJoins = false });
+            return list;
+        }
+
+        [Test]
+        public void PairsComeFromTheSampledRoutesThatOsmJoins()
+        {
+            List<DrivePair> pairs = DrivePairs.FromRoutes(Samples(), 10, 5u, 9000);
+            Assert.That(pairs.Count, Is.EqualTo(10));
+            Assert.That(pairs.All(p => p.Origin < 20 && p.Destination == p.Origin + 100), Is.True, "only routes OSM joins, with their own lanes");
+            Assert.That(pairs.Select(p => p.Origin).Distinct().Count(), Is.EqualTo(10), "no route twice before all are used");
+            Assert.That(pairs.All(p => p.DepartTicks >= 0 && p.DepartTicks < 9000), Is.True);
+        }
+
+        [Test]
+        public void AskingForMoreThanTheSamplesGoesRoundAgain()
+        {
+            Assert.That(DrivePairs.FromRoutes(Samples(), 45, 5u, 100).Count, Is.EqualTo(45));
+        }
+
+        [Test]
+        public void TheRoutePairsAreTheSameForTheSameSeedAndKeepTheirBreak()
+        {
+            string Key(List<DrivePair> l) => string.Join(",", l.Select(p => p.Origin + ">" + p.Destination + "@" + p.DepartTicks + "#" + p.BreakRank));
+            Assert.That(Key(DrivePairs.FromRoutes(Samples(), 30, 8u, 900)), Is.EqualTo(Key(DrivePairs.FromRoutes(Samples(), 30, 8u, 900))));
+            Assert.That(Key(DrivePairs.FromRoutes(Samples(), 30, 8u, 900)), Is.Not.EqualTo(Key(DrivePairs.FromRoutes(Samples(), 30, 9u, 900))));
+            DrivePair broken = DrivePairs.FromRoutes(Samples(), 20, 8u, 900).Single(p => p.Origin == 1);
+            Assert.That(broken.BreakRank, Is.EqualTo(3));
+            Assert.That(DrivePairs.FromRoutes(Samples(), 20, 8u, 900).Where(p => p.Origin != 1).All(p => p.BreakRank == 0), Is.True);
+        }
+
+        [Test]
+        public void NoRoutePairsWhenNoSampleIsJoinedByOsm()
+        {
+            var none = new List<DriveRouteSample> { new DriveRouteSample { FromLane = 1, ToLane = 2, OsmJoins = false } };
+            Assert.That(DrivePairs.FromRoutes(none, 5, 1u, 100), Is.Empty);
+            Assert.That(DrivePairs.FromRoutes(null, 5, 1u, 100), Is.Empty);
+            Assert.That(DrivePairs.FromRoutes(Samples(), 0, 1u, 100), Is.Empty);
+        }
+
         // ---------- stuck ----------
 
         [Test]
@@ -100,6 +148,8 @@ namespace OpenSquare.Tests
             Assert.That(cells[13], Is.EqualTo("1.20"));
             Assert.That(DriveTsv.Line(removed).Split('\t')[9], Is.EqualTo(DriveReasons.Gridlock));
             Assert.That(DriveTsv.Line(none).Split('\t')[7], Is.EqualTo("none"));
+            Assert.That(DriveTsv.Line(none).Split('\t')[16], Is.EqualTo("-"));
+            Assert.That(DriveTsv.Line(new DriveCar { Index = 4, Outcome = DriveOutcome.NoRoute, BreakRank = 12 }).Split('\t')[16], Is.EqualTo("12"));
         }
 
         [Test]
@@ -124,6 +174,7 @@ namespace OpenSquare.Tests
             string text = string.Join("\n", DriveSummary.Lines(cars, 1800, 120));
             Assert.That(text, Does.Contain("6 cars"));
             Assert.That(text, Does.Contain("arrivals: 50.0 % (3 of 6)"));
+            Assert.That(text, Does.Contain("of the cars with a route: 60.0 % (3 of 5)"));
             Assert.That(text, Does.Contain("stuck: 1"));
             Assert.That(text, Does.Contain("removed: 1 (gridlock-removal 1)"));
             Assert.That(text, Does.Contain("no route: 1"));
