@@ -43,6 +43,15 @@ namespace OpenSquare.Tests
         static OsmStreetProfile Link() =>
             OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "motorway_link", ["oneway"] = "yes" });
 
+        // The steep cases use a primary road and its link: a motorway's or trunk road's ends on the ground take the height
+        // plan's pads (#1254, ImportHeights), which grade the ground up to the viaduct's end, so the link follows the ground
+        // there and is never refused as too steep. A class without pads keeps the case the gore rules are for.
+        static OsmStreetProfile Primary() =>
+            OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "primary", ["oneway"] = "yes", ["lanes"] = "2" });
+
+        static OsmStreetProfile PrimaryLink() =>
+            OsmStreetTags.Read(new Dictionary<string, string> { ["highway"] = "primary_link", ["oneway"] = "yes" });
+
         /// <summary>One straight piece from <paramref name="a"/> to <paramref name="d"/>, a street of its own.</summary>
         static OsmStreetPiece Piece(long way, int edge, OsmStreetProfile profile, NVector2 a, NVector2 d)
         {
@@ -75,21 +84,21 @@ namespace OpenSquare.Tests
         [Test]
         public void ALinkClimbingSixMetresOverFortyAtADivergeIsBuiltOverItsLimit()
         {
-            // A diverge at the origin: the motorway goes on north, its link leaves north-east and climbs 6 m over 40 m to the
-            // end of a viaduct running east, 15 % where a motorway link may climb 7 %. Both its ends were fixed: refused, the gore kept its
+            // A diverge at the origin: the road goes on north, its link leaves north-east and climbs 6 m over 40 m to the
+            // end of a viaduct running east, 15 % where the link may climb 10 %. Both its ends were fixed: refused, the gore kept its
             // road in and its road on but lost the link, and every route off the motorway there was cut.
             var gore = new NVector2(0, 0);
             var top = new NVector2(20, 34.6f);
             ViaductEndingAt(new NVector2(400, 34.6f), top, 6f);
-            OsmStreetProfile link = Link();
+            OsmStreetProfile link = PrimaryLink();
             CrossSection linkSection = new OsmStreetSections().For(link);
             float grade = RoadEngineering.MaxGrade(linkSection.Class, linkSection.Link);
             Assume.That(6f / NVector2.Distance(gore, top), Is.GreaterThan(grade), "too steep for a link");
 
             var pieces = new List<OsmStreetPiece>
             {
-                Piece(1, 0, Motorway(), new NVector2(0, -300), gore),
-                Piece(2, 1, Motorway(), gore, new NVector2(0, 300)),
+                Piece(1, 0, Primary(), new NVector2(0, -300), gore),
+                Piece(2, 1, Primary(), gore, new NVector2(0, 300)),
                 Piece(3, 2, link, gore, top),
             };
             ImportStreetsCommand.KeepRefusals = true;
@@ -114,7 +123,7 @@ namespace OpenSquare.Tests
             // stands its free end off the ground and nothing is over its limit.
             var gore = new NVector2(0, 0);
             ViaductEndingAt(new NVector2(0, -400), gore, 6f);
-            OsmStreetProfile link = Link();
+            OsmStreetProfile link = PrimaryLink();
             var pieces = new List<OsmStreetPiece> { Piece(3, 2, link, gore, new NVector2(12, 38)) };
             ImportStreetsCommand.KeepRefusals = true;
             var command = new ImportStreetsCommand(pieces);
