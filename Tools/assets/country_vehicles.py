@@ -4473,6 +4473,13 @@ def figures(v):
     return f
 
 
+
+# Each tram's tightest curve, metres (#1258, min_curve_radius_m): its turning radius unless given here. Lisbon's
+# two-axle cars round R. Vitor Cordon's ~10.5 m corner (docs/TRANSIT.md, "Tram figures and the Lisbon corner fixture").
+TRAM_CURVE = {
+    "pt-lisbon-two-axle-tram": 10.0,
+}
+
 def vehicle_toml(v, lo, hi, parts=()):
     f = figures(v)
     rail = f["mode"] == "rail"
@@ -4570,6 +4577,7 @@ def vehicle_toml(v, lo, hi, parts=()):
         f"axles = {f['axles']}",
         f"turning_radius_m = {fnum(f['turn'])}",
         f"max_gradient_pct = {fnum(f['grade'])}",
+    ] + ([f"min_curve_radius_m = {fnum(TRAM_CURVE.get(v['id'], f['turn']))}"] if v["role"] == "tram" else []) + [
         "",
         "[vehicle_energy]",
         f"primary = {quote(f['primary'])}",

@@ -1139,6 +1139,22 @@ The outline joins the trimmed ends and the kerb corners, counter-clockwise.
 The road editor stores the trims on `RoadSegment` and the outline in the node's
 `JunctionOutline` buffer.
 
+**Tram corners (#1258).** Each arm with tram track (tram track in a street,
+or light-rail track meeting streets) carries its gauge's tightest street
+curve and where its tracks lie across it (`IntersectionGeometry.WithTram`).
+For each two such arms a tram turns between (10° to 120°; 30° or more at a
+two-road bend), the inner track's curve is made as large as the kerb
+corners inside the turn allow, keeping 1.6 m from them
+(`TramCurves.CornerRadius`), never below the track's tightest street curve
+(the rules' light-rail curve off the open line, by gauge: #1260) and never
+above 25 m; both arms are cut back to where that curve begins
+(`IntersectionGeometry.Trams.cs`). So the curve may cross the opposite
+lanes, the junction box grows round it, and the cars' stop lines on those
+arms stand back behind it. Light-rail track that meets streets no longer
+takes the railway room of 25 m there, and the lane network joins its
+corners as trams', down to that gauge's street curve. A tram takes a corner
+at its curve's speed laid level (at least 10 km/h), not the junction's.
+
 Where only two segments meet, one road or track runs on (#837): there is no
 margin, so a bend is cut back only as far as its inner kerbs cross and a curve
 running through its node not at all; the outline and the drawn plate reach out

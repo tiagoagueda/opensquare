@@ -2267,7 +2267,8 @@ namespace OpenSquare.Simulation.Roads
                     RoadSegment data = em.GetComponentData<RoadSegment>(s);
                     float half = SegmentCrossSection.HalfWidth(em, s);
                     segments.Add(s);
-                    arms.Add(new IntersectionGeometry.Arm
+                    CrossSection tramSection = SegmentCrossSection.Read(em, s);
+                    arms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                     {
                         Centre = IntersectionGeometry.Sample(data.Curve, fromEnd: data.Start != node),
                         LeftHalfWidth = half,
@@ -2275,7 +2276,7 @@ namespace OpenSquare.Simulation.Roads
                         TrackRadius = TrackJunctionRoom.RadiusOf(em, s), // room for railway curves (#1154)
                         SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(em, s), // and for a branch's switch (#1147)
                         CrossoverRoom = CrossoverRoomAt(em, node, s), // and for a crossover's diagonal (#1116)
-                    });
+                    }, data.Start == node ? tramSection : tramSection?.Reversed())); // and for tram corners, sized by radius (#1258)
                 }
 
                 IntersectionGeometry.Result shape = IntersectionGeometry.Compute(arms);

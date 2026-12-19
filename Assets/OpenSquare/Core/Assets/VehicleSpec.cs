@@ -261,6 +261,11 @@ namespace OpenSquare.Core.Assets
         public double TurningRadiusMetres;
         /// <summary>Steepest gradient it can start on at full load, percent. 0 if not applicable (hauled, ships, aircraft).</summary>
         public double MaxGradientPercent;
+        /// <summary>
+        /// Rail vehicles: the tightest curve it takes, metres, track centre (#1258, <c>min_curve_radius_m</c>):
+        /// a tram line through a corner tighter than this is refused. 0 when the file does not say (no check).
+        /// </summary>
+        public double MinCurveRadiusMetres;
 
         // ---- [vehicle_energy] ----
 
@@ -633,6 +638,7 @@ namespace OpenSquare.Core.Assets
             s.Axles = (int)num(id, performance, "axles", s.Axles);
             s.TurningRadiusMetres = num(id, performance, "turning_radius_m", s.TurningRadiusMetres);
             s.MaxGradientPercent = num(id, performance, "max_gradient_pct", s.MaxGradientPercent);
+            s.MinCurveRadiusMetres = num(id, performance, "min_curve_radius_m", s.MinCurveRadiusMetres); // #1258
 
             string primary = str(energy, "primary");
             if (primary != null)
@@ -724,6 +730,7 @@ namespace OpenSquare.Core.Assets
             w.Set("axles", Axles);
             w.Set("turning_radius_m", TurningRadiusMetres);
             w.Set("max_gradient_pct", MaxGradientPercent);
+            if (MinCurveRadiusMetres > 0) w.Set("min_curve_radius_m", MinCurveRadiusMetres); // #1258
 
             w.Table("vehicle_energy");
             w.Set("primary", SourceName(Primary));

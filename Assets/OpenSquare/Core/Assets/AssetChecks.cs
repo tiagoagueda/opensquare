@@ -374,13 +374,15 @@ namespace OpenSquare.Core.Assets
         /// <summary>Narrowest and widest track gauges a rail vehicle may run on, mm (the rail presets' range).</summary>
         public const int MinGaugeMm = 600, MaxGaugeMm = 1700;
         public const double MaxBrakingMs2 = 12;
+        /// <summary>The range a rail vehicle's tightest curve (<c>min_curve_radius_m</c>, #1258) is checked against, metres.</summary>
+        public const double MinCurveRadiusMetres = 5, MaxCurveRadiusMetres = 2000;
 
         static void CheckVehicleSpec(AssetDefinition asset, VehicleSpec s, Action<CheckSeverity, string, string> add)
         {
             double[] amounts =
             {
                 s.Seats, s.Standing, s.WheelchairSpaces, s.Crew, s.CargoCubicMetres, s.Doors, s.BoardingSeconds, s.LoadingMinutes, s.MaxUnits, s.GaugeMm, s.Cabs, s.SecondGaugeMm, s.TrainCars, s.EndCars,
-                s.AccelerationMs2, s.BrakingMs2, s.EmergencyBrakingMs2, s.PowerKw, s.EmptyMassTonnes, s.GrossMassTonnes, s.Axles, s.TurningRadiusMetres, s.MaxGradientPercent,
+                s.AccelerationMs2, s.BrakingMs2, s.EmergencyBrakingMs2, s.PowerKw, s.EmptyMassTonnes, s.GrossMassTonnes, s.Axles, s.TurningRadiusMetres, s.MaxGradientPercent, s.MinCurveRadiusMetres,
                 s.PrimaryPerKm, s.PrimaryRangeKm, s.SecondaryPerKm, s.SecondaryRangeKm, s.Co2GramsPerKm, s.NoxGramsPerKm, s.ParticulatesMgPerKm, s.NoiseDb,
                 s.PriceEuros, s.LifeYears, s.LifeKm, s.DepreciationPercentPerYear, s.ResidualPercent, s.MaintenanceEurosPerKm, s.MaintenanceEurosPerYear,
                 s.MaintenanceGrowthPercentPerYear, s.MdbfKm, s.WearPercentPerYear, s.WearPercentPer100kKm,
@@ -443,6 +445,23 @@ namespace OpenSquare.Core.Assets
                   s.Formation.Length > 0 || s.Coupler.Length > 0 || s.TiltMaxDegrees != 0 || s.Articulated)
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a second gauge, power systems, a line kind or a train formation; a second gauge is another gauge between {0} and {1} mm.", MinGaugeMm, MaxGaugeMm));
+            }
+
+            // A rail vehicle's tightest curve (#1258): a tram's lines are refused through tighter corners.
+            if (asset.Mode != VehicleMode.Rail && s.MinCurveRadiusMetres != 0)
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a tightest curve (min_curve_radius_m); road vehicles give their turning radius."));
+            }
+            else if (asset.Mode == VehicleMode.Rail && s.MinCurveRadiusMetres != 0 &&
+                     (s.MinCurveRadiusMetres < MinCurveRadiusMetres || s.MinCurveRadiusMetres > MaxCurveRadiusMetres))
+            {
+                // TRANSLATORS: An asset check. min_curve_radius_m is a file key: keep it as it is. {0} and {1} are metres.
+                add(CheckSeverity.Warning, "vehicle-performance", T("A rail vehicle's tightest curve (min_curve_radius_m) should be between {0} and {1} m: a Lisbon tram takes about 10 m, a modern tram 18 to 25 m.",
+                    MinCurveRadiusMetres, MaxCurveRadiusMetres));
+            }
+            else if (asset.Mode == VehicleMode.Rail && asset.Role == "tram" && s.MinCurveRadiusMetres == 0)
+            {
+                add(CheckSeverity.Info, "vehicle-performance", T("A tram should give its tightest curve (min_curve_radius_m), so its lines keep off street corners it cannot take."));
             }
 
             if (s.SystemId.Length > 0)
