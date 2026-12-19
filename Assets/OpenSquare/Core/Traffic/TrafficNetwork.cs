@@ -183,6 +183,9 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public float HeavySpeedLimit { get; internal set; }
 
+        /// <summary>Tram track: its curves that are run slower than <see cref="SpeedLimit"/> (#1308), metres along the lane, in order; null when none.</summary>
+        public IReadOnlyList<Rail.SpeedStretch> Curves { get; internal set; }
+
         /// <summary>
         /// The class of the lane's road (issue #431), for vehicles that prefer some roads to
         /// others (coaches keep to motorways and main roads, <see cref="Transit.CoachLinks.RoadClassCost"/>);
@@ -195,6 +198,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Parking lanes: how the bays are laid out and which are reserved.</summary>
         public OpenSquare.Core.Transport.KerbParking Kerb { get; internal set; }
+
+        /// <summary>Parking lanes: the stretches where no car parks because a tram's body sweeps over them on a curve (#1291); null for none.</summary>
+        public IReadOnlyList<OpenSquare.Core.Transport.KerbStretch> NoParking { get; internal set; }
 
         /// <summary>
         /// A turn pocket: the lane it widens out of before the junction, -1 for every
@@ -1210,6 +1216,9 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets how a parking lane's bays are laid out and reserved.</summary>
         public void SetKerbParking(int lane, OpenSquare.Core.Transport.KerbParking kerb) => m_Network.LaneList[lane].Kerb = kerb;
 
+        /// <summary>The stretches of a parking lane where no car parks (<see cref="Lane.NoParking"/>, #1291).</summary>
+        public void SetNoParking(int lane, IReadOnlyList<OpenSquare.Core.Transport.KerbStretch> stretches) => m_Network.LaneList[lane].NoParking = stretches;
+
         /// <summary>Marks a lane as the turn pocket that widens out of <paramref name="parentLane"/> (see <see cref="Lane.PocketOf"/>).</summary>
         public void SetPocket(int lane, int parentLane, float changeFrom = 0f)
         {
@@ -1219,6 +1228,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Sets the lower limit heavy goods vehicles and buses keep to on a lane, m/s (0: the lane's own).</summary>
         public void SetHeavySpeedLimit(int lane, float speedLimit) => m_Network.LaneList[lane].HeavySpeedLimit = math.max(0f, speedLimit);
+
+        /// <summary>The curves a tram slows for on its track (<see cref="Lane.Curves"/>, #1308); null for none.</summary>
+        public void SetCurves(int lane, IReadOnlyList<Rail.SpeedStretch> curves) => m_Network.LaneList[lane].Curves = curves;
 
         /// <summary>The class of a lane's road (issue #431).</summary>
         public void SetRoadClass(int lane, Roads.Lanes.RoadClass roadClass) => m_Network.LaneList[lane].RoadClass = roadClass;

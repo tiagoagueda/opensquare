@@ -78,6 +78,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportGores.cs" />
+    <Compile Include="$(OsDir)Core\Roads\GradeRun.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportJoinRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\StripJoints.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadForks.cs" />
@@ -151,6 +152,8 @@
     <Compile Include="$(OsDir)Core\Zoning\SlopedSite.cs" />
     <Compile Include="$(OsDir)Core\Zoning\DevelopmentDemand.cs" />
     <Compile Include="$(OsDir)Core\Zoning\FootprintOutline.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\Rect2.cs" />
+    <Compile Include="$(OsDir)Core\Zoning\BuildingFronts.cs" />
     <Compile Include="$(OsDir)Core\Zoning\Redevelopment.cs" />
     <Compile Include="$(OsDir)Core\Zoning\BuildingAgeing.cs" />
     <Compile Include="$(OsDir)Core\Zoning\BuildingOwnership.cs" />
@@ -401,6 +404,9 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSections.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TramTrackCurves.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TramSweep.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TramJunctionTurns.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnModel.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetSections.cs" />
     <Compile Include="$(OsDir)Core\Traffic\Polyline.cs" />

@@ -331,50 +331,43 @@ namespace OpenSquare.Simulation.Transport
 
                 // Reserved bays (disabled, charging, loading, taxis, police,
                 // ambulances) come first along the kerb, general bays after.
+                // None where a tram's body sweeps over the lane on a curve (#1291).
                 KerbParking kerb = lane.Kerb;
-                int[] split = kerb.Split(lane.Length);
                 float angle = kerb.Layout == ParkingLayout.Angled ? 45f : kerb.Layout == ParkingLayout.Perpendicular ? 90f : 0f;
-                float start = 0f;
-                foreach (BayUse use in KerbParking.Reserved)
+                int chunk = 0;
+                foreach (KerbBlock block in KerbBays.Plan(kerb, lane.Length, lane.NoParking))
                 {
-                    int bays = split[(int)use];
-                    if (bays == 0)
+                    float bay = block.BayMetres;
+                    if (block.Use != BayUse.General)
                     {
+                        float3 spot = lane.Path.PointAt(math.min(block.Start + block.Bays * bay * 0.5f, lane.Length));
+                        ParkingPlace reserved = supply.Add(ParkingPlaceKind.Kerb, ParkingSupply.KerbKey(lane.RoadId, ReservedChunk + (int)block.Use), spot.x, spot.z, block.Bays);
+                        reserved.Use = block.Use;
+                        reserved.Municipal = true;
+                        reserved.KerbLane = lane.Id;
+                        reserved.KerbStart = block.Start;
+                        reserved.BayMetres = bay;
+                        reserved.BayAngle = angle;
+                        reserved.Charger = kerb.Charger;
+                        reserved.LaneKey = lane.RoadId;
+                        Locate(reserved, locator, spot.xz, 15f, 15f);
                         continue;
                     }
 
-                    float length = kerb.BayLength(use);
-                    float3 spot = lane.Path.PointAt(math.min(start + bays * length * 0.5f, lane.Length));
-                    ParkingPlace reserved = supply.Add(ParkingPlaceKind.Kerb, ParkingSupply.KerbKey(lane.RoadId, ReservedChunk + (int)use), spot.x, spot.z, bays);
-                    reserved.Use = use;
-                    reserved.Municipal = true;
-                    reserved.KerbLane = lane.Id;
-                    reserved.KerbStart = start;
-                    reserved.BayMetres = length;
-                    reserved.BayAngle = angle;
-                    reserved.Charger = kerb.Charger;
-                    reserved.LaneKey = lane.RoadId;
-                    Locate(reserved, locator, spot.xz, 15f, 15f);
-                    start += bays * length;
-                }
-
-                float bay = kerb.BayLength(BayUse.General);
-                int spaces = split[(int)BayUse.General];
-                int chunks = (spaces + ParkingSupply.KerbChunkSpaces - 1) / ParkingSupply.KerbChunkSpaces;
-                for (int c = 0; c < chunks; c++)
-                {
-                    int first = c * ParkingSupply.KerbChunkSpaces;
-                    int count = math.min(ParkingSupply.KerbChunkSpaces, spaces - first);
-                    float middle = start + (first + count * 0.5f) * bay;
-                    float3 at = lane.Path.PointAt(math.min(middle, lane.Length));
-                    ParkingPlace place = supply.Add(ParkingPlaceKind.Kerb, ParkingSupply.KerbKey(lane.RoadId, c), at.x, at.z, count);
-                    place.Municipal = true;
-                    place.FeePerHourCents = rules.StreetParkingFeePerHourCents;
-                    place.KerbLane = lane.Id;
-                    place.KerbStart = start + first * bay;
-                    place.BayMetres = bay;
-                    place.BayAngle = angle;
-                    Locate(place, locator, at.xz, 15f, 15f);
+                    for (int first = 0; first < block.Bays; first += ParkingSupply.KerbChunkSpaces)
+                    {
+                        int count = math.min(ParkingSupply.KerbChunkSpaces, block.Bays - first);
+                        float middle = block.Start + (first + count * 0.5f) * bay;
+                        float3 at = lane.Path.PointAt(math.min(middle, lane.Length));
+                        ParkingPlace place = supply.Add(ParkingPlaceKind.Kerb, ParkingSupply.KerbKey(lane.RoadId, chunk++), at.x, at.z, count);
+                        place.Municipal = true;
+                        place.FeePerHourCents = rules.StreetParkingFeePerHourCents;
+                        place.KerbLane = lane.Id;
+                        place.KerbStart = block.Start + first * bay;
+                        place.BayMetres = bay;
+                        place.BayAngle = angle;
+                        Locate(place, locator, at.xz, 15f, 15f);
+                    }
                 }
             }
 

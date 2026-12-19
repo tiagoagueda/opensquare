@@ -530,6 +530,10 @@ the roads menu on the toolbar (its third row) or the G key, or with `road slope`
 | Constant slope, adapt the terrain | One even grade from junction to junction (`RoadGrading.ConstantProfile`) | Cut and filled to it through layer 1, 1:1.5 side slopes |
 | Constant slope, elevated where high | The same even grade | Where the road is 6 m or more above the ground (`RoadEngineering.ViaductFrom`) it is on a viaduct and the ground under it is only cut, never filled; lower down it is graded as above |
 
+A grade is the rise over the distance on the map, not along the slope (#1293,
+`GradeRun.Limit`): tram track over ground that falls at just its 12 % is laid
+at 12 % and accepted, with 0.05 % of slack for rounded heights; 12.5 % is not.
+
 All earthworks are priced like terraforming (free in the scenario editor).
 "Through layer 1" also means through the detail layer at 2 m (issue #129,
 `Terraformer.GradeRoadBed`): layer 1 holds the coarse outline, the detail the
@@ -1174,7 +1178,17 @@ lanes, the junction box grows round it, and the cars' stop lines on those
 arms stand back behind it. Light-rail track that meets streets no longer
 takes the railway room of 25 m there, and the lane network joins its
 corners as trams', down to that gauge's street curve. A tram takes a corner
-at its curve's speed laid level (at least 10 km/h), not the junction's.
+at its curve's speed laid level (at least 10 km/h), not the junction's; a
+bend of the street is run by the same rule (#1308, TRANSIT.md, "Tram speed in
+curves").
+
+A tram corner may cut an arm back by up to 60 %. A street shorter than 150 m
+keeps room for the junction at its other end (#1290,
+`IntersectionGeometry.FarRoom`): where a tram corner turns into it there too,
+each end keeps to 45 %; otherwise the two cuts together take at most 95 %. So
+they never meet, whichever end is worked out first, and an edit at one end
+shapes the other again. A fork (below) is drawn no nearer the node than the
+trams' curves start on its arms (`IntersectionGeometry.TramTrims`).
 
 Where only two segments meet, one road or track runs on (#837): there is no
 margin, so a bend is cut back only as far as its inner kerbs cross and a curve

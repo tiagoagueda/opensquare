@@ -1309,12 +1309,19 @@ Trams turn street corners as real track does in narrow streets:
   the strictest of them (`AgentProfile.BannedTurns`); where only such a
   corner leads on, the line is suspended and its card says which corner and
   what its trams need. The junction card gives each tram turn's curve, the
-  trams that take it and those it is too tight for (names on mouse-over).
+  trams that take it and those it is too tight for (names on mouse-over),
+  at a plain street corner of two roads too (#1292), from 30° of turn.
 - **Swept path.** A tram's outer front corner swings out on a curve and
   its middle swings in (`TramCurves.OuterSwing`, `InnerSwing`: the Lisbon
   two-axle car 0.61 m out at 12 m). The corner's curve keeps 1.6 m from
   the kerb corners inside it; where the track's tightest curve still comes
   nearer, the junction card warns that the body sweeps over the kerb.
+  `TramSweep` runs a car's body (8.4 m long, 2.65 m wide, its axles 2 m
+  apart) along the track through the curve, its ends swinging out before and
+  after it (#1291). No car parks where it passes over a parking lane, at a
+  corner or in a bend of the street (`Lane.NoParking`): the bays go round
+  the stretch (`KerbBays.Plan`), reserved ones first as ever. The junction
+  card warns where a building stands in its way (`BuildingFronts.Meets`).
 - **Switches, crossings, wyes.** Where a tram lane turns as well as running
   on, it passes a switch on its arm, where the curve begins; tracks
   crossing at a junction cross on the flat; three tram streets meeting are
@@ -1322,8 +1329,44 @@ Trams turn street corners as real track does in narrow streets:
 - **Grades** are the rules', by gauge (#1260): 900 mm hill lines climb
   Lisbon's 13.8 %; each vehicle still climbs only its `max_gradient_pct`.
 
-Not yet: parked cars along the arms are not checked against the swept
-path, and buildings only as far as the road's outer edge stands for them.
+Not yet: transport buildings and utility works are not looked at for the
+swept path or as walls for the wires, and the charging bays counted for
+the power grid are those of the whole kerb.
+
+## Tram speed in curves (#1308)
+
+A tram in a street slows for every curve by its radius, the tighter the
+slower, in a bend of the street and in a junction turn by one rule
+(`TramCurves.CurveSpeed`):
+
+- **The speed** is the one at which a level curve pushes passengers sideways
+  at 0.65 m/s² (the light-rail rules' 100 mm of cant deficiency, so a ruleset
+  can change it), never under 10 km/h and never over the street's limit:
+
+  | Radius | 12 m | 18 m | 25 m | 50 m | 100 m | 200 m | 295 m and wider |
+  |---|---|---|---|---|---|---|---|
+  | km/h | 10 | 12 | 15 | 21 | 29 | 41 | 50 |
+
+- **Every gauge the same.** The push is v²/R whatever the gauge; narrow track
+  and the central guide rail change how tight a curve may be, not how fast a
+  curve of one radius is run. `TramGaugeRules.LevelCurveSpeed` takes the
+  gauge, for one that is ever given a figure of its own.
+- **The radius** (`TramTrackCurves`) is measured from how far the track turns
+  in 6 m, about the bogie spacing of a short tram. A round curve gives its
+  own radius; the kink where two pieces of street meet at a few degrees
+  counts as the wider curve a tram makes of it.
+- **Only the curve is slow.** Each tram lane carries its slow stretches
+  (`Lane.Curves`); the lane's own limit stays the street's. A tram brakes
+  (1.2 m/s²) so it is down to the speed where the curve starts, keeps to it
+  while any of its length is on it, and speeds up once its tail is off
+  (`SpeedStretches`, `TrafficSim.TramCurves.cs`). It brakes ahead of a switch
+  or a slower street in the same way. A tram moved by events, away from every
+  view, takes as long over the lane. Nothing is saved: it is worked out from
+  the road.
+
+Railways, light rail on its own formation included, keep the railway rule
+(canted curves, the whole lane at its tightest curve's speed); where
+light-rail track turns a street corner, the corner takes the street rule.
 
 ## Single track, gauntlet track and tram-trains (#1263)
 

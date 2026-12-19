@@ -127,30 +127,25 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>
         /// The speed of a track turn, m/s (#1147): the slower lane's, and on a
         /// railway no faster than its curve allows (straight on: line speed, not
-        /// the junction's). A tram round a street corner takes it at its curve's
-        /// speed laid level (#1258: the curve is sized by radius now, not by the
-        /// junction's room); a switch's diverging road is slowed further by
-        /// <see cref="MarkSwitches"/>.
+        /// the junction's). A tram in a street takes it at the speed of its curve's
+        /// radius, laid level, by the rule its street's bends follow too (#1308,
+        /// <see cref="TramTrackCurves"/>): on and off tram track, and where
+        /// light-rail track of its own turns a street corner
+        /// (<paramref name="street"/>). A switch's diverging road is slowed further
+        /// by <see cref="MarkSwitches"/>.
         /// </summary>
-        static float TrackTurnSpeed(in NetLane from, in NetLane to, float radius)
+        static float TrackTurnSpeed(in NetLane from, in NetLane to, in Bezier3 curve, float radius, bool street)
         {
             float speed = math.min(from.SpeedLimit, to.SpeedLimit);
-            if (from.Type == LaneType.Rail)
+            bool tram = from.Type == LaneType.LightRail || to.Type == LaneType.LightRail ||
+                        street && TrackKind(from) == RailKind.LightRail && TrackKind(to) == RailKind.LightRail;
+            if (!tram)
             {
                 return float.IsInfinity(radius) ? speed : math.min(speed, RailRules.Current.CurveSpeed(TrackKind(from), radius));
             }
 
-            if (float.IsInfinity(radius))
-            {
-                return speed > Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed ? speed : 0f;
-            }
-
-            // Never quite to a stand: a curve made tight by a short arm is still crept round.
-            return math.max(TramCreepSpeed, math.min(speed, RailRules.Current.LevelCurveSpeed(RailKind.LightRail, radius)));
+            return TramCurves.CurveSpeed(TramTrackCurves.Radius(curve), from.GaugeMm, speed);
         }
-
-        /// <summary>The slowest a tram takes a street corner, m/s (#1258): 10 km/h, as Lisbon's cars round theirs.</summary>
-        const float TramCreepSpeed = 10f / 3.6f;
 
         /// <summary>Across its arm at the node, metres to the right of its travel, of a track lane's end there (to match tracks in order).</summary>
         static float TrackLateral(in NetLane lane, ArmInfo arm, int node, bool arriving)
