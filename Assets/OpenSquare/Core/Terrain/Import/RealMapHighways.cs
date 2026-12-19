@@ -10,9 +10,10 @@ namespace OpenSquare.Core.Terrain.Import
     /// a list such as <c>motorway,trunk</c>. A class brings its <c>*_link</c>
     /// ways. Other ways are not asked for in the street query and are dropped
     /// when streets are read, too, as cached squares hold every class.
-    /// Railways, buildings, water and the rest follow
-    /// <see cref="RealMapLayers"/> and are not touched. Without the switch,
-    /// every class, as before. Unity-free.
+    /// Railways (and the tram ways of streets) are left out unless the list
+    /// names <c>rail</c> (<c>motorway,trunk,rail</c>, issue #1239); buildings,
+    /// water and the rest follow <see cref="RealMapLayers"/> and are not touched.
+    /// Without the switch, every class and the railways, as before. Unity-free.
     /// </summary>
     public sealed class RealMapHighways
     {
@@ -28,14 +29,18 @@ namespace OpenSquare.Core.Terrain.Import
             "motorway", "trunk", "primary", "secondary", "tertiary",
         };
 
+        /// <summary>The word of the list that brings the railways in with the road classes.</summary>
+        public const string RailName = "rail";
+
         static volatile RealMapHighways s_Current;
 
         readonly HashSet<string> m_Kinds;
         readonly string[] m_Sorted;
 
-        RealMapHighways(HashSet<string> kinds)
+        RealMapHighways(HashSet<string> kinds, bool rails)
         {
             m_Kinds = kinds;
+            Rails = rails;
             var sorted = new List<string>();
             foreach (string known in Known)
             {
@@ -51,6 +56,9 @@ namespace OpenSquare.Core.Terrain.Import
             get => s_Current;
             set => s_Current = value;
         }
+
+        /// <summary>Whether railways are kept too (the list names <c>rail</c>). Off, no railway is asked for, read or merged.</summary>
+        public bool Rails { get; }
 
         /// <summary>The classes kept, in <see cref="Known"/> order, without links.</summary>
         public IReadOnlyList<string> Kinds => m_Sorted;
@@ -72,18 +80,20 @@ namespace OpenSquare.Core.Terrain.Import
 
             var kinds = new HashSet<string>(StringComparer.Ordinal);
             var unknown = new List<string>();
+            bool rails = false;
             foreach (string raw in text.Split(','))
             {
                 string name = raw.Trim().ToLowerInvariant();
                 if (name.Length == 0) continue;
                 if (name.EndsWith("_link", StringComparison.Ordinal)) name = name.Substring(0, name.Length - 5);
-                if (Array.IndexOf(Known, name) >= 0) kinds.Add(name);
+                if (name == RailName || name == "railway" || name == "railways") rails = true;
+                else if (Array.IndexOf(Known, name) >= 0) kinds.Add(name);
                 else unknown.Add(raw.Trim());
             }
 
             if (unknown.Count > 0)
             {
-                error = "unknown road class(es) " + string.Join(", ", unknown) + "; known: " + string.Join(", ", Known);
+                error = "unknown road class(es) " + string.Join(", ", unknown) + "; known: " + string.Join(", ", Known) + ", " + RailName;
                 return false;
             }
 
@@ -93,7 +103,7 @@ namespace OpenSquare.Core.Terrain.Import
                 return false;
             }
 
-            highways = new RealMapHighways(kinds);
+            highways = new RealMapHighways(kinds, rails);
             return true;
         }
 
@@ -122,9 +132,12 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
-        /// <summary>The classes as a file name part and as the switch names them: <c>motorway-trunk</c> and <c>motorway,trunk</c>.</summary>
-        public string FileKey => string.Join("-", m_Sorted);
+        /// <summary>The classes (and <c>rail</c>) as a file name part and as the switch names them: <c>motorway-trunk</c> and <c>motorway,trunk</c>.</summary>
+        public string FileKey => string.Join("-", m_Sorted) + (Rails ? "-" + RailName : string.Empty);
 
-        public override string ToString() => string.Join(",", m_Sorted);
+        public override string ToString() => string.Join(",", m_Sorted) + (Rails ? "," + RailName : string.Empty);
+
+        /// <summary>What the log says of the switch: <c>motorway,trunk (no rails)</c> or <c>motorway,trunk,rail (rails in)</c>.</summary>
+        public string Describe() => ToString() + (Rails ? " (rails in)" : " (no rails)");
     }
 }

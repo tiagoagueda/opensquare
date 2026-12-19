@@ -319,9 +319,32 @@ namespace OpenSquare.Tests.EditMode
             string filtered = StreetQuery(Highways("motorway,trunk"));
             Assert.That(filtered, Does.Contain("way[\"highway\"~\"^(motorway|motorway_link|trunk|trunk_link)$\"]" + Box.Replace("38.69", "38.7").Replace("-9.17", "-9.2").Replace("38.73", "38.75").Replace("-9.13", "-9.15")));
             Assert.That(filtered, Does.Not.Contain("residential"));
-            Assert.That(filtered, Does.Contain("railway"), "railways follow the layers, not the road classes");
+            Assert.That(filtered, Does.Not.Contain("railway"), "no rail in the list: no railway, switch, station or tram way is asked for (#1239)");
             Assert.That(StreetQuery(), Does.Contain("motorway|trunk|primary|secondary|tertiary|unclassified|residential"));
             Assert.That(StreetQuery(null), Is.EqualTo(StreetQuery()));
+        }
+
+        [Test]
+        public void RailInTheListAsksForRailwaysAndHasAFileOfItsOwn()
+        {
+            RealMapHighways h = Highways("motorway,trunk,Rail");
+            Assert.That(h.Rails, Is.True);
+            Assert.That(h.ToString(), Is.EqualTo("motorway,trunk,rail"));
+            Assert.That(h.FileKey, Is.EqualTo("motorway-trunk-rail"));
+            Assert.That(h.Kinds, Is.EqualTo(new[] { "motorway", "trunk" }), "rail is no road class");
+            Assert.That(h.Keeps("rail"), Is.False);
+            Assert.That(h.Describe(), Is.EqualTo("motorway,trunk,rail (rails in)"));
+            Assert.That(Highways("motorway,trunk").Rails, Is.False);
+            Assert.That(Highways("motorway,trunk").Describe(), Is.EqualTo("motorway,trunk (no rails)"));
+            string withRail = StreetQuery(h);
+            Assert.That(withRail, Does.Contain("railway").And.Contain("light_rail").And.Contain("tram"));
+            Assert.That(withRail, Does.Contain("motorway|motorway_link|trunk|trunk_link)$"));
+            Assert.That(withRail, Does.Not.Contain("residential"));
+            string noRail = StreetQuery(Highways("motorway,trunk"));
+            Assert.That(noRail, Does.Not.Contain("light_rail").And.Not.Contain("tram").And.Not.Contain("switch"));
+            Assert.That(OsmStreetNetwork.StreetsAndRailsFileName(-9.2, 38.7, h), Is.Not.EqualTo(OsmStreetNetwork.StreetsAndRailsFileName(-9.2, 38.7, Highways("motorway,trunk"))));
+            Assert.That(RealMapHighways.TryParse("rail", out _, out string railOnly), Is.False);
+            Assert.That(railOnly, Does.Contain("no road classes"));
         }
 
         [Test]
@@ -342,7 +365,11 @@ namespace OpenSquare.Tests.EditMode
             var source = new GeofabrikSource(Path.Combine(m_Folder, "cache"), West, South, East, North, null, new CountingWeb(), null, pbf);
             string path = Path.Combine(m_Folder, "square.osm");
             source.Fetch(StreetQuery(Highways("motorway,trunk")), path, CancellationToken.None);
-            Assert.That(WayIds(path), Is.EqualTo(new long[] { 11, 12, 13, 14 }), "motorway, its link, trunk, and the railway; no residential or primary");
+            Assert.That(WayIds(path), Is.EqualTo(new long[] { 12, 13, 14 }), "motorway, its link and trunk; no railway, residential or primary");
+
+            string withRail = Path.Combine(m_Folder, "square-rail.osm");
+            source.Fetch(StreetQuery(Highways("motorway,trunk,rail")), withRail, CancellationToken.None);
+            Assert.That(WayIds(withRail), Is.EqualTo(new long[] { 11, 12, 13, 14 }), "with rail in the list the railway comes too");
         }
 
         static void WriteSquare(string path, params string[] ways)
@@ -363,10 +390,14 @@ namespace OpenSquare.Tests.EditMode
             WriteSquare(b, Way(3, "highway=motorway_link"), Way(6, "highway=trunk", "bridge=yes"), Way(7, "highway=footway"));
 
             int kept = OsmStreetNetwork.Merge(new[] { a, b }, merged, Highways("motorway,trunk"));
-            Assert.That(kept, Is.EqualTo(4));
-            Assert.That(WayIds(merged), Is.EqualTo(new long[] { 1, 3, 4, 6 }), "a way in two squares once; a railway stays; the other classes are gone");
+            Assert.That(kept, Is.EqualTo(3));
+            Assert.That(WayIds(merged), Is.EqualTo(new long[] { 1, 3, 6 }), "a way in two squares once; the railway and the other classes are gone");
             Assert.That(XDocument.Load(merged).Root.Elements("node").Count(), Is.EqualTo(1), "the node is kept");
             Assert.That(XDocument.Load(merged).Root.Elements("way").Single(w => (string)w.Attribute("id") == "6").Elements("tag").Count(), Is.EqualTo(2), "a kept way is whole");
+
+            string railMerged = Path.Combine(m_Folder, "merged-rail.osm");
+            Assert.That(OsmStreetNetwork.Merge(new[] { a, b }, railMerged, Highways("motorway,trunk,rail")), Is.EqualTo(4));
+            Assert.That(WayIds(railMerged), Is.EqualTo(new long[] { 1, 3, 4, 6 }), "rail in the list: the railway stays");
 
             int all = OsmStreetNetwork.Merge(new[] { a, b }, Path.Combine(m_Folder, "all.osm"));
             Assert.That(all, Is.EqualTo(7));
@@ -385,6 +416,29 @@ namespace OpenSquare.Tests.EditMode
             OsmStreetNetwork motorways = OsmStreetNetwork.Load(square, 38.7, -9.15, min, max, false, new OsmStreetOptions { Highways = Highways("motorway,trunk") });
             Assert.That(everything.Pieces.Select(p => p.Profile.Highway).Distinct().OrderBy(h => h), Is.EqualTo(new[] { "motorway", "residential" }));
             Assert.That(motorways.Pieces.Select(p => p.Profile.Highway).Distinct(), Is.EqualTo(new[] { "motorway" }));
+        }
+
+        [Test]
+        public void ReadingLeavesRailwaysOutUnlessTheListNamesRail()
+        {
+            string square = Path.Combine(m_Folder, "rails.osm");
+            File.WriteAllText(square, "<osm><node id=\"1\" lat=\"38.700\" lon=\"-9.150\"/><node id=\"2\" lat=\"38.701\" lon=\"-9.150\"/><node id=\"3\" lat=\"38.702\" lon=\"-9.150\"/>" +
+                "<way id=\"1\"><nd ref=\"1\"/><nd ref=\"2\"/><tag k=\"highway\" v=\"motorway\"/></way>" +
+                "<way id=\"2\"><nd ref=\"2\"/><nd ref=\"3\"/><tag k=\"railway\" v=\"rail\"/></way></osm>");
+            var min = new System.Numerics.Vector2(-5000, -5000);
+            var max = new System.Numerics.Vector2(5000, 5000);
+            OsmStreetNetwork all = OsmStreetNetwork.Load(square, 38.7, -9.15, min, max, false);
+            OsmStreetNetwork noRail = OsmStreetNetwork.Load(square, 38.7, -9.15, min, max, false, new OsmStreetOptions { Highways = Highways("motorway,trunk") });
+            OsmStreetNetwork withRail = OsmStreetNetwork.Load(square, 38.7, -9.15, min, max, false, new OsmStreetOptions { Highways = Highways("motorway,trunk,rail") });
+            Assert.That(all.Pieces.Count(p => p.Profile.Rail != null), Is.GreaterThan(0), "no switch: the railway is read");
+            Assert.That(noRail.Pieces.Count(p => p.Profile.Rail != null), Is.Zero);
+            Assert.That(noRail.Pieces, Is.Not.Empty, "the motorway is still read");
+            Assert.That(withRail.Pieces.Count(p => p.Profile.Rail != null), Is.GreaterThan(0));
+
+            var tags = new Dictionary<string, string> { ["railway"] = "rail" };
+            Assert.That(OsmStreetNetwork.RailProfile(tags, new OsmStreetOptions { Highways = Highways("motorway") }), Is.Null);
+            Assert.That(OsmStreetNetwork.RailProfile(tags, new OsmStreetOptions { Highways = Highways("motorway,rail") }), Is.Not.Null);
+            Assert.That(OsmStreetNetwork.RailProfile(tags, new OsmStreetOptions()), Is.Not.Null);
         }
 
         [Test]
