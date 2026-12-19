@@ -104,6 +104,12 @@ namespace OpenSquare.UI
         public int RefreshNumerator;
         public int RefreshDenominator;
 
+        // Graphics: pacing (#1268)
+        /// <summary>Frames a second while another window is in front: 0 (no cap), 5, 15 or 30 (<see cref="FramePacing"/>). Old settings files have none: 15, as #1013 had it.</summary>
+        public int BackgroundFrameRate = FramePacing.DefaultBackgroundRate;
+        /// <summary>A paused city nobody touches draws about 20 frames a second (<see cref="FramePacing"/>). On by default.</summary>
+        public bool ReduceIdleFrames = true;
+
         // Sound.
         public float MasterVolume = 0.8f;
         public float EffectsVolume = 1f;
