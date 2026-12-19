@@ -218,6 +218,16 @@ namespace OpenSquare.Core.Assets
         public RunningGear RunningGear;
 
         /// <summary>
+        /// Rail only: a tram-train, key <c>tram_train</c> (#1263): a tram that also runs
+        /// on main-line railway, from the street track onto commuter and main-line track
+        /// of its gauge and back (Karlsruhe, Kassel, Mulhouse, the Cádiz Bay). Under a
+        /// main line's wire it needs that line's power system among its
+        /// <see cref="PowerSystems"/> (or a source of its own); plain trams keep to
+        /// street and light-rail track (Transit.TramTrains).
+        /// </summary>
+        public bool TramTrain;
+
+        /// <summary>
         /// Rail only: the road vehicles a car-shuttle wagon carries (#1197), key
         /// <c>carries_vehicles</c>: one word a place, front to back, in the order its
         /// <c>load-*</c> parts show ("car", "coach", "lorry"; a coach's place also
@@ -588,6 +598,11 @@ namespace OpenSquare.Core.Assets
                 s.PushPull = pushPull as bool? ?? throw new ModException($"{id}: \"push_pull\" must be true or false");
             }
 
+            if (vehicle.TryGetValue("tram_train", out object tramTrain))
+            {
+                s.TramTrain = tramTrain as bool? ?? throw new ModException($"{id}: \"tram_train\" must be true or false");
+            }
+
             string runningGear = str(vehicle, "running_gear");
             if (runningGear != null)
             {
@@ -726,6 +741,7 @@ namespace OpenSquare.Core.Assets
             if (PushPull) w.Set("push_pull", true);
             if (Articulated) w.Set("articulated", true);
             if (RunningGear != RunningGear.Steel) w.Set("running_gear", RunningGearName(RunningGear));
+            if (TramTrain) w.Set("tram_train", true);
             if (CarriesVehicles.Length > 0) w.Set("carries_vehicles", CarriesVehicles);
 
             w.Table("vehicle_performance");

@@ -1295,7 +1295,10 @@ namespace OpenSquare.Simulation.Transport
 
             if (system.StreetTrack)
             {
-                profile.LaneFilter = lane => lane.Wired && Traction.TramTrackFits(type, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille); // running gear and gauge (#1261)
+                // Running gear and gauge (#1261); light-rail track too; commuter and main lines for a tram-train, under a wire of a system it takes (#1263).
+                bool tramTrain = type.Spec != null && type.Spec.TramTrain;
+                profile.LaneFilter = lane => lane.Wired && Traction.TramTrackFits(type, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille) &&
+                                             TramTrains.MayRun(tramTrain, lane.Kind == LaneKind.Rail ? lane.RailKind : (byte)0, type.PowerSystems, lane.Power);
             }
             else if (type.UsesWire)
             {

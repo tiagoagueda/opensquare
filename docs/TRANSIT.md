@@ -1187,6 +1187,61 @@ Trams turn street corners as real track does in narrow streets:
 Not yet: parked cars along the arms are not checked against the swept
 path, and buildings only as far as the road's outer edge stands for them.
 
+## Single track, gauntlet track and tram-trains (#1263)
+
+Tram networks are not all double track. Three forms the game builds:
+
+- **Single track with passing loops.** A tram strip that runs both ways
+  (`light-rail both` in a preset, or "both ways" for a tram track in the
+  lane editor) is one track trams run either way: in the lane network one
+  lane (`LaneNetworkBuilder.IsTwoWayTrack`), in the traffic a lane each way
+  on the same rails, both under the tram wire. The track menu has **Single
+  tram track on grass** (`core.tram-single-track`). A passing loop is a short
+  stretch of double track between two stretches of single track: at each end
+  the single track runs into the loop's track its own way and out of the
+  other, so trams going opposite ways pass there. A loop built of two single
+  tracks side by side works too, one tram on each.
+- **Gauntlet (interlaced) track.** In a street too narrow for double track,
+  both tracks lie in the room of one, their four rails overlapping, with no
+  switches at the ends (Lisbon, Budapest and Gothenburg have them). The road
+  menu has **Narrow street with gauntlet tram track**
+  (`core.tram-gauntlet-street`: a 3.2 m tram strip on setts beside a one-way
+  lane, 9.2 m wall to wall). It is single track to the lane network; the
+  difference is the four rails drawn (`TramForms.RailOffsets`, the two
+  tracks' centre lines 0.3 m apart, a game choice) and that nothing is a
+  switch. A preset is a gauntlet when the part of its id after the package's
+  dot starts with `tram-gauntlet` (`TramForms.IsGauntlet`), so a package can
+  add its own (`mymod.tram-gauntlet-bridge`); the id is saved with every road
+  already, so no save format changed.
+- **Tram-trains.** A tram-train runs from the street onto the main line and
+  back, as in Karlsruhe, Kassel, Mulhouse and the Cádiz Bay. Its asset says
+  `tram_train = true` (docs/ASSETS.md) and lists both power systems
+  (`power_systems = ["750V DC", "15kV 16.7Hz AC"]`). Every tram already runs
+  on from street track onto light-rail track of its gauge (#1111). Tram track
+  now also runs on into commuter and main-line track of its gauge, but only
+  where the tram track ends at the railway's node (one arm of the node has
+  tram track): a tram line that crosses a railway on the level stays apart
+  from it (`TramTrains.TramTrackJoins`). The join is open to trams only, and
+  a tram line's lane filter lets only a tram-train onto commuter and
+  main-line track, and there only under a wire of a power system it takes
+  (`TramTrains.MayRun`; a file that names no system takes any). Never
+  high-speed, metro or rack track. This is separate from a ruleset's
+  `light_rail = { also_runs_on = { "commuter" } }` above, which lets light-rail
+  trains (lines of the light-rail system) onto commuter track.
+
+**One tram at a time.** Trams never pass each other on single or gauntlet
+track. The stretches where that holds are found by `TramSingleTrack.Find`
+(Unity-free) and, for a lane network, `TramSections.Of`: a section is a run
+of two-way tram track joined end to end at nodes where nothing else of the
+tram network meets, and it ends where one-way track meets it (a loop, double
+track) or where three or more tracks meet. Each section lists its tracks in
+order and the nodes at its ends; `SectionOfTrafficLane` finds the section of
+a traffic lane (both ways of a single track give the same). This is the hook
+for tram signals (#1259), which let one tram into a section at a time and
+stand at its ends; until they come, trams on a single track are not held
+apart. Tram-trains on the main line take no railway blocks either (they run
+as trams there): see "Railway signals and track ends".
+
 ## Coaches and the coach terminal
 
 Long-distance coaches (issue #185) are road lines like any other: the same

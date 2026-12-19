@@ -143,6 +143,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public bool WrongLine;
 
+        /// <summary>
+        /// Tram track worked both ways that is gauntlet (interlaced) track (#1263): its road's
+        /// preset is a gauntlet's (<see cref="Rail.TramForms.IsGauntlet"/>). Like single track,
+        /// one tram at a time (<see cref="TramSections"/>); drawn with four rails, no switches.
+        /// </summary>
+        public bool Gauntlet;
+
         /// <summary>Centre of the lane in travel direction, between the junctions (trimmed).</summary>
         public Bezier3 Curve;
 

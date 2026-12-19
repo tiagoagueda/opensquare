@@ -47,10 +47,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>
         /// Whether a tram track and a railway track meet as one line (#1111): tram
         /// track runs on into light-rail track of its gauge (a tram leaving the
-        /// street for its own formation), and trams run along it. Other railways
+        /// street for its own formation), and trams run along it. Where the tram
+        /// track ends at the node (<paramref name="tramTrackEndsHere"/>), it runs on
+        /// into commuter and main-line track of its gauge too, for tram-trains
+        /// (#1263, <see cref="Transit.TramTrains.TramTrackJoins"/>). Other railways
         /// keep apart from tram track.
         /// </summary>
-        public static bool TramJoinsLightRail(in NetLane a, in NetLane b)
+        public static bool TramJoinsLightRail(in NetLane a, in NetLane b, bool tramTrackEndsHere = false)
         {
             if ((a.Type == LaneType.LightRail) == (b.Type == LaneType.LightRail))
             {
@@ -58,7 +61,8 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             NetLane rail = a.Type == LaneType.LightRail ? b : a, tram = a.Type == LaneType.LightRail ? a : b;
-            return rail.Type == LaneType.Rail && rail.RailKind == (byte)(RailKind.LightRail + 1) && !rail.GaugeChanger &&
+            return rail.Type == LaneType.Rail && rail.RailKind > 0 && !rail.GaugeChanger &&
+                   Transit.TramTrains.TramTrackJoins((RailKind)(rail.RailKind - 1), tramTrackEndsHere) &&
                    Transit.Traction.TrackGauge(rail.GaugeMm) == Transit.Traction.TrackGauge(tram.GaugeMm);
         }
 

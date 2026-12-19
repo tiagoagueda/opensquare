@@ -84,7 +84,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     lane.Direction = LaneDirection.Both;
                 }
-                else if (lane.Direction == LaneDirection.Both && type != LaneType.Rail)
+                else if (lane.Direction == LaneDirection.Both && !type.MayRunBothWays())
                 {
                     lane.Direction = DirectionFor(type, section.Lanes, index, section.LaneOffset(index) >= 0f);
                 }

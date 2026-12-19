@@ -984,9 +984,13 @@ namespace OpenSquare.Core.Traffic
         public static bool Allows(Lane lane, TravelMode mode) =>
             (Allows(lane.Kind, mode) || TramOnLightRail(lane, mode)) && !(mode == TravelMode.Bike && lane.NoBikes);
 
-        /// <summary>Trams run on from their street track onto light-rail track (#1111): railway lanes of that kind take them too.</summary>
+        /// <summary>
+        /// Trams run on from their street track onto light-rail track (#1111), and tram-trains onto
+        /// commuter and main-line track (#1263): railway lanes of those kinds take them too. Which
+        /// tram may run where is its line's lane filter's (<see cref="Transit.TramTrains.MayRun"/>).
+        /// </summary>
         static bool TramOnLightRail(Lane lane, TravelMode mode) =>
-            mode == TravelMode.Tram && lane.Kind == LaneKind.Rail && lane.RailKind == (byte)(Rail.RailKind.LightRail + 1);
+            mode == TravelMode.Tram && lane.Kind == LaneKind.Rail && lane.RailKind > 0 && Transit.TramTrains.TakesTrams((Rail.RailKind)(lane.RailKind - 1));
 
         /// <summary>
         /// Whether a vehicle of <paramref name="mode"/> and <paramref name="vehicle"/> class may

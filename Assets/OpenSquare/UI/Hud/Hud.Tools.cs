@@ -755,7 +755,11 @@ namespace OpenSquare.UI
             Tool("track.curved", "Curved track", IconKind.CurvedRoad, RoadTool.Mode.CurvedRoad);
             HudRegistry.Register(new HudMenu { Group = group, Name = "Rail and tram track", Icon = IconKind.Train });
 
-            var presets = new List<(string id, string icon)> { (RoadPresets.TramTrack, "sprout"), (RoadPresets.TramTrackBallast, "circle-dot") };
+            var presets = new List<(string id, string icon)>
+            {
+                (RoadPresets.TramTrack, "sprout"), (RoadPresets.TramTrackBallast, "circle-dot"),
+                (RoadPresets.TramSingleTrack, "minus"), // single track worked both ways (#1263)
+            };
             Core.Rail.RailRules rules = Core.Rail.RailRules.Current;
             foreach ((Core.Rail.RailKind kind, string icon) in new[]
             {
@@ -790,7 +794,7 @@ namespace OpenSquare.UI
             // Tram track of its own that packages add among their road presets (#603).
             foreach (string id in RoadPresets.Ids)
             {
-                if (id != RoadPresets.TramTrack && id != RoadPresets.TramTrackBallast && RoadPresets.Get(id).Network != TrackNetwork.Road)
+                if (id != RoadPresets.TramTrack && id != RoadPresets.TramTrackBallast && id != RoadPresets.TramSingleTrack && RoadPresets.Get(id).Network != TrackNetwork.Road)
                 {
                     presets.Add((id, "tram-front"));
                 }
@@ -902,6 +906,8 @@ namespace OpenSquare.UI
                 case RoadPresets.TramStreet: return "tram-front";
                 case RoadPresets.TramTrack: return "sprout";
                 case RoadPresets.TramTrackBallast: return "circle-dot";
+                case RoadPresets.TramSingleTrack: return "minus";            // one track, both ways (#1263)
+                case RoadPresets.TramGauntletStreet: return "tram-front";    // a narrow street's interlaced tram track (#1263)
                 case RoadPresets.TrolleybusAvenue: return "cable-car";
                 case RoadPresets.BusRapidTransitAvenue: return "bus-front"; // its own, not the avenues' trees (#421)
                 case RoadPresets.TrunkRoad: return "route";

@@ -133,6 +133,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
                         RubberTyred = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railGear && railGear.RubberTyred, // #1189
                         WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
+                        Gauntlet = spec.Type == LaneType.LightRail && spec.Direction == LaneDirection.Both && Rail.TramForms.IsGauntlet(seg.Section.Id), // #1263
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),
                         Width = spec.Width,
@@ -447,10 +448,13 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>
         /// A single or reversible railway track, or one trains may run against its way beyond a crossover
-        /// (<see cref="NetLane.WrongLine"/>, #1116): one lane that trains run either way (the traffic gets a lane each way).
+        /// (<see cref="NetLane.WrongLine"/>, #1116), or a single or gauntlet tram track (#1263): one lane that trains or trams
+        /// run either way (the traffic gets a lane each way).
         /// </summary>
         public static bool IsTwoWayTrack(in NetLane lane) =>
-            lane.Type == LaneType.Rail && (lane.Direction == LaneDirection.Both || lane.WrongLine) && lane.FromJunction != lane.ToJunction;
+            (lane.Type == LaneType.Rail && (lane.Direction == LaneDirection.Both || lane.WrongLine) ||
+             lane.Type == LaneType.LightRail && lane.Direction == LaneDirection.Both) && // single and gauntlet tram track (#1263)
+            lane.FromJunction != lane.ToJunction;
 
         /// <summary>Whether a lane comes into the node, and its curve as driven that way (a two-way track comes in from either end).</summary>
         static bool Arrives(in NetLane lane, int node, out Bezier3 curve)
@@ -542,8 +546,9 @@ namespace OpenSquare.Core.Roads.Lanes
                             }
 
                             // Track joins only track of its own kind, but tram track runs on into light-rail
-                            // track of its gauge, for trams (#1111).
-                            bool tramJoin = TramJoinsLightRail(from, to);
+                            // track of its gauge, for trams (#1111), and where it ends here into commuter and
+                            // main-line track of its gauge, for tram-trains (#1263).
+                            bool tramJoin = TramJoinsLightRail(from, to, tramArms == 1);
                             if ((from.Type.IsTrack() || to.Type.IsTrack()) && from.Type != to.Type && !tramJoin)
                             {
                                 continue;
