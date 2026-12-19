@@ -360,11 +360,22 @@ namespace OpenSquare.Tests
             Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.StartLevel == 0 && p.EndLevel == 0), Is.True, "the motorway on the ground stays there");
             OsmStreetPiece[] viaduct = n.Pieces.Where(p => p.WayId == 11).ToArray();
             Assert.That(viaduct.All(p => p.Lifted && p.StartLevel <= 1 && p.EndLevel <= 1), Is.True, "one level over the slip road, not four");
-            OsmStreetPiece ramp = viaduct.First(p => p.A == positions[2]);
+            OsmStreetPiece ramp = viaduct.First(p => Vector2.Distance(p.A, positions[2]) < 3f); // the junction moves with the lanes' placement (#1252)
             Assert.That(ramp.EdgeStartLevel, Is.Zero, "it lands where the motorway runs on into it");
             Assert.That(ramp.EdgeEndLevel, Is.EqualTo(1), "and is up by the slip road");
             float clear = n.Pieces.First(p => p.WayId == 12).Profile.TotalWidth * 0.5f + OsmStreetNetwork.LandingClearance;
-            Assert.That(ramp.EdgeEnd.Y, Is.GreaterThanOrEqualTo(-120f + clear - 0.01f).And.LessThan(-120f + clear + 0.6f),
+            // The slip road as laid under it, its driving lanes on OSM's line (#1252).
+            float slipY = float.NaN;
+            foreach (OsmStreetPiece p in n.Pieces.Where(p => p.WayId == 12))
+            {
+                for (int k = 1; k < p.Points.Length; k++)
+                {
+                    Vector2 a = p.Points[k - 1], b = p.Points[k];
+                    if (Math.Min(a.X, b.X) <= 0f && Math.Max(a.X, b.X) >= 0f && a.X != b.X) slipY = a.Y + (b.Y - a.Y) * (0f - a.X) / (b.X - a.X);
+                }
+            }
+
+            Assert.That(ramp.EdgeEnd.Y, Is.GreaterThanOrEqualTo(slipY + clear - 0.01f).And.LessThan(slipY + clear + 0.6f),
                 "its ramp is the run to the slip road, up just clear of its edge (#1211), and longer than the motorway's 66 m");
             Assert.That(viaduct.Any(p => p.D == positions[3] && p.EdgeStartLevel == 1 && p.EdgeEndLevel == 1), Is.True, "beyond, it stays up");
 

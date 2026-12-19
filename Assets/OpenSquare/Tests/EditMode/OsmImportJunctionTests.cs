@@ -267,13 +267,14 @@ namespace OpenSquare.Tests
 
             List<OsmStreetPiece> lesser = n.Pieces.Where(p => p.WayId == 81).ToList();
             Assert.That(lesser.Where(p => p.Lifted).All(p => p.Profile.Level == -1), Is.True, "the underpass is one level down");
-            Assert.That(lesser.Any(p => p.Lifted && p.EndLevel == -1 && p.D.Length() < 0.01f), Is.True, "it is deepest under the main road");
+            Assert.That(lesser.Any(p => p.Lifted && p.EndLevel == -1 && p.D.Length() < 1.5f), Is.True, "it is deepest under the main road"); // laid with its lanes on OSM's line (#1252)
             Assert.That(lesser.Any(p => p.Lifted && p.StartLevel == 0 && p.EndLevel == -1), Is.True, "a ramp down from the ground");
             Assert.That(lesser.Any(p => p.Lifted && p.StartLevel == -1 && p.EndLevel == 0), Is.True, "and back up");
             OsmStreetPiece first = lesser.Single(p => Vector2.Distance(p.A, positions[3]) < 0.01f);
             OsmStreetPiece last = lesser.Single(p => Vector2.Distance(p.D, positions[4]) < 0.01f);
             Assert.That(first.Lifted || last.Lifted, Is.False, "its ends beyond the ramps are on the ground");
-            Assert.That(first.D.Y, Is.EqualTo(-OsmStreetNetwork.UnderpassReach).Within(0.01f));
+            OsmStreetPiece deepest = lesser.First(p => p.Lifted && p.EndLevel == -1 && p.D.Length() < 1.5f);
+            Assert.That(first.D.Y, Is.EqualTo(deepest.D.Y - OsmStreetNetwork.UnderpassReach).Within(0.01f), "the ramp's reach from where it crosses");
         }
 
         [Test]
