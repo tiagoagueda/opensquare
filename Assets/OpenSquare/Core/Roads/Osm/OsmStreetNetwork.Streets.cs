@@ -80,8 +80,8 @@ namespace OpenSquare.Core.Roads.Osm
             if (trams == null || trams.Count == 0) return;
             var lines = new List<Vector2[]>();
             var lineGauges = new List<int>();
-            for (int t = 0; t < trams.Count; t++)
             var guided = new List<bool>(); // #1261: each line's tram way has a central guide rail
+            for (int t = 0; t < trams.Count; t++)
             {
                 var line = new List<Vector2>();
                 foreach (long n in trams[t])
