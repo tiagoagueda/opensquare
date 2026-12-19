@@ -65,7 +65,7 @@ namespace OpenSquare.Presentation.Terrain
         {
             if (MapSession.Current != m_Map) Index(MapSession.Current);
             Camera camera = Camera.main;
-            if (m_Map == null || camera == null || m_Cells.Count == 0) return;
+            if (m_Map == null || camera == null || m_Cells.Count == 0 || !WaterView.Draws(WaterSurfaceKind.Ponds)) return;
 
             float3 position = camera.transform.position;
             int2 centre = (int2)math.floor(position.xz / CellSize);

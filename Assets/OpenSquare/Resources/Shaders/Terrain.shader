@@ -58,6 +58,12 @@ Shader "OpenSquare/Terrain"
             float4 _OsContourColour;
             float4 _OsContourBedColour;
 
+            // The view without the water surface (WaterView, issue #1267): 1 while the water is hidden, the sea's
+            // level now (TerrainRenderer) and the depth between two lines drawn on the bed, metres.
+            float _OsWaterHidden;
+            float _TideLevel;
+            float _OsBedBand;
+
             TEXTURE2D(_OverlayTex);
             SAMPLER(sampler_point_clamp);
 
@@ -153,6 +159,21 @@ Shader "OpenSquare/Terrain"
                     float2 uv = (input.positionWS.xz - _OverlayRect.xy) * _OverlayRect.zw;
                     half4 overlay = SAMPLE_TEXTURE2D(_OverlayTex, sampler_point_clamp, uv);
                     albedo = lerp(albedo, overlay.rgb * 0.8, overlay.a * _OverlayStrength);
+                }
+
+                // The water hidden (#1267): beds coloured by the depth of the water over them, pale where shallow,
+                // deep blue where deep, with a thin line every _OsBedBand metres. The sea's depth follows the tide.
+                if (_OsWaterHidden > 0.5 && input.waterDepth > 0.05)
+                {
+                    float bedDepth = h < 0.0 ? max(_TideLevel - input.positionWS.y, 0.0) : input.waterDepth;
+                    half3 shallowBed = half3(0.80, 0.76, 0.58);
+                    half3 deepBed = half3(0.08, 0.20, 0.36);
+                    half3 bed = lerp(shallowBed, deepBed, saturate(sqrt(bedDepth / 60.0)));
+                    float band = max(_OsBedBand, 0.5);
+                    float fwBed = max(fwidth(bedDepth / band), 1e-4);
+                    float toBand = abs(frac(bedDepth / band - 0.5) - 0.5) / fwBed;
+                    float bandLine = (1.0 - smoothstep(0.0, 1.0, toBand - 0.5)) * saturate((1.0 / fwBed - 3.0) / 3.0);
+                    albedo = lerp(bed, bed * 0.45, bandLine * 0.8) * (0.85 + 0.15 * variation);
                 }
 
                 // Contour lines: one pass, from the height of this pixel. Lines closer than a few pixels fade out

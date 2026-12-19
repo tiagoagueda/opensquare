@@ -16,14 +16,18 @@ namespace OpenSquare.Core.Terrain.Import
     {
         public bool Water, LandUse, Boundary, Buildings, Streets, Plots, Geology;
 
+        /// <summary>The real sea floor from open sea-floor grids (issue #1266); without it the sea is a flat 4 m deep.</summary>
+        public bool SeaFloor;
+
         /// <summary>Every layer: what a map built from the menu has.</summary>
         public static RealMapLayers All => new RealMapLayers
         {
             Water = true, LandUse = true, Boundary = true, Buildings = true, Streets = true, Plots = true, Geology = true,
+            SeaFloor = true,
         };
 
         /// <summary>The names the switch takes, each with the layer it turns on.</summary>
-        public static readonly string[] Names = { "water", "landuse", "boundary", "buildings", "streets", "plots", "geology" };
+        public static readonly string[] Names = { "water", "landuse", "boundary", "buildings", "streets", "plots", "geology", "seafloor" };
 
         /// <summary>
         /// Reads a comma-separated list of layer names (case and spaces ignored).
@@ -59,6 +63,8 @@ namespace OpenSquare.Core.Terrain.Import
                     case "rail": layers.Streets = true; break;
                     case "plots": layers.Plots = true; break;
                     case "geology": layers.Geology = true; break;
+                    case "seafloor":
+                    case "sea-floor": layers.SeaFloor = true; break;
                     default: unknown.Add(raw.Trim()); break;
                 }
             }
@@ -83,6 +89,7 @@ namespace OpenSquare.Core.Terrain.Import
             if (Streets) on.Add("streets");
             if (Plots) on.Add("plots");
             if (Geology) on.Add("geology");
+            if (SeaFloor) on.Add("seafloor");
             return on.Count == 0 ? "none" : string.Join(",", on);
         }
     }

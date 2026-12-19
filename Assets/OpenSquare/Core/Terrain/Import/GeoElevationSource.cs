@@ -41,6 +41,13 @@ namespace OpenSquare.Core.Terrain.Import
         public float WaterAtOrBelow = 0.3f;
         public float SeaFloor = -4f;
 
+        /// <summary>
+        /// The real sea floor (issue #1266): depths from sea-floor grids where
+        /// the ground is the sea, blended up to the shore. Null: the flat
+        /// <see cref="SeaFloor"/>, as before.
+        /// </summary>
+        public SeaFloorModel SeaBed;
+
         public GeoElevationSource(IEnumerable<string> files)
         {
             try
@@ -99,7 +106,24 @@ namespace OpenSquare.Core.Terrain.Import
         public float HeightAt(in MapDefinition map, float2 xz)
         {
             float raw = Raw(map, xz);
-            return SeaAt(map, xz, raw) ? map.SeaLevel + SeaFloor : map.SeaLevel + raw;
+            if (!SeaAt(map, xz, raw)) return map.SeaLevel + raw;
+            return map.SeaLevel + (SeaBed == null ? SeaFloor : SeaBedAt(map, xz));
+        }
+
+        /// <summary>The real sea floor at a point of the sea, from mean sea level.</summary>
+        float SeaBedAt(in MapDefinition map, float2 xz)
+        {
+            PrepareSea(map);
+            double2 geo = ToGeographic(map, xz);
+            return SeaBed.Floor(geo.x, geo.y, ShoreMetres(xz));
+        }
+
+        /// <summary>How far a point is from land, metres, on the sea's grid (0 on land).</summary>
+        public float ShoreMetres(float2 xz)
+        {
+            if (m_Shore == null) return SeaFloorModel.NoShore;
+            float2 g = (xz - m_SeaMin) / SeaSpacing;
+            return SeaFloorModel.Bilinear(m_Shore, m_SeaWidth, m_SeaHeight, g.x, g.y);
         }
 
         /// <summary>
@@ -132,6 +156,7 @@ namespace OpenSquare.Core.Terrain.Import
         /// <summary>Grid spacing of the sea's flood fill, in metres (as <see cref="TidalMask"/>'s).</summary>
         const float SeaSpacing = 32f;
         bool[] m_Sea;
+        float[] m_Shore;
         int m_SeaWidth, m_SeaHeight;
         float2 m_SeaMin;
         double4 m_SeaFor;
@@ -143,7 +168,7 @@ namespace OpenSquare.Core.Terrain.Import
         public void PrepareSea(in MapDefinition map)
         {
             var key = new double4(map.CentreLatitude, map.CentreLongitude, map.Width, map.Length);
-            if (m_Sea != null && m_SeaFor.Equals(key)) return;
+            if (m_Sea != null && m_SeaFor.Equals(key) && (SeaBed == null || m_Shore != null)) return;
             int w = (int)math.ceil(map.Width / SeaSpacing) + 1, h = (int)math.ceil(map.Length / SeaSpacing) + 1;
             var ground = new float[w * h];
             for (int j = 0; j < h; j++)
@@ -151,6 +176,8 @@ namespace OpenSquare.Core.Terrain.Import
                     ground[j * w + i] = Raw(map, map.Clamp(map.Min + new float2(i, j) * SeaSpacing));
 
             m_Sea = SeaRule.Flood(ground, w, h, WaterAtOrBelow);
+            // How far each cell of the sea is from land, for the real sea floor's blend at the shore (issue #1266).
+            m_Shore = SeaBed != null ? SeaFloorModel.ShoreDistance(m_Sea, w, h, SeaSpacing) : null;
             m_SeaWidth = w;
             m_SeaHeight = h;
             m_SeaMin = map.Min;
@@ -217,6 +244,10 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             m_Tiles.Clear();
+            foreach (SeaFloorLayer layer in SeaBed?.Layers ?? (IReadOnlyList<SeaFloorLayer>)Array.Empty<SeaFloorLayer>())
+            {
+                (layer.Grid as IDisposable)?.Dispose();
+            }
         }
     }
 
@@ -378,7 +409,8 @@ namespace OpenSquare.Core.Terrain.Import
         public static string Import(IEnumerable<string> elevationFiles, string outputFolder, string name,
             double latitude, double longitude, float width, float length, float cellSize = 8f,
             Action<float> progress = null, string osmWaterFile = null, string osmLandUseFile = null, float? tideRange = null,
-            string osmBoundaryFile = null, SurveyedGeology lithology = null, TideTable tides = null, CancellationToken cancel = default)
+            string osmBoundaryFile = null, SurveyedGeology lithology = null, TideTable tides = null, CancellationToken cancel = default,
+            SeaFloorRequest seaFloor = null)
         {
             cancel.ThrowIfCancellationRequested();
             if (progress != null || cancel.CanBeCanceled)
@@ -416,6 +448,11 @@ namespace OpenSquare.Core.Terrain.Import
 
             WaterFeatures water = null;
             string attribution = CopernicusAttribution + (tideCredit != null ? " " + tideCredit : "");
+            if (seaFloor != null)
+            {
+                attribution += " " + AttachSeaFloor(elevation, definition, seaFloor);
+            }
+
             if (osmWaterFile != null)
             {
                 water = WaterFeatures.LoadOsm(osmWaterFile, definition);
@@ -489,6 +526,45 @@ namespace OpenSquare.Core.Terrain.Import
             }
 
             return outputFolder;
+        }
+
+        /// <summary>
+        /// Gives the elevation the real sea floor from the grids found
+        /// (issue #1266), or leaves it flat when there are none, saying so in
+        /// the log. Returns the attribution for the map: each source used, or
+        /// the note that the floor is flat and why.
+        /// </summary>
+        public static string AttachSeaFloor(GeoElevationSource elevation, in MapDefinition definition, SeaFloorRequest seaFloor)
+        {
+            var layers = new List<SeaFloorLayer>();
+            var credits = new List<string>();
+            string problem = seaFloor.Problem;
+            foreach ((SeaFloorService service, string path) in seaFloor.Files)
+            {
+                try
+                {
+                    layers.Add(new SeaFloorLayer(new TiffDepthGrid(path), service.CellMetres, service.ChartDatum, service.Name));
+                    credits.Add(service.Attribution);
+                }
+                catch (Exception e) when (!(e is OperationCanceledException))
+                {
+                    UnityEngine.Debug.LogWarning($"OpenSquare: cannot read the sea floor from {service.Name} ({e.Message})");
+                    problem ??= $"{service.Name} unreadable";
+                }
+            }
+
+            if (layers.Count == 0)
+            {
+                UnityEngine.Debug.LogWarning($"OpenSquare: no sea-floor data ({problem ?? "none found"}); the sea floor is flat, {-elevation.SeaFloor:0} m deep");
+                return SeaFloorServices.FlatAttribution(problem);
+            }
+
+            elevation.SeaBed = new SeaFloorModel(layers, definition.Tide.MaxRise, elevation.SeaFloor);
+            var names = new List<string>();
+            foreach (SeaFloorLayer layer in layers) names.Add(layer.Name);
+            UnityEngine.Debug.Log($"OpenSquare: sea floor from {string.Join(", then ", names)}" +
+                                  (problem != null ? $" ({problem})" : ""));
+            return string.Join(" ", credits);
         }
 
         /// <summary>

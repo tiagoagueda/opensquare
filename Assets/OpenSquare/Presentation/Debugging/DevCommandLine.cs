@@ -330,6 +330,12 @@ namespace OpenSquare.Presentation.Debugging
                 }
             }
 
+            // The water surface hidden, the beds showing (#1267), as Shift+I does.
+            if (Has("-oshidewater"))
+            {
+                Terrain.WaterView.SetHidden(true);
+            }
+
             string camera = Value("-oscamera");
             if (camera != null)
             {

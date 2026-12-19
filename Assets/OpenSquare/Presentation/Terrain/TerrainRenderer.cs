@@ -508,7 +508,7 @@ namespace OpenSquare.Presentation.Terrain
             foreach (ChunkKey key in m_Draw)
             {
                 Chunk chunk = m_Chunks[key];
-                if (chunk.Water != null)
+                if (chunk.Water != null && WaterView.Draws(WaterSurfaceKind.Grid))
                 {
                     Graphics.RenderMesh(waterParams, chunk.Water, 0, chunk.Matrix);
                 }

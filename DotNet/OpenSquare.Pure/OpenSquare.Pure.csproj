@@ -166,6 +166,7 @@
     <Compile Include="$(OsDir)UI\Hud\LensFavourites.cs" />
     <Compile Include="$(OsDir)UI\Hud\MinimapColours.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourIntervals.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WaterBed.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ProceduralSettings.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayouts.cs" />
     <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
@@ -212,6 +213,9 @@
     <Compile Include="$(OsDir)Core\Terrain\Import\MapReuse.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\ImportRules.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\MapServices.cs" />
+    <!-- The real sea floor from open sea-floor grids (#1266). -->
+    <Compile Include="$(OsDir)Core\Terrain\Import\SeaFloor.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Import\SeaFloorServices.cs" />
     <!-- Overpass downloads that notice being limited (#1082). -->
     <Compile Include="$(OsDir)Core\Terrain\Import\OverpassClient.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\SystemHttp.cs" />
