@@ -292,9 +292,10 @@ namespace OpenSquare.Simulation.Traffic
                     TrafficAgent agent = m_Agents[id];
                     TransitLevel level = TransitLevelOf(agent);
                     if (level == TransitLevel.None || !TransitCallsAt(agent, out int junction, out int turn, out int ticksToLine) ||
-                        !TransitPriority.Serves(m_Network.Intersections[junction].TransitPriority, level, TransitSignalPriorityEnabled))
+                        (!TransitPriority.Serves(m_Network.Intersections[junction].TransitPriority, level, TransitSignalPriorityEnabled) &&
+                         !CallsTramStage(level, junction, turn)))
                     {
-                        continue; // none, or not served here (the junction's setting, else the ruleset's)
+                        continue; // none, or not served here (the junction's setting, else the ruleset's), and no tram stage to call (#1259)
                     }
 
                     m_TransitCalls.Add((junction, (int)level, id, turn, ticksToLine));
@@ -315,7 +316,7 @@ namespace OpenSquare.Simulation.Traffic
                     }
 
                     last = call.junction;
-                    CallForTransit(call.junction, call.turn, call.ticksToLine);
+                    CallForTransit(call.junction, call.turn, call.ticksToLine, (TransitLevel)call.level);
                 }
             }
 
@@ -325,6 +326,24 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             JumpQueues(); // buses in mixed traffic, where junctions have queue jumps
+            SetTramPoints(); // trams ask their points for their route (#1259): TrafficSim.TramSignals.cs
+        }
+
+        /// <summary>
+        /// Whether a tram taking <paramref name="turn"/> calls a tram stage on call at a fixed-time junction
+        /// (#1259): its stage is left out of the cycle, so the tram's call brings it in, priority or not.
+        /// Actuated and adaptive signals see the tram on their detectors instead.
+        /// </summary>
+        bool CallsTramStage(TransitLevel level, int junction, int turn)
+        {
+            if (level != TransitLevel.Tram)
+            {
+                return false;
+            }
+
+            SignalPlan plan = m_Network.Intersections[junction].Signals;
+            int stage = StageLetting(plan, turn);
+            return stage >= 0 && plan.Stages[stage].OnCall && plan.Mode == SignalMode.FixedTime;
         }
 
         /// <summary>By junction, then the highest level, then the lowest agent id.</summary>
@@ -392,7 +411,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>Calls for the stage that lets <paramref name="turn"/> go, when the rules say it is worth it.</summary>
-        void CallForTransit(int junction, int turn, int ticksToLine)
+        void CallForTransit(int junction, int turn, int ticksToLine, TransitLevel level)
         {
             if (m_Preemption.Count > 0 && m_Preemption.Has(junction))
             {
@@ -402,6 +421,13 @@ namespace OpenSquare.Simulation.Traffic
             SignalPlan plan = m_Network.Intersections[junction].Signals;
             int stage = StageLetting(plan, turn);
             if (stage < 0)
+            {
+                return;
+            }
+
+            // Without priority here a tram still calls its tram stage, which then comes in its turn (#1259).
+            bool priority = TransitPriority.Serves(m_Network.Intersections[junction].TransitPriority, level, TransitSignalPriorityEnabled);
+            if (!priority && !CallsTramStage(level, junction, turn))
             {
                 return;
             }
@@ -416,7 +442,10 @@ namespace OpenSquare.Simulation.Traffic
             SignalStage showing = planStage >= 0 && planStage < plan.Stages.Count ? plan.Stages[planStage] : null;
             int shown = showing == null ? 0 : math.max(0, showing.GreenTicks - ticksLeft);
             int minGreen = showing?.MinGreen ?? 0;
-            if (TransitPriority.ShouldCall(stage, ticksToLine, planStage, planPhase, ticksLeft, shown, minGreen, plan.AmberTicks, plan.AllRedTicks))
+            bool call = priority
+                ? TransitPriority.ShouldCall(stage, ticksToLine, planStage, planPhase, ticksLeft, shown, minGreen, plan.AmberTicks, plan.AllRedTicks)
+                : TramSignals.ShouldCallInTurn(planPhase, ticksLeft, ticksToLine, plan.AllRedTicks, (int)(TransitPriority.LeadSeconds * SimConstants.TicksPerSecond));
+            if (call)
             {
                 m_TransitServed.Call(junction, stage, Tick, planStage, planPhase, ticksLeft, plan.AmberTicks, plan.AllRedTicks);
             }
