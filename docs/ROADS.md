@@ -2589,6 +2589,25 @@ road, and the tunnel volumes are still all collected (only those near the
 road are then checked). The bridge obstacle and roundabout searches are
 indexed (#592).
 
+**The central reserve** (#1253, #1206, #1207). Where two one-way motorway or
+trunk carriageways of one street (the same name, or both unnamed) run side
+by side, opposite ways, with 0.4 to 15 m between their edges for at least
+12 m, the strip between them is drawn: one concrete barrier on paving where it
+is up to 4 m wide (a barrier filling the gap where it is under 0.6 m), and
+on wider ground a grass verge, graded from one edge's height to the other's
+and a little lower in the middle, with a steel rail along each edge. On a
+bridge (both carriageways on a structure) it is a paved deck with a slab
+under it, and a tunnel is left out. Where the carriageways part (a slip
+road leaves, a junction begins) the strip stops square across the gap.
+Drawing only: it changes no road and no traffic. It takes the one-way
+motorway and trunk segments whoever built them, so a player's dual
+carriageway made of two one-way roads gets one too; a two-way road with a
+median strip of its own is not touched. The pairing and the outline are
+`Core/Roads/CentralReserve.cs`; the drawing is
+`Presentation/Roads/CentralReservePresenter.cs`, rebuilt when the roads or
+the ground change. Not yet: carriageways whose edges overlap (under 0.4 m
+apart) are drawn as they are; the strip does not cut the ground under it.
+
 ## Construction and roadworks
 
 Roads take time to build (issue #152). A road is laid at once and paid

@@ -48,6 +48,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<ThirdRailPresenter>(city);   // conductor rail, cover board and insulators, with gaps and ramps at junctions (#1150)
             AddIfMissing<RailSwitchPresenter>(city);   // switch blades, frogs, check rails and point machines (#1147)
             AddIfMissing<NoiseWallPresenter>(city);
+            AddIfMissing<CentralReservePresenter>(city);   // the strip, barrier and verge between close one-way carriageways (#1253)
             AddIfMissing<LevelCrossingPresenter>(city);
             AddIfMissing<JunctionFurniturePresenter>(city);   // turn-on-red signs and modal filters (#563, #564)
             AddIfMissing<PrioritySignPresenter>(city);        // give-way and stop signs (#1133)
