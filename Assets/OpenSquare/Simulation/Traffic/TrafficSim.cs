@@ -750,6 +750,7 @@ namespace OpenSquare.Simulation.Traffic
             // Level crossings with their barriers down and movable bridges barred stay so (#540): the
             // trains' service and the bridges set them again only after this traffic's first step.
             sim.CarryBarriersFrom(old, byKey);
+            sim.CarryHoldsFrom(old, byKey, sharedKeys); // and so do traffic behind a tram at its stop and turns at danger (#1289): TrafficSim.HoldState.cs
 
             // Lanes that are still there keep their measured speeds, before anyone looks for a new route.
             sim.Congestion.CarryFrom(old.Congestion, l => byKey.TryGetValue(old.m_Network.Lanes[l].RoadId, out int n) ? n : -1);

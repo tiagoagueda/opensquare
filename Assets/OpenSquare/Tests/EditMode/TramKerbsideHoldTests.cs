@@ -116,5 +116,138 @@ namespace OpenSquare.Tests
             Assert.That(trams.Stats.StopCalls, Is.GreaterThanOrEqualTo(4), "the trams go round");
             Assert.That(held, Is.GreaterThan(0), "traffic waited at least once");
         }
+
+        /// <summary>Two trams round the avenue, with both their stops' lanes waiting behind them, and cars on the road.</summary>
+        static (TrafficSim sim, BusService trams) TramsAndCars()
+        {
+            var sim = new TrafficSim(Avenue());
+            BusService trams = TramsOn(sim);
+            var locator = new LaneLocator(sim.Network);
+            for (int i = 0; i < 60; i++)
+            {
+                float side = i % 2 == 0 ? -1f : 1f;
+                Assert.That(locator.TryNearest(new float2(-150 * -side, side * (i % 4 < 2 ? 5.425f : 8.675f)), TravelMode.Car, 1.5f, out int from, out _, out _), Is.True);
+                Assert.That(locator.TryNearest(new float2(150 * -side, side * (i % 4 < 2 ? 5.425f : 8.675f)), TravelMode.Car, 1.5f, out int to, out _, out _), Is.True);
+                sim.AddTrip(TravelMode.Car, from, 5f, to, sim.Network.Lanes[to].Length - 5f, (ulong)(i * 5 * SimConstants.TicksPerSecond));
+            }
+
+            return (sim, trams);
+        }
+
+        static BusService TramsOn(TrafficSim sim)
+        {
+            var trams = new BusService();
+            trams.SetKerbsideStops(new Dictionary<long, float2[]> { [2] = LanesBeside(-200, 1f), [4] = LanesBeside(200, -1f) });
+            var line = new BusLineInput { Number = 1, Shape = LineShape.Loop, Timetable = Timetable.Every(120), VehicleType = "tram.lowfloor", Depot = (1, new float2(-290, 14.3f)), Buses = 2 };
+            line.Stops.AddRange(new List<(long, float2)> { (2, new float2(-200, 14.3f)), (3, new float2(200, 14.3f)), (4, new float2(200, -14.3f)), (5, new float2(-200, -14.3f)) });
+            trams.Rebuild(sim, new[] { line }, 0);
+            return trams;
+        }
+
+        /// <summary>The traffic and its holds, as saved.</summary>
+        static byte[] State(TrafficSim sim)
+        {
+            using var stream = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(stream))
+            {
+                sim.WriteState(w);
+                sim.WriteHolds(w);
+            }
+
+            return stream.ToArray();
+        }
+
+        /// <summary>The traffic and the trams read back from what the saved game wrote; without its holds, as a save from before them.</summary>
+        static (TrafficSim sim, BusService trams) Reload(TrafficSim sim, BusService trams, bool withHolds)
+        {
+            using var stream = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                sim.WriteState(w);
+                trams.WriteState(w);
+                sim.WriteHolds(w);
+            }
+
+            stream.Position = 0;
+            using var r = new System.IO.BinaryReader(stream);
+            TrafficSim loaded = TrafficSim.ReadState(r, Avenue());
+            BusService loadedTrams = TramsOn(loaded);
+            loadedTrams.ReadState(r);
+            if (!withHolds || !loaded.ReadHolds(r)) loadedTrams.KeepHolds(loaded.Tick);
+            return (loaded, loadedTrams);
+        }
+
+        /// <summary>Runs until a tram has held a stop's lanes for some seconds.</summary>
+        static void RunUntilHeld(TrafficSim sim, BusService trams)
+        {
+            int held = 0;
+            for (int i = 0; i < 20 * 60 * SimConstants.TicksPerSecond && held < 4 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(sim.Tick + 1);
+                trams.Update(sim.Tick, Noon);
+                held = sim.StopHoldCount > 0 ? held + 1 : 0;
+            }
+
+            Assert.That(sim.StopHoldCount, Is.GreaterThan(0), "a tram stands with its doors open");
+        }
+
+        [Test]
+        public void AGameLoadedWhileTrafficWaitsBehindATramRunsAsTheOneThatKeptRunning([Values(false, true)] bool withHolds, [Values(DetailMode.Everything, DetailMode.Nothing)] DetailMode detail)
+        {
+            (TrafficSim sim, BusService trams) = TramsAndCars();
+            sim.SetDetail(detail, default);
+            RunUntilHeld(sim, trams);
+            (TrafficSim loaded, BusService loadedTrams) = Reload(sim, trams, withHolds);
+            Assert.That(loaded.StopHoldCount, Is.EqualTo(sim.StopHoldCount), "held before the first step");
+            Assert.That(State(loaded), Is.EqualTo(State(sim)));
+            for (int i = 0; i < 60 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(sim.Tick + 1);
+                trams.Update(sim.Tick, Noon);
+                loaded.Step(loaded.Tick + 1);
+                loadedTrams.Update(loaded.Tick, Noon);
+                Assert.That(System.MemoryExtensions.SequenceEqual<byte>(State(loaded), State(sim)), Is.True, $"{i + 1} ticks after the load");
+            }
+        }
+
+        [Test]
+        public void ARoadEditKeepsTheLanesHeldUntilTheTramsSetThemAgain()
+        {
+            (TrafficSim sim, BusService trams) = TramsAndCars();
+            RunUntilHeld(sim, trams);
+            var before = new List<int>();
+            sim.StopHeldLanes(before);
+            TrafficSim rebuilt = TrafficSim.Rebuild(sim, Avenue());
+            var after = new List<int>();
+            rebuilt.StopHeldLanes(after);
+            Assert.That(after, Is.EqualTo(before), "held in the first step after the edit");
+
+            // The stop went with the edit: after that step the service lets the lanes go.
+            var none = new BusService();
+            none.Rebuild(rebuilt, System.Array.Empty<BusLineInput>(), rebuilt.Tick);
+            rebuilt.Step(rebuilt.Tick + 1);
+            none.Update(rebuilt.Tick, Noon);
+            Assert.That(rebuilt.StopHoldCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ATurnAtDangerIsHeldAfterALoadAndARoadEdit()
+        {
+            var sim = new TrafficSim(Avenue());
+            sim.SetTurnHeld(1, true);
+            using var stream = new System.IO.MemoryStream();
+            using (var w = new System.IO.BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                sim.WriteState(w);
+                sim.WriteHolds(w);
+            }
+
+            stream.Position = 0;
+            using var r = new System.IO.BinaryReader(stream);
+            TrafficSim loaded = TrafficSim.ReadState(r, Avenue());
+            Assert.That(loaded.ReadHolds(r), Is.True);
+            Assert.That(loaded.IsTurnHeld(1), Is.True);
+            Assert.That(TrafficSim.Rebuild(sim, Avenue()).IsTurnHeld(1), Is.True);
+        }
     }
 }

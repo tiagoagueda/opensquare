@@ -8,8 +8,8 @@ namespace OpenSquare.Simulation.Traffic
     /// lanes between the pavement and the track, and a boarding cape takes the lanes beside the
     /// track, so while a tram stands there with its doors open road vehicles in those lanes stop
     /// short of it, at the place held on their lane, and go on when it is let go. Set by
-    /// <c>BusService</c> every tick from the trams standing at such stops, so it is derived
-    /// state: never saved, found again on the first tick after a load.
+    /// <c>BusService</c> every tick from the trams standing at such stops, for the next traffic
+    /// step; saved and kept over road edits (#1289, TrafficSim.HoldState.cs).
     /// <para>The hold is a stopped obstacle in car following (<see cref="GapAhead"/>), as a stop
     /// line is; it binds vehicles moved every tick (detailed lanes). A vehicle on a held lane, or
     /// heading into one within two steps, is left to the managed step (the Burst job's table knows
