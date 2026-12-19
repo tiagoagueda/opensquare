@@ -101,8 +101,9 @@ namespace OpenSquare.UI
             {
                 (int gauge, int second) = gauges[i];
                 Axis("gauge." + gauge + "." + second, "rail-gauge", 150 + i,
-                    second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
-                    () => second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
+                    CentralRail.Is(gauge) ? CentralRailName // #1283: light rail for guided trams
+                    : second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
+                    () => CentralRail.Is(gauge) ? Translations.T(CentralRailLabel) : second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
                     rail => RailPicker.With(rail, RailRules.Current, gauge: (gauge, second)),
                     rail => rail.GaugeMm == gauge && rail.SecondGaugeMm == second, pick, era);
             }

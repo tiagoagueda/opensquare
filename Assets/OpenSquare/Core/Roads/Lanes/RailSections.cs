@@ -209,6 +209,8 @@ namespace OpenSquare.Core.Roads.Lanes
             var lanes = new List<LaneSpec>();
             foreach (RailStrip strip in rail.Strips)
             {
+                // A guided tram's tyres run on a concrete slab, not on sleepers in ballast (#1283).
+                Surface bed = strip.IsTrack && CentralRail.Is(strip.GaugeMm) ? Surface.Concrete : Surface.Ballast;
                 lanes.Add(strip.IsTrack
                     ? new LaneSpec(LaneType.Rail, strip.Direction switch
                     {
@@ -216,7 +218,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         TrackDirection.Backward => LaneDirection.Backward,
                         // A single or reversible track: trains run it either way (one lane, a traffic lane each way).
                         _ => LaneDirection.Both,
-                    }, strip.Width, Surface.Ballast)
+                    }, strip.Width, bed)
                     : new LaneSpec(LaneType.Buffer, LaneDirection.Both, strip.Width, Surface.Ballast));
             }
 

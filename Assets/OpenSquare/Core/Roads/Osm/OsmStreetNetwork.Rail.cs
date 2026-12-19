@@ -65,6 +65,7 @@ namespace OpenSquare.Core.Roads.Osm
             RailRules rules = options?.RailRules ?? RailRules.Current;
             RailCrossSection rail = OsmRail.Section(tags, rules);
             if (rail == null) return null;
+            if (guided) rail = WithCentralRail(rail, rules); // #1283: off the street too
 
             // A station, yard or siding track runs at its own speed, or OSM's for it where it has one (issue #1116).
             bool serviceTrack = RailRules.IsServiceTrack(service);
@@ -126,6 +127,16 @@ namespace OpenSquare.Core.Roads.Osm
             return copy;
         }
 
+        /// <summary>A guided tram way's track of its own (#1283): light rail as its tags say, with a central guide rail instead of rails.</summary>
+        static RailCrossSection WithCentralRail(RailCrossSection rail, RailRules rules)
+        {
+            Electrification e = rail.Electrification == Electrification.ThirdRail ? Electrification.Overhead : rail.Electrification;
+            RailCrossSection guided = RailPresets.Compose(RailKind.LightRail, rail.TrackCount, e, rules, CentralRail.GaugeMm, 0,
+                e == rail.Electrification ? rail.Power : default);
+            guided.SpeedLimit = rail.SpeedLimit;
+            return guided;
+        }
+
         static bool IsOn(string value) => value != null && value != "no" && value != "false";
 
         /// <summary>A railway profile with another number of tracks, keeping its kind, gauge, power and speed.</summary>
@@ -148,6 +159,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Rail = rail,
                 ServiceTrack = profile.ServiceTrack,
                 Crossover = profile.Crossover,
+                TramCentralRail = profile.TramCentralRail, // #1283
             };
             if (IsSigned(profile)) s_Signed.Add(folded, Signed);
             return folded;
@@ -817,7 +829,7 @@ namespace OpenSquare.Core.Roads.Osm
                 folded.Add(tram);
                 var nodes = new List<long>(tram.Nodes);
                 along.Add(nodes);
-                alongGauges.Add(tram.Profile.Rail.GaugeMm);
+                alongGauges.Add(tram.Profile.TramCentralRail ? TrackGauges.Unset : tram.Profile.Rail.GaugeMm); // a guide rail has no gauge to weigh: MarkTrams marks it apart
                 if (TrackGauges.IsSet(tram.Profile.TramGaugeMm)) m_GaugeTaggedTramLines.Add(nodes); // #1275
                 if (tram.Profile.TramCentralRail) m_GuidedTramLines.Add(nodes); // #1261: the street's track gets its central rail
             }

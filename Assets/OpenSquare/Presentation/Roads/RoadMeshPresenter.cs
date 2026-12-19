@@ -722,6 +722,7 @@ namespace OpenSquare.Presentation.Roads
                 NetTurn turn = m_LanesFor.Turns[t];
                 NetLane from = m_LanesFor.Lanes[turn.From];
                 if (from.Type != LaneType.Rail || m_LanesFor.Lanes[turn.To].Type != from.Type) continue;
+                if (OpenSquare.Core.Rail.CentralRail.Is(from.GaugeMm)) continue; // a guided tram's slab (#1283)
                 m_SleeperTracks.Add(new OpenSquare.Core.Rail.SleeperTrack
                 {
                     Path = SleeperPath(turn.Curve),
@@ -752,8 +753,10 @@ namespace OpenSquare.Presentation.Roads
 
                 float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(from.GaugeMm) / 1000f;
                 // A tram turn crosses the junction in its corridor's surface, under its rails (#1134).
-                if (from.Type == LaneType.LightRail) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
-                if (from.Type == LaneType.LightRail && OpenSquare.Core.Rail.CentralRail.Is(from.GaugeMm))
+                bool central = OpenSquare.Core.Rail.CentralRail.Is(from.GaugeMm);
+                // Guided tram track of its own (#1283) has its slab through the junction too.
+                if (from.Type == LaneType.LightRail || central) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
+                if (central)
                 {
                     // Guided tram track (#1261): a switch's movable blade lies along the straight road (RailSwitchPresenter),
                     // so the diverging road's fixed rail starts beyond it.

@@ -448,6 +448,7 @@ namespace OpenSquare.Core.Rail
         /// <summary>A gauge's name in ids and the console ("standard", "iberian"), or its width ("1000mm") when the rules do not name it.</summary>
         public string GaugeName(int mm)
         {
+            if (CentralRail.Is(mm)) return CentralRail.Word; // no gauge: a central guide rail (#1283)
             foreach ((string name, int g) in m_Gauges)
             {
                 if (g == mm)
@@ -943,7 +944,7 @@ namespace OpenSquare.Core.Rail
         {
             // Gauges of one family interwork (#1151): a 1524 mm train on 1520 mm track.
             RailRules rules = Current;
-            if (trainGaugeMm <= 0 || (!rules.GaugesWork(trainGaugeMm, trackGaugeMm) && !(trackSecondGaugeMm > 0 && rules.GaugesWork(trainGaugeMm, trackSecondGaugeMm))))
+            if (!TrackGauges.IsSet(trainGaugeMm) || (!rules.GaugesWork(trainGaugeMm, trackGaugeMm) && !(trackSecondGaugeMm > 0 && rules.GaugesWork(trainGaugeMm, trackSecondGaugeMm))))
             {
                 return false;
             }
