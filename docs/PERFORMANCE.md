@@ -40,6 +40,41 @@ again.
 Not yet measured on a machine near the minimum (frigg): the figures for the
 Medium preset there are to be added here.
 
+### Upscaling and HDR (issue #1268)
+
+Below 100 % render scale the Graphics tab shows **Upscaling**, the URP
+asset's upscaling filter (`Core/Setup/UpscaleHdr.cs`,
+`UI/Common/UpscaleHdrOutput.cs`); at 95 % and above URP draws at full size,
+so the row hides and the asset gets Automatic:
+
+| Choice | What URP does | Needs |
+| --- | --- | --- |
+| Automatic (default) | nearest pixel at whole-number scales (50 %), else bilinear | nothing |
+| Bilinear | bilinear | nothing |
+| FSR 1 | AMD FidelityFX Super Resolution 1: edge-aware upscale, then sharpening (**Sharpness** slider, 92 % by default) | shader model 4.5 |
+| STP | Spatial-Temporal Post-processing: temporal upscale on URP's temporal antialiasing | compute shaders, not OpenGL ES |
+
+A choice the machine cannot run is not offered (and a saved one falls back
+to Automatic). FSR and STP run in URP's post-processing passes, and the game
+camera draws without post-processing, so while one of them is in use the
+game turns post-processing on for its screen cameras (no volume changes the
+picture; the colour grading pass costs a little). STP needs URP's temporal
+antialiasing, which does not run with MSAA, so STP sets MSAA off; it smooths
+edges itself, and the page says so. Like the render scale, the upscaler
+changes the URP asset, so it only applies in a player build.
+
+**HDR output** shows only on an HDR screen whose HDR the game can switch
+(`HDROutputSettings.main.available`, runtime switchable). The build allows
+HDR (`allowHDRDisplaySupport`) but starts in SDR (`useHDRDisplay` off); the
+setting asks Unity for HDR (`RequestHDRModeChange`), never in batch mode or
+with an `-os…` switch. **Brightness of white** (80 to 400 nits, 200 by
+default) is URP's paper white: the brightness of the interface and of a
+white surface; brighter light, such as lit windows at night, goes above it
+up to what the screen can show. URP reads it from the Tonemapping volume
+(not from `HDROutputSettings.paperWhiteNits`), so a global volume of the
+game's overrides the tonemapping's paper white only; the project's
+tonemapping mode (None) stays.
+
 ## Frame and tick budgets
 
 The simulation ticks 30 times a second at 1x (`SimConstants.TicksPerSecond`),
