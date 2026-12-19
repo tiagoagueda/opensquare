@@ -37,7 +37,7 @@ namespace OpenSquare.Core.Keys
             Lines = "panel.lines", Undo = "edit.undo", Lens1 = "lens.1", Lens2 = "lens.2", Lens3 = "lens.3", Lens4 = "lens.4",
             DebugOverlay = "debug.overlay", Screenshot = "camera.screenshot", PhotoMode = "camera.photo",
             Follow = "camera.follow", FollowView = "camera.followView", CitizenCam = "camera.citizen", LevelCamera = "camera.level",
-            Underground = "view.underground", SliceDeeper = "view.sliceDeeper", SliceShallower = "view.sliceShallower",
+            Underground = "view.underground", SliceDeeper = "view.sliceDeeper", SliceShallower = "view.sliceShallower", HideWater = "view.hideWater",
             ToolProps = "tool.props", ToolZoning = "tool.zoning", ToolLandUse = "tool.landuse", PickCycle = "pick.cycle";
 
         // Camera keys read by the camera's own input (listed, not yet rebindable)
@@ -149,6 +149,7 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.Underground, Translations.Mark("Underground view"), G, "U");
             Add(KeyIds.SliceDeeper, Translations.Mark("Underground slice deeper"), G, "K");
             Add(KeyIds.SliceShallower, Translations.Mark("Underground slice shallower"), G, "I");
+            Add(KeyIds.HideWater, Translations.Mark("Hide the water, to see the beds"), G, "I", shift: true);
             Add(KeyIds.PanUp, Translations.Mark("Move the camera forward"), G, "W", wired: false);
             Add(KeyIds.PanDown, Translations.Mark("Move the camera back"), G, "S", wired: false);
             Add(KeyIds.PanLeft, Translations.Mark("Move the camera left"), G, "A", wired: false);

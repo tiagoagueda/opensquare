@@ -132,7 +132,8 @@ namespace OpenSquare.Presentation.Terrain
                             double.Parse(p[0], CultureInfo.InvariantCulture), double.Parse(p[1], CultureInfo.InvariantCulture),
                             float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture),
                             output, cell, includeWater: layers.Water, includeLandUse: layers.LandUse, includeBoundary: layers.Boundary,
-                            includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology);
+                            includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology,
+                            includeSeaFloor: layers.SeaFloor);
                     }
                     catch (System.Exception e)
                     {

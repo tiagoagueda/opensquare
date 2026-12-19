@@ -104,7 +104,7 @@ namespace OpenSquare.Core.Terrain.Import
         public string Build(string name, double latitude, double longitude, float width, float length,
             string outputFolder, float cellSize = GridSpacing.Default, bool includeWater = true, bool includeLandUse = true, Action<float> progress = null, float? tideRange = null,
             CancellationToken cancel = default, bool includeBoundary = true, bool includeBuildings = true, bool includeStreets = true, bool includePlots = true,
-            bool includeGeology = true)
+            bool includeGeology = true, bool includeSeaFloor = true)
         {
             // Any positive spacing works downstream (map.json records it; layers scale with it),
             // but the sample count is bounded: see GridSpacing.
@@ -142,11 +142,7 @@ namespace OpenSquare.Core.Terrain.Import
                     File.Delete(path);
                 }
 
-                if (File.Exists(missing) && DownloadChecks.MissingMarkerExpired(File.GetLastWriteTimeUtc(missing), DateTime.UtcNow))
-                {
-                    File.Delete(missing);
-                }
-
+                ExpireMissing(missing);
                 if (!File.Exists(path) && !File.Exists(missing))
                 {
                     OfflineMode.ThrowIfOffline(string.Format(MapServices.Elevation, tile)); // -osoffline (#1239): the build stops, it has no ground without it
@@ -170,6 +166,9 @@ namespace OpenSquare.Core.Terrain.Import
             {
                 throw new InvalidOperationException("There is no elevation data for this place (open sea?).");
             }
+
+            // The real sea floor (issue #1266); without it, or when none can be had, the sea is a flat 4 m deep.
+            SeaFloorRequest seaFloor = includeSeaFloor ? DownloadSeaFloor(bounds, cancel) : null;
 
             string osm = null;
             if (includeWater)
@@ -235,7 +234,7 @@ namespace OpenSquare.Core.Terrain.Import
             try
             {
                 MapImporter.Import(files, staging, name, latitude, longitude, width, length, cellSize, progress, osm, landUse, tideRange, boundary, geology,
-                    Tides, cancel);
+                    Tides, cancel, seaFloor);
                 MapStorage.WriteShoreDetail(staging); // finer ground along its shores, from the water and land cover just imported (issue #1085)
                 if (includeBuildings)
                 {
@@ -257,7 +256,7 @@ namespace OpenSquare.Core.Terrain.Import
                 MapStorage.RecordLayers(staging, new RealMapLayers
                 {
                     Water = includeWater, LandUse = includeLandUse, Boundary = includeBoundary, Buildings = includeBuildings,
-                    Streets = includeStreets, Plots = includePlots, Geology = includeGeology,
+                    Streets = includeStreets, Plots = includePlots, Geology = includeGeology, SeaFloor = includeSeaFloor,
                 }.ToString());
                 cancel.ThrowIfCancellationRequested();
                 MapBuildFolder.Commit(staging, outputFolder);
@@ -597,6 +596,65 @@ namespace OpenSquare.Core.Terrain.Import
             string partial = path + ".part";
             HttpAnswer answer = SystemHttp.Shared.Send(url, postData, partial, timeoutSeconds, maxBytes, cancel);
             return Finish(url, answer.Status, answer.Transferred, answer.Detail, partial, path, isMissing, check);
+        }
+
+        /// <summary>
+        /// Deletes a "no such file" marker (open sea, a grid that does not
+        /// cover the box) once it is old enough to ask again. The only place
+        /// the builder reads the clock: a cache's age, never the simulation.
+        /// </summary>
+        static void ExpireMissing(string missing)
+        {
+            if (File.Exists(missing) && DownloadChecks.MissingMarkerExpired(File.GetLastWriteTimeUtc(missing), DateTime.UtcNow))
+            {
+                File.Delete(missing);
+            }
+        }
+
+        /// <summary>
+        /// The sea-floor grids of a map's box (issue #1266), each cached under
+        /// <c>Cache/seafloor/</c> once fetched, so a rebuild never asks again.
+        /// A service that says it has no data for the box is remembered for a
+        /// while, as open-sea elevation tiles are. A service that cannot be
+        /// reached (offline, down) is skipped and named in the result, and the
+        /// map is built with what there is, the flat floor at worst.
+        /// </summary>
+        SeaFloorRequest DownloadSeaFloor(double4 bounds, CancellationToken cancel)
+        {
+            var request = new SeaFloorRequest();
+            string folder = Path.Combine(CacheFolder, "seafloor");
+            Directory.CreateDirectory(folder);
+            foreach (SeaFloorService service in SeaFloorServices.Covering(bounds.x, bounds.y, bounds.z, bounds.w))
+            {
+                cancel.ThrowIfCancellationRequested();
+                string path = Path.Combine(folder, SeaFloorServices.CacheFileName(service, bounds.x, bounds.y, bounds.z, bounds.w));
+                string missing = path + ".missing";
+                if (File.Exists(path) && !DownloadChecks.IsTiffFile(path)) File.Delete(path);
+                ExpireMissing(missing);
+                if (!File.Exists(path) && !File.Exists(missing))
+                {
+                    Status?.Invoke($"Downloading the sea floor ({service.Name})");
+                    try
+                    {
+                        if (!Download(SeaFloorServices.Url(service, bounds.x, bounds.y, bounds.z, bounds.w), null, path, cancel,
+                                timeoutSeconds: 120, isMissing: DownloadChecks.IsNoCoverage,
+                                check: p => DownloadChecks.IsTiffFile(p) ? null : "not a GeoTIFF", maxBytes: SeaFloorServices.MaxBytes))
+                        {
+                            File.WriteAllText(missing, "");
+                        }
+                    }
+                    catch (IOException e)
+                    {
+                        // Not worth failing the map over: the sea floor is flat where nothing finer is had.
+                        Status?.Invoke($"No sea floor from {service.Name} ({e.GetBaseException().Message})");
+                        request.Problem ??= $"{service.Name} not reached";
+                    }
+                }
+
+                if (File.Exists(path)) request.Files.Add((service, path));
+            }
+
+            return request;
         }
 
         /// <summary>The most a GeoTIFF elevation tile may be (a 1-degree Copernicus tile is some 50 MB), bytes (issue #1073).</summary>
