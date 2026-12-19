@@ -64,7 +64,7 @@ namespace OpenSquare.Tests
             }
         }
 
-        [Test, Ignore("#1260: a 900 mm tram way folded into its street is built as standard-gauge track; the gauge is lost")]
+        [Test]
         public void AFoldedStreetKeepsItsTramWaysGauge()
         {
             foreach (OsmStreetPiece piece in StreetWithTram().Pieces.Where(p => p.Profile?.Name == "Rua Teste"))

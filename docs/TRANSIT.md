@@ -1036,9 +1036,9 @@ mode) say what is there and what the city import makes of it today:
   is lost: the track reaches the node heading one way and leaves heading
   another, a kink of about 70°, and the turn is left to the junction
   (`LaneNetworkBuilder`, at most `RailBends.TramMaxTurnDegrees`).
-- Where a tram way does run along a street it is folded into it, and the
-  street gets standard-gauge track: the way's gauge is lost (#1260; the test
-  that says so is ignored until then).
+- Where a tram way does run along a street it is folded into it. Until #1260
+  the street got standard-gauge track whatever the way's gauge; now it takes
+  the way's gauge (see "Tram gauges and what they allow" below).
 
 In a game, `-osrealmap 38.70796,-9.14205,800,800,vitor-cordon
 -osrealmaplayers streets -osimportcity` imports the place. The junction test
@@ -1098,6 +1098,60 @@ ponctuellement franchir des pentes"; Wikipedia, "List of steepest gradients
 on adhesion railways" and "List of tram systems by gauge and
 electrification" (with the sources they cite); trampicturebook.de, Lisbon
 Remodelados.
+
+## Tram gauges and what they allow (#1260)
+
+**Gauges.** Tram (light-rail) track is offered in 900, 1000, 1067, 1435,
+1445 (Milan, Turin, Rome), 1495 (Toronto), 1520 and 1524 (Russia, Ukraine,
+Belarus, the Baltic states, Central Asia), 1588 (Pittsburgh, New Orleans) and
+1668 mm: `RailRules.Default`'s light-rail `OtherGauges`, so the gauge menu of
+a street with tram track (`RailPicker.TramGauges`) lists them, narrowest first.
+Helsinki's trams are 1000 mm, not 1524. Rulesets
+set a kind's gauges with `other_gauges` (RULESETS.md); left out, the default
+applies. A `railway=tram` way's `gauge=*` (600 to 1700 mm) is read on import
+and laid as track of that gauge (`OsmRail`): an offered gauge as it is, one the
+rules do not offer as the offered gauge of its family if it has one (Philadelphia's
+1581 mm on 1588 mm; a 1445 mm metro still as standard gauge), else as it is.
+Every gauge has presets, with its name or width in the preset id
+(`core.rail.light-rail-double-overhead-750v-dc-1445mm`, `...-russian`).
+
+**Trams that share track** (#1151 applied to trams). A tram runs on track of its
+own gauge or of a gauge in its family (`gauge_families`): 1520 and 1524 mm,
+standard gauge with 1432 and 1445 mm, and 1581 with 1588 mm (the Pennsylvania
+trolley gauge; judged from their near-equal width, not sourced). 1495 mm
+(Toronto), 900 and 1000 mm are their own: a standard-gauge tram does not run
+on them.
+
+**Folded streets.** A tram way that runs along a street is folded into it
+(`FoldStreetTrams`, `MarkTrams`), and the street's tram track takes the way's
+gauge: `OsmStreetProfile.TramGaugeMm`, then `CrossSection.TrackGaugeMm` through
+`WithTrackGauge` (0 for standard gauge, as everywhere). Where tram ways of
+several gauges run along one street, its gauge is the commonest by length of
+tram way, the lower gauge on a tie. A way with no `gauge` tag is standard gauge.
+
+**What a gauge allows.** Narrow-gauge tram track turns tighter and climbs
+steeper, from the figures in "Tram figures and the Lisbon corner fixture"
+(`TramGaugeRules`, Unity-free; `RailRules.MinCurveRadius`, `ServiceMinRadius` and
+`MaxGradeOf` use it for light rail):
+
+| Tram gauge | Tightest curve on the open line | Steepest grade |
+|---|---|---|
+| 1435 mm and wider (and 1432) | the rules' (light rail: 25 m) | the rules' (6 %) |
+| 1000 mm up to 1431 mm | 14.5 m (Zürich, 1000 mm) | 10 % (Île-de-France Mobilités' limit for a new line) |
+| under 1000 mm (900 Lisbon and Linz, 914 Sóller) | 12 m (an estimate: Lisbon's tram swings 0.61 m at 12 m) | up to 914 mm: 13.8 % (Lisbon, 28E) |
+
+Where a ruleset sets a tighter curve or a steeper grade than the figure, its
+own stays. Gauges of other trams (950, 1009, 1100, 1372, 1450, 1458, 1581 mm
+and so on) are read from OSM and laid as they are; they have no figures of their
+own and take the rules' or the narrow-gauge row by their width. Not found: a
+published minimum radius or steepest grade for 1445, 1495, 1520, 1524 or
+1588 mm trams, which take the rules' figures (Toronto's streetcars curve much
+tighter than 25 m in practice; no figure has been sourced).
+
+`TramGaugeRules` (`Assets/OpenSquare/Core/Rail/TramGaugeRules.cs`) is the
+lookup other tram code calls: `MinRadius(rules, gaugeMm)`, `MaxGrade(rules,
+gaugeMm)`, `IsNarrow(gaugeMm)`, `Interworks(rules, tramMm, trackMm)`,
+`Offered(rules)`, `OfferedGauges` and `KnownGauges`.
 
 ## Coaches and the coach terminal
 

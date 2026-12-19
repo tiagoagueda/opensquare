@@ -69,20 +69,28 @@ namespace OpenSquare.Core.Roads.Osm
 
         // ---------------------------------------------------------------- trams
 
-        /// <summary>Marks the streets a tram way runs along (most of the street's nodes within <see cref="TramReach"/> of it).</summary>
-        void MarkTrams(List<Way> ways, List<List<long>> trams, Dictionary<long, Vector2> positions)
+        /// <summary>
+        /// Marks the streets a tram way runs along (most of the street's nodes within <see cref="TramReach"/> of it).
+        /// <paramref name="gauges"/> (issue #1260), one for each tram line in <paramref name="trams"/> or null: the
+        /// gauge of the tram way, millimetres, 0 when not known. A street takes the gauge of the lines along it that
+        /// is commonest by length (the lower on a tie), see <see cref="TramGaugeOf"/>.
+        /// </summary>
+        void MarkTrams(List<Way> ways, List<List<long>> trams, Dictionary<long, Vector2> positions, List<int> gauges = null)
         {
             if (trams == null || trams.Count == 0) return;
             var lines = new List<Vector2[]>();
-            foreach (List<long> tram in trams)
+            var lineGauges = new List<int>();
+            for (int t = 0; t < trams.Count; t++)
             {
                 var line = new List<Vector2>();
-                foreach (long n in tram)
+                foreach (long n in trams[t])
                 {
                     if (positions.TryGetValue(n, out Vector2 p)) line.Add(p);
                 }
 
-                if (line.Count >= 2) lines.Add(line.ToArray());
+                if (line.Count < 2) continue;
+                lines.Add(line.ToArray());
+                lineGauges.Add(gauges != null && t < gauges.Count ? gauges[t] : 0);
             }
 
             // The tram lines' boxes in a grid (issue #1100): each street is tested against the lines near it, in
@@ -103,6 +111,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Box(points, out Vector2 wayMin, out Vector2 wayMax);
                 const float pad = TramReach + 1f; // wider than the test below, which still decides
                 grid.Query(wayMin.X - pad, wayMin.Y - pad, wayMax.X + pad, wayMax.Y + pad, nearby);
+                Dictionary<int, float> along = null;   // millimetres -> metres of tram line along this street (#1260)
                 foreach (int index in nearby)
                 {
                     Vector2[] line = lines[index];
@@ -113,15 +122,42 @@ namespace OpenSquare.Core.Roads.Osm
                         if (DistanceToPolyline(p, line, 0, line.Length - 1) <= TramReach) near++;
                     }
 
-                    if (near >= points.Count * 0.6f)
-                    {
-                        way.Profile = Copy(way.Profile);
-                        way.Profile.Tram = true;
-                        TramStreets++;
-                        break;
-                    }
+                    if (near < points.Count * 0.6f) continue;
+                    along ??= new Dictionary<int, float>();
+                    along.TryGetValue(lineGauges[index], out float length);
+                    along[lineGauges[index]] = length + Length(line);
+                    if (gauges == null) break;   // no gauges to weigh: the first line decides, as before
+                }
+
+                if (along != null)
+                {
+                    way.Profile = Copy(way.Profile);
+                    way.Profile.Tram = true;
+                    way.Profile.TramGaugeMm = TramGaugeOf(along);
+                    TramStreets++;
                 }
             }
+        }
+
+        /// <summary>
+        /// The gauge of the tram track in a street (issue #1260) from the metres of tram line of each gauge along
+        /// it: the commonest by length, a gauge that is known beating "not known" (0), the lower gauge on a tie.
+        /// </summary>
+        public static int TramGaugeOf(Dictionary<int, float> metresByGauge)
+        {
+            int best = 0;
+            float most = -1f;
+            foreach (KeyValuePair<int, float> pair in metresByGauge)
+            {
+                if (pair.Key <= 0) continue;
+                if (pair.Value > most || (pair.Value == most && pair.Key < best))
+                {
+                    best = pair.Key;
+                    most = pair.Value;
+                }
+            }
+
+            return best;
         }
 
         // ---------------------------------------------------------------- dual carriageways
@@ -548,6 +584,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             merged.SpeedLimit = Math.Max(pA.SpeedLimit, pB.SpeedLimit);
             merged.Tram = pA.Tram || pB.Tram;
+            merged.TramGaugeMm = pA.Tram ? pA.TramGaugeMm : pB.TramGaugeMm;   // #1260
             merged.PlacementOffset = 0f;
             a.Profile = merged;
 
@@ -979,7 +1016,7 @@ namespace OpenSquare.Core.Roads.Osm
             var c = new OsmStreetProfile
             {
                 Highway = p.Highway, Class = p.Class, SpeedLimit = p.SpeedLimit, Bridge = p.Bridge, Tunnel = p.Tunnel, Movable = p.Movable,
-                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, PlacementOffset = p.PlacementOffset,
+                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, TramGaugeMm = p.TramGaugeMm, PlacementOffset = p.PlacementOffset,
                 ServiceTrack = p.ServiceTrack, Viaduct = p.Viaduct,
             };
             c.Lanes.AddRange(p.Lanes);
