@@ -113,7 +113,11 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>The facility under or nearest a point within <paramref name="radius"/> of its footprint, or Entity.Null.</summary>
-        public static Entity FindFacility(EntityManager em, float3 p, float radius, Func<TransportFacilityType, bool> accept = null)
+        public static Entity FindFacility(EntityManager em, float3 p, float radius, Func<TransportFacilityType, bool> accept = null) =>
+            FindFacility(em, p, radius, accept == null ? null : (Func<Entity, TransportFacilityType, bool>)((_, type) => accept(type)));
+
+        /// <summary>As <see cref="FindFacility(EntityManager, float3, float, Func{TransportFacilityType, bool})"/>, the facility itself asked too (#1271: a stop buses call at).</summary>
+        public static Entity FindFacility(EntityManager em, float3 p, float radius, Func<Entity, TransportFacilityType, bool> accept)
         {
             Entity best = Entity.Null;
             float bestDistance = radius;
@@ -121,7 +125,7 @@ namespace OpenSquare.Simulation.Transport
             foreach ((Entity e, TransportFacility f) in Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
-                if (type == null || (accept != null && !accept(type)))
+                if (type == null || (accept != null && !accept(e, type)))
                 {
                     continue;
                 }
@@ -311,9 +315,12 @@ namespace OpenSquare.Simulation.Transport
         /// pavement, facing the road, at the road's level on a deck or in a tunnel
         /// (issue #824). A cursor below the ground (a command that gives no height)
         /// counts as on it. False when no road is near.
-        /// Over a street's tram track (or a platform's width beside it) the stop
-        /// goes on an island in the street instead, facing the track
-        /// (<see cref="TramStops.Island"/>, #193).
+        /// On a street with tram track the cursor picks the stop's form (#1262,
+        /// <see cref="TramStops.Layout"/>): on the pavement a kerbside stop (traffic
+        /// between it and the track waits while a tram's doors are open); over the
+        /// traffic lanes a boarding cape, the pavement brought out to the track;
+        /// within an island's width of the track an island beside it (#193); between
+        /// the tracks a central platform. Those in the street face the track.
         /// </summary>
         public static bool SnapStop(EntityManager em, float3 p, out float3 position, out float yaw)
         {
@@ -333,11 +340,11 @@ namespace OpenSquare.Simulation.Transport
             float2 along = math.normalizesafe(tangent.xz, new float2(1f, 0f));
             float2 right = new float2(along.y, -along.x);
             float across = math.dot(p.xz - at.xz, right);
-            if (IslandAcross(em, segment, across, out float islandOffset, out float faces))
+            if (LayoutAcross(em, segment, across, out TramStopLayout layout) && !TramStops.BusesCall(layout.Form))
             {
-                float2 island = at.xz + right * islandOffset;
+                float2 island = at.xz + right * layout.Offset;
                 position = StopPoint(at, island);
-                float2 towards = right * faces;
+                float2 towards = right * layout.Facing;
                 yaw = math.atan2(towards.x, towards.y);
                 return true;
             }
@@ -681,15 +688,13 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
-        /// Where an island stop goes across a segment for a point
-        /// <paramref name="across"/> metres right of its centre line (the
-        /// island's offset, and +1 or -1 for the side the stop faces); false
-        /// when the segment has no tram track there (see <see cref="TramStops.Island"/>).
+        /// The layout of a stop across a segment for a point <paramref name="across"/>
+        /// metres right of its centre line (#1262, <see cref="TramStops.Layout"/>);
+        /// false when the segment has no tram track.
         /// </summary>
-        static bool IslandAcross(EntityManager em, Entity segment, float across, out float offset, out float faces)
+        static bool LayoutAcross(EntityManager em, Entity segment, float across, out TramStopLayout layout)
         {
-            offset = 0f;
-            faces = -1f;
+            layout = null;
             if (!HasTramTrack(em, segment))
             {
                 return false;
@@ -704,26 +709,40 @@ namespace OpenSquare.Simulation.Transport
                 widths.Add(lane.Width);
             }
 
-            return TramStops.Island(types, widths, across, out offset, out faces);
+            return TramStops.Layout(types, widths, across, out layout);
         }
 
-        /// <summary>Whether a stop stands on an island in the street (between or beside its tram track), not on the pavement: only trams call there.</summary>
-        public static bool OnIsland(EntityManager em, Entity stop)
+        /// <summary>
+        /// A stop's layout across its street (#1262), read from where it stands
+        /// (nothing more is saved): null beside a street without tram track. Also
+        /// the segment and the place along it.
+        /// </summary>
+        public static TramStopLayout StopLayout(EntityManager em, Entity stop, out Entity segment, out float t)
         {
+            t = 0f;
             float3 at = em.GetComponentData<TransportFacility>(stop).Position;
-            Entity segment = StopRoadOf(em, stop, out _);
-            if (segment == Entity.Null || !HasTramTrack(em, segment))
+            segment = StopRoadOf(em, stop, out _);
+            if (segment == Entity.Null)
             {
-                return false;
+                return null;
             }
 
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
-            float t = s.Curve.ClosestT(at);
+            t = s.Curve.ClosestT(at);
             float3 on = s.Curve.Position(t);
             float2 along = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
             float across = math.dot(at.xz - on.xz, new float2(along.y, -along.x));
-            return TramStops.InTheStreet(across, SegmentCrossSection.HalfWidth(em, segment));
+            return LayoutAcross(em, segment, across, out TramStopLayout layout) ? layout : null;
         }
+
+        /// <summary>A stop's form (#1262): <see cref="TramStopForm.Pavement"/> beside a street without tram track.</summary>
+        public static TramStopForm StopForm(EntityManager em, Entity stop) => StopLayout(em, stop, out _, out _)?.Form ?? TramStopForm.Pavement;
+
+        /// <summary>Whether buses call at a stop: one on the pavement, not a tram's island, cape or central platform (#1262, #1271).</summary>
+        public static bool BusesCallAt(EntityManager em, Entity stop) => TramStops.BusesCall(StopForm(em, stop));
+
+        /// <summary>Whether a stop stands in the street (on an island, a cape or a central platform), not on the pavement: only trams call there.</summary>
+        public static bool OnIsland(EntityManager em, Entity stop) => !BusesCallAt(em, stop);
 
         /// <summary>Whether a road segment has tram track.</summary>
         public static bool HasTramTrack(EntityManager em, Entity segment)
@@ -1108,7 +1127,9 @@ namespace OpenSquare.Simulation.Transport
 
                 if (!tram && !rail && OnIsland(em, stop))
                 {
-                    reason = Translations.Mark("Only trams call at a stop on an island in the street.");
+                    reason = StopForm(em, stop) == TramStopForm.Cape
+                        ? Translations.Mark("Only trams call at a boarding cape: it stands where buses would drive.")
+                        : Translations.Mark("Only trams call at a stop on an island in the street.");
                     return Entity.Null;
                 }
 
