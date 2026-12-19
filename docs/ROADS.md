@@ -2081,7 +2081,17 @@ level it needs: one above the highest street it crosses, not its OSM
 ground is one level up). The streets leading to it climb to it, unless one
 is too short to (under 120 m a level) and the bridge has more room before
 what it crosses: then the bridge lands there, on the ground, and that
-stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A tunnel under a street
+stretch of it is its own ramp up (`OsmStreetNetwork.Landings`). A landing
+leaves no piece shorter than 9 m: a crossing that near the far end is
+passed by the ramp itself, as one piece (#1248; a 1 m piece was refused as
+too short and its join lost). A street on the ground between two lifted
+ends, too short to come down to the ground and climb back (under 120 m a
+level), stays up at the lower end's level (`OsmStreetNetwork.KeptUp`,
+#1248): a link between two flyovers, whose first and last pieces were
+refused as too steep. Not a railway, an OSM bridge or tunnel, or a street a
+lifted one passes over. No piece of a road is shorter than 9 m either: an
+OSM point a metre or two from the end of a ramp's line is taken into the
+piece before it. A tunnel under a street
 is sunk deep enough to be in a tunnel any road may cross. Lifted and sunk
 streets are built first, so streets crossing them later pass under or over;
 then the other bridges and tunnels (one even grade between their ends,
