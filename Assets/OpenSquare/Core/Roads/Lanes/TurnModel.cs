@@ -261,6 +261,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Bit i set when this movement conflicts with the junction's movement i (at most 64 per junction).</summary>
         public ulong ConflictMask;
+
+        /// <summary>
+        /// A tram's movement, out of tram track (#1259): kept apart from the cars' going the same way, so a
+        /// tram can have a stage, and a signal head, of its own.
+        /// </summary>
+        public bool Tram;
     }
 
     /// <summary>One road end at a junction, counter-clockwise order inside the junction.</summary>
@@ -300,6 +306,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Shortest and longest green under actuated or adaptive control, in milliseconds (issue #162).</summary>
         public int MinGreenMs;
         public int MaxGreenMs;
+
+        /// <summary>A tram stage that runs only when a tram calls it (#1259; <see cref="OpenSquare.Core.Traffic.TramSignals.PlanStages"/>).</summary>
+        public bool OnCall;
 
         public readonly int TotalMs => GreenMs + AmberMs + AllRedMs;
     }
