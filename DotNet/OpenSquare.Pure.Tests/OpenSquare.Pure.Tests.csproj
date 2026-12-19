@@ -737,6 +737,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The lane network, the traffic network and the pathfinder in plain .NET (#1242): their own tests,
+         and the junction fixtures cut from OSM (Tools/osm/cut_clips.py) imported, built and routed. -->
+    <Compile Include="$(OsDir)Tests\EditMode\JunctionCacheTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LaneConnectorTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LaneJointLinkTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PathfinderHierarchyTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetLiftLinkTests.cs" />
+    <Compile Include="JunctionFixtures\*.cs" />
+    <None Include="Fixtures\Osm\*.osm" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OpenSquare.Pure\OpenSquare.Pure.csproj" />
   </ItemGroup>
 
