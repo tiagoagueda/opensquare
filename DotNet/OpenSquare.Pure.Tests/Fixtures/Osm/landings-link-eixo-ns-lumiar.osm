@@ -1,0 +1,951 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- landings-link-eixo-ns-lumiar: a trunk link on the ground passes under both carriageways of the 2a Circular at the Eixo Norte-Sul in Lumiar, each landing just beyond it (#1211, #1215: the landings were cut on the link's line; 73 routes lost in wave 2). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 250 m of 38.75916, -9.15695 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7569142" minlon="-9.1598300" maxlat="38.7614058" maxlon="-9.1540700"/>
+  <node id="21270963" lat="38.7598009" lon="-9.1545375"/>
+  <node id="21270964" lat="38.7601768" lon="-9.1534448"/>
+  <node id="239650751" lat="38.7596960" lon="-9.1544746"/>
+  <node id="239650811" lat="38.7600705" lon="-9.1533837"/>
+  <node id="239650860" lat="38.7584411" lon="-9.1599518"/>
+  <node id="239650871" lat="38.7583585" lon="-9.1598356"/>
+  <node id="245930208" lat="38.7582801" lon="-9.1593629">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="245930210" lat="38.7583446" lon="-9.1585774"/>
+  <node id="245931770" lat="38.7593420" lon="-9.1571556"/>
+  <node id="245931777" lat="38.7586100" lon="-9.1592548"/>
+  <node id="245931780" lat="38.7585076" lon="-9.1585314"/>
+  <node id="245931781" lat="38.7586832" lon="-9.1580849"/>
+  <node id="245931783" lat="38.7589046" lon="-9.1575328"/>
+  <node id="245931784" lat="38.7586602" lon="-9.1586122"/>
+  <node id="245931787" lat="38.7580661" lon="-9.1597041"/>
+  <node id="245931792" lat="38.7587693" lon="-9.1572033"/>
+  <node id="254812647" lat="38.7590215" lon="-9.1563470"/>
+  <node id="254812651" lat="38.7595095" lon="-9.1545251"/>
+  <node id="254812654" lat="38.7598337" lon="-9.1534475">
+    <tag k="crossing" v="uncontrolled"/>
+    <tag k="crossing:markings" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="277835089" lat="38.7596655" lon="-9.1555761"/>
+  <node id="330136405" lat="38.7594739" lon="-9.1565012">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="yes"/>
+    <tag k="traffic_signals:sound" v="no"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="330176616" lat="38.7606291" lon="-9.1521197">
+    <tag k="exit_to" v="Lumiar;Odivelas;A8 Loures;Entrecampos;Campo Pequeno;Campo Grande;Cidade Universitária;Marquês de Pombal;Centro"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="5"/>
+  </node>
+  <node id="409754854" lat="38.7581315" lon="-9.1593211">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="420335787" lat="38.7584037" lon="-9.1595930"/>
+  <node id="420335793" lat="38.7583232" lon="-9.1589964"/>
+  <node id="1302807231" lat="38.7594632" lon="-9.1552310"/>
+  <node id="1302807239" lat="38.7595738" lon="-9.1552619"/>
+  <node id="1302807241" lat="38.7589437" lon="-9.1573668"/>
+  <node id="1302807246" lat="38.7590488" lon="-9.1574076"/>
+  <node id="1302814010" lat="38.7602577" lon="-9.1537596">
+    <tag k="crossing" v="uncontrolled"/>
+    <tag k="crossing:markings" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="1302814044" lat="38.7601637" lon="-9.1540827"/>
+  <node id="1308371652" lat="38.7592731" lon="-9.1570438">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="1831522006" lat="38.7598439" lon="-9.1550360">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+  </node>
+  <node id="1831522012" lat="38.7605527" lon="-9.1526185"/>
+  <node id="1831522044" lat="38.7593471" lon="-9.1550636"/>
+  <node id="1849064072" lat="38.7582177" lon="-9.1589994"/>
+  <node id="1849064076" lat="38.7589715" lon="-9.1565091">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="yes"/>
+  </node>
+  <node id="1849064087" lat="38.7594004" lon="-9.1568797">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing_ref" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="yes"/>
+    <tag k="traffic_signals:sound" v="no"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="1849064114" lat="38.7591502" lon="-9.1569462">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="Lisboa (Campo Grande)"/>
+    <tag k="note" v='A etiqueta network=* deverá ser empregue no contexto de uma rede intermodal (como deverá ser o caso da futura Carris Metropolitana) e não para descrever a "rede" de uma dada operadora.'/>
+    <tag k="operator" v="Rodoviária de Lisboa; Santo António Barraqueiro; Herique Leonardo Mota; Isidoro Duarte; Mafrense; Barraqueiro Oeste; Rodoviária do Oeste"/>
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="short_name" v="Campo Grande"/>
+  </node>
+  <node id="1849064115" lat="38.7598137" lon="-9.1551354"/>
+  <node id="1866347986" lat="38.7600235" lon="-9.1530249"/>
+  <node id="1866348018" lat="38.7597118" lon="-9.1538358"/>
+  <node id="2182443572" lat="38.7590885" lon="-9.1561108">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="no"/>
+  </node>
+  <node id="3432696834" lat="38.7594398" lon="-9.1566755"/>
+  <node id="3442209648" lat="38.7594105" lon="-9.1548465"/>
+  <node id="3442209650" lat="38.7599129" lon="-9.1548164"/>
+  <node id="3947246744" lat="38.7593128" lon="-9.1551999">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing_ref" v="zebra"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="no"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="3947246745" lat="38.7594384" lon="-9.1547494">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="no"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="3995469393" lat="38.7580536" lon="-9.1601110"/>
+  <node id="3995469397" lat="38.7584974" lon="-9.1592637"/>
+  <node id="3995469398" lat="38.7585784" lon="-9.1593884"/>
+  <node id="3995469399" lat="38.7589764" lon="-9.1604851"/>
+  <node id="4745631997" lat="38.7595849" lon="-9.1559614"/>
+  <node id="4842795506" lat="38.7591275" lon="-9.1559521"/>
+  <node id="4842795513" lat="38.7591863" lon="-9.1557064">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="Campo Grande Norte"/>
+    <tag k="network" v="Carris"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="ref" v="05803"/>
+  </node>
+  <node id="4883572357" lat="38.7591580" lon="-9.1580298"/>
+  <node id="5121021111" lat="38.7589924" lon="-9.1576648">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="5b"/>
+  </node>
+  <node id="5121021112" lat="38.7588821" lon="-9.1585305"/>
+  <node id="5121021113" lat="38.7587087" lon="-9.1593694"/>
+  <node id="5121021114" lat="38.7587128" lon="-9.1595036"/>
+  <node id="5121021115" lat="38.7587365" lon="-9.1596972"/>
+  <node id="5121021116" lat="38.7587805" lon="-9.1598707"/>
+  <node id="5121021117" lat="38.7588438" lon="-9.1600220"/>
+  <node id="5121029125" lat="38.7585179" lon="-9.1600900"/>
+  <node id="5121029126" lat="38.7588220" lon="-9.1594190"/>
+  <node id="5121029127" lat="38.7590690" lon="-9.1581285"/>
+  <node id="5121029129" lat="38.7588590" lon="-9.1593295"/>
+  <node id="5121029130" lat="38.7588894" lon="-9.1592394"/>
+  <node id="5121040252" lat="38.7595085" lon="-9.1563357"/>
+  <node id="5121085871" lat="38.7590083" lon="-9.1584215"/>
+  <node id="5864478345" lat="38.7593258" lon="-9.1586520"/>
+  <node id="5864478346" lat="38.7591739" lon="-9.1579350"/>
+  <node id="6407970953" lat="38.7591624" lon="-9.1581663"/>
+  <node id="6407970965" lat="38.7593882" lon="-9.1569357"/>
+  <node id="6407970971" lat="38.7594814" lon="-9.1564629"/>
+  <node id="6407970972" lat="38.7592475" lon="-9.1585586"/>
+  <node id="6407993794" lat="38.7591194" lon="-9.1582926"/>
+  <node id="6407993795" lat="38.7590818" lon="-9.1586775"/>
+  <node id="6407993799" lat="38.7590645" lon="-9.1601689"/>
+  <node id="6407993800" lat="38.7592307" lon="-9.1605948"/>
+  <node id="6407993801" lat="38.7590180" lon="-9.1595821"/>
+  <node id="6407993802" lat="38.7590300" lon="-9.1599945"/>
+  <node id="6407993804" lat="38.7589171" lon="-9.1591224"/>
+  <node id="6925756949" lat="38.7590682" lon="-9.1561821"/>
+  <node id="7108036675" lat="38.7587328" lon="-9.1591576"/>
+  <node id="7108036676" lat="38.7587630" lon="-9.1590145"/>
+  <node id="7286349985" lat="38.7592245" lon="-9.1570019"/>
+  <node id="7286349986" lat="38.7590911" lon="-9.1569342"/>
+  <node id="7286349987" lat="38.7589688" lon="-9.1569423"/>
+  <node id="7286349988" lat="38.7583982" lon="-9.1587812"/>
+  <node id="7286349989" lat="38.7583396" lon="-9.1593446"/>
+  <node id="7286349990" lat="38.7583110" lon="-9.1591077"/>
+  <node id="7286349991" lat="38.7582401" lon="-9.1591723"/>
+  <node id="8165092466" lat="38.7591659" lon="-9.1582726"/>
+  <node id="8165092467" lat="38.7592104" lon="-9.1585026"/>
+  <node id="8165092468" lat="38.7591732" lon="-9.1583718"/>
+  <node id="8165092474" lat="38.7590906" lon="-9.1591691"/>
+  <node id="8165092475" lat="38.7590370" lon="-9.1593126"/>
+  <node id="8165092476" lat="38.7591141" lon="-9.1590793"/>
+  <node id="8165092477" lat="38.7591277" lon="-9.1588265"/>
+  <node id="8165092478" lat="38.7591413" lon="-9.1587641"/>
+  <node id="8165092479" lat="38.7591649" lon="-9.1587145"/>
+  <node id="8165092480" lat="38.7591889" lon="-9.1586877"/>
+  <node id="8165092481" lat="38.7592177" lon="-9.1586709"/>
+  <node id="8165092482" lat="38.7592736" lon="-9.1586555"/>
+  <node id="8165092483" lat="38.7591366" lon="-9.1578622"/>
+  <node id="8165092484" lat="38.7590362" lon="-9.1582719"/>
+  <node id="8165092485" lat="38.7589730" lon="-9.1586991"/>
+  <node id="8165092486" lat="38.7590200" lon="-9.1603091"/>
+  <node id="8165092487" lat="38.7590185" lon="-9.1598913"/>
+  <node id="8165092488" lat="38.7590132" lon="-9.1597854"/>
+  <node id="8165092489" lat="38.7592784" lon="-9.1585957"/>
+  <node id="8165092614" lat="38.7591854" lon="-9.1584374"/>
+  <node id="8710261118" lat="38.7598692" lon="-9.1533501"/>
+  <node id="8710261119" lat="38.7599156" lon="-9.1532421"/>
+  <node id="8710261120" lat="38.7602073" lon="-9.1539332"/>
+  <node id="8710261121" lat="38.7600463" lon="-9.1544003"/>
+  <node id="8710261122" lat="38.7600826" lon="-9.1543109"/>
+  <node id="8710261123" lat="38.7601161" lon="-9.1542227"/>
+  <node id="8710261124" lat="38.7589068" lon="-9.1583861"/>
+  <node id="8710261125" lat="38.7589363" lon="-9.1581621"/>
+  <node id="8833720818" lat="38.7592604" lon="-9.1575283">
+    <tag k="bus" v="yes"/>
+    <tag k="local_ref" v="30"/>
+    <tag k="name" v="Campo Grande (Metro) P30"/>
+    <tag k="network" v="Carris Metropolitana"/>
+    <tag k="network:wikidata" v="Q111611112"/>
+    <tag k="operator" v="Rodoviária de Lisboa"/>
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="ref" v="361200"/>
+  </node>
+  <node id="10038295958" lat="38.7590321" lon="-9.1569255"/>
+  <node id="10038295959" lat="38.7589045" lon="-9.1569757"/>
+  <node id="10038295960" lat="38.7588532" lon="-9.1570408"/>
+  <node id="10038295965" lat="38.7596443" lon="-9.1556744"/>
+  <node id="10095805552" lat="38.7589925" lon="-9.1564410">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="10095805553" lat="38.7594179" lon="-9.1567890">
+    <tag k="bicycle" v="dismount"/>
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="12023020122" lat="38.7604861" lon="-9.1528762"/>
+  <node id="12722577718" lat="38.7595925" lon="-9.1542421"/>
+  <node id="12759250593" lat="38.7583222" lon="-9.1592357"/>
+  <node id="12759250594" lat="38.7583505" lon="-9.1589030"/>
+  <node id="12759250595" lat="38.7582592" lon="-9.1592757"/>
+  <node id="12759250596" lat="38.7583104" lon="-9.1594514"/>
+  <node id="12759250597" lat="38.7583533" lon="-9.1595282"/>
+  <node id="12759250598" lat="38.7584337" lon="-9.1596638"/>
+  <node id="12759250599" lat="38.7584763" lon="-9.1597453"/>
+  <node id="12759250600" lat="38.7585324" lon="-9.1598416"/>
+  <node id="12759271801" lat="38.7589879" lon="-9.1578375"/>
+  <node id="12759271802" lat="38.7589686" lon="-9.1579709"/>
+  <node id="12759271803" lat="38.7589205" lon="-9.1582617"/>
+  <node id="12759271804" lat="38.7587166" lon="-9.1592485"/>
+  <node id="12759271805" lat="38.7588579" lon="-9.1586338"/>
+  <node id="13672931261" lat="38.7584357" lon="-9.1582828"/>
+  <way id="22278073">
+    <nd ref="21270964"/>
+    <nd ref="21270963"/>
+    <nd ref="1302807239"/>
+    <nd ref="1302807246"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22278075">
+    <nd ref="239650871"/>
+    <nd ref="3995469397"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22875281">
+    <nd ref="1302807246"/>
+    <nd ref="5121021111"/>
+    <nd ref="245931777"/>
+    <nd ref="3995469398"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="embankment" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22875284">
+    <nd ref="1302807241"/>
+    <nd ref="1302807231"/>
+    <nd ref="239650751"/>
+    <nd ref="239650811"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="shoulder" v="no"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22875285">
+    <nd ref="3995469397"/>
+    <nd ref="245931784"/>
+    <nd ref="245931783"/>
+    <nd ref="1302807241"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="embankment" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="23780074">
+    <nd ref="254812647"/>
+    <nd ref="6925756949"/>
+    <nd ref="2182443572"/>
+    <nd ref="4842795506"/>
+    <nd ref="4842795513"/>
+    <nd ref="3947246744"/>
+    <nd ref="1831522044"/>
+    <tag k="check_date" v="2024-11-18"/>
+    <tag k="check_date:surface" v="2024-11-18"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="A1 Norte;Aeroporto;Alameda das Linhas de Torres"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+  <way id="29992982">
+    <nd ref="245931792"/>
+    <nd ref="10038295960"/>
+    <nd ref="10038295959"/>
+    <nd ref="7286349987"/>
+    <nd ref="10038295958"/>
+    <nd ref="7286349986"/>
+    <nd ref="1849064114"/>
+    <tag k="destination" v="Loures;Odivelas;Lumiar"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="5"/>
+    <tag k="maxheight" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left|left|left|left"/>
+  </way>
+  <way id="115227669">
+    <nd ref="10038295965"/>
+    <nd ref="4745631997"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="6"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left|through|through|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+  <way id="115233312">
+    <nd ref="420335787"/>
+    <nd ref="7286349989"/>
+    <nd ref="12759250593"/>
+    <nd ref="7286349990"/>
+    <nd ref="420335793"/>
+    <nd ref="12759250594"/>
+    <nd ref="7286349988"/>
+    <nd ref="245931780"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Norte;aeroporto"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="115930159">
+    <nd ref="6407970965"/>
+    <nd ref="245931770"/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="174189886">
+    <nd ref="245930210"/>
+    <nd ref="13672931261"/>
+    <nd ref="245931792"/>
+    <tag k="description" v="Toponímia: Diplomata, Militar, Politico, Maçonaria, Republicano, Primeira Guerra. Início: Avenida Marechal Craveiro Lopes. Fim: Avenida Eusébio da Silva Ferreira."/>
+    <tag k="destination" v="Loures;Odivelas;Marquês de Pombal;Centro;Norte;Aeroporto;Campo Grande"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="5"/>
+    <tag k="name" v="Avenida General Norton de Matos"/>
+    <tag k="old_name" v="Avenida Marechal Carmona"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="701"/>
+    <tag k="start_date" v="1975-01-07"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|through;left|through|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=701"/>
+  </way>
+  <way id="176071323">
+    <nd ref="254812651"/>
+    <nd ref="12722577718"/>
+    <nd ref="1866348018"/>
+    <nd ref="254812654"/>
+    <nd ref="8710261118"/>
+    <nd ref="8710261119"/>
+    <nd ref="1866347986"/>
+    <tag k="description" v="Toponímia: Deputado, Aviador, Militar, Politico, Presidente da República (1894 - 1964). Início: Campo Grande. Fim: Limite do Concelho de Lisboa."/>
+    <tag k="destination" v="A1 Norte;Aeroporto;Alameda das Linhas de Torres"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name" v="Avenida Marechal Craveiro Lopes"/>
+    <tag k="name:etymology:wikidata" v="Q359362"/>
+    <tag k="old_name" v="II Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3163"/>
+    <tag k="start_date" v="1970-02-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3163"/>
+  </way>
+  <way id="336198345">
+    <nd ref="1849064115"/>
+    <nd ref="277835089"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+  <way id="336198374">
+    <nd ref="1831522044"/>
+    <nd ref="3442209648"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="A1 Norte;Aeroporto;Alameda das Linhas de Torres"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+  <way id="336198377">
+    <nd ref="330176616"/>
+    <nd ref="1831522012"/>
+    <nd ref="12023020122"/>
+    <nd ref="1302814010"/>
+    <nd ref="8710261120"/>
+    <nd ref="1302814044"/>
+    <tag k="destination" v="Lumiar;Odivelas;A8 Loures;Entrecampos;Campo Pequeno;Campo Grande;Cidade Universitária;Marquês de Pombal;Centro"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="337119739">
+    <nd ref="3442209648"/>
+    <nd ref="3947246745"/>
+    <nd ref="254812651"/>
+    <tag k="description" v="Toponímia: Deputado, Aviador, Militar, Politico, Presidente da República (1894 - 1964). Início: Campo Grande. Fim: Limite do Concelho de Lisboa."/>
+    <tag k="destination" v="A1 Norte;Aeroporto;Alameda das Linhas de Torres"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="name" v="Avenida Marechal Craveiro Lopes"/>
+    <tag k="name:etymology:wikidata" v="Q359362"/>
+    <tag k="old_name" v="II Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3163"/>
+    <tag k="start_date" v="1970-02-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3163"/>
+  </way>
+  <way id="391513277">
+    <nd ref="3432696834"/>
+    <nd ref="10095805553"/>
+    <nd ref="1849064087"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+  <way id="391516513">
+    <nd ref="420335787"/>
+    <nd ref="12759250597"/>
+    <nd ref="12759250596"/>
+    <nd ref="245930208"/>
+    <nd ref="12759250595"/>
+    <nd ref="7286349991"/>
+    <nd ref="1849064072"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="destination" v="Norte;Aeroporto;Campo Grande"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="391516515">
+    <nd ref="3995469399"/>
+    <nd ref="12759250600"/>
+    <nd ref="12759250599"/>
+    <nd ref="12759250598"/>
+    <nd ref="420335787"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="destination" v="Norte;Aeroporto;Campo Grande"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="6"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left|through|through|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="391516517">
+    <nd ref="245931781"/>
+    <nd ref="245931783"/>
+    <tag k="destination" v="Norte;aeroporto"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="391516518">
+    <nd ref="245931780"/>
+    <nd ref="245931781"/>
+    <tag k="destination" v="Norte;aeroporto"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="merge_to_right|"/>
+  </way>
+  <way id="391516521">
+    <nd ref="245931792"/>
+    <nd ref="1849064076"/>
+    <nd ref="10095805552"/>
+    <nd ref="254812647"/>
+    <tag k="destination" v="Marquês de Pombal;Centro;Norte;Aeroporto;Campo Grande"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through;right|right|right"/>
+  </way>
+  <way id="391516522">
+    <nd ref="1849064072"/>
+    <nd ref="245930210"/>
+    <tag k="destination" v="Loures;Odivelas;Marquês de Pombal;Centro;Norte;Aeroporto;Campo Grande"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="396719606">
+    <nd ref="3995469398"/>
+    <nd ref="239650860"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida General Norton de Matos/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q177745"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="396719615">
+    <nd ref="3995469393"/>
+    <nd ref="245931787"/>
+    <tag k="destination" v="Loures;Odivelas;Marquês de Pombal;Centro"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through|slight_right"/>
+  </way>
+  <way id="396719616">
+    <nd ref="245931787"/>
+    <nd ref="409754854"/>
+    <nd ref="1849064072"/>
+    <tag k="destination" v="Loures;Odivelas;Marquês de Pombal;Centro;Norte;Aeroporto;Campo Grande"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="439774084">
+    <nd ref="1302814044"/>
+    <nd ref="8710261123"/>
+    <nd ref="8710261122"/>
+    <nd ref="8710261121"/>
+    <nd ref="3442209650"/>
+    <tag k="destination" v="Lumiar;Odivelas;A8 Loures;Entrecampos;Campo Pequeno;Campo Grande;Cidade Universitária;Marquês de Pombal;Centro"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="439774085">
+    <nd ref="3442209650"/>
+    <nd ref="1831522006"/>
+    <nd ref="1849064115"/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through"/>
+  </way>
+  <way id="526627408">
+    <nd ref="5121021111"/>
+    <nd ref="12759271801"/>
+    <nd ref="12759271802"/>
+    <nd ref="8710261125"/>
+    <nd ref="12759271803"/>
+    <nd ref="8710261124"/>
+    <nd ref="5121021112"/>
+    <nd ref="12759271805"/>
+    <nd ref="7108036676"/>
+    <nd ref="7108036675"/>
+    <nd ref="12759271804"/>
+    <nd ref="5121021113"/>
+    <nd ref="5121021114"/>
+    <nd ref="5121021115"/>
+    <nd ref="5121021116"/>
+    <nd ref="5121021117"/>
+    <nd ref="8165092486"/>
+    <nd ref="6407993800"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Odivelas;Lumiar"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="start_date" v="2017-12-05"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="526627413">
+    <nd ref="5121029126"/>
+    <nd ref="5121029125"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Sintra;Benfica"/>
+    <tag k="destination:ref" v="2ª Circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="526627414">
+    <nd ref="8833720818"/>
+    <nd ref="8165092483"/>
+    <nd ref="5121029127"/>
+    <nd ref="8165092484"/>
+    <nd ref="5121085871"/>
+    <nd ref="8165092485"/>
+    <nd ref="6407993804"/>
+    <nd ref="5121029130"/>
+    <nd ref="5121029129"/>
+    <nd ref="5121029126"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Benfica"/>
+    <tag k="destination:ref" v="2ª Circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="survey"/>
+    <tag k="source:url" v="http://www.cm-lisboa.pt/fileadmin/Noticias/ficheiros/R2C_VIA_PE-001-08-0.pdf"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="526933732">
+    <nd ref="5121040252"/>
+    <nd ref="6407970971"/>
+    <nd ref="330136405"/>
+    <nd ref="3432696834"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+  <way id="684042572">
+    <nd ref="8165092475"/>
+    <nd ref="6407993801"/>
+    <nd ref="8165092488"/>
+    <nd ref="8165092487"/>
+    <nd ref="6407993802"/>
+    <nd ref="6407993799"/>
+    <nd ref="6407993800"/>
+    <tag k="destination" v="Odivelas;Lumiar"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="684042573">
+    <nd ref="4883572357"/>
+    <nd ref="6407970953"/>
+    <nd ref="8165092466"/>
+    <nd ref="8165092468"/>
+    <nd ref="8165092614"/>
+    <nd ref="8165092467"/>
+    <nd ref="6407970972"/>
+    <nd ref="8165092489"/>
+    <nd ref="5864478345"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bus" v="yes"/>
+    <tag k="destination" v="Estádio José de Alvalade;Terminal"/>
+    <tag k="foot" v="use_sidepath"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="motor_vehicle" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="psv" v="designated"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="739682814">
+    <nd ref="4745631997"/>
+    <nd ref="5121040252"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes|yes|yes"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="6"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left|through|through|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+  <way id="877567655">
+    <nd ref="5864478345"/>
+    <nd ref="8165092482"/>
+    <nd ref="8165092481"/>
+    <nd ref="8165092480"/>
+    <nd ref="8165092479"/>
+    <nd ref="8165092478"/>
+    <nd ref="8165092477"/>
+    <nd ref="8165092476"/>
+    <nd ref="8165092474"/>
+    <nd ref="8165092475"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bus" v="yes"/>
+    <tag k="destination" v="Lumiar;Odivelas;Loures"/>
+    <tag k="destination:ref" v="A8"/>
+    <tag k="foot" v="use_sidepath"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="motor_vehicle" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="psv" v="designated"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="940550425">
+    <nd ref="4883572357"/>
+    <nd ref="6407993794"/>
+    <nd ref="6407993795"/>
+    <nd ref="8165092475"/>
+    <tag k="destination" v="Odivelas;Lumiar"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="954439942">
+    <nd ref="8833720818"/>
+    <nd ref="5864478346"/>
+    <tag k="destination" v="Odivelas;Lumiar;Estádio José de Alvalade;Terminal"/>
+    <tag k="destination:lanes" v="Odivelas;Lumiar|Odivelas;Lumiar|Estádio José de Alvalade"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1003314384">
+    <nd ref="5864478346"/>
+    <nd ref="4883572357"/>
+    <tag k="destination" v="Odivelas;Lumiar;Estádio José de Alvalade;Terminal"/>
+    <tag k="destination:lanes" v="Odivelas;Lumiar|Odivelas;Lumiar|Estádio José de Alvalade"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1003314385">
+    <nd ref="1849064087"/>
+    <nd ref="6407970965"/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1033624743">
+    <nd ref="1849064114"/>
+    <nd ref="7286349985"/>
+    <nd ref="1308371652"/>
+    <nd ref="245931770"/>
+    <tag k="destination" v="Loures;Odivelas;Lumiar"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="5"/>
+    <tag k="maxheight" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left|left|left|left"/>
+  </way>
+  <way id="1238244662">
+    <nd ref="245931770"/>
+    <nd ref="8833720818"/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1418422415">
+    <nd ref="277835089"/>
+    <nd ref="10038295965"/>
+    <tag k="description" v="Toponímia: Memórias rurais. Início: Confluência da Avenida das Forças Armadas, Avenida da Republica, Avenida dos Estados Unidos da América . Fim: Confluência Rua Cipriano Dourado e Alameda das Linhas de Torres."/>
+    <tag k="destination" v="Benfica;Odivelas"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="6"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Campo Grande"/>
+    <tag k="old_name" v="Campo 28 de Maio"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="550"/>
+    <tag k="start_date" v="1949-01-03"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left|through|through|through|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=550"/>
+  </way>
+</osm>

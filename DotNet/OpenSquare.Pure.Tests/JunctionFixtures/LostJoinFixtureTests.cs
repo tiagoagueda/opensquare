@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Roads.Osm;
 
@@ -45,6 +46,39 @@ namespace OpenSquare.Tests.JunctionFixtures
             Assert.That(j.Streets.KeptUp, Is.GreaterThan(0));
             Assert.That(j.Streets.Pieces.Where(p => p.WayId == 22278082).All(p => p.StartLevel == 0 && p.EndLevel == 0), Is.True,
                 "the link the bridge passes over stays on the ground");
+        }
+
+        /// <summary>
+        /// The Eixo Norte-Sul at Lumiar (#1211, #1215): a five-lane trunk link on the ground (ways 29992982 and 1033624743)
+        /// passes under both carriageways of the 2a Circular, each a viaduct that lands just beyond it. Each landing was cut
+        /// at its crossing with the link, on the link's line: the eastbound ramp's top lay on a point of the link, and the
+        /// road editor joined them there (its snap is flat); the westbound's lay 1.2 m from the link's join of its two ways,
+        /// and the audit's map of OSM's roads made one place of four arms of them. 73 routes of the wave 2 run broke there.
+        /// The ramps top out clear of the link, and every route OSM joins in the clip is found.
+        /// </summary>
+        [Test]
+        public void LandingsOverALinkMakeNoJoinWithIt()
+        {
+            ImportedJunction j = ImportedJunction.Of("landings-link-eixo-ns-lumiar");
+            long[] link = { 29992982, 1033624743 };
+            long[] circular = { 22875284, 22278073 };
+            OsmStreetPiece[] linkPieces = j.Streets.Pieces.Where(p => link.Contains(p.WayId)).ToArray();
+            Assert.That(linkPieces.All(p => p.StartLevel == 0 && p.EndLevel == 0), Is.True, "the link stays on the ground");
+            foreach (OsmStreetPiece ramp in j.Streets.Pieces.Where(p => circular.Contains(p.WayId) && p.EdgeStartLevel != p.EdgeEndLevel))
+            {
+                Vector2 top = ramp.EdgeStartLevel > ramp.EdgeEndLevel ? ramp.EdgeStart : ramp.EdgeEnd;
+                float off = linkPieces.SelectMany(p => p.Points.Zip(p.Points.Skip(1), (a, b) => OsmStreetNetwork.DistanceToSegment(top, a, b))).Min();
+                Assert.That(off, Is.GreaterThan(1.5f), "way " + ramp.WayId + "'s ramp tops out off the link, not on it");
+                foreach (OsmStreetPiece p in linkPieces)
+                {
+                    Assert.That(Vector2.Distance(top, p.A), Is.GreaterThan(1.5f), "no end of the link at the top of way " + ramp.WayId + "'s ramp");
+                    Assert.That(Vector2.Distance(top, p.D), Is.GreaterThan(1.5f), "no end of the link at the top of way " + ramp.WayId + "'s ramp");
+                }
+            }
+
+            Assert.That(j.Streets.Landings, Is.EqualTo(2), "both carriageways still land");
+            Assert.That(j.MissingRoutes(out int joined), Is.Empty);
+            Assert.That(joined, Is.GreaterThan(0));
         }
     }
 }
