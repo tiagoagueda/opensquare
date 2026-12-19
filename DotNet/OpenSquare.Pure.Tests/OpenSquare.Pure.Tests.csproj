@@ -35,6 +35,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LitWindowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrainRoutesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RubberTyredMetroTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GuidedTramTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParisMetroTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerStopsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IntercityLocomotiveTests.cs" />
