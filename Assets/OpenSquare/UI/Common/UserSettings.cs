@@ -29,6 +29,7 @@ namespace OpenSquare.UI
         public string Language = Translations.English;
         public UnitSystem Units = UnitSystem.Metric;
         public float UiScale = 1f;
+        /// <summary>The full-screen checkbox from before #1268: read only to migrate old files (<see cref="ScreenStart.Migrate"/>), written in step with <see cref="WindowMode"/>.</summary>
         public bool Fullscreen = true;
 
         /// <summary>Accessibility: shows the keyboard key beside each button that has one. Off by default (the tooltips always name it).</summary>
@@ -91,6 +92,17 @@ namespace OpenSquare.UI
         public bool NightSpotlight;
         /// <summary>How much the night is lit while building (<see cref="Presentation.Sky.NightWork.LiftStrength"/>, issue #596): 0 (off) to 0.6, 0.3 by default.</summary>
         public float NightLift = Presentation.Sky.NightWork.DefaultLift;
+
+        // Graphics: window (#1268)
+        /// <summary>How the game fills the screen. Files from before it have only <see cref="Fullscreen"/>: on is borderless, off windowed.</summary>
+        public WindowMode WindowMode = WindowMode.Borderless;
+        /// <summary>The monitor the game opens on, by name (<c>DisplayInfo.name</c>); empty for wherever the window opens.</summary>
+        public string MonitorName = string.Empty;
+        /// <summary>The monitor's place in Unity's list, for two monitors of one name, or one without a name; -1 for none.</summary>
+        public int MonitorIndex = -1;
+        /// <summary>Refresh rate in exclusive full screen, as a fraction (Hz = numerator / denominator); 0 for the monitor's own.</summary>
+        public int RefreshNumerator;
+        public int RefreshDenominator;
 
         // Sound.
         public float MasterVolume = 0.8f;
@@ -335,6 +347,8 @@ namespace OpenSquare.UI
                 var settings = new UserSettings();
                 string json = File.ReadAllText(path);
                 JsonUtility.FromJsonOverwrite(json, settings);
+                // Settings from before the window mode (#1268) have only the full-screen checkbox.
+                settings.WindowMode = ScreenStart.Migrate(ScreenStart.HasWindowMode(json), settings.WindowMode, settings.Fullscreen);
                 // Settings from before the construction speed (#633) offer the new game's default.
                 if (settings.LastSetup != null && !json.Contains("\"" + nameof(GameSetup.ConstructionSpeed) + "\""))
                 {
@@ -410,6 +424,9 @@ namespace OpenSquare.UI
             settings.UpdateLatestNotes = Core.Updates.ReleaseInfo.Plain(settings.UpdateLatestNotes, MaxCachedNotes, singleLine: false);
             settings.UpdateLatestPage = Core.Updates.ReleaseInfo.SameHostHttps(settings.UpdateLatestPage, settings.UpdateServer) ?? string.Empty;
             settings.SupportHintVersion ??= string.Empty;
+            settings.WindowMode = ScreenStart.Clean(settings.WindowMode);
+            settings.MonitorName ??= string.Empty;
+            if (settings.RefreshNumerator <= 0 || settings.RefreshDenominator <= 0) settings.RefreshNumerator = settings.RefreshDenominator = 0;
             if (settings.PlayMinutes < 0) settings.PlayMinutes = 0;
             // -osmods (#983): the packages a scripted launch names, in place of the last setup's, so the menu's
             // new game and the host's lobby offer them too. Fresh, so never written back.
@@ -460,6 +477,7 @@ namespace OpenSquare.UI
             try
             {
                 Directory.CreateDirectory(Application.persistentDataPath);
+                Fullscreen = WindowMode != WindowMode.Windowed; // for an older version reading this file
                 WriteFile(Path, JsonUtility.ToJson(this, true));
             }
             catch (Exception e)
@@ -531,7 +549,7 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// Puts the language, units and UI size in force; with
-        /// <paramref name="window"/>, the full-screen choice too (left alone at
+        /// <paramref name="window"/>, the window mode, resolution and monitor too (left alone at
         /// start-up, where <see cref="ScreenStart"/> decides, so the player's own -screen-fullscreen switch wins).
         /// </summary>
         public void Apply(bool window = false)
@@ -555,7 +573,7 @@ namespace OpenSquare.UI
             Ui.ApplyAppearance(Palette, TextSize);
             if (window && !Application.isEditor)
             {
-                ApplyScreen(ScreenStart.FromSettings(Fullscreen, ResolutionWidth, ResolutionHeight));
+                WindowScreen.Apply(ScreenStart.FromSettings(ScreenChoice, WindowScreen.Platform, WindowScreen.MonitorNames()));
             }
 
             GraphicsOptions.Apply(this);
@@ -577,22 +595,9 @@ namespace OpenSquare.UI
             MusicPlayer.Excluded.UnionWith(ExcludedMusic ?? Array.Empty<string>());
         }
 
-        static void ApplyScreen(ScreenStart.Plan plan)
-        {
-            switch (plan.Kind)
-            {
-                case ScreenStart.Kind.FullScreenAtSize:
-                    Screen.SetResolution(plan.Width, plan.Height, FullScreenMode.FullScreenWindow);
-                    break;
-                case ScreenStart.Kind.FullScreenNative:
-                    Resolution native = Screen.currentResolution;
-                    Screen.SetResolution(native.width, native.height, FullScreenMode.FullScreenWindow);
-                    break;
-                case ScreenStart.Kind.Windowed:
-                    Screen.fullScreenMode = FullScreenMode.Windowed;
-                    break;
-            }
-        }
+        /// <summary>The screen settings as <see cref="ScreenStart"/> reads them (#1268).</summary>
+        public ScreenStart.Choice ScreenChoice => new ScreenStart.Choice(WindowMode, ResolutionWidth, ResolutionHeight,
+            RefreshNumerator, RefreshDenominator, MonitorName, MonitorIndex);
 
         /// <summary>Puts the camera and reduced-motion choices in force.</summary>
         public void ApplyCamera()
@@ -624,8 +629,7 @@ namespace OpenSquare.UI
             // launch sets the screen or is batch mode or scripted (#908).
             if (!Application.isEditor)
             {
-                ApplyScreen(ScreenStart.AtStart(Environment.GetCommandLineArgs(), Application.isBatchMode,
-                    settings.Fullscreen, settings.ResolutionWidth, settings.ResolutionHeight));
+                WindowScreen.ApplyAtStart(settings);
             }
 
             _ = MusicPlayer.Instance;
