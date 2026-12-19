@@ -597,6 +597,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            FollowTramBlocks(); // trams held apart on single track (#1259, #1263): TrafficSim.TramBlocks.cs
             EndPart(TrafficStepPart.Requests);
             AdmitAll();
             EndPart(TrafficStepPart.Admission);
@@ -894,6 +895,7 @@ namespace OpenSquare.Simulation.Traffic
             sim.QueueFinishedKept();
             sim.m_Active.RemoveAll(id => !sim.m_Agents[id].Spawned); // put back on a lane beyond the municipality: handed over
             sim.CarryIncidentsFrom(old); // vehicles stopped by incidents stay stopped (TrafficSim.Incidents.cs, #580)
+            sim.CarryParkedTramsFrom(old, byKey); // trams standing at stops on single track keep it (TrafficSim.TramBlocks.cs, #1259)
             return sim;
         }
 
@@ -1435,6 +1437,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             agent.Finished = true;
             agent.EventGeneration++;
+            TramTripEnded(agent); // its single-track holds (#1259): TrafficSim.TramBlocks.cs
             NoteFinished(agent); // forgotten an hour on: TrafficSim.Agents.cs
             TripEnded?.Invoke(agent);
         }
@@ -2125,6 +2128,12 @@ namespace OpenSquare.Simulation.Traffic
 
             // A railway route held at danger by the train service (#1148, TrafficSim.RouteHolds.cs).
             if (m_HeldTurns.Count > 0 && m_HeldTurns.Contains(turn.Id))
+            {
+                return WaitReason.Barrier;
+            }
+
+            // A tram at the signal before single track another tram holds (#1259, #1263; TrafficSim.TramBlocks.cs).
+            if (HeldAtTramBlock(agent, turn))
             {
                 return WaitReason.Barrier;
             }
