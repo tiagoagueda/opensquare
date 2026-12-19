@@ -401,7 +401,12 @@ namespace OpenSquare.Core.Roads.Osm
                     else
                     {
                         // A tram way is no street of its own: the street it runs along carries it (issue #566).
-                        if (tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2) trams.Add(new List<long>(current.Nodes));
+                        if (tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2)
+                        {
+                            var line = new List<long>(current.Nodes);
+                            trams.Add(line);
+                            if (OpenSquare.Core.Rail.CentralRail.IsGuidedWay(tags)) network.m_GuidedTramLines.Add(line); // #1261
+                        }
                         network.SkippedWays++;
                     }
 

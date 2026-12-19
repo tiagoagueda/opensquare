@@ -74,6 +74,7 @@ namespace OpenSquare.Core.Roads.Osm
         {
             if (trams == null || trams.Count == 0) return;
             var lines = new List<Vector2[]>();
+            var guided = new List<bool>(); // #1261: each line's tram way has a central guide rail
             foreach (List<long> tram in trams)
             {
                 var line = new List<Vector2>();
@@ -82,7 +83,9 @@ namespace OpenSquare.Core.Roads.Osm
                     if (positions.TryGetValue(n, out Vector2 p)) line.Add(p);
                 }
 
-                if (line.Count >= 2) lines.Add(line.ToArray());
+                if (line.Count < 2) continue;
+                lines.Add(line.ToArray());
+                guided.Add(m_GuidedTramLines.Contains(tram));
             }
 
             // The tram lines' boxes in a grid (issue #1100): each street is tested against the lines near it, in
@@ -117,6 +120,7 @@ namespace OpenSquare.Core.Roads.Osm
                     {
                         way.Profile = Copy(way.Profile);
                         way.Profile.Tram = true;
+                        way.Profile.TramCentralRail |= guided[index]; // #1261
                         TramStreets++;
                         break;
                     }
@@ -979,7 +983,7 @@ namespace OpenSquare.Core.Roads.Osm
             var c = new OsmStreetProfile
             {
                 Highway = p.Highway, Class = p.Class, SpeedLimit = p.SpeedLimit, Bridge = p.Bridge, Tunnel = p.Tunnel, Movable = p.Movable,
-                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, PlacementOffset = p.PlacementOffset,
+                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, TramCentralRail = p.TramCentralRail, PlacementOffset = p.PlacementOffset,
                 ServiceTrack = p.ServiceTrack, Viaduct = p.Viaduct,
             };
             c.Lanes.AddRange(p.Lanes);
