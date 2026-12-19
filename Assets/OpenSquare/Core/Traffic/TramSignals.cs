@@ -199,7 +199,18 @@ namespace OpenSquare.Core.Traffic
         };
 
         /// <summary>The model of a style's head in the asset catalog (core.europe-city), or null for none.</summary>
-        public static string ModelOf(TramSignalStyle style) => style == TramSignalStyle.CarHeads ? null : "tram-signal-" + TramSignalRules.NameOf(style).Replace('_', '-');
+        public static string ModelOf(TramSignalStyle style)
+        {
+            // Spelled out so the asset-use check finds each model by name.
+            switch (style)
+            {
+                case TramSignalStyle.Bars: return "tram-signal-bars";
+                case TramSignalStyle.BarsNorthAmerica: return "tram-signal-bars-north-america";
+                case TramSignalStyle.Arrows: return "tram-signal-arrows";
+                case TramSignalStyle.FourLights: return "tram-signal-four-lights";
+                default: return null;
+            }
+        }
 
         /// <summary>The model of a points indicator in the asset catalog.</summary>
         public const string PointsModel = "tram-points-indicator";
