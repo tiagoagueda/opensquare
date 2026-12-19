@@ -181,6 +181,9 @@ namespace OpenSquare.Core.Transit
         /// rolling tracks and guide bars beside the rails); a steel-wheeled train runs
         /// on both, since the rails stay. The guide bars carry the current, so such
         /// track counts as having a third rail of its power system.
+        /// A guided tram on a central rail (<see cref="TransitVehicleType.CentralRail"/>, #1261)
+        /// runs on no railway track: only on a street's tram track with a central rail
+        /// (<see cref="Traction.TramTrackFits"/>).
         /// </summary>
         public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger,
             PowerSystem trackPower = default, bool rubberTyredTrack = false)
@@ -188,6 +191,7 @@ namespace OpenSquare.Core.Transit
             RailKind? train = KindOf(type);
             if (train == null) return false;
             if (!RunningGearFits(type.RubberTyred, rubberTyredTrack, gaugeChanger)) return false;
+            if (type.CentralRail) return false; // a guided tram keeps to tram track with a central rail (#1261, Traction.TramTrackFits)
             thirdRail |= rubberTyredTrack;
             // A rack-only locomotive (#427) has no adhesion drive: its train keeps to the rack.
             if (type.RackOnly && (gaugeChanger || laneRailKind != (byte)(RailKind.Rack + 1))) return false;

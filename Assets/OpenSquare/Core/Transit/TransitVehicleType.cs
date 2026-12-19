@@ -117,6 +117,14 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public bool RubberTyred => Spec != null && Spec.RunningGear == RunningGear.RubberTyred;
 
+        /// <summary>
+        /// Trams: whether it is a guided tram on a central rail (its spec's <c>running_gear =
+        /// "central_rail"</c>, issue #1261): its <see cref="GaugeMm"/> is then <see cref="OpenSquare.Core.Rail.CentralRail.GaugeMm"/>,
+        /// so it keeps to tram track with a central rail and nothing on steel wheels runs there
+        /// (<see cref="Traction.TramTrackFits"/>).
+        /// </summary>
+        public bool CentralRail => Spec != null && Spec.RunningGear == RunningGear.CentralRail;
+
         /// <summary>Trains: cars coupled together; <see cref="LengthMetres"/> is the whole train's, <see cref="CarMetres"/> one car's.</summary>
         public int Cars = 1;
 
@@ -480,6 +488,7 @@ namespace OpenSquare.Core.Transit
         static bool Regauged(TransitVehicleType type, int gaugeMm, RailRules rules)
         {
             if (type.SecondGaugeMm > 0) return false;
+            if (type.CentralRail || OpenSquare.Core.Rail.CentralRail.Is(type.GaugeMm)) return false; // a guided tram has no bogies to change (#1261)
             double width = 0, height = 0;
             foreach (string assetId in new[] { type.AssetId, type.MiddleAssetId })
             {
@@ -994,7 +1003,8 @@ namespace OpenSquare.Core.Transit
                 Energy = spec.Primary,
                 RangeKm = (float)spec.PrimaryRangeKm,
                 Co2GramsPerKm = (float)spec.Co2GramsPerKm,
-                GaugeMm = rail ? (spec.GaugeMm > 0 ? spec.GaugeMm : Traction.StandardGaugeMm) : 0,
+                // A guided tram on a central rail (#1261) has no gauge: the central rail's stands for it.
+                GaugeMm = rail ? (spec.RunningGear == RunningGear.CentralRail ? OpenSquare.Core.Rail.CentralRail.GaugeMm : spec.GaugeMm > 0 ? spec.GaugeMm : Traction.StandardGaugeMm) : 0,
                 SecondGaugeMm = rail ? spec.SecondGaugeMm : 0,
                 SecondEnergy = rail && spec.Powertrain == PowertrainKind.DualMode ? spec.Secondary : EnergySource.None,
                 DoubleEnded = rail && spec.Cabs != 1,
