@@ -105,7 +105,7 @@ namespace OpenSquare.Tests
             return (float)Math.Abs(angle);
         }
 
-        static OsmStreetNetwork Import() => OsmStreetNetwork.Load(FixturePath(), CornerLatitude, CornerLongitude,
+        internal static OsmStreetNetwork Import() => OsmStreetNetwork.Load(FixturePath(), CornerLatitude, CornerLongitude,
             new Vector2(-150f, -150f), new Vector2(150f, 150f), false, new OsmStreetOptions { RailRules = RailRules.Default() });
 
         // ---------------------------------------------------------------- the real track
@@ -153,7 +153,7 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>The corner node: where R. Vítor Cordon's pieces and R. dos Duques de Bragança's meet.</summary>
-        static Vector2 CornerNode(OsmStreetNetwork n)
+        internal static Vector2 CornerNode(OsmStreetNetwork n)
         {
             Vector2[] cordon = n.Pieces.Where(p => p.Profile?.Name == "Rua Vítor Cordon").SelectMany(p => new[] { p.A, p.D }).ToArray();
             Vector2[] braganca = n.Pieces.Where(p => p.Profile?.Name == "Rua dos Duques de Bragança").SelectMany(p => new[] { p.A, p.D }).ToArray();
@@ -162,7 +162,7 @@ namespace OpenSquare.Tests
             return shared[0];
         }
 
-        static bool AtNode(OsmStreetPiece p, Vector2 node) => Vector2.Distance(p.A, node) < 0.01f || Vector2.Distance(p.D, node) < 0.01f;
+        internal static bool AtNode(OsmStreetPiece p, Vector2 node) => Vector2.Distance(p.A, node) < 0.01f || Vector2.Distance(p.D, node) < 0.01f;
 
         [Test]
         public void TheTramWaysAreLaidAsTrackOfTheirOwnAtTheirGauge()
@@ -204,7 +204,8 @@ namespace OpenSquare.Tests
             // OSM draws the turn into R. dos Duques de Bragança as a ~10 m curve through the streets' node. The
             // import keeps only each piece's ends there (its OSM line simplified to two points), so the track
             // reaches the node heading one way and leaves it heading another: a kink of about 70°, the turn left
-            // to the junction. #1258 is to lay the curve instead; when it does, change this test with it.
+            // to the junction. The import still does (#1258 lays the curve in the junction instead, its arms cut
+            // back: TramCornerSectionTests.TheLisbonCornerIsLaidAsOneCurveForTheHillTramOnly).
             OsmStreetNetwork n = Import();
             Vector2 node = CornerNode(n);
             float sharpest = 0f;
