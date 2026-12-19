@@ -120,6 +120,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Allowed but giving way to the stage's protected movements (a left turn on a plain green).</summary>
         public bool Yield;
+
+        /// <summary>Whose movement it is, where cars and trams go the same way (#1296).</summary>
+        public StageTraffic Traffic;
     }
 
     /// <summary>One stage of a signal plan the player edits: its green (0 for the junction's) and its movements.</summary>
@@ -187,7 +190,7 @@ namespace OpenSquare.Commands
                 {
                     Entity from = JunctionEditor.ArmTowards(em, node, m.FromTowards);
                     Entity to = m.Crossing ? from : JunctionEditor.ArmTowards(em, node, m.ToTowards);
-                    movements.Add(new JunctionStageMovement { Stage = (byte)i, From = from, To = to, Crossing = m.Crossing, Yield = m.Yield });
+                    movements.Add(new JunctionStageMovement { Stage = (byte)i, From = from, To = to, Crossing = m.Crossing, Yield = m.Yield, Traffic = StageTraffics.Known((byte)m.Traffic) });
                 }
             }
 

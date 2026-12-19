@@ -203,6 +203,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Allowed but giving way to the stage's protected movements (a left turn on a plain green).</summary>
         public bool Yield;
+
+        /// <summary>Whose movement it is, where cars and trams go the same way (#1296).</summary>
+        public StageTraffic Traffic;
     }
 
     /// <summary>One stage of a player's signal plan (issue #162): its movements and its green.</summary>
