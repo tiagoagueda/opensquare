@@ -166,10 +166,12 @@ namespace OpenSquare.UI
                 if (turn.Joined && !float.IsInfinity(turn.Radius) && turn.Degrees >= Core.Rail.RailBends.SwitchDegrees)
                 {
                     // Its curve, the trams that take it and the kerbs its swept path clears (#1258); the names on mouse-over.
+                    // TRANSLATORS: On a junction card. {0} is the way, such as "From the north to the east"; {1} a distance, such as "18 m".
                     way = Translations.T("{0}: a curve of {1} radius", way, DisplayUnits.Length(turn.Radius));
                     why = why + " " + TramsThatFit(turn.Radius);
                     if (!turn.SweptPathClear)
                     {
+                        // TRANSLATORS: On a junction card, a tram turn. {0} is a distance, such as "0.8 m". The kerb corner is the corner of the pavement inside the turn.
                         why = why + " " + Translations.T("A tram's body sweeps within {0} of the kerb corner here.", DisplayUnits.Length(turn.Clearance));
                     }
                 }
@@ -189,7 +191,9 @@ namespace OpenSquare.UI
                 (Core.Rail.TramCurves.Fits(radius, type.MinCurveRadiusMetres) ? fit : not).Add(Translations.T(type.Name));
             }
 
+            // TRANSLATORS: On a junction card. {0} is a list of tram names, such as "Low-floor tram, Hill tram".
             string fits = fit.Count == 0 ? Translations.T("No tram that gives its tightest curve takes it.") : Translations.T("Trams that take it: {0}.", string.Join(", ", fit));
+            // TRANSLATORS: On a junction card, after the trams that take a tram turn. {0} is a list of tram names its curve is too tight for.
             return not.Count == 0 ? fits : fits + " " + Translations.T("Too tight for: {0}.", string.Join(", ", not));
         }
 

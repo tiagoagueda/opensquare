@@ -455,6 +455,7 @@ namespace OpenSquare.Core.Assets
             else if (asset.Mode == VehicleMode.Rail && s.MinCurveRadiusMetres != 0 &&
                      (s.MinCurveRadiusMetres < MinCurveRadiusMetres || s.MinCurveRadiusMetres > MaxCurveRadiusMetres))
             {
+                // TRANSLATORS: An asset check. min_curve_radius_m is a file key: keep it as it is. {0} and {1} are metres.
                 add(CheckSeverity.Warning, "vehicle-performance", T("A rail vehicle's tightest curve (min_curve_radius_m) should be between {0} and {1} m: a Lisbon tram takes about 10 m, a modern tram 18 to 25 m.",
                     MinCurveRadiusMetres, MaxCurveRadiusMetres));
             }
