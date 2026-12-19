@@ -108,5 +108,300 @@ namespace OpenSquare.Core.Transit
             backSeconds >= 0f && (forwardSeconds < 0f || backSeconds + ChangeEndsSeconds < forwardSeconds);
 
         static bool IsRaised(LaneType type) => type == LaneType.Median || type == LaneType.Planting || type == LaneType.Buffer;
+
+        // ------------------------------------------------------------ stop forms (#1262)
+
+        /// <summary>Width of a central platform between two tracks, metres: the tracks spread round it where the median is narrower.</summary>
+        public const float CentralPlatformMetres = 3f;
+
+        /// <summary>
+        /// The form of a stop at <paramref name="offset"/> metres from the
+        /// centre line of a street of these strips (positive to the right), and
+        /// its layout across the street (#1262). The same function picks the form
+        /// for the stop tool's cursor and reads it back from a stop already
+        /// placed: every form's own place reads back as that form.
+        /// <list type="bullet">
+        /// <item>On the pavement or verge: a <see cref="TramStopForm.Kerbside"/> stop
+        /// when traffic lanes lie between the kerb and the track (traffic there waits
+        /// behind a tram while its doors are open), else <see cref="TramStopForm.Pavement"/>.</item>
+        /// <item>Between two tracks with nothing that drives between them: a
+        /// <see cref="TramStopForm.CentralPlatform"/>, on the median when it is wide
+        /// enough, else with the tracks spread round it (taking the buffers, then
+        /// narrowing the lanes beside them).</item>
+        /// <item>Beside the outer track, on the traffic lanes: a
+        /// <see cref="TramStopForm.SideIsland"/> within an island's width of the
+        /// track, narrowing the lane beside it; a <see cref="TramStopForm.Cape"/>
+        /// beyond that, or wherever an island would leave less than a lane: the
+        /// pavement brought out to the track, taking the lanes between.</item>
+        /// </list>
+        /// A street without tram track: <see cref="TramStopForm.Pavement"/>, and false.
+        /// </summary>
+        public static bool Layout(IReadOnlyList<LaneType> types, IReadOnlyList<float> widths, float offset, out TramStopLayout layout)
+        {
+            layout = new TramStopLayout { Form = TramStopForm.Pavement, Offset = offset, Facing = -1f };
+            int n = Math.Min(types.Count, widths.Count);
+            float total = 0f;
+            for (int i = 0; i < n; i++) total += widths[i];
+            var left = new float[n + 1];
+            float x = -total * 0.5f;
+            int first = -1, last = -1, roadFirst = -1, roadLast = -1;
+            for (int i = 0; i < n; i++)
+            {
+                left[i] = x;
+                x += widths[i];
+                if (types[i] == LaneType.LightRail)
+                {
+                    if (first < 0) first = i;
+                    last = i;
+                }
+
+                if (IsCarriageway(types[i]))
+                {
+                    if (roadFirst < 0) roadFirst = i;
+                    roadLast = i;
+                }
+            }
+
+            left[n] = x;
+            if (first < 0)
+            {
+                return false;
+            }
+
+            float kerbLeft = left[roadFirst], kerbRight = left[roadLast + 1];
+            layout.Track = offset >= 0f ? last : first;
+
+            // On the pavement: the stop at the kerb, traffic between it and the track waiting while the doors are open.
+            if (offset >= kerbRight || offset <= kerbLeft)
+            {
+                bool right = offset >= kerbRight;
+                layout.Track = right ? last : first;
+                layout.Facing = right ? -1f : 1f;
+                layout.Near = layout.Far = right ? kerbRight : kerbLeft;
+                if (right) AddTraffic(types, last + 1, roadLast, layout.Held);
+                else AddTraffic(types, roadFirst, first - 1, layout.Held);
+                layout.Form = layout.Held.Count > 0 ? TramStopForm.Kerbside : TramStopForm.Pavement;
+                return true;
+            }
+
+            // Between two tracks with nothing that drives between them: a central platform.
+            for (int i = first; i < last; i++)
+            {
+                if (types[i] != LaneType.LightRail) continue;
+                int j = i + 1;
+                while (j <= last && types[j] != LaneType.LightRail) j++;
+                float ci = left[i] + widths[i] * 0.5f, cj = left[j] + widths[j] * 0.5f;
+                if (offset < ci || offset > cj || Traffic(types, i + 1, j - 1))
+                {
+                    i = j - 1;
+                    continue;
+                }
+
+                float gap = left[j] - left[i + 1];
+                float shift = Math.Max(0f, (CentralPlatformMetres - gap) * 0.5f);
+                var narrowed = new List<(int strip, float width)>();
+                if (shift > 0f && (!Narrow(types, widths, i - 1, -1, shift, narrowed) || !Narrow(types, widths, j + 1, 1, shift, narrowed)))
+                {
+                    break; // no room for the tracks to spread without closing the street: an island or a cape beside them instead
+                }
+
+                layout.Form = TramStopForm.CentralPlatform;
+                layout.Offset = (left[i + 1] + left[j]) * 0.5f;
+                layout.Facing = offset >= layout.Offset ? 1f : -1f;
+                layout.Track = offset >= layout.Offset ? j : i;
+                float platform = Math.Max(gap, CentralPlatformMetres);
+                layout.Near = layout.Offset - platform * 0.5f;
+                layout.Far = layout.Offset + platform * 0.5f;
+                layout.TrackShift = shift;
+                layout.Narrowed.AddRange(narrowed);
+                return true;
+            }
+
+            // Beside the outer track on the cursor's side: an island, or a cape where an island would take the lane.
+            float mid = (left[first] + left[last + 1]) * 0.5f;
+            bool side = offset >= mid;
+            int track = side ? last : first;
+            float edge = side ? left[last + 1] : left[first];
+            float kerb = side ? kerbRight : kerbLeft;
+            float s = side ? 1f : -1f;
+            float room = (kerb - edge) * s;
+            layout.Track = track;
+            layout.Facing = -s;
+            bool traffic = side ? Traffic(types, last + 1, roadLast) : Traffic(types, roadFirst, first - 1);
+            var island = new List<(int strip, float width)>();
+            if (!traffic || room < IslandWidthMetres + LaneType.Driving.MinWidth() || (offset - edge) * s >= IslandWidthMetres ||
+                !Narrow(types, widths, side ? last + 1 : first - 1, side ? 1 : -1, IslandWidthMetres, island))
+            {
+                layout.Form = TramStopForm.Cape;
+                layout.Offset = (edge + kerb) * 0.5f;
+                layout.Near = edge;
+                layout.Far = kerb;
+                if (side) AddTraffic(types, last + 1, roadLast, layout.Held);
+                else AddTraffic(types, roadFirst, first - 1, layout.Held);
+                if (!traffic)
+                {
+                    // Nothing that drives between the track and the kerb: the pavement itself is the platform.
+                    layout.Form = TramStopForm.Pavement;
+                    layout.Offset = kerb;
+                    layout.Near = layout.Far = kerb;
+                }
+
+                return true;
+            }
+
+            layout.Form = TramStopForm.SideIsland;
+            layout.Offset = edge + s * IslandWidthMetres * 0.5f;
+            layout.Near = edge;
+            layout.Far = edge + s * IslandWidthMetres;
+            layout.Narrowed.AddRange(island);
+            return true;
+        }
+
+        /// <summary>Whether buses call at a stop of this form: on the pavement, beside the kerb lane. Not on an island or a cape, which stand where buses do not drive.</summary>
+        public static bool BusesCall(TramStopForm form) => form == TramStopForm.Pavement || form == TramStopForm.Kerbside;
+
+        /// <summary>Whether traffic waits at a stop of this form while a tram's doors are open: in the lanes people cross to reach a kerbside stop, or that a cape takes.</summary>
+        public static bool TrafficWaits(TramStopForm form) => form == TramStopForm.Kerbside || form == TramStopForm.Cape;
+
+        /// <summary>Whether the strip is part of the carriageway: a lane something drives or parks on, or track.</summary>
+        static bool IsCarriageway(LaneType type) =>
+            type == LaneType.Driving || type == LaneType.Bus || type == LaneType.Biking || type == LaneType.Parking ||
+            type == LaneType.SharedLeftTurn || type == LaneType.LightRail || type == LaneType.Construction;
+
+        /// <summary>A lane road traffic drives in (not track, parking or a raised strip).</summary>
+        static bool IsTraffic(LaneType type) =>
+            type == LaneType.Driving || type == LaneType.Bus || type == LaneType.Biking || type == LaneType.SharedLeftTurn;
+
+        static bool Traffic(IReadOnlyList<LaneType> types, int from, int to)
+        {
+            for (int i = Math.Max(0, from); i <= to && i < types.Count; i++)
+            {
+                if (IsTraffic(types[i])) return true;
+            }
+
+            return false;
+        }
+
+        static void AddTraffic(IReadOnlyList<LaneType> types, int from, int to, List<int> into)
+        {
+            for (int i = Math.Max(0, from); i <= to && i < types.Count; i++)
+            {
+                if (IsTraffic(types[i])) into.Add(i);
+            }
+        }
+
+        /// <summary>
+        /// Makes <paramref name="metres"/> of room beside a track, from the strip
+        /// <paramref name="from"/> outwards (<paramref name="step"/> +1 to the right,
+        /// -1 to the left), as a street is rebuilt round a platform: the buffers and
+        /// raised strips beside the track first, then the traffic lanes on that side
+        /// narrowed (the nearest first, none below its narrowest), and where that is
+        /// not enough the nearest lane taken (width 0) and the rest from the next.
+        /// Adds each strip it takes room from, with the width it keeps; false (and
+        /// nothing added) when that would leave that side no traffic lane.
+        /// </summary>
+        static bool Narrow(IReadOnlyList<LaneType> types, IReadOnlyList<float> widths, int from, int step, float metres, List<(int strip, float width)> into)
+        {
+            var taken = new List<(int strip, float width)>();
+            var lanes = new List<int>();
+            int i = from;
+            for (; i >= 0 && i < types.Count && (IsRaised(types[i]) || types[i] == LaneType.Parking) && !IsTraffic(types[i]); i += step)
+            {
+                if (metres <= 1e-4f) break;
+                float take = Math.Min(metres, widths[i]);
+                taken.Add((i, widths[i] - take));
+                metres -= take;
+            }
+
+            for (; i >= 0 && i < types.Count && types[i] != LaneType.Sidewalk && types[i] != LaneType.LightRail; i += step)
+            {
+                if (IsTraffic(types[i])) lanes.Add(i);
+            }
+
+            if (metres > 1e-4f)
+            {
+                float slack = 0f;
+                foreach (int k in lanes) slack += Math.Max(0f, widths[k] - types[k].MinWidth());
+                if (lanes.Count > 0 && slack >= metres - 1e-4f)
+                {
+                    // Narrowed, the nearest first, each down to no less than its narrowest.
+                    foreach (int k in lanes)
+                    {
+                        float take = Math.Min(metres, Math.Max(0f, widths[k] - types[k].MinWidth()));
+                        if (take <= 0f) continue;
+                        taken.Add((k, widths[k] - take));
+                        metres -= take;
+                        if (metres <= 1e-4f) break;
+                    }
+                }
+                else
+                {
+                    // Not enough: the nearest lanes taken whole, as long as one is left.
+                    int whole = 0;
+                    while (metres > 1e-4f && whole < lanes.Count - 1)
+                    {
+                        int k = lanes[whole++];
+                        taken.Add((k, 0f));
+                        metres -= widths[k];
+                    }
+
+                    if (metres > 1e-4f)
+                    {
+                        int k = lanes.Count > whole ? lanes[whole] : -1;
+                        if (k < 0 || widths[k] - metres < types[k].MinWidth() - 1e-4f) return false;
+                        taken.Add((k, widths[k] - metres));
+                    }
+                }
+            }
+
+            into.AddRange(taken);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// The forms of a stop on a street with tram track (#1262). Derived from
+    /// where the stop stands across its street (<see cref="TramStops.Layout"/>),
+    /// so nothing more is saved.
+    /// </summary>
+    public enum TramStopForm : byte
+    {
+        /// <summary>On the pavement with nothing that drives between it and the track (or a street without track): a plain stop.</summary>
+        Pavement,
+        /// <summary>On the pavement with traffic lanes between it and the track: people cross them to the tram, and that traffic waits while its doors are open.</summary>
+        Kerbside,
+        /// <summary>A boarding cape: the pavement raised and brought out to the track, taking the lanes between; traffic there waits behind a tram at the stop.</summary>
+        Cape,
+        /// <summary>An island beside the outer track, part of the street's layout: it narrows the lane beside it.</summary>
+        SideIsland,
+        /// <summary>A central platform between the two tracks: on the median, or with the tracks spread round it.</summary>
+        CentralPlatform,
+    }
+
+    /// <summary>A stop's form and layout across its street, in metres from the centre line, positive to the right (<see cref="TramStops.Layout"/>).</summary>
+    public sealed class TramStopLayout
+    {
+        public TramStopForm Form;
+
+        /// <summary>Where the stop stands across the street: the middle of its island, cape or platform (its kerb for one on the pavement).</summary>
+        public float Offset;
+
+        /// <summary>Which way it faces its track: +1 to the right, -1 to the left.</summary>
+        public float Facing;
+
+        /// <summary>Its platform's edges across the street: the track side first (both the kerb for one on the pavement).</summary>
+        public float Near, Far;
+
+        /// <summary>The strip of the track it serves (on a central platform, the one on the side of the cursor).</summary>
+        public int Track = -1;
+
+        /// <summary>Strips of the traffic lanes that wait while a tram's doors are open (kerbside stops and capes).</summary>
+        public readonly List<int> Held = new List<int>();
+
+        /// <summary>Strips the island or the spread tracks take room from, and the width each keeps.</summary>
+        public readonly List<(int strip, float width)> Narrowed = new List<(int, float)>();
+
+        /// <summary>A central platform without a median wide enough: how far each track moves out round it, metres.</summary>
+        public float TrackShift;
     }
 }

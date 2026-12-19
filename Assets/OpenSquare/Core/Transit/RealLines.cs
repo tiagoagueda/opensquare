@@ -240,12 +240,33 @@ namespace OpenSquare.Core.Transit
         /// not run, lines with fewer than two stops left, and a line already
         /// planned (same mode and label, or the same stops) are left out.
         /// Deterministic: lines in the order given.
+        /// A bus line never shares a tram's stop: that may stand on an island in
+        /// the street, where buses do not call (#1271). A stop the source gives to
+        /// both a bus line and a tram line (the same stop id: OSM <c>bus=yes</c>
+        /// with <c>tram=yes</c>, a GTFS stop on both) is snapped as the bus's, to
+        /// the pavement, and both lines share it there.
         /// </summary>
         public static RealLinePlan Plan(IReadOnlyList<RealLine> lines, Vector2 min, Vector2 max, Func<Vector2, TransitMode, Vector2?> snap)
         {
             var plan = new RealLinePlan();
-            var shared = new List<(Vector2 at, bool rail, bool tram)>();
+            var shared = new List<SharedStop>();
             var seen = new HashSet<string>();
+
+            // Stops buses call at, by source and id, and the mode a shared stop is snapped as (#1271).
+            var busStops = new HashSet<string>();
+            TransitMode busMode = TransitMode.Bus;
+            bool anyBus = false;
+            foreach (RealLine line in lines)
+            {
+                if (line == null || !Supported(line.Mode) || TrainRoutes.KindOf(line.Mode) != null || TransitSystems.Of(line.Mode).StreetTrack) continue;
+                if (!anyBus) busMode = line.Mode;
+                anyBus = true;
+                foreach (RealStop stop in line.Stops)
+                {
+                    if (!string.IsNullOrEmpty(stop.Id)) busStops.Add(line.Source + "|" + stop.Id);
+                }
+            }
+
             foreach (RealLine line in lines)
             {
                 if (!Supported(line.Mode))
@@ -269,14 +290,21 @@ namespace OpenSquare.Core.Transit
                 float radius = ShareRadius(line.Mode);
                 foreach (RealStop stop in run)
                 {
-                    Vector2? snapped = snap != null ? snap(stop.Position, line.Mode) : stop.Position;
+                    bool withBuses = tram && !string.IsNullOrEmpty(stop.Id) && busStops.Contains(line.Source + "|" + stop.Id);
+                    Vector2? snapped = snap != null ? snap(stop.Position, withBuses ? busMode : line.Mode) : stop.Position;
+                    if (snapped == null && withBuses)
+                    {
+                        withBuses = false; // no road for the bus there: the tram's own place
+                        snapped = snap(stop.Position, line.Mode);
+                    }
+
                     if (snapped == null)
                     {
                         planned.DroppedStops++;
                         continue;
                     }
 
-                    Vector2 at = Share(shared, snapped.Value, rail, tram, radius);
+                    Vector2 at = Share(shared, snapped.Value, rail, tram, !rail && (!tram || withBuses), radius);
                     if (planned.Stops.Count > 0 && Vector2.Distance(planned.Stops[planned.Stops.Count - 1], at) < MinStopSpacing)
                     {
                         planned.DroppedStops++;
@@ -314,16 +342,30 @@ namespace OpenSquare.Core.Transit
             return plan;
         }
 
-        /// <summary>The stop already planned for another line of the same guideway within the radius, else this one (now planned).</summary>
-        static Vector2 Share(List<(Vector2 at, bool rail, bool tram)> shared, Vector2 p, bool rail, bool tram, float radius)
+        /// <summary>A stop planned so far: where, for trains or not, and whether trams and buses call there.</summary>
+        sealed class SharedStop
+        {
+            public Vector2 At;
+            public bool Rail, Tram, Bus;
+        }
+
+        /// <summary>
+        /// The stop already planned for another line within the radius that this
+        /// line's vehicles can call at, else this one (now planned). Stations are
+        /// for trains. A tram calls at trams' stops; a bus at buses' stops (on the
+        /// pavement), never at a tram's own, which may stand on an island in the
+        /// street (#1271); a stop both call at in the source goes to buses' stops,
+        /// and trams call there too.
+        /// </summary>
+        static Vector2 Share(List<SharedStop> shared, Vector2 p, bool rail, bool tram, bool bus, float radius)
         {
             int best = -1;
             float bestDistance = radius;
             for (int i = 0; i < shared.Count; i++)
             {
-                // Trams call at bus stops beside their track; buses at any bus stop. Stations are for trains.
-                if (shared[i].rail != rail || (tram && !shared[i].tram)) continue;
-                float d = Vector2.Distance(shared[i].at, p);
+                SharedStop s = shared[i];
+                if (s.Rail != rail || (bus && !s.Bus) || (tram && !bus && !s.Tram)) continue;
+                float d = Vector2.Distance(s.At, p);
                 if (d <= bestDistance)
                 {
                     best = i;
@@ -331,8 +373,13 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            if (best >= 0) return shared[best].at;
-            shared.Add((p, rail, tram));
+            if (best >= 0)
+            {
+                shared[best].Tram |= tram;
+                return shared[best].At;
+            }
+
+            shared.Add(new SharedStop { At = p, Rail = rail, Tram = tram, Bus = bus });
             return p;
         }
 

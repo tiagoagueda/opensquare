@@ -343,6 +343,53 @@ namespace OpenSquare.Tests
             Assert.That(plan.Lines[3].Stops[0], Is.EqualTo(new Vector2(300, 300)), "stations take in platforms 151 m apart");
         }
 
+        /// <summary>
+        /// A street with tram track along y = 0 (#1271): a tram's stop goes beside the
+        /// track, where it may be an island in the street; a bus's on the pavement on
+        /// the side the real stop is (10 m out).
+        /// </summary>
+        static Vector2? TramStreet(Vector2 p, TransitMode mode) =>
+            TransitSystems.Of(mode).StreetTrack ? new Vector2(p.X, p.Y >= 0 ? 2f : -2f) : new Vector2(p.X, p.Y >= 0 ? 10f : -10f);
+
+        [Test]
+        public void BusLinesNeverShareATramsStopOnAStreetWithTrack()
+        {
+            // Tram 28 and bus 714 call at their own real stops a few metres apart on the same street (#1271: 13 Carris
+            // lines in Lisbon were refused because their stops were the trams' islands).
+            RealLine tram = Line(TransitMode.Tram, "28", (0, 1), (300, 1), (600, 1));
+            RealLine bus = Line(TransitMode.Bus, "714", (5, 4), (305, 4), (605, 4));
+            RealLinePlan plan = RealLines.Plan(new[] { tram, bus }, Min, Max, TramStreet);
+            Assert.That(plan.Lines.Count, Is.EqualTo(2));
+            Assert.That(plan.Lines[0].Stops, Is.EqualTo(new[] { new Vector2(0, 2), new Vector2(300, 2), new Vector2(600, 2) }), "the tram beside its track");
+            Assert.That(plan.Lines[1].Stops, Is.EqualTo(new[] { new Vector2(5, 10), new Vector2(305, 10), new Vector2(605, 10) }), "the bus on the pavement, not on the tram's stop 8 m off");
+
+            // The other way round, the bus first: the tram keeps its own stop by its track too.
+            plan = RealLines.Plan(new[] { bus, tram }, Min, Max, TramStreet);
+            Assert.That(plan.Lines[0].Stops[0], Is.EqualTo(new Vector2(5, 10)));
+            Assert.That(plan.Lines[1].Stops[0], Is.EqualTo(new Vector2(0, 2)));
+        }
+
+        [Test]
+        public void AStopBothBusesAndTramsCallAtGoesWhereBothCan()
+        {
+            // The same real stop (OSM bus=yes + tram=yes, one node in both routes) on tram 15 and bus 22B.
+            var tram = new RealLine { Mode = TransitMode.Tram, Label = "15", Source = "osm" };
+            var bus = new RealLine { Mode = TransitMode.Bus, Label = "22B", Source = "osm" };
+            tram.Stops.Add(new RealStop { Id = "shared", Position = new Vector2(0, -3) });
+            tram.Stops.Add(new RealStop { Id = "tram-only", Position = new Vector2(400, -3) });
+            bus.Stops.Add(new RealStop { Id = "shared", Position = new Vector2(0, -3) });
+            bus.Stops.Add(new RealStop { Id = "bus-only", Position = new Vector2(-400, -6) });
+            foreach (RealLine[] order in new[] { new[] { tram, bus }, new[] { bus, tram } })
+            {
+                RealLinePlan plan = RealLines.Plan(order, Min, Max, TramStreet);
+                PlannedLine t = plan.Lines.Single(l => l.Line == tram), b = plan.Lines.Single(l => l.Line == bus);
+                Assert.That(t.Stops[0], Is.EqualTo(new Vector2(0, -10)), "the shared stop on the pavement, a kerbside stop trams call at");
+                Assert.That(b.Stops[0], Is.EqualTo(t.Stops[0]), "one stop for both");
+                Assert.That(t.Stops[1], Is.EqualTo(new Vector2(400, -2)), "a tram's own stop stays by its track");
+                Assert.That(b.Stops[1], Is.EqualTo(new Vector2(-400, -10)));
+            }
+        }
+
         [Test]
         public void PlanningLeavesOutUnsupportedModesAndRepeats()
         {

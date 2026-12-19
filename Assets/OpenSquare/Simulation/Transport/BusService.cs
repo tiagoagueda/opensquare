@@ -2200,6 +2200,7 @@ namespace OpenSquare.Simulation.Transport
 
             KeepCrossings();
             KeepRoutes();
+            KeepKerbsideHolds(tick); // traffic waits behind trams at kerbside stops and capes (#1262): BusService.Kerbside.cs
 
             if (tick % (ulong)SimConstants.TicksPerSecond == 0)
             {

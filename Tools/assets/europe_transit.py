@@ -238,6 +238,98 @@ def tram_stop(m):
     recentre_all(m)
 
 
+def stop_totem(m, tx, tz, floor, yaw=0.0):
+    """The stop's totem: a yellow disc with a green H and a tram, on a post, facing yaw."""
+    m.frustum("steel", tx, tz, 0.05, 0.05, floor, floor + 3.0, seg=8)
+
+    def totem(f):
+        f.plate("sign_green", ngon(0.26, 28), 1)
+        f.plate("sign_yellow", ngon(0.22, 28), 2)
+        letter(f, "sign_green", "H", 0.0, 0.115, 0.12, 0.03, 3)
+        tram_pictogram(f, "sign_green", 3, 0.0, -0.1, 0.6)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    panel(m, (tx + 0.06 * s, 0.0, tz + 0.06 * c), yaw, floor + 2.75, totem)
+
+
+def wait_sign(m, x, z, yaw):
+    """A sign for the traffic, facing yaw: a tram on white in a red ring, over a white plate with a stop bar.
+    The traffic in the lanes beside the stop waits behind a tram while its doors are open (#1262)."""
+    m.frustum("aluminium", x, z, 0.04, 0.04, 0.0, 2.9, seg=8)
+
+    def face(f):
+        f.plate("sign_red", ngon(0.3, 28), 1)
+        f.plate("sign_white", ngon(0.25, 28), 2)
+        tram_pictogram(f, "sign_black", 3, 0.0, -0.02, 1.2, window="sign_white")
+        f.plate("sign_red", rect(-0.27, -0.62, 0.27, -0.38), 1)
+        f.plate("sign_white", rect(-0.24, -0.59, 0.24, -0.41), 2)
+        f.plate("sign_black", rect(-0.16, -0.53, 0.16, -0.47), 3)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    panel(m, (x + 0.05 * s, 0.0, z + 0.05 * c), yaw, 2.5, face)
+
+
+@asset("tram-stop-kerbside", "Kerbside tram stop", "Where the tram stops at its track in the street and people cross the lane to it: a glass shelter, the stop's totem, a tactile strip and the yellow kerb line, and at both ends a sign telling the traffic to wait behind a tram while its doors are open.",
+       "prop", depth_m=0.6, icon="tram-front")
+def tram_stop_kerbside(m):
+    # Front (+Z) is the kerb. The pavement itself is the ground the game lays; the model adds what stands on it.
+    L, z0, z1 = 12.0, -1.0, 1.0
+    m.box("yellow_paint", -L / 2, L / 2, 0.0, 0.02, z1 - 0.15, z1)               # the yellow kerb line
+    m.box("tactile_yellow", -L / 2 + 0.5, L / 2 - 0.5, 0.0, 0.015, z1 - 0.75, z1 - 0.35)
+    shelter(m, -0.5, z0 + 0.05, 4.0, 1.3, 0.0)
+    departure_board(m, -0.5, 2.0, z0 + 1.42, width=1.2)
+    stop_totem(m, 3.5, z0 + 1.2, 0.0)
+    m.frustum("green_paint", 2.2, z0 + 0.3, 0.22, 0.24, 0.0, 0.8, seg=8)         # litter bin
+    # The signs for the traffic, at the kerb, one facing each way along the street.
+    wait_sign(m, -L / 2 + 0.2, z1 - 0.35, -90.0)
+    wait_sign(m, L / 2 - 0.2, z1 - 0.35, 90.0)
+    recentre_all(m)
+
+
+@asset("tram-stop-cape", "Boarding cape", "The pavement raised to the tram's floor and brought out across the lane to the track, with ramps at both ends, a stone kerb and a tactile strip along the track. Made 1 m deep: the game stretches it across to the track.",
+       "prop", depth_m=0.4, icon="tram-front")
+def tram_stop_cape(m):
+    L, D, H = 30.0, 1.0, TRAM_PLATFORM
+    level = L / 2 - 3.0
+    z0, z1 = -D / 2, D / 2
+    m.box("paving", -level, level, 0.0, H, z0, z1 - 0.1)
+    m.box("concrete_light", -level, level, 0.0, H, z1 - 0.1, z1)               # the kerb on the track side
+    m.box("tactile_yellow", -level, level, H, H + 0.01, z1 - 0.3, z1 - 0.18)
+    ramp(m, "paving", -L / 2, -level, z0, z1, H, rising_to_x1=True)
+    ramp(m, "paving", level, L / 2, z0, z1, H, rising_to_x1=False)
+    recentre_all(m)
+
+
+@asset("tram-stop-central", "Central tram platform", "A platform between the two tracks that both directions use, 30 m long and 3 m wide with ramps at both ends: kerbs and tactile strips along both edges, a glass shelter open to both sides, back-to-back departure screens and a totem at each end.",
+       "prop", depth_m=0.6, icon="tram-front")
+def tram_stop_central(m):
+    L, W, H = 30.0, 3.0, TRAM_PLATFORM
+    level = L / 2 - 3.0
+    z0, z1 = -W / 2, W / 2
+    m.box("paving", -level, level, 0.0, H, z0 + 0.3, z1 - 0.3)
+    for za, zb, tz in ((z0, z0 + 0.3, z0 + 0.5), (z1 - 0.3, z1, z1 - 0.9)):
+        m.box("concrete_light", -level, level, 0.0, H, za, zb)                    # kerbs on both track sides
+        m.box("tactile_yellow", -level, level, H, H + 0.01, tz, tz + 0.4)
+    ramp(m, "paving", -L / 2, -level, z0, z1, H, rising_to_x1=True)
+    ramp(m, "paving", level, L / 2, z0, z1, H, rising_to_x1=False)
+    # A shelter in the middle: a roof on posts with a glass screen along the middle, a bench each side.
+    sw, sd = 6.0, 1.6
+    for x in (-sw / 2 + 0.06, sw / 2 - 0.06):
+        for z in (-sd / 2 + 0.06, sd / 2 - 0.06):
+            m.box("aluminium", x - 0.05, x + 0.05, H, H + 2.4, z - 0.05, z + 0.05)
+    m.box("glass", -sw / 2 + 0.1, sw / 2 - 0.1, H + 0.1, H + 2.3, -0.02, 0.02)
+    m.box("aluminium", -sw / 2 - 0.1, sw / 2 + 0.1, H + 2.4, H + 2.52, -sd / 2 - 0.1, sd / 2 + 0.1)
+    for side in (-1.0, 1.0):
+        bz = side * 0.35
+        m.box("timber", -sw * 0.3, sw * 0.3, H + 0.42, H + 0.47, min(bz, bz + side * 0.4), max(bz, bz + side * 0.4))
+    m.box("steel", -0.75, 0.75, H + 2.0, H + 2.42, -0.1, 0.1)                        # the screens' housing
+    for side in (-1.0, 1.0):
+        zf = side * 0.1
+        m.box("screen", -0.7, 0.7, H + 2.02, H + 2.4, min(zf, zf + side * 0.01), max(zf, zf + side * 0.01))
+    # A totem at each end, facing out along the platform's sides.
+    stop_totem(m, -level + 1.0, 0.0, H, 0.0)
+    stop_totem(m, level - 1.0, 0.0, H, 180.0)
+    recentre_all(m)
+
+
 # ---------------------------------------------------------------- metro
 
 @asset("metro-entrance", "Metro entrance", "A stair head down to the metro: stone stairs between low walls with glass balustrades, a glass canopy on a steel frame, and a totem with the M on a blue square.",
