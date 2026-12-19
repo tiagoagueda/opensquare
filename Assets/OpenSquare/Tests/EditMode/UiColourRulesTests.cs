@@ -110,6 +110,13 @@ namespace OpenSquare.Tests
             {
                 @"public static Color Of(Rgb colour, float alpha = 1f) => new Color(colour.R, colour.G, colour.B, alpha);",
             }),
+            ["Roads/CentralReservePresenter.cs"] = ("a central reserve's paving, grass verge, concrete barrier and steel rail", new[]
+            {
+                @"new Color(0.50f, 0.50f, 0.49f),",
+                @"new Color(0.33f, 0.45f, 0.22f),",
+                @"new Color(0.72f, 0.72f, 0.70f),",
+                @"new Color(0.62f, 0.65f, 0.68f),",
+            }),
             ["Roads/NoiseWallPresenter.cs"] = ("noise wall panels and posts", new[]
             {
                 @"m_PanelMaterial = CityMaterials.Lit(new Color(0.47f, 0.55f, 0.50f));",

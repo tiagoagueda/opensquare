@@ -27,6 +27,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ApproachWaitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CentreLineChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CrossingRulesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\CentralReserveTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WaitHistoryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireworksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NightWorkTests.cs" />
