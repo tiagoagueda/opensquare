@@ -400,6 +400,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramSections.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TramTrackCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TurnModel.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetSections.cs" />
     <Compile Include="$(OsDir)Core\Traffic\Polyline.cs" />

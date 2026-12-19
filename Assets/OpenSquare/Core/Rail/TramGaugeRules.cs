@@ -91,6 +91,17 @@ namespace OpenSquare.Core.Rail
         /// <summary>The steepest grade of tram track of a gauge in the rules in force, a fraction.</summary>
         public static float MaxGrade(RailRules rules, int gaugeMm) => MaxGrade(rules.Kind(RailKind.LightRail).MaxGrade, gaugeMm);
 
+        /// <summary>
+        /// The fastest a tram takes a curve of <paramref name="radius"/> laid level on track of a gauge, m/s (#1308).
+        /// What limits it is the sideways push on its passengers, v²/R, at most what the rules' cant deficiency
+        /// stands for (100 mm on standard gauge: 0.65 m/s²). That push depends on no gauge: on a narrow track
+        /// the same push is fewer millimetres of cant (the 11.8 of <see cref="RailRules.LevelCurveSpeed"/>
+        /// falls with the gauge, and so do the millimetres allowed), and even 900 mm track is far from
+        /// overturning at it. A central guide rail's tram on tyres keeps to the same comfort. So every gauge
+        /// gets the standard figure; a gauge that needs its own is given it here.
+        /// </summary>
+        public static float LevelCurveSpeed(RailRules rules, float radius, int gaugeMm) => rules.LevelCurveSpeed(RailKind.LightRail, radius);
+
         /// <summary>Whether a tram of one gauge runs on tram track of another: the same, or one of its family (<see cref="RailRules.GaugesWork"/>).</summary>
         public static bool Interworks(RailRules rules, int tramMm, int trackMm) => rules.GaugesWork(tramMm, trackMm);
 

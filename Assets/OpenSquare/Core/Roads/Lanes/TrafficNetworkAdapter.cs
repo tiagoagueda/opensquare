@@ -90,6 +90,9 @@ namespace OpenSquare.Core.Roads.Lanes
                     speed = math.min(speed, Rail.RailRules.Current.CurveSpeed((Rail.RailKind)(lane.RailKind - 1), RailSections.MinRadius(lane.Curve, 16)));
                 }
 
+                // A tram slows for each curve of its street, not over the whole street (#1308): TrafficSim.TramCurves.cs.
+                Rail.SpeedStretch[] tramCurves = kind == LaneKind.Tram ? TramTrackCurves.Stretches(lane.Curve, lane.Length, lane.GaugeMm, speed) : null;
+
                 if (LaneNetworkBuilder.IsTwoWayTrack(lane))
                 {
                     // A single or reversible track: a traffic lane each way on the same rails (the other way keyed apart).
@@ -99,6 +102,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     {
                         // A single or gauntlet tram track (#1263): the tram's own wire and gauge, no railway of its own.
                         builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.TramCatenary) != 0, lane.GaugeMm);
+                        builder.SetCurves(reverseLane[i], TramTrackCurves.Stretches(lane.Curve.Reversed(), lane.Length, lane.GaugeMm, speed)); // #1308
                     }
                     else
                     {
@@ -112,6 +116,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // Sidewalks run Start to End; vehicle lanes run in their travel direction. Both match From and To.
                 trafficLane[i] = builder.AddLane(kind, fromJunction, lane.ToJunction,
                     lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
+                builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)
                 {
                     // Vehicles change into it from the lane it widens out of, over its taper (#563).

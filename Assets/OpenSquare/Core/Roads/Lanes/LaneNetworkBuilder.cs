@@ -592,7 +592,7 @@ namespace OpenSquare.Core.Roads.Lanes
                                     continue;
                                 }
 
-                                speed = TrackTurnSpeed(from, to, radius);
+                                speed = TrackTurnSpeed(from, to, curve, radius, drivingArms > 0);
                             }
                             else
                             {

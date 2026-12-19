@@ -55,6 +55,21 @@ namespace OpenSquare.Core.Rail
             return rules != null ? rules.ServiceMinRadius(RailKind.LightRail, gaugeMm) : DefaultMinRadius;
         }
 
+        // ---------------------------------------------------------------- speed
+
+        /// <summary>The slowest a curve makes a tram run, m/s (#1258): 10 km/h, as Lisbon's cars round their tightest corners.</summary>
+        public const float CreepSpeed = 10f / 3.6f;
+
+        /// <summary>
+        /// The speed a tram takes a curve in a street at, m/s (#1308), in a bend and in a junction turn alike: the
+        /// tighter, the slower, √(a R) for the sideways push a level curve allows (<see cref="TramGaugeRules.LevelCurveSpeed"/>:
+        /// 15 km/h at 25 m, 12 at 18 m, 10 at 12 m), never under <see cref="CreepSpeed"/> and never over the
+        /// line's own <paramref name="lineSpeed"/>.
+        /// </summary>
+        public static float CurveSpeed(float radius, int gaugeMm, float lineSpeed) =>
+            float.IsInfinity(radius) ? lineSpeed
+            : Math.Min(lineSpeed, Math.Max(CreepSpeed, TramGaugeRules.LevelCurveSpeed(RailRules.Current, radius, gaugeMm)));
+
         // ---------------------------------------------------------------- vehicles
 
         /// <summary>

@@ -1174,7 +1174,9 @@ lanes, the junction box grows round it, and the cars' stop lines on those
 arms stand back behind it. Light-rail track that meets streets no longer
 takes the railway room of 25 m there, and the lane network joins its
 corners as trams', down to that gauge's street curve. A tram takes a corner
-at its curve's speed laid level (at least 10 km/h), not the junction's.
+at its curve's speed laid level (at least 10 km/h), not the junction's; a
+bend of the street is run by the same rule (#1308, TRANSIT.md, "Tram speed in
+curves").
 
 Where only two segments meet, one road or track runs on (#837): there is no
 margin, so a bend is cut back only as far as its inner kerbs cross and a curve

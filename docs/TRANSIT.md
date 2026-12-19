@@ -1249,6 +1249,41 @@ Trams turn street corners as real track does in narrow streets:
 Not yet: parked cars along the arms are not checked against the swept
 path, and buildings only as far as the road's outer edge stands for them.
 
+## Tram speed in curves (#1308)
+
+A tram in a street slows for every curve by its radius, the tighter the
+slower, in a bend of the street and in a junction turn by one rule
+(`TramCurves.CurveSpeed`):
+
+- **The speed** is the one at which a level curve pushes passengers sideways
+  at 0.65 m/s² (the light-rail rules' 100 mm of cant deficiency, so a ruleset
+  can change it), never under 10 km/h and never over the street's limit:
+
+  | Radius | 12 m | 18 m | 25 m | 50 m | 100 m | 200 m | 295 m and wider |
+  |---|---|---|---|---|---|---|---|
+  | km/h | 10 | 12 | 15 | 21 | 29 | 41 | 50 |
+
+- **Every gauge the same.** The push is v²/R whatever the gauge; narrow track
+  and the central guide rail change how tight a curve may be, not how fast a
+  curve of one radius is run. `TramGaugeRules.LevelCurveSpeed` takes the
+  gauge, for one that is ever given a figure of its own.
+- **The radius** (`TramTrackCurves`) is measured from how far the track turns
+  in 6 m, about the bogie spacing of a short tram. A round curve gives its
+  own radius; the kink where two pieces of street meet at a few degrees
+  counts as the wider curve a tram makes of it.
+- **Only the curve is slow.** Each tram lane carries its slow stretches
+  (`Lane.Curves`); the lane's own limit stays the street's. A tram brakes
+  (1.2 m/s²) so it is down to the speed where the curve starts, keeps to it
+  while any of its length is on it, and speeds up once its tail is off
+  (`SpeedStretches`, `TrafficSim.TramCurves.cs`). It brakes ahead of a switch
+  or a slower street in the same way. A tram moved by events, away from every
+  view, takes as long over the lane. Nothing is saved: it is worked out from
+  the road.
+
+Railways, light rail on its own formation included, keep the railway rule
+(canted curves, the whole lane at its tightest curve's speed); where
+light-rail track turns a street corner, the corner takes the street rule.
+
 ## Single track, gauntlet track and tram-trains (#1263)
 
 Tram networks are not all double track. Three forms the game builds:
