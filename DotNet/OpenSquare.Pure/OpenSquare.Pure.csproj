@@ -372,7 +372,6 @@
     <Compile Include="EntitiesShim.cs" />
     <Compile Include="$(OsDir)Core\Roads\Bezier3.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
-    <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadVerticalMode.cs" />
     <Compile Include="$(OsDir)Core\Networks\UndergroundModule.cs" />
