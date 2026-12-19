@@ -172,7 +172,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     ulong lane = LaneNetworkBuilder.LaneKey(key, i);
                     keys.Add(lane);
-                    keys.Add(lane | TrafficNetworkAdapter.ReverseKeyBit);
+                    keys.Add(lane ^ TrafficNetworkAdapter.ReverseKeyBit);
                 }
             }
 

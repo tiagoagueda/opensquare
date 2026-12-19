@@ -39,7 +39,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// roundabout gives way to traffic on it; false for the old rule where the ring
         /// gives way to entries, whatever <paramref name="priority"/> says.
         /// </param>
-        /// <summary>Set in the key of a two-way track's lane the other way, so a rebuild finds each again (<see cref="Lane.RoadId"/>).</summary>
+        /// <summary>Flipped in the key of a two-way track's lane the other way (flipped, not set: keys are hashes, and half have it already), so a rebuild finds each again (<see cref="Lane.RoadId"/>).</summary>
         public const ulong ReverseKeyBit = 1UL << 62;
 
         /// <param name="turnOnRed">The ruleset's <c>turn_on_red</c>; the near side follows the lanes' traffic side.</param>
@@ -98,7 +98,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     // A single or reversible track: a traffic lane each way on the same rails (the other way keyed apart).
                     reverseLane[i] = builder.AddLane(kind, lane.ToJunction, lane.FromJunction, ToPolyline(lane.Curve.Reversed(), lane.Length),
-                        speed, (long)(lane.Key | ReverseKeyBit));
+                        speed, (long)(lane.Key ^ ReverseKeyBit));
                     if (kind == LaneKind.Tram)
                     {
                         // A single or gauntlet tram track (#1263): the tram's own wire and gauge, no railway of its own.

@@ -211,6 +211,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheTwoWaysOfASingleTrackHaveKeysOfTheirOwn()
+        {
+            // A rebuild finds a vehicle's lane again by its key. Lane keys are hashes, so about half have the bit of the other way already.
+            LaneNetwork n = LaneNetworkBuilder.Build(Line(Enumerable.Repeat(RoadPresets.TramSingleTrack, 16).ToArray()));
+            Assert.That(n.Lanes.Any(l => LaneNetworkBuilder.IsTwoWayTrack(l) && (l.Key & TrafficNetworkAdapter.ReverseKeyBit) != 0), Is.True, "a key with the bit set");
+            Assert.That(n.Lanes.Any(l => LaneNetworkBuilder.IsTwoWayTrack(l) && (l.Key & TrafficNetworkAdapter.ReverseKeyBit) == 0), Is.True, "a key without it");
+            Assert.That(TrafficNetworkAdapter.Build(n).Network.Lanes.Select(l => l.RoadId), Is.Unique);
+        }
+
+        [Test]
         public void AGauntletIsOneTramAtATimeBetweenDoubleTrackWithoutSwitches()
         {
             // Double track in a tram street, a gauntlet through the narrow street, double track again.
