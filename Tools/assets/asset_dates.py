@@ -332,6 +332,9 @@ DATES = {
     "rail-station": ("1850", None),
     "taxi-rank": ("1950", None),
     "tram-stop": ("1990", None),                # for low-floor trams
+    "tram-stop-kerbside": ("1990", None),       # kerbside stop furniture, tactile edge (#1262)
+    "tram-stop-cape": ("1990", None),           # boarding capes, Vienna from the 1990s (#1262)
+    "tram-stop-central": ("1990", None),        # central platform for low-floor trams (#1262)
 
     # --- core.europe-railways ---------------------------------------------------
     "buffer-stop": ("1870", None),
