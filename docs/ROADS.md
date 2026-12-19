@@ -2390,9 +2390,23 @@ too, as with a solid line beside a broken one; a turn pocket the game adds
 is still entered from the lane it widens out of. Mirroring a road for the
 other traffic side swaps the sides, as it does its turn markings.
 
-`placement` (`left_of:N`, `middle_of:N`, `right_of:N`) moves the street's
-line from the OSM line to the street's middle, its two ends left at their
-junctions (`OsmStreetProfile.PlacementOffset`, `OsmStreetNetwork.Offset`).
+**Lanes on the OSM line** (issue #1252). A road's line in the game is the
+middle of its whole width, shoulders and pavements included; OSM's line runs
+along the middle of the driving lanes, or where `placement` says
+(`left_of:N`, `middle_of:N`, `right_of:N`; `transition` and none mean the
+driving lanes' middle). So the importer lays each road that far to the side
+of its OSM line: a motorway with a 1 m and a 3 m shoulder 1 m towards its hard
+shoulder, mirrored where traffic keeps left (`OsmStreetProfile.PlacementOffset`,
+`ImportPlacement`, `OsmStreetNetwork.Placement.cs`). Junctions move with it:
+where two roads meet end to end, by the mean of what the two want, each easing
+to its own offset over 40 m, so pieces whose placement changes join without a
+step; at a motorway's diverge or merge (three one-way roads, one on its own
+side), as the single carriageway wants, so it runs on straight and the pair's
+outer edges are drawn on its edges (`RoadForks`); elsewhere as the straightest
+pair of roads wants, slip roads last. Junctions joined by a road under 27 m
+move together, so the road keeps its length. A junction with a railway in it,
+and a road's end that nothing else meets (a dead end, or a road cut at the
+map's edge), stay where OSM puts them. Roads built by hand are not moved.
 
 **Signals and crossings** come from OSM's nodes (the Overpass query asks
 for `highway=traffic_signals|crossing` nodes; `OsmStreetNetwork.ControlOf`):
