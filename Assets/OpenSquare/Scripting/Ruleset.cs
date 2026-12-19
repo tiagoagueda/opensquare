@@ -665,6 +665,66 @@ namespace OpenSquare.Scripting
         /// <c>motorcycle_share</c>: a share (0 to 1), or a table of a <c>default</c> and regions, each a
         /// <c>share</c> and its <c>countries</c> (ISO codes, each in one region only), as <c>axle_loads</c>.
         /// </summary>
+        /// <summary><c>tram_signals</c> (#1259): a style, or a table with a <c>default</c> and regions of countries.</summary>
+        static void ReadTramSignals(LuaTableReader t, TrafficRules rules)
+        {
+            if (!t.Has("tram_signals"))
+            {
+                return;
+            }
+
+            if (t.Raw("tram_signals").Type != LuaValueType.Table)
+            {
+                rules.TramSignals = TramStyle(t, t.String("tram_signals"));
+                return;
+            }
+
+            LuaTableReader styles = t.Table("tram_signals");
+            if (styles.Has("default"))
+            {
+                rules.TramSignals = TramStyle(styles, styles.String("default"));
+            }
+
+            var byCountry = new Dictionary<string, Core.Traffic.TramSignalStyle>(StringComparer.Ordinal);
+            foreach ((string key, LuaValue value) in styles.Entries())
+            {
+                if (key == "default")
+                {
+                    continue;
+                }
+
+                LuaTableReader region = styles.Child(value, key);
+                if (!region.Has("style") || !region.Has("countries"))
+                {
+                    throw region.Error("a tram-signal region needs 'style' and 'countries'");
+                }
+
+                Core.Traffic.TramSignalStyle style = TramStyle(region, region.String("style"));
+                foreach (string code in region.Strings("countries"))
+                {
+                    string country = code.Trim().ToUpperInvariant();
+                    if (byCountry.ContainsKey(country))
+                    {
+                        throw region.Error($"country '{country}' is in two tram-signal regions");
+                    }
+
+                    byCountry[country] = style;
+                }
+            }
+
+            rules.TramSignalsByCountry = byCountry.Count > 0 ? byCountry : null;
+        }
+
+        static Core.Traffic.TramSignalStyle TramStyle(LuaTableReader where, string name)
+        {
+            if (!Core.Traffic.TramSignalRules.TryParse(name, out Core.Traffic.TramSignalStyle style))
+            {
+                throw where.Error($"unknown tram signal style '{name}' (one of: {string.Join(", ", Core.Traffic.TramSignalRules.Names())})");
+            }
+
+            return style;
+        }
+
         static void ReadMotorcycleShares(LuaTableReader t, TrafficRules rules)
         {
             if (t.Raw("motorcycle_share").Type != LuaValueType.Table)
@@ -722,6 +782,7 @@ namespace OpenSquare.Scripting
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
+            ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
             // The hours a district's delivery window for lorries takes when turned on without hours (issue #182).

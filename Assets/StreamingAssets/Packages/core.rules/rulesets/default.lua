@@ -466,6 +466,21 @@ return {
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
     },
     novice_blood_alcohol_limit = 0.2,
+    -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
+    -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
+    -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"
+    -- (MUTCD 2009 Figure 8C-3: lunar white bars, the upright one flashing before a stop), "arrows"
+    -- (Japan: yellow arrows under the car signal), "four_lights" (four white lights as a T, Russian
+    -- traffic rules 6.8) or "car_heads" (no tram heads: trams obey the car signals).
+    tram_signals = {
+      default = "bars",
+      north_america = { style = "bars_north_america", countries = { "US", "CA" } },
+      japan = { style = "arrows", countries = { "JP" } },
+      four_lights = {
+        style = "four_lights",
+        countries = { "RU", "BY", "UA", "MD", "KZ", "UZ", "KG", "TJ", "TM", "GE", "AM", "AZ", "LV", "LT", "EE" },
+      },
+    },
     -- Tightest curve per design speed (km/h = metres).
     min_curve_radius = { [30] = 25, [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
     road_classes = {
