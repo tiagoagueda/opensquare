@@ -213,9 +213,14 @@ namespace OpenSquare.Tests
             Assert.That(traffic.Turns.Any(t => traffic.Lanes[t.FromLane].Kind == LaneKind.Tram && traffic.Lanes[t.ToLane].Kind == LaneKind.Rail &&
                                               traffic.Allows(t, Core.Traffic.TravelMode.Tram)), Is.True, "a tram's way on");
 
-            // A commuter line never joins tram track.
-            LaneNetwork apart = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, Commuter)));
+            // A commuter line joins tram track only where the tram track ends at it, for tram-trains (#1263):
+            // where a tram line crosses it, the two keep apart.
+            LaneNetwork apart = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, RoadPresets.TramTrack), (90f, Commuter), (270f, Commuter)));
             Assert.That(apart.Turns.Any(t => t.Junction == 0 && apart.Lanes[t.From].Type.IsTrack() && apart.Lanes[t.From].Type != apart.Lanes[t.To].Type), Is.False);
+            LaneNetwork runOn = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, Commuter)));
+            List<NetTurn> mainLine = runOn.Turns.Where(t => t.Junction == 0 && runOn.Lanes[t.From].Type.IsTrack() && runOn.Lanes[t.From].Type != runOn.Lanes[t.To].Type).ToList();
+            Assert.That(mainLine, Is.Not.Empty, "the tram track ends at the commuter line: a tram-train runs on");
+            Assert.That(mainLine.All(t => t.Allowed == VehicleMask.Tram), Is.True, "for trams (the tram-trains' lane filter keeps plain trams off)");
         }
 
         [Test]

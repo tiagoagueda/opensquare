@@ -546,8 +546,9 @@ namespace OpenSquare.Core.Roads.Lanes
                             }
 
                             // Track joins only track of its own kind, but tram track runs on into light-rail
-                            // track of its gauge, for trams (#1111).
-                            bool tramJoin = TramJoinsLightRail(from, to);
+                            // track of its gauge, for trams (#1111), and where it ends here into commuter and
+                            // main-line track of its gauge, for tram-trains (#1263).
+                            bool tramJoin = TramJoinsLightRail(from, to, tramArms == 1);
                             if ((from.Type.IsTrack() || to.Type.IsTrack()) && from.Type != to.Type && !tramJoin)
                             {
                                 continue;
