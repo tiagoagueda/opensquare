@@ -135,8 +135,8 @@ namespace OpenSquare.Core.Rail
         /// <c>guide_rail=centre</c> (as Padua and Venice-Mestre are tagged, with
         /// <c>rollway=roadway</c>; "center" and "central" are read too), or with
         /// <c>rubber_tires=yes</c>, the tag rubber-tyred metro uses (#1189). Paris T5 and T6,
-        /// Clermont-Ferrand and Medellín carried neither on 19 Dec 2026, so they import as trams
-        /// on rails until they are tagged.
+        /// Clermont-Ferrand and Medellín carried neither on 19 Dec 2026: the ruleset lists them
+        /// (<see cref="GuidedLines"/>, #1282), and the import gives their ways the tag.
         /// </summary>
         public static bool IsGuidedWay(IReadOnlyDictionary<string, string> tags)
         {

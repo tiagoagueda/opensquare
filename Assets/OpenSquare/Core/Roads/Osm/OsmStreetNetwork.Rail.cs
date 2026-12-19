@@ -769,6 +769,34 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         readonly HashSet<List<long>> m_GuidedTramLines = new HashSet<List<long>>();
 
+        /// <summary>Tram ways laid with a central guide rail because the ruleset lists their line, not because of their tags (#1282).</summary>
+        public int KnownGuidedWays;
+
+        /// <summary>
+        /// Gives a tram way of a guided line the ruleset lists (#1282, <see cref="GuidedLines.Find"/>) the tag OpenStreetMap
+        /// has for it elsewhere (<c>guide_rail=centre</c>), so it is read as Padua's are from here on. Its place is its first known node's.
+        /// </summary>
+        void TagKnownGuidedLine(Way way, Dictionary<string, string> tags, Dictionary<long, Vector2> positions, double centreLatitude, double centreLongitude)
+        {
+            if (!tags.TryGetValue("railway", out string railway) || railway != "tram") return;
+            foreach (long n in way.Nodes)
+            {
+                if (!positions.TryGetValue(n, out Vector2 p)) continue;
+                (double lat, double lon) = Unproject(centreLatitude, centreLongitude, p);
+                if (GuidedLines.Find(RailRulesInUse.KnownGuidedLines, tags, lat, lon) == null) return;
+                tags["guide_rail"] = "centre";
+                KnownGuidedWays++;
+                return;
+            }
+        }
+
+        /// <summary>The latitude and longitude of a point of the map: <see cref="Project"/> the other way round.</summary>
+        static (double latitude, double longitude) Unproject(double centreLatitude, double centreLongitude, Vector2 p)
+        {
+            double latitude = centreLatitude + p.Y / MetresPerDegree;
+            return (latitude, centreLongitude + p.X / (MetresPerDegree * Math.Cos(latitude * Math.PI / 180.0)));
+        }
+
         /// <summary>The folded tram ways whose own <c>gauge</c> tag gives their gauge (issue #1275): they win over a street's own tag.</summary>
         readonly HashSet<List<long>> m_GaugeTaggedTramLines = new HashSet<List<long>>();
 

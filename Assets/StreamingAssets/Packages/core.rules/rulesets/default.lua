@@ -356,6 +356,16 @@ return {
         "IE", "IS", "IT", "LI", "LT", "LU", "LV", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK",
       } },
     },
+    -- Guided tram lines (Translohr, one central guide rail) that OpenStreetMap does not tag as such (#1282): the city
+    -- import lays a tram way with a guide rail when it lies within 'radius' km of 'lat', 'lon' and its ref is one of
+    -- 'lines', its name has one of 'lines' or 'names' as a word, or its operator is one of 'operators' (who run no
+    -- other tram there). A way tagged with a gauge never is one. Padua and Venice-Mestre are tagged guide_rail=centre.
+    guided_lines = {
+      paris_t5 = { lat = 48.960, lon = 2.374, radius = 4, lines = { "T5" } },
+      paris_t6 = { lat = 48.793, lon = 2.231, radius = 8, lines = { "T6" } },
+      clermont_ferrand_a = { lat = 45.788, lon = 3.108, radius = 8, lines = { "A" }, operators = { "T2C" } },
+      medellin_ayacucho = { lat = 6.243, lon = -75.556, radius = 4, lines = { "T-A" }, names = { "Ayacucho" } },
+    },
     -- How freight yards load and unload each cargo kind (#919): seconds a wagon whatever it carries,
     -- and seconds a tonne in it, at a yard worked at the base rate (a slower yard scales both).
     -- Real times, used as they are on the movement clock, like a ship's crane moves and a lorry's
