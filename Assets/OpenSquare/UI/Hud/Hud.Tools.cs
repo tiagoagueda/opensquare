@@ -391,6 +391,17 @@ namespace OpenSquare.UI
                     });
                 }
 
+                // Tram track with a central guide rail (#1261): no gauge, after the gauges.
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "road.tram-gauge." + Core.Rail.CentralRail.Word, Group = "Roads", Row = "tram-gauge", Order = 619,
+                    Name = RailPickerOptions.CentralRailName, LucideIcon = "ruler",
+                    Label = () => Translations.T(RailPickerOptions.CentralRailLabel),
+                    Shown = () => RoadSupplements.HasTramLines(RoadTool.Section) && RoadRowShown("tram-gauge", road.CurrentMode, RoadTool.Vertical, DeckInHand()),
+                    IsSelected = () => RoadSupplements.HasTramLines(RoadTool.Section) && Core.Rail.CentralRail.Is(RoadSupplements.TramGaugeMm(RoadTool.Section)),
+                    Select = () => RoadTool.Section = RoadSupplements.WithTramGauge(RoadTool.Section, Core.Rail.CentralRail.GaugeMm),
+                });
+
                 // What the tram corridor of the chosen street is paved with (#1134): both tracks and the strip between them; only with tram lines in it.
                 for (int i = 0; i < LaneStripChoices.TramSurfaces.Length; i++)
                 {
