@@ -1392,7 +1392,7 @@ already.
 | `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate; animals in a later wave |
 | `core.people` | europe-people | As is |
 | `core.signs` | europe-signs | The Vienna Convention set, with its `-lh` variants |
-| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry |
+| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry, tram signal heads by region and the tram points indicator (#1259) |
 | `core.catenary` | europe-catenary | Generic AC and DC masts, tram and trolleybus poles; later one family per power system |
 | `core.transit` | europe-transit (neutral parts) | Stops, BRT, depots, metro entrances, cable cars, monorail, maglev, tube, platforms |
 | `core.ports`, `core.airports` | europe-ports, europe-airports | Renamed only |
@@ -2519,6 +2519,13 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   and work as port facilities when placed on the shore (issue #213, see
   "Ports and piers" above); the airport and railway pieces are not in
   play yet.
+  `core.europe-railways` also carries the tram signal heads of #1259, from
+  `tram_signals.py` (which europe_railways.py imports): `tram-signal-bars`,
+  `tram-signal-bars-north-america`, `tram-signal-arrows`,
+  `tram-signal-four-lights` and `tram-points-indicator`, only the head (back
+  at z = 0, facing +Z, the game stands it on a post), its lenses dark: the
+  game lights them itself where Core's `TramSignals.ShapeOf` puts the lamps
+  (docs/design/TRAFFIC.md, "Tram signals").
 - **`core.europe-landmarks`** (`europe_landmarks.py`): fourteen original,
   generic landmarks for any map, placed by hand: gothic cathedral,
   romanesque church, ruined abbey, hilltop castle, town walls and gate,
