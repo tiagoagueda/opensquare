@@ -1295,7 +1295,7 @@ stand at its ends; until they come, trams on a single track are not held
 apart. Tram-trains on the main line take no railway blocks either (they run
 as trams there): see "Railway signals and track ends".
 
-### Tram signals (#1259)
+## Tram signals (#1259)
 
 Trams have signal heads of their own, in the style of the game's region
 (white bars in most of Europe, North America's bars, Japan's yellow arrows,
