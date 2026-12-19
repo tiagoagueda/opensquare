@@ -59,6 +59,22 @@ namespace OpenSquare.Core.Roads
         /// <summary>How far out <see cref="Arm.Ahead"/> is taken, metres.</summary>
         public const float AheadMetres = 30f;
 
+        /// <summary>
+        /// <see cref="Arm.Ahead"/> from a road's centre line: the point <see cref="AheadMetres"/> out from the node (by the
+        /// curve's parameter, its far end if shorter), moved <paramref name="across"/> metres to the right looking away from
+        /// the node (the middle of its driving lanes). The lanes' own points (LaneNetworkBuilder.AheadOnLanes) agree with it
+        /// up to the junction's trim.
+        /// </summary>
+        public static float2 AheadOnCurve(in Bezier3 curve, float length, bool atStart, float across)
+        {
+            float t = math.saturate(AheadMetres / math.max(length, 0.1f));
+            t = atStart ? t : 1f - t;
+            float3 p = curve.Position(t);
+            float3 away = atStart ? curve.Direction(t) : -curve.Direction(t);
+            float2 d = math.normalizesafe(new float2(away.x, away.z), new float2(1f, 0f));
+            return new float2(p.x, p.z) + new float2(d.y, -d.x) * across;
+        }
+
         /// <summary>A diverge or a merge, by arm (indices into the arms given).</summary>
         public struct Fork
         {

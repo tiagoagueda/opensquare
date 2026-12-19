@@ -253,7 +253,9 @@ namespace OpenSquare.Core.Roads.Audit
         /// exactly one car arm is a slip road and every car arm is a motorway or a trunk road. The road meshes draw it as
         /// a piece of its own, the carriageway through and the slip road growing from its edge, with no plate; the
         /// junction pass marks it (<see cref="ForkPiece"/>) so a missing plate there is not taken for a fault. Players'
-        /// roads are never slip roads.
+        /// roads are never slip roads. The same answer as the shared classifier's fork with its slip road told by the link
+        /// flag (<see cref="MotorwayForks.Classify"/>, <see cref="MotorwayForks.Fork.LinkTagged"/>), from lane counts only:
+        /// the drawing's limits on angles, tunnels and length are not checked here.
         /// </summary>
         public static bool IsMotorwayFork(IReadOnlyList<JunctionArm> arms)
         {

@@ -158,6 +158,8 @@ namespace OpenSquare.Presentation.Roads
             return piece;
         }
 
+        static V2 ToV2(float2 v) => new V2(v.x, v.y);
+
         NodePiece Make(EntityManager em, Entity node)
         {
             var piece = new NodePiece { Position = em.GetComponentData<RoadNode>(node).Position };
@@ -189,6 +191,9 @@ namespace OpenSquare.Presentation.Roads
                     MotorwayOrTrunk = section.Class == RoadClass.Motorway || section.Class == RoadClass.Trunk,
                     Tunnel = data.Vertical.Tunnels(),
                     DesignKmh = RoadCurves.DesignSpeedKmh(section.Class, section.SpeedLimit * 3.6f, section.Link),
+                    // The shared fork classifier's view (#1250): the lanes mapped through the node are the same fork's.
+                    Section = seen,
+                    Ahead = ToV2(MotorwayForks.AheadOnCurve(data.Curve, data.Length, atStart, (driving.x + driving.y) * 0.5f)),
                 });
             }
 
