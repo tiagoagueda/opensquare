@@ -347,6 +347,11 @@ DATES = {
     "signal-box": ("1860", None),
     "signal-gantry": ("1930", None),
     "train-depot": ("1950", None),
+    "tram-signal-bars": ("1960", None),          # white-bar tram signals, BOStrab and R17 (#1259)
+    "tram-signal-bars-north-america": ("1981", None),   # light rail signals, San Diego's first modern line (#1259)
+    "tram-signal-arrows": ("1960", None),        # tram arrows under the car signal, Japan (#1259)
+    "tram-signal-four-lights": ("1960", None),   # four white lights as a T, the Soviet rules (#1259)
+    "tram-points-indicator": ("1950", None),     # electric points with an indicator for the driver (#1259)
 
     # --- core.europe-catenary ---------------------------------------------------
     "rail-cantilever-mast": ("1950", None),
