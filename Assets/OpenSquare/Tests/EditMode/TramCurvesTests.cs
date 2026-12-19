@@ -12,6 +12,17 @@ namespace OpenSquare.Tests
     public class TramCurvesTests
     {
         [Test]
+        public void TwoHalvesOfACornerHaveTheRadiusOfTheWhole()
+        {
+            float quarter = MathF.PI / 4f;
+            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 0.5f, 8f, quarter), Is.EqualTo(16.5f / (MathF.PI / 2f)).Within(1e-3f));
+            Assert.That(TramCurves.JoinedCornerRadius(8f, -quarter, 0.5f, 8f, -quarter), Is.EqualTo(16.5f / (MathF.PI / 2f)).Within(1e-3f), "either way round");
+            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 0.5f, 8f, -quarter), Is.Zero, "an S-bend is two curves");
+            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 3f, 8f, quarter), Is.Zero, "with track between them they are two corners");
+            Assert.That(TramCurves.JoinedCornerRadius(8f, quarter, 0.5f, 8f, 0.01f), Is.Zero, "straight on is no half of a corner");
+        }
+
+        [Test]
         public void AStreetCornersTightestCurveIsTheRulesOffTheOpenLine()
         {
             // The gauge's figure comes from the rules (#1260 fills them per gauge); never wider than the open line's.

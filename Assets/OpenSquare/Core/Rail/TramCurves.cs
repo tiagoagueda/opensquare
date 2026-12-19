@@ -55,6 +55,28 @@ namespace OpenSquare.Core.Rail
             return rules != null ? rules.ServiceMinRadius(RailKind.LightRail, gaugeMm) : DefaultMinRadius;
         }
 
+        // ---------------------------------------------------------------- one corner in two halves
+
+        /// <summary>The longest track between two turns that are the two halves of one corner, metres (#1272).</summary>
+        public const float JoinedCornerLink = 2f;
+
+        /// <summary>A turn of less than this does not bend the track, radians (about 3°).</summary>
+        const float LeastBend = 0.05f;
+
+        /// <summary>
+        /// The radius of one corner whose curve two junctions close together cut in halves (#1272: imported streets
+        /// often meet twice within a few metres): the track's whole length round it over its whole angle. The
+        /// halves are drawn one by one, each tighter than the track that runs round both. 0 when they are not one
+        /// corner: more than <see cref="JoinedCornerLink"/> of track between them, an S-bend, or one that does not bend.
+        /// Angles in radians, of one sign for one way round; lengths in metres.
+        /// </summary>
+        public static float JoinedCornerRadius(float firstLength, float firstAngle, float link, float secondLength, float secondAngle)
+        {
+            if (link > JoinedCornerLink || Math.Abs(firstAngle) < LeastBend || Math.Abs(secondAngle) < LeastBend) return 0f;
+            if (firstAngle > 0f != secondAngle > 0f) return 0f;
+            return (firstLength + link + secondLength) / Math.Abs(firstAngle + secondAngle);
+        }
+
         // ---------------------------------------------------------------- vehicles
 
         /// <summary>

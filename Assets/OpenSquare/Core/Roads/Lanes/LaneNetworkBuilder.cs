@@ -52,6 +52,27 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public static LaneNetwork Build(NetworkInput input) => BuildWith(input, null);
 
+        /// <summary>The least of a road its lanes keep between its two junctions, metres (#1272).</summary>
+        const float LeastLane = 0.5f;
+
+        /// <summary>
+        /// Where along a road of <paramref name="length"/> its lanes run, between what its junctions cut off each
+        /// end. Where the two cuts meet or overlap (a 9 m piece between two tram corners), a short stretch is kept
+        /// where they meet, each cut taking its share of the road: lanes cut to nothing had no direction, so track
+        /// through them seemed to turn back on itself and was not joined (#1272).
+        /// </summary>
+        static void BetweenTrims(float startTrim, float endTrim, float length, out float t0, out float t1)
+        {
+            t0 = length > 0f ? math.saturate(startTrim / length) : 0f;
+            t1 = length > 0f ? math.saturate(1f - endTrim / length) : 1f;
+            float least = length > 0f ? math.min(1f, LeastLane / length) : 0f;
+            if (t1 - t0 >= least) return;
+            float cut = startTrim + endTrim;
+            float meet = cut > 0f ? math.saturate(startTrim / cut) : 0.5f;
+            t0 = math.clamp(meet - least * 0.5f, 0f, 1f - least);
+            t1 = t0 + least;
+        }
+
         static LaneNetwork BuildWith(NetworkInput input, JunctionCache cache)
         {
             var lanes = new List<NetLane>();
@@ -67,9 +88,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 segmentStart[s] = lanes.Count;
                 NetworkInput.Segment seg = input.Segments[s];
                 float length = seg.Curve.Length();
-                float t0 = length > 0f ? math.saturate(seg.StartTrim / length) : 0f;
-                float t1 = length > 0f ? math.saturate(1f - seg.EndTrim / length) : 1f;
-                Bezier3 centre = seg.Curve.Sub(t0, math.max(t0, t1));
+                BetweenTrims(seg.StartTrim, seg.EndTrim, length, out float t0, out float t1);
+                Bezier3 centre = seg.Curve.Sub(t0, t1);
                 // Road traffic keeps to the advised speed on a curve tighter than the class's least radius (m/s, +inf for none).
                 float curveSpeed = RailSections.RailOf(seg.Section) == null
                     ? RoadCurves.AdvisedSpeedKmh(seg.Section.Class, RailSections.MinRadius(centre, 16), seg.Section.SpeedLimit * 3.6f, seg.Section.Link) / 3.6f

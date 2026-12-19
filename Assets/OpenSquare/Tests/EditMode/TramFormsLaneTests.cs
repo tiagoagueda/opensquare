@@ -72,6 +72,70 @@ namespace OpenSquare.Tests
             Assert.That(street.SetDirection(track, LaneDirection.Both).Validate(), Is.Empty);
         }
 
+        /// <summary>A tram street that turns a corner at two junctions <paramref name="between"/> metres apart, half of it at each.</summary>
+        static LaneNetwork CornerInTwoHalves(float between, float first, float second)
+        {
+            var input = new NetworkInput();
+            float a = math.radians(first), b = math.radians(first + second);
+            float3 p0 = new float3(-100f, 0f, 0f), p1 = float3.zero;
+            float3 p2 = p1 + new float3(math.cos(a), 0f, math.sin(a)) * between;
+            float3 p3 = p2 + new float3(math.cos(b), 0f, math.sin(b)) * 100f;
+            float3[] points = { p0, p1, p2, p3 };
+            foreach (float3 p in points) input.Nodes.Add(new NetworkInput.Node { Position = p });
+            for (int i = 0; i < 3; i++)
+            {
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(i + 1), Start = i, End = i + 1, Curve = Bezier3.Line(points[i], points[i + 1]), Section = RoadPresets.Get(RoadPresets.TramStreet),
+                });
+            }
+
+            input.ShapeJunctions();
+            return LaneNetworkBuilder.Build(input);
+        }
+
+        [Test]
+        public void TramTrackRunsThroughAPieceItsTwoJunctionsTakeWhole()
+        {
+            // #1272: a 9 m street between two corners left no lane, so no direction, and the track through it was not joined.
+            foreach (float between in new[] { 1f, 4f, 9f, 14f })
+            {
+                foreach (float bend in new[] { 25f, 40f, -40f })
+                {
+                    LaneNetwork n = CornerInTwoHalves(between, bend, bend);
+                    string what = $"{between} m between two {bend}° corners";
+                    foreach (LaneDirection way in new[] { LaneDirection.Forward, LaneDirection.Backward })
+                    {
+                        int a = TramLane(n, 0, way), b = TramLane(n, 1, way), c = TramLane(n, 2, way);
+                        Assert.That(new[] { a, b, c }, Has.None.EqualTo(-1), what);
+                        Assert.That(way == LaneDirection.Forward ? Joined(n, a, b) && Joined(n, b, c) : Joined(n, c, b) && Joined(n, b, a), Is.True, $"{what}, {way}");
+                        Assert.That(n.Lanes[b].Curve.Length(), Is.GreaterThan(0.1f), what);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ACornerInTwoHalvesIsAsWideAsTheWhole()
+        {
+            LaneNetwork n = CornerInTwoHalves(9f, 40f, 40f);
+            TrafficNetwork traffic = TrafficNetworkAdapter.Build(n).Network;
+            int tram = 0;
+            for (int t = 0; t < n.Turns.Length; t++)
+            {
+                NetTurn turn = n.Turns[t];
+                if (n.Lanes[turn.From].Type != LaneType.LightRail || n.Lanes[turn.To].Type != LaneType.LightRail || turn.Type == TurnType.UTurn) continue;
+                tram++;
+                int from = TrafficLaneOf(turn.From), to = TrafficLaneOf(turn.To);
+                float radius = traffic.Turns.First(x => x.FromLane == from && x.ToLane == to).TrackRadius;
+                Assert.That(radius, Is.GreaterThanOrEqualTo(RailSections.MinRadius(turn.Curve, 16)), "never tighter than it is drawn");
+                Assert.That(radius, Is.GreaterThan(8f), "the corner's, not its half's");
+            }
+
+            Assert.That(tram, Is.EqualTo(4));
+            int TrafficLaneOf(int lane) => TrafficNetworkAdapter.Build(n).TrafficLane[lane];
+        }
+
         [Test]
         public void ASingleTrackWithAPassingLoopIsOneLaneEachWayJoinedToTheLoopsTracks()
         {
