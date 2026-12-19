@@ -142,11 +142,7 @@ namespace OpenSquare.Core.Terrain.Import
                     File.Delete(path);
                 }
 
-                if (File.Exists(missing) && DownloadChecks.MissingMarkerExpired(File.GetLastWriteTimeUtc(missing), DateTime.UtcNow))
-                {
-                    File.Delete(missing);
-                }
-
+                ExpireMissing(missing);
                 if (!File.Exists(path) && !File.Exists(missing))
                 {
                     Status?.Invoke($"Downloading elevation {tile}");
@@ -592,6 +588,19 @@ namespace OpenSquare.Core.Terrain.Import
         }
 
         /// <summary>
+        /// Deletes a "no such file" marker (open sea, a grid that does not
+        /// cover the box) once it is old enough to ask again. The only place
+        /// the builder reads the clock: a cache's age, never the simulation.
+        /// </summary>
+        static void ExpireMissing(string missing)
+        {
+            if (File.Exists(missing) && DownloadChecks.MissingMarkerExpired(File.GetLastWriteTimeUtc(missing), DateTime.UtcNow))
+            {
+                File.Delete(missing);
+            }
+        }
+
+        /// <summary>
         /// The sea-floor grids of a map's box (issue #1266), each cached under
         /// <c>Cache/seafloor/</c> once fetched, so a rebuild never asks again.
         /// A service that says it has no data for the box is remembered for a
@@ -610,11 +619,7 @@ namespace OpenSquare.Core.Terrain.Import
                 string path = Path.Combine(folder, SeaFloorServices.CacheFileName(service, bounds.x, bounds.y, bounds.z, bounds.w));
                 string missing = path + ".missing";
                 if (File.Exists(path) && !DownloadChecks.IsTiffFile(path)) File.Delete(path);
-                if (File.Exists(missing) && DownloadChecks.MissingMarkerExpired(File.GetLastWriteTimeUtc(missing), DateTime.UtcNow))
-                {
-                    File.Delete(missing);
-                }
-
+                ExpireMissing(missing);
                 if (!File.Exists(path) && !File.Exists(missing))
                 {
                     Status?.Invoke($"Downloading the sea floor ({service.Name})");
