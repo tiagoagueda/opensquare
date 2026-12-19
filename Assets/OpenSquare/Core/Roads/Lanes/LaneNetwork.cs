@@ -59,6 +59,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// as on a tight curve. 0 for none; railway track keeps its limit.
             /// </summary>
             public float AdvisorySpeed;
+
+            /// <summary>The tram stops standing in it or beside it, whose capes, islands and platforms move its lanes (#1286, <see cref="Transit.TramStopShape"/>); null for none.</summary>
+            public List<Transit.StopOnStreet> Stops;
         }
 
         public sealed class Node
@@ -166,6 +169,13 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>First lane of each input segment: lanes of segment s are SegmentLaneStart[s] .. SegmentLaneStart[s + 1].</summary>
         public int[] SegmentLaneStart;
+
+        /// <summary>
+        /// How each input segment is rebuilt round the tram stops in it (#1286), null for one that is not.
+        /// The lanes above are the street's own, as if it had no stop, so nothing at its ends changes;
+        /// the paths traffic moves on bend with the shape (<see cref="TrafficNetworkAdapter"/>).
+        /// </summary>
+        public Transit.TramStopShape[] StopShapes;
 
         public static LaneNetwork Empty => LaneNetworkBuilder.Build(new NetworkInput());
 

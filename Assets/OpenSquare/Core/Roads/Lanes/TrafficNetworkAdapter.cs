@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Roads.Lanes
     /// left out), the same turns, junction control and signal stages. Traffic
     /// calls this whenever the road version changes.
     /// </summary>
-    public static class TrafficNetworkAdapter
+    public static partial class TrafficNetworkAdapter
     {
         /// <summary>Distance between points of a lane's path, in metres.</summary>
         const float Spacing = 2f;
@@ -276,6 +276,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Single and gauntlet tram track: the sections tram signals hold trams apart on (#1263, #1259).
             network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
+            BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }
 

@@ -111,6 +111,9 @@ namespace OpenSquare.Core.Transit
 
         // ------------------------------------------------------------ stop forms (#1262)
 
+        /// <summary>Length of a platform in the street (island, cape or central), metres: as long as their models.</summary>
+        public const float PlatformMetres = 30f;
+
         /// <summary>Width of a central platform between two tracks, metres: the tracks spread round it where the median is narrower.</summary>
         public const float CentralPlatformMetres = 3f;
 
@@ -136,7 +139,64 @@ namespace OpenSquare.Core.Transit
         /// </list>
         /// A street without tram track: <see cref="TramStopForm.Pavement"/>, and false.
         /// </summary>
-        public static bool Layout(IReadOnlyList<LaneType> types, IReadOnlyList<float> widths, float offset, out TramStopLayout layout)
+        public static bool Layout(IReadOnlyList<LaneType> types, IReadOnlyList<float> widths, float offset, out TramStopLayout layout) =>
+            Layout(types, widths, null, null, offset, out layout);
+
+        /// <summary>
+        /// As <see cref="Layout(IReadOnlyList{LaneType}, IReadOnlyList{float}, float, out TramStopLayout)"/> on a road's
+        /// cross-section, with what its tracks can carry (#1286). Past a cape the traffic drives over the track, so there is
+        /// a cape only where the track carries it (<see cref="CarriesTraffic"/>: rails flush in paving, running the way of
+        /// the lanes beside it); elsewhere (grass, ballast, single track, trams keeping to the other side than the traffic)
+        /// an island where it fits, else a kerbside stop, for which nobody leaves the lanes.
+        /// </summary>
+        public static bool Layout(CrossSection section, Setup.TrafficSide road, Setup.TrafficSide tram, float offset, out TramStopLayout layout)
+        {
+            int n = section.Lanes.Count;
+            var types = new LaneType[n];
+            var widths = new float[n];
+            var ways = new LaneDirection[n];
+            for (int i = 0; i < n; i++)
+            {
+                LaneSpec lane = section.Lanes[i];
+                types[i] = lane.Type;
+                widths[i] = lane.Width;
+                ways[i] = lane.Direction;
+            }
+
+            return Layout(types, widths, ways, (track, lanes) => CarriesTraffic(section, road, tram, track, lanes), offset, out layout);
+        }
+
+        /// <summary>
+        /// Whether the traffic of the strips <paramref name="lanes"/> may drive over the track of strip
+        /// <paramref name="track"/> past a cape: its rails lie flush in paving (not grass, ballast, gravel or earth),
+        /// and it runs one way, theirs. Bicycles do not need it: they ride over the cape.
+        /// </summary>
+        public static bool CarriesTraffic(CrossSection section, Setup.TrafficSide road, Setup.TrafficSide tram, int track, IReadOnlyList<int> lanes)
+        {
+            LaneSpec rails = section.Lanes[track];
+            bool paved = rails.Surface == Surface.Asphalt || rails.Surface == Surface.Concrete || rails.Surface == Surface.Setts ||
+                         rails.Surface == Surface.Pavers || rails.Surface == Surface.Calcada;
+            LaneDirection way = rails.Direction;
+            if (tram != road && way != LaneDirection.Both)
+            {
+                way = way == LaneDirection.Forward ? LaneDirection.Backward : LaneDirection.Forward; // as LaneNetworkBuilder runs them
+            }
+
+            foreach (int lane in lanes)
+            {
+                LaneSpec spec = section.Lanes[lane];
+                if (!TakesCars(spec.Type)) continue;
+                if (!paved || way == LaneDirection.Both || spec.Direction != way) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>A lane cars and buses drive in.</summary>
+        public static bool TakesCars(LaneType type) => type == LaneType.Driving || type == LaneType.Bus;
+
+        static bool Layout(IReadOnlyList<LaneType> types, IReadOnlyList<float> widths, IReadOnlyList<LaneDirection> ways,
+            Func<int, IReadOnlyList<int>, bool> carries, float offset, out TramStopLayout layout)
         {
             layout = new TramStopLayout { Form = TramStopForm.Pavement, Offset = offset, Facing = -1f };
             int n = Math.Min(types.Count, widths.Count);
@@ -174,14 +234,18 @@ namespace OpenSquare.Core.Transit
             // On the pavement: the stop at the kerb, traffic between it and the track waiting while the doors are open.
             if (offset >= kerbRight || offset <= kerbLeft)
             {
-                bool right = offset >= kerbRight;
-                layout.Track = right ? last : first;
-                layout.Facing = right ? -1f : 1f;
-                layout.Near = layout.Far = right ? kerbRight : kerbLeft;
-                if (right) AddTraffic(types, last + 1, roadLast, layout.Held);
-                else AddTraffic(types, roadFirst, first - 1, layout.Held);
-                layout.Form = layout.Held.Count > 0 ? TramStopForm.Kerbside : TramStopForm.Pavement;
+                AtKerb(offset >= kerbRight, layout);
                 return true;
+            }
+
+            void AtKerb(bool right, TramStopLayout at)
+            {
+                at.Track = right ? last : first;
+                at.Facing = right ? -1f : 1f;
+                at.Near = at.Far = right ? kerbRight : kerbLeft;
+                if (right) AddTraffic(types, last + 1, roadLast, at.Held);
+                else AddTraffic(types, roadFirst, first - 1, at.Held);
+                at.Form = at.Held.Count > 0 ? TramStopForm.Kerbside : TramStopForm.Pavement;
             }
 
             // Between two tracks with nothing that drives between them: a central platform.
@@ -200,7 +264,7 @@ namespace OpenSquare.Core.Transit
                 float gap = left[j] - left[i + 1];
                 float shift = Math.Max(0f, (CentralPlatformMetres - gap) * 0.5f);
                 var narrowed = new List<(int strip, float width)>();
-                if (shift > 0f && (!Narrow(types, widths, i - 1, -1, shift, narrowed) || !Narrow(types, widths, j + 1, 1, shift, narrowed)))
+                if (shift > 0f && (!Narrow(types, widths, ways, i - 1, -1, shift, narrowed) || !Narrow(types, widths, ways, j + 1, 1, shift, narrowed)))
                 {
                     break; // no room for the tracks to spread without closing the street: an island or a cape beside them instead
                 }
@@ -229,8 +293,20 @@ namespace OpenSquare.Core.Transit
             layout.Facing = -s;
             bool traffic = side ? Traffic(types, last + 1, roadLast) : Traffic(types, roadFirst, first - 1);
             var island = new List<(int strip, float width)>();
-            if (!traffic || room < IslandWidthMetres + LaneType.Driving.MinWidth() || (offset - edge) * s >= IslandWidthMetres ||
-                !Narrow(types, widths, side ? last + 1 : first - 1, side ? 1 : -1, IslandWidthMetres, island))
+            var crossed = new List<int>();
+            if (side) AddTraffic(types, last + 1, roadLast, crossed);
+            else AddTraffic(types, roadFirst, first - 1, crossed);
+            bool cape = carries == null || carries(track, crossed); // #1286: past a cape the traffic drives over the track
+            bool fits = traffic && room >= IslandWidthMetres + LaneType.Driving.MinWidth() &&
+                        Narrow(types, widths, ways, side ? last + 1 : first - 1, side ? 1 : -1, IslandWidthMetres, island);
+            if (!fits && traffic && !cape)
+            {
+                AtKerb(side, layout);
+                layout.Offset = kerb;
+                return true;
+            }
+
+            if (!fits || ((offset - edge) * s >= IslandWidthMetres && cape))
             {
                 layout.Form = TramStopForm.Cape;
                 layout.Offset = (edge + kerb) * 0.5f;
@@ -290,6 +366,17 @@ namespace OpenSquare.Core.Transit
             }
         }
 
+        /// <summary>Of <paramref name="lanes"/> from place <paramref name="from"/> on, the first that takes cars the way of <paramref name="taken"/>; -1 for none.</summary>
+        static int MergesInto(IReadOnlyList<LaneType> types, IReadOnlyList<LaneDirection> ways, List<int> lanes, int from, int taken)
+        {
+            for (int i = from; i < lanes.Count; i++)
+            {
+                if (TakesCars(types[lanes[i]]) && ways[lanes[i]] == ways[taken]) return lanes[i];
+            }
+
+            return -1;
+        }
+
         /// <summary>
         /// Makes <paramref name="metres"/> of room beside a track, from the strip
         /// <paramref name="from"/> outwards (<paramref name="step"/> +1 to the right,
@@ -298,9 +385,10 @@ namespace OpenSquare.Core.Transit
         /// narrowed (the nearest first, none below its narrowest), and where that is
         /// not enough the nearest lane taken (width 0) and the rest from the next.
         /// Adds each strip it takes room from, with the width it keeps; false (and
-        /// nothing added) when that would leave that side no traffic lane.
+        /// nothing added) when that would leave that side no traffic lane, or (with the
+        /// lanes' <paramref name="ways"/>) the cars of a lane taken none to merge into.
         /// </summary>
-        static bool Narrow(IReadOnlyList<LaneType> types, IReadOnlyList<float> widths, int from, int step, float metres, List<(int strip, float width)> into)
+        static bool Narrow(IReadOnlyList<LaneType> types, IReadOnlyList<float> widths, IReadOnlyList<LaneDirection> ways, int from, int step, float metres, List<(int strip, float width)> into)
         {
             var taken = new List<(int strip, float width)>();
             var lanes = new List<int>();
@@ -350,6 +438,11 @@ namespace OpenSquare.Core.Transit
                         int k = lanes.Count > whole ? lanes[whole] : -1;
                         if (k < 0 || widths[k] - metres < types[k].MinWidth() - 1e-4f) return false;
                         taken.Add((k, widths[k] - metres));
+                    }
+
+                    for (int w = 0; w < whole && ways != null; w++)
+                    {
+                        if (TakesCars(types[lanes[w]]) && MergesInto(types, ways, lanes, whole, lanes[w]) < 0) return false;
                     }
                 }
             }
