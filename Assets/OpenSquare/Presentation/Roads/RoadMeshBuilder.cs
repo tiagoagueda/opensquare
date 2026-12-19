@@ -245,9 +245,13 @@ namespace OpenSquare.Presentation.Roads
                 float railTop = type == LaneType.Rail
                     ? AsphaltY + (surface == Surface.Asphalt || surface == Surface.Setts ? 0.01f : RailHeight)
                     : AsphaltY + RailTopOver(bed);
-                foreach (float side in new[] { -0.5f, 0.5f })
+                // Gauntlet tram track (#1263) has four rails, each way's pair interlaced with the other's.
+                OpenSquare.Core.Rail.TramTrackForm form = type == LaneType.LightRail
+                    ? OpenSquare.Core.Rail.TramForms.FormOf(section.Lanes[k].Direction == LaneDirection.Both, section.Id)
+                    : OpenSquare.Core.Rail.TramTrackForm.Double;
+                foreach (float across in OpenSquare.Core.Rail.TramForms.RailOffsets(gauge, form))
                 {
-                    AddOffsetStrip(centre, 0f, 1f, middle + side * gauge, RailHalfWidth, railTop, RailSubMesh, length);
+                    AddOffsetStrip(centre, 0f, 1f, middle + across, RailHalfWidth, railTop, RailSubMesh, length);
                 }
             }
         }

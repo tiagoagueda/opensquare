@@ -95,8 +95,18 @@ namespace OpenSquare.Core.Roads.Lanes
                     // A single or reversible track: a traffic lane each way on the same rails (the other way keyed apart).
                     reverseLane[i] = builder.AddLane(kind, lane.ToJunction, lane.FromJunction, ToPolyline(lane.Curve.Reversed(), lane.Length),
                         speed, (long)(lane.Key | ReverseKeyBit));
-                    builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.RailCatenary) != 0, lane.GaugeMm);
-                    builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
+                    if (kind == LaneKind.Tram)
+                    {
+                        // A single or gauntlet tram track (#1263): the tram's own wire and gauge, no railway of its own.
+                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.TramCatenary) != 0, lane.GaugeMm);
+                    }
+                    else
+                    {
+                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.RailCatenary) != 0, lane.GaugeMm);
+                        builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
+                    }
+
+                    roadLane.Add(i); // the traffic lane the other way is this lane's too (#1263: RoadLane keeps step with the traffic lanes)
                 }
 
                 // Sidewalks run Start to End; vehicle lanes run in their travel direction. Both match From and To.

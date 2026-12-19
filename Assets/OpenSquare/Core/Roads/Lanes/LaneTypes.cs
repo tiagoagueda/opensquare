@@ -183,6 +183,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Track for rail vehicles: tram or railway.</summary>
         public static bool IsTrack(this LaneType type) => type == LaneType.LightRail || type == LaneType.Rail;
 
+        /// <summary>
+        /// Whether a strip of this type may be worked both ways (<see cref="LaneDirection.Both"/>
+        /// on a lane vehicles move on): a single or reversible railway track, and single or
+        /// gauntlet tram track (#1263).
+        /// </summary>
+        public static bool MayRunBothWays(this LaneType type) => type == LaneType.Rail || type == LaneType.LightRail;
+
         /// <summary>Whether people walk on it.</summary>
         public static bool IsWalkable(this LaneType type) => type == LaneType.Sidewalk || type == LaneType.Shoulder;
 

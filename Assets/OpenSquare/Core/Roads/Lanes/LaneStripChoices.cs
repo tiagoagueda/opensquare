@@ -60,7 +60,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The directions a strip of this type may have: one way or the other when directed, else both ways.</summary>
         public static IReadOnlyList<LaneDirection> Directions(LaneType type) =>
-            type == LaneType.Rail ? new[] { LaneDirection.Forward, LaneDirection.Backward, LaneDirection.Both }
+            type.MayRunBothWays() ? new[] { LaneDirection.Forward, LaneDirection.Backward, LaneDirection.Both } // single tram track too (#1263)
             : Directed(type) ? new[] { LaneDirection.Forward, LaneDirection.Backward }
             : new[] { LaneDirection.Both };
 
