@@ -22,11 +22,27 @@ namespace OpenSquare.Core.Rail
     }
 
     /// <summary>
+    /// What the lane editor says of one tram strip that runs both ways (#1280). Part of the
+    /// save format: append only.
+    /// </summary>
+    public enum TramStripForm : byte
+    {
+        /// <summary>As its road's preset has it (<see cref="TramForms.IsGauntlet"/>): every strip of an older save.</summary>
+        AsPreset,
+
+        /// <summary>Gauntlet track, whatever its road.</summary>
+        Gauntlet,
+
+        /// <summary>Plain single track, in a gauntlet preset's road too.</summary>
+        Single,
+    }
+
+    /// <summary>
     /// Single and gauntlet tram track (#1263). A single track is a tram strip that
     /// runs both ways (<c>light-rail both</c> in a preset, or the lane editor's
     /// "both ways" for a tram track). A gauntlet is such a strip in a road built from
-    /// a gauntlet preset (<see cref="IsGauntlet"/>): the preset id says so, as a gauge
-    /// changer's does, so no save format changes. Trams never pass each other on
+    /// a gauntlet preset (<see cref="IsGauntlet"/>: the preset id says so, as a gauge
+    /// changer's does), or one the lane editor made so (<see cref="TramStripForm"/>, #1280). Trams never pass each other on
     /// either: <see cref="TramSingleTrack"/> finds the stretches one tram at a time
     /// may be in. A passing loop is a short stretch of double track between two
     /// single ones.
@@ -61,9 +77,18 @@ namespace OpenSquare.Core.Rail
             return own.StartsWith(GauntletWord, StringComparison.Ordinal);
         }
 
-        /// <summary>The form of a tram strip: double unless it runs both ways; then a gauntlet in a gauntlet road, else single.</summary>
-        public static TramTrackForm FormOf(bool bothWays, string presetId) =>
-            !bothWays ? TramTrackForm.Double : IsGauntlet(presetId) ? TramTrackForm.Gauntlet : TramTrackForm.Single;
+        /// <summary>
+        /// The form of a tram strip: double unless it runs both ways; then what the lane editor made of it
+        /// (<paramref name="own"/>), else a gauntlet in a gauntlet road, else single.
+        /// </summary>
+        public static TramTrackForm FormOf(bool bothWays, string presetId, TramStripForm own = TramStripForm.AsPreset) =>
+            !bothWays ? TramTrackForm.Double
+            : own == TramStripForm.Gauntlet || (own != TramStripForm.Single && IsGauntlet(presetId)) ? TramTrackForm.Gauntlet
+            : TramTrackForm.Single;
+
+        /// <summary>What a strip must say of itself to be a gauntlet, or plain single track, in a road of this preset: nothing when the preset says it.</summary>
+        public static TramStripForm Own(bool gauntlet, string presetId) =>
+            gauntlet == IsGauntlet(presetId) ? TramStripForm.AsPreset : gauntlet ? TramStripForm.Gauntlet : TramStripForm.Single;
 
         /// <summary>
         /// Where the rails of one tram strip lie across it, metres from its middle (right

@@ -949,6 +949,9 @@
   "glyph/os-road-height": {
    "models": {}
   },
+  "glyph/os-track-gauntlet": {
+   "models": {}
+  },
   "glyph/os-turn-left": {
    "models": {}
   },

@@ -158,6 +158,7 @@ namespace OpenSquare.Core.Transit
                 int interval = RealLines.ParseInterval(Get("interval"));
                 line.PeakMinutes = line.OffPeakMinutes = interval;
                 AddStops(line, r, nodes);
+                AddPlatforms(line, r, nodes);
                 if (line.Stops.Count > 2 && line.Stops[0].Id == line.Stops[line.Stops.Count - 1].Id)
                 {
                     line.Stops.RemoveAt(line.Stops.Count - 1);
@@ -196,7 +197,7 @@ namespace OpenSquare.Core.Transit
                     bool take = pass switch
                     {
                         0 => IsStopRole(m.Role),
-                        1 => m.Role.StartsWith("platform", StringComparison.Ordinal),
+                        1 => IsPlatformRole(m.Role),
                         _ => node?.Tags != null && IsStopNode(node.Tags),
                     };
                     if (!take) continue;
@@ -208,6 +209,43 @@ namespace OpenSquare.Core.Transit
                 }
             }
         }
+
+        /// <summary>
+        /// Gives each stop read from a stop position the platform passengers wait on (#1288): the relation's nearest
+        /// platform member within <see cref="RealStopSides.PlatformReach"/>. A relation is one direction of the line,
+        /// so its platforms are that direction's. Platforms drawn as areas (ways) have no place in what is downloaded.
+        /// </summary>
+        static void AddPlatforms(RealLine line, Relation r, Dictionary<long, Node> nodes)
+        {
+            var platforms = new List<(double lat, double lon)>();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Member m in r.Members)
+            {
+                if (m.Type != "node" || !IsPlatformRole(m.Role)) continue;
+                ids.Add(m.Ref.ToString(CultureInfo.InvariantCulture));
+                nodes.TryGetValue(m.Ref, out Node node);
+                double lat = node?.Lat ?? m.Lat, lon = node?.Lon ?? m.Lon;
+                if (!double.IsNaN(lat) && !double.IsNaN(lon)) platforms.Add((lat, lon));
+            }
+
+            foreach (RealStop stop in line.Stops)
+            {
+                if (ids.Contains(stop.Id)) continue; // the platform itself
+                double best = RealStopSides.PlatformReach;
+                foreach (var (lat, lon) in platforms)
+                {
+                    System.Numerics.Vector2 off = Roads.Osm.OsmStreetNetwork.Project(stop.Latitude, stop.Longitude, lon, lat);
+                    double metres = off.Length();
+                    if (metres > best) continue;
+                    best = metres;
+                    stop.HasPlatform = true;
+                    stop.PlatformLatitude = lat;
+                    stop.PlatformLongitude = lon;
+                }
+            }
+        }
+
+        static bool IsPlatformRole(string role) => role.StartsWith("platform", StringComparison.Ordinal);
 
         static bool IsStopRole(string role) =>
             role.StartsWith("stop", StringComparison.Ordinal) || role.EndsWith("_stop", StringComparison.Ordinal);

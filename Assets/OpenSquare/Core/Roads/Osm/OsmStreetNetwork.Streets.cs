@@ -71,7 +71,7 @@ namespace OpenSquare.Core.Roads.Osm
         // ---------------------------------------------------------------- trams
 
         /// <summary>
-        /// Marks the streets a tram way runs along (most of the street's nodes within <see cref="TramReach"/> of it).
+        /// Marks the streets a tram way runs along (most of the street's nodes, or of its length, within <see cref="TramReach"/> of it).
         /// <paramref name="gauges"/> (issue #1260), one for each tram line in <paramref name="trams"/> or null: the
         /// gauge of the tram way, millimetres, <see cref="TrackGauges.Unset"/> when not known. A street takes the gauge of the lines along it that
         /// is commonest by length (the lower on a tie), see <see cref="TramGaugeOf"/>. A street whose own tags give it
@@ -132,7 +132,7 @@ namespace OpenSquare.Core.Roads.Osm
                         if (DistanceToPolyline(p, line, 0, line.Length - 1) <= TramReach) near++;
                     }
 
-                    if (near < points.Count * 0.6f) continue;
+                    if (near < points.Count * 0.6f && !MostlyAlong(points, line)) continue;
                     along ??= new Dictionary<int, float>();
                     along.TryGetValue(lineGauges[index], out float length);
                     along[lineGauges[index]] = length + Length(line);
@@ -150,6 +150,22 @@ namespace OpenSquare.Core.Roads.Osm
                     TramStreets++;
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether a tram line runs along most of a street's length (#1272): a straight street of two nodes, one of them a
+        /// corner the track cuts, had only half its nodes by the track, so its track was lost and the line cut there.
+        /// </summary>
+        static bool MostlyAlong(List<Vector2> street, Vector2[] line)
+        {
+            int total = 0, near = 0;
+            foreach (Vector2 p in Samples(street.ToArray()))
+            {
+                total++;
+                if (DistanceToPolyline(p, line, 0, line.Length - 1) <= TramReach) near++;
+            }
+
+            return total > 0 && near >= total * 0.6f;
         }
 
         /// <summary>

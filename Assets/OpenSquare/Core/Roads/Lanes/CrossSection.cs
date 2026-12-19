@@ -83,6 +83,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public LaneVehicles Vehicles;
 
+        /// <summary>
+        /// Tram track that runs both ways only (#1280): laid as gauntlet or plain single track in the lane
+        /// editor; the default is as the road's preset has it (<see cref="CrossSection.TramForm"/>).
+        /// </summary>
+        public Rail.TramStripForm TramForm;
+
         public LaneSpec(LaneType type, LaneDirection direction, float width = 0f, Surface? surface = null, TurnMask turns = TurnMask.None)
         {
             Type = type;
@@ -93,6 +99,7 @@ namespace OpenSquare.Core.Roads.Lanes
             Change = LaneChangeBan.None;
             SpeedLimit = 0f;
             Vehicles = LaneVehicles.None;
+            TramForm = Rail.TramStripForm.AsPreset;
         }
 
         /// <summary>Whether the lane has a speed limit or road users of its own (issues #923, #926).</summary>
@@ -101,7 +108,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public bool Equals(LaneSpec other) =>
             Type == other.Type && Direction == other.Direction && Width.Equals(other.Width) &&
             Surface == other.Surface && Turns == other.Turns && Change == other.Change &&
-            SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles;
+            SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles && TramForm == other.TramForm;
 
         /// <summary>The same strip as built, whatever its signs say: its own limit and road users aside (they cost nothing to change).</summary>
         public bool SameBuilt(LaneSpec other)
@@ -113,7 +120,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public override bool Equals(object obj) => obj is LaneSpec other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, (int)Vehicles);
+        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, HashCode.Combine((int)Vehicles, (int)TramForm));
 
         public override string ToString() => $"{Type} {Direction} {Width:0.##} m {Surface}";
     }
@@ -321,6 +328,10 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The road users strip <paramref name="index"/> carries: its own within its kind's, or all its kind's (issue #926).</summary>
         public LaneVehicles LaneVehiclesOf(int index) => LaneRules.VehiclesOf(Lanes[index].Type, Lanes[index].Vehicles);
+
+        /// <summary>How the tram track in strip <paramref name="index"/> is laid: a track of a double line, single track or gauntlet (#1263, #1280).</summary>
+        public Rail.TramTrackForm TramForm(int index) =>
+            Rail.TramForms.FormOf(Lanes[index].Type == LaneType.LightRail && Lanes[index].Direction == LaneDirection.Both, Id, Lanes[index].TramForm);
 
         /// <summary>Whether any strip has a speed limit or road users of its own.</summary>
         public bool HasLaneRules

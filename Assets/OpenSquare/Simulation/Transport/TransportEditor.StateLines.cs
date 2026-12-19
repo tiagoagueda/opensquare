@@ -142,7 +142,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 foreach (TransitVehicleType built in TransitVehicleCatalog.AtEveryGauge(candidate))
                 {
-                    string why = PlatformsTooShort(em, stations, built.Id) ?? CannotReach(em, depot, stations, built.Id, shape, out _);
+                    string why = PlatformsTooShort(em, stations, built.Id) ?? CannotReach(em, depot, stations, built.Id, shape);
                     if (why == null)
                     {
                         train = built;

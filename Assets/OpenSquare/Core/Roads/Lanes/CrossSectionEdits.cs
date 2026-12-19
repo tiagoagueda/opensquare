@@ -54,6 +54,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // A strip of another kind takes that kind's usual width, and a surface that suits it:
                 // its own when the two kinds are paved alike (setts stay setts from car to bus lane), else the usual one.
                 bool pavedAlike = lane.Type.DefaultSurface() == type.DefaultSurface();
+                lane.TramForm = Rail.TramStripForm.AsPreset;
                 lane.Type = type;
                 lane.Width = type == LaneType.Parking ? KerbParking.StripWidth(section.KerbOf(index).Layout) : type.DefaultWidth();
                 IReadOnlyList<Surface> surfaces = LaneStripChoices.Surfaces(type);
@@ -97,6 +98,15 @@ namespace OpenSquare.Core.Roads.Lanes
             Change(section, index, lane =>
             {
                 lane.Direction = direction;
+                if (direction != LaneDirection.Both) lane.TramForm = Rail.TramStripForm.AsPreset;
+                return lane;
+            });
+
+        /// <summary>Lays a tram strip that runs both ways as gauntlet (interlaced) track, or as plain single track (#1280); no change to any other strip.</summary>
+        public static CrossSection SetGauntlet(this CrossSection section, int index, bool gauntlet) =>
+            Change(section, index, lane =>
+            {
+                if (LaneStripChoices.HasGauntlet(lane)) lane.TramForm = Rail.TramForms.Own(gauntlet, section.Id);
                 return lane;
             });
 

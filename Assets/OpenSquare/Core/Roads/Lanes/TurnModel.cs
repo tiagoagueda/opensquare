@@ -129,6 +129,9 @@ namespace OpenSquare.Core.Roads.Lanes
             set => m_Gauge = Rail.TrackGauges.Pack(value);
         }
 
+        /// <summary>Tram track in a street from OpenStreetMap (#1272, <see cref="OpenSquare.Core.Traffic.Lane.MappedTrack"/>).</summary>
+        public bool MappedTrack;
+
         /// <summary>Railway track: its kind of line (RailKind + 1), 0 for anything else; and whether it is a gauge changer.</summary>
         public byte RailKind;
         public bool GaugeChanger;
@@ -152,7 +155,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>
         /// Tram track worked both ways that is gauntlet (interlaced) track (#1263): its road's
-        /// preset is a gauntlet's (<see cref="Rail.TramForms.IsGauntlet"/>). Like single track,
+        /// preset is a gauntlet's (<see cref="Rail.TramForms.IsGauntlet"/>), or that the lane editor made one (#1280). Like single track,
         /// one tram at a time (<see cref="TramSections"/>); drawn with four rails, no switches.
         /// </summary>
         public bool Gauntlet;

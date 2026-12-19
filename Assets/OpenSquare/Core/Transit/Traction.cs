@@ -63,6 +63,13 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
+        /// Whether a tram climbs the tram track of a lane: by its slope, and always where the track is a mapped
+        /// street's (<paramref name="mapped"/>, #1272): real trams run there, and the slope of a mapped street is
+        /// the survey's roofs and walls as much as the street.
+        /// </summary>
+        public static bool ClimbsTrack(TransitVehicleType type, int gradePermille, bool mapped) => mapped || Climbs(type, gradePermille);
+
+        /// <summary>
         /// The power a line's vehicles draw while they run, watts: energy per
         /// kilometre on the wire times the service speed, for each vehicle out.
         /// Zero for vehicles that do not draw from wires.

@@ -1,0 +1,136 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Commands;
+using OpenSquare.Core;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Traffic;
+using OpenSquare.Simulation.Transport;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>Real lines opened on streets already built (issues #1272, #1288): their stops, their depot and the part of them that runs.</summary>
+    public class RealLineImportTests
+    {
+        World m_World;
+        TrafficSide m_Side;
+        EntityManager Em => m_World.EntityManager;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_World = new World("Real Line Import Test World");
+            Entity clock = Em.CreateEntity(typeof(SimClock));
+            Em.SetComponentData(clock, SimClock.Create(7, 0L));
+            TransportRules.Current = null;
+            BusStopRules.Current = null;
+            m_Side = GameSetup.Current.TrafficSides.Road;
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(0f)), "Flat");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            GameSetup.Current.TrafficSides.Road = m_Side;
+            MapSession.Close();
+            m_World.Dispose();
+            TransportRules.Current = null;
+        }
+
+        void Street(string preset, float fromX, float toX, float z)
+        {
+            new BuildRoadCommand(Bezier3.Line(new float3(fromX, 0f, z), new float3(toX, 0f, z)), RoadPresets.Get(preset)).Apply(Em, 0);
+            RoadWorksSystem.FinishAll(Em);
+        }
+
+        static RealLine Line(TransitMode mode, params (float x, float z)[] stops)
+        {
+            var line = new RealLine { Source = "osm", Id = "1", Label = "1", Mode = mode };
+            foreach ((float x, float z) in stops)
+            {
+                line.Stops.Add(new RealStop { Id = "s" + line.Stops.Count, Position = new System.Numerics.Vector2(x, z) });
+            }
+
+            return line;
+        }
+
+        ImportTransitLinesCommand Import(RealLine line)
+        {
+            m_World.GetOrCreateSystemManaged<LaneNetworkSystem>().Update();
+            m_World.GetOrCreateSystemManaged<TrafficSystem>().Update();
+            var command = new ImportTransitLinesCommand(new List<RealLine> { line });
+            command.Apply(Em, 0);
+            return command;
+        }
+
+        static string Why(ImportTransitLinesCommand command) => string.Join(" ", command.Reasons);
+
+        List<float3> Stops()
+        {
+            var at = new List<float3>();
+            foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(Em))
+            {
+                if (TransportCatalog.Type(f.Type.ToString())?.Kind == TransportFacilityKind.BusStop) at.Add(f.Position);
+            }
+
+            return at;
+        }
+
+        [Test]
+        public void ATramLineIsNotGivenADepotOnTrackThatDoesNotJoinItsOwn()
+        {
+            Street(RoadPresets.TramStreet, -400f, 400f, 0f);
+            Street(RoadPresets.TramStreet, -400f, 400f, 600f);
+            bool placed = false;
+            foreach ((float3 position, float yaw) in TransportEditor.DepotPlaces(Em, TransportCatalog.Type("tram.depot"), new[] { new float3(0f, 0f, 600f) }, 400))
+            {
+                if (TransportEditor.Place(Em, TransportCatalog.Type("tram.depot"), position, yaw, 0, true, out _, out _) == Entity.Null) continue;
+                placed = true;
+                break;
+            }
+
+            Assert.That(placed, Is.True, "the other network's depot");
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-250f, 0f), (0f, 0f), (250f, 0f)));
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+            Assert.That(command.DepotsPlaced, Is.EqualTo(1), "one on its own track");
+        }
+
+        [Test]
+        public void ARealStopStandsOnARoadDrawnWithoutAPavement()
+        {
+            Street(RoadPresets.CountryLane, -400f, 400f, 0f);
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Bus, (-250f, 5f), (250f, 5f)));
+            Assert.That(command.StopsPlaced, Is.EqualTo(2), Why(command));
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+        }
+
+        [Test]
+        public void ALineThatIsCutRunsOnItsLongestPart()
+        {
+            Street(RoadPresets.LocalStreet, -800f, 200f, 0f);
+            Street(RoadPresets.LocalStreet, -800f, 200f, 600f); // not joined to the first
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Bus, (-600f, 5f), (-300f, 5f), (0f, 5f), (0f, 605f)));
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+            Assert.That(command.Shortened, Is.EqualTo(1));
+        }
+
+        [TestCase(TrafficSide.Right, -1)]
+        [TestCase(TrafficSide.Left, 1)]
+        public void AStopPositionOnTheCentreLineGoesToTheKerbItsLineRunsBeside(TrafficSide side, int north)
+        {
+            GameSetup.Current.TrafficSides.Road = side;
+            Street(RoadPresets.LocalStreet, -400f, 400f, 0f);
+            Import(Line(TransitMode.Bus, (-250f, 0f), (250f, 0f))); // eastwards
+            List<float3> stops = Stops();
+            Assert.That(stops.Count, Is.EqualTo(2));
+            foreach (float3 stop in stops) Assert.That(stop.z * north, Is.GreaterThan(1f), side + "-hand traffic");
+        }
+    }
+}

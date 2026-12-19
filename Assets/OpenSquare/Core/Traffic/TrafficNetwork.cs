@@ -235,6 +235,13 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Track: its gauge in millimetres, 0 for a central guide rail (#1307); <see cref="Rail.TrackGauges.Unset"/> for none given, which trams take for standard gauge.</summary>
         public int GaugeMm { get; internal set; } = Rail.TrackGauges.Unset;
 
+        /// <summary>
+        /// Tram track in a street from OpenStreetMap (#1272): the real trams climb it, whatever slope its ground has here.
+        /// A mapped city's heights are a surface 30 m coarse with its roofs in it, so a street between houses comes out
+        /// two or three times as steep as it is.
+        /// </summary>
+        public bool MappedTrack { get; internal set; }
+
         /// <summary>Railway track: the kind of line it is (<see cref="Rail.RailKind"/> + 1), 0 for anything else.</summary>
         public byte RailKind { get; internal set; }
 
@@ -1281,12 +1288,13 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);
 
-        /// <summary>Marks a lane as under a live wire, and its track gauge (none given: standard).</summary>
-        public void SetTraction(int lane, bool wired, int gaugeMm = Rail.TrackGauges.Unset)
+        /// <summary>Marks a lane as under a live wire, its track gauge (none given: standard) and whether it is tram track of a mapped street (<see cref="Lane.MappedTrack"/>).</summary>
+        public void SetTraction(int lane, bool wired, int gaugeMm = Rail.TrackGauges.Unset, bool mapped = false)
         {
             Lane l = m_Network.LaneList[lane];
             l.Wired = wired;
             l.GaugeMm = gaugeMm;
+            l.MappedTrack = mapped;
         }
 
         /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, and whether it is equipped for rubber-tyred trains (#1189).</summary>
