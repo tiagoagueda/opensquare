@@ -1006,6 +1006,99 @@ it is quicker by more than the minute the driver takes to change cabs
 (`TramStops.ChangesEnds`); otherwise, and always for a single-ended tram,
 it drives on round the loop. Elsewhere on the line a tram never reverses.
 
+## Tram figures and the Lisbon corner fixture (#1257)
+
+Plan #1256 brings trams nearer to real networks: tight street corners
+(#1258), tram signals (#1259), gauges (#1260), guided trams on a central
+rail (#1261), stops (#1262), network forms (#1263) and assets (#1264).
+These are the figures and the fixed case that work is measured against.
+
+**The Lisbon corner.** At R. Vítor Cordon and R. dos Duques de Bragança,
+900 mm track under 600 V wire runs down a steep street on setts and turns
+90° into a narrow one. The curve begins back up the street and sweeps across
+the carriageway. `Assets/OpenSquare/Tests/EditMode/Fixtures/lisbon-vitor-cordon.osm`
+is OpenStreetMap there (streets and working tram track with a node within
+150 m of the corner; (c) OpenStreetMap contributors, ODbL 1.0), cut from the
+Geofabrik Portugal extract of 13 Dec 2026 by `Tools/fixtures/osm_corner.py`.
+`TramCornerFixtureTests` (Unity-free) and `TramCornerSectionTests` (edit
+mode) say what is there and what the city import makes of it today:
+
+- OSM draws the turn as a quarter circle whose tightest stretch is about
+  10.5 m: below the 25 m light rail may curve on the open line and the 18 m
+  of depot track (`RailRules`), so no curve that tight can be built today.
+- The two tram ways (one a direction) do not keep within 4 m of one street,
+  so they are not folded into the streets: they are laid as 900 mm, 600 V
+  light rail of their own (#1120), over the streets, and the streets get no
+  tram option.
+- The corner is a crossroads. Both tram ways pass through the streets' node,
+  so one node joins four street arms and four track arms.
+- The import keeps only the ends of each track piece there, so OSM's curve
+  is lost: the track reaches the node heading one way and leaves heading
+  another, a kink of about 70°, and the turn is left to the junction
+  (`LaneNetworkBuilder`, at most `RailBends.TramMaxTurnDegrees`).
+- Where a tram way does run along a street it is folded into it, and the
+  street gets standard-gauge track: the way's gauge is lost (#1260; the test
+  that says so is ignored until then).
+
+In a game, `-osrealmap 38.70796,-9.14205,800,800,vitor-cordon
+-osrealmaplayers streets -osimportcity` imports the place. The junction test
+grid's `tramcorners` kinds (ROADS.md, "The junction test grid") build tram
+corners of every angle, on tilted ground too, and report each tram turn's
+radius (`tram_r`).
+
+**Tightest curves.** A tram's tightest curve depends on the vehicle: its
+overhangs and the distance between its bogies (UK and Irish tram guidance
+give no figure for that reason). Published figures:
+
+| Vehicle or network | Tightest curve | Source |
+|---|---|---|
+| Translohr, every length (central guide rail) | 10.5 m | NTL 2013 comparison; Alstom Translohr brochure |
+| Zürich network, 1000 mm | 14.5 m | VBZ network access conditions (2024) |
+| Bombardier Flexity 2, De Lijn, 1000 mm | 16 m / 18 m | Bombardier data sheet (2014) |
+| Siemens Avenio (The Hague); Alstom Citadis X05 | 25 m (Citadis 18 m in depots) | Siemens and Alstom data sheets |
+| Stadler Variobahn (Croydon) | 25 m | Stadler spec sheet (TfL FOI) |
+| Melbourne new track (Yarra Trams standard) | 25 m | Yarra Trams CE-019-ST-0006 (2023) |
+| Lisbon Metro's Linha Violeta light rail (tender) | 50 m; 15 to 25 m by exception | Metropolitano de Lisboa, tender annex X |
+| Lisbon's trams (two-axle, articulated) | not published | 900 mm was chosen for tighter curves than standard gauge allowed |
+
+The two-axle Lisbon tram is 8.385 m long and 2.378 m wide on a 1.981 m
+wheelbase. On a curve its outer corners swing out about 0.61 m beyond its
+side at 12 m radius, 0.50 m at 15 m, 0.39 m at 20 m and 0.31 m at 25 m,
+reckoned as a rigid body on a circle (not a published figure).
+
+**Steepest grades.** Calçada de São Francisco, Lisbon (28E): 13.8 %, the
+steepest adhesion railway (Guinness World Records). Others: Linz
+Pöstlingbergbahn 11.6 %, Sheffield 10 %, Stuttgart's U15 8.5 %, Portland
+8.75 %. Île-de-France Mobilités' rule of thumb: up to 6 % is easy, 6 to 8 %
+needs care, 8 to 10 % allows no stops or switches, above 10 % is not
+acceptable for a new line. Vehicle ratings: Avenio 8 %, Flexity 2 6.2 %,
+Translohr 13 %. The game's hill tram climbs 13.5 % and a low-floor tram 8 %.
+
+**Translohr** (#1261): 2.20 m wide; STE3 25 m (Paris T5, Padua), STE4 32 m
+(Clermont-Ferrand, Venice-Mestre), STE5 39 m (Medellín), STE6 46 m (Paris
+T6). Rubber tyres on the road, and a single central rail 8 cm high set in a
+concrete slab, clamped by pairs of steel guide wheels at 45° on every axle,
+so the vehicle never leaves it. A double track takes 5.41 m against 6.50 m
+for a tram on rails. 750 V DC overhead.
+
+**Tram gauges in use besides 1435 mm** (#1260): 900 mm (Lisbon, Linz);
+914 mm (Sóller); 950 mm (Cagliari, Sassari); 1000 mm (Basel, Zürich, Bern,
+Geneva, Antwerp, Ghent, Helsinki, Bilbao, Lille and many more); 1009 mm
+(Sofia); 1067 mm (Hong Kong, Tallinn, Sapporo, Okayama and other Japanese
+cities); 1100 mm (Braunschweig); 1372 mm (Hakodate, Tokyo's Arakawa and
+Setagaya lines); 1445 mm (Milan, Turin, Rome); 1450 mm (Dresden); 1458 mm
+(Leipzig); 1495 mm (Toronto); 1520/1524 mm (Russia, Ukraine, Belarus, the
+Baltic states, Central Asia); 1581 mm (Philadelphia); 1588 mm (Pittsburgh,
+New Orleans); 1668 mm (the Cádiz Bay tram-train). Helsinki's trams are
+1000 mm (its metro is 1524 mm).
+
+Sources, besides those in the table: Guinness World Records, "Steepest
+railway gradient (adhesion)"; Île-de-France Mobilités, "Un tramway peut
+ponctuellement franchir des pentes"; Wikipedia, "List of steepest gradients
+on adhesion railways" and "List of tram systems by gauge and
+electrification" (with the sources they cite); trampicturebook.de, Lisbon
+Remodelados.
+
 ## Coaches and the coach terminal
 
 Long-distance coaches (issue #185) are road lines like any other: the same

@@ -2812,6 +2812,13 @@ state road is not refused for want of permission.
   roads, the default), `rail` (every rail preset), `lines` (every utility
   line type), `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
+- `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
+  500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's). `tramcorners`
+  stands for every kind with tram track: the tram street (also at 900 mm),
+  the tram avenue, tram track on grass and on ballast, and a local street
+  with tram tracks in setts. With 2 arms and a small step it gives tram
+  corners of every angle; with `-osjunctiontilt` on steep ground too
+  (TRANSIT.md, "Tram figures and the Lisbon corner fixture").
 - `switch:<main>[,<branch>][#<size>]`: a railway switch (#1147). The main
   line runs straight through the centre as one piece, and the branch (the
   main line's kind when not given) leaves it from the centre at every angle
@@ -2923,7 +2930,10 @@ whether it was built, the segments made, the arms at the centre node (road
 nodes, utility points and oil pipeline ends), the nodes near it, how many
 lane ends at the centre have no turn out of them (`unjoined`: built but not
 joined, counted and logged as a failure like a refused arm), `parts`,
-`fall`, `network` and why any arm was refused.
+`fall`, `network`, why any arm was refused, `road_m`, `lit_m`, and for
+trams (#1257) `tram_turns`, how many tram turns through the centre node
+turn by 10° or more, and `tram_r`, the least radius of those turns' curves
+in metres (`-` for none).
 
 The network check (#1129), for utility lines, oil pipelines and road
 supplements that are utility lines (water, gas, sewer, storm drain,
@@ -2955,7 +2965,10 @@ each grade: the least angle between two arms of a cell built whole (no arm
 refused, no lane end unjoined), the greatest angle of a cell with an arm
 refused or unjoined, and the rules' least curve radius for the line's speed
 (`RailRules.MinCurveRadius`): where the turnouts and curves stop being
-refused. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
+refused. And a `tram:` line for each kind with tram track at each grade
+(#1257): its gauge, how many cells turn a tram at the centre, the tightest
+such turn, and how many are tighter than the least radius the rules allow
+light rail of that gauge on the open line and on depot track. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
 buried line or a tunnel `xray` (the underground view), and for each tunnel

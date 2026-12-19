@@ -170,5 +170,27 @@ namespace OpenSquare.Tests
             Assert.That(JunctionGridChecks.Angles(cells), Is.EqualTo((15, 10)));
             Assert.That(JunctionGridChecks.Angles(new List<(int[], bool)>()), Is.EqualTo((-1, -1)));
         }
+
+        [Test]
+        public void Gauge_IsReadFromItsKindPart()
+        {
+            Assert.That(JunctionGridChecks.TryParseGauge("gauge:900", out int mm, out string why), Is.True);
+            Assert.That((mm, why), Is.EqualTo((900, (string)null)));
+            Assert.That(JunctionGridChecks.TryParseGauge("TramTracks:Setts", out _, out _), Is.False, "not a gauge part");
+            Assert.That(JunctionGridChecks.TryParseGauge("gauge:narrow", out mm, out why), Is.True);
+            Assert.That(mm, Is.EqualTo(0));
+            Assert.That(why, Does.Contain("gauge:narrow"));
+            Assert.That(JunctionGridChecks.TryParseGauge("gauge:90", out _, out why), Is.True);
+            Assert.That(why, Is.Not.Null, "90 mm is no gauge");
+        }
+
+        [Test]
+        public void TramCorners_TightestAndHowManyTighterThanAllowed()
+        {
+            float inf = float.PositiveInfinity;
+            Assert.That(JunctionGridChecks.TramCorners(new[] { inf, 30f, 12f, 20f, inf }, 18f), Is.EqualTo((12f, 3, 1)));
+            Assert.That(JunctionGridChecks.TramCorners(new[] { inf, inf }, 18f), Is.EqualTo((inf, 0, 0)), "no tram turns");
+            Assert.That(JunctionGridChecks.TramCornerKinds, Has.Member("core.tram-street+gauge:900"));
+        }
     }
 }
