@@ -58,14 +58,14 @@ namespace OpenSquare.Core.Rail
         }
 
         /// <summary>
-        /// Whether a changer lane lets track of <paramref name="trackMm"/> run into it (0: standard gauge).
+        /// Whether a changer lane lets track of <paramref name="trackMm"/> run into it (none given: standard gauge).
         /// The plain changer (<paramref name="secondMm"/> 0) takes any gauge; one with a pair takes
         /// track of either gauge or of the family of either.
         /// </summary>
         public static bool Joins(int firstMm, int secondMm, int trackMm)
         {
             if (secondMm <= 0) return true;
-            int track = trackMm > 0 ? trackMm : RailRules.StandardGaugeMm;
+            int track = TrackGauges.OrStandard(trackMm);
             RailRules rules = RailRules.Current;
             return rules.GaugesWork(firstMm, track) || rules.GaugesWork(secondMm, track);
         }

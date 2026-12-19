@@ -409,7 +409,7 @@ namespace OpenSquare.Core.Rail
         /// tracks for rubber-tyred trains (#1189) where the rules offer it
         /// (<see cref="OffersRubberTyred"/>); elsewhere it is ignored.
         /// </summary>
-        public static RailCrossSection Compose(RailKind kind, int tracks, Electrification e, RailRules rules, int gaugeMm = 0, int secondGaugeMm = 0, PowerSystem power = default,
+        public static RailCrossSection Compose(RailKind kind, int tracks, Electrification e, RailRules rules, int gaugeMm = TrackGauges.Unset, int secondGaugeMm = 0, PowerSystem power = default,
             RackSystemRules rack = null, bool rubberTyred = false)
         {
             rubberTyred = rubberTyred && OffersRubberTyred(kind, e, rules, secondGaugeMm);

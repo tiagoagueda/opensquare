@@ -63,7 +63,7 @@ namespace OpenSquare.Core.Roads.Osm
             // Guided trams (#1261): the tram track has a central rail, kept as its gauge.
             if (profile.TramCentralRail) return section.WithTrackGauge(CentralRail.GaugeMm);
             // The gauge of the tram way folded into the street (issue #1260); none known: standard gauge.
-            return profile.TramGaugeMm > 0 ? section.WithTrackGauge(profile.TramGaugeMm) : section;
+            return TrackGauges.IsSet(profile.TramGaugeMm) ? section.WithTrackGauge(profile.TramGaugeMm) : section;
         }
     }
 }

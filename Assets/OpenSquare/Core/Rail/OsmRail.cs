@@ -68,7 +68,7 @@ namespace OpenSquare.Core.Rail
                 }
             }
 
-            int gauge = 0;
+            int gauge = TrackGauges.Unset;
             int second = 0;
             if (tags.TryGetValue("gauge", out string g))
             {
@@ -99,11 +99,11 @@ namespace OpenSquare.Core.Rail
         /// The gauges a way is laid to from its <c>gauge</c> tag (#1151), as the rules name them so its
         /// preset is found: a gauge the rules do not name as a gauge of its family they do (Madrid's
         /// 1445 mm metro as standard gauge, <see cref="RailRules.ImportGauge"/>); a dual pair in the
-        /// rules' order ("1435;1668" as iberian+standard). 0 keeps the kind's own.
+        /// rules' order ("1435;1668" as iberian+standard). None given (<see cref="TrackGauges.Unset"/>) keeps the kind's own.
         /// </summary>
         public static (int gauge, int second) Gauges(RailKind kind, int gauge, int second, RailRules rules)
         {
-            if (gauge <= 0) return (0, 0);
+            if (gauge <= 0) return (TrackGauges.Unset, 0);
             gauge = rules.ImportGauge(kind, gauge);
             if (second <= 0) return (gauge, 0);
             second = rules.ImportGauge(kind, second);

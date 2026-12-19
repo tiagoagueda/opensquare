@@ -64,7 +64,7 @@ namespace OpenSquare.Core.Rail
         /// <summary>
         /// The tightest curve of tram track of a gauge on the open line, metres, where the rules give
         /// <paramref name="rulesRadius"/> (<see cref="RailKindRules.AbsoluteMinRadius"/>): the smaller of the two for narrow gauge.
-        /// 0 or standard gauge and wider: the rules' own.
+        /// None given or standard gauge and wider: the rules' own.
         /// </summary>
         public static float MinRadius(float rulesRadius, int gaugeMm)
         {

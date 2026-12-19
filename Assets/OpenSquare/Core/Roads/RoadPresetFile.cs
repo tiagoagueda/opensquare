@@ -68,8 +68,8 @@ namespace OpenSquare.Core.Roads
         /// </summary>
         public readonly List<string> Starter = new List<string>();
 
-        /// <summary>Gauge of its tram track in millimetres; 0 for standard gauge.</summary>
-        public int TrackGaugeMm;
+        /// <summary>Gauge of its tram track in millimetres, 0 for a central guide rail (#1307); <see cref="TrackGauges.Unset"/> when the file gives none: standard gauge.</summary>
+        public int TrackGaugeMm = TrackGauges.Unset;
 
         /// <summary>Whether buses may stop on it (<c>bus_stops</c>), over its class's rule (issue #824).</summary>
         public BusStoppingRule BusStops;
@@ -185,7 +185,7 @@ namespace OpenSquare.Core.Roads
                 Name = Text(table, "name", false) ?? id,
                 Class = Word<RoadClass>(Text(table, "class", true), "class"),
                 SpeedLimit = (float)Number(table, "speed", true) * Kmh,
-                TrackGaugeMm = (int)Number(table, "gauge", false),
+                TrackGaugeMm = ReadGauge(table),
             };
 
             foreach (string lane in List(table, "lanes", true))
@@ -229,6 +229,22 @@ namespace OpenSquare.Core.Roads
             }
 
             return preset;
+        }
+
+        /// <summary>
+        /// The <c>gauge</c> key: the tram track's gauge in millimetres, 0 for a central guide rail
+        /// (<see cref="TrackGauges.FromPresetFile"/>); standard gauge without it.
+        /// </summary>
+        static int ReadGauge(Dictionary<string, object> table)
+        {
+            if (!table.ContainsKey("gauge")) return TrackGauges.Unset;
+            int gauge = (int)Number(table, "gauge", true);
+            if (gauge < 0 || gauge >= ushort.MaxValue)
+            {
+                throw new FormatException("\"gauge\" must be the track's width in millimetres, such as 1435, or 0 for a central guide rail");
+            }
+
+            return TrackGauges.FromPresetFile(gauge);
         }
 
         /// <summary>
@@ -673,7 +689,7 @@ namespace OpenSquare.Core.Roads
                 sb.Append("name = ").Append(Quote(road.Name ?? road.Id)).Append('\n');
                 sb.Append("class = ").Append(Quote(Kebab(road.Class.ToString()))).Append('\n');
                 sb.Append("speed = ").Append(KmhText(road.SpeedLimit)).Append('\n');
-                if (road.TrackGaugeMm != 0)
+                if (TrackGauges.NeedsSaving(road.TrackGaugeMm))   // standard gauge is what a file without the key has
                 {
                     sb.Append("gauge = ").Append(road.TrackGaugeMm.ToString(CultureInfo.InvariantCulture)).Append('\n');
                 }

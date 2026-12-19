@@ -191,8 +191,28 @@ namespace OpenSquare.Core.Roads.Lanes
             LeftKerb = KerbPerSide ? left : default;
         }
 
-        /// <summary>Gauge of its tram track in millimetres; 0 for standard gauge (1435 mm).</summary>
-        public int TrackGaugeMm;
+        // As set, kept when the track is taken out of a road in hand, so putting it back gives the same track.
+        int m_TrackGaugeMm = Rail.TrackGauges.Unset;
+
+        /// <summary>
+        /// Gauge of its track in millimetres (#1307): 1435 for standard gauge, which track has until it is
+        /// given another, 0 for a central guide rail (<see cref="Rail.CentralRail"/>), and
+        /// <see cref="Rail.TrackGauges.Unset"/> for a road with no track.
+        /// </summary>
+        public int TrackGaugeMm
+        {
+            get
+            {
+                foreach (LaneSpec lane in Lanes)
+                {
+                    if (lane.Type.IsTrack()) return Rail.TrackGauges.OrStandard(m_TrackGaugeMm);
+                }
+
+                return Rail.TrackGauges.Unset;
+            }
+
+            set => m_TrackGaugeMm = Rail.TrackGauges.IsSet(value) ? value : Rail.TrackGauges.Unset;
+        }
 
         /// <summary>A preset's own say on bus stops over its class's rule (<see cref="BusStopRules"/>). Not saved per road: read from the road's preset.</summary>
         public BusStoppingRule BusStops;
@@ -278,7 +298,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
-                Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
+                Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = m_TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
                 BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail, Link = Link,
             };
             copy.Modules.AddRange(Modules);
@@ -681,9 +701,14 @@ namespace OpenSquare.Core.Roads.Lanes
                 text.Append(" ^").Append(Overhead);
             }
 
-            if (TrackGaugeMm != 0)
+            int gauge = TrackGaugeMm;
+            if (Rail.CentralRail.Is(gauge))
             {
-                text.Append(" gauge ").Append(TrackGaugeMm).Append(" mm");
+                text.Append(" central rail");
+            }
+            else if (Rail.TrackGauges.IsSet(gauge) && (gauge != Rail.RailRules.StandardGaugeMm || Network == TrackNetwork.Rail))
+            {
+                text.Append(" gauge ").Append(gauge).Append(" mm");
             }
 
             if (KerbPerSide && Has(LaneType.Parking))

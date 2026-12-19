@@ -123,7 +123,7 @@ namespace OpenSquare.Tests
             Assert.That(standardRadius, Is.EqualTo(rules.Kind(RailKind.LightRail).AbsoluteMinRadius));
             Assert.That(metreRadius, Is.EqualTo(14.5f), "Zürich's network, 1000 mm");
             Assert.That(lisbonRadius, Is.LessThan(metreRadius));
-            Assert.That(TramGaugeRules.MinRadius(rules, 0), Is.EqualTo(standardRadius), "no gauge: the rules'");
+            Assert.That(TramGaugeRules.MinRadius(rules, TrackGauges.Unset), Is.EqualTo(standardRadius), "no gauge: the rules'");
             foreach (int wide in new[] { 1445, 1495, 1520, 1524, 1588, 1668 })
             {
                 Assert.That(TramGaugeRules.MinRadius(rules, wide), Is.EqualTo(standardRadius), wide + " mm");
@@ -230,8 +230,8 @@ namespace OpenSquare.Tests
         {
             Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [900] = 10f, [1000] = 30f }), Is.EqualTo(1000));
             Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [1000] = 20f, [900] = 20f }), Is.EqualTo(900));
-            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [0] = 100f, [900] = 1f }), Is.EqualTo(900), "a known gauge beats none");
-            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [0] = 100f }), Is.EqualTo(0));
+            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [TrackGauges.Unset] = 100f, [900] = 1f }), Is.EqualTo(900), "a known gauge beats none");
+            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [TrackGauges.Unset] = 100f }), Is.EqualTo(TrackGauges.Unset));
         }
     }
 }

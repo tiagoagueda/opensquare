@@ -93,8 +93,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether it carries its energy and must recharge or refuel (a battery bus does; a tram under wires does not).</summary>
         public bool RangeLimited => RangeKm > 0 && !VehicleSpec.IsFromInfrastructure(Energy);
 
-        /// <summary>Rail vehicles: the track gauge it runs on, millimetres; 0 for road vehicles, and for trains the rules' gauge for their kind.</summary>
-        public int GaugeMm;
+        /// <summary>Rail vehicles: the track gauge it runs on, millimetres, 0 for a guided tram's central rail (#1307); <see cref="TrackGauges.Unset"/> for road vehicles, and for trains the rules' gauge for their kind.</summary>
+        public int GaugeMm = TrackGauges.Unset;
 
         /// <summary>Trains: the other gauge a variable-gauge train runs on, after passing a gauge changer; 0 for one gauge only.</summary>
         public int SecondGaugeMm;
@@ -298,11 +298,11 @@ namespace OpenSquare.Core.Transit
             Base("tram.heritage", Translations.Mark("Heritage tram"), "tram", "heritage-tram", 9.3, 40, Curve(Rail(Spec(22, 28, 2, 3.5, 1.0, 900_000, 60, 2.0, 30_000, EnergySource.OverheadWire, 1.5, 0, 0), 1435, 9), 15)),
             Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), "tram", "hill-tram", 8.7, 35, Curve(Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5), 11)),
             Base("tram.streetcar", Translations.Mark("Heritage streetcar"), "tram", "heritage-streetcar", 14.5, 50, Curve(Rail(Spec(52, 40, 2, 3.0, 1.0, 1_500_000, 60, 2.5, 40_000, EnergySource.OverheadWire, 2.2, 0, 0), 1435, 7), 15)),
-            // Trains: a whole consist; gauge 0 runs on the rules' gauge for the kind of line.
+            // Trains: a whole consist; gauge Unset runs on the rules' gauge for the kind of line.
             Train("metro.4car", Translations.Mark("Metro train, 4 cars"), "metro", "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 4.0, 200_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
-            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 5.0, 250_000, EnergySource.OverheadWire, 14, 0, 0), 0, 3.5)),
-            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), "commuter", "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 3.0, 120_000, EnergySource.Diesel, 1.6, 1_000, 3_400), 0, 3)),
-            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), "intercity", "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 8.0, 400_000, EnergySource.OverheadWire, 22, 0, 0), 0, 2.5))),
+            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 5.0, 250_000, EnergySource.OverheadWire, 14, 0, 0), TrackGauges.Unset, 3.5)),
+            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), "commuter", "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 3.0, 120_000, EnergySource.Diesel, 1.6, 1_000, 3_400), TrackGauges.Unset, 3)),
+            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), "intercity", "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 8.0, 400_000, EnergySource.OverheadWire, 22, 0, 0), TrackGauges.Unset, 2.5))),
             HighSpeed8(),
             Variable(Train("highspeed.variable", Translations.Mark("Variable-gauge high-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 250, Rail(Spec(360, 0, 6, 3.0, 0.5, 36_000_000, 30, 14.0, 700_000, EnergySource.OverheadWire, 26, 0, 0), 1435, 3)), 1668),
             // Two of the 8-car sets coupled (#209): a 400 m train for the busiest high-speed services, calling only at 400 m platforms.
@@ -426,8 +426,8 @@ namespace OpenSquare.Core.Transit
             TransitVehicleType unit = UnitOf(type);
             if (unit == null || units < 1 || units > MaxUnits(unit)) return null;
             if (units == 1) return unit;
-            int gauge = unit.Id.IndexOf('@') >= 0 ? unit.GaugeMm : 0;
-            TransitVehicleType bare = gauge != 0 ? Type(WithoutGauge(unit.Id)) : unit;
+            int gauge = unit.Id.IndexOf('@') >= 0 ? unit.GaugeMm : TrackGauges.Unset;
+            TransitVehicleType bare = TrackGauges.IsSet(gauge) ? Type(WithoutGauge(unit.Id)) : unit;
             if (bare == null || !Couplers.CanCouple(bare.AssetId, bare.Spec, bare.AssetId, bare.Spec)) return null;
             TransitVehicleType coupled = null;
             foreach (TransitVehicleType t in s_All)
@@ -449,7 +449,7 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            return gauge != 0 ? AtGauge(coupled, gauge) : coupled;
+            return TrackGauges.IsSet(gauge) ? AtGauge(coupled, gauge) : coupled;
         }
 
         /// <summary>Gauge variants made so far, by id: one object each, so a line's vehicles share it.</summary>
@@ -457,7 +457,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// A train built to another gauge (issue #619): a train with no gauge
-        /// of its own (<see cref="TransitVehicleType.GaugeMm"/> 0, the rules'
+        /// of its own (<see cref="TransitVehicleType.GaugeMm"/> unset, the rules'
         /// gauge for its kind) comes in every gauge its kind of track is laid
         /// to (<see cref="RailRules.GaugesOf"/>), as Iberian-gauge commuter
         /// trains are built like standard-gauge ones. A train with a gauge of
@@ -475,7 +475,7 @@ namespace OpenSquare.Core.Transit
             RailRules rules = RailRules.Current;
             if (gaugeMm == TrainRoutes.GaugeOf(type, rules)) return type;
             if (!rules.GaugesOf(kind.Value).Contains(gaugeMm)) return null;
-            if (type.GaugeMm != 0 && !Regauged(type, gaugeMm, rules)) return null;
+            if (TrackGauges.IsSet(type.GaugeMm) && !Regauged(type, gaugeMm, rules)) return null;
             string id = type.Id + "@" + gaugeMm;
             if (System.Text.Encoding.UTF8.GetByteCount(id) > MaxIdBytes) return null;
             if (!s_Gauged.TryGetValue(id, out TransitVehicleType t) || t.AssetId != type.AssetId)
@@ -834,7 +834,7 @@ namespace OpenSquare.Core.Transit
             TransitVehicleType t = Base(id, name, system, assetId, length, kmh, spec);
             t.Cars = cars;
             t.MiddleAssetId = middleAssetId == null ? null : VehiclesPack + "/" + middleAssetId;
-            if (spec.GaugeMm == 0) t.GaugeMm = 0; // The rules' gauge for its kind of line.
+            if (!TrackGauges.IsSet(spec.GaugeMm)) t.GaugeMm = TrackGauges.Unset; // The rules' gauge for its kind of line.
             return t;
         }
 
@@ -1017,7 +1017,7 @@ namespace OpenSquare.Core.Transit
                 RangeKm = (float)spec.PrimaryRangeKm,
                 Co2GramsPerKm = (float)spec.Co2GramsPerKm,
                 // A guided tram on a central rail (#1261) has no gauge: the central rail's stands for it.
-                GaugeMm = rail ? (spec.RunningGear == RunningGear.CentralRail ? OpenSquare.Core.Rail.CentralRail.GaugeMm : spec.GaugeMm > 0 ? spec.GaugeMm : Traction.StandardGaugeMm) : 0,
+                GaugeMm = rail ? (spec.RunningGear == RunningGear.CentralRail ? OpenSquare.Core.Rail.CentralRail.GaugeMm : spec.GaugeMm > 0 ? spec.GaugeMm : Traction.StandardGaugeMm) : TrackGauges.Unset,
                 SecondGaugeMm = rail ? spec.SecondGaugeMm : 0,
                 SecondEnergy = rail && spec.Powertrain == PowertrainKind.DualMode ? spec.Secondary : EnergySource.None,
                 DoubleEnded = rail && spec.Cabs != 1,

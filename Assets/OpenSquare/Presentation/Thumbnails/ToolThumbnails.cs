@@ -104,7 +104,7 @@ namespace OpenSquare.Presentation.Thumbnails
             float total = RoadStrips.TotalWidth(lanes);
 
             // Steel on the track lanes: two rails a standard gauge apart.
-            float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
+            float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(section.TrackGaugeMm) / 1000f;
             float laneLeft = 0f;
             var rails = new List<RoadStrip>();
             foreach (LaneSpec lane in section.Lanes)

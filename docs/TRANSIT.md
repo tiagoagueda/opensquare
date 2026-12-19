@@ -952,6 +952,21 @@ tram cannot run on standard track, nor a standard tram on metre track. Trains
 match gauges the same way, and track of one gauge runs on into its family's. A line whose stops have no track of the
 right gauge beside them does not run.
 
+**Gauge numbers** (#1307). A gauge is kept in real millimetres everywhere: in
+memory, saves, road preset and vehicle files, rules, the console and
+multiplayer. Standard gauge is 1435. 0 is the single central guide rail, which
+has no gauge (`CentralRail.GaugeMm`). Where none is given (a road with no track,
+a file without the key, a railway kind's or a deck's own gauge, a road vehicle)
+code has `TrackGauges.Unset`, never 0: ask `TrackGauges.IsSet`, and
+`TrackGauges.OrStandard` (or `Traction.TrackGauge`, `RoadSupplements.TramGaugeMm`)
+for the track's width. `CrossSection.TrackGaugeMm` gives 1435 for track not yet
+given a gauge, and unset for a road with no track. Structs (`NetLane`,
+`RoadCrossSectionInfo`, `DeckChoice`) keep it packed, so one that starts as
+zeros is unset and not a guide rail. A second gauge (dual-gauge track,
+variable-gauge trains) stays 0 for none. Before #1307, 0 was standard gauge and
+1 the guide rail: older saves are converted when they load (SAVES.md,
+`core.junctions` version 14).
+
 **Slopes.** Each lane knows its steepest slope over 20 m; a tram only uses
 track it can climb (or brake down). The hill tram is the one for old-town
 streets steeper than 8 %.
@@ -1178,7 +1193,7 @@ on them.
 **Folded streets.** A tram way that runs along a street is folded into it
 (`FoldStreetTrams`, `MarkTrams`), and the street's tram track takes the way's
 gauge: `OsmStreetProfile.TramGaugeMm`, then `CrossSection.TrackGaugeMm` through
-`WithTrackGauge` (0 for standard gauge, as everywhere). Where tram ways of
+`WithTrackGauge`. Where tram ways of
 several gauges run along one street, its gauge is the commonest by length of
 tram way, the lower gauge on a tie. A way with no `gauge` tag is standard gauge.
 
@@ -2542,13 +2557,13 @@ never leaves it. Built on the rubber-tyred rule of #1189; the figures are
 the Translohr type only: no tram that leaves its rail and runs as a bus
 (decided 19 Dec 2026).
 
-- **Track.** Tram track with a central rail has no gauge, so it keeps one
-  that no real track has (`CentralRail.GaugeMm`, one millimetre) as the
+- **Track.** Tram track with a central rail has no gauge, so it keeps 0
+  (`CentralRail.GaugeMm`; "Gauge numbers" above, #1307) as the
   street's or the tram track's gauge (`CrossSection.TrackGaugeMm`): saves,
   undo, multiplayer, presets and junction stamps carry it as any gauge, and
   it joins only track like it. The tram gauge rows of the Tracks and Roads
   menus end in **Central rail** (named on mouse-over); the console's
-  `road gauge central` (or `central-rail`, `guided`) sets it, a gauge
+  `road gauge central` (or `central-rail`, `guided`, `0`) sets it, a gauge
   number sets rails again.
 - **Rule.** A vehicle whose asset says `running_gear = "central_rail"`
   (ASSETS.md) is a guided tram: its gauge is the central rail's, it runs only

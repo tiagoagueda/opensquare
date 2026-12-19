@@ -500,11 +500,12 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>
         /// Whether a train of one gauge runs on track of another (#1151): the same gauge, or two gauges of
-        /// one family (<see cref="GaugeFamilies"/>). Millimetres; 0 matches nothing.
+        /// one family (<see cref="GaugeFamilies"/>). Millimetres; the central guide rail (0) matches
+        /// only itself, and no gauge given matches nothing.
         /// </summary>
         public bool GaugesWork(int vehicleMm, int trackMm)
         {
-            if (vehicleMm <= 0 || trackMm <= 0) return false;
+            if (!TrackGauges.IsSet(vehicleMm) || !TrackGauges.IsSet(trackMm)) return false;
             if (vehicleMm == trackMm) return true;
             foreach (int[] f in m_Families)
             {
@@ -668,7 +669,7 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public int ImportGauge(RailKind kind, int mm)
         {
-            if (mm <= 0) return mm;
+            if (mm <= 0) return mm;   // none given, or a central guide rail: no gauge to match
             List<int> offered = GaugesOf(kind);
             if (offered.Contains(mm) || IsNamed(mm)) return mm;
             foreach (int g in offered)
@@ -861,7 +862,7 @@ namespace OpenSquare.Core.Rail
         /// V in km/h and cant in mm (the usual railway formula), and never less
         /// than the kind's absolute minimum.
         /// </summary>
-        public float MinCurveRadius(RailKind kind, float speed, int gaugeMm = 0)
+        public float MinCurveRadius(RailKind kind, float speed, int gaugeMm = TrackGauges.Unset)
         {
             RailKindRules k = Kind(kind);
             float kmh = speed * 3.6f;
@@ -880,7 +881,7 @@ namespace OpenSquare.Core.Rail
             service == "yard" || service == "siding" || service == "spur" || service == "crossover";
 
         /// <summary>Tightest curve on a station, yard or siding track of this kind (#1116), metres; never above the open line's.</summary>
-        public float ServiceMinRadius(RailKind kind, int gaugeMm = 0)
+        public float ServiceMinRadius(RailKind kind, int gaugeMm = TrackGauges.Unset)
         {
             RailKindRules k = Kind(kind);
             float open = MinCurveRadius(kind, 0f, gaugeMm);

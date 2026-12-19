@@ -16,7 +16,7 @@ namespace OpenSquare.Core.Rail
         public TrackDirection Direction;
         public TrackRole Role;
 
-        /// <summary>Tracks only: gauge in millimetres.</summary>
+        /// <summary>Tracks only: gauge in millimetres (a strip that is no track has 0 and is never asked).</summary>
         public int GaugeMm;
 
         /// <summary>Tracks only: the second gauge of a dual-gauge track (a third running rail), or 0.</summary>
@@ -154,7 +154,7 @@ namespace OpenSquare.Core.Rail
             }
         }
 
-        /// <summary>The gauge of the tracks (of the first track if they differ).</summary>
+        /// <summary>The gauge of the tracks (of the first track if they differ); <see cref="TrackGauges.Unset"/> without any.</summary>
         public int GaugeMm
         {
             get
@@ -167,7 +167,7 @@ namespace OpenSquare.Core.Rail
                     }
                 }
 
-                return 0;
+                return TrackGauges.Unset;
             }
         }
 

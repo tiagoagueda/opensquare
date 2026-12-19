@@ -75,14 +75,14 @@ namespace OpenSquare.Tests
             RailRules.Current = RailRules.Default();
             TransitVehicleType guided = Vehicle("central_rail"), steel = Vehicle(null), metre = Vehicle(null, gauge: "1000");
             Assert.That(Traction.TramTrackFits(guided, CentralRail.GaugeMm), Is.True);
-            Assert.That(Traction.TramTrackFits(guided, 0), Is.False, "standard-gauge street track");
+            Assert.That(Traction.TramTrackFits(guided, TrackGauges.Unset), Is.False, "standard-gauge street track");
             Assert.That(Traction.TramTrackFits(guided, 1435), Is.False);
             Assert.That(Traction.TramTrackFits(guided, 1000), Is.False);
             Assert.That(Traction.TramTrackFits(steel, CentralRail.GaugeMm), Is.False, "steel wheels have no rails to run on");
             Assert.That(Traction.TramTrackFits(metre, CentralRail.GaugeMm), Is.False);
-            Assert.That(Traction.TramTrackFits(steel, 0), Is.True, "trams on rails as before");
+            Assert.That(Traction.TramTrackFits(steel, TrackGauges.Unset), Is.True, "trams on rails as before");
             Assert.That(Traction.TramTrackFits(metre, 1000), Is.True);
-            Assert.That(Traction.TramTrackFits(metre, 0), Is.False);
+            Assert.That(Traction.TramTrackFits(metre, TrackGauges.Unset), Is.False);
             Assert.That(Traction.TramTrackFits(Vehicle("rubber_tyred"), CentralRail.GaugeMm), Is.False, "a rubber-tyred metro's tyres are not guided by one rail");
             Assert.That(Traction.TramTrackFits(null, CentralRail.GaugeMm), Is.False);
         }
@@ -103,7 +103,7 @@ namespace OpenSquare.Tests
         {
             RailRules.Current = RailRules.Default();
             Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, CentralRail.GaugeMm), Is.True);
-            Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, 0), Is.False);
+            Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, TrackGauges.Unset), Is.False);
             Assert.That(Traction.GaugeFits(1435, CentralRail.GaugeMm), Is.False);
             Assert.That(RailRules.Default().GaugesOf(RailKind.LightRail), Has.No.Member(CentralRail.GaugeMm), "no gauge of the rules: it has none");
         }
@@ -121,7 +121,7 @@ namespace OpenSquare.Tests
             Assert.That(CentralRail.TyrePathOffset - CentralRail.TyrePathWidth * 0.5f, Is.GreaterThan(CentralRail.RailHalfWidth + 0.3f), "clear of the rail and its guide wheels");
             Assert.That(CentralRail.BandHalfWidth, Is.GreaterThan(CentralRail.TyrePathOffset + CentralRail.TyrePathWidth * 0.5f));
             Assert.That(CentralRail.IsMetres(CentralRail.GaugeMm / 1000f), Is.True);
-            Assert.That(CentralRail.IsMetres(0.9f) || CentralRail.IsMetres(1.435f) || CentralRail.IsMetres(0f), Is.False);
+            Assert.That(CentralRail.IsMetres(0.9f) || CentralRail.IsMetres(1.435f), Is.False);
         }
 
         [Test]

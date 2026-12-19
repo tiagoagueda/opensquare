@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Core.Roads.Osm
@@ -72,7 +73,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>
         /// Marks the streets a tram way runs along (most of the street's nodes within <see cref="TramReach"/> of it).
         /// <paramref name="gauges"/> (issue #1260), one for each tram line in <paramref name="trams"/> or null: the
-        /// gauge of the tram way, millimetres, 0 when not known. A street takes the gauge of the lines along it that
+        /// gauge of the tram way, millimetres, <see cref="TrackGauges.Unset"/> when not known. A street takes the gauge of the lines along it that
         /// is commonest by length (the lower on a tie), see <see cref="TramGaugeOf"/>.
         /// </summary>
         void MarkTrams(List<Way> ways, List<List<long>> trams, Dictionary<long, Vector2> positions, List<int> gauges = null)
@@ -91,7 +92,7 @@ namespace OpenSquare.Core.Roads.Osm
 
                 if (line.Count < 2) continue;
                 lines.Add(line.ToArray());
-                lineGauges.Add(gauges != null && t < gauges.Count ? gauges[t] : 0);
+                lineGauges.Add(gauges != null && t < gauges.Count ? gauges[t] : TrackGauges.Unset);
                 guided.Add(m_GuidedTramLines.Contains(trams[t]));
             }
 
@@ -146,15 +147,15 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>
         /// The gauge of the tram track in a street (issue #1260) from the metres of tram line of each gauge along
-        /// it: the commonest by length, a gauge that is known beating "not known" (0), the lower gauge on a tie.
+        /// it: the commonest by length, a gauge that is known beating "not known" (<see cref="TrackGauges.Unset"/>), the lower gauge on a tie.
         /// </summary>
         public static int TramGaugeOf(Dictionary<int, float> metresByGauge)
         {
-            int best = 0;
+            int best = TrackGauges.Unset;
             float most = -1f;
             foreach (KeyValuePair<int, float> pair in metresByGauge)
             {
-                if (pair.Key <= 0) continue;
+                if (!TrackGauges.IsSet(pair.Key)) continue;
                 if (pair.Value > most || (pair.Value == most && pair.Key < best))
                 {
                     best = pair.Key;

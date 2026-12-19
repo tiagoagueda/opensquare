@@ -47,7 +47,7 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static float MinRadius(int gaugeMm)
         {
-            // Central-rail (Translohr) track is stored as gauge 1 mm (#1261). It is not a narrow gauge: it takes its own
+            // Central-rail (Translohr) track is stored as gauge 0 (#1261, #1307). It is not a narrow gauge: it takes its own
             // tightest curve (CentralRail's, 10.5 m).
             if (gaugeMm == CentralRailGaugeMm) return CentralRailMinRadius;
 

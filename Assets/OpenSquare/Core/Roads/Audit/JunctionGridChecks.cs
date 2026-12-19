@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Utilities;
 
 namespace OpenSquare.Core.Roads.Audit
@@ -282,18 +283,19 @@ namespace OpenSquare.Core.Roads.Audit
         /// <summary>
         /// A kind's <c>gauge:&lt;mm&gt;</c> part (#1257), as in <c>core.tram-street+gauge:900</c>: the gauge its tram
         /// track is laid to. False when the part is not a gauge; <paramref name="why"/> says what is wrong with one that
-        /// is (not a number, or not between 500 and 2000 mm).
+        /// is (not a number, or not between 500 and 2000 mm); 0 is a central guide rail (#1307).
         /// </summary>
         public static bool TryParseGauge(string part, out int gaugeMm, out string why)
         {
-            gaugeMm = 0;
+            gaugeMm = TrackGauges.Unset;
             why = null;
             const string mark = "gauge:";
             if (part == null || !part.StartsWith(mark, StringComparison.Ordinal)) return false;
-            if (!int.TryParse(part.Substring(mark.Length), NumberStyles.None, CultureInfo.InvariantCulture, out gaugeMm) || gaugeMm < 500 || gaugeMm > 2000)
+            if (!int.TryParse(part.Substring(mark.Length), NumberStyles.None, CultureInfo.InvariantCulture, out gaugeMm)
+                || (!CentralRail.Is(gaugeMm) && (gaugeMm < 500 || gaugeMm > 2000)))
             {
-                why = "a gauge is millimetres from 500 to 2000: " + part;
-                gaugeMm = 0;
+                why = "a gauge is millimetres from 500 to 2000, or 0 for a central guide rail: " + part;
+                gaugeMm = TrackGauges.Unset;
             }
 
             return true;

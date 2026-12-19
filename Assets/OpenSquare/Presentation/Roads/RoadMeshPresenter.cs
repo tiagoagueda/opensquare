@@ -726,7 +726,7 @@ namespace OpenSquare.Presentation.Roads
                 {
                     Path = SleeperPath(turn.Curve),
                     Diverging = turn.Diverging,
-                    GaugeMetres = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f,
+                    GaugeMetres = OpenSquare.Core.Rail.TrackGauges.OrStandard(from.GaugeMm) / 1000f,
                 });
                 m_SleeperTurns.Add(t);
             }
@@ -750,7 +750,7 @@ namespace OpenSquare.Presentation.Roads
                 // A track drawn both ways (a lane each way) has its rails once.
                 if (m_SleeperTurns.Contains(t) && !m_SleeperDrawn.Contains(t)) continue;
 
-                float gauge = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f;
+                float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(from.GaugeMm) / 1000f;
                 // A tram turn crosses the junction in its corridor's surface, under its rails (#1134).
                 if (from.Type == LaneType.LightRail) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
                 if (from.Type == LaneType.LightRail && OpenSquare.Core.Rail.CentralRail.Is(from.GaugeMm))

@@ -178,8 +178,10 @@ namespace OpenSquare.Tests
             Assert.That((mm, why), Is.EqualTo((900, (string)null)));
             Assert.That(JunctionGridChecks.TryParseGauge("TramTracks:Setts", out _, out _), Is.False, "not a gauge part");
             Assert.That(JunctionGridChecks.TryParseGauge("gauge:narrow", out mm, out why), Is.True);
-            Assert.That(mm, Is.EqualTo(0));
+            Assert.That(mm, Is.EqualTo(OpenSquare.Core.Rail.TrackGauges.Unset));
             Assert.That(why, Does.Contain("gauge:narrow"));
+            Assert.That(JunctionGridChecks.TryParseGauge("gauge:0", out mm, out why), Is.True);
+            Assert.That((mm, why), Is.EqualTo((OpenSquare.Core.Rail.CentralRail.GaugeMm, (string)null)), "the central guide rail (#1307)");
             Assert.That(JunctionGridChecks.TryParseGauge("gauge:90", out _, out why), Is.True);
             Assert.That(why, Is.Not.Null, "90 mm is no gauge");
         }
