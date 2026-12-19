@@ -41,10 +41,11 @@ namespace OpenSquare.Tests
         /// <summary>The direction the road arrives at the origin on way 10, and leaves it on way 11.</summary>
         static void AtTheNode(OsmStreetNetwork n, out Vector2 arriving, out Vector2 leaving)
         {
-            OsmStreetPiece into = n.Pieces.Where(p => p.WayId == 10).First(p => p.D.Length() < 0.01f || p.A.Length() < 0.01f);
-            OsmStreetPiece outOf = n.Pieces.Where(p => p.WayId == 11).First(p => p.A.Length() < 0.01f || p.D.Length() < 0.01f);
-            arriving = Vector2.Normalize(into.D.Length() < 0.01f ? into.D - into.C : into.B - into.A);
-            leaving = Vector2.Normalize(outOf.A.Length() < 0.01f ? outOf.B - outOf.A : outOf.C - outOf.D);
+            // Near the origin: the junction moves with the lanes' placement (#1252).
+            OsmStreetPiece into = n.Pieces.Where(p => p.WayId == 10).First(p => p.D.Length() < 3f || p.A.Length() < 3f);
+            OsmStreetPiece outOf = n.Pieces.Where(p => p.WayId == 11).First(p => p.A.Length() < 3f || p.D.Length() < 3f);
+            arriving = Vector2.Normalize(into.D.Length() < 3f ? into.D - into.C : into.B - into.A);
+            leaving = Vector2.Normalize(outOf.A.Length() < 3f ? outOf.B - outOf.A : outOf.C - outOf.D);
         }
 
         [Test]

@@ -114,8 +114,8 @@ namespace OpenSquare.Tests
             OsmStreetPiece[] flyover = n.Pieces.Where(p => p.WayId == 31).ToArray();
             Assert.That(n.Landings, Is.EqualTo(1));
             Assert.That(flyover.Min(p => p.ChordLength), Is.GreaterThanOrEqualTo(OsmStreetNetwork.MinPiece), "no piece the road editor refuses as too short");
-            Assert.That(flyover.Any(p => Vector2.Distance(p.D, positions[3]) < 0.01f && p.EndLevel == 1), Is.True, "it reaches the next flyover, at its level");
-            Assert.That(flyover.Any(p => Vector2.Distance(p.A, positions[2]) < 0.01f && p.StartLevel == 0), Is.True, "and lands on the ground at its start");
+            Assert.That(flyover.Any(p => Vector2.Distance(p.D, positions[3]) < 3f && p.EndLevel == 1), Is.True, "it reaches the next flyover, at its level"); // the junction moves with the lanes' placement (#1252)
+            Assert.That(flyover.Any(p => Vector2.Distance(p.A, positions[2]) < 3f && p.StartLevel == 0), Is.True, "and lands on the ground at its start");
         }
 
         [Test]
@@ -143,7 +143,7 @@ namespace OpenSquare.Tests
             float clear = Below.TotalWidth * 0.5f + OsmStreetNetwork.LandingClearance;
             Assert.That(OsmStreetNetwork.DistanceToSegment(ramp.D, positions[6], positions[7]), Is.GreaterThanOrEqualTo(clear - 0.01f),
                 "the ramp runs in one piece to where it is clear of the street it crosses (#1211), not onto its line");
-            Assert.That(flyover.Any(p => Vector2.Distance(p.D, positions[4]) < 0.01f), Is.True, "and the flyover on to the next");
+            Assert.That(flyover.Any(p => Vector2.Distance(p.D, positions[4]) < 3f), Is.True, "and the flyover on to the next"); // the junction moves with the lanes' placement (#1252)
         }
 
         [Test]
@@ -167,7 +167,13 @@ namespace OpenSquare.Tests
             OsmStreetPiece ramp = flyover.Single(p => p.EdgeStartLevel == 0);
             Assert.That(ramp.EdgeEndLevel, Is.EqualTo(1), "up at the flyover's level at its top");
             float clear = Link.TotalWidth * 0.5f + OsmStreetNetwork.LandingClearance;
-            float off = Math.Min(OsmStreetNetwork.DistanceToSegment(ramp.D, positions[5], positions[6]), OsmStreetNetwork.DistanceToSegment(ramp.D, positions[6], positions[7]));
+            // From the slip road as laid, its driving lanes on OSM's line (#1252).
+            float off = float.MaxValue;
+            foreach (OsmStreetPiece q in n.Pieces.Where(q => q.WayId == 52))
+            {
+                for (int k = 1; k < q.Points.Length; k++) off = Math.Min(off, OsmStreetNetwork.DistanceToSegment(ramp.D, q.Points[k - 1], q.Points[k]));
+            }
+
             Assert.That(off, Is.GreaterThanOrEqualTo(clear - 0.01f), "its top is clear of the slip road's edge");
             Assert.That(ramp.D.X, Is.LessThan(60f), "short of the crossing, on the side it climbs from");
             foreach (OsmStreetPiece p in flyover)

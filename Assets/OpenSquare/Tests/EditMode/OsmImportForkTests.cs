@@ -97,7 +97,9 @@ namespace OpenSquare.Tests
             OsmStreetNetwork n = Network(positions, (10L, wide, new long[] { 1, 2 }), (11L, narrow, new long[] { 3, 4 }));
             Assert.That(n.MergedCarriageways, Is.EqualTo(0));
             Assert.That(n.Pieces.Select(p => p.WayId).Distinct(), Is.EquivalentTo(new[] { 10L, 11L }));
-            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => Math.Abs(p.A.X + 7f) < 0.01f && Math.Abs(p.D.X + 7f) < 0.01f), Is.True, "the wider stays put");
+            // Its driving lanes on OSM's line (#1252): the road's middle up to its placement offset off it, and no farther.
+            float placed = wide.PlacementOffset + 0.01f;
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => Math.Abs(p.A.X + 7f) < placed && Math.Abs(p.D.X + 7f) < placed), Is.True, "the wider stays put");
             float need = (wide.TotalWidth + narrow.TotalWidth) * 0.5f + OsmStreetNetwork.ApartGap;
             Assert.That(CurveGap(n, 11, 10, 60f), Is.GreaterThan(need - 0.6f), "their edges clear of each other");
         }
@@ -370,6 +372,19 @@ namespace OpenSquare.Tests
         /// <summary>Lanes coming into and going out of the junction at <paramref name="at"/>, over all its arms.</summary>
         static (int In, int Out) InOut(OsmStreetNetwork n, Vector2 at)
         {
+            // The built junction nearest OSM's node: it moves with the lanes' placement (#1252).
+            float nearest = 3f;
+            Vector2 osm = at;
+            foreach (OsmStreetPiece p in n.Pieces)
+            {
+                foreach (Vector2 end in new[] { p.A, p.D })
+                {
+                    if (Vector2.Distance(end, osm) >= nearest) continue;
+                    nearest = Vector2.Distance(end, osm);
+                    at = end;
+                }
+            }
+
             int lanesIn = 0, lanesOut = 0;
             foreach (OsmStreetPiece p in n.Pieces)
             {

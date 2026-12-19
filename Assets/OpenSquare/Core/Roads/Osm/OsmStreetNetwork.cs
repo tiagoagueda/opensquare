@@ -753,11 +753,17 @@ namespace OpenSquare.Core.Roads.Osm
                 final.Add(edge);
             }
 
+            var onNodes = new List<Vector2[]>(final.Count);
             foreach (Edge edge in final)
             {
                 var line = new List<Vector2>();
                 foreach (long n in edge.Nodes) line.Add(merged[n]);
-                edge.Line = Offset(Spaced(Simplify(line, Tolerance), MinPiece), edge.Way.Profile.PlacementOffset);
+                onNodes.Add(Spaced(Simplify(line, Tolerance), MinPiece));
+            }
+
+            PlaceLines(final, onNodes);   // the driving lanes, or the placement, on OSM's lines (#1252, OsmStreetNetwork.Placement.cs)
+            foreach (Edge edge in final)
+            {
                 if (signals.Contains(edge.Nodes[0])) edge.StartControl |= OsmStreetControl.Signals;
                 if (signals.Contains(edge.Nodes[edge.Nodes.Count - 1])) edge.EndControl |= OsmStreetControl.Signals;
                 edge.Level = edge.Way.Profile.Level;

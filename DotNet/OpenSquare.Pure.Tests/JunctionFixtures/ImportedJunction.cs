@@ -231,14 +231,17 @@ namespace OpenSquare.Tests.JunctionFixtures
             public int Level;
         }
 
-        /// <summary>The arms of the built node at OSM's node <paramref name="osmNode"/> (within <see cref="Snap"/>); empty when none stands there.</summary>
+        /// <summary>How far a built junction may stand from OSM's node, metres: moved so the roads' driving lanes sit on OSM's lines (#1252).</summary>
+        public const float PlacedSnap = 4f;
+
+        /// <summary>The arms of the built node at OSM's node <paramref name="osmNode"/> (the nearest within <see cref="PlacedSnap"/>); empty when none stands there.</summary>
         public List<Arm> ArmsAt(long osmNode)
         {
             var arms = new List<Arm>();
             foreach ((long node, NVector2 at, int _) in OsmJoins())
             {
                 if (node != osmNode) continue;
-                int n = NodeNear(at, Snap);
+                int n = NodeNear(at, PlacedSnap);
                 if (n < 0) break;
                 for (int s = 0; s < Input.Segments.Count; s++)
                 {
