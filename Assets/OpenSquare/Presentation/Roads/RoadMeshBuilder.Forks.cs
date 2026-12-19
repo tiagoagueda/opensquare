@@ -80,9 +80,18 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 1; i < n; i++)
             {
                 float3 r0 = Flat(rightEdge[i - 1]), l0 = Flat(leftEdge[i - 1]), r1 = Flat(rightEdge[i]), l1 = Flat(leftEdge[i]);
-                float width = math.distance(r1.xz, l1.xz);
-                bool island = raised || width >= GoreIslandWidth;
                 float3 towardsRight = r0 - l0, out0 = (r1 + l1) * 0.5f - (r0 + l0) * 0.5f;
+                // Signed across the way out: where the two edges have crossed, the roads overlap and there is no gore
+                // there, neither island nor paint (it lay grey over the lanes).
+                float3 across = Bezier3.RightOf(math.normalizesafe(new float3(out0.x, 0f, out0.z), new float3(0f, 0f, 1f)));
+                float width = math.dot((r1 - l1).xz, across.xz);
+                if (width <= 0f || math.dot((r0 - l0).xz, across.xz) < 0f)
+                {
+                    wasIsland = false;
+                    continue;
+                }
+
+                bool island = raised || width >= GoreIslandWidth;
                 if (island)
                 {
                     AddQuadUp(PavementSubMesh, r0 + Up(PavementY), l0 + Up(PavementY), l1 + Up(PavementY), r1 + Up(PavementY));

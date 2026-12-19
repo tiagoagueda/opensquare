@@ -110,5 +110,27 @@ namespace OpenSquare.Tests
             Assert.That(low, Is.EqualTo(12f - RoadEngineering.DeckDepth).Within(0.01f));
             Assert.That(high, Is.LessThan(12.5f), "at the deck's height, not on the ground");
         }
+    
+        [Test]
+        public void AForkGoreWhoseEdgesHaveCrossedIsNotDrawn()
+        {
+            // A fork's gore out along +z: the right-hand road's inner edge on the right (east), the other's on the left.
+            var right = new List<float3>();
+            var left = new List<float3>();
+            for (int k = 0; k <= 10; k++)
+            {
+                right.Add(new float3(0.3f * k, 0f, 2f * k));
+                left.Add(new float3(-0.3f * k, 0f, 2f * k));
+            }
+
+            var open = new RoadMeshBuilder();
+            open.AddForkGore(right, left, false, RoadMeshBuilder.AsphaltSubMesh);
+            Assert.That(open.TrianglesOf(RoadMeshBuilder.PavementSubMesh).Count, Is.GreaterThan(0), "an island once it is 2 m wide");
+
+            // The same edges swapped: they have crossed, the roads overlap, and nothing is drawn over their lanes.
+            var crossed = new RoadMeshBuilder();
+            crossed.AddForkGore(left, right, false, RoadMeshBuilder.AsphaltSubMesh);
+            Assert.That(crossed.Vertices.Count, Is.EqualTo(0));
+        }
     }
 }
