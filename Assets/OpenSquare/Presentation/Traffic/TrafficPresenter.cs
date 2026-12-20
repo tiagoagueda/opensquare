@@ -481,16 +481,32 @@ namespace OpenSquare.Presentation.Traffic
                 m_PantographsFor = AssetCatalog.Current;
             }
 
-            if (Has(profile.AssetKey) || (profile.MiddleAssetKey != null && Has(profile.MiddleAssetKey))) return true;
-            // Or a car of its formation (#932: a tilting unit's pantographs are on two of its middle cars).
-            string[] formation = FormationKeys(AssetCatalog.Current.Find(profile.AssetKey));
-            if (formation == null) return false;
-            foreach (string car in formation)
+            if (UnitHas(profile.AssetKey, profile.MiddleAssetKey)) return true;
+            // Units of different models coupled (#933): any unit's pantographs, not only the front one's.
+            if (profile.FormationId != null)
             {
-                if (Has(car)) return true;
+                foreach (Core.Transit.TransitVehicleType unit in Core.Transit.TransitVehicleCatalog.UnitsIn(Core.Transit.TransitVehicleCatalog.Type(profile.FormationId)))
+                {
+                    if (UnitHas(unit.AssetId, unit.MiddleAssetId)) return true;
+                }
             }
 
             return false;
+
+            bool UnitHas(string end, string middle)
+            {
+                if (end == null) return false;
+                if (Has(end) || (middle != null && Has(middle))) return true;
+                // Or a car of its formation (#932: a tilting unit's pantographs are on two of its middle cars).
+                string[] formation = FormationKeys(AssetCatalog.Current.Find(end));
+                if (formation == null) return false;
+                foreach (string car in formation)
+                {
+                    if (Has(car)) return true;
+                }
+
+                return false;
+            }
 
             bool Has(string key)
             {
@@ -602,21 +618,41 @@ namespace OpenSquare.Presentation.Traffic
                 m_PantographsFor = AssetCatalog.Current;
             }
 
-            if (!m_Tilting.TryGetValue(profile.AssetKey, out bool tilts))
+            string trainKey = profile.FormationId ?? profile.AssetKey;
+            if (!m_Tilting.TryGetValue(trainKey, out bool tilts))
             {
-                tilts = Leans(profile.AssetKey) || (profile.MiddleAssetKey != null && Leans(profile.MiddleAssetKey));
-                string[] formation = FormationKeys(AssetCatalog.Current.Find(profile.AssetKey));
-                if (formation != null)
+                // Units of different models coupled (#933): the train leans only where every unit does; else its tilt is locked out.
+                System.Collections.Generic.List<Core.Transit.TransitVehicleType> units = profile.FormationId == null ? null
+                    : Core.Transit.TransitVehicleCatalog.UnitsIn(Core.Transit.TransitVehicleCatalog.Type(profile.FormationId));
+                if (units != null && units.Count >= 2)
                 {
-                    foreach (string car in formation) tilts |= Leans(car);
+                    var each = new System.Collections.Generic.List<bool>(units.Count);
+                    foreach (Core.Transit.TransitVehicleType unit in units) each.Add(UnitLeans(unit.AssetId, unit.MiddleAssetId));
+                    tilts = BodyTilt.TrainLeans(each);
+                }
+                else
+                {
+                    tilts = UnitLeans(profile.AssetKey, profile.MiddleAssetKey);
                 }
 
-                m_Tilting[profile.AssetKey] = tilts;
+                m_Tilting[trainKey] = tilts;
             }
 
             return tilts;
 
-            static bool Leans(string key) => AssetCatalog.Current.Find(key)?.Definition.Spec.TiltMaxDegrees > 0;
+            bool UnitLeans(string end, string middle)
+            {
+                bool leans = Leans(end) || (middle != null && Leans(middle));
+                string[] formation = FormationKeys(AssetCatalog.Current.Find(end));
+                if (formation != null)
+                {
+                    foreach (string car in formation) leans |= Leans(car);
+                }
+
+                return leans;
+            }
+
+            static bool Leans(string key) => key != null && AssetCatalog.Current.Find(key)?.Definition.Spec.TiltMaxDegrees > 0;
         }
 
         /// <summary>The catalog keys of the cars a unit's formation names (#932, <c>formation</c>), front to back; null for none.</summary>

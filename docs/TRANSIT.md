@@ -1963,8 +1963,13 @@ and eight hex digits, a hash of its units' ids; `Type` finds it again by
 trying the formations the catalog's units can make (`Core/Transit/CoupledFormations.cs`,
 tested by `CoupledUnitsTests` in .NET). Each unit is drawn as its own model,
 its end cars at its ends (`AgentProfile.FormationId`). The platform check
-and the step fewer work on formations as on units of one model. A tilting
-unit behind a front unit that does not tilt is drawn upright.
+and the step fewer work on formations as on units of one model.
+
+**Tilt in mixed trains** (#933). A train leans into curves only where every
+one of its units tilts: a tilting unit coupled to one that does not has its
+tilt locked out for the whole train, as railways do, whichever unit leads
+(`BodyTilt.TrainLeans`, tested by `TrainTiltLockoutTests` in .NET). Each
+unit's pantographs are found whichever unit leads, not only the front one's.
 
 **Later.** Coupled versions of the country packs'
 high-speed trains with names of their own; a station model as long as
