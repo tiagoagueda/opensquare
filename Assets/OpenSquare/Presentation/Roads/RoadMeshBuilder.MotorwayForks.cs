@@ -33,6 +33,31 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>A triangle of a piece laid as a ribbon: each corner moved, then what lies beyond the ribbon's cuts taken away.</summary>
         void AddRibbonTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
+            if (Ribbon.Patches.Count > 0) AddRibbonPart(subMesh, p0, p1, p2, Ribbon.PointOf(p0.xz), Ribbon.PointOf(p1.xz), Ribbon.PointOf(p2.xz), normal);
+            else LayRibbonTriangle(subMesh, p0, p1, p2, normal);
+        }
+
+        /// <summary>
+        /// A triangle of a piece with stretches laid in its carriageway's surface (<see cref="MotorwayRibbons.Patch"/>), split on the
+        /// line across the piece where one ends. <paramref name="a"/>, <paramref name="b"/> and <paramref name="c"/>: the corners along the piece.
+        /// </summary>
+        void AddRibbonPart(int subMesh, float3 p0, float3 p1, float3 p2, float a, float b, float c, float3 normal)
+        {
+            foreach (MotorwayRibbons.Patch patch in Ribbon.Patches)
+            {
+                if (subMesh != SurfaceSubMesh(patch.Own)) continue;
+                var along = new float3(a, b, c);
+                if (math.cmax(along) <= patch.From + 1e-3f || math.cmin(along) >= patch.To - 1e-3f) continue;
+                if (SplitAt(patch.From, subMesh, p0, p1, p2, a, b, c, normal) || SplitAt(patch.To, subMesh, p0, p1, p2, a, b, c, normal)) return;
+                subMesh = SurfaceSubMesh(patch.As);
+                break;
+            }
+
+            LayRibbonTriangle(subMesh, p0, p1, p2, normal);
+        }
+
+        void LayRibbonTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
+        {
             p0.xz = Ribbon.Lay(p0.xz);
             p1.xz = Ribbon.Lay(p1.xz);
             p2.xz = Ribbon.Lay(p2.xz);
@@ -57,6 +82,21 @@ namespace OpenSquare.Presentation.Roads
             {
                 Place(subMesh, m_CutA[0], m_CutA[i - 1], m_CutA[i], normal);
             }
+        }
+
+        /// <summary>Adds a triangle in two parts, on each side of a line across the piece; false where it lies on one side.</summary>
+        bool SplitAt(float line, int subMesh, float3 p0, float3 p1, float3 p2, float a, float b, float c, float3 normal)
+        {
+            if (math.cmin(new float3(a, b, c)) >= line - 1e-3f || math.cmax(new float3(a, b, c)) <= line + 1e-3f) return false;
+            // The corner alone on its side first.
+            bool beyondA = a > line, beyondB = b > line, beyondC = c > line;
+            if (beyondB != beyondA && beyondB != beyondC) (p0, p1, p2, a, b, c) = (p1, p2, p0, b, c, a);
+            else if (beyondC != beyondA && beyondC != beyondB) (p0, p1, p2, a, b, c) = (p2, p0, p1, c, a, b);
+            float3 ab = math.lerp(p0, p1, math.saturate((line - a) / (b - a))), ac = math.lerp(p0, p2, math.saturate((line - a) / (c - a)));
+            AddRibbonPart(subMesh, p0, ab, ac, a, line, line, normal);
+            AddRibbonPart(subMesh, ab, p1, p2, line, b, c, normal);
+            AddRibbonPart(subMesh, ab, p2, ac, line, c, line, normal);
+            return true;
         }
 
         /// <summary>Keeps the part of the polygon in <see cref="m_CutA"/> that lies on a cut's kept side, or within <paramref name="lap"/> metres of its edge.</summary>
@@ -87,7 +127,7 @@ namespace OpenSquare.Presentation.Roads
         /// <see cref="MotorwayRibbons.NoseWidth"/> wide. <paramref name="decks"/> says for each station whether the
         /// carriageway is on a deck there (the station's own height).
         /// </summary>
-        public void AddMotorwayFork(MotorwayRibbons.ForkPlan fork, IReadOnlyList<bool> decks, int surfaceSubMesh)
+        public void AddMotorwayFork(MotorwayRibbons.ForkPlan fork, IReadOnlyList<bool> decks)
         {
             List<MotorwayRibbons.Station> stations = fork.Stations;
             if (stations.Count < 2) return;
@@ -102,6 +142,7 @@ namespace OpenSquare.Presentation.Roads
                 {
                     MotorwayRibbons.Station a = stations[i - 1], b = stations[i];
                     m_OnDeck = decks[i - 1] && decks[i];
+                    int surfaceSubMesh = SurfaceSubMesh(a.Surface);
                     float3 outA = new float3(a.Out.x, 0f, a.Out.y), outB = new float3(b.Out.x, 0f, b.Out.y);
                     float3 ea = PieceLevel(a.Edge), eb = PieceLevel(b.Edge);
                     float length = math.distance(ea.xz, eb.xz);

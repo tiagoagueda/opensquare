@@ -232,7 +232,7 @@ namespace OpenSquare.Presentation.Roads
             if (fork == null) return;
             m_StationDecks.Clear();
             foreach (MotorwayRibbons.Station station in fork.Stations) m_StationDecks.Add(ribbons.Pieces[station.Piece].Deck);
-            builder.AddMotorwayFork(fork, m_StationDecks, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(ribbons.Pieces[fork.MainPiece].Section)));
+            builder.AddMotorwayFork(fork, m_StationDecks);
         }
     }
 }

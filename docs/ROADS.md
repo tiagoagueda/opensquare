@@ -1312,7 +1312,8 @@ Players' roads are never among them.
   carriageway's edge at the node and only ever goes outwards from there. What
   would lie over the carriageway is cut away at the carriageway's edge, over
   as many pieces as it takes. Its hard shoulder starts as wide as the
-  carriageway's.
+  carriageway's. Until it has parted it is laid in the carriageway's surface, so an
+  asphalt slip road changes from concrete on one line across it.
 - **The paint between them**: a dashed lane line while they run side by side,
   then a paved gore with chevrons until it is 2 m wide. On a viaduct the gore
   has a deck under it.

@@ -57,6 +57,42 @@ namespace OpenSquare.Core.Roads
             return Math.Min(MaxRank, tier + lanes);
         }
 
+        /// <summary>
+        /// What a road's carriageway is mostly laid in: the surface covering the
+        /// most width of its traffic lanes (not track). Asphalt when it has none.
+        /// </summary>
+        public static Surface CarriagewaySurface(CrossSection section)
+        {
+            Surface best = Surface.Asphalt;
+            float bestWidth = 0f;
+            for (int k = 0; k < section.Lanes.Count; k++)
+            {
+                LaneSpec lane = section.Lanes[k];
+                if (!lane.Type.IsForMovingVehicles() || lane.Type.IsTrack())
+                {
+                    continue;
+                }
+
+                float width = 0f;
+                for (int m = 0; m < section.Lanes.Count; m++)
+                {
+                    if (section.Lanes[m].Surface == lane.Surface && section.Lanes[m].Type.IsForMovingVehicles() && !section.Lanes[m].Type.IsTrack())
+                    {
+                        Unity.Mathematics.float2 edge = section.LaneEdges(m);
+                        width += edge.y - edge.x;
+                    }
+                }
+
+                if (width > bestWidth)
+                {
+                    best = lane.Surface;
+                    bestWidth = width;
+                }
+            }
+
+            return best;
+        }
+
         /// <summary>How far a road of this rank is raised, metres.</summary>
         public static float Bias(int rank) => Math.Max(0, Math.Min(MaxRank, rank)) * Step;
     }
