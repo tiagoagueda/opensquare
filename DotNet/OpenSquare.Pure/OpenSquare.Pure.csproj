@@ -80,6 +80,7 @@
     <Compile Include="$(OsDir)Core\Roads\ImportGores.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportLimits.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportJoinRules.cs" />
+    <Compile Include="$(OsDir)Core\Roads\ImportPasses.cs" />
     <Compile Include="$(OsDir)Core\Roads\StripJoints.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadForks.cs" />
     <Compile Include="$(OsDir)Core\Roads\MotorwayRibbonLayout.cs" />
@@ -121,6 +122,7 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Apart.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Joins.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Under.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Passes.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Placement.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportPlacement.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.cs" />

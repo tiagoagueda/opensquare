@@ -1,0 +1,584 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- flyover-ic19-n117-buraca: the IC19 passes under both bridges of the N117 ramps at Buraca with no node in common (#1205: the wave 5 run joined them and lifted the IC19 to the decks). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 150 m of 38.74511, -9.23314 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7437625" minlon="-9.2348677" maxlat="38.7464575" maxlon="-9.2314123"/>
+  <node id="27093469" lat="38.7443025" lon="-9.2309699"/>
+  <node id="27093472" lat="38.7447382" lon="-9.2312485"/>
+  <node id="27093475" lat="38.7451429" lon="-9.2313278"/>
+  <node id="27093479" lat="38.7456600" lon="-9.2315017">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="27093482" lat="38.7460133" lon="-9.2318444"/>
+  <node id="27093485" lat="38.7461816" lon="-9.2322350"/>
+  <node id="27093488" lat="38.7462069" lon="-9.2325847"/>
+  <node id="27093492" lat="38.7462081" lon="-9.2330403"/>
+  <node id="27093494" lat="38.7462880" lon="-9.2332849"/>
+  <node id="27105673" lat="38.7431683" lon="-9.2319950">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="30909712" lat="38.7455870" lon="-9.2349494"/>
+  <node id="30909716" lat="38.7452948" lon="-9.2347640"/>
+  <node id="30909717" lat="38.7449164" lon="-9.2346546"/>
+  <node id="30909718" lat="38.7445551" lon="-9.2345707"/>
+  <node id="30909721" lat="38.7459126" lon="-9.2353478">
+    <tag k="exit_to" v="Lisboa;Cascais;Algés"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="3"/>
+  </node>
+  <node id="30909722" lat="38.7457917" lon="-9.2352117"/>
+  <node id="30909723" lat="38.7433080" lon="-9.2322131">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="30909724" lat="38.7433741" lon="-9.2325179"/>
+  <node id="30909725" lat="38.7438039" lon="-9.2339007"/>
+  <node id="30909726" lat="38.7441215" lon="-9.2343413"/>
+  <node id="30909727" lat="38.7434064" lon="-9.2330539"/>
+  <node id="30909728" lat="38.7435918" lon="-9.2334789"/>
+  <node id="49543651" lat="38.7452144" lon="-9.2337361"/>
+  <node id="49543655" lat="38.7447327" lon="-9.2326775"/>
+  <node id="49543658" lat="38.7442964" lon="-9.2317112">
+    <tag k="exit_to" v="Amadora"/>
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="49543664" lat="38.7437984" lon="-9.2306029"/>
+  <node id="49543928" lat="38.7438955" lon="-9.2305271">
+    <tag k="exit_to" v="Amadora"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="3"/>
+  </node>
+  <node id="49543932" lat="38.7445332" lon="-9.2319444"/>
+  <node id="49543936" lat="38.7448405" lon="-9.2326121"/>
+  <node id="49543943" lat="38.7455140" lon="-9.2341140">
+    <tag k="exit_to" v="Lisboa;Cascais;Algés"/>
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="49543949" lat="38.7459658" lon="-9.2351793"/>
+  <node id="49543952" lat="38.7462403" lon="-9.2359432"/>
+  <node id="49543954" lat="38.7465515" lon="-9.2371069"/>
+  <node id="103051354" lat="38.7432645" lon="-9.2319134">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="103051357" lat="38.7446348" lon="-9.2327643"/>
+  <node id="103051370" lat="38.7452249" lon="-9.2330326"/>
+  <node id="103051378" lat="38.7457599" lon="-9.2330786"/>
+  <node id="103051384" lat="38.7459250" lon="-9.2329585"/>
+  <node id="103051395" lat="38.7460696" lon="-9.2327150"/>
+  <node id="103051405" lat="38.7460944" lon="-9.2326066"/>
+  <node id="103051412" lat="38.7460874" lon="-9.2323464"/>
+  <node id="103051425" lat="38.7460210" lon="-9.2321344"/>
+  <node id="103051437" lat="38.7458362" lon="-9.2318743"/>
+  <node id="103051451" lat="38.7456347" lon="-9.2316996"/>
+  <node id="103051467" lat="38.7453388" lon="-9.2315602"/>
+  <node id="103051478" lat="38.7450754" lon="-9.2316042"/>
+  <node id="103051497" lat="38.7449393" lon="-9.2317233"/>
+  <node id="103051519" lat="38.7448181" lon="-9.2319716"/>
+  <node id="103051530" lat="38.7448056" lon="-9.2322967"/>
+  <node id="103051545" lat="38.7440663" lon="-9.2314878"/>
+  <node id="103051560" lat="38.7439244" lon="-9.2314502"/>
+  <node id="103051569" lat="38.7437779" lon="-9.2315135"/>
+  <node id="103051582" lat="38.7436792" lon="-9.2316183"/>
+  <node id="103051598" lat="38.7436299" lon="-9.2317409"/>
+  <node id="103051621" lat="38.7436252" lon="-9.2319524"/>
+  <node id="103051707" lat="38.7437301" lon="-9.2321462"/>
+  <node id="103074624" lat="38.7465192" lon="-9.2334441"/>
+  <node id="295712348" lat="38.7439269" lon="-9.2324934">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="295712349" lat="38.7457357" lon="-9.2333665"/>
+  <node id="295712350" lat="38.7464599" lon="-9.2335660"/>
+  <node id="295712351" lat="38.7453129" lon="-9.2332184"/>
+  <node id="295712353" lat="38.7446706" lon="-9.2329503">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="295712355" lat="38.7456859" lon="-9.2342680"/>
+  <node id="295712358" lat="38.7458402" lon="-9.2343789"/>
+  <node id="295712360" lat="38.7459416" lon="-9.2344165"/>
+  <node id="295712362" lat="38.7461056" lon="-9.2343676"/>
+  <node id="295712370" lat="38.7462352" lon="-9.2342359"/>
+  <node id="295712387" lat="38.7463064" lon="-9.2340283"/>
+  <node id="295712390" lat="38.7462950" lon="-9.2338244"/>
+  <node id="295712391" lat="38.7462566" lon="-9.2337159"/>
+  <node id="295712396" lat="38.7462085" lon="-9.2336233"/>
+  <node id="295712402" lat="38.7460834" lon="-9.2334623"/>
+  <node id="295712403" lat="38.7443949" lon="-9.2328893"/>
+  <node id="295712405" lat="38.7442880" lon="-9.2328982"/>
+  <node id="295712406" lat="38.7441743" lon="-9.2329552"/>
+  <node id="295712409" lat="38.7440735" lon="-9.2330405"/>
+  <node id="295712412" lat="38.7439847" lon="-9.2332683"/>
+  <node id="295712424" lat="38.7439876" lon="-9.2335147"/>
+  <node id="295712433" lat="38.7440489" lon="-9.2337425"/>
+  <node id="295712436" lat="38.7441573" lon="-9.2339441"/>
+  <node id="295712437" lat="38.7442988" lon="-9.2341271"/>
+  <node id="295712441" lat="38.7444034" lon="-9.2342129"/>
+  <node id="295712442" lat="38.7445122" lon="-9.2342819"/>
+  <node id="295712451" lat="38.7447173" lon="-9.2343228"/>
+  <node id="295712454" lat="38.7449018" lon="-9.2342475"/>
+  <node id="295712456" lat="38.7450015" lon="-9.2341030"/>
+  <node id="295712458" lat="38.7450685" lon="-9.2339169"/>
+  <node id="295712459" lat="38.7450685" lon="-9.2336853"/>
+  <node id="295712460" lat="38.7450329" lon="-9.2334990"/>
+  <node id="295712461" lat="38.7449850" lon="-9.2332121"/>
+  <node id="299147712" lat="38.7434442" lon="-9.2298452"/>
+  <node id="299154143" lat="38.7470112" lon="-9.2388950"/>
+  <node id="1996460627" lat="38.7433701" lon="-9.2328132"/>
+  <node id="1996460632" lat="38.7433695" lon="-9.2323961"/>
+  <node id="1996460634" lat="38.7433594" lon="-9.2326516"/>
+  <node id="1996460640" lat="38.7432688" lon="-9.2321379"/>
+  <node id="1996460647" lat="38.7433523" lon="-9.2322968"/>
+  <node id="4180012462" lat="38.7437982" lon="-9.2322796"/>
+  <node id="4180012464" lat="38.7448142" lon="-9.2346262"/>
+  <node id="4180012465" lat="38.7450485" lon="-9.2331095"/>
+  <node id="4180012466" lat="38.7449937" lon="-9.2329301"/>
+  <node id="4180012467" lat="38.7451219" lon="-9.2347035"/>
+  <node id="4180012468" lat="38.7453185" lon="-9.2336762"/>
+  <node id="4180012469" lat="38.7454231" lon="-9.2341885"/>
+  <node id="4180012471" lat="38.7461135" lon="-9.2320400"/>
+  <node id="4180012473" lat="38.7463666" lon="-9.2363530"/>
+  <node id="9930401936" lat="38.7441972" lon="-9.2325166"/>
+  <node id="10753038583" lat="38.7438511" lon="-9.2314682"/>
+  <node id="10753038584" lat="38.7437259" lon="-9.2315591"/>
+  <node id="10753038585" lat="38.7436142" lon="-9.2318398"/>
+  <node id="10753038673" lat="38.7463034" lon="-9.2339332"/>
+  <node id="10753038674" lat="38.7462761" lon="-9.2341424"/>
+  <node id="10753038675" lat="38.7461704" lon="-9.2343154"/>
+  <node id="10753038676" lat="38.7460236" lon="-9.2344023"/>
+  <node id="10753038689" lat="38.7462327" lon="-9.2332041"/>
+  <node id="10753038690" lat="38.7462102" lon="-9.2331200"/>
+  <node id="10753038691" lat="38.7461045" lon="-9.2324864"/>
+  <node id="10753038692" lat="38.7460576" lon="-9.2322295"/>
+  <node id="10753038693" lat="38.7459999" lon="-9.2328521"/>
+  <node id="10753038694" lat="38.7458595" lon="-9.2330142"/>
+  <node id="10753038695" lat="38.7454893" lon="-9.2316081"/>
+  <node id="10753038696" lat="38.7454479" lon="-9.2313985"/>
+  <node id="10753038697" lat="38.7452335" lon="-9.2315505"/>
+  <node id="10753038698" lat="38.7450210" lon="-9.2316441"/>
+  <node id="10753038699" lat="38.7448566" lon="-9.2318682"/>
+  <node id="10753038700" lat="38.7448016" lon="-9.2321440"/>
+  <node id="10753038735" lat="38.7444049" lon="-9.2345166"/>
+  <node id="10753038736" lat="38.7442218" lon="-9.2344245"/>
+  <node id="10753038737" lat="38.7440087" lon="-9.2342271"/>
+  <node id="10753038738" lat="38.7439040" lon="-9.2340875"/>
+  <node id="10753038798" lat="38.7440268" lon="-9.2331220"/>
+  <node id="10753038799" lat="38.7439747" lon="-9.2334121"/>
+  <node id="10753038800" lat="38.7440137" lon="-9.2336492"/>
+  <node id="10753038801" lat="38.7448233" lon="-9.2342910"/>
+  <node id="10753038802" lat="38.7450488" lon="-9.2340041"/>
+  <node id="10753038803" lat="38.7450731" lon="-9.2337952"/>
+  <node id="10753038804" lat="38.7446239" lon="-9.2343200"/>
+  <node id="12102184926" lat="38.7454210" lon="-9.2330888"/>
+  <node id="12102184927" lat="38.7455487" lon="-9.2331116"/>
+  <node id="12102184928" lat="38.7456669" lon="-9.2331049"/>
+  <node id="12102184929" lat="38.7456595" lon="-9.2331887"/>
+  <node id="12102184930" lat="38.7454090" lon="-9.2331035"/>
+  <node id="12102184931" lat="38.7455293" lon="-9.2332973"/>
+  <node id="12102184932" lat="38.7448311" lon="-9.2330170"/>
+  <node id="12102184933" lat="38.7444697" lon="-9.2328963"/>
+  <way id="4045269">
+    <nd ref="4180012462"/>
+    <nd ref="9930401936"/>
+    <nd ref="103051357"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Estrada dos Cabos de Ávila"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="EN 117"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4813165">
+    <nd ref="30909721"/>
+    <nd ref="30909722"/>
+    <nd ref="30909712"/>
+    <nd ref="30909716"/>
+    <nd ref="4180012467"/>
+    <nd ref="30909717"/>
+    <nd ref="4180012464"/>
+    <nd ref="30909718"/>
+    <nd ref="10753038735"/>
+    <nd ref="10753038736"/>
+    <nd ref="30909726"/>
+    <nd ref="10753038737"/>
+    <nd ref="10753038738"/>
+    <nd ref="30909725"/>
+    <nd ref="30909728"/>
+    <nd ref="30909727"/>
+    <nd ref="1996460627"/>
+    <nd ref="1996460634"/>
+    <nd ref="30909724"/>
+    <nd ref="1996460632"/>
+    <nd ref="1996460647"/>
+    <nd ref="30909723"/>
+    <nd ref="1996460640"/>
+    <nd ref="27105673"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Lisboa;Cascais;Algés"/>
+    <tag k="destination:ref" v="EN 117"/>
+    <tag k="destination:ref:to" v="A 5"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="11557575">
+    <nd ref="103051370"/>
+    <nd ref="12102184926"/>
+    <nd ref="12102184927"/>
+    <nd ref="12102184928"/>
+    <nd ref="103051378"/>
+    <nd ref="10753038694"/>
+    <nd ref="103051384"/>
+    <nd ref="10753038693"/>
+    <nd ref="103051395"/>
+    <nd ref="103051405"/>
+    <nd ref="10753038691"/>
+    <nd ref="103051412"/>
+    <nd ref="10753038692"/>
+    <nd ref="103051425"/>
+    <nd ref="103051437"/>
+    <nd ref="103051451"/>
+    <nd ref="10753038695"/>
+    <nd ref="103051467"/>
+    <nd ref="10753038697"/>
+    <nd ref="103051478"/>
+    <nd ref="10753038698"/>
+    <nd ref="103051497"/>
+    <nd ref="10753038699"/>
+    <nd ref="103051519"/>
+    <nd ref="10753038700"/>
+    <nd ref="103051530"/>
+    <nd ref="49543936"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Hospital"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="destination:symbol" v="hospital"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="11557576">
+    <nd ref="49543658"/>
+    <nd ref="103051545"/>
+    <nd ref="103051560"/>
+    <nd ref="10753038583"/>
+    <nd ref="103051569"/>
+    <nd ref="10753038584"/>
+    <nd ref="103051582"/>
+    <nd ref="103051598"/>
+    <nd ref="10753038585"/>
+    <nd ref="103051621"/>
+    <nd ref="103051707"/>
+    <nd ref="4180012462"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Amadora"/>
+    <tag k="destination:ref" v="EN 117"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="11560121">
+    <nd ref="49543928"/>
+    <nd ref="27093469"/>
+    <nd ref="27093472"/>
+    <nd ref="27093475"/>
+    <nd ref="10753038696"/>
+    <nd ref="27093479"/>
+    <nd ref="27093482"/>
+    <nd ref="4180012471"/>
+    <nd ref="27093485"/>
+    <nd ref="27093488"/>
+    <nd ref="27093492"/>
+    <nd ref="10753038690"/>
+    <nd ref="10753038689"/>
+    <nd ref="27093494"/>
+    <nd ref="103074624"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Amadora"/>
+    <tag k="destination:ref" v="EN 117"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22117101">
+    <nd ref="49543936"/>
+    <nd ref="4180012468"/>
+    <nd ref="49543943"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22117102">
+    <nd ref="49543651"/>
+    <nd ref="295712461"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="26979946">
+    <nd ref="295712350"/>
+    <nd ref="295712402"/>
+    <nd ref="295712349"/>
+    <nd ref="12102184931"/>
+    <nd ref="295712351"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Estrada dos Cabos de Ávila"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="EN 117"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="26979947">
+    <nd ref="103051357"/>
+    <nd ref="4180012466"/>
+    <nd ref="103051370"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Estrada dos Cabos de Ávila"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="EN 117"/>
+  </way>
+  <way id="26979948">
+    <nd ref="103051370"/>
+    <nd ref="12102184930"/>
+    <nd ref="12102184929"/>
+    <nd ref="103074624"/>
+    <tag k="destination" v="Amadora"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Estrada dos Cabos de Ávila"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="EN 117"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="26979949">
+    <nd ref="295712351"/>
+    <nd ref="4180012465"/>
+    <nd ref="12102184932"/>
+    <nd ref="295712353"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Estrada dos Cabos de Ávila"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="EN 117"/>
+  </way>
+  <way id="26979950">
+    <nd ref="295712353"/>
+    <nd ref="295712348"/>
+    <nd ref="27105673"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Estrada dos Cabos de Ávila"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="EN 117"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="26979951">
+    <nd ref="49543943"/>
+    <nd ref="295712355"/>
+    <nd ref="295712358"/>
+    <nd ref="295712360"/>
+    <nd ref="10753038676"/>
+    <nd ref="295712362"/>
+    <nd ref="10753038675"/>
+    <nd ref="295712370"/>
+    <nd ref="10753038674"/>
+    <nd ref="295712387"/>
+    <nd ref="10753038673"/>
+    <nd ref="295712390"/>
+    <nd ref="295712391"/>
+    <nd ref="295712396"/>
+    <nd ref="295712402"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Algés;Lisboa;Cascais"/>
+    <tag k="destination:ref" v="EN 117"/>
+    <tag k="destination:ref:to" v="A 5"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="26979952">
+    <nd ref="295712353"/>
+    <nd ref="12102184933"/>
+    <nd ref="295712403"/>
+    <nd ref="295712405"/>
+    <nd ref="295712406"/>
+    <nd ref="295712409"/>
+    <nd ref="10753038798"/>
+    <nd ref="295712412"/>
+    <nd ref="10753038799"/>
+    <nd ref="295712424"/>
+    <nd ref="10753038800"/>
+    <nd ref="295712433"/>
+    <nd ref="295712436"/>
+    <nd ref="295712437"/>
+    <nd ref="295712441"/>
+    <nd ref="295712442"/>
+    <nd ref="10753038804"/>
+    <nd ref="295712451"/>
+    <nd ref="10753038801"/>
+    <nd ref="295712454"/>
+    <nd ref="295712456"/>
+    <nd ref="10753038802"/>
+    <nd ref="295712458"/>
+    <nd ref="10753038803"/>
+    <nd ref="295712459"/>
+    <nd ref="295712460"/>
+    <nd ref="295712461"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Lisboa"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="417441105">
+    <nd ref="49543655"/>
+    <nd ref="49543658"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="417441128">
+    <nd ref="295712461"/>
+    <nd ref="49543655"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="417441135">
+    <nd ref="49543928"/>
+    <nd ref="49543932"/>
+    <nd ref="49543936"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Queluz;Hospital"/>
+    <tag k="destination:symbol" v="hospital"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="417441139">
+    <nd ref="30909721"/>
+    <nd ref="4180012469"/>
+    <nd ref="49543651"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Lisboa;Buraca;Aeroporto"/>
+    <tag k="destination:symbol" v="airport"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="417441155">
+    <nd ref="49543658"/>
+    <nd ref="49543664"/>
+    <nd ref="299147712"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="417626767">
+    <nd ref="49543943"/>
+    <nd ref="49543949"/>
+    <nd ref="49543952"/>
+    <nd ref="4180012473"/>
+    <nd ref="49543954"/>
+    <nd ref="299154143"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="5"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1300744245">
+    <nd ref="103051354"/>
+    <nd ref="4180012462"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="name" v="Estrada dos Cabos de Ávila"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="EN 117"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

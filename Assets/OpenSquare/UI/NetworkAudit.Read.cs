@@ -92,6 +92,7 @@ namespace OpenSquare.UI
 
         // Where the OSM pieces end, by square metre: two or more ends at a place is a join in OSM.
         AuditEnds<bool> m_OsmEnds;
+        FalseJoins m_FalseJoins;
 
         // Where the pieces the import refused end, with the editor's reason (#1211): a dead end there is the refusal's.
         AuditEnds<string> m_RefusedEnds;
@@ -611,6 +612,7 @@ namespace OpenSquare.UI
             }
 
             m_OsmEnds = null;
+            m_FalseJoins = null;
             m_RefusedEnds = null;
             if (CityImport.Last != null && !JunctionPassWanted) CityImport.Last.OsmPieces = null; // let the pieces go (the junction pass lets them go after its sample, #1188)
             var histogram = new List<string>();
@@ -670,8 +672,10 @@ namespace OpenSquare.UI
             IReadOnlyList<OsmStreetPiece> pieces = CityImport.Last?.OsmPieces;
             if (pieces == null) return;
             m_OsmEnds = new AuditEnds<bool>();
+            m_FalseJoins = new FalseJoins();
             foreach (OsmStreetPiece piece in pieces)
             {
+                m_FalseJoins.Add(piece);
                 m_OsmEnds.Add(piece.A.X, piece.A.Y, true);
                 m_OsmEnds.Add(piece.D.X, piece.D.Y, true);
             }
@@ -741,6 +745,11 @@ namespace OpenSquare.UI
             if (degree > ManyArms)
             {
                 Report("many-arms", AuditSeverity.Warning, id, p.x, p.y, p.z, degree + " arms");
+            }
+
+            if (m_FalseJoins != null && m_FalseJoins.At(p.x, p.z, dx, dz, out long upper))
+            {
+                Report("joined-not-in-osm", AuditSeverity.Warning, id, p.x, p.y, p.z, $"{degree} arms join two streets OSM has cross on two levels, way {upper} on top; {Describe(arms[0])}");
             }
 
             float least = AuditGeometry.MinArmAngle(dx, dz);

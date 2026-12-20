@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace OpenSquare.Core.Roads.Osm
+{
+    /// <summary>
+    /// Where a piece of an imported street passes over or under another street that OSM draws on another level and does
+    /// not join to it (issues #1205, #1206): the road editor never joins the two there.
+    /// </summary>
+    public struct OsmStreetPass
+    {
+        /// <summary>Where the two lines cross, map metres (X east, Z north as Y).</summary>
+        public Vector2 At;
+
+        /// <summary>The directions of this piece and of the other street there (unit vectors, either way along).</summary>
+        public Vector2 Along, Other;
+
+        /// <summary>This piece passes over the other street; else under it.</summary>
+        public bool Over;
+    }
+
+    /// <summary>
+    /// Streets that cross on two levels (issues #1205, #1206). The road editor told a crossing on two levels from a junction
+    /// by the heights alone. The ground beside a bridge is raised for its approaches, so a road under it could find the
+    /// ground a few metres under the deck: that was taken for a junction, and the road climbed to the deck and was joined
+    /// to the bridge. A piece that ended right under a deck (where its line has a point) was joined to it too, as the snap of
+    /// its ends is flat. So each piece now carries the streets of another OSM level (<c>bridge</c>, <c>tunnel</c>,
+    /// <c>layer</c>) that its line crosses with no node in common, whichever of the two is built first.
+    /// </summary>
+    public sealed partial class OsmStreetNetwork
+    {
+        /// <summary>How far past a piece's end a street it crosses is still kept on it, metres: the crossing lies on the next piece, and this one ends by it.</summary>
+        public const float PassReach = 2f;
+
+        /// <summary>How near a crossing a node that joins the two streets must be for it to be that junction, metres (the road editor's own snap).</summary>
+        public const float PassJoinReach = 8f;
+
+        /// <summary>Crossings of two streets of different OSM levels that OSM does not join, each counted once for each two pieces.</summary>
+        public int PassesMarked;
+
+        /// <summary>
+        /// Keeps on every piece the streets of another level its line crosses and is not joined to (<see cref="OsmStreetPiece.Passes"/>).
+        /// Pieces in order, so the same on every machine.
+        /// </summary>
+        void MarkPasses(List<Edge> edges)
+        {
+            PassesMarked = 0;
+            const float cell = 64f;
+            var grid = new Dictionary<(int, int), List<(int piece, int segment)>>();
+            bool levels = false;
+            foreach (OsmStreetPiece p in Pieces)
+            {
+                p.Passes = null;
+                levels |= OsmLevel(p) != 0;
+            }
+
+            if (!levels) return;
+            var lines = new Vector2[Pieces.Count][];
+            for (int q = 0; q < Pieces.Count; q++)
+            {
+                lines[q] = Stretched(LineOf(Pieces[q]), PassReach);
+                for (int s = 1; s < lines[q].Length; s++)
+                {
+                    Cells(lines[q][s - 1], lines[q][s], cell, out int x0, out int z0, out int x1, out int z1);
+                    for (int x = x0; x <= x1; x++)
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        if (!grid.TryGetValue((x, z), out List<(int, int)> list)) grid[(x, z)] = list = new List<(int, int)>();
+                        list.Add((q, s));
+                    }
+                }
+            }
+
+            Dictionary<long, List<int>> at = null;   // the edges at each node, made when first asked for
+            var passes = new Dictionary<int, List<OsmStreetPass>>();
+            var seen = new HashSet<(int, int, int)>();
+            for (int p = 0; p < Pieces.Count; p++)
+            {
+                OsmStreetPiece piece = Pieces[p];
+                if (piece.Profile == null) continue;
+                seen.Clear();
+                for (int s = 1; s < lines[p].Length; s++)
+                {
+                    Vector2 a = lines[p][s - 1], b = lines[p][s];
+                    Cells(a, b, cell, out int x0, out int z0, out int x1, out int z1);
+                    for (int x = x0; x <= x1; x++)
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        if (!grid.TryGetValue((x, z), out List<(int piece, int segment)> list)) continue;
+                        foreach ((int q, int segment) in list)
+                        {
+                            if (q <= p) continue;
+                            OsmStreetPiece other = Pieces[q];
+                            if (other.Edge == piece.Edge || other.Profile == null || OsmLevel(other) == OsmLevel(piece)) continue;
+                            if (!seen.Add((s, q, segment))) continue;
+                            Vector2 c = lines[q][segment - 1], d = lines[q][segment];
+                            if (!Meets(a, b, c, d, out Vector2 where)) continue;
+                            if (JoinedNear(edges, piece.Edge, other.Edge, where, ref at)) continue;
+                            Vector2 along = Vector2.Normalize(b - a), across = Vector2.Normalize(d - c);
+                            bool over = OsmLevel(piece) > OsmLevel(other);
+                            bool kept = Keep(p, new OsmStreetPass { At = where, Along = along, Other = across, Over = over });
+                            kept &= Keep(q, new OsmStreetPass { At = where, Along = across, Other = along, Over = !over });
+                            if (kept) PassesMarked++;
+                        }
+                    }
+                }
+            }
+
+            for (int p = 0; p < Pieces.Count; p++)
+            {
+                if (passes.TryGetValue(p, out List<OsmStreetPass> list)) Pieces[p].Passes = list.ToArray();
+            }
+
+            // Two segments of one line that both reach the crossing (it lies on their common point) are one crossing.
+            bool Keep(int p, OsmStreetPass pass)
+            {
+                if (!passes.TryGetValue(p, out List<OsmStreetPass> list)) passes[p] = list = new List<OsmStreetPass>();
+                foreach (OsmStreetPass had in list)
+                {
+                    if (had.Over == pass.Over && Vector2.Distance(had.At, pass.At) < 0.5f && Math.Abs(Vector2.Dot(had.Other, pass.Other)) > 0.94f) return false;
+                }
+
+                list.Add(pass);
+                return true;
+            }
+        }
+
+        static void Cells(Vector2 a, Vector2 b, float cell, out int x0, out int z0, out int x1, out int z1)
+        {
+            Vector2 lo = Vector2.Min(a, b), hi = Vector2.Max(a, b);
+            x0 = (int)Math.Floor(lo.X / cell);
+            z0 = (int)Math.Floor(lo.Y / cell);
+            x1 = (int)Math.Floor(hi.X / cell);
+            z1 = (int)Math.Floor(hi.Y / cell);
+        }
+
+        /// <summary>A line with both its ends carried on straight by <paramref name="by"/> metres.</summary>
+        static Vector2[] Stretched(Vector2[] line, float by)
+        {
+            var on = (Vector2[])line.Clone();
+            int n = on.Length;
+            if (n < 2) return on;
+            Vector2 first = line[0] - line[1], last = line[n - 1] - line[n - 2];
+            if (first.LengthSquared() > 1e-6f) on[0] = line[0] + Vector2.Normalize(first) * by;
+            if (last.LengthSquared() > 1e-6f) on[n - 1] = line[n - 1] + Vector2.Normalize(last) * by;
+            return on;
+        }
+
+        /// <summary>Whether two stretches of line cross or touch, and where; unlike <see cref="Crosses"/>, at their ends too.</summary>
+        static bool Meets(Vector2 p, Vector2 p2, Vector2 q, Vector2 q2, out Vector2 at)
+        {
+            at = p;
+            Vector2 r = p2 - p, s = q2 - q;
+            float denominator = Cross(r, s);
+            if (Math.Abs(denominator) < 1e-6f * r.Length() * s.Length()) return false;
+            float t = Cross(q - p, s) / denominator, u = Cross(q - p, r) / denominator;
+            const float margin = 1e-3f;
+            if (t < -margin || t > 1f + margin || u < -margin || u > 1f + margin) return false;
+            at = p + r * t;
+            return true;
+        }
+
+        /// <summary>
+        /// Whether two streets are joined by a crossing of their lines: an end of each within <see cref="PassJoinReach"/> of it
+        /// on one node, or on the two ends of one other street (a bridge's end and the fork a few metres before it).
+        /// </summary>
+        bool JoinedNear(List<Edge> edges, int e, int f, Vector2 where, ref Dictionary<long, List<int>> at)
+        {
+            if (at == null)
+            {
+                at = new Dictionary<long, List<int>>();
+                for (int k = 0; k < edges.Count; k++)
+                {
+                    for (int end = 0; end < 2; end++)
+                    {
+                        long node = EndNode(edges[k], end);
+                        if (!at.TryGetValue(node, out List<int> list)) at[node] = list = new List<int>();
+                        list.Add(k);
+                    }
+                }
+            }
+
+            for (int i = 0; i < 2; i++)
+            {
+                if (!Near(edges[e], i)) continue;
+                long n = EndNode(edges[e], i);
+                for (int j = 0; j < 2; j++)
+                {
+                    if (!Near(edges[f], j)) continue;
+                    long m = EndNode(edges[f], j);
+                    if (n == m) return true;
+                    foreach (int k in at[n])
+                    {
+                        if (k != e && k != f && (EndNode(edges[k], 0) == m || EndNode(edges[k], 1) == m)) return true;
+                    }
+                }
+            }
+
+            return false;
+
+            bool Near(Edge edge, int end) =>
+                Vector2.Distance(end == 0 ? edge.Line[0] : edge.Line[edge.Line.Length - 1], where) <= PassJoinReach;
+        }
+
+        static long EndNode(Edge edge, int end) => end == 0 ? edge.Nodes[0] : edge.Nodes[edge.Nodes.Count - 1];
+    }
+}

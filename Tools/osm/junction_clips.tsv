@@ -18,3 +18,4 @@ landing-tunnel-2circ-campo-grande	38.72478	-9.15732	250	a sunk trunk tunnel that
 flyovers-link-eixo-ns-lumiar	38.75829	-9.17185	250	a 52 m trunk link between two flyovers at the Eixo Norte-Sul (#1248: brought down between them, both its ends were too steep)
 landings-link-eixo-ns-lumiar	38.75916	-9.15695	250	a trunk link on the ground passes under both carriageways of the 2a Circular at the Eixo Norte-Sul in Lumiar, each landing just beyond it (#1211, #1215: the landings were cut on the link's line; 73 routes lost in wave 2)
 pier-bridge-2circ-campo-grande	38.72943	-9.17075	300	two trunk pieces refused at Campo Grande in the wave 2 run (#1212, #1246): way 26557300 for a pier, link 236957784 for its bridge
+flyover-ic19-n117-buraca	38.74511	-9.23314	150	the IC19 passes under both bridges of the N117 ramps at Buraca with no node in common (#1205: the wave 5 run joined them and lifted the IC19 to the decks)
