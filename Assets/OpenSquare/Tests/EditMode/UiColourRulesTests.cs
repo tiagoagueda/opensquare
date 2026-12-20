@@ -199,6 +199,14 @@ namespace OpenSquare.Tests
             {
                 @"pixels[j * OverlayTexels + i] = new Color32((byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c);",
             }),
+            ["Terrain/WoodsPresenter.cs"] = ("the canopy's colour from afar, woods, heath, marsh and rock (#956)", new[]
+            {
+                @"LandCoverKind.Woods => broadleaf ? new Color32(62, 96, 40, 230) : new Color32(34, 64, 38, 235),",
+                @"LandCoverKind.Heath => new Color32(96, 92, 62, 150),",
+                @"LandCoverKind.Wetland => new Color32(88, 104, 64, 140),",
+                @"LandCoverKind.Rock => new Color32(122, 118, 110, 150),",
+                @"_ => new Color32(0, 0, 0, 0),",
+            }),
             ["Thumbnails/ThumbnailRenderer.cs"] = ("the picture studio's light and clear background", new[]
             {
                 @"static readonly Color SunColour = new Color(1f, 0.96f, 0.9f);",
