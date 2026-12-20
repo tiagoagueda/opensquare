@@ -30,7 +30,7 @@ namespace OpenSquare.Tests.EditMode
             ("core.vehicles-spain/es-tram", 5, 3), ("core.vehicles-switzerland/ch-tram", 7, 4), ("core.vehicles-united-kingdom/uk-tram", 5, 3),
             ("core.vehicles-united-states/us-streetcar", 3, 2), ("core.vehicles-united-states/us-light-rail", 2, 3),
             ("core.vehicles-portugal/pt-lisbon-articulated-tram", 3, 3), ("core.vehicles-portugal/pt-light-metro", 7, 4),
-            ("core.vehicles-trams/tram-train", 3, 4),
+            ("core.vehicles-trams/tram-train", 3, 4), ("core.vehicles-trams/ca-toronto-streetcar", 5, 3),
             ("core.vehicles-guided-trams/translohr-ste3", 7, 4), ("core.vehicles-guided-trams/translohr-ste4", 9, 5),
             ("core.vehicles-guided-trams/translohr-ste5", 11, 6), ("core.vehicles-guided-trams/translohr-ste6", 13, 7),
         };

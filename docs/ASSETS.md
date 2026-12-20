@@ -576,6 +576,7 @@ sections, and every tram has the table, the one-piece ones with one section.
 | its articulated lorry and timber lorry | 2, no bellows | road: a tractor of three axles and a semi-trailer of three, turning about the kingpin |
 | `cn-tram`, `de-tram`, `es-tram`, `it-tram`, `jp-tram`, `pt-tram`, `uk-tram` | 5 | three bogies, sections 2 and 4 hung |
 | `fr-tram`, `ch-tram`, `pt-light-metro` | 7 | four bogies, every second section hung |
+| `ca-toronto-streetcar` (#1317) | 5 | three bogies, sections 2 and 4 hung |
 | `us-streetcar` | 3 | two bogies, the middle section hung |
 | `us-light-rail` | 2 | three bogies, the middle one shared under the joint |
 | `pt-lisbon-articulated-tram` | 3 | three bogies, one to a section |
@@ -2365,6 +2366,7 @@ packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
 | `tram-train` | the Karlsruhe-type dual-system tram-trains (GT8-100D/2S-M, Stadler CITYLINK VDV TramTrain) | 37.2 × 2.65 m, three sections, 4 doors a side, 100 km/h | 1435 mm; 750 V DC and 15 kV 16.7 Hz | 22 m |
 | `hk-double-deck-tram` | Hong Kong Island's double-deck trams | 8.84 × 1.9 m, two decks (4.25 m roof), one two-axle truck, a trolley pole | 1067 mm; 550 V DC (600 V too) | 11.0 m |
 | `au-w-class-tram` | Melbourne's W-class (W5/W6) | 14.6 × 2.74 m, drop centre, two bogies, a pantograph | 1435 mm; 600 V DC | 15 m (estimate) |
+| `ca-toronto-streetcar` | Toronto's low-floor streetcars (Flexity Outlook), #1317 | 30.2 × 2.54 m, five sections on three bogies, 4 doors on the right, a pantograph and a trolley pole | 1495 mm; 600 V DC | 10.97 m |
 
 - Every one sets `min_curve_radius_m` in `[vehicle_performance]`, the tightest curve
   it takes (#1258 reads it and refuses a corner tighter than the vehicle).
@@ -2388,6 +2390,17 @@ packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
 - The Hong Kong car has its doors on its left only (+x in glTF, which the
   game mirrors: the right of a vehicle facing +Z is -x), so it is
   single-ended (`cabs = 1`) and turns on loops, as Hong Kong's do.
+- Toronto's streetcar (#1317) is for 1495 mm track, whose curves may be 11 m
+  (docs/TRANSIT.md, "What a gauge allows"); the standard-gauge trams also
+  built to 1495 mm need wider ones. Its doors are on its right only (-x in glTF) and it has one cab, so a
+  line of it needs a loop at each end. Sources: Transit Toronto's page on
+  car 4506 (smallest horizontal curve 10,973 mm) and the Toronto Transit
+  Commission's operating statistics of 2014, with Wikipedia ("Flexity
+  Outlook (Toronto)") and the 2007 specification as quoted on
+  stevemunro.ca: 30.20 × 2.54 × 3.84 m, 48.2 t empty, 70 seats, 251
+  places at crush load, grades of 8 %, 70 km/h. Estimates: the length of each
+  section, the places of bogies, doors and pantograph, 600 kW, energy
+  and upkeep.
 - The other figures (power, masses, costs, energy) are estimates in the
   manner of the country packs.
 
