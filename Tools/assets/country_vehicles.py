@@ -1414,11 +1414,21 @@ def rer_unit(country, prefix, name, description, *, cars, speed, gauge, power, l
                maint_km=0.4, maint_y=10_000))
 
 
+# A maglev car's floor over the track's line, where the game stands its trains (#1178): just over the guideway's running
+# surface (1.3 m over the formation, which is 0.25 m over the line: 1.55 m), the height the game lays its platforms at
+# (MaglevGuideway.CarFloorHeight).
+MAGLEV_FLOOR = 1.7
+
+
 def maglev(country, vid, name, description, *, cars, speed, liv, L=25.0, W=3.7, H=4.2, nose=6.0, seats=90, doors=2,
-           kind="maglev", power=("20kV 50Hz",), kwh_car=6.0, available, **f):
+           kind="maglev", power=("20kV 50Hz",), kwh_car=6.0, available, floor=1.2, trough=False, **f):
     """A maglev or vacuum-tube car (issue #420): a streamlined body wrapped round its guideway, no pantograph or wheels
     to see (the skirts hide the levitation frames). Every car alike, the game couples `cars` of them; the guideway drives
-    them (its power systems are the substations'), so they name no wire of their own to the route rules."""
+    them (its power systems are the substations'), so they name no wire of their own to the route rules. A trough maglev
+    (#1178, `running_gear = "trough"`) floats between the walls of a U-shaped guideway instead: no skirts, its running gear
+    hidden in the trough's floor."""
+    if trough:
+        f.setdefault("running_gear", "trough")
     hl = L / 2
     zs = [hl * 0.4, -hl * 0.4] if doors == 2 else [0.0]
     fig = dict(seats=seats, standing=0, wheelchair=1, doors=doors, boarding=2.5, step_free=True, max_units=cars,
@@ -1430,10 +1440,12 @@ def maglev(country, vid, name, description, *, cars, speed, liv, L=25.0, W=3.7, 
     fig.update(f)
 
     def build(m):
-        rail_car(m, L, W, H, liv, STANDARD, floor=1.2, ends=("bullet", "bullet"), nose=nose, door_zs=zs, door_w=1.1, leaf=liv["body"])
+        rail_car(m, L, W, H, liv, STANDARD, floor=floor, ends=("bullet", "bullet"), nose=nose, door_zs=zs, door_w=1.1, leaf=liv["body"])
+        if trough:
+            return
         # The skirts down both sides round the guideway, over the levitation frames.
         skirt = liv.get("lower", "paint_grey")
-        side_boxes(m, skirt, W, 0.15, 1.2, -hl + nose * 0.6, hl - nose * 0.6, proud=0.03)
+        side_boxes(m, skirt, W, 0.15, floor, -hl + nose * 0.6, hl - nose * 0.6, proud=0.03)
         m.box(skirt, -W / 2, W / 2, 0.15, 0.3, -hl + nose * 0.6, hl - nose * 0.6)
 
     add(country, vid, name, description, "train", speed, build, **fig)
@@ -2879,8 +2891,8 @@ metro(CN, "cn-metro-car", "Metro car, China", "One 22 m wide-bodied car of a six
       cars=6, speed=80, gauge=STANDARD, power=[DC15], third_rail=False, L=22.8, W=3.0, H=3.8, doors=4,
       liv=dict(body="livery_stainless", band="livery_red", front="paint_white"), seats=56, standing=254, empty=38.0, gross=58.0, available="1995")
 maglev(CN, "cn-maglev", "Airport maglev, China", "A car of a five-car Transrapid-style maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames.",
-       cars=5, speed=430, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=25.0, W=3.7, H=4.2,
-       seats=88, available="2004")
+       cars=5, speed=430, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=25.0, W=3.7, H=4.7,
+       floor=MAGLEV_FLOOR, seats=88, available="2004")
 tram(CN, "cn-tram", "Low-floor tram, China", "A 35 m five-section low-floor tram, 750 V.",
      sections=[8.0, 4.5, 9.0, 4.5, 8.0], speed=70, gauge=STANDARD, liv=dict(body="paint_white", lower="livery_light_blue", front="livery_light_blue"),
      available="2010")
@@ -2902,9 +2914,9 @@ emu(JP, "jp-regional-dmu", "Regional diesel car, Japan", "A single 20 m diesel r
 high_speed(JP, "jp-shinkansen", "Shinkansen trainset, 16 cars", "A sixteen-car standard-gauge high-speed train at 25 kV 60 Hz, 300 km/h, with a very long nose against tunnel boom.",
            cars=16, speed=300, gauge=STANDARD, power=["25kV 60Hz"], W=3.38, H=3.65, nose=10.5, L_end=27.4, L_mid=25.0, seats_end=65, seats_mid=100,
            liv=dict(body="paint_white", band="blue_paint", nose="paint_white"), available="1964")
-maglev(JP, "jp-maglev", "Superconducting maglev, Japan", "A car of a sixteen-car superconducting maglev for 500 km/h, with a very long nose, on its own guideway; from 2034.",
-       cars=16, speed=505, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=24.3, W=2.9, H=3.1,
-       nose=8.0, seats=68, doors=1, available="2034")
+maglev(JP, "jp-maglev", "Superconducting maglev, Japan", "A car of a sixteen-car superconducting maglev for 500 km/h, with a very long nose, floating in its U-shaped trough guideway; from 2034.",
+       cars=16, speed=505, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=24.3, W=2.9, H=4.55,
+       nose=8.0, seats=68, doors=1, floor=MAGLEV_FLOOR, trough=True, available="2034")
 metro(JP, "jp-subway-car", "Subway car, Japan", "One 16 m car of a six-car subway train on standard gauge, 600 V from a third rail.",
       cars=6, speed=80, gauge=STANDARD, power=["600V DC"], L=16.0, W=2.55, H=3.5, doors=3,
       liv=dict(body="livery_stainless", band="livery_orange", front="livery_orange"), seats=30, standing=100, available="2012")
