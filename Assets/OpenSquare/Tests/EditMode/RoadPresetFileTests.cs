@@ -24,7 +24,7 @@ namespace OpenSquare.Tests
             "core.rural-road", "core.country-lane", "core.motorway", "core.motorway-viaduct", "core.pedestrian-street", "core.narrow-street",
             "core.serviced-street", "core.wide-street", "core.tram-street", "core.tram-avenue", "core.trolleybus-avenue", "core.brt-avenue", "core.tram-track",
             "core.tram-track-ballast", "core.tram-single-track", "core.tram-gauntlet-street", "core.trunk-road", "core.expressway", "core.gravel-road", "core.dirt-track",
-            "core.cycle-track", "core.footpath", "core.shared-path",
+            "core.cycle-track", "core.footpath", "core.shared-path", "core.trail", "core.gravel-route",
         };
 
         [TearDown]
