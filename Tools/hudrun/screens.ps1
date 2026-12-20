@@ -38,7 +38,8 @@
 # step of its own fail on the checks (docs/CI.md). Each player is stopped after
 # -Minutes (default 15); with -Budget, the runs still to start after that many
 # minutes in all are skipped and listed. Each stage is written, with the time,
-# to the console and to -Log when it is given.
+# to the console and to -Log when it is given. With -TimingMarks <file>, the
+# moment the checks start is added to it (Tools\ci\run-timing.ps1).
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Player,
@@ -50,6 +51,7 @@ param(
     [int]$CheckMinutes = 15,
     [int]$CheckBudget = 0,
     [string]$Log,
+    [string]$TimingMarks,
     [switch]$Window
 )
 $ErrorActionPreference = 'Continue'
@@ -229,6 +231,7 @@ if (-not $stop)
         $checkPictures = Join-Path $Out "pictures\$($Sizes[0])"
         New-Item -ItemType Directory -Force -Path $checkPictures | Out-Null
         $checksStarted = Get-Date
+        if ($TimingMarks) { Add-Content -LiteralPath $TimingMarks -Value "checks,$([DateTime]::UtcNow.ToString('o', [Globalization.CultureInfo]::InvariantCulture))" -Encoding ascii -ErrorAction SilentlyContinue }
         $checksDir = Join-Path $PSScriptRoot 'checks'
         if ($Sizes.Count -gt 0 -and (Test-Path $checksDir))
         {

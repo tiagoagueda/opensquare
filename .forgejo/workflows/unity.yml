@@ -64,13 +64,22 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare -SeedLibrary; exit $LASTEXITCODE
+          RUN: ${{ github.run_number }}
+        run: |
+          # Each part of the run notes its start; the last step prints the timing line (issue #1301).
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark checkout -First
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare -SeedLibrary
+          $code = $LASTEXITCODE
+          # Logs stays between runs: an older run's build log must not pass for this one's.
+          Remove-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') -ErrorAction SilentlyContinue
+          exit $code
       - name: Run edit-mode tests
         shell: pwsh
         env:
           RUN: ${{ github.run_number }}
           REF: ${{ github.ref }}
         run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark tests
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           $out = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
           New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -129,6 +138,7 @@ jobs:
         env:
           RUN: ${{ github.run_number }}
         run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark playmode
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           $out = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
           New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -160,6 +170,7 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark build
           # The test steps above checked out this commit in this clone.
           $head = (git -C $dir rev-parse HEAD).Trim()
           if ($head -ne $env:SHA) { "The clone is at $head, not $env:SHA."; exit 1 }
@@ -235,6 +246,7 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           $ErrorActionPreference = 'Continue'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark screenshots
           $started = Get-Date
           # The upload below takes this folder even when no picture was made.
           New-Item -ItemType Directory -Force -Path screens | Out-Null
@@ -263,7 +275,7 @@ jobs:
               # An earlier run's pictures must not pass for this run's.
               Remove-Item $shots -Recurse -Force -ErrorAction SilentlyContinue
               Write-StepLog "Playing $script against $exe into $shots"
-              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Log $log
+              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Log $log -TimingMarks (Join-Path $results 'timing-marks.csv')
               Write-StepLog "screens.ps1 exited with $LASTEXITCODE"
               $summary = Join-Path $shots 'summary.txt'
               if (Test-Path $summary) {
@@ -290,6 +302,7 @@ jobs:
             $_.Path -and $_.Path.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase) })
           foreach ($p in $left) { Write-StepLog "Stopping a player left running ($($p.Id))." }
           $left | Stop-Process -Force -ErrorAction SilentlyContinue
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark rest
           Write-StepLog "Done in $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. This log: $log"
           exit 0
       - name: Upload the screenshots
@@ -352,15 +365,24 @@ jobs:
           dotnet build $project -c Release "-p:GameManaged=$managed" --no-restore -nologo
           if ($LASTEXITCODE) { 'The C# plugin template no longer builds against this player: the plugin API changed under it.'; exit $LASTEXITCODE }
           'The C# plugin template builds against this player.'
-      - name: Upload the build log
-        if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+      - name: Keep the build log
+        # On every main run, not only a failed one: its timestamps say where the build's time goes (issue #1301).
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path buildlog | Out-Null
           Copy-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') buildlog -ErrorAction SilentlyContinue
       - name: Upload the build log (artifact)
-        if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
         with:
           name: build-log-windows
           path: buildlog
+      - name: Timing
+        # Where the run's time went, one line, also kept as timing.txt in the run's results
+        # folder (Tools/ci/run-timing.ps1). Tools/ci/ci_times.py reads it from many runs.
+        if: always()
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Summary

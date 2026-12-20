@@ -39,7 +39,8 @@ run_unity() {
   local log="$1"; shift
   echo "Unity $version: $*"
   set +e
-  "$UNITY_EDITOR" -batchmode -nographics -projectPath "$root" -logFile "$log" "$@"
+  # -timestamps: each log line starts with the time, so the log says where a slow run's time went (issue #1301).
+  "$UNITY_EDITOR" -batchmode -nographics -timestamps -projectPath "$root" -logFile "$log" "$@"
   local code=$?
   set -e
   if [ $code -ne 0 ]; then
