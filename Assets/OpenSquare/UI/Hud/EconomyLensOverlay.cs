@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
@@ -45,13 +46,83 @@ namespace OpenSquare.UI
             s_BuiltAt = Time.realtimeSinceStartup;
         }
 
+        /// <summary>What the goods map shows (issue #723): one good, and the carriers left out. Kept for the session, never saved.</summary>
+        static CargoFilter s_CargoFilter;
+
+        /// <summary>The goods map built last while it is up, for the flow lines; null when the map mode is off.</summary>
+        public static CargoLensMap ShownCargoMap => s_Cargo != null && s_Cargo.IsOn ? s_CargoMap : null;
+
+        static void SetFilter(CargoFilter filter)
+        {
+            s_CargoFilter = filter;
+            s_CargoMap = null; // built again with the filter on the next look
+        }
+
+        static readonly (TransportMode mode, int colour)[] s_Carriers =
+        {
+            (TransportMode.Road, FlowLinesOverlay.RoadColour), (TransportMode.Rail, FlowLinesOverlay.RailColour),
+            (TransportMode.Sea, FlowLinesOverlay.SeaColour), (TransportMode.Air, FlowLinesOverlay.AirColour),
+            (TransportMode.Pipeline, FlowLinesOverlay.PipelineColour),
+        };
+
+        static string CarrierName(TransportMode mode) => mode switch
+        {
+            TransportMode.Road => Translations.T("Lorries"),
+            TransportMode.Rail => Translations.T("Freight trains"),
+            TransportMode.Sea => Translations.T("Ships"),
+            TransportMode.Air => Translations.T("Planes"),
+            _ => Translations.T("Pipelines"),
+        };
+
+        /// <summary>The legend rows after the colours: a row to switch each carrier on its way on or off (its colour is its line's), and one to go through the goods.</summary>
+        static IEnumerable<MapLegend.Entry> CargoChoices(CargoLensMap map)
+        {
+            foreach ((TransportMode mode, int colour) in s_Carriers)
+            {
+                long kg = map.KilosByModeUnfiltered[(int)mode];
+                // A carrier with nothing on its way has no row, unless it was switched off (then it can be switched on again).
+                if (kg == 0 && (s_CargoFilter.HiddenModes & (1 << (int)mode)) == 0) continue;
+                TransportMode m = mode;
+                yield return new MapLegend.Entry
+                {
+                    Colour = FlowLinesOverlay.ToColor(colour),
+                    // TRANSLATORS: Legend row of the goods map that shows or hides one carrier's flows. {0} is the carrier (lorries, freight trains, ships...); {1} is a mass of goods already with its unit.
+                    Name = Translations.T("{0}: {1}", CarrierName(mode), DisplayUnits.Mass(kg / 1000.0, "#,0")),
+                    Id = "cargo-carrier-" + mode,
+                    IsPicked = () => (s_CargoFilter.HiddenModes & (1 << (int)m)) == 0,
+                    Pick = () => SetFilter(s_CargoFilter.WithMode(m, (s_CargoFilter.HiddenModes & (1 << (int)m)) != 0)),
+                };
+            }
+
+            if (map.GoodsOnTheWay.Count < 2 && s_CargoFilter.GoodPlusOne == 0) yield break;
+            GoodsCatalog catalog = EconomySession.Catalog;
+            int good = s_CargoFilter.GoodPlusOne - 1;
+            string goodName = good >= 0 && catalog != null && good < catalog.Goods.Count ? Translations.T(catalog.Goods[good].Name) : null;
+            List<int> goods = map.GoodsOnTheWay;
+            yield return new MapLegend.Entry
+            {
+                Colour = Color.white,
+                // TRANSLATORS: Legend row of the goods map; clicking it goes through the kinds of goods one at a time. {0} is the kind of goods shown.
+                Name = goodName != null ? Translations.T("Only {0}", goodName) : Translations.T("All kinds of goods"),
+                Id = "cargo-good",
+                IsPicked = () => s_CargoFilter.GoodPlusOne != 0,
+                Pick = () =>
+                {
+                    // All goods, then each good on its way in turn, then all again.
+                    int at = goods.IndexOf(s_CargoFilter.GoodPlusOne - 1);
+                    int next = s_CargoFilter.GoodPlusOne == 0 ? 0 : at + 1;
+                    SetFilter(s_CargoFilter.WithGood(next >= 0 && next < goods.Count ? goods[next] : -1));
+                },
+            };
+        }
+
         static CargoLensMap Cargo(EntityManager _)
         {
             EconomyWorld world = EconomySession.Current;
             if (world == null) return null;
             if (s_CargoMap == null || Stale(world))
             {
-                s_CargoMap = new CargoLensMap(world.ShipmentsOnTheWay);
+                s_CargoMap = new CargoLensMap(world.ShipmentsOnTheWay, s_CargoFilter);
                 Remember(world);
             }
 
@@ -93,8 +164,8 @@ namespace OpenSquare.UI
                 Paint = (map, layer) => map.Paint(layer),
                 Ramp = _ => NumberRamp.Of(0.5f, (1f, 0xFDE0C5), (20f, 0xF59E58), (100f, 0xD7501F), (500f, 0x6B1D5C)),
                 // TRANSLATORS: Legend entry of the goods map (economy lens); {0} is a mass of goods already with its unit, for the colour of that step.
-                Entries = (_, ramp) => NumberLegend.Entries(ramp, v => Translations.T("Goods starting or ending a trip here: {0}", DisplayUnits.Mass(v, "#,0")), rows: 5,
-                    hiddenName: Translations.T("No goods on their way")),
+                Entries = (map, ramp) => new List<MapLegend.Entry>(NumberLegend.Entries(ramp, v => Translations.T("Goods starting or ending a trip here: {0}", DisplayUnits.Mass(v, "#,0")), rows: 5,
+                    hiddenName: Translations.T("No goods on their way"))).Concat(CargoChoices(map)),
                 Note = CargoNote,
             };
             s_Cargo.ListAs("Goods on their way");
@@ -131,7 +202,7 @@ namespace OpenSquare.UI
 
         static string CargoNote(CargoLensMap map, float2 at)
         {
-            if (map.Flows.Count == 0) return Translations.T("No goods are on their way.");
+            if (map.Flows.Count == 0) return map.Filter.Any ? Translations.T("Nothing on their way matches this choice.") : Translations.T("No goods are on their way.");
             // TRANSLATORS: First line of the note under the goods map (economy lens). {0} is a mass of goods leaving, {1} a mass arriving, both with their unit; {2} is a distance with its unit, the radius around the screen centre.
             string here = Translations.T("Where the camera looks: {0} leaving and {1} arriving within {2}.",
                 DisplayUnits.Mass(map.Leaving.WeightNear(at.x, at.y), "#,0.#"), DisplayUnits.Mass(map.Arriving.WeightNear(at.x, at.y), "#,0.#"), DisplayUnits.Length(SpotMap<float>.Radius));
@@ -202,6 +273,7 @@ namespace OpenSquare.UI
             s_Out = null;
             s_Needs = null;
             s_CargoMap = null;
+            s_CargoFilter = default;
             s_OutMap = null;
             s_NeedMap = null;
             s_For = null;
