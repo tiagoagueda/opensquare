@@ -198,19 +198,19 @@ namespace OpenSquare.Simulation.Traffic
                 if (startLane == endLane)
                 {
                     float endOffset = forward ? endDist : end.Length - endDist;
-                    if (endOffset >= offset && (endOffset - offset) / v < best)
+                    if (endOffset >= offset && LaneSeconds(start, offset, endOffset, v, mode) < best)
                     {
-                        best = (endOffset - offset) / v;
+                        best = LaneSeconds(start, offset, endOffset, v, mode);
                         bestDirect = true;
                         bestDirectForward = forward;
                     }
                 }
 
-                Expand(-1 - d, startLane, forward, (start.Length - offset) / v, mode, speed, maxSpeed, goal, bannedTurns);
+                Expand(-1 - d, startLane, forward, LaneSeconds(start, offset, start.Length, v, mode), mode, speed, maxSpeed, goal, bannedTurns);
                 if (!walking)
                 {
                     // Lane changes on the start lane, as if the vehicle had entered there (it is already offset along).
-                    ExpandChanges(-1 - d, startLane, -offset / v, mode, maxSpeed, goal, true);
+                    ExpandChanges(-1 - d, startLane, -LaneSeconds(start, 0f, offset, v, mode), mode, maxSpeed, goal, true);
                 }
             }
 
@@ -239,7 +239,7 @@ namespace OpenSquare.Simulation.Traffic
                 if (laneId == endLane)
                 {
                     float endOffset = forward ? endDist : lane.Length - endDist;
-                    float candidate = g + endOffset / v;
+                    float candidate = g + LaneSeconds(lane, 0f, endOffset, v, mode);
                     // Beside the start, the destination must still be ahead.
                     bool ahead = !startSegment || endOffset >= startDist * lane.Length / math.max(start.Length, 0.01f);
                     if (ahead && candidate < best)
@@ -255,7 +255,7 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                Expand(state, laneId, forward, g + lane.Length / v, mode, speed, maxSpeed, goal, bannedTurns);
+                Expand(state, laneId, forward, g + LaneSeconds(lane, 0f, lane.Length, v, mode), mode, speed, maxSpeed, goal, bannedTurns);
                 if (!walking)
                 {
                     ExpandChanges(state, laneId, g, mode, maxSpeed, goal, startSegment);
@@ -507,6 +507,14 @@ namespace OpenSquare.Simulation.Traffic
                 / (mode == TravelMode.Bike ? BikeRules.MixedTrafficFactor(lane.Kind == LaneKind.Bike, lane.SpeedLimit) : 1f)
                 / ClassFactor(lane));
 
+        /// <summary>
+        /// Seconds from <paramref name="from"/> to <paramref name="to"/> metres along a lane at
+        /// <paramref name="v"/>: a tram's curves at their own speed (<see cref="Lane.Curves"/>, #1316), so of two
+        /// ways it takes the one that is quicker with its curves counted.
+        /// </summary>
+        static float LaneSeconds(Lane lane, float from, float to, float v, TravelMode mode) =>
+            mode == TravelMode.Tram && lane.Curves != null ? OpenSquare.Core.Rail.SpeedStretches.Seconds(lane.Curves, from, to, v) : math.max(0f, to - from) / v;
+
         /// <summary>The searching vehicle's factor for the lane's road class (issue #431): 1 without one, never below 1.</summary>
         float ClassFactor(Lane lane)
         {
@@ -581,7 +589,7 @@ namespace OpenSquare.Simulation.Traffic
                 previousLane = trav;
                 float start = i == from ? travelled : 0f;
                 float end = i == steps.Count - 1 ? route.EndOffset : lane.Length;
-                seconds += math.max(0f, end - start) / LaneSpeed(lane, speed, mode, heavy);
+                seconds += LaneSeconds(lane, start, end, LaneSpeed(lane, speed, mode, heavy), mode);
             }
 
             return seconds;

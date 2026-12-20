@@ -1428,7 +1428,11 @@ namespace OpenSquare.UI
             if (!ok) outcome.Fail(line);
         }
 
-        /// <summary>Each transport line today: vehicles on the move, departures, stop calls and km, so a script shows that lines really run (#1307).</summary>
+        /// <summary>
+        /// Each transport line: vehicles on the move and, since the game was opened, departures from its termini, stop
+        /// calls and km on its track, so a script shows that lines really run (#1307). Not the day's figures: they start
+        /// again at midnight, which the default calendar has every two minutes, and their km are scaled to real days (#1332).
+        /// </summary>
         static void LinesNow(Outcome outcome)
         {
             BusService service = TransportSystem.Of(World.DefaultGameObjectInjectionWorld)?.Buses;
@@ -1441,10 +1445,9 @@ namespace OpenSquare.UI
             var lines = new List<string>();
             foreach (BusService.Line line in service.Lines)
             {
-                service.Book.Today.TryGetValue(line.Number, out Core.Transit.LineDayStats day);
-                lines.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}: {3} of {4} on the move, {5} terminus departures, {6} stop calls, {7:0.0} km{8}",
-                    line.Number, line.Travel, line.Type?.Id, line.Runs.Count(r => r.Agent >= 0), line.Runs.Count, day?.Departures.Sum() ?? 0, day?.Calls.Sum() ?? 0,
-                    day?.VehicleKm ?? 0.0, line.Suspended ? ", SUSPENDED" : string.Empty));
+                lines.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}: {3} of {4} on the move, {5} terminus departures, {6} stop calls, {7:0.0} km so far, {8}{9}",
+                    line.Number, line.Travel, line.Type?.Id, line.Runs.Count(r => r.Agent >= 0), line.Runs.Count, line.DeparturesSoFar, line.CallsSoFar,
+                    line.MetresSoFar / 1000.0, line.HeadwayNow > 0 ? $"every {line.HeadwayNow} s now" : "no service at this hour", line.Suspended ? ", SUSPENDED" : string.Empty));
             }
 
             outcome.Detail = string.Join("; ", lines);

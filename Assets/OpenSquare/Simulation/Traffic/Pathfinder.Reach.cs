@@ -89,7 +89,7 @@ namespace OpenSquare.Simulation.Traffic
             ChangedInto();
             var done = new bool[n];
             var open = new MinHeap<float, int>();
-            reach.FromStart[endLane] = endDist / LaneSpeed(end, speed, mode);
+            reach.FromStart[endLane] = LaneSeconds(end, 0f, endDist, LaneSpeed(end, speed, mode), mode);
             open.Push(reach.FromStart[endLane], endLane, endLane);
             bool wet = m_Network.IsWet;
             float limit = maxSeconds + ReachSlackSeconds;
@@ -146,7 +146,7 @@ namespace OpenSquare.Simulation.Traffic
                         reach.AfterEnd[p] = afterEnd;
                     }
 
-                    Relax(reach, open, p, from.Length / LaneSpeed(from, speed, mode) + afterEnd);
+                    Relax(reach, open, p, LaneSeconds(from, 0f, from.Length, LaneSpeed(from, speed, mode), mode) + afterEnd);
                 }
 
                 // Lane changes onto x from the lanes beside it.
@@ -234,11 +234,11 @@ namespace OpenSquare.Simulation.Traffic
             float best = float.PositiveInfinity;
             if (laneId == reach.GoalLane && reach.GoalDist >= along)
             {
-                best = (reach.GoalDist - along) / v;
+                best = LaneSeconds(lane, along, reach.GoalDist, v, reach.Mode);
             }
 
-            best = math.min(best, (lane.Length - along) / v + reach.AfterEnd[laneId]);
-            best = math.min(best, reach.ByChange[laneId] - along / v);
+            best = math.min(best, LaneSeconds(lane, along, lane.Length, v, reach.Mode) + reach.AfterEnd[laneId]);
+            best = math.min(best, reach.ByChange[laneId] - LaneSeconds(lane, 0f, along, v, reach.Mode));
             return best;
         }
     }
