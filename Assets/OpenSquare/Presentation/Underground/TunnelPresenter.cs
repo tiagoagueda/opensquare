@@ -52,6 +52,7 @@ namespace OpenSquare.Presentation.Underground
         EntityQuery m_NetworkQuery;
         EntityQuery m_TunnelQuery;
         uint m_BuiltVersion = uint.MaxValue;
+        int m_BuiltRibbons;
         TerrainMap m_BuiltOn;
         readonly GroundWatch m_Ground = new GroundWatch();
         uint m_BuiltPower = uint.MaxValue;
@@ -115,14 +116,16 @@ namespace OpenSquare.Presentation.Underground
 
             TerrainMap map = MapSession.Current;
             uint version = m_NetworkQuery.TryGetSingleton(out RoadNetwork network) ? network.Version : 0u;
+            int ribbons = Roads.MotorwayRibbonDrawing.Version;
             // Until a house's model has loaded it is a box: build again as models arrive.
             bool modelsArrived = !m_HousesReady && AssetModels.Version != m_Models;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             bool waits = map == m_BuiltOn && TunnelPower.Version == m_BuiltPower && !modelsArrived && OpenSquare.Simulation.Roads.RoadImport.Holding(em);
-            if ((version != m_BuiltVersion || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || modelsArrived) && !waits)
+            if ((version != m_BuiltVersion || ribbons != m_BuiltRibbons || map != m_BuiltOn || m_Ground.Moved(map) || TunnelPower.Version != m_BuiltPower || modelsArrived) && !waits)
             {
                 m_BuiltPower = TunnelPower.Version;
                 m_BuiltVersion = version;
+                m_BuiltRibbons = ribbons;
                 m_BuiltOn = map;
                 m_Models = AssetModels.Version;
                 using (m_Ground.Watching(map)) Rebuild(em, map); // the ground, only where it was read (issue #1028)
@@ -190,6 +193,9 @@ namespace OpenSquare.Presentation.Underground
             bool[] tunnel = UndergroundTunnels.InTunnel(em, e, map, profile);
             bool stretch = UndergroundTunnels.IsStretch(em, e);
             bool lit = TunnelPower.IsPowered(e);   // without power, a tunnel is dark
+            // Portals and lights round the road as it is drawn (#1250); the tube and its shafts stay where they were dug.
+            var drawn = new float3[profile.Length];
+            for (int k = 0; k < drawn.Length; k++) drawn[k] = Roads.MotorwayRibbonDrawing.Drawn(e, profile[k]);
             foreach ((int first, int last) in UndergroundTunnels.Runs(tunnel))
             {
                 float length = 0f;
@@ -200,17 +206,17 @@ namespace OpenSquare.Presentation.Underground
                 // A tunnel stretch, split from its approaches, has its portals at its ends.
                 if (first > 0 || (stretch && UndergroundTunnels.PortalAtEnd(em, e, atEnd: false)))
                 {
-                    AddPortal(profile[first], math.normalizesafe(profile[first + 1] - profile[first]), bores, map);
+                    AddPortal(drawn[first], math.normalizesafe(drawn[first + 1] - drawn[first]), bores, map);
                 }
 
                 if (last < profile.Length - 1 || (stretch && UndergroundTunnels.PortalAtEnd(em, e, atEnd: true)))
                 {
-                    AddPortal(profile[last], math.normalizesafe(profile[last - 1] - profile[last]), bores, map);
+                    AddPortal(drawn[last], math.normalizesafe(drawn[last - 1] - drawn[last]), bores, map);
                 }
 
                 for (int k = first + 1; k <= last && lit; k++)
                 {
-                    AddLights(profile[k - 1], profile[k], bores);
+                    AddLights(drawn[k - 1], drawn[k], bores);
                 }
 
                 AddWorks(cross, profile, first, last, bores, map);

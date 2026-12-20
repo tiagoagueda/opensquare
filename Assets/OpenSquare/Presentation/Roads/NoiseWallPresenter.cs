@@ -37,6 +37,7 @@ namespace OpenSquare.Presentation.Roads
         Material m_PanelMaterial;
         Material m_PostMaterial;
         uint m_BuiltVersion = uint.MaxValue;
+        int m_BuiltRibbons;
         readonly GroundWatch m_Ground = new GroundWatch();
 
         void Awake()
@@ -63,9 +64,10 @@ namespace OpenSquare.Presentation.Roads
             TerrainMap map = MapSession.Current;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100). The ground only
             // where the walls read it (issue #1028).
-            if ((version != m_BuiltVersion || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            if ((version != m_BuiltVersion || MotorwayRibbonDrawing.Version != m_BuiltRibbons || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
+                m_BuiltRibbons = MotorwayRibbonDrawing.Version;
                 using (m_Ground.Watching(map)) Rebuild(em);
             }
 
@@ -89,6 +91,14 @@ namespace OpenSquare.Presentation.Roads
                 if (height <= 0f)
                 {
                     continue;
+                }
+
+                // Beside the road as it is drawn (#1250); the noise they keep out is worked out where they were built.
+                for (int w = 0; w < m_Walls.Count; w++)
+                {
+                    NoiseWall built = m_Walls[w];
+                    float3 a = MotorwayRibbonDrawing.Drawn(entities[i], new float3(built.X0, 0f, built.Z0)), b = MotorwayRibbonDrawing.Drawn(entities[i], new float3(built.X1, 0f, built.Z1));
+                    m_Walls[w] = new NoiseWall(a.x, a.z, built.Top0, b.x, b.z, built.Top1);
                 }
 
                 foreach (NoiseWall wall in m_Walls)
