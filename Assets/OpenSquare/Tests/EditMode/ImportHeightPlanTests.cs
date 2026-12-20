@@ -466,5 +466,85 @@ namespace OpenSquare.Tests
             Assert.That(runs, Is.EqualTo(new List<(int, int)> { (1, 4), (9, 10) }),
                 "a point either side of what stands off; a point 30 m off (past the pad limit) is left, and the points beside it are on the ground");
         }
+
+        /// <summary>A motorway over a ridge to a bridge lifted over a road: three pieces on the ground, then the bridge.</summary>
+        static List<OsmStreetPiece> ApproachToABridge()
+        {
+            OsmStreetProfile motorway = Street("highway", "motorway", "oneway", "yes", "lanes", "2");
+            OsmStreetProfile bridge = Street("highway", "motorway", "oneway", "yes", "lanes", "2", "bridge", "yes", "layer", "1");
+            return new List<OsmStreetPiece>
+            {
+                Piece(0, motorway, new Vector2(0f, 0f), new Vector2(200f, 0f)),
+                Piece(1, motorway, new Vector2(200f, 0f), new Vector2(390f, 0f)),
+                Piece(2, motorway, new Vector2(390f, 0f), new Vector2(410f, 0f)),
+                Piece(3, bridge, new Vector2(410f, 0f), new Vector2(480f, 0f)),
+            };
+        }
+
+        [Test]
+        public void ARoadBuiltBatchesBeforeItsBridgeIsPlannedToMeetIt()
+        {
+            // #1207: the ground ends 8 m under the bridge's start, and each piece comes in a batch of its own.
+            Func<double, double, double> ground = AlongX((0, 10), (300, 10), (405, 12), (410, 20), (480, 20));
+            List<OsmStreetPiece> pieces = ApproachToABridge();
+            Assert.That(ImportHeightPlan.PlanWhole(pieces, Rules(ground)), Is.EqualTo(4));
+            float top = pieces[3].Heights[0];
+            Assert.That(pieces[2].Heights[pieces[2].Heights.Length - 1], Is.EqualTo(top), "the road's end is the bridge's");
+
+            foreach (int[] order in new[] { new[] { 0, 1, 2, 3 }, new[] { 3, 2, 1, 0 }, new[] { 1, 3, 0, 2 } })
+            {
+                var built = new Dictionary<float, double>();
+                foreach (int i in order)
+                {
+                    OsmStreetPiece p = pieces[i];
+                    ImportHeightPlan plan = ImportHeightPlan.Make(new[] { p }, Rules(ground, (x, z) => built.TryGetValue((float)x, out double h) ? h : (double?)null));
+                    foreach ((float x, float h) in new[] { (p.A.X, p.Heights[0]), (p.D.X, p.Heights[p.Heights.Length - 1]) })
+                    {
+                        Assert.That(Height(plan, x, 0f), Is.EqualTo(h).Within(1e-3), $"piece {i} at {x} m, in the order {string.Join(" ", order)}");
+                        built[x] = Height(plan, x, 0f);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TheGroundIsCutWhereABridgeBuiltFirstStartsUnderIt()
+        {
+            List<OsmStreetPiece> pieces = ApproachToABridge();
+            pieces[3].Heights = new[] { 15f, 15f };
+            ImportHeightPlan plan = ImportHeightPlan.Make(new[] { pieces[3] }, Rules((x, z) => 20.0));
+            Assert.That(plan.Pads, Has.Count.EqualTo(2));
+            Assert.That(plan.Pads[0].Height, Is.EqualTo(15.0).Within(1e-6));
+            Assert.That(plan.Pads[0].Abutment, Is.True);
+            Assert.That(plan.Pads[0].DirX, Is.LessThan(-0.99), "the cut is on the approach's side, not under the deck");
+        }
+
+        [Test]
+        public void ACarriagewayAndItsSlipRoadBesideItStandAtOneHeight()
+        {
+            // Two roads 8 m apart along a slope across them: planned apart they would stand 4 m apart on one strip of ground.
+            OsmStreetProfile motorway = Street("highway", "motorway", "oneway", "yes", "lanes", "3");
+            OsmStreetProfile slip = Street("highway", "motorway_link", "oneway", "yes", "lanes", "1");
+            var pieces = new List<OsmStreetPiece>
+            {
+                Piece(0, motorway, new Vector2(0f, 0f), new Vector2(200f, 0f)),
+                Piece(1, slip, new Vector2(0f, 8f), new Vector2(200f, 8f)),
+            };
+            ImportHeightPlan.PlanWhole(pieces, Rules((x, z) => 20.0 + z * 0.5));
+            Assert.That(pieces[1].Heights[5] - pieces[0].Heights[5], Is.EqualTo(0f).Within(0.35f));
+        }
+
+        [Test]
+        public void ARoadUpACliffClimbsItInACuttingNotAtOnce()
+        {
+            // 15 m of ground in 20 m: the road is never planned steeper than twice its grade (#1207).
+            var pieces = new List<OsmStreetPiece> { Piece(0, Street("highway", "motorway", "oneway", "yes", "lanes", "2"), new Vector2(0f, 0f), new Vector2(600f, 0f)) };
+            ImportHeightPlan plan = ImportHeightPlan.Make(pieces, Rules(AlongX((0, 10), (290, 10), (310, 25), (600, 25))));
+            ImportHeightPlan.Bed bed = plan.Beds[0];
+            for (int k = 1; k < bed.Count; k++)
+            {
+                Assert.That(Math.Abs(bed.Height[k] - bed.Height[k - 1]) / (bed.X[k] - bed.X[k - 1]), Is.LessThanOrEqualTo(RoadGrade * 2 + 1e-6), $"at {bed.X[k]:0} m");
+            }
+        }
     }
 }

@@ -1684,6 +1684,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             TerrainMap map = MapSession.Current;
+            KeptBeds keep = KeptBy(em, segment, data, halfWidth);   // an import's only (#1207, RoadNetworkEditor.KeptBeds.cs)
             TerraformResult result;
             if (data.Vertical == RoadVerticalMode.FollowTerrain)
             {
@@ -1696,7 +1697,7 @@ namespace OpenSquare.Simulation.Roads
                         : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, planned, null, null, halfWidth, context, 0, apply: false) / 100.0 };
                 }
 
-                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply);
+                result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply, keep);
 
                 // Keep the curve's inner control points at the profile's heights.
                 data.Curve.B.y = profile[profile.Length / 3].y;
@@ -1728,7 +1729,7 @@ namespace OpenSquare.Simulation.Roads
                         : new RoadGrading.StructureResult { Cost = RoadGrading.RoadWalls(map, profile, structure, tunnel, halfWidth, context, 0, apply: false) / 100.0 };
                 }
 
-                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls);
+                result = RoadGrading.GradeOutsideTunnels(map, profile, structure, tunnel, halfWidth, context, apply: apply, walls: walls, keep: keep);
             }
 
             grading.Volume += result.Volume;

@@ -77,6 +77,14 @@ namespace OpenSquare.Core.Roads.Osm
         /// <c>OsmStreetNetwork.Under.cs</c>): its bridge keeps its piers off them. Null for none.
         /// </summary>
         public OsmStreetUnder[] Under;
+
+        /// <summary>
+        /// On a motorway or trunk road, its slip roads and a road's bridges: the heights planned for it with the whole import
+        /// at once (#1207, <see cref="ImportHeightPlan.PlanWhole"/>), whichever batch it comes in. A piece on the ground has one
+        /// for each point of its <see cref="ImportHeightPlan.Bed"/>; one on a structure its street's start and end. Null where
+        /// nothing was planned ahead: the batch plans it.
+        /// </summary>
+        public float[] Heights;
     }
 
     /// <summary>

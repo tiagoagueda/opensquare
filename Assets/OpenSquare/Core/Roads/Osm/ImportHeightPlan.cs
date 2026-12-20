@@ -142,6 +142,9 @@ namespace OpenSquare.Core.Roads.Osm
             /// <summary>Where each point is (map metres) and its planned height; the first and last are the piece's ends.</summary>
             public double[] X, Z, Height;
 
+            /// <summary>Whether a bridge, lifted street or tunnel goes on from its start, its end (#1207).</summary>
+            public bool StructureAtStart, StructureAtEnd;
+
             public int Count => X?.Length ?? 0;
         }
 
@@ -163,6 +166,9 @@ namespace OpenSquare.Core.Roads.Osm
 
             /// <summary>On a road on the ground, in water (#1238): the ground there is never graded.</summary>
             public bool Wet;
+
+            /// <summary>The height the whole import's plan gave it (#1207, <see cref="OsmStreetPiece.Heights"/>), NaN for none.</summary>
+            public double Given = double.NaN;
 
             public double Height = double.NaN;
             public readonly List<(int To, double Cost)> Links = new List<(int, double)>();
@@ -329,6 +335,7 @@ namespace OpenSquare.Core.Roads.Osm
 
                 edge.Grade = Math.Min(edge.Grade, grade);
                 edge.Sample(p, rules);
+                if (p.Heights != null && p.Heights.Length == 2) edge.Heights = p.Heights;
             }
 
             // How many bridges and lifted streets meet at each end: where only one does, it lands there.
@@ -345,6 +352,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             // The roads' ground, now every stretch is joined up (#1254).
             RoadTargets(rules);
+            LinkSideBySide();   // #1207, ImportHeightPlan.Whole.cs
 
             foreach (int id in order)
             {
@@ -355,6 +363,14 @@ namespace OpenSquare.Core.Roads.Osm
                 edge.B = b;
                 m_Structures.Add(edge);
                 Link(a, b, edge.Grade * Math.Max(p.EdgeLength, 0.01));
+                if (edge.Heights != null)
+                {
+                    // Planned with the whole import (#1207): what it clears and where it lands are in its heights already.
+                    Give(a, edge.Heights[0]);
+                    Give(b, edge.Heights[1]);
+                    continue;
+                }
+
                 bool rail = p.Profile.Rail != null;
                 // Where a bridge lands (on a street, or where no other bridge goes on), the ground: a railway's the median
                 // around it, as its track on the ground has. A join in mid-viaduct has none: it stands on the line between landings.
@@ -449,6 +465,7 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            GiveLine(p, own);   // #1207, ImportHeightPlan.Whole.cs
             m_RoadPieces.Add((p, own));
             KeepUnderDecks(p, own, rules);   // #1238, ImportHeightPlan.Clearances.cs
         }
@@ -475,6 +492,7 @@ namespace OpenSquare.Core.Roads.Osm
         void RoadTargets(Rules rules)
         {
             if (m_RoadVertices.Count == 0) return;
+            if (m_RoadVertices.TrueForAll(i => !double.IsNaN(m_Vertices[i].Given))) return;   // planned with the whole import (#1207)
             // The filter's vertices: the roads' own, then the ghosts past their dead ends, read but never planned.
             var filtered = new List<int>(m_RoadVertices);
             AddGhosts(rules, filtered);
@@ -783,6 +801,9 @@ namespace OpenSquare.Core.Roads.Osm
             /// <summary>Where each of <see cref="Ground"/> was read (#1254: what passes under it there).</summary>
             public readonly List<Vector2> Where = new List<Vector2>();
 
+            /// <summary>The heights the whole import's plan gave its ends (#1207), null for none.</summary>
+            public float[] Heights;
+
             /// <summary>Its ends' vertices.</summary>
             public int A = -1, B = -1;
 
@@ -903,7 +924,7 @@ namespace OpenSquare.Core.Roads.Osm
             foreach (StructureEdge edge in m_Structures)
             {
                 Vertex a = m_Vertices[edge.A], b = m_Vertices[edge.B];
-                if (double.IsNaN(a.Height) || double.IsNaN(b.Height)) continue;
+                if (edge.Heights != null || double.IsNaN(a.Height) || double.IsNaN(b.Height)) continue;
                 landing.Clear();
                 foreach (int end in new[] { edge.A, edge.B })
                 {
@@ -983,7 +1004,7 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 Vertex v = m_Vertices[i];
                 pinned[i] = v.Pinned;
-                targets[i] = double.IsNaN(v.Pinned) ? v.Target : v.Pinned;
+                targets[i] = !double.IsNaN(v.Pinned) ? v.Pinned : !double.IsNaN(v.Given) ? v.Given : v.Target;
                 least[i] = v.Least;
             }
 
@@ -993,13 +1014,15 @@ namespace OpenSquare.Core.Roads.Osm
             // A road's ground is filtered already (#1254): what is left over the line is a slope steeper than its grade.
             for (int i = 0; i < n; i++)
             {
-                if (m_Vertices[i].Road) continue;
+                if (m_Vertices[i].Road || !double.IsNaN(m_Vertices[i].Given)) continue;
                 if (double.IsNaN(pinned[i]) && !double.IsNaN(targets[i]) && targets[i] > under[i] + m_Rules.AboveGround) targets[i] = double.NaN;
             }
 
             double[] upper = Spread(targets, highest: true), lower = Spread(targets, highest: false);
             double[] floor = Spread(pinned, highest: true), ceiling = Spread(pinned, highest: false);
             double[] raised = Spread(least, highest: true);
+            double[] steep = SteepRoads(targets, lower);   // #1207, ImportHeightPlan.Whole.cs
+            double[] above = SpreadBend(up: true), below = SpreadBend(up: false);   // #1207, ImportHeightPlan.Whole.cs
             double[] decks = UnderDecks();   // #1238, ImportHeightPlan.Clearances.cs
             for (int i = 0; i < n; i++)
             {
@@ -1017,10 +1040,12 @@ namespace OpenSquare.Core.Roads.Osm
                     // ground near (a bump the filter left is cut through), but no more than MostCut under its own ground,
                     // where the ground is steeper than its grade for longer than that allows (the editor takes a road on the ground up any slope).
                     // Where its ground is not read (under a viaduct along it) it stands on the line between, as a join in mid-viaduct.
-                    h = Math.Max(lower[i], targets[i] - m_Rules.MostCut);
+                    // Over the steepest ground it still climbs no more than SteepShare times its grade (#1207, SteepRoads).
+                    h = steep[i];
                 }
 
-                if (!double.IsNaN(floor[i]))
+                if (!double.IsNaN(v.Given)) h = v.Given + Bend(above, below, i);   // #1207
+                else if (!double.IsNaN(floor[i]))
                 {
                     h = floor[i] <= ceiling[i]
                         ? (double.IsNaN(h) ? (floor[i] + ceiling[i]) * 0.5 : Math.Max(floor[i], Math.Min(ceiling[i], h)))
@@ -1043,7 +1068,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// From each vertex with a value, the line falling (<paramref name="highest"/>) or rising away from it at the
         /// grade, and at each vertex the highest (or lowest) of those lines: a Dijkstra over the grade costs. NaN where none reaches.
         /// </summary>
-        double[] Spread(double[] values, bool highest)
+        double[] Spread(double[] values, bool highest, double share = 1)
         {
             int n = m_Vertices.Count;
             var best = new double[n];
@@ -1063,7 +1088,7 @@ namespace OpenSquare.Core.Roads.Osm
                 foreach ((int to, double cost) in m_Vertices[i].Links)
                 {
                     if (done[to]) continue;
-                    double candidate = highest ? value - cost : value + cost;
+                    double candidate = highest ? value - cost * share : value + cost * share;
                     if (double.IsNaN(best[to]) || (highest ? candidate > best[to] : candidate < best[to]))
                     {
                         best[to] = candidate;
@@ -1137,6 +1162,8 @@ namespace OpenSquare.Core.Roads.Osm
                 AddPad(line[0], line[1], rules, seen, road);
                 AddPad(line[line.Count - 1], line[line.Count - 2], rules, seen, road);
             }
+
+            CutAtStructureEnds(rules, seen);   // #1207, ImportHeightPlan.Whole.cs
         }
 
         void AddPad(Vector2 end, Vector2 inward, Rules rules, HashSet<(long, long)> seen, bool road)
@@ -1170,7 +1197,10 @@ namespace OpenSquare.Core.Roads.Osm
                     planned = !double.IsNaN(v.Height);
                 }
 
-                if (planned) m_Beds.Add(bed);
+                if (!planned) continue;
+                bed.StructureAtStart = m_OffGroundEnds.Contains(Key(bed.X[0], bed.Z[0]));
+                bed.StructureAtEnd = m_OffGroundEnds.Contains(Key(bed.X[line.Count - 1], bed.Z[line.Count - 1]));
+                m_Beds.Add(bed);
             }
         }
 

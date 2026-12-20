@@ -28,6 +28,27 @@ namespace OpenSquare.Commands
         /// <summary>How far to each side of a motorway's or trunk road's end its pad reaches, metres (#1254): a carriageway, not a track.</summary>
         public const float RoadPadHalfWidth = 6f;
 
+        /// <summary>The beds of the batch being applied, which its other roads' grading leaves alone (#1207, <see cref="KeptBeds"/>).</summary>
+        static readonly List<KeptBeds.Strip> s_Beds = new List<KeptBeds.Strip>();
+
+        /// <summary>The beds of the batch being applied, as <see cref="RoadNetworkEditor.WithKeptBeds{T}"/> takes them.</summary>
+        public static IReadOnlyList<KeptBeds.Strip> Beds => s_Beds;
+
+        /// <summary>
+        /// Plans the heights of all the roads of an import at once, before its first batch, and keeps them on the pieces
+        /// (#1207, <see cref="ImportHeightPlan.PlanWhole"/>). Reads the map's own ground, not what roads already built made of
+        /// it, so an import taken up again after a save gets the same heights.
+        /// </summary>
+        public static void PlanWhole(EntityManager em, IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            if (!MapSession.HasMap || pieces == null || pieces.Count == 0) return;
+            TerrainMap map = MapSession.Current;
+            long phase = ImportPhases.Start();
+            ImportHeightPlan.PlanWhole(pieces, RulesFor(em, map, new OsmStreetSections { RailSides = Core.Setup.GameSetup.Current.TrafficSides },
+                (x, z) => map.BaseHeightAt(new float2((float)x, (float)z))));
+            ImportPhases.Stop("import: every road's heights planned at once", phase);
+        }
+
         /// <summary>The batch being applied's plan; null outside one.</summary>
         static ImportHeightPlan s_Plan;
 
@@ -41,12 +62,59 @@ namespace OpenSquare.Commands
         public static void Prepare(EntityManager em, IReadOnlyList<OsmStreetPiece> pieces, OsmStreetSections sections)
         {
             s_Plan = null;
+            s_Beds.Clear();
             if (!MapSession.HasMap || pieces == null || pieces.Count == 0 || sections == null) return;
             TerrainMap map = MapSession.Current;
-            var grades = new Dictionary<OsmStreetProfile, double>();
-            var rules = new ImportHeightPlan.Rules
+            ImportHeightPlan.Rules rules = RulesFor(em, map, sections, (x, z) => map.HeightAt(new float2((float)x, (float)z)));
+            s_Plan = ImportHeightPlan.Make(pieces, rules);
+
+            // Each motorway's and trunk road's piece on the ground keeps to its planned line between its ends too (#1254):
+            // the ground is graded to it where it stands off it, so the road editor, which follows the ground, finds it there.
+            long phase = ImportPhases.Start();
+            foreach (ImportHeightPlan.Bed bed in s_Plan.Beds) s_Beds.Add(StripOf(bed, sections));
+            for (int b = 0; b < s_Plan.Beds.Count; b++)
             {
-                Ground = (x, z) => map.HeightAt(new float2((float)x, (float)z)),
+                ImportHeightPlan.Bed bed = s_Plan.Beds[b];
+                KeptBeds keep = null;
+                bool read = false;
+                foreach ((int from, int to) in ImportHeightPlan.GradedRuns(bed, rules))
+                {
+                    var line = new float3[to - from + 1];
+                    for (int k = from; k <= to; k++) line[k - from] = new float3((float)bed.X[k], (float)bed.Height[k], (float)bed.Z[k]);
+                    // The beds beside it stay as they are (#1207), the batch's and those built before.
+                    if (!read) keep = RoadNetworkEditor.KeptBeside(em, s_Beds[b], s_Beds);
+                    read = true;
+                    RoadGrading.GradeProfile(map, line, null, s_Beds[b].HalfWidth, TerraformContext.ScenarioEditor, apply: true, keep: keep);
+                }
+            }
+
+            ImportPhases.Stop("batch: motorway and trunk beds graded to their planned heights", phase);
+            foreach (ImportHeightPlan.Pad pad in s_Plan.Pads)
+            {
+                float y = (float)pad.Height;
+                var at = new float2((float)pad.X, (float)pad.Z);
+                var along = new float2((float)pad.DirX, (float)pad.DirZ) * PadReach;
+                // At a bridge's, lifted street's or tunnel's end the pad reaches along the piece only, not under the deck (#1254).
+                float3[] profile = pad.Abutment
+                    ? new[] { new float3(at.x, y, at.y), new float3(at.x + along.x, y, at.y + along.y) }
+                    : new[]
+                    {
+                        new float3(at.x - along.x, y, at.y - along.y),
+                        new float3(at.x, y, at.y),
+                        new float3(at.x + along.x, y, at.y + along.y),
+                    };
+
+                float half = pad.Road ? RoadPadHalfWidth : PadHalfWidth;
+                RoadGrading.GradeProfile(map, profile, null, half, TerraformContext.ScenarioEditor, apply: true, keep: RoadNetworkEditor.KeptBeside(em, StripOf(profile, half, pad.Abutment), s_Beds));
+            }
+        }
+
+        static ImportHeightPlan.Rules RulesFor(EntityManager em, TerrainMap map, OsmStreetSections sections, System.Func<double, double, double> ground)
+        {
+            var grades = new Dictionary<OsmStreetProfile, double>();
+            return new ImportHeightPlan.Rules
+            {
+                Ground = ground,
                 Existing = (x, z) =>
                 {
                     Entity node = RoadNetworkEditor.FindNode(em, new float3((float)x, 0f, (float)z), ImportStreetsCommand.JoinRadius);
@@ -70,41 +138,31 @@ namespace OpenSquare.Commands
                 Clearance = piece => RoadEngineering.MinClearance(piece.Profile.Class),
                 Overheads = piece => RoadNetworkEditor.DecksOver(em, piece),
             };
-
-            s_Plan = ImportHeightPlan.Make(pieces, rules);
-
-            // Each motorway's and trunk road's piece on the ground keeps to its planned line between its ends too (#1254):
-            // the ground is graded to it where it stands off it, so the road editor, which follows the ground, finds it there.
-            long phase = ImportPhases.Start();
-            foreach (ImportHeightPlan.Bed bed in s_Plan.Beds)
-            {
-                foreach ((int from, int to) in ImportHeightPlan.GradedRuns(bed, rules))
-                {
-                    var line = new float3[to - from + 1];
-                    for (int k = from; k <= to; k++) line[k - from] = new float3((float)bed.X[k], (float)bed.Height[k], (float)bed.Z[k]);
-                    RoadGrading.GradeProfile(map, line, null, RoadPadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
-                }
-            }
-
-            ImportPhases.Stop("batch: motorway and trunk beds graded to their planned heights", phase);
-            foreach (ImportHeightPlan.Pad pad in s_Plan.Pads)
-            {
-                float y = (float)pad.Height;
-                var at = new float2((float)pad.X, (float)pad.Z);
-                var along = new float2((float)pad.DirX, (float)pad.DirZ) * PadReach;
-                // At a bridge's, lifted street's or tunnel's end the pad reaches along the piece only, not under the deck (#1254).
-                float3[] profile = pad.Abutment
-                    ? new[] { new float3(at.x, y, at.y), new float3(at.x + along.x, y, at.y + along.y) }
-                    : new[]
-                    {
-                        new float3(at.x - along.x, y, at.y - along.y),
-                        new float3(at.x, y, at.y),
-                        new float3(at.x + along.x, y, at.y + along.y),
-                    };
-
-                RoadGrading.GradeProfile(map, profile, null, pad.Road ? RoadPadHalfWidth : PadHalfWidth, TerraformContext.ScenarioEditor, apply: true);
-            }
         }
+
+        static KeptBeds.Strip StripOf(ImportHeightPlan.Bed bed, OsmStreetSections sections)
+        {
+            CrossSection section = sections.For(bed.Piece.Profile);
+            return new KeptBeds.Strip
+            {
+                X = System.Array.ConvertAll(bed.X, v => (float)v),
+                Y = System.Array.ConvertAll(bed.Height, v => (float)v),
+                Z = System.Array.ConvertAll(bed.Z, v => (float)v),
+                HalfWidth = section?.HalfWidth ?? RoadPadHalfWidth,
+                Link = section != null && section.Link,
+                StructureAtStart = bed.StructureAtStart,
+                StructureAtEnd = bed.StructureAtEnd,
+            };
+        }
+
+        static KeptBeds.Strip StripOf(float3[] line, float halfWidth, bool structure) => new KeptBeds.Strip
+        {
+            X = System.Array.ConvertAll(line, p => p.x),
+            Y = System.Array.ConvertAll(line, p => p.y),
+            Z = System.Array.ConvertAll(line, p => p.z),
+            HalfWidth = halfWidth,
+            StructureAtStart = structure,
+        };
 
         /// <summary>The planned height of a piece's end at <paramref name="p"/>, false where the batch's plan has none.</summary>
         public static bool TryPlanned(NVector2 p, out float height)

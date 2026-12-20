@@ -110,7 +110,7 @@ namespace OpenSquare.Core.Roads.Osm
             foreach (StructureEdge edge in m_Structures)
             {
                 OsmStreetPiece p = edge.Piece;
-                if (p.Profile.Rail != null || !ImportLimits.KeepsWhole(p.Profile.Class)) continue;
+                if (edge.Heights != null || p.Profile.Rail != null || !ImportLimits.KeepsWhole(p.Profile.Class)) continue;
                 Vertex a = m_Vertices[edge.A], b = m_Vertices[edge.B];
                 if (double.IsNaN(a.Height) || double.IsNaN(b.Height)) continue;
                 bool startFree = double.IsNaN(a.Pinned), endFree = double.IsNaN(b.Pinned);

@@ -187,14 +187,14 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// Grades the ground along a profile <paramref name="halfWidth"/> each side
         /// of the centre line: cut and fill everywhere, or (with <paramref name="onStructure"/>)
-        /// only cuttings under the viaduct parts.
+        /// only cuttings under the viaduct parts. <paramref name="keep"/>: the roads beside it whose ground stays as it is.
         /// </summary>
         public static TerraformResult GradeProfile(TerrainMap map, float3[] profile, bool[] onStructure, float halfWidth,
-            TerraformContext context, bool apply, bool walls = false)
+            TerraformContext context, bool apply, bool walls = false, KeptBeds keep = null)
         {
             // Cuttings priced by the ground they go through (issue #233), read before it is graded.
             int dig = CuttingDigCostBp(map, profile, onStructure, RoadEngineering.DeckDepth);
-            return ByGeology(Terraformer.GradeRoadBed(map, profile, onStructure, RoadEngineering.DeckDepth, halfWidth, context, double.PositiveInfinity, apply, walls), dig);
+            return ByGeology(Terraformer.GradeRoadBed(map, profile, onStructure, RoadEngineering.DeckDepth, halfWidth, context, double.PositiveInfinity, apply, walls, keep), dig);
         }
 
         /// <summary>
@@ -248,11 +248,11 @@ namespace OpenSquare.Simulation.Roads
         /// hill stays over the tunnel.
         /// </summary>
         public static TerraformResult GradeOutsideTunnels(TerrainMap map, float3[] profile, bool[] onStructure, bool[] inTunnel, float halfWidth,
-            TerraformContext context, bool apply, bool walls = false)
+            TerraformContext context, bool apply, bool walls = false, KeptBeds keep = null)
         {
             if (inTunnel == null || System.Array.IndexOf(inTunnel, true) < 0)
             {
-                return GradeProfile(map, profile, onStructure, halfWidth, context, apply, walls);
+                return GradeProfile(map, profile, onStructure, halfWidth, context, apply, walls, keep);
             }
 
             var total = new TerraformResult();
@@ -274,7 +274,7 @@ namespace OpenSquare.Simulation.Roads
                             System.Array.Copy(onStructure, start, structure, 0, run.Length);
                         }
 
-                        TerraformResult r = GradeProfile(map, run, structure, halfWidth, context, apply, walls);
+                        TerraformResult r = GradeProfile(map, run, structure, halfWidth, context, apply, walls, keep);
                         total.Volume += r.Volume;
                         total.Cost += r.Cost;
                         total.Cut += r.Cut;
@@ -300,12 +300,12 @@ namespace OpenSquare.Simulation.Roads
         /// with <paramref name="apply"/> false only what it would (a rebuild's bill, issue #886).
         /// </summary>
         public static TerraformResult Grade(TerrainMap map, in RoadSegment segment, float halfWidth, float startHeight, float endHeight,
-            TerraformContext context, out float3[] profile, bool walls = false, bool apply = true)
+            TerraformContext context, out float3[] profile, bool walls = false, bool apply = true, KeptBeds keep = null)
         {
             profile = Profile(map, segment.Curve, startHeight, endHeight);
             int dig = CuttingDigCostBp(map, profile, null, 0f);
             // Flat a little beyond the kerbs, so the ground between samples never rises over the pavement.
-            return ByGeology(Terraformer.GradeRoadBed(map, profile, null, 0f, halfWidth, context, double.PositiveInfinity, apply, walls), dig);
+            return ByGeology(Terraformer.GradeRoadBed(map, profile, null, 0f, halfWidth, context, double.PositiveInfinity, apply, walls, keep), dig);
         }
 
         /// <summary>
