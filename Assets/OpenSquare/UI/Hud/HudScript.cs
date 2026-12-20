@@ -406,6 +406,9 @@ namespace OpenSquare.UI
                 case "git-check":
                     GitCheck(outcome);
                     return null;
+                case "lines":
+                    LinesNow(outcome);
+                    return null;
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -1423,6 +1426,28 @@ namespace OpenSquare.UI
             Debug.Log(line);
             outcome.Detail = line;
             if (!ok) outcome.Fail(line);
+        }
+
+        /// <summary>Each transport line today: vehicles on the move, departures, stop calls and km, so a script shows that lines really run (#1307).</summary>
+        static void LinesNow(Outcome outcome)
+        {
+            BusService service = TransportSystem.Of(World.DefaultGameObjectInjectionWorld)?.Buses;
+            if (service == null || service.Lines.Count == 0)
+            {
+                outcome.Fail("no line");
+                return;
+            }
+
+            var lines = new List<string>();
+            foreach (BusService.Line line in service.Lines)
+            {
+                service.Book.Today.TryGetValue(line.Number, out Core.Transit.LineDayStats day);
+                lines.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}: {3} of {4} on the move, {5} terminus departures, {6} stop calls, {7:0.0} km{8}",
+                    line.Number, line.Travel, line.Type?.Id, line.Runs.Count(r => r.Agent >= 0), line.Runs.Count, day?.Departures.Sum() ?? 0, day?.Calls.Sum() ?? 0,
+                    day?.VehicleKm ?? 0.0, line.Suspended ? ", SUSPENDED" : string.Empty));
+            }
+
+            outcome.Detail = string.Join("; ", lines);
         }
 
         /// <summary>
