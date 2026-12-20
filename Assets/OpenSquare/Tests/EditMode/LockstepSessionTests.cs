@@ -991,6 +991,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void WrongPasswordsFromOneAddressAreStoppedForAWhile()
         {
             Machine a = CreateWith("a", SessionKind.Star, Keyed("A", "pw"));
@@ -1015,6 +1016,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ADedicatedServerKnowsWhoProvedItsAdminSecret()
         {
             Machine s = CreateWith("s", SessionKind.Star, Keyed("S", "pw", "boss"), serverPlays: false);

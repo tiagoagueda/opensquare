@@ -158,6 +158,7 @@ namespace OpenSquare.Tests
         // ---- what it costs ----
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SettlementDamagesWorksOncePerClassAndTheCityPaysOnlyForItsOwn()
         {
             GroundwaterField field = Field();

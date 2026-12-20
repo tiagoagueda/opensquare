@@ -14,6 +14,7 @@ using UnityEngine.UIElements;
 
 namespace OpenSquare.Tests
 {
+    [Category(TestCategories.Text)]
     public class TranslationTests
     {
         [TearDown]

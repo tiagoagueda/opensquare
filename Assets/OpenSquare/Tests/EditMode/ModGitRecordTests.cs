@@ -113,6 +113,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AnUpdateSignedWithAnotherKeyIsRefused()
         {
             ModSigningKey author = ModSigningKey.Generate("Author", 2048);

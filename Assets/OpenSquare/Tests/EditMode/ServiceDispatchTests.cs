@@ -226,6 +226,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ASavedDispatchGoesOnExactlyAsTheRunningOne()
         {
             ServiceRegistry r = Registry(count: 2);

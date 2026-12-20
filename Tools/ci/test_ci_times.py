@@ -46,10 +46,14 @@ class CiTimesTests(unittest.TestCase):
         self.assertEqual(ct.kind(run(1, "2026-12-10T10:00:00", ref="v0.1.0-alpha")), "tag")
 
     def test_logs(self):
-        self.assertEqual(ct.parse_log(UNITY_LOG), {"runner": "frigg", "parts": {
+        self.assertEqual(ct.parse_log(UNITY_LOG), {"runner": "frigg", "tier": None, "parts": {
             "checkout": 45, "tests": 2080, "build": 1140, "total": 3265}})
-        self.assertEqual(ct.parse_log(DOTNET_LOG), {"runner": None, "parts": {
+        self.assertEqual(ct.parse_log(DOTNET_LOG), {"runner": None, "tier": None, "parts": {
             "tests": 607, "i18n": 59, "pure-sources": 70}})
+
+    def test_the_tier_is_part_of_the_kind(self):
+        row = ct.measure(run(1, "2026-12-10T10:00:00", ref="ci/x"), "Test tier: fast (no open pull request)\n" + UNITY_LOG)
+        self.assertEqual((row["kind"], row["runner"]), ("branch, fast", "frigg"))
 
     def test_a_run_that_never_started_has_no_times(self):
         row = run(1, "2026-12-10T10:00:00", status="cancelled")
@@ -68,6 +72,8 @@ class CiTimesTests(unittest.TestCase):
                      run(1, "2026-12-01T10:00:00", took=500)]}
 
         def get(url):
+            if url.endswith("/jobs"):
+                return json.dumps([{"html_url": "https://x/runs/%s/jobs/0/attempt/2" % url.split("/")[-2]}])
             if "/api/" in url:
                 return json.dumps({"workflow_runs": pages.get(int(url.rsplit("=", 1)[1]), [])})
             if "/runs/3/" in url:

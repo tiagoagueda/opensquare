@@ -40,6 +40,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryIconKindAndGameIconHasAGlyphAtEverySize()
         {
             var missing = new System.Collections.Generic.List<string>();

@@ -32,6 +32,7 @@ UTC = datetime.timezone.utc
 
 # The Windows runners say so in their log; the container runner has one machine (docs/CI.md, "The runners").
 KEPT_ON = re.compile(r"Results and log kept on (\w+) in ")
+TIER = re.compile(r"Test tier: (\w+)")
 TIMING = re.compile(r"Timing: (.+)$", re.M)
 PART = re.compile(r"([\w-]+) (\d+) s\b")
 CHECK = re.compile(r"^(?:\S+Z )?([a-z][a-z0-9-]*) +(passed|warned|FAILED|skipped) +(\d+)s\s*$", re.M)
@@ -66,7 +67,8 @@ def parse_log(text):
     timing = TIMING.findall(text)
     if timing:
         parts.update((name, int(took)) for name, took in PART.findall(timing[-1]))
-    return {"runner": kept.group(1).lower() if kept else None, "parts": parts}
+    tier = TIER.search(text)
+    return {"runner": kept.group(1).lower() if kept else None, "tier": tier.group(1) if tier else None, "parts": parts}
 
 
 def runs_between(since, until, get=fetch):
@@ -88,8 +90,8 @@ def runs_between(since, until, get=fetch):
 def measure(run, log=None):
     """One run as the table needs it: workflow, kind, runner, run and wait in seconds, parts."""
     started, stopped = parse_time(run.get("started")), parse_time(run.get("stopped"))
-    said = parse_log(log) if log else {"runner": None, "parts": {}}
-    return {"workflow": run["workflow_id"], "kind": kind(run), "status": run["status"],
+    said = parse_log(log) if log else {"runner": None, "tier": None, "parts": {}}
+    return {"workflow": run["workflow_id"], "kind": kind(run) + (", " + said["tier"] if said["tier"] else ""), "status": run["status"],
             "runner": said["runner"] or "-", "parts": said["parts"],
             "run": (stopped - started).total_seconds() if started and stopped else None,
             "wait": (started - parse_time(run["created"])).total_seconds() if started else None}
@@ -148,8 +150,10 @@ def main(argv=None, get=fetch):
         log = None
         if not args.no_logs and run["status"] in ("success", "failure"):
             try:
-                log = get("%s/%s/actions/runs/%d/jobs/0/attempt/1/logs" % (SERVER, REPOSITORY, run["index_in_repo"]))
-            except OSError:
+                # The job's own page names its latest attempt: a pull request's full run is a second one (issue #1303).
+                jobs = json.loads(get("%s/api/v1/repos/%s/actions/runs/%d/jobs" % (SERVER, REPOSITORY, run["id"])))
+                log = get(jobs[0]["html_url"] + "/logs") if jobs else None
+            except (OSError, ValueError):
                 pass  # An old log is gone: the run still counts, with no runner.
         return measure(run, log)
 

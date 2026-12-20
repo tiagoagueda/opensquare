@@ -711,6 +711,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ADifferentKeyNamedByTheIndexDoesNotReplaceTheInstalledPackagesKey()
         {
             List("someone.props", "1.0.0", Publish("someone.props", "1.0.0", key: Key));

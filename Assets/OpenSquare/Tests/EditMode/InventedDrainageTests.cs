@@ -37,6 +37,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void DefaultMapsGetRiversFromTheirDrainage()
         {
             MapDefinition d = Map;
@@ -76,6 +77,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void RiversNeverRiseDownstreamAndEndInTheirWater()
         {
             MapDefinition d = Map;
@@ -115,6 +117,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void LakesStandInTheirHollowsAtTheLevelTheySpillAt()
         {
             MapDefinition d = Map;
@@ -192,6 +195,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheRoadToTheOutsideIsFoundAndTheStarterAreaIsDry()
         {
             MapDefinition d = Map;
@@ -224,6 +228,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void MapJsonKeepsTheChoicesAndOlderMapsLoadAsBefore()
         {
             MapDefinition d = Map;
@@ -253,6 +258,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void CliffsRiseSteeplyFromANarrowShore()
         {
             MapDefinition d = Map;
@@ -324,6 +330,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheRiverWidthChoiceWidensTheRivers()
         {
             MapDefinition d = Map;

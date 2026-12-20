@@ -1,0 +1,41 @@
+# The full Unity tests when a pull request opens (issue #1303; docs/CI.md, "Test tiers").
+#
+# A push to a branch with no open pull request plays only the fast tier. When
+# its pull request opens, this restarts that push's run, which then finds the
+# pull request and plays every test. Later pushes are full runs by themselves.
+#
+# It never reaches a Unity runner (issue #1042): one short job in a container,
+# only for a branch of this repository, that calls the server's API. It checks
+# out Tools/ci of the base branch, not of the pull request, because it holds a
+# token that may write.
+name: Unity, pull request opened
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+jobs:
+  full:
+    name: Run every Unity test
+    # Not a fork's, nor an AGit pull request's (no push run to restart); weblate plays only its text tests.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !startsWith(github.event.pull_request.head.ref, 'refs/pull/') &&
+      github.event.pull_request.head.ref != 'weblate'
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: Tools/ci
+          persist-credentials: false
+      - name: Restart the push's Unity run
+        env:
+          FORGEJO_URL: ${{ github.server_url }}
+          FORGEJO_REPO: ${{ github.repository }}
+          FORGEJO_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 Tools/ci/rerun_for_pull_request.py

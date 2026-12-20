@@ -147,7 +147,8 @@ check_workflows() { need "${py:-python3}" "Python 3.11 or later" || return $?
 
 check_ci_tools() { need "${py:-python3}" "Python 3.11 or later" || return $?
   "$py" Tools/ci/test_release_notes.py && "$py" Tools/ci/test_release_publish.py \
-    && "$py" Tools/ci/test_health_check.py && "$py" Tools/ci/test_ci_times.py && "$py" Tools/ci/test_bench_history.py && "$py" Tools/ci/test_check_third_party.py \
+    && "$py" Tools/ci/test_health_check.py && "$py" Tools/ci/test_ci_times.py && "$py" Tools/ci/test_slow_tests.py \
+    && "$py" Tools/ci/test_bench_history.py && "$py" Tools/ci/test_check_third_party.py \
     && "$py" Tools/ci/check_third_party.py && "$py" Tools/modding/test_build_index.py; }
 
 check_bitcoin_qr() { need "${py:-python3}" "Python 3.11 or later" || return $?; "$py" Tools/ci/bitcoin_qr.py --check; }

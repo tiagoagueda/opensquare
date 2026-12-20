@@ -301,6 +301,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SaveLoadAndRunGivesTheSameStateAsRunningOn()
         {
             const ulong saveAt = 12, end = 60;
@@ -370,6 +371,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SavingALoadedGameGivesTheSameBytes()
         {
             Sim a = NewSim();

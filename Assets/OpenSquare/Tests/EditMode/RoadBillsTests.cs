@@ -101,6 +101,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheCardShowsTheRebuildsWholePrice()
         {
             Bezier3 line = Bezier3.Line(new float3(-400, 0, 0), new float3(400, 0, 0));
@@ -148,6 +149,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheCardShowsAGridsWholePrice()
         {
             var grid = new StreetGrid(0f, 0f, 0f, 2, 2, 100f, 100f);
@@ -185,6 +187,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheGridCardAndTheCommandAskTheSameWithTwoSections()
         {
             // The card (RoadTool's grid) prices the grid with the inner and the edge streets as the command does.

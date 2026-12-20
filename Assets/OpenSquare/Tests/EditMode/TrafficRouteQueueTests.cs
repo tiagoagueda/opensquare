@@ -107,6 +107,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SearchesPastTheEditsShareWaitAndAreMadeInTheTicksAfter()
         {
             TrafficSim sim = BusyThenEdited(out _, out ulong tick);
@@ -147,6 +148,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheQueueIsSavedAndEveryRunIsTheSame()
         {
             TrafficSim sim = BusyThenEdited(out TrafficNetwork edited, out ulong tick);
