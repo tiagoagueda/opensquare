@@ -77,6 +77,12 @@ namespace OpenSquare.Core.Roads.Osm
         /// <c>OsmStreetNetwork.Under.cs</c>): its bridge keeps its piers off them. Null for none.
         /// </summary>
         public OsmStreetUnder[] Under;
+
+        /// <summary>
+        /// The streets of another OSM level its line crosses and OSM does not join to it (issues #1205, #1206,
+        /// <c>OsmStreetNetwork.Passes.cs</c>): the road editor never joins them there, whatever their heights. Null for none.
+        /// </summary>
+        public OsmStreetPass[] Passes;
     }
 
     /// <summary>
@@ -814,6 +820,8 @@ namespace OpenSquare.Core.Roads.Osm
             Lap("order");
             MarkStreetsUnder();   // the streets still to come under each bridge, for its piers (#1246, OsmStreetNetwork.Under.cs)
             Lap("streets under bridges");
+            MarkPasses(final);   // the streets each piece passes over or under, never joined to it (#1205, #1206, OsmStreetNetwork.Passes.cs)
+            Lap("streets on two levels");
         }
 
         static int Rank(OsmStreetPiece p)

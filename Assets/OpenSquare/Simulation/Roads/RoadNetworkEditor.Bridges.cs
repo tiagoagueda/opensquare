@@ -539,7 +539,7 @@ namespace OpenSquare.Simulation.Roads
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
             float over = mine - existing.Curve.Position(tOnSegment).y;
-            if (over >= 0f || !existing.OnStructureAt(tOnSegment, ground))
+            if (over >= 0f || !(existing.OnStructureAt(tOnSegment, ground) || Passes(existing.Curve, tOnSegment, point, out _)))   // or one OSM has it pass under (#1205)
             {
                 return 0f;
             }

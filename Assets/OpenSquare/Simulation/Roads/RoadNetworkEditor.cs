@@ -233,7 +233,7 @@ namespace OpenSquare.Simulation.Roads
                     Entity e = s_NodeOf[key];
                     if (!em.Exists(e) || !em.HasComponent<RoadNode>(e)) continue;
                     float d = Bezier3.DistanceSqXZ(em.GetComponentData<RoadNode>(e).Position, p);
-                    if (d > radiusSq) continue;
+                    if (d > radiusSq || PassesNode(em, e)) continue;   // not a street the import passes over or under (#1205)
                     ulong order = OrderKey(em, e);
                     if (RoadSpatialGrid.Nearer(d, order, bestSq, bestKey, best != Entity.Null))
                     {
@@ -252,7 +252,7 @@ namespace OpenSquare.Simulation.Roads
             for (int i = 0; i < nodes.Length; i++)
             {
                 float d = Bezier3.DistanceSqXZ(nodes[i].Position, p);
-                if (d > radiusSq) continue;
+                if (d > radiusSq || PassesNode(em, entities[i])) continue;
                 ulong key = OrderKey(em, entities[i]);
                 if (RoadSpatialGrid.Nearer(d, key, bestSq, bestKey, best != Entity.Null))
                 {
@@ -313,7 +313,7 @@ namespace OpenSquare.Simulation.Roads
 
             float ct = curve.ClosestT(p);
             float d = math.sqrt(Bezier3.DistanceSqXZ(curve.Position(ct), p));
-            if (d > radius) return;
+            if (d > radius || Passes(curve, ct, curve.Position(ct), out _)) return;   // not a street the import passes over or under (#1205)
             ulong key = OrderKey(em, segment);
             if (RoadSpatialGrid.Nearer(d, key, bestDistance, bestKey, best != Entity.Null) &&
                 (network == null || SegmentCrossSection.Read(em, segment).Network == network.Value))
@@ -978,6 +978,13 @@ namespace OpenSquare.Simulation.Roads
                 return CrossingKind.Separate;
             }
 
+            // A street the import passes over or under, as OSM has it (#1205, #1206): never a junction, whatever the heights.
+            if (Passes(existing.Curve, tOnSegment, point, out bool passesOver))
+            {
+                float room = CrossingHeadroom(RoadEngineering.MinClearance(passesOver ? below : section.Class)) + RoadEngineering.DeckDepth;
+                return (passesOver ? over : -over) >= room ? CrossingKind.Separate : CrossingKind.Refused;
+            }
+
             // On the viaduct only a road carried on structures too, level with it there, joins it: in the air (#164).
             if (existingOnStructure && !ViaductRamps.JoinsAtHeight(mode.Elevates(), over, RoadEngineering.JoinTolerance))
             {
@@ -1301,6 +1308,7 @@ namespace OpenSquare.Simulation.Roads
                     crossed = FindSegment(em, crossing.point, 1f, out tCrossed);
                 }
 
+                if (crossed == Entity.Null && PassesAt(crossing.point)) continue;   // a street it passes over or under, split since (#1205)
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
                         startHeight, endHeight, section, mode, out _) == CrossingKind.Separate)
