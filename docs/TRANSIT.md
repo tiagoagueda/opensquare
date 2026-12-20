@@ -1105,6 +1105,58 @@ The lanes are built again when such a stop is placed, moved, removed, loaded or
 undone (`TransportEditor.StreetStopStamp`), not for stops on the pavement, and
 the street is drawn from the same shape (`RoadMeshBuilder.Stops.cs`).
 
+**A stop for each way (#1321).** The player names one stop of a pair. On a bus
+or tram line there and back, the vehicles call each way at the stop on their
+own side of the street where there are two, and at the one stop where there is
+one. Nothing is built by itself.
+
+- *Which stop is across the street* (`Core/Transit/OppositeStops.cs`): one that
+  faces back across the same street (or the other roadway of a divided one, up
+  to a 15 m strip between), at its level (within 4 m), at most
+  `way_back_stop_m` (100 m) further along either way. Stop pairs are staggered
+  some 30 m each side of a junction or a crossing; 100 m takes in that and the
+  crossing, and stays under half the 250 to 400 m between stops, so it is never
+  the next stop's. The nearest wins, and one stop serves as the other side of
+  one stop only. A stop the line names itself is nobody's other side: the player
+  has said how both sides are served. Trams take one beside tram track, buses
+  one they call at (not a tram's island or cape).
+- *Which of the two is on the way out* (`Simulation/Transport/CallSides.cs`):
+  the one the line's vehicles come to first by the ways they take, whichever of
+  them was named.
+- *Which side*: a vehicle calls from the lanes or the track beside the platform.
+  From across the street only where its stop has no pair on the way that is not
+  its own, where no way leads to its side, or where going round to it costs more
+  than `own_side_detour_seconds` (120 s). Loops keep to the stop's side by the
+  same rule. A central platform has both tracks beside it and serves both ways
+  by itself; bays off the street are entered from either way.
+- *The ends*: at the far end the vehicle sets down at its stop, goes over to the
+  one for the way back (a double-ended tram changes ends where that is the way,
+  from any track beside the stop), rests there and takes people on. Where that is
+  more than `own_side_detour_seconds`, one stop serves both ways. Lines with
+  battery buses keep one stop at each end: their charger stands there.
+- When the vehicles cannot run it so, the line runs as before, at the stops
+  named, from whichever side they come to.
+
+The stops found are worked out whenever the lines are built and are not saved:
+a stop built across the street later is used at once, one pulled down is done
+without, and a line saved before this picks up its pairs when it loads (the
+player built them; two behaviours side by side, by a line's age, would be
+harder to read). Vehicles, riders, people waiting and learnt leg times move to
+the new places of the round (`CallSides.MapRound`), so nobody is set down.
+Passengers see the round as it is run: each stop boards only its way, and
+journeys walk between the two stops of a pair as between any two near stops.
+
+*Shown*: with the lines on the map, the other stop of a pair is a smaller ring
+with a two-way arrow; the line's panel has the same arrow beside a stop that has
+one, which shows it. The inspector of either stop lists the line, its
+departures and changes.
+
+*Imported lines*: `TransportEditor.SetLineReturnStops(em, number, points,
+radius)` gives a line its own stops for the way back, in calling order from the
+far end to the first stop (`BusLineReturnStop`, saved). Call it last: changing
+the line's stops (`SetLineStops`) drops them again. While its vehicles cannot
+run them the line finds its own.
+
 **Not yet (#1286).** Wires and their poles do not follow tracks spread round a
 central platform; parking places beside a cape are still used; lanes keep their
 speed limit through the tapers; platforms are always 30 m long.

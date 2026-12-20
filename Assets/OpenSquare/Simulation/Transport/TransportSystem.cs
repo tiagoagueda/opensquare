@@ -247,6 +247,7 @@ namespace OpenSquare.Simulation.Transport
             var lines = new List<BusLineInput>();
             var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
+            TransportEditor.StreetStops street = null; // for the stops of each way (#1321)
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
                 if (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
@@ -281,10 +282,12 @@ namespace OpenSquare.Simulation.Transport
                     Mix = em.HasBuffer<BusLineVehicleMix>(e) ? BusLineVehicleMix.ToShares(em.GetBuffer<BusLineVehicleMix>(e, true)) : null,
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
                 };
+                var called = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
                 {
                     if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
+                        called.Add(s.Stop);
                         TransportFacility stop = em.GetComponentData<TransportFacility>(s.Stop);
                         long stopKey = keys.TryGetValue(s.Stop, out long k) ? k : 0;
                         input.Stops.Add((stopKey, stop.Position.xz));
@@ -308,6 +311,8 @@ namespace OpenSquare.Simulation.Transport
                     input.OutsideGone = !edge.HasValue;
                 }
 
+                input.OneStopEnds = LineHasBatteries(line.Number, TransitVehicleCatalog.Type(line.VehicleTypeId)); // chargers stand at the stops named
+                TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
                 lines.Add(input);
             }
 
