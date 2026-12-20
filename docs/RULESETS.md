@@ -715,6 +715,8 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   metro = { joins_with = { "commuter" } },                   -- a link track the rail editor allows though no train runs on both (#433)
   -- metro = { return_rail = true },                         -- its third-rail track has a fourth rail, the return rail, between the running rails (London; #1150)
   -- metro = { third_rail_side = "inner" },                  -- its conductor rail lies between the two tracks: outer (default), inner, left, right or away-from-platform (#1177)
+  -- metro = { third_rail_contact = "bottom" },              -- how its trains' shoes touch the conductor rail: top (default), side or bottom (#1177); the player can change both per stretch
+  -- commuter = { catenary = "us-bridge" },                  -- the family of its catenary masts: auto (default, by the power system), ac-50hz, ac-16hz7, dc-3kv, dc-1500v or us-bridge (#967)
   -- commuter = { foot_crossings = true },                   -- footpaths may cross its third-rail track on the level, the rail gapped (Britain; #1150)
   vacuum_tube = { airlocks = true, available_from = 2045 },  -- calls only at stations with airlocks; offered from 2045
   -- Rack systems (#427), one rack preset each: retune or add (speed km/h, cost_premium a share of the track's price).

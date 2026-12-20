@@ -2269,6 +2269,8 @@ namespace OpenSquare.Scripting
                     LevelCrossings = c.Bool("level_crossings", d.LevelCrossings),
                     ReturnRail = c.Bool("return_rail", d.ReturnRail),   // a fourth rail on its third-rail track (#1150)
                     ThirdRailSide = ReadThirdRailSide(c, d.ThirdRailSide),   // which side of a double track its conductor rail lies (#1177)
+                    ThirdRailContact = ReadThirdRailContact(c, d.ThirdRailContact),   // how the shoes touch the conductor rail (#1177)
+                    Catenary = ReadCatenary(c, d.Catenary),   // the family of catenary masts (#967)
                     ThirdRailFootCrossings = c.Bool("foot_crossings", d.ThirdRailFootCrossings),   // footpaths across its third-rail track, the rail gapped (#1150)
                     MaxTracks = (int)c.Integer("max_tracks", d.MaxTracks, 1, 4),
                     AlsoRunsOn = ReadKinds(c, "also_runs_on", d.AlsoRunsOn),
@@ -2313,6 +2315,33 @@ namespace OpenSquare.Scripting
                         "away-from-platform" => Core.Rail.ThirdRailPlacement.AwayFromPlatform,
                         _ => throw table.Error($"'third_rail_side' must be outer, inner, left, right or away-from-platform, not \"{word}\""),
                     };
+                }
+
+                Core.Rail.ThirdRailContact ReadThirdRailContact(LuaTableReader table, Core.Rail.ThirdRailContact fallback)
+                {
+                    if (!table.Has("third_rail_contact"))
+                    {
+                        return fallback;
+                    }
+
+                    string word = table.String("third_rail_contact");
+                    return Core.Rail.ThirdRailLayout.TryParseContact(word, out Core.Rail.ThirdRailContact contact)
+                        ? contact
+                        : throw table.Error($"'third_rail_contact' must be top, side or bottom, not \"{word}\"");
+                }
+
+                Core.Rail.CatenaryFamily? ReadCatenary(LuaTableReader table, Core.Rail.CatenaryFamily? fallback)
+                {
+                    if (!table.Has("catenary"))
+                    {
+                        return fallback;
+                    }
+
+                    string word = table.String("catenary");
+                    if (word == "auto") return null;
+                    return Core.Rail.CatenaryFamilies.TryParse(word, out Core.Rail.CatenaryFamily family)
+                        ? family
+                        : throw table.Error($"'catenary' must be auto, ac-50hz, ac-16hz7, dc-3kv, dc-1500v or us-bridge, not \"{word}\"");
                 }
 
                 Core.Rail.RailKind[] ReadKinds(LuaTableReader table, string field, Core.Rail.RailKind[] fallback)

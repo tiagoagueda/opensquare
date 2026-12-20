@@ -92,6 +92,15 @@ namespace OpenSquare.Core.Rail
         /// <summary>Which side of a double track its conductor rail lies (#1177); set by the kind's rules (<see cref="RailKindRules.ThirdRailSide"/>).</summary>
         public ThirdRailPlacement ThirdRailSide;
 
+        /// <summary>How its trains' shoes touch the conductor rail (#1177); set by the kind's rules (<see cref="RailKindRules.ThirdRailContact"/>).</summary>
+        public ThirdRailContact ThirdRailContact;
+
+        /// <summary>The catenary mast family its kind's rules choose (#967), or null for the power system's own.</summary>
+        public CatenaryFamily? Catenary;
+
+        /// <summary>The family of masts its overhead wires hang from (#967).</summary>
+        public CatenaryFamily MastFamily => CatenaryFamilies.For(Power, Catenary);
+
         /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
         public bool HasReturnRail => ReturnRail && Electrification == Electrification.ThirdRail;
 
@@ -120,7 +129,11 @@ namespace OpenSquare.Core.Rail
             Strips.AddRange(strips);
         }
 
-        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred };
+        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) {
+            RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred,
+            // The conductor rail's side and contact (#1177) and the mast family (#967), which a copy lost before.
+            ThirdRailSide = ThirdRailSide, ThirdRailContact = ThirdRailContact, Catenary = Catenary,
+        };
 
         /// <summary>Width of the formation, cess to cess, in metres.</summary>
         public float TotalWidth
