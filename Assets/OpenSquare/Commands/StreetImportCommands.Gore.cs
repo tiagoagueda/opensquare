@@ -21,7 +21,8 @@ namespace OpenSquare.Commands
     /// as near its planned height as its grade reaches, on a structure or in a cutting as far as needed;</item>
     /// <item>still refused, it is built as mapped over its limit (<see cref="RoadNetworkEditor.WithImportOverLimit{T}"/>),
     /// and the audit warns (<c>import-built-over-limit</c>, with the grade or radius and the limit);</item>
-    /// <item>still refused, it was a real clash (a pier, a road already there): a node it leaves with car arms on one side
+    /// <item>still refused, it was a real clash (a road already there; for other than motorways and trunk roads, whose
+    /// limits StreetImportCommands.Limits.cs lets through, also a pier): a node it leaves with car arms on one side
     /// only is reported (<c>import-gap</c>).</item>
     /// </list>
     /// Railways keep their kinds' limits. Part of <see cref="ImportStreetsCommand"/>.
@@ -31,7 +32,7 @@ namespace OpenSquare.Commands
         /// <summary>Road pieces built after their free end was re-planned from their joined end (#1245).</summary>
         public int Replanned { get; private set; }
 
-        /// <summary>Road pieces built as mapped over their grade or curve limit (#1245); counted in <see cref="Built"/>.</summary>
+        /// <summary>Road pieces built as mapped over a limit (#1245; a motorway's or trunk road's any, #1238); counted in <see cref="Built"/>.</summary>
         public int OverLimitBuilt { get; private set; }
 
         /// <summary>Nodes a refused piece left with car arms on one side only (#1245).</summary>
@@ -64,6 +65,7 @@ namespace OpenSquare.Commands
         static int BuildOverLimits(EntityManager em, OsmStreetPiece piece, CrossSection section, RoadVerticalMode mode, float2 heights, Bezier3 curve)
         {
             if (piece.Profile == null || piece.Profile.Rail != null) return 0;   // railways keep their kinds' limits
+            bool whole = KeepsWhole(piece);   // a motorway or trunk road: over any limit it may be built over (#1238)
             if (!Engineering(s_FirstRefusal) && !Engineering(RoadNetworkEditor.LastRefusal)) return 0;
 
             long phase = ImportPhases.Start();
@@ -76,14 +78,10 @@ namespace OpenSquare.Commands
             }
 
             phase = ImportPhases.Start();
-            created = RoadNetworkEditor.WithImportOverLimit(() =>
-                Build(em, curve, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong));
+            System.Func<int> asMapped = () => Build(em, curve, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
+            created = whole ? RoadNetworkEditor.WithImportThrough(asMapped) : RoadNetworkEditor.WithImportOverLimit(asMapped);
             ImportPhases.Stop("piece: built over its limit", phase);
-            if (created > 0)
-            {
-                s_OverLimit = RoadNetworkEditor.LastOverLimit;
-                s_OverLimitDetail = RoadNetworkEditor.LastOverLimitDetail;
-            }
+            NoteBuiltOver(created);
 
             return created;
         }

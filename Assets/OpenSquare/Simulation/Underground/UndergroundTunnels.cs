@@ -49,6 +49,9 @@ namespace OpenSquare.Simulation.Underground
             /// <summary>The first existing work it runs into that cannot be moved, when that is the problem.</summary>
             public UndergroundKind? BlockedBy;
 
+            /// <summary>One tunnel's: what it runs into that cannot be moved, also when <see cref="Problem"/> is another (#1238, read by the city import).</summary>
+            public UndergroundKind? Clash;
+
             /// <summary>Metres deeper that would clear what blocks it (NaN when none).</summary>
             public float Deeper;
 
@@ -823,20 +826,25 @@ namespace OpenSquare.Simulation.Underground
                             run.Cost += run.RelocateCost;
                         }
                     }
-                    else if (run.Problem == null)
+                    else
                     {
                         List<Clash> clashes = ClashCheck.Find(volumes, against);
+                        UndergroundKind? blocker = null;
                         foreach (Clash c in clashes)
                         {
-                            if (c.Owner.Kind != UndergroundKind.UtilityLine)
-                            {
-                                run.BlockedBy = c.Owner.Kind;
-                                break;
-                            }
+                            if (c.Owner.Kind == UndergroundKind.UtilityLine) continue;
+                            blocker ??= c.Owner.Kind;
+                            // Of several, what is worse than another tunnel is told first to the import (#1238).
+                            if (run.Clash == null || run.Clash == UndergroundKind.Tunnel) run.Clash = c.Owner.Kind;
                         }
 
-                        run.Deeper = clash.Deeper;
-                        run.Problem = BlockedText(run.BlockedBy);
+                        run.Clash ??= UndergroundKind.UtilityLine;
+                        if (run.Problem == null)
+                        {
+                            run.BlockedBy = blocker;
+                            run.Deeper = clash.Deeper;
+                            run.Problem = BlockedText(run.BlockedBy);
+                        }
                     }
                 }
 

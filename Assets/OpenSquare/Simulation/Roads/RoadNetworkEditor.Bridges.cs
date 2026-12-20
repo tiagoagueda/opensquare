@@ -47,8 +47,16 @@ namespace OpenSquare.Simulation.Roads
             plan.Bridges.Add(design);
             if (!design.Valid && plan.Valid)
             {
-                plan.Issue = RoadPlan.Problem.Bridge;
-                plan.BridgeIssue = Worst(design);
+                BridgeIssue worst = Worst(design);
+                if (s_ImportThrough && ImportLimits.LetsThrough(design.Issues))
+                {
+                    LetThrough(plan, RoadPlan.Problem.Bridge, BridgeDetail(worst)); // an imported motorway or trunk bridge (#1238)
+                }
+                else
+                {
+                    plan.Issue = RoadPlan.Problem.Bridge;
+                    plan.BridgeIssue = worst;
+                }
             }
 
             return Flags(path, design);
@@ -172,7 +180,8 @@ namespace OpenSquare.Simulation.Roads
                 foreach (RoadGeometry.Crossing c in found)
                 {
                     float along = path.AlongAt(c.TA);
-                    if (along < RoadSpec.SnapRadius || length - along < RoadSpec.SnapRadius)
+                    bool atEnd = along < RoadSpec.SnapRadius || length - along < RoadSpec.SnapRadius;
+                    if (atEnd && !ImportsAsMapped)
                     {
                         continue;
                     }
@@ -189,8 +198,11 @@ namespace OpenSquare.Simulation.Roads
                         : RoadClass.Local;
                     float sine = math.abs(math.cross(path.DirectionAt(along), data.Curve.Direction(c.TB)).y);
                     float half = otherHalf / math.max(0.3f, sine);
+                    // Near the end of an imported bridge's piece, a road well under it keeps clear of its piers (#1238); no more is
+                    // asked there, where its height is the next piece's too.
+                    float clearance = RoadEngineering.MinClearance(otherClass);
                     obstacles.Add(new BridgeObstacle(ObstacleKind.Road, along - half, along + half,
-                        below + RoadEngineering.MinClearance(otherClass), noPiers: true));
+                        atEnd ? float.MinValue : below + clearance, noPiers: true, atEnd ? 0f : clearance));
                 }
             }
 
@@ -314,7 +326,8 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// A stretch no pier may stand on wherever a road still to come (<see cref="s_RoadsToCome"/>)
         /// crosses under the road: its width across the deck at the crossing's angle, with the room
-        /// <see cref="PierInTheWay"/> asks besides the pier margin. Crossings at the road's own ends are junctions.
+        /// <see cref="PierInTheWay"/> asks besides the pier margin. Near the piece's ends too (#1238): a street of a lower
+        /// level that crosses 6 m from the end of a bridge's piece passes under it, and was refused for the first pier in.
         /// </summary>
         static void AddRoadsToCome(in Bezier3 curve, BridgePath path, List<BridgeObstacle> obstacles)
         {
@@ -329,11 +342,6 @@ namespace OpenSquare.Simulation.Roads
                 foreach (RoadGeometry.Crossing c in found)
                 {
                     float along = path.AlongAt(c.TA);
-                    if (along < RoadSpec.SnapRadius || length - along < RoadSpec.SnapRadius)
-                    {
-                        continue;
-                    }
-
                     float sine = math.abs(math.cross(path.DirectionAt(along), line.Direction(c.TB)).y);
                     // The metre PierInTheWay asks, and one for the curve the road is built on, fitted to the OSM line.
                     float half = (road.halfWidth + 2f) / math.max(0.3f, sine);

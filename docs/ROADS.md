@@ -908,7 +908,8 @@ audit warns (`import-built-over-limit`, `Pier`, "through a landmark's pier
 or tower, as mapped"), as the model may show the road through a pier
 there; the landmark's pier positions are the thing to correct. The
 player's road through a landmark's pier is still refused, and so is an
-imported road through a road bridge's pier.
+imported road through a road bridge's pier, unless it is a motorway or a
+trunk road (#1238, below).
 
 ### Landmark structures carry their own networks
 
@@ -2260,14 +2261,53 @@ reason (too steep, a curve too tight) after the fallbacks above:
    limit (`RoadNetworkEditor.WithImportOverLimit`), and the audit warns
    (`import-built-over-limit`, with the grade or radius and the limit).
    A curve that folds on itself is still refused;
-3. refused for a real clash (a road bridge's pier, water, a road already
-   there, the map's edge), stays refused (a landmark's pier does not
+3. refused for a real clash (a road already there, the map's edge, and for
+   other than motorways and trunk roads a road bridge's pier or water),
+   stays refused (a landmark's pier does not
    refuse an imported piece, #1212, above). A node it leaves with two or more car arms,
    all one way and all arriving or all leaving, is reported
    (`import-gap`, at the node).
 
 Railways keep their kinds' limits. The player's road tool never builds
 over a limit.
+
+**Motorways and trunk roads stay whole** (#1238, `ImportLimits`). One
+refused piece cuts every route along its road, so a motorway or trunk piece
+(their slip roads too) is adjusted, then built. First, the heights of each
+batch are planned so that less is refused
+(`ImportHeightPlan.Clearances.cs`):
+
+- a bridge is raised over the water and the lower bridges under it, and for
+  boats where that takes 6 m at most; its approaches follow at their grade;
+- a road over water OSM does not tag as a bridge keeps its banks high
+  enough for one, and the water is never filled;
+- a road under a deck already built goes down until it fits, by 9 m at most.
+
+A bridge of the import also keeps its piers off roads that cross under it
+within 8 m of its piece's ends. Those crossings were skipped, as if they
+were junctions, and the road under was refused for the first pier in.
+
+What the road editor still refuses is adjusted
+(`StreetImportCommands.Limits.cs`):
+
+1. a pier on it is moved along its bridge, or left out where a longer span
+   carries the deck (`RoadNetworkEditor.MovePiersFor`);
+2. over water, it gets a bridge from bank to bank, and stays on its ground
+   on both sides;
+3. a bridge too low is raised at the ends no road holds yet.
+
+If that is not enough it is built as mapped
+(`RoadNetworkEditor.WithImportThrough`), and the audit warns
+(`import-built-over-limit`, with the limit and the numbers). A piece built
+straight by straight is built the same way, so no gap is left inside it. A
+tunnel over a road tunnel's limits (too steep, too long) is not adjusted,
+as its ends are where its roads are. Boats that do not fit under a low
+bridge do not pass it, as with any fixed bridge.
+
+Some refusals stay: a deck with less than 3 m over another road's lanes, a
+building or a landmark in the way, a span no bridge makes, a road already
+there, and the map's edge. An imported crossing may also lack 5 cm of its
+clearance, which is rounding. What the player draws keeps every rule.
 
 **Crossings with no node and no level** (#1107,
 `OsmStreetNetwork.Crossings.cs`). Two ways that cross with no OSM node in
@@ -2895,8 +2935,9 @@ What it checks:
   nothing (#1114) is `duplicate` (every part of it on a road already built
   between the same junctions) or `tooshort` (both ends on one junction),
   never `none` (`RoadNetworkEditor.WhyNothingBuilt`). A road piece built
-  as mapped over its grade or curve limit, or through a landmark's pier
-  (#1212, reason `Pier`), is `import-built-over-limit`,
+  as mapped over its grade or curve limit, through a landmark's pier
+  (#1212, reason `Pier`), or, for a motorway or trunk road, over any limit
+  it could not be adjusted to (#1238), is `import-built-over-limit`,
   and a node a refused piece left with car arms on one side only is
   `import-gap` (#1245). Where a piece is
   refused inside its street, the street's other pieces left ending there in

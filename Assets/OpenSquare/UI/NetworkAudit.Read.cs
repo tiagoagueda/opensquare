@@ -935,7 +935,7 @@ namespace OpenSquare.UI
                         r.First, r.FirstDetail != null ? " (" + r.FirstDetail + ")" : string.Empty, r.Last, r.LastDetail != null ? " (" + r.LastDetail + ")" : string.Empty));
             }
 
-            // Built as mapped over a grade or curve limit (#1245): a warning, the piece stands.
+            // Built as mapped over a limit (#1245, #1238): a warning, the piece stands.
             foreach (Commands.StreetRefusal r in record.OverLimit)
             {
                 float x = (r.AX + r.DX) * 0.5f, z = (r.AZ + r.DZ) * 0.5f;

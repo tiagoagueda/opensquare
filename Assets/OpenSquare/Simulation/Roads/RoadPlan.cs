@@ -158,10 +158,15 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// A limit a city import's piece is built over (#1245, <see cref="RoadNetworkEditor.WithImportOverLimit{T}"/>):
-        /// <see cref="Problem.TooSteep"/> or <see cref="Problem.TooTightCurve"/>, the problem it would have been refused for;
+        /// the problem it would have been refused for, <see cref="Problem.TooSteep"/> or <see cref="Problem.TooTightCurve"/>,
+        /// or for a motorway or trunk road (#1238, <see cref="RoadNetworkEditor.WithImportThrough{T}"/>) also a pier, a bridge,
+        /// a crossing's height or a tunnel;
         /// <see cref="Problem.None"/> when it keeps to its limits. Never set for a road the player draws.
         /// </summary>
         public Problem OverLimit;
+
+        /// <summary>The numbers behind <see cref="OverLimit"/> that the plan's own do not hold (#1238), in plain developer English, or null.</summary>
+        public string OverLimitDetail;
 
         /// <summary>
         /// A city import's piece mapped through a real landmark's pier or tower (#1212,
@@ -251,6 +256,12 @@ namespace OpenSquare.Simulation.Roads
         /// the deck; 0 when the crossing is not under one.
         /// </summary>
         public float ClearanceShort;
+
+        /// <summary>
+        /// For <see cref="Problem.CrossingHeight"/> over a road (#1238, read by the city import): metres this road would have to
+        /// go higher to keep that road's clearance under its own deck, and where along it (0 to 1); 0 when it does not pass over one.
+        /// </summary>
+        public float CrossingShort, CrossingAt;
 
         /// <summary>The longest span of all the road's bridges (default when there are none).</summary>
         public BridgeSpan MainSpan
