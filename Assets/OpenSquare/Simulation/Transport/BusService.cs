@@ -115,6 +115,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Train lines: the top speed the player set, km/h (#1002, <see cref="BusLine.TopSpeedKmh"/>); 0 for none.</summary>
         public int TopSpeedKmh;
+
+        /// <summary>The player turned headway holding off for the line (#718, <see cref="BusLine.HoldingOff"/>).</summary>
+        public bool HoldingOff;
     }
 
     /// <summary>
@@ -295,6 +298,9 @@ namespace OpenSquare.Simulation.Transport
 
             /// <summary>Train lines: the top speed the player set, km/h (#1002); 0 for none. Its trains' profiles keep to it.</summary>
             public int TopSpeedKmh;
+
+            /// <summary>The player turned headway holding off (#718): its vehicles are not held to spread out.</summary>
+            public bool HoldingOff;
 
             /// <summary>The line's mode, from its vehicle: bus, trolleybus or tram.</summary>
             public TransitMode Mode => Type.Mode;
@@ -1243,6 +1249,7 @@ namespace OpenSquare.Simulation.Transport
                 Operator = TransitRules.Current.Operator(input.Operator) ?? TransitRules.Current.DefaultOperatorFor(type.Mode),
                 Termini = def.TerminusIndices(),
                 TopSpeedKmh = input.TopSpeedKmh,
+                HoldingOff = input.HoldingOff, // #718
             };
             MakeProfiles(line);
             KeepOffTightCorners(line, input, locator.Network); // #1258

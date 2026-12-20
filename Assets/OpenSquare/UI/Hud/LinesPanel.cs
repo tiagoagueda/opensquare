@@ -543,6 +543,7 @@ namespace OpenSquare.UI
             // Timetable.
             m_Detail.Add(SectionTitle(IconKind.Calendar, "Timetable: how often vehicles leave, by time of day"));
             BuildTimetable(number, m_Pending != null && m_PendingLine == number ? m_Pending : info.Timetable);
+            BuildHolding(number, info); // headway holding (#718)
 
             // Stops.
             m_Detail.Add(SectionTitle(IconKind.BusStop, "Stops, in order"));

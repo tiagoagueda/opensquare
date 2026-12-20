@@ -2658,7 +2658,16 @@ counted in the leg times the line learns. It reads only the vehicles' saved
 state, so every machine holds the same and no saved format changed. Cost: one
 pass over the line's vehicles at each stop call.
 
-Not yet: the player turning it off.
+**Turning it off** (#718). The line's timetable section has one toggle, a
+picture of three of its vehicles evenly spaced: lit while its vehicles are
+held to spread out, dark when each runs on its own and may bunch
+(`SetLineHeadwayHoldingCommand`, `TransportEditor.SetLineHeadwayHolding`,
+`BusLine.HoldingOff`). It is on for new lines and for every line of an older
+save, so a loaded city runs as it did; it is offered only for the modes
+holding applies to. A line turned off is saved (`transport.facilities`
+version 18); `SaveLoadTests.HeadwayHoldingTurnedOffComesBackOff` checks it.
+Turning it off does not change the terminus queue (#1332): vehicles still
+leave their terminus in the order they came, a headway apart.
 
 ### Ridership (issue #674)
 
