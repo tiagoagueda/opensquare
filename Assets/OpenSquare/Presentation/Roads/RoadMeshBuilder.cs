@@ -1173,6 +1173,17 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>How far the ground at a midpoint stands above the straight line between its two ends' ground.</summary>
         static float Bulge(float middle, float a, float b) => middle - (a + b) * 0.5f;
 
+        /// <summary>Edges longer than this are looked at between their middle and their ends too, metres: about a cell of the ground's grid.</summary>
+        const float DrapeProbe = 3f;
+
+        /// <summary>
+        /// How far the ground stands above the straight line between two ends a quarter of the way from each. A narrow ridge beside
+        /// the middle of a long edge passed it, and showed as slivers of grass across the lanes (#1250).
+        /// </summary>
+        static float Ridge(float3 a, float3 b, float ga, float gb) =>
+            math.distancesq(a.xz, b.xz) < DrapeProbe * DrapeProbe ? 0f
+                : math.max(Ground(math.lerp(a, b, 0.25f)) - math.lerp(ga, gb, 0.25f), Ground(math.lerp(a, b, 0.75f)) - math.lerp(ga, gb, 0.75f));
+
         /// <summary>
         /// A surface laid on the ground, its corners lifted onto it; where the
         /// ground bulges up between them (a crest, rough ground a road follows
@@ -1188,6 +1199,11 @@ namespace OpenSquare.Presentation.Roads
                 float3 c = (p0 + p1 + p2) / 3f;
                 float bulge = math.max(math.max(Bulge(Ground(m01), g0, g1), Bulge(Ground(m12), g1, g2)),
                     math.max(Bulge(Ground(m20), g2, g0), Ground(c) - (g0 + g1 + g2) / 3f));
+                if (bulge <= DrapeTolerance)
+                {
+                    bulge = math.max(bulge, math.max(Ridge(p0, p1, g0, g1), math.max(Ridge(p1, p2, g1, g2), Ridge(p2, p0, g2, g0))));
+                }
+
                 if (bulge > DrapeTolerance)
                 {
                     AddDraped(subMesh, p0, m01, m20, normal, splits - 1);
