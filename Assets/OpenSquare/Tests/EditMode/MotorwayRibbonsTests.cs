@@ -156,6 +156,33 @@ namespace OpenSquare.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ASlipRoadThatTurnsOffSharplySwingsOutWithoutANotch(bool left)
+        {
+            // 17 degrees off the carriageway right from the node, as where the turning lanes start at Sacavem (#1238).
+            var net = new Net(left);
+            int south = net.Node(0f, -300f), node = net.Node(0f, 0f);
+            net.Piece(south, node, Road(3));
+            net.Piece(node, net.Node(0f, 300f), Road(3));
+            int link = net.Piece(node, net.Node(60f, 200f), Road(1, link: true));
+            net.Ribbons.Solve();
+            MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[link];
+            float side = left ? -1f : 1f, heading = 0f;
+            float2 last = r.To[0] + r.ToRight[0] * (side * Lane * 0.5f);
+            for (int k = 1; k < r.To.Length; k++)
+            {
+                float2 outer = r.To[k] + r.ToRight[k] * (side * Lane * 0.5f), along = outer - last;
+                float now = math.degrees(math.atan2(along.x * side, along.y));
+                Assert.That(math.abs(now - heading), Is.LessThan(6.5f), $"the outer edge turns gently, {outer.y:0} m on");
+                heading = now;
+                last = outer;
+            }
+
+            int end = r.To.Length - 1;
+            Assert.That(math.distance(r.To[end / 2], r.From[end / 2]), Is.LessThan(0.1f), "back on its own line");
+        }
+
         [Test]
         public void AtAMergeTheEdgesMeetToo()
         {
@@ -287,6 +314,33 @@ namespace OpenSquare.Tests
             Assert.That(net.Ribbons.Within(scrap), Is.True);
             Assert.That(net.Ribbons.Within(scrap + 1), Is.False);
             Assert.That(net.Ribbons.Crossroads[far], Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void TheOutsideOfABendThroughACrossroadsIsRoundedNotCutOff()
+        {
+            // As at Sacavem (#1238): the road from the east goes through three nodes metres apart and away to the south; the outside
+            // was cut straight from the one road's end to the other's, inside the corner where the road runs.
+            var net = new Net();
+            int a = net.Node(0f, 0f), b = net.Node(-14.5f, 5.4f), c = net.Node(-14f, -8.3f);
+            net.Piece(net.Node(100f, 10f), a, Road(3));
+            int first = net.Piece(a, b, Road(3)), second = net.Piece(b, c, Road(2));
+            net.Piece(c, net.Node(-10f, -110f), Road(2));
+            net.Piece(c, a, Road(2));
+            net.Piece(net.Node(2f, -100f), a, Road(2));
+            net.Piece(a, net.Node(100f, -20f), Road(2));
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Crossroads[b], Is.EqualTo(a));
+            Assert.That(net.Ribbons.Within(first) && net.Ribbons.Within(second), Is.True);
+            List<System.Numerics.Vector2> ring = net.Ribbons.CrossroadsOutline(a);
+            for (int i = 0; i < ring.Count; i++)
+            {
+                System.Numerics.Vector2 p = ring[i], q = ring[(i + 1) % ring.Count], o = ring[(i + 2) % ring.Count], d = q - p, e = o - q;
+                Assert.That(d.X * (5.4f - p.Y) - d.Y * (-14.5f - p.X), Is.GreaterThan(0f), "the middle node, where the road turns, is on the surface");
+                if (q.X > -8f || q.Y < -8f) continue;
+                float turn = math.degrees(math.atan2(d.X * e.Y - d.Y * e.X, d.X * e.X + d.Y * e.Y));
+                Assert.That(turn, Is.LessThan(45f), $"a rounded corner at {q.X:0},{q.Y:0}");
+            }
         }
 
         /// <summary>How wide a piece's driving lanes are at a share of its length, tapers and all.</summary>

@@ -1316,7 +1316,8 @@ Players' roads are never among them.
   would lie over the carriageway is cut away at the carriageway's edge, over
   as many pieces as it takes. Its hard shoulder starts as wide as the
   carriageway's. Until it has parted it is laid in the carriageway's surface, so an
-  asphalt slip road changes from concrete on one line across it.
+  asphalt slip road changes from concrete on one line across it. One that
+  turns off sharply swings out in a curve, with no notch at the node.
 - **The paint between them**: a dashed lane line while they run side by side,
   then a paved gore with chevrons until it is 2 m wide. On a viaduct the gore
   has a deck under it.
@@ -1334,7 +1335,8 @@ Players' roads are never among them.
 - **One-way roads into a two-way one**: where one or two end at a two-way slip
   road, each is led into the half with its own way over 28 m.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
-  on the ground, are one plain surface, with no islands or scraps of road.
+  on the ground, are one plain surface, with no islands or scraps of road. Its outline covers the short pieces within it and is rounded on the
+  outside of a bend.
 
 These nodes have no plate and no junction paint. A node keeps its plate where
 another kind of road meets, where four or more roads meet, where the slip
