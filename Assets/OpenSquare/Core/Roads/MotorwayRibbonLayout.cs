@@ -284,6 +284,9 @@ namespace OpenSquare.Core.Roads
             if (by == 0) by = a.EndAt.x.CompareTo(b.EndAt.x);
             if (by == 0) by = a.EndAt.z.CompareTo(b.EndAt.z);
             if (by == 0) by = a.StartAt.y.CompareTo(b.StartAt.y);
+            // Two ways round an island, between the same two places.
+            if (by == 0) by = a.Piece.Curve.B.x.CompareTo(b.Piece.Curve.B.x);
+            if (by == 0) by = a.Piece.Curve.B.z.CompareTo(b.Piece.Curve.B.z);
             return by != 0 ? by : a.Id.CompareTo(b.Id);
         }
 

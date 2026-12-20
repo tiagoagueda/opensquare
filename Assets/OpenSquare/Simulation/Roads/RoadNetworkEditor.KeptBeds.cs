@@ -38,16 +38,16 @@ namespace OpenSquare.Simulation.Roads
         static KeptBeds KeptBy(EntityManager em, Entity segment, in RoadSegment data, float halfWidth) =>
             s_KeptToCome == null ? null : KeptBeside(em, StripOf(em, segment, data, halfWidth), s_KeptToCome, segment);
 
-        /// <summary>The beds near a road about to be graded, from the network (not <paramref name="self"/>) and <paramref name="toCome"/>; null for none.</summary>
-        public static KeptBeds KeptBeside(EntityManager em, KeptBeds.Strip own, IReadOnlyList<KeptBeds.Strip> toCome, Entity self = default)
+        /// <summary>The beds near a road about to be graded, from the network (not <paramref name="self"/>) and <paramref name="toCome"/>; null for none. <paramref name="all"/>: every road's and railway's, with the slopes beside them (<see cref="GradeDrawnBeds"/>).</summary>
+        public static KeptBeds KeptBeside(EntityManager em, KeptBeds.Strip own, IReadOnlyList<KeptBeds.Strip> toCome, Entity self = default, bool all = false)
         {
             float4 box = BoxOf(own, own.HalfWidth + Terraformer.MaxEmbankmentWidth + KeptBeds.Margin);
-            var kept = new KeptBeds(own);
+            var kept = new KeptBeds(own, all ? Terraformer.MaxEmbankmentWidth : 0f);
             foreach ((Entity entity, RoadSegment data) in SegmentsNear(em, box))
             {
                 if (entity == self || data.Vertical.Tunnels() || !em.HasComponent<RoadCrossSectionInfo>(entity)) continue;
                 RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(entity);
-                if (info.Class != RoadClass.Motorway && info.Class != RoadClass.Trunk) continue;
+                if (!all && info.Class != RoadClass.Motorway && info.Class != RoadClass.Trunk) continue;
                 float4 bounds = data.Curve.BoundsXZ();
                 if (Apart(bounds, box, info.HalfWidth)) continue;
                 kept.Add(StripOf(em, entity, data, info.HalfWidth));

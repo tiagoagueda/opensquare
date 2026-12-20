@@ -287,6 +287,14 @@ namespace OpenSquare.Commands
                 CheckGores(entityManager);
                 ImportPhases.Stop("batch: one-sided gores checked", gores);
 
+                // The ground under the motorways and trunk roads where they are drawn beside their line, once all stand (#1205, #1207).
+                if (!MoreToCome)
+                {
+                    long drawn = ImportPhases.Start();
+                    RoadNetworkEditor.GradeDrawnBeds(entityManager);
+                    ImportPhases.Stop("import: beds graded where the roads are drawn", drawn);
+                }
+
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();
                 foreach (OsmStreetPiece piece in Pieces)
