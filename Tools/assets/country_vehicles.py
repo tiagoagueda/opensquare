@@ -39,7 +39,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
-from europe_vehicles import check_doors, door, fnum, hinged_pantograph, spin_wheel, wheels  # noqa: E402
+from europe_vehicles import (  # noqa: E402
+    bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
 
 PACKAGE_VERSION = "1.0.0"
 PACKAGES_DIR = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -180,11 +181,6 @@ def pantographs(m, zs, roof, top):
         pantograph(m, z, roof, top, name)
 
 
-def moving_parts(m):
-    """The [animation] parts of a vehicle: its pantographs, moved by the wire driver."""
-    return [f"{name}:wire" for name, _, _ in m.children if name.startswith("pantograph")]
-
-
 def shoe(m, z, W, gauge_mm):
     """Collector shoes on the third rail, each side of a bogie."""
     x = min(W / 2 - 0.15, gauge_mm / 2000.0 + 0.55)
@@ -295,45 +291,101 @@ def rail_car(m, L, W, H, liv, gauge, floor=1.1, ends=("flat", "flat"), nose=0.0,
         m.box("paint_grey", -0.8, 0.8, H - 0.1, H + 0.15, 1.0, 3.0)
 
 
-def tram_car(m, sections, W, H, liv, gauge, floor=0.35, doors_per_section=1, ends_round=True, pan=True):
-    """A low-floor articulated tram of sections (lengths, front first), double-ended."""
+def tram_bogies(sections, hung=None):
+    """Which sections of a tram stand on a bogie (True) and which hang between their neighbours: every other one
+    hangs in a tram of five or more, as in the multi-articulated low-floor types (tram(), below)."""
+    if hung is None:
+        hung = range(1, len(sections), 2) if len(sections) >= 5 else ()
+    return [i not in hung for i in range(len(sections))]
+
+
+# The gap between two body sections of a tram at a joint, bridged by its bellows (#1330): a section
+# 2.65 m wide that turns 20 degrees against the next closes it by 0.47 m on the inside of the curve.
+TRAM_GAP = 0.5
+
+
+def tram_car(m, sections, W, H, liv, gauge, floor=0.35, doors_per_section=1, ends_round=True, pan=True, hung=None):
+    """A low-floor articulated tram of sections (lengths, front first), double-ended. The sections numbered in
+    `hung` (0 at the front) hang between their neighbours, the others each stand on one bogie (tram_bogies)."""
     total = sum(sections)
     z = total / 2
     bounds = []
-    for i, length in enumerate(sections):
-        z0, z1 = z - length, z
-        bounds.append((z0, z1))
-        z = z0
-    bw = W - 0.04
+    for length in sections:
+        bounds.append((z - length, z))
+        z -= length
+    last = len(bounds) - 1
+    on_bogie = tram_bogies(sections, hung)
+    places = []  # each section's fittings, from a to b, and its body's ends, a little shorter for the bellows
     for i, (z0, z1) in enumerate(bounds):
-        a, b = z0 + (0.1 if i < len(bounds) - 1 else 0), z1 - (0.1 if i > 0 else 0)
+        a, b = z0 + (0.1 if i < last else 0), z1 - (0.1 if i > 0 else 0)
+        nose0, nose1 = ends_round and i == last, ends_round and i == 0
+        a, b = a + (1.0 if nose0 else 0), b - (1.0 if nose1 else 0)
+        places.append((a, b, a if i == last else z0 + TRAM_GAP / 2, b if i == 0 else z1 - TRAM_GAP / 2))
+    if last > 0:
+        carried = [[(a + b) / 2] if bogie else [] for (a, b, _, _), bogie in zip(places, on_bogie)]
+    else:
+        carried = [[(places[0][0] + places[0][1]) / 2 + dz for dz in (0.9, -0.9)]]
+    bodies = split(m, [z0 for z0, _ in bounds[:-1]], carried)
+    bw = W - 0.04
+    for i, (s, (z0, z1), (a, b, ba, bb)) in enumerate(zip(bodies, bounds, places)):
         if ends_round and i == 0:
-            b -= 1.0
-            loft(m, liv.get("front", liv["body"]), b, bw, floor, H - 0.3, z1, bw - 0.7, floor + 0.2, H - 0.6)
-            loft(m, "glass", b + 0.02, bw - 0.1, floor + 1.0, H - 0.35, z1 - 0.05, bw - 0.9, floor + 1.05, H - 0.65)
-        if ends_round and i == len(bounds) - 1:
-            a += 1.0
-            loft(m, liv.get("front", liv["body"]), a, bw, floor, H - 0.3, z0, bw - 0.7, floor + 0.2, H - 0.6)
-            loft(m, "glass", a - 0.02, bw - 0.1, floor + 1.0, H - 0.35, z0 + 0.05, bw - 0.9, floor + 1.05, H - 0.65)
-        m.box(liv["body"], -bw / 2, bw / 2, floor, H - 0.3, a, b)
-        m.taper(liv.get("roof", "paint_grey"), bw, bw - 0.6, H - 0.3, H, a, b, a + 0.1, b - 0.1)
+            loft(s, liv.get("front", liv["body"]), b, bw, floor, H - 0.3, z1, bw - 0.7, floor + 0.2, H - 0.6)
+            loft(s, "glass", b + 0.02, bw - 0.1, floor + 1.0, H - 0.35, z1 - 0.05, bw - 0.9, floor + 1.05, H - 0.65)
+        if ends_round and i == last:
+            loft(s, liv.get("front", liv["body"]), a, bw, floor, H - 0.3, z0, bw - 0.7, floor + 0.2, H - 0.6)
+            loft(s, "glass", a - 0.02, bw - 0.1, floor + 1.0, H - 0.35, z0 + 0.05, bw - 0.9, floor + 1.05, H - 0.65)
+        s.box(liv["body"], -bw / 2, bw / 2, floor, H - 0.3, ba, bb)
+        s.taper(liv.get("roof", "paint_grey"), bw, bw - 0.6, H - 0.3, H, ba, bb, ba + 0.1, bb - 0.1)
         if liv.get("lower"):
-            side_boxes(m, liv["lower"], W, floor, floor + 0.55, a + 0.05, b - 0.05)
+            side_boxes(s, liv["lower"], W, floor, floor + 0.55, ba + 0.05, bb - 0.05)
         length = b - a
         n = doors_per_section
         door_zs = [a + length * (k + 0.5) / n for k in range(n)] if length > 4 else []
         gaps = [(dz - 0.9, dz + 0.9) for dz in door_zs]
-        window_row(m, W, a + 0.3, b - 0.3, floor + 0.65, H - 0.6, gaps, pane=1.6)
-        doors_both_sides(m, W, door_zs, 1.3, floor, floor + 2.2)
-        if length > 4 or i in (0, len(bounds) - 1):
+        window_row(s, W, a + 0.3, b - 0.3, floor + 0.65, H - 0.6, gaps, pane=1.6)
+        doors_both_sides(s, W, door_zs, 1.3, floor, floor + 2.2)
+        if on_bogie[i]:
             mid = (a + b) / 2
             for dz in (-0.9, 0.9):
                 for sx in (-1, 1):
-                    spin_wheel(m, "steel", sx * gauge / 2000.0, 0.32, mid + dz, 0.32, 0.12)
-            m.box("paint_black", -gauge / 2000.0 - 0.2, gauge / 2000.0 + 0.2, 0.2, floor, mid - 1.3, mid + 1.3)
+                    spin_wheel(s, "steel", sx * gauge / 2000.0, 0.32, mid + dz, 0.32, 0.12)
+            s.box("paint_black", -gauge / 2000.0 - 0.2, gauge / 2000.0 + 0.2, 0.2, floor, mid - 1.3, mid + 1.3)
+    for i, (z0, _) in enumerate(bounds[:-1]):
+        bellows(m, i + 1, z0, TRAM_GAP, bw / 2 - 0.1, floor + 0.08, H - 0.12)
     if pan:
-        mid = bounds[len(bounds) // 2]
-        pantograph(m, (mid[0] + mid[1]) / 2, H, H + 0.8)
+        mid = len(bounds) // 2
+        pantograph(bodies[mid], (bounds[mid][0] + bounds[mid][1]) / 2, H, H + 0.8)
+
+
+def light_rail_car(m, L, W, H, liv, gauge, joints, carried, floor=1.0, door_zs=(), door_w=1.3, pan=None, wheel_r=0.42, bogie_base=2.1):
+    """A flat-ended light rail vehicle of several body sections (#1330), drawn as rail_car draws one: `joints` and
+    `carried` as split() takes them, front first. A bogie at a joint's own place is shared by the two sections it joins."""
+    hl = L / 2
+    bodies = split(m, joints, carried)
+    ends = [hl] + list(joints) + [-hl]
+    last = len(bodies) - 1
+    shared = {}
+    for i, z in enumerate(joints):
+        shared[z] = bellows(m, i + 1, z, TRAM_GAP, W / 2 - 0.12, floor + 0.1, H - 0.15)
+    for i, s in enumerate(bodies):
+        z1, z0 = ends[i] - (TRAM_GAP / 2 if i > 0 else 0), ends[i + 1] + (TRAM_GAP / 2 if i < last else 0)
+        body(s, z0, z1, W, floor, H, liv)
+        if i == 0:
+            cab_flat(s, hl, 1, W, floor, H, liv)
+        if i == last:
+            cab_flat(s, -hl, -1, W, floor, H, liv)
+        mine = [z for z in door_zs if z0 < z < z1]
+        gaps = [(z - door_w / 2 - 0.25, z + door_w / 2 + 0.25) for z in mine]
+        window_row(s, W, z0 + (2.2 if i == last else 0.15), z1 - (2.2 if i == 0 else 0.15), floor + 0.95, H - 0.85, gaps)
+        doors_both_sides(s, W, mine, door_w, floor, min(H - 0.5, floor + 2.0))
+        for z in carried[i]:
+            if z in shared:
+                node = shared.pop(z)
+                bogie_at(node.child("bogie", (0, 0, z)), 0.0, gauge, wheel_r, bogie_base)
+            elif z not in joints:
+                bogie_at(s, z, gauge, wheel_r, bogie_base)
+        if pan is not None and z0 <= pan <= z1:
+            pantograph(s, pan, H, H + 0.7)
 
 
 def locomotive(m, L, W, H, liv, gauge, electric=True, axles=4, nose=0.0, wheel_r=0.6):
@@ -375,24 +427,28 @@ def bus(m, L, liv, side=-1, double=False, articulated=False, W=2.54, H=None, n_d
     if articulated:
         joint = hl - 11.6
         parts = [(joint + 0.35, hl), (-hl, joint - 0.35)]
-        m.box("rubber", -W / 2 + 0.1, W / 2 - 0.1, floor + 0.1, H - 0.2, joint - 0.4, joint + 0.4)
+        axles = [(hl - 2.6, joint + 1.6), (-hl + 2.2,)]
+        bodies = split(m, [joint], axles)  # the rear body trails behind the hinge on its own axle (#1330)
+        bellows(m, 1, joint, 0.7, W / 2 - 0.1, floor + 0.1, H - 0.2, rings=7)
     else:
-        parts = [(-hl, hl)]
-    for i, (z0, z1) in enumerate(parts):
-        m.taper(liv["body"], W, W - 0.06, floor, H, z0, z1, z0 + 0.05, z1 - 0.05)
+        parts, bodies = [(-hl, hl)], [m]
+        axles = [(hl - 2.6, -hl + (3.0 if double else 3.3))]
+    for s, (z0, z1) in zip(bodies, parts):
+        s.taper(liv["body"], W, W - 0.06, floor, H, z0, z1, z0 + 0.05, z1 - 0.05)
         if liv.get("lower"):
-            side_boxes(m, liv["lower"], W, floor, floor + 0.5, z0 + 0.1, z1 - 0.1, proud=0.004)
+            side_boxes(s, liv["lower"], W, floor, floor + 0.5, z0 + 0.1, z1 - 0.1, proud=0.004)
+    front, rear = bodies[0], bodies[-1]
     front_z = hl
     # Front: windscreen (both decks on a double-decker), destination display, lamps.
-    m.box("glass", -W / 2 + 0.12, W / 2 - 0.12, 0.95, 2.45, front_z - 0.04, front_z + 0.02)
+    front.box("glass", -W / 2 + 0.12, W / 2 - 0.12, 0.95, 2.45, front_z - 0.04, front_z + 0.02)
     if double:
         m.box("glass", -W / 2 + 0.12, W / 2 - 0.12, 2.85, H - 0.35, front_z - 0.04, front_z + 0.02)
         m.box("paint_black", -1.0, 1.0, 2.5, 2.8, front_z - 0.04, front_z + 0.03)
     else:
-        m.box("paint_black", -1.0, 1.0, H - 0.25, H - 0.07, front_z - 0.04, front_z + 0.03)
+        front.box("paint_black", -1.0, 1.0, H - 0.25, H - 0.07, front_z - 0.04, front_z + 0.03)
     for sx in (-1, 1):
-        m.box("trim_white", sx * (W / 2 - 0.3) - 0.12, sx * (W / 2 - 0.3) + 0.12, 0.55, 0.7, front_z - 0.02, front_z + 0.02)
-        m.box("red_paint", sx * (W / 2 - 0.25) - 0.1, sx * (W / 2 - 0.25) + 0.1, 0.6, 0.85, -hl - 0.02, -hl + 0.02)
+        front.box("trim_white", sx * (W / 2 - 0.3) - 0.12, sx * (W / 2 - 0.3) + 0.12, 0.55, 0.7, front_z - 0.02, front_z + 0.02)
+        rear.box("red_paint", sx * (W / 2 - 0.25) - 0.1, sx * (W / 2 - 0.25) + 0.1, 0.6, 0.85, -hl - 0.02, -hl + 0.02)
     door_zs = [hl - 1.4]
     if articulated:
         door_zs += [hl - 5.4, joint - 1.9]
@@ -400,19 +456,15 @@ def bus(m, L, liv, side=-1, double=False, articulated=False, W=2.54, H=None, n_d
         door_zs += [hl - 5.8]
     else:
         door_zs += [0.6, -hl + 1.3] if n_doors >= 3 else [0.6]
-    gaps = [(z - 0.85, z + 0.85) for z in door_zs] + ([(joint - 0.6, joint + 0.6)] if articulated else [])
-    window_row(m, W, -hl + 0.5, hl - 0.4, 1.15, 2.35, gaps, pane=1.5)
+    gaps = [(z - 0.85, z + 0.85) for z in door_zs]
+    for s, (z0, z1) in zip(bodies, parts):
+        window_row(s, W, z0 + (0.5 if s is rear else 0.25), z1 - (0.4 if s is front else 0.25), 1.15, 2.35, gaps, pane=1.5)
     if double:
         window_row(m, W, -hl + 0.4, hl - 0.3, 2.85, H - 0.4, [], pane=1.4)
     for z in door_zs:
-        door(m, side * (W / 2 - 0.006), z, 1.2, floor, 2.55)
-    if double:
-        axles = (hl - 2.6, -hl + 3.0)
-    elif articulated:
-        axles = (hl - 2.6, joint + 1.6, -hl + 2.2)
-    else:
-        axles = (hl - 2.6, -hl + 3.3)
-    wheels(m, W - 0.04, axles, 0.5, 0.3)
+        door(front if z > parts[0][0] else rear, side * (W / 2 - 0.006), z, 1.2, floor, 2.55)
+    for s, zs in zip(bodies, axles):
+        wheels(s, W - 0.04, zs, 0.5, 0.3)
 
 
 # =============================================================================
@@ -482,7 +534,8 @@ def emu(country, vid, name, description, *, cars, speed, gauge, power, liv, L=25
 
 
 def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=18.0, W=2.8, H=3.55, doors=3,
-          third_rail=True, tyres=False, kind="metro", available, **f):
+          third_rail=True, tyres=False, kind="metro", available, sections=None, **f):
+    """A metro or light rail car; `sections` (joints, carried) makes it an articulated one of several bodies (light_rail_car)."""
     hl = L / 2
     zs = [hl * 0.62, 0.0, -hl * 0.62] if doors == 3 else [hl * 0.72, hl * 0.24, -hl * 0.24, -hl * 0.72] if doors == 4 else [hl * 0.5, -hl * 0.5]
     fig = dict(seats=36, standing=110, wheelchair=2, crew=1, doors=doors, boarding=1.0, step_free=True, max_units=cars,
@@ -492,6 +545,11 @@ def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=
                price=2_000_000, life_y=35, life_km=4_000_000, maint_km=0.6, maint_y=20_000, mdbf=50_000, noise=80,
                available=available)
     fig.update(f)
+    fig_pan = None if third_rail else 0.0 if not sections or 0.0 not in sections[0] else 2.0  # beside a joint, not on it
+    if sections:
+        add(country, vid, name, description, "metro", speed,
+            lambda m: light_rail_car(m, L, W, H, liv, gauge, *sections, door_zs=zs, pan=fig_pan), **fig)
+        return
     add(country, vid, name, description, "metro", speed,
         lambda m: rail_car(m, L, W, H, liv, gauge, floor=1.0 if not tyres else 1.05, ends=("flat", "flat"), door_zs=zs, door_w=1.3,
                            pan=None if third_rail else 0.0, third_rail=third_rail, tyres=tyres, wheel_r=0.42, bogie_base=2.1,
@@ -499,18 +557,22 @@ def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=
 
 
 def tram(country, vid, name, description, *, sections, speed, gauge, liv, W=2.65, H=3.45, power=("750V DC",),
-         seats=60, standing=140, doors_per_section=1, kind="tram", **f):
+         seats=60, standing=140, doors_per_section=1, kind="tram", hung=None, **f):
+    """A tram of one or more body sections. Which of them stand on a bogie is the types' own arrangement (#1330):
+    "alternating wheeled and suspended sections" in the multi-articulated low-floor trams (Wikipedia, "Siemens
+    Combino"), so five sections on three bogies (Poznan's Combinos, the same article; CAF's Urbos 100, "5-car sets
+    on 3 bogies", Wikipedia "CAF Urbos") and seven on four, six and eight axles."""
     n_doors = sum(doors_per_section for s in sections if s > 4)
     length = sum(sections)
     fig = dict(seats=seats, standing=standing, wheelchair=2, doors=n_doors, boarding=1.5, step_free=True, max_units=2,
                gauge=gauge, power=tuple(power), kind=kind,
                acc=1.3, brake=1.2, emergency=2.8, power_kw=round(20 * length), empty=round(1.3 * length, 1),
-               gross=round(1.3 * length + (seats + standing) * 0.075, 1), axles=2 * sum(1 for s in sections if s > 4) + 2 * (len(sections) == 1),
+               gross=round(1.3 * length + (seats + standing) * 0.075, 1), axles=2 * sum(tram_bogies(sections, hung)),
                turn=18.0, grade=8.0, primary="overhead_wire", per_km=round(0.11 * length, 2),
                price=round(105_000 * length, -4), life_y=30, life_km=2_500_000, maint_km=1.2, maint_y=25_000, mdbf=25_000, noise=74)
     fig.update(f)
     add(country, vid, name, description, "tram", speed,
-        lambda m: tram_car(m, sections, W, H, liv, gauge, doors_per_section=doors_per_section), **fig)
+        lambda m: tram_car(m, sections, W, H, liv, gauge, doors_per_section=doors_per_section, hung=hung), **fig)
 
 
 def high_speed(country, prefix, name, description, *, cars, speed, gauge, power, liv, L_end=25.0, L_mid=24.5, W=2.95, H=3.9,
@@ -1768,7 +1830,10 @@ metro(PT, "pt-metro-car", "Metro car, Lisbon style", "One 16 m car of a six-car 
 metro(PT, "pt-light-metro", "Light metro unit, Porto style", "A 35 m low-floor light metro unit under 750 V wires, two coupled on busy lines.",
       cars=2, speed=80, gauge=STANDARD, power=[DC750], third_rail=False, kind="light_rail", L=35.0, W=2.65, H=3.4, doors=4,
       liv=dict(body="paint_white", band="livery_orange", lower="paint_grey", front="livery_orange"), seats=80, standing=136, empty=58.0, gross=74.0,
-      axles=8, turn=25.0, grade=6.0, price=3_400_000, available="2002")
+      axles=8, turn=25.0, grade=6.0, price=3_400_000, available="2002",
+      # Seven modules and eight axles (Wikipedia, "Flexity Outlook" and "Socimi Eurotram"): four stand on a bogie, the
+      # three between them hang. The modules' own lengths are estimates (#1330).
+      sections=([9.2, 6.5, 2.3, -2.3, -6.5, -9.2], [[12.25], [], [4.4], [], [-4.4], [], [-12.25]]))
 tram(PT, "pt-tram", "Articulated tram, Portugal", "A 32 m five-section low-floor tram in yellow and white for the standard-gauge networks.",
      sections=[7.2, 4.0, 9.6, 4.0, 7.2], speed=70, gauge=STANDARD, liv=dict(body="yellow_paint", lower="paint_white", front="yellow_paint"),
      available="1995")
@@ -2791,9 +2856,10 @@ metro(US, "us-subway-car", "Subway car, United States", "One 18 m car of an eigh
 metro(US, "us-light-rail", "Light rail vehicle, United States", "A 28 m high-floor articulated light rail vehicle under 750 V wires, coupled in trains of three.",
       cars=3, speed=90, gauge=STANDARD, power=[DC750], third_rail=False, kind="light_rail", L=28.0, W=2.65, H=3.8, doors=4,
       liv=dict(body="paint_white", band="livery_red", front="livery_red"), seats=64, standing=110, empty=45.0, gross=58.0, axles=6,
-      turn=25.0, grade=6.0, price=4_000_000, available="1981")
+      turn=25.0, grade=6.0, price=4_000_000, available="1981",
+      sections=([0.0], [[9.8, 0.0], [0.0, -9.8]]))  # two bodies on three bogies, the middle one shared, six axles (#1330)
 tram(US, "us-streetcar", "Modern streetcar", "A 20 m three-section low-floor streetcar for downtown loops, 750 V.",
-     sections=[7.5, 5.0, 7.5], speed=70, gauge=STANDARD, liv=dict(body="livery_orange", lower="paint_silver", front="livery_orange"),
+     sections=[7.5, 5.0, 7.5], hung=(1,), speed=70, gauge=STANDARD, liv=dict(body="livery_orange", lower="paint_silver", front="livery_orange"),
      seats=30, standing=110, available="2001")
 
 # --- China ------------------------------------------------------------------
@@ -4480,7 +4546,7 @@ TRAM_CURVE = {
     "pt-lisbon-two-axle-tram": 10.0,
 }
 
-def vehicle_toml(v, lo, hi, parts=()):
+def vehicle_toml(v, lo, hi, parts=(), sections=()):
     f = figures(v)
     rail = f["mode"] == "rail"
     passengers = f["seats"] + f["standing"]
@@ -4612,7 +4678,7 @@ def vehicle_toml(v, lo, hi, parts=()):
         f"wear_pct_per_year = {fnum(wear_year)}",
         f"wear_pct_per_100k_km = {fnum(wear_100k)}",
         "",
-    ]
+    ] + list(sections)
     if parts:
         lines += ["[animation]", "parts = [" + ", ".join(quote(p) for p in parts) + "]", ""]
     return "\n".join(lines)
@@ -4833,7 +4899,7 @@ def write_country(country, out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(vehicle_toml(v, lo, hi, moving_parts(m)))
+            f.write(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m)))
         if listing:
             print(f"{v['id']:28} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
     write_metas(out)

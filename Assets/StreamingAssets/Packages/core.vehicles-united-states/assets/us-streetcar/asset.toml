@@ -40,7 +40,7 @@ emergency_braking_ms2 = 2.8
 power_kw = 400.0
 empty_mass_t = 26.0
 gross_mass_t = 36.5
-axles = 6
+axles = 4
 turning_radius_m = 18.0
 max_gradient_pct = 8.0
 min_curve_radius_m = 18.0
@@ -69,6 +69,10 @@ maintenance_growth_pct_per_year = 2.0
 mdbf_km = 25000.0
 wear_pct_per_year = 1.5
 wear_pct_per_100k_km = 1.8
+
+[vehicle_sections]
+joints_m = [2.5, -2.5]
+carried_m = [[5.8], [], [-5.8]]
 
 [animation]
 parts = ["pantograph:wire"]
