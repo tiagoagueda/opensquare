@@ -1,0 +1,1298 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
+using Unity.Mathematics;
+
+namespace OpenSquare.Core.Roads
+{
+    /// <summary>
+    /// How imported motorways and trunk roads are laid for drawing, so that every piece meets the next (#1250, #1251):
+    /// each one-way piece is a ribbon (its own centre line and the line across it at each point), and the ribbons are moved a
+    /// little where roads fork and where the lanes change.
+    /// <list type="bullet">
+    /// <item><b>In line</b> (two pieces end to end): both narrow or widen to the strips they have in common
+    /// (<see cref="LaneTaper.Meet"/>) and end on one line across the road, so their edges are the same points.</item>
+    /// <item><b>Forks</b> (<see cref="MotorwayForks"/>): the carriageway runs through the node, its edge away from the slip
+    /// road in line. A run of pieces through its nodes is laid as one smooth line (<see cref="LayCarriageways"/>). The slip road
+    /// follows its own line: where that line still lies over the carriageway only what sticks out beyond the carriageway's
+    /// edge is drawn, so the slip road grows out of the edge as it does on the map, however many pieces that takes. Where the
+    /// single carriageway has lanes of the slip road's already, it keeps beside the carriageway in full until its line leaves.</item>
+    /// </list>
+    /// <para>Nodes that keep their plates metres apart are gathered into one surface (<see cref="Crossroads"/>).</para>
+    /// Only the drawing changes. Nothing assumes a side of the road. Plain maths, no Unity, no order but the input's.
+    /// </summary>
+    public sealed class MotorwayRibbons
+    {
+        /// <summary>One piece of imported one-way motorway or trunk road (a slip road too).</summary>
+        public sealed class Piece
+        {
+            public int Start, End;
+            public Bezier3 Curve;
+            public float Length;
+
+            /// <summary>Its cross-section looking from Start to End.</summary>
+            public CrossSection Section;
+
+            /// <summary>On a deck or in a tunnel, so never part of a <see cref="Crossroads"/>.</summary>
+            public bool OffGround;
+
+            /// <summary>How far from each end the junction's plate reaches, metres; looked at only where the plate stays.</summary>
+            public float StartTrim, EndTrim;
+        }
+
+        /// <summary>Where the pieces meet.</summary>
+        public struct Node
+        {
+            public float3 Position;
+
+            /// <summary>Roads meeting here that are not among <see cref="Pieces"/> (a side street, a two-way road): the node keeps its plate and nothing moves there.</summary>
+            public int Others;
+        }
+
+        public readonly List<Piece> Pieces = new List<Piece>();
+        public readonly List<Node> Nodes = new List<Node>();
+        public TrafficSide Side = TrafficSide.Right;
+
+        /// <summary>Points along a ribbon are this far apart at most, metres.</summary>
+        public const float Step = 2f;
+
+        /// <summary>Two arms are in line, and a fork's carriageway goes on, within this many degrees of straight on.</summary>
+        public const float StraightDegrees = 35f;
+
+        /// <summary>The slip road leaves at less than this many degrees; a sharper one keeps its plate.</summary>
+        public const float MaxLinkDegrees = 50f;
+
+        /// <summary>The gore is paved and painted until it is this wide, metres.</summary>
+        public const float NoseWidth = 2f;
+
+        /// <summary>A slip road's push fades over this many metres along for each metre across, between <see cref="FadeLeast"/> and <see cref="FadeMost"/>.</summary>
+        public const float FadeRatio = 25f, FadeLeast = 30f, FadeMost = 80f;
+
+        /// <summary>A slip road is followed this far for the place where it parts from the carriageway, metres.</summary>
+        public const float LinkReach = 260f;
+
+        /// <summary>The slip road's surface laps this far over the carriageway's edge, metres, over its edge line.</summary>
+        public const float Lap = 0.1f;
+
+        /// <summary>Roads this far apart in height are not side by side, metres.</summary>
+        const float SameLevel = 2.5f;
+
+        /// <summary>An edge other surfaces are cut at: points along it; the side that is kept is to its right looking along it, times <see cref="Sign"/>.</summary>
+        public sealed class Cut
+        {
+            public float2[] Points;
+            public float Sign;
+
+            /// <summary>Whether what lies before the first point is cut too (beyond the last it never is).</summary>
+            public bool Before;
+
+            /// <summary>How far on the kept side of the edge a point is, metres; negative where it is cut.</summary>
+            public float Beyond(float2 p)
+            {
+                int best = -1, first = -1, last = -1;
+                float bestD = float.MaxValue, along = 0f, across = 0f, length = 0f;
+                for (int i = 0; i + 1 < Points.Length; i++)
+                {
+                    float2 d = Points[i + 1] - Points[i];
+                    float l = math.length(d);
+                    if (l < 1e-4f) continue;
+                    if (first < 0) first = i;
+                    last = i;
+                    d /= l;
+                    float2 r = p - Points[i];
+                    float a = math.dot(r, d), c = math.dot(r, new float2(d.y, -d.x));
+                    float off = math.max(0f, math.max(-a, a - l)), distance = off * off + c * c;
+                    if (distance >= bestD) continue;
+                    bestD = distance;
+                    best = i;
+                    along = a;
+                    across = c;
+                    length = l;
+                }
+
+                if (best < 0) return 1f;
+                if (best == last && along > length) return 1f;
+                if (best == first && along < 0f) return Before ? along : 1f;
+                return across * Sign;
+            }
+        }
+
+        /// <summary>How one piece is drawn.</summary>
+        public sealed class Ribbon
+        {
+            /// <summary>The piece's own points and lines across (to its right, looking from Start to End), and where they are laid.</summary>
+            public float2[] From, FromRight, To, ToRight;
+
+            /// <summary>Whether any point is laid elsewhere than it is.</summary>
+            public bool Moved;
+
+            /// <summary>The strips beyond the outermost driving lane on one side (past offset <see cref="BandAt"/>, to the side of <see cref="BandSign"/>) are this many times as wide at each point; null for none.</summary>
+            public float[] Band;
+            public float BandAt, BandSign;
+
+            /// <summary>The whole surface is cut at the first, the raised strips (pavements, verges) at the second.</summary>
+            public readonly List<Cut> Cuts = new List<Cut>(), RaisedCuts = new List<Cut>();
+
+            /// <summary>How far the surface is raised so that the right road lies on top, metres; negative to leave it to the road's rank.</summary>
+            public float Lift = -1f;
+
+            /// <summary>The lanes' tapers at each end (null for none) and their lengths.</summary>
+            public LaneTaper StartTaper, EndTaper;
+            public float StartTaperLength, EndTaperLength;
+
+            /// <summary>Its Start and End are joined to the next piece with no plate: it is drawn right up to them.</summary>
+            public bool StartOpen, EndOpen;
+
+            /// <summary>Changes with anything above, so the mesh is made again only when it must be.</summary>
+            public int Stamp;
+
+            /// <summary>The stretch the last point was found on: the next one is mostly near it.</summary>
+            int m_Near;
+
+            /// <summary>
+            /// Where a point of the piece's mesh is laid, on the ground plane: it keeps its offset on the line across the piece that
+            /// goes through it, so a point of the end's line across lands on the laid end's exactly and two pieces leave no crack.
+            /// </summary>
+            public float2 Lay(float2 p)
+            {
+                if (!Moved && Band == null) return p;
+                int best = -1;
+                float u = 0f;
+                for (int i = math.max(0, m_Near - 2); best < 0 && i <= m_Near + 2 && i + 1 < From.Length; i++)
+                {
+                    if (Through(i, p, out float k) && math.distancesq(p, math.lerp(From[i], From[i + 1], k)) < 400f)
+                    {
+                        best = i;
+                        u = k;
+                    }
+                }
+
+                if (best < 0)
+                {
+                    float bestD = float.MaxValue;
+                    for (int i = 0; i + 1 < From.Length; i++)
+                    {
+                        if (!Through(i, p, out float k)) continue;
+                        float distance = math.distancesq(p, math.lerp(From[i], From[i + 1], k));
+                        if (distance >= bestD) continue;
+                        bestD = distance;
+                        best = i;
+                        u = k;
+                    }
+
+                    // Beyond either end.
+                    int last = From.Length - 1;
+                    if (math.distancesq(p, From[0]) < bestD && Before(0, p) < 0f)
+                    {
+                        bestD = math.distancesq(p, From[0]);
+                        best = 0;
+                        u = 0f;
+                    }
+
+                    if (best < 0 || math.distancesq(p, From[last]) < bestD && Before(last, p) > 0f)
+                    {
+                        best = last - 1;
+                        u = 1f;
+                    }
+
+                    m_Near = best;
+                }
+
+                float2 right = math.normalizesafe(math.lerp(FromRight[best], FromRight[best + 1], u));
+                float2 rest = p - math.lerp(From[best], From[best + 1], u);
+                float across = math.dot(rest, right);
+                float2 along = rest - right * across;
+                if (Band != null)
+                {
+                    float past = (across - BandAt) * BandSign;
+                    if (past > 0f) across += BandSign * past * (math.lerp(Band[best], Band[best + 1], u) - 1f);
+                }
+
+                return math.lerp(To[best], To[best + 1], u) + math.normalizesafe(math.lerp(ToRight[best], ToRight[best + 1], u)) * across + along;
+            }
+
+            /// <summary>How far past the line across at point <paramref name="i"/> a place is, metres along the piece.</summary>
+            float Before(int i, float2 p) => math.dot(p - From[i], new float2(-FromRight[i].y, FromRight[i].x));
+
+            /// <summary>Whether a place lies between the lines across at point <paramref name="i"/> and the next, and how far between.</summary>
+            bool Through(int i, float2 p, out float u)
+            {
+                float a = Before(i, p), b = Before(i + 1, p);
+                u = 0f;
+                if (a < 0f || b > 0f) return false;
+                u = a - b > 1e-9f ? a / (a - b) : 0f;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    // The line across turns between the two points: onto the one that goes through the place.
+                    float2 right = math.lerp(FromRight[i], FromRight[i + 1], u), d = From[i + 1] - From[i];
+                    float off = math.dot(p - math.lerp(From[i], From[i + 1], u), new float2(-right.y, right.x));
+                    float2 turn = FromRight[i + 1] - FromRight[i];
+                    float slope = -math.dot(d, new float2(-right.y, right.x)) + math.dot(p - math.lerp(From[i], From[i + 1], u), new float2(-turn.y, turn.x));
+                    if (math.abs(slope) < 1e-6f) break;
+                    u = math.clamp(u - off / slope, 0f, 1f);
+                }
+
+                return true;
+            }
+        }
+
+        /// <summary>One cross-section of a fork, from the node out along the carriageway beside the slip road.</summary>
+        public struct Station
+        {
+            /// <summary>The carriageway's edge line on the slip road's side, as laid, with its height.</summary>
+            public float3 Edge;
+
+            /// <summary>Unit direction across, towards the slip road.</summary>
+            public float2 Out;
+
+            /// <summary>Metres from the edge to the slip road's near and far driving edges, and to where the carriageway's own surface ends (its hard shoulder).</summary>
+            public float Near, Far, Shoulder;
+
+            /// <summary>The carriageway's piece here.</summary>
+            public int Piece;
+        }
+
+        /// <summary>A diverge or merge drawn with no plate.</summary>
+        public sealed class ForkPlan
+        {
+            public int Node;
+
+            /// <summary>The arms by piece: the single carriageway, the one that goes on beside the slip road, and the slip road.</summary>
+            public int StemPiece, MainPiece, LinkPiece;
+
+            /// <summary>+1 when the slip road lies to the right of the carriageway looking away from the node.</summary>
+            public int Side;
+            public bool Diverge;
+
+            /// <summary>How much of the slip road's width the single carriageway already carries, metres.</summary>
+            public float StartWidth;
+
+            /// <summary>The cross-sections from the node to the nose.</summary>
+            public readonly List<Station> Stations = new List<Station>();
+
+            /// <summary>The height the paint between the two roads is laid at above the ground or deck's asphalt: over both surfaces and their lines.</summary>
+            public float Lift;
+            public int Stamp;
+
+            internal int Stem, Main, Link;
+        }
+
+        /// <summary>By piece, after <see cref="Solve"/>; null where the piece is drawn as it is.</summary>
+        public Ribbon[] Ribbons;
+
+        /// <summary>By node, after <see cref="Solve"/>: the fork drawn there, null for none.</summary>
+        public ForkPlan[] Forks;
+
+        /// <summary>By node: no plate is drawn there (a fork, or two pieces in line).</summary>
+        public bool[] Open;
+
+        /// <summary>By node, after <see cref="Solve"/>: the crossroads it is part of (the lowest node of the group), -1 for none.</summary>
+        public int[] Crossroads;
+
+        /// <summary>Nodes that keep a plate and are joined by a piece no longer than this are one crossroads, metres.</summary>
+        public const float CrossroadsPiece = 20f;
+
+        /// <summary>A crossroads of more nodes than this is left as the junctions it is made of.</summary>
+        const int CrossroadsNodes = 5;
+
+        /// <summary>Whether a piece lies within a crossroads, so that nothing of it is drawn.</summary>
+        public bool Within(int piece)
+        {
+            int c = Crossroads[Pieces[piece].Start];
+            return c >= 0 && c == Crossroads[Pieces[piece].End] && Links(Pieces[piece]);
+        }
+
+        // ---------------------------------------------------------------- working state
+
+        List<(int piece, bool atStart)>[] m_Arms;
+        float2[][] m_From, m_Right, m_Move;
+        float[][] m_Height;
+
+        /// <summary>The line across the road every arm of an open node ends on, by node.</summary>
+        float2[] m_Across;
+        Ribbon[] m_Work;
+        float[] m_Lift;
+
+        struct Way
+        {
+            public int Piece;
+            public bool Forward;
+
+            public Way(int piece, bool forward)
+            {
+                Piece = piece;
+                Forward = forward;
+            }
+        }
+
+        /// <summary>A point of a walk along the roads: its place as laid so far, its right looking along the walk, and the edges as offsets to that right.</summary>
+        struct Point
+        {
+            public float S;
+            public float2 At, Right;
+            public float Height, DrivingLeft, DrivingRight, OuterLeft, OuterRight;
+            public int Piece, Index;
+        }
+
+        /// <summary>Works out every ribbon and fork.</summary>
+        public void Solve()
+        {
+            int pieces = Pieces.Count, nodes = Nodes.Count;
+            Ribbons = new Ribbon[pieces];
+            Forks = new ForkPlan[nodes];
+            Open = new bool[nodes];
+            m_Work = new Ribbon[pieces];
+            m_Lift = new float[pieces];
+            m_From = new float2[pieces][];
+            m_Right = new float2[pieces][];
+            m_Move = new float2[pieces][];
+            m_Height = new float[pieces][];
+            m_Across = new float2[nodes];
+            m_Arms = new List<(int, bool)>[nodes];
+            for (int n = 0; n < nodes; n++) m_Arms[n] = new List<(int, bool)>(3);
+            for (int i = 0; i < pieces; i++)
+            {
+                m_Arms[Pieces[i].Start].Add((i, true));
+                m_Arms[Pieces[i].End].Add((i, false));
+                Sample(i);
+            }
+
+            for (int n = 0; n < nodes; n++) Join(n);
+            LayCarriageways();
+            var state = new byte[nodes];
+            for (int n = 0; n < nodes; n++) Part(n, state);
+            for (int i = 0; i < pieces; i++) Finish(i);
+            for (int n = 0; n < nodes; n++) Measure(n);
+            Gather();
+        }
+
+        static bool Links(Piece p) => p.Length <= CrossroadsPiece && p.Start != p.End && !p.OffGround;
+
+        /// <summary>
+        /// Finds the crossroads: where roads cross on the level the map has a node for each pair of carriageways, metres apart.
+        /// Their plates would lie over each other with scraps of road and islands between; each group is one surface instead.
+        /// </summary>
+        void Gather()
+        {
+            int nodes = Nodes.Count;
+            Crossroads = new int[nodes];
+            for (int n = 0; n < nodes; n++) Crossroads[n] = -1;
+            var group = new List<int>();
+            var seen = new bool[nodes];
+            for (int n = 0; n < nodes; n++)
+            {
+                if (seen[n] || !Plated(n)) continue;
+                group.Clear();
+                group.Add(n);
+                seen[n] = true;
+                int most = 0;
+                for (int g = 0; g < group.Count; g++)
+                {
+                    most = math.max(most, m_Arms[group[g]].Count);
+                    foreach ((int piece, bool atStart) in m_Arms[group[g]])
+                    {
+                        int other = atStart ? Pieces[piece].End : Pieces[piece].Start;
+                        if (!Links(Pieces[piece]) || seen[other] || !Plated(other)) continue;
+                        seen[other] = true;
+                        group.Add(other);
+                    }
+                }
+
+                if (group.Count < 2 || group.Count > CrossroadsNodes || most < 3) continue;
+                foreach (int g in group) Crossroads[g] = n;
+            }
+        }
+
+        /// <summary>Whether a node keeps a plate of its own where only these roads meet, all on the ground.</summary>
+        bool Plated(int n)
+        {
+            if (Open[n] || Nodes[n].Others > 0 || m_Arms[n].Count < 2) return false;
+            foreach ((int piece, bool _) in m_Arms[n])
+            {
+                if (Pieces[piece].OffGround) return false;
+            }
+
+            return true;
+        }
+
+        void Sample(int i)
+        {
+            Piece p = Pieces[i];
+            int count = math.max(3, (int)math.ceil(p.Length / Step) + 1);
+            m_From[i] = new float2[count];
+            m_Right[i] = new float2[count];
+            m_Move[i] = new float2[count];
+            m_Height[i] = new float[count];
+            for (int k = 0; k < count; k++)
+            {
+                float t = k / (float)(count - 1);
+                float3 at = p.Curve.Position(t), right = p.Curve.Right(t);
+                m_From[i][k] = new float2(at.x, at.z);
+                m_Right[i][k] = math.normalizesafe(new float2(right.x, right.z));
+                m_Height[i][k] = at.y;
+            }
+
+            m_Work[i] = new Ribbon();
+            int lanes = p.Section.Count(LaneType.Driving, LaneDirection.Forward) + p.Section.Count(LaneType.Driving, LaneDirection.Backward);
+            m_Lift[i] = RoadSurfaceOrder.Bias(RoadSurfaceOrder.Rank(p.Section.Class, lanes, p.Section.Link));
+        }
+
+        static float2 RightOf(float2 d) => new float2(d.y, -d.x);
+
+        static float Cos(float degrees) => (float)Math.Cos(degrees * Math.PI / 180.0);
+
+        /// <summary>The way out of a node along an arm, as a unit vector.</summary>
+        float2 Away(int piece, bool atStart)
+        {
+            float3 d = atStart ? Pieces[piece].Curve.Direction(0f) : -Pieces[piece].Curve.Direction(1f);
+            return math.normalizesafe(new float2(d.x, d.z));
+        }
+
+        CrossSection Seen(int piece, bool atStart) => atStart ? Pieces[piece].Section : Pieces[piece].Section.Reversed();
+
+        // ---------------------------------------------------------------- what each node is
+
+        void Join(int n)
+        {
+            List<(int piece, bool atStart)> arms = m_Arms[n];
+            if (Nodes[n].Others > 0 || arms.Count < 2 || arms.Count > 3) return;
+            foreach ((int piece, bool _) in arms)
+            {
+                if (Pieces[piece].Start == Pieces[piece].End) return;
+            }
+
+            if (arms.Count == 2)
+            {
+                JoinInLine(n, arms[0], arms[1]);
+                return;
+            }
+
+            var shared = new MotorwayForks.Arm[3];
+            for (int i = 0; i < 3; i++)
+            {
+                (int piece, bool atStart) = arms[i];
+                CrossSection seen = Seen(piece, atStart);
+                float2 driving = LaneTaper.DrivingEdges(seen);
+                shared[i] = new MotorwayForks.Arm
+                {
+                    Direction = Away(piece, atStart),
+                    Section = seen,
+                    Ahead = MotorwayForks.AheadOnCurve(Pieces[piece].Curve, Pieces[piece].Length, atStart, (driving.x + driving.y) * 0.5f),
+                };
+            }
+
+            MotorwayForks.Fork fork = MotorwayForks.Classify(shared, Side);
+            if (!fork.IsFork) return;
+            float2 main = shared[fork.Main].Direction, stem = shared[fork.Stem].Direction, link = shared[fork.Link].Direction;
+            if (-math.dot(main, stem) < Cos(StraightDegrees) || math.dot(main, link) < Cos(MaxLinkDegrees)) return;
+            bool diverge = fork.Kind == MotorwayForks.ForkKind.Diverge;
+            (int mp, bool ms) = arms[fork.Main];
+            (int sp, bool ss) = arms[fork.Stem];
+            (int lp, bool ls) = arms[fork.Link];
+            var plan = new ForkPlan
+            {
+                Node = n, Stem = fork.Stem, Main = fork.Main, Link = fork.Link, StemPiece = sp, MainPiece = mp, LinkPiece = lp, Diverge = diverge,
+                // Looking away from the node along the main: with the traffic at a diverge, against it at a merge.
+                Side = fork.LinkOnRight == diverge ? 1 : -1,
+            };
+
+            // The lanes of the two pieces of carriageway are shared out from the edge away from the slip road.
+            if (!LaneTaper.MeetAtFork(Seen(mp, ms), Seen(sp, ss).Reversed(), Seen(lp, ls), plan.Side, out LaneTaper forMain, out LaneTaper forStem)) return;
+            Forks[n] = plan;
+            Open[n] = true;
+            m_Across[n] = RightOf(math.normalizesafe(main - stem));
+            SetTaper(mp, ms, ms ? forMain : forMain?.Reversed());
+            SetTaper(sp, ss, ss ? forStem?.Reversed() : forStem);
+            OpenEnd(mp, ms);
+            OpenEnd(sp, ss);
+            OpenEnd(lp, ls);
+        }
+
+        void JoinInLine(int n, (int piece, bool atStart) a, (int piece, bool atStart) b)
+        {
+            if (a.piece == b.piece) return;
+            float2 da = Away(a.piece, a.atStart), db = Away(b.piece, b.atStart);
+            if (-math.dot(da, db) < Cos(StraightDegrees)) return;
+            // Both looking along a's way out.
+            CrossSection sa = Seen(a.piece, a.atStart), sb = Seen(b.piece, b.atStart).Reversed();
+            if (!MotorwayForks.OneWayCarriageway(sa, out _, out bool la) || !MotorwayForks.OneWayCarriageway(sb, out _, out bool lb) || la != lb) return;
+            if (!LaneTaper.Meet(sa, sb, Side, out LaneTaper forA, out LaneTaper forB)) return;
+            Open[n] = true;
+            m_Across[n] = RightOf(math.normalizesafe(da - db));
+            SetTaper(a.piece, a.atStart, a.atStart ? forA : forA?.Reversed());
+            SetTaper(b.piece, b.atStart, b.atStart ? forB?.Reversed() : forB);
+            OpenEnd(a.piece, a.atStart);
+            OpenEnd(b.piece, b.atStart);
+        }
+
+        void OpenEnd(int piece, bool atStart)
+        {
+            if (atStart) m_Work[piece].StartOpen = true;
+            else m_Work[piece].EndOpen = true;
+        }
+
+        void SetTaper(int piece, bool atStart, LaneTaper taper)
+        {
+            if (taper == null) return;
+            Ribbon r = m_Work[piece];
+            if (atStart) r.StartTaper = taper;
+            else r.EndTaper = taper;
+            float length = Pieces[piece].Length * 0.95f;
+            float a = r.StartTaper?.Length ?? 0f, b = r.EndTaper?.Length ?? 0f;
+            // Both tapers fit on the piece, the room shared as they need it.
+            float scale = a + b > length ? length / (a + b) : 1f;
+            r.StartTaperLength = a * scale;
+            r.EndTaperLength = b * scale;
+        }
+
+        /// <summary>The offsets of a piece's edges at point <paramref name="k"/> along it, tapers applied: driving left and right, whole road left and right.</summary>
+        void Edges(int piece, int k, out float dl, out float dr, out float ol, out float or)
+        {
+            Piece p = Pieces[piece];
+            Ribbon r = m_Work[piece];
+            float s = p.Length * k / (m_From[piece].Length - 1);
+            dl = ol = float.MaxValue;
+            dr = or = float.MinValue;
+            for (int i = 0; i < p.Section.Lanes.Count; i++)
+            {
+                float2 e = p.Section.LaneEdges(i);
+                if (r.StartTaper != null && s < r.StartTaperLength) e = LaneTaper.EdgesAt(e, r.StartTaper.Target[i], s, r.StartTaperLength);
+                if (r.EndTaper != null && p.Length - s < r.EndTaperLength) e = LaneTaper.EdgesAt(e, r.EndTaper.Target[i], p.Length - s, r.EndTaperLength);
+                ol = math.min(ol, e.x);
+                or = math.max(or, e.y);
+                if (!LaneTaper.Moving(p.Section.Lanes[i].Type)) continue;
+                dl = math.min(dl, e.x);
+                dr = math.max(dr, e.y);
+            }
+        }
+
+        // ---------------------------------------------------------------- walking along the roads
+
+        int NodeAhead(Way w) => w.Forward ? Pieces[w.Piece].End : Pieces[w.Piece].Start;
+
+        Way ArmWay(int n, int arm) => new Way(m_Arms[n][arm].piece, m_Arms[n][arm].atStart);
+
+        /// <summary>The piece a walk goes on along past the node ahead: the other one in line, the carriageway through a fork, and from a slip road on to the single carriageway.</summary>
+        bool Next(Way w, out Way next)
+        {
+            next = default;
+            int n = NodeAhead(w);
+            if (!Open[n]) return false;
+            List<(int piece, bool atStart)> arms = m_Arms[n];
+            int came = -1;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                if (arms[i].piece == w.Piece && arms[i].atStart != w.Forward) came = i;
+            }
+
+            if (came < 0) return false;
+            int on = Forks[n] == null ? 1 - came : came == Forks[n].Stem ? Forks[n].Main : Forks[n].Stem;
+            next = new Way(arms[on].piece, arms[on].atStart);
+            return true;
+        }
+
+        /// <summary>The points of a walk from the start of <paramref name="first"/>, until <paramref name="reach"/> metres or where it cannot go on (or at a fork, where asked); <paramref name="last"/> is the piece it ended on.</summary>
+        List<Point> Walk(Way first, float reach, bool stopAtForks, out Way last)
+        {
+            var points = new List<Point>();
+            Way w = first;
+            last = w;
+            float s0 = 0f;
+            for (int hops = 0; hops < 64; hops++)
+            {
+                last = w;
+                int count = m_From[w.Piece].Length;
+                float length = Pieces[w.Piece].Length;
+                for (int j = hops == 0 ? 0 : 1; j < count; j++)
+                {
+                    points.Add(PointAt(w, w.Forward ? j : count - 1 - j, s0 + length * j / (count - 1)));
+                    if (points[points.Count - 1].S >= reach) return points;
+                }
+
+                s0 += length;
+                if (stopAtForks && Forks[NodeAhead(w)] != null) return points;
+                if (!Next(w, out Way next)) return points;
+                w = next;
+            }
+
+            return points;
+        }
+
+        Point PointAt(Way w, int k, float s)
+        {
+            Edges(w.Piece, k, out float dl, out float dr, out float ol, out float or);
+            return new Point
+            {
+                S = s,
+                At = m_From[w.Piece][k] + m_Move[w.Piece][k],
+                Right = AcrossAt(w.Piece, k) * (w.Forward ? 1f : -1f),
+                Height = m_Height[w.Piece][k],
+                DrivingLeft = w.Forward ? dl : -dr,
+                DrivingRight = w.Forward ? dr : -dl,
+                OuterLeft = w.Forward ? ol : -or,
+                OuterRight = w.Forward ? or : -ol,
+                Piece = w.Piece,
+                Index = k,
+            };
+        }
+
+        Point FirstPoint(Way w) => PointAt(w, w.Forward ? 0 : m_From[w.Piece].Length - 1, 0f);
+
+        /// <summary>The line across a piece at point <paramref name="k"/> (its right, Start to End), as laid: square to the laid line, turned to the node's shared line near an open end.</summary>
+        float2 AcrossAt(int piece, int k)
+        {
+            float2[] from = m_From[piece], move = m_Move[piece];
+            int count = from.Length, a = math.max(0, k - 1), b = math.min(count - 1, k + 1);
+            float2 right = m_Right[piece][k];
+            if (math.lengthsq(move[a]) + math.lengthsq(move[b]) + math.lengthsq(move[k]) > 1e-8f)
+            {
+                right = RightOf(math.normalizesafe(from[b] + move[b] - from[a] - move[a], new float2(-right.y, right.x)));
+            }
+
+            Piece p = Pieces[piece];
+            float s = p.Length * k / (count - 1), turn = math.min(10f, p.Length * 0.45f);
+            return Towards(Towards(right, p.Start, s, turn), p.End, p.Length - s, turn);
+        }
+
+        float2 Towards(float2 right, int node, float distance, float over)
+        {
+            if (!Open[node] || distance >= over) return right;
+            float2 shared = m_Across[node];
+            if (math.dot(shared, right) < 0f) shared = -shared;
+            return math.normalizesafe(math.lerp(right, shared, Ease(distance / over)));
+        }
+
+        /// <summary>1 at 0, falling smoothly to 0 at 1.</summary>
+        static float Ease(float x)
+        {
+            x = math.clamp(x, 0f, 1f);
+            return 1f - x * x * (3f - 2f * x);
+        }
+
+        /// <summary>Over how many metres a push of this many metres fades.</summary>
+        static float FadeOver(float push) => math.clamp(math.abs(push) * FadeRatio, FadeLeast, FadeMost);
+
+        /// <summary>Moves the roads from a node out along a walk by <paramref name="move"/>, fading to nothing, and every other road at the nodes passed likewise.</summary>
+        void Spread(Way first, float2 move, float over, int depth)
+        {
+            if (math.lengthsq(move) < 1e-6f) return;
+            float room = 0f;
+            Way r = first;
+            for (int hops = 0; hops < 64 && room < over; hops++)
+            {
+                room += Pieces[r.Piece].Length;
+                if (!Next(r, out Way on)) break;
+                r = on;
+            }
+
+            over = math.min(over, room);
+            Way w = first;
+            float s0 = 0f;
+            for (int hops = 0; hops < 64; hops++)
+            {
+                int count = m_From[w.Piece].Length;
+                float length = Pieces[w.Piece].Length;
+                for (int j = 0; j < count; j++)
+                {
+                    m_Move[w.Piece][w.Forward ? j : count - 1 - j] += move * Ease((s0 + length * j / (count - 1)) / over);
+                }
+
+                s0 += length;
+                if (s0 >= over - 0.01f || !Next(w, out Way next)) return;
+                SpreadToOthers(w, next, move * Ease(s0 / over), depth);
+                w = next;
+            }
+        }
+
+        /// <summary>At the node ahead of <paramref name="from"/>, moves every other road but <paramref name="to"/> along.</summary>
+        void SpreadToOthers(Way from, Way to, float2 move, int depth)
+        {
+            if (depth <= 0 || math.lengthsq(move) < 1e-6f) return;
+            foreach ((int piece, bool atStart) in m_Arms[NodeAhead(from)])
+            {
+                if (piece == from.Piece && atStart != from.Forward || piece == to.Piece && atStart == to.Forward) continue;
+                Spread(new Way(piece, atStart), move, FadeOver(math.length(move)), depth - 1);
+            }
+        }
+
+        // ---------------------------------------------------------------- the carriageways in line
+
+        /// <summary>One point of a carriageway being laid: the piece's point, its right along the walk, and the offset its reference line should have.</summary>
+        struct Knot
+        {
+            public int Piece, Index;
+            public float2 At, Right;
+            public float S, Aim;
+
+            /// <summary>The same place on the piece before it (at a node), or -1.</summary>
+            public int PieceBefore, IndexBefore;
+            public float AimBefore;
+            public bool Held;
+        }
+
+        /// <summary>
+        /// Lays each run of pieces that follow each other (through every fork along its carriageway) as one smooth line. Two
+        /// things put a step in it: at a fork the edge away from the slip road must go on although the two pieces, of unlike
+        /// width, share a centre line; and maps draw the line itself aside over a few metres where the lanes change. Both are
+        /// spread out: the line bends as little as it can while it stays near the map's.
+        /// </summary>
+        void LayCarriageways()
+        {
+            var laid = new bool[Pieces.Count];
+            for (int i = 0; i < Pieces.Count; i++)
+            {
+                if (laid[i]) continue;
+                // Back to where the run begins, then along it.
+                var first = new Way(i, true);
+                for (int hops = 0; hops < Pieces.Count && Along(new Way(first.Piece, !first.Forward), out Way back); hops++)
+                {
+                    if (back.Piece == i) break; // a ring: it begins here
+                    first = new Way(back.Piece, !back.Forward);
+                }
+
+                var run = new List<Way>();
+                for (Way w = first; !laid[w.Piece];)
+                {
+                    laid[w.Piece] = true;
+                    run.Add(w);
+                    if (!Along(w, out Way next)) break;
+                    w = next;
+                }
+
+                LayRun(run);
+            }
+        }
+
+        /// <summary>The piece a run goes on with: like <see cref="Next"/>, but a slip road's run ends where it meets the carriageway.</summary>
+        bool Along(Way w, out Way next)
+        {
+            next = default;
+            int n = NodeAhead(w);
+            return Open[n] && (Forks[n] == null || !IsLinkArm(n, w)) && Next(w, out next);
+        }
+
+        /// <summary>Along the map's line, the bends longer than this many metres are kept and the shorter ones smoothed out.</summary>
+        const float SmoothOver = 28f, SmoothLeast = 5f;
+
+        /// <summary>How far a real bend may be cut while it is smoothed, metres.</summary>
+        const float CutCorner = 0.6f;
+
+        void LayRun(List<Way> run)
+        {
+            var knots = new List<Knot>();
+            float s0 = 0f, aim = 0f;
+            bool needed = false;
+            for (int r = 0; r < run.Count; r++)
+            {
+                Way w = run[r];
+                int count = m_From[w.Piece].Length, node = r == 0 ? -1 : NodeAhead(run[r - 1]);
+                float length = Pieces[w.Piece].Length, sign = w.Forward ? 1f : -1f, before = aim;
+                if (node >= 0 && Forks[node] != null)
+                {
+                    // The edge away from the slip road is one line: the aim of the reference line jumps by what the two pieces differ.
+                    Point here = FirstPoint(w), there = PointAt(run[r - 1], run[r - 1].Forward ? m_From[run[r - 1].Piece].Length - 1 : 0, 0f);
+                    bool outAlongMain = m_Arms[node][Forks[node].Main].piece == w.Piece && m_Arms[node][Forks[node].Main].atStart == w.Forward;
+                    bool linkOnRight = Forks[node].Side > 0 == outAlongMain;
+                    aim += linkOnRight ? here.DrivingLeft - there.DrivingLeft : here.DrivingRight - there.DrivingRight;
+                }
+
+                for (int j = 0; j < count; j++)
+                {
+                    int k = w.Forward ? j : count - 1 - j;
+                    var knot = new Knot { Piece = w.Piece, Index = k, At = m_From[w.Piece][k], Right = m_Right[w.Piece][k] * sign, S = s0 + length * j / (count - 1), Aim = aim, PieceBefore = -1 };
+                    if (j == 0 && node >= 0)
+                    {
+                        Knot last = knots[knots.Count - 1];
+                        knot.PieceBefore = last.Piece;
+                        knot.IndexBefore = last.Index;
+                        knot.AimBefore = before;
+                        knot.Right = math.dot(m_Across[node], knot.Right) < 0f ? -m_Across[node] : m_Across[node];
+                        knots[knots.Count - 1] = knot;
+                        needed = true;
+                        continue;
+                    }
+
+                    knots.Add(knot);
+                }
+
+                s0 += length;
+            }
+
+            // A run of one piece has nothing to line up with.
+            int n = knots.Count;
+            if (!needed || n < 5) return;
+
+            // Where the run ends at a node that keeps its plate, or on another carriageway, it stays in place.
+            float still = HeldAt(new Way(run[0].Piece, !run[0].Forward)), stillEnd = HeldAt(run[run.Count - 1]);
+            for (int i = 0; i < n; i++)
+            {
+                Knot k = knots[i];
+                if (i > 1 && i < n - 2 && k.S > still && k.S < s0 - stillEnd) continue;
+                k.Held = k.PieceBefore < 0;
+                knots[i] = k;
+            }
+
+            // Least (bend² · over⁴ + offset²) along the line: a band matrix, solved directly.
+            double[] d0 = new double[n], d1 = new double[n], d2 = new double[n], rhs = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                Knot k = knots[i];
+                double span = 0.5 * ((i > 0 ? k.S - knots[i - 1].S : 0f) + (i < n - 1 ? knots[i + 1].S - k.S : 0f)), hold = k.Held ? 1e7 : span;
+                if (k.PieceBefore >= 0)
+                {
+                    d0[i] += hold;
+                    rhs[i] += hold * 0.5 * (k.Aim + k.AimBefore);
+                }
+                else
+                {
+                    d0[i] += hold;
+                    rhs[i] += hold * k.Aim;
+                }
+            }
+
+            int from = 0, to = 0;
+            for (int i = 1; i < n - 1; i++)
+            {
+                Knot k = knots[i];
+                double h0 = math.max(0.05f, k.S - knots[i - 1].S), h1 = math.max(0.05f, knots[i + 1].S - k.S), half = 0.5 * (h0 + h1);
+                // How sharply the road really turns here, over a stretch longer than any step.
+                while (from < i && k.S - knots[from].S > 40f) from++;
+                while (to < n - 1 && knots[to].S - k.S < 40f) to++;
+                float turn = math.abs(math.dot(knots[from].Right, new float2(-knots[to].Right.y, knots[to].Right.x))) / math.max(1f, knots[to].S - knots[from].S);
+                double over = math.clamp((float)Math.Sqrt(CutCorner * 4f / math.max(1e-5f, turn)), SmoothLeast, SmoothOver), weight = over * over * over * over * half;
+                double a = 1.0 / (h0 * half), c = 1.0 / (h1 * half), b = -(a + c);
+                double bend = math.dot(knots[i - 1].At - k.At, k.Right) * a + math.dot(knots[i + 1].At - k.At, k.Right) * c;
+                d0[i - 1] += weight * a * a;
+                d0[i] += weight * b * b;
+                d0[i + 1] += weight * c * c;
+                d1[i - 1] += weight * a * b;
+                d1[i] += weight * b * c;
+                d2[i - 1] += weight * a * c;
+                rhs[i - 1] -= weight * bend * a;
+                rhs[i] -= weight * bend * b;
+                rhs[i + 1] -= weight * bend * c;
+            }
+
+            SolveBand(d0, d1, d2, rhs);
+            for (int i = 0; i < n; i++)
+            {
+                Knot k = knots[i];
+                float v = (float)rhs[i];
+                m_Move[k.Piece][k.Index] = k.Right * (v - k.Aim);
+                if (k.PieceBefore >= 0) m_Move[k.PieceBefore][k.IndexBefore] = k.Right * (v - k.AimBefore);
+            }
+        }
+
+        /// <summary>How much of the end of a walk must stay where it is, metres: as far as the plate at the node ahead can reach along it.</summary>
+        float HeldAt(Way w)
+        {
+            int n = NodeAhead(w);
+            if (Open[n] || m_Arms[n].Count + Nodes[n].Others < 2) return 0f;
+            Piece p = Pieces[w.Piece];
+            float trim = (w.Forward ? p.EndTrim : p.StartTrim) + 2f;
+            // Where roads part at a sharp angle the plate reaches further out (RoadForks).
+            return m_Arms[n].Count + Nodes[n].Others > 2 ? math.max(trim, math.min(30f, p.Length * 0.3f)) : trim;
+        }
+
+        /// <summary>Solves a symmetric system with two bands beside the diagonal in place (LDLᵀ); the answer is left in <paramref name="x"/>.</summary>
+        static void SolveBand(double[] d0, double[] d1, double[] d2, double[] x)
+        {
+            int n = x.Length;
+            for (int i = 0; i < n; i++)
+            {
+                if (i + 1 < n)
+                {
+                    double l1 = d1[i] / d0[i];
+                    d0[i + 1] -= l1 * d1[i];
+                    if (i + 2 < n) d1[i + 1] -= l1 * d2[i];
+                    x[i + 1] -= l1 * x[i];
+                    d1[i] = l1;
+                }
+
+                if (i + 2 >= n) continue;
+                double l2 = d2[i] / d0[i];
+                d0[i + 2] -= l2 * d2[i];
+                x[i + 2] -= l2 * x[i];
+                d2[i] = l2;
+            }
+
+            for (int i = n - 1; i >= 0; i--)
+            {
+                x[i] /= d0[i];
+                if (i + 1 < n) x[i] -= d1[i] * x[i + 1];
+                if (i + 2 < n) x[i] -= d2[i] * x[i + 2];
+            }
+        }
+
+        // ---------------------------------------------------------------- forks: the slip road
+
+        /// <summary>The slip road's place beside the carriageway at one of its points.</summary>
+        struct Beside
+        {
+            /// <summary>Metres along the carriageway from the node; metres from its edge to the slip road's near and far driving edges.</summary>
+            public float Along, Near, Far;
+            public float2 Out;
+            public float Cos;
+            public bool Level;
+        }
+
+        static Beside BesideOf(List<Point> main, in Point p, int side, ref int hint)
+        {
+            int best = hint;
+            float bestD = float.MaxValue, u = 0f;
+            for (int i = math.max(0, hint - 2); i + 1 < main.Count && i < hint + 30; i++)
+            {
+                float2 d = main[i + 1].At - main[i].At, r = p.At - main[i].At;
+                float k = math.clamp(math.dot(r, d) / math.max(1e-6f, math.dot(d, d)), 0f, 1f);
+                float2 off = r - d * k;
+                float distance = math.dot(off, off);
+                if (distance >= bestD) continue;
+                bestD = distance;
+                best = i;
+                u = k;
+            }
+
+            hint = best;
+            Point a = main[best], b = main[best + 1];
+            float2 right = math.normalizesafe(math.lerp(a.Right, b.Right, u)), outwards = right * side;
+            float edge = side * math.lerp(side > 0 ? a.DrivingRight : a.DrivingLeft, side > 0 ? b.DrivingRight : b.DrivingLeft, u);
+            float lateral = math.dot(p.At - math.lerp(a.At, b.At, u), outwards) - edge;
+            float cos = math.max(0.3f, math.dot(p.Right, right));
+            float far = side > 0 ? p.DrivingRight : -p.DrivingLeft, near = side > 0 ? p.DrivingLeft : -p.DrivingRight;
+            return new Beside
+            {
+                Along = math.lerp(a.S, b.S, u), Near = lateral + near * cos, Far = lateral + far * cos, Out = outwards, Cos = cos,
+                Level = math.abs(p.Height - math.lerp(a.Height, b.Height, u)) < SameLevel,
+            };
+        }
+
+        /// <summary>A point of a walk, read again as it is laid now.</summary>
+        Point Again(Point p)
+        {
+            float2 right = AcrossAt(p.Piece, p.Index);
+            p.At = m_From[p.Piece][p.Index] + m_Move[p.Piece][p.Index];
+            p.Right = math.dot(right, p.Right) < 0f ? -right : right;
+            return p;
+        }
+
+        /// <summary>The larger of two, rounded off where they cross over <paramref name="k"/> metres.</summary>
+        static float SmoothMax(float a, float b, float k)
+        {
+            if (k <= 1e-4f) return math.max(a, b);
+            float h = math.max(k - math.abs(a - b), 0f) / k;
+            return math.max(a, b) + h * h * k * 0.25f;
+        }
+
+        /// <summary>
+        /// Lays the slip road of the fork at a node: its far edge starts where the single carriageway's is and goes out with its
+        /// own line, never back in. A carriageway that is itself the slip road of another fork is laid first
+        /// (<paramref name="state"/>: 1 begun, 2 done).
+        /// </summary>
+        void Part(int n, byte[] state)
+        {
+            ForkPlan fork = Forks[n];
+            if (fork == null || state[n] != 0) return;
+            state[n] = 1;
+            Way link = ArmWay(n, fork.Link), mainWay = ArmWay(n, fork.Main), stemWay = ArmWay(n, fork.Stem);
+            PartBefore(mainWay, state);
+            PartBefore(stemWay, state);
+
+            List<Point> main = Walk(mainWay, LinkReach + 60f, false, out _), points = Walk(link, LinkReach, true, out Way last);
+            int count = points.Count;
+            if (main.Count < 2 || count < 2) return;
+            Point stem = FirstPoint(stemWay);
+            float2 outwards = m_Across[n] * fork.Side;
+            float stemNear = math.dot(stem.At - main[0].At, outwards) + (fork.Side > 0 ? -stem.DrivingLeft : stem.DrivingRight);
+            float mainNear = fork.Side > 0 ? main[0].DrivingRight : -main[0].DrivingLeft;
+            float carried = math.clamp(stemNear - mainNear, 0f, points[0].DrivingRight - points[0].DrivingLeft);
+            fork.StartWidth = carried;
+
+            // Where the walk ends at a node that does not move with it, the push is gone before it.
+            float end = points[count - 1].S;
+            bool whole = end < LinkReach - 0.01f;
+            if (whole) end = math.max(end * 0.5f, end - HeldAt(last));
+            int ahead = NodeAhead(last);
+            bool carries = whole && Forks[ahead] != null && !IsLinkArm(ahead, last);
+
+            var pushes = new float2[count];
+            int hint = 0, parted = count - 1;
+            float excess = 0f, letGo = -1f;
+            float2 left = float2.zero;
+            for (int j = 0; j < count; j++)
+            {
+                Beside b = BesideOf(main, points[j], fork.Side, ref hint);
+                float s = points[j].S;
+                if (j == 0) excess = math.max(0f, b.Far - carried);
+                if (letGo < 0f && j > 0 && (!b.Level || hint >= main.Count - 2))
+                {
+                    // Over or under the carriageway, or past its end: what push is left fades out from here.
+                    letGo = s;
+                    left = pushes[j - 1];
+                    parted = math.min(parted, j);
+                }
+
+                float gone = whole && !carries ? Ease(1f - math.max(0f, end - s) / math.max(1f, math.min(30f, end * 0.4f))) : 1f;
+                if (letGo >= 0f)
+                {
+                    pushes[j] = left * (Ease((s - letGo) / 40f) * gone);
+                    continue;
+                }
+
+                float own = b.Far - excess * Ease(s / math.max(FadeLeast, excess * FadeRatio));
+                float push = SmoothMax(carried, own, math.min(0.6f, s * 0.04f)) - b.Far;
+                pushes[j] = b.Out * (push * gone);
+                if (parted == count - 1 && b.Near + push > NoseWidth + 1f) parted = j;
+            }
+
+            for (int j = 0; j < count; j++)
+            {
+                int piece = points[j].Piece;
+                m_Move[piece][points[j].Index] += pushes[j];
+                if (j == 0 || piece == points[j - 1].Piece) continue;
+                // The node between two pieces: the next one's own first point is the last one's last.
+                int far = m_From[piece].Length - 1;
+                m_Move[piece][points[j].Index == 1 && Pieces[piece].Start == NodeBetween(points[j - 1].Piece, piece, points[j - 1].Index) ? 0 : far] += pushes[j - 1];
+            }
+
+            if (carries) SpreadToOthers(last, new Way(-1, true), pushes[count - 1], 2);
+            CutSurfaces(fork, main, points, parted, carries && parted == count - 1 ? ahead : -1);
+            StretchShoulder(fork, link, points[0], stem);
+            state[n] = 2;
+        }
+
+        /// <summary>The node a walk passed from one piece on to another, leaving the first at its point <paramref name="index"/>.</summary>
+        int NodeBetween(int from, int to, int index) => index == 0 ? Pieces[from].Start : Pieces[from].End;
+
+        /// <summary>Lays the fork a carriageway comes from as its slip road, when it does.</summary>
+        void PartBefore(Way w, byte[] state)
+        {
+            for (float s = 0f; s < LinkReach;)
+            {
+                int at = NodeAhead(w);
+                s += Pieces[w.Piece].Length;
+                if (Forks[at] != null && IsLinkArm(at, w)) Part(at, state);
+                if (Forks[at] != null || !Next(w, out Way next)) return;
+                w = next;
+            }
+        }
+
+        bool IsLinkArm(int n, Way arrived)
+        {
+            (int piece, bool atStart) = m_Arms[n][Forks[n].Link];
+            return piece == arrived.Piece && atStart != arrived.Forward;
+        }
+
+        /// <summary>
+        /// The slip road is cut at the carriageway's edge line, its pavements at the carriageway's outer edge, the carriageway's
+        /// pavement where the slip road takes its place; and the slip road lies on top. Where the slip road forks again
+        /// before it has parted (<paramref name="forksAt"/>, else -1), both its arms are cut too.
+        /// </summary>
+        void CutSurfaces(ForkPlan fork, List<Point> main, List<Point> points, int parted, int forksAt)
+        {
+            var beside = new List<Beside>(points.Count);
+            float until = 0f;
+            int hint = 0;
+            for (int j = 0; j < points.Count; j++)
+            {
+                points[j] = Again(points[j]);
+                beside.Add(BesideOf(main, points[j], fork.Side, ref hint));
+                if (j <= parted) until = math.max(until, beside[j].Along);
+            }
+
+            until += forksAt >= 0 ? 60f : 10f;
+            var edge = new List<float2>();
+            var outer = new List<float2>();
+            float top = 0f;
+            for (int i = 0; i < main.Count && (i < 2 || main[i - 1].S < until); i++)
+            {
+                Point m = main[i];
+                edge.Add(m.At + m.Right * (fork.Side > 0 ? m.DrivingRight : m.DrivingLeft));
+                outer.Add(m.At + m.Right * (fork.Side > 0 ? m.OuterRight : m.OuterLeft));
+                top = math.max(top, m_Lift[m.Piece]);
+            }
+
+            var cut = new Cut { Points = edge.ToArray(), Sign = fork.Side, Before = true };
+            var raised = new Cut { Points = outer.ToArray(), Sign = fork.Side, Before = true };
+            void CutPiece(int piece)
+            {
+                m_Work[piece].Cuts.Add(cut);
+                m_Work[piece].RaisedCuts.Add(raised);
+                m_Lift[piece] = math.max(m_Lift[piece], top + RoadSurfaceOrder.Step * 2f);
+                m_Work[piece].Lift = m_Lift[piece];
+            }
+
+            int last = -1;
+            for (int j = 0; j <= parted; j++)
+            {
+                if (points[j].Piece == last) continue;
+                last = points[j].Piece;
+                CutPiece(last);
+            }
+
+            if (forksAt >= 0)
+            {
+                foreach ((int piece, bool _) in m_Arms[forksAt])
+                {
+                    if (piece != last) CutPiece(piece);
+                }
+            }
+
+            fork.Lift = math.max(top, m_Lift[points[0].Piece]) + RoadSurfaceOrder.MarkingLift * 1.5f;
+
+            // The carriageway's raised strips end where the slip road's surface reaches them, and go on where it has passed.
+            var inner = new List<float2>();
+            for (int j = 0; j < points.Count && beside[j].Near <= 8f; j++)
+            {
+                Point p = points[j];
+                if (beside[j].Far + 0.5f < ShoulderWidth(Pieces[main[0].Piece].Section)) continue;
+                inner.Add(p.At + p.Right * (fork.Side > 0 ? p.DrivingLeft : p.DrivingRight) + beside[j].Out * math.max(0f, -beside[j].Near));
+            }
+
+            if (inner.Count < 2) return;
+            var keep = new Cut { Points = inner.ToArray(), Sign = -fork.Side, Before = false };
+            last = -1;
+            for (int i = 0; i < main.Count && main[i].S < until + 40f; i++)
+            {
+                if (main[i].Piece == last) continue;
+                last = main[i].Piece;
+                if (HasRaised(Pieces[last].Section)) m_Work[last].RaisedCuts.Add(keep);
+            }
+        }
+
+        static bool IsRaised(LaneType t) => t == LaneType.Sidewalk || t == LaneType.Planting || t == LaneType.Median || t == LaneType.Buffer;
+
+        static bool HasRaised(CrossSection s)
+        {
+            for (int i = 0; i < s.Lanes.Count; i++)
+            {
+                if (IsRaised(s.Lanes[i].Type)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The wider of a road's two hard shoulders (low strips beyond its driving lanes), metres.</summary>
+        static float ShoulderWidth(CrossSection s)
+        {
+            float2 driving = LaneTaper.DrivingEdges(s);
+            float left = 0f, right = 0f;
+            for (int i = 0; i < s.Lanes.Count; i++)
+            {
+                if (IsRaised(s.Lanes[i].Type) || LaneTaper.Moving(s.Lanes[i].Type)) continue;
+                float2 e = s.LaneEdges(i);
+                if (e.y <= driving.x + 1e-3f) left += e.y - e.x;
+                if (e.x >= driving.y - 1e-3f) right += e.y - e.x;
+            }
+
+            return math.max(left, right);
+        }
+
+        /// <summary>The slip road's hard shoulder starts as wide as the single carriageway's and narrows (or widens) to its own.</summary>
+        void StretchShoulder(ForkPlan fork, Way link, in Point first, in Point stem)
+        {
+            float own = fork.Side > 0 ? first.OuterRight - first.DrivingRight : first.DrivingLeft - first.OuterLeft;
+            float theirs = fork.Side > 0 ? stem.DrivingLeft - stem.OuterLeft : stem.OuterRight - stem.DrivingRight;
+            Ribbon r = m_Work[link.Piece];
+            if (own < 0.2f || theirs < 0.2f || math.abs(own - theirs) < 0.05f || r.Band != null || HasRaised(Pieces[link.Piece].Section)) return;
+            int count = m_From[link.Piece].Length;
+            float length = Pieces[link.Piece].Length, over = math.min(length, math.max(FadeLeast, math.abs(theirs - own) * FadeRatio));
+            r.Band = new float[count];
+            for (int k = 0; k < count; k++)
+            {
+                float s = length * (link.Forward ? k : count - 1 - k) / (count - 1);
+                r.Band[k] = 1f + (theirs / own - 1f) * Ease(s / over);
+            }
+
+            bool right = fork.Side > 0 == link.Forward;
+            float2 driving = LaneTaper.DrivingEdges(Pieces[link.Piece].Section);
+            r.BandSign = right ? 1f : -1f;
+            r.BandAt = right ? driving.y : driving.x;
+        }
+
+        // ---------------------------------------------------------------- the results
+
+        void Finish(int i)
+        {
+            Ribbon r = m_Work[i];
+            int count = m_From[i].Length;
+            r.From = m_From[i];
+            r.FromRight = m_Right[i];
+            r.To = new float2[count];
+            r.ToRight = new float2[count];
+            int stamp = 17;
+            void Mix(float v) => stamp = unchecked(stamp * 31 + (int)math.floor(v * 100f + 0.5f));
+            for (int k = 0; k < count; k++)
+            {
+                r.To[k] = r.From[k] + m_Move[i][k];
+                r.ToRight[k] = AcrossAt(i, k);
+                if (math.lengthsq(m_Move[i][k]) <= 1e-6f && math.lengthsq(r.ToRight[k] - r.FromRight[k]) <= 1e-8f) continue;
+                r.Moved = true;
+                Mix(k);
+                Mix(r.To[k].x);
+                Mix(r.To[k].y);
+                Mix(r.ToRight[k].x);
+                Mix(r.ToRight[k].y);
+            }
+
+            for (int k = 0; r.Band != null && k < count; k++) Mix(r.Band[k]);
+            Mix(r.Lift);
+            Mix(r.StartTaperLength);
+            Mix(r.EndTaperLength);
+            Mix((r.StartOpen ? 1 : 0) + (r.EndOpen ? 2 : 0));
+            foreach (List<Cut> cuts in new[] { r.Cuts, r.RaisedCuts })
+            {
+                foreach (Cut cut in cuts)
+                {
+                    foreach (float2 p in cut.Points) Mix(p.x + p.y);
+                }
+            }
+
+            r.Stamp = stamp == 0 ? 1 : stamp;
+            if (r.Moved || r.Band != null || r.Cuts.Count > 0 || r.RaisedCuts.Count > 0 || r.StartOpen || r.EndOpen) Ribbons[i] = r;
+        }
+
+        /// <summary>The cross-sections of a fork as everything is laid in the end, for the paint between the two roads.</summary>
+        void Measure(int n)
+        {
+            ForkPlan fork = Forks[n];
+            if (fork == null) return;
+            List<Point> main = Walk(ArmWay(n, fork.Main), LinkReach + 60f, false, out _), link = Walk(ArmWay(n, fork.Link), LinkReach, true, out _);
+            if (main.Count < 2 || link.Count < 2) return;
+            var beside = new List<Beside>();
+            int hint = 0;
+            foreach (Point p in link)
+            {
+                Beside b = BesideOf(main, p, fork.Side, ref hint);
+                if (!b.Level || hint >= main.Count - 2) break;
+                if (beside.Count > 0 && b.Along <= beside[beside.Count - 1].Along + 0.01f) continue;
+                beside.Add(b);
+                if (b.Near > NoseWidth) break;
+            }
+
+            int stamp = 23;
+            for (int i = 0, k = 1; i < main.Count && beside.Count > 1; i++)
+            {
+                Point m = main[i];
+                while (k < beside.Count - 1 && beside[k].Along < m.S) k++;
+                Beside a = beside[k - 1], b = beside[k];
+                float u = (m.S - a.Along) / math.max(1e-4f, b.Along - a.Along);
+                if (u > 1f) break;
+                u = math.max(0f, u);
+                float2 at = m.At + m.Right * (fork.Side > 0 ? m.DrivingRight : m.DrivingLeft);
+                var station = new Station
+                {
+                    Edge = new float3(at.x, m.Height, at.y), Out = m.Right * fork.Side, Piece = m.Piece,
+                    Near = math.lerp(a.Near, b.Near, u), Far = math.lerp(a.Far, b.Far, u),
+                    Shoulder = fork.Side > 0 ? m.OuterRight - m.DrivingRight : m.DrivingLeft - m.OuterLeft,
+                };
+                fork.Stations.Add(station);
+                stamp = unchecked(stamp * 31 + (int)math.floor((at.x + station.Near) * 100f));
+                stamp = unchecked(stamp * 31 + (int)math.floor((at.y + station.Far) * 100f));
+                if (station.Near >= NoseWidth) break;
+            }
+
+            fork.Stamp = stamp == 0 ? 1 : stamp;
+        }
+    }
+}

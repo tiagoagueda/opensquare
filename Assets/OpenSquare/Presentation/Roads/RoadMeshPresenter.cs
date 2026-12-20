@@ -44,6 +44,9 @@ namespace OpenSquare.Presentation.Roads
 
             /// <summary>A junction's stamp of the lanes it was drawn with (<see cref="JunctionDrawStamp"/>), so it is drawn again only when they changed.</summary>
             public ulong Lanes;
+
+            /// <summary>The stamp of the ribbon (or the fork) it was drawn with (<see cref="MotorwayRibbonDrawing"/>, #1250), 0 for none.</summary>
+            public int Ribbon;
         }
 
         readonly Dictionary<Entity, View> m_Segments = new Dictionary<Entity, View>();
@@ -53,8 +56,8 @@ namespace OpenSquare.Presentation.Roads
         readonly RoadForkLayout m_Forks = new RoadForkLayout();
         readonly RoadTaperLayout m_Tapers = new RoadTaperLayout();
 
-        /// <summary>Motorway and trunk road diverges and merges drawn as a piece of their own, with no plate (#1250).</summary>
-        readonly MotorwayForkDrawing m_MotorwayForks = new MotorwayForkDrawing();
+        /// <summary>Imported motorways and trunk roads laid as ribbons that meet at forks and lane changes, with no plates (#1250, #1251).</summary>
+        readonly MotorwayRibbonDrawing m_Ribbons = new MotorwayRibbonDrawing();
 
         World m_World;
         EntityQuery m_NetworkQuery;
@@ -246,6 +249,12 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = 0;
             }
 
+            // An import's motorways are laid out once its last street is in.
+            if (!holding && m_Ribbons.Waiting)
+            {
+                m_BuiltVersion = 0;
+            }
+
             if (!m_NetworkQuery.TryGetSingleton(out RoadNetwork network) || network.Version == m_BuiltVersion)
             {
                 TintSnow(false);
@@ -256,8 +265,7 @@ namespace OpenSquare.Presentation.Roads
             m_BuiltVersion = network.Version;
             m_Forks.Refresh(network.Version);
             m_Tapers.Refresh(network.Version);
-            m_MotorwayForks.Refresh(network.Version);
-            SyncSegments(em);
+            SyncSegments(em, holding);
             SyncNodes(em);
             TintSnow(true);
             BuildChunks(holding);
@@ -339,7 +347,7 @@ namespace OpenSquare.Presentation.Roads
             return material;
         }
 
-        void SyncSegments(EntityManager em)
+        void SyncSegments(EntityManager em, bool holding)
         {
             using NativeArray<Entity> entities = m_SegmentQuery.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = m_SegmentQuery.ToComponentDataArray<RoadSegment>(Allocator.Temp);
@@ -349,18 +357,24 @@ namespace OpenSquare.Presentation.Roads
                 view.Seen = false;
             }
 
+            m_Ribbons.Begin();
+            for (int i = 0; i < entities.Length; i++) m_Ribbons.Add(em, entities[i], segments[i]);
+            m_Ribbons.End(em, holding);
+
             CollectPockets(em);
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
                 int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
-                if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
+                int ribbonStamp = m_Ribbons.SegmentStamp(entities[i]);
+                if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets && view.Ribbon == ribbonStamp)
                 {
                     continue;
                 }
 
                 view.Pockets = pockets;
+                view.Ribbon = ribbonStamp;
                 RoadSegment s = segments[i];
                 m_Builder.Clear();
                 m_Builder.Pockets.Clear();
@@ -369,8 +383,9 @@ namespace OpenSquare.Presentation.Roads
                 m_Builder.DeckGaps.AddRange(m_Gaps);
                 // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
                 bool forked = m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd);
-                // A motorway's diverge or merge (#1250): the carriageway drawn through its node, the slip road from its nose.
-                forked |= m_MotorwayForks.Segment(em, entities[i], s, m_Builder.ForkWarps, ref forkStart, ref forkEnd);
+                // An imported motorway's piece (#1250): drawn right up to a node where the roads' own meshes meet.
+                MotorwayRibbons.Ribbon ribbon = m_Ribbons.Segment(entities[i], s, m_Builder, ref forkStart, ref forkEnd);
+                forked |= ribbon != null;
                 if (forked)
                 {
                     s.StartTrim = forkStart;
@@ -378,14 +393,14 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float trimmedLength = math.max(0.01f, s.Length - s.StartTrim - s.EndTrim);
-                m_Tapers.Segment(em, entities[i], s, trimmedLength, m_Builder.Tapers); // a lane gained or dropped tapers (#1251)
+                m_Tapers.Segment(em, entities[i], s, trimmedLength, m_Builder.Tapers, ribbon != null && ribbon.StartOpen, ribbon != null && ribbon.EndOpen); // a lane gained or dropped tapers (#1251)
                 bool elevated = s.Vertical.Elevates();
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
                 view.Carriageway = carriageway;
                 // A short piece its junctions' trims meet or pass on (#1202): nothing of it is left between them,
-                // and its curve between the trims would run backwards past its own ends.
-                if (!OpenSquare.Core.Rendering.RoadStripShape.Drawn(s.StartT, s.EndT))
+                // and its curve between the trims would run backwards past its own ends. Likewise within a crossroads drawn as one (#1250).
+                if (!OpenSquare.Core.Rendering.RoadStripShape.Drawn(s.StartT, s.EndT) || m_Ribbons.Within(entities[i]))
                 {
                     m_Builder.Pockets.Clear();
                     m_Builder.DeckGaps.Clear();
@@ -406,7 +421,8 @@ namespace OpenSquare.Presentation.Roads
 
                 List<RoadBridgeSpan> bridges = elevated ? RoadNetworkEditor.BridgeSpans(em, entities[i]) : null;
                 // Where pieces still overlap at a node, the main road lies on top (#1203).
-                m_Builder.SurfaceBias = SurfaceBias(section);
+                m_Builder.SurfaceBias = ribbon != null && ribbon.Lift >= 0f ? ribbon.Lift : SurfaceBias(section);
+                m_Builder.Ribbon = ribbon;
                 if (!elevated && RoundaboutDesign.IsRing(section))
                 {
                     // A roundabout's ring: its wedge of the island, and spiral markings where a road leaves at its end.
@@ -419,6 +435,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Builder.SurfaceBias = 0f;
+                m_Builder.RibbonCuts = false; // the bridge under a deck keeps its whole width
                 if (bridges != null && bridges.Count > 0)
                 {
                     var path = new BridgePath(RoadGrading.CurveProfile(s.Curve));
@@ -572,15 +589,18 @@ namespace OpenSquare.Presentation.Roads
                 View view = GetOrCreate(m_Nodes, entities[i]);
                 view.Seen = true;
                 ulong lanes = view.Lanes;
+                int ribbonStamp = m_Ribbons.NodeStamp(entities[i]);
                 if (newLanes || view.Revision == 0 || view.Revision != nodes[i].Revision)
                 {
                     lanes = m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int junction) ? JunctionDrawStamp.Of(m_LanesFor, junction) : 0UL;
                 }
 
-                if (view.Revision == nodes[i].Revision && view.Revision != 0 && view.Lanes == lanes)
+                if (view.Revision == nodes[i].Revision && view.Revision != 0 && view.Lanes == lanes && view.Ribbon == ribbonStamp)
                 {
                     continue;
                 }
+
+                view.Ribbon = ribbonStamp;
 
                 m_Arms.Clear();
                 DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(entities[i], isReadOnly: true);
@@ -634,8 +654,28 @@ namespace OpenSquare.Presentation.Roads
                     });
                 }
 
-                bool piece = m_MotorwayForks.IsPiece(em, entities[i]);
-                if (!piece) m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
+                if (m_Ribbons.IsOpen(entities[i]))
+                {
+                    // The roads' own meshes meet here (#1250, #1251): a fork's lane line and gore, and no plate nor junction paint.
+                    m_Builder.Clear();
+                    m_Ribbons.AddNode(entities[i], m_Builder);
+                    Apply(view);
+                    view.Revision = math.max(1u, nodes[i].Revision);
+                    view.Lanes = lanes;
+                    continue;
+                }
+
+                m_Builder.Clear();
+                if (m_Ribbons.AddCrossroads(em, entities[i], m_Builder))
+                {
+                    // Nodes of one crossroads, metres apart (#1250): one surface under the roads' ends, at the first of them.
+                    Apply(view);
+                    view.Revision = math.max(1u, nodes[i].Revision);
+                    view.Lanes = lanes;
+                    continue;
+                }
+
+                m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
                 m_Tapers.NodeArms(em, entities[i], m_Arms); // a lane gained or dropped: the strips run on one to one (#1251)
 
                 m_Builder.Clear();
@@ -648,16 +688,6 @@ namespace OpenSquare.Presentation.Roads
                 bool inTheAir = OpenSquare.Core.Roads.RoadGroundContact.JunctionInTheAir(anyDeck, at.y, MapSession.GroundHeight(at.x, at.z));
                 // Where tunnels meet below ground, at the tunnels' depth, not on the ground over them (#1153).
                 inTheAir |= OpenSquare.Simulation.Underground.UndergroundTunnels.NodeBelowGround(em, entities[i], MapSession.GroundHeight(at.x, at.z));
-                if (piece)
-                {
-                    // A motorway's diverge or merge (#1250): its auxiliary lane, gore and nose, and no plate nor junction paint.
-                    m_MotorwayForks.AddPiece(em, entities[i], m_Builder);
-                    Apply(view);
-                    view.Revision = math.max(1u, nodes[i].Revision);
-                    view.Lanes = lanes;
-                    continue;
-                }
-
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
                 if (!inTheAir) m_Forks.AddGores(em, entities[i], m_Builder, m_Arms.Count);
                 if (m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int markedJunction)) m_Builder.AddJunctionMarkings(m_LanesFor, markedJunction, inTheAir);
@@ -990,6 +1020,7 @@ namespace OpenSquare.Presentation.Roads
             m_Book.Clear();
             m_Segments.Clear();
             m_Nodes.Clear();
+            m_Ribbons.Clear();
             m_Snowy.Clear();
         }
 
