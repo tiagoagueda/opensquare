@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using OpenSquare.Commands;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Audit;
 using OpenSquare.Core.Roads.Lanes;
@@ -197,7 +198,8 @@ namespace OpenSquare.UI
 
             // OSM's roads, by its one-way rules, with the pieces the import refused marked.
             string[] refusals = RefusalsOf(pieces, out bool[] unbuilt);
-            var osm = new OsmRoadGraph();
+            // Joined as near as the import joins them: at more, a bridge's node joined one under it and routes ended in the air (#1238).
+            var osm = new OsmRoadGraph(ImportStreetsCommand.JoinRadius);
             var pieceOf = new List<int>(pieces.Count); // OSM graph piece -> import piece
             for (int i = 0; i < pieces.Count; i++)
             {
