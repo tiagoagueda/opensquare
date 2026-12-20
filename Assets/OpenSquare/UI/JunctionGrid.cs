@@ -42,7 +42,7 @@ namespace OpenSquare.UI
     ///
     /// The kinds (issue #1129) are road or rail preset ids; <c>line:&lt;type&gt;</c> for a utility line type drawn on its
     /// own; <c>&lt;road&gt;+&lt;supplement&gt;</c> for a road carrying a supplement (a water main, tram tracks, trolleybus
-    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>lines</c> (every utility
+    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>gauges</c> (the metro and main line in every gauge and dual pair of every region, and each gauge changer, #1151), <c>lines</c> (every utility
     /// line type), <c>supplements@&lt;road&gt;</c> (every supplement on that road).
     ///
     /// <c>&lt;a&gt;*&lt;b&gt;</c> is a crossing: two straight lines through the cell's centre, built the way a player
@@ -366,6 +366,7 @@ namespace OpenSquare.UI
                 else if (IsOil(part)) kinds.Add(FullOil(part));
                 else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
+                else if (part == "gauges") kinds.AddRange(GaugeKinds());
                 else if (part == "tramcorners") kinds.AddRange(JunctionGridChecks.TramCornerKinds);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
                 else if (part.StartsWith("supplements@", StringComparison.Ordinal))
@@ -385,6 +386,34 @@ namespace OpenSquare.UI
             }
 
             return kinds;
+        }
+
+        /// <summary>
+        /// What <c>gauges</c> stands for (#1151): the metro and the main line in every gauge and dual-gauge pair any region
+        /// of the rules offers, and every gauge changer between two gauges, so a junction of each can be looked at.
+        /// </summary>
+        static List<string> GaugeKinds()
+        {
+            RailRules rules = RailRules.Current;
+            var ids = new List<string>();
+            foreach (RailKind kind in new[] { RailKind.Metro, RailKind.Heavy })
+            {
+                RailCrossSection start = RailPresets.Get(RailPresets.DefaultId(kind, 2, RailPresets.Allowed(kind, Electrification.Overhead, rules) ? Electrification.Overhead : Electrification.None, rules));
+                if (start == null) continue;
+                foreach ((int gauge, int second) in RailPicker.GaugesAnywhere(rules))
+                {
+                    string id = RailPicker.With(start, rules, gauge: (gauge, second));
+                    if (id != null && RailPresets.Get(id) != null && !ids.Contains(id)) ids.Add(id);
+                }
+            }
+
+            foreach ((int first, int second) in rules.AllDualGauges())
+            {
+                string id = GaugeChangers.Id(first, second);
+                if (RoadPresets.Get(id) != null && !ids.Contains(id)) ids.Add(id);
+            }
+
+            return ids;
         }
 
         /// <summary>Where a kind's arms run: on the ground, down into a tunnel, or up onto a viaduct.</summary>
