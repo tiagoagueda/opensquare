@@ -69,6 +69,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikCutBenchmarks.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GeofabrikCutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GraphicsPresetsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FramePacingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GraphicsQualityTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\UpscaleHdrTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AirportWorksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliFlightsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliCorridorsTests.cs" />
@@ -578,6 +581,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LoadingTipsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SplashPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScreenStartTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FrameTimingsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScriptedLaunchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SingleInstanceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\KnownLanguagesTests.cs" />
