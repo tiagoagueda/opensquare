@@ -275,7 +275,7 @@ namespace OpenSquare.UI
             var osmFull = new Dictionary<int, int[]>();
             var osmBuilt = new Dictionary<int, int[]>();
             var clock = Stopwatch.StartNew();
-            int tried = 0, found = 0, missing = 0, missingOsmToo = 0, detours = 0;
+            int tried = 0, found = 0, foundOsmNone = 0, missing = 0, missingOsmToo = 0, detours = 0;
             bool cut = false;
             var stepSegments = new List<int>();
             foreach ((int a, int b) in JunctionRoutes.PairOrder(points.Count))
@@ -317,6 +317,9 @@ namespace OpenSquare.UI
                     }
                 }
 
+                // OSM's way, asked for every pair: a route found where OSM has none ran through a join OSM does not have (#1238).
+                if (!osmFull.TryGetValue(osmA, out int[] full)) osmFull[osmA] = full = osm.Search(osmA);
+                List<int> fullPath = osm.PathTo(full, osmB);
                 float3 pa = m_JLanes.Junctions[ja].Position, pb = m_JLanes.Junctions[jb].Position;
                 double straight = math.distance(pa.xz, pb.xz);
                 var driveSample = new DriveRouteSample
@@ -324,13 +327,14 @@ namespace OpenSquare.UI
                     FromLane = end >= 0 ? root[end] : departs[ja][0],
                     ToLane = end >= 0 ? end : arrives[jb][0],
                     Found = route != null,
-                    OsmJoins = true,
+                    OsmJoins = fullPath != null,
                 };
                 if (route != null)
                 {
                     m_RouteSamples.Add(driveSample);
                     found++;
-                    attribution.Add(RouteOutcome.Found);
+                    if (fullPath == null) foundOsmNone++;
+                    attribution.AddFound(fullPath != null);
                     stepSegments.Clear();
                     foreach (RouteStep step in route.Steps)
                     {
@@ -349,8 +353,6 @@ namespace OpenSquare.UI
                     continue;
                 }
 
-                if (!osmFull.TryGetValue(osmA, out int[] full)) osmFull[osmA] = full = osm.Search(osmA);
-                List<int> fullPath = osm.PathTo(full, osmB);
                 if (fullPath == null)
                 {
                     missingOsmToo++;
@@ -384,9 +386,9 @@ namespace OpenSquare.UI
             }
 
             m_JunctionText.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                "Exits and entries: {0} in OSM, {1} sampled; {2} of {3} routes tried{4} in {5:0.0} min: {6} found, {7} none where OSM joins them, {8} none where OSM has no way either, {9} detours over {10}x the straight line",
+                "Exits and entries: {0} in OSM, {1} sampled; {2} of {3} routes tried{4} in {5:0.0} min: {6} found ({11} of them where OSM has no way), {7} none where OSM joins them, {8} none where OSM has no way either, {9} detours over {10}x the straight line",
                 ends.Count, points.Count, tried, points.Count * Math.Max(0, points.Count - 1), cut ? $" (stopped after {SampleMinutes:0} min)" : string.Empty,
-                clock.Elapsed.TotalMinutes, found, missing, missingOsmToo, detours, JunctionRoutes.DetourFactor));
+                clock.Elapsed.TotalMinutes, found, missing, missingOsmToo, detours, JunctionRoutes.DetourFactor, foundOsmNone));
             m_JunctionText.AppendLine("Where the routes OSM joins fail (#1240; OSM's way edge by edge, no U-turns but at dead ends, no turn restrictions):");
             foreach (string line in attribution.Lines()) m_JunctionText.AppendLine(line);
             WriteBreaks(breaks);

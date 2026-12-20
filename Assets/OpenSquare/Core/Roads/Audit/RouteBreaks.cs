@@ -256,6 +256,19 @@ namespace OpenSquare.Core.Roads.Audit
         /// <summary>Routes OSM has no way for either (none expected), and routes where OSM's way was not found for the walk.</summary>
         public int OsmNone, NoOsmPath;
 
+        /// <summary>
+        /// Routes found where OSM has no way: through a join OSM does not have, such as a road joined to one it crosses on another
+        /// level. Not among the routes OSM joins, so a false join the import stops making takes nothing from the yardstick (#1238).
+        /// </summary>
+        public int FoundOsmNone;
+
+        /// <summary>A route the pathfinder found: one OSM joins, or one more <see cref="FoundOsmNone"/>.</summary>
+        public void AddFound(bool osmJoins)
+        {
+            if (osmJoins) Add(RouteOutcome.Found);
+            else FoundOsmNone++;
+        }
+
         public int Count(RouteOutcome outcome) => m_Outcomes[(int)outcome];
 
         public int NetworkCause(BreakCause cause) => m_NetworkCauses[(int)cause];
@@ -294,6 +307,7 @@ namespace OpenSquare.Core.Roads.Audit
                 Count(RouteOutcome.Refused), Share(Count(RouteOutcome.Refused), joined)));
             lines.Add("  OSM data (the QA tool's word on the break, #1241): not joined yet; breaks.tsv has an osm_qa column for it");
             lines.Add(string.Format(CultureInfo.InvariantCulture, "  none where OSM has no way either: {0}; failed routes whose OSM way was not walked: {1}", OsmNone, NoOsmPath));
+            lines.Add(string.Format(CultureInfo.InvariantCulture, "  found where OSM has no way (through joins OSM does not have, not counted above): {0}", FoundOsmNone));
             return lines;
         }
     }

@@ -3209,6 +3209,12 @@ so many, spread over the map; all when not given.
   and whether it is mainline or link (by OSM's `_link` tag). `summary.txt`
   gives the breakdown: found, pathfinder at fault, network at fault by cause,
   refused (OSM joins the two only through refused pieces), and OSM data.
+  Every pair is asked of OSM's roads, found or not: a route found where OSM
+  has no way ran through a join OSM does not have (a road joined to one it
+  crosses on another level), so it is counted apart ("found where OSM has no
+  way") and not among the routes OSM joins, nor driven by the drive pass
+  (#1238). Before, a false join the import stopped making lowered the routes
+  OSM joins.
 - **Pictures.** `junctions/NNNN-<x>_<z>-top.png`, straight down, framed to
   the junction's outline and turns and 60 m round them, and `-low.png`, 30
   degrees up, from out along its busiest arm, in photo mode's light at 13:00

@@ -206,6 +206,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARouteFoundWhereOsmHasNoWayIsNotAmongTheRoutesOsmJoins()
+        {
+            // Round 2 of #1238 found 108 Pontinha routes, more than the 101 pairs OSM joins there: some ran through a trunk road joined to
+            // the slip road it crosses on another level. When the import stopped making that join, the routes "OSM joins" fell with it.
+            var a = new RouteAttribution();
+            a.AddFound(true);
+            a.AddFound(true);
+            a.AddFound(false);
+            a.Add(RouteOutcome.Network, BreakCause.LostJoin);
+            Assert.That(a.Joined, Is.EqualTo(3), "two found and one cut; not the one OSM has no way for");
+            Assert.That(a.Count(RouteOutcome.Found), Is.EqualTo(2));
+            Assert.That(a.FoundOsmNone, Is.EqualTo(1));
+            string text = string.Join("\n", a.Lines());
+            Assert.That(text, Does.Contain("routes OSM joins: 3; found 2 (66.7 %)"));
+            Assert.That(text, Does.Contain("found where OSM has no way (through joins OSM does not have, not counted above): 1"));
+        }
+
+        [Test]
         public void RoutesPerSegmentCountEachSegmentOnceARoute()
         {
             var routes = new SegmentRoutes(4);
