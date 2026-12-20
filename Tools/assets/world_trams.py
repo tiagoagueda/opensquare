@@ -38,7 +38,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
-from europe_vehicles import check_doors, door, spin_wheel  # noqa: E402
+from europe_vehicles import bellows, check_doors, door, sections_toml, spin_wheel, split  # noqa: E402
 import country_vehicles as cv  # noqa: E402
 
 PACK_ID = "core.vehicles-trams"
@@ -125,7 +125,7 @@ def tt_section(m, z0, z1, W, door_zs, cab_front=None, cab_back=None):
     cv.side_boxes(m, "tt_red", W, 0.25, TT_FLOOR - 0.1, a + 0.05, b - 0.05)       # skirt
     m.box("paint_black", -bw / 2 + 0.3, bw / 2 - 0.3, 0.3, TT_FLOOR - 0.1, a + 0.3, b - 0.3)
     gaps = [(z - 0.9, z + 0.9) for z in door_zs]
-    cv.side_boxes(m, "paint_black", W, TT_FLOOR + 0.75, TT_ROOF - 0.35, a + 0.15, b - 0.15, proud=0.01)  # the band
+    cv.side_boxes(m, "paint_black", W - 0.02, TT_FLOOR + 0.75, TT_ROOF - 0.35, a + 0.15, b - 0.15, proud=0.01)  # the band, behind the panes and doors
     cv.window_row(m, W, a + 0.2, b - 0.2, TT_FLOOR + 0.85, TT_ROOF - 0.45, gaps, pane=1.7)
     cv.doors_both_sides(m, W, door_zs, 1.3, TT_FLOOR - 0.25, TT_FLOOR + 2.0, leaf="glass", frame="paint_black")
     # Roof equipment: resistors, converter and the transformer's cooler for the AC system.
@@ -133,16 +133,19 @@ def tt_section(m, z0, z1, W, door_zs, cab_front=None, cab_back=None):
 
 
 def tram_train(m):
-    hl = TT_L / 2
-    sections = [(hl - 14.0, hl), (-4.6, 4.6), (-hl, -hl + 14.0)]
-    tt_section(m, sections[0][0] + 0.05, sections[0][1], TT_W, [hl - 4.0, hl - 10.2], cab_front=True)
-    tt_section(m, sections[1][0] + 0.05, sections[1][1] - 0.05, TT_W, [])
-    tt_section(m, sections[2][0], sections[2][1] - 0.05, TT_W, [-hl + 4.0, -hl + 10.2], cab_back=True)
-    for z in (4.6, -4.6):  # the bellows at the joints
-        m.box("paint_black", -TT_W / 2 + 0.15, TT_W / 2 - 0.15, TT_FLOOR, TT_ROOF - 0.1, z - 0.06, z + 0.06)
-    for z in (hl - 2.6, 4.6, -4.6, -hl + 2.6):
-        cv.bogie_at(m, z, 1435, r=0.29, base=1.8)
-    cv.pantograph(m, 0.0, TT_ROOF + 0.45, 5.0)
+    # Two end sections and a middle one that share the bogies under the joints (#1330).
+    hl, joint, gap = TT_L / 2, 4.6, cv.TRAM_GAP
+    end = hl - 2.6
+    front, middle, rear = split(m, [joint, -joint], [[end, joint], [joint, -joint], [-joint, -end]])
+    tt_section(front, joint + gap / 2, hl, TT_W, [hl - 4.0, hl - 10.2], cab_front=True)
+    tt_section(middle, -joint + gap / 2, joint - gap / 2, TT_W, [])
+    tt_section(rear, -hl, -joint - gap / 2, TT_W, [-hl + 4.0, -hl + 10.2], cab_back=True)
+    for n, z in ((1, joint), (2, -joint)):
+        b = bellows(m, n, z, gap, TT_W / 2 - 0.15, TT_FLOOR, TT_ROOF - 0.1)
+        cv.bogie_at(b.child("bogie", (0, 0, z)), 0.0, 1435, r=0.29, base=1.8)  # turns half-way between its two sections
+    cv.bogie_at(front, end, 1435, r=0.29, base=1.8)
+    cv.bogie_at(rear, -end, 1435, r=0.29, base=1.8)
+    cv.pantograph(middle, 0.0, TT_ROOF + 0.45, 5.0)
 
 
 add("tram-train", "Dual-system tram-train",
@@ -204,6 +207,7 @@ def hk_tram(m):
         m.box("paint_black", -0.45, 0.45, mid + 0.02, mid + 0.32, za - sgn * 0.01, zb)            # destination blind
         lamps(m, sgn, z + sgn * 0.03, 1.25, 0.6)
     # One truck of two axles, 2.9 m apart.
+    split(m, [], [[1.45, -1.45]])  # in one piece on its two axles (#1330)
     g = HK_GAUGE / 1000.0
     m.box("paint_black", -g / 2 - 0.2, g / 2 + 0.2, 0.22, 0.5, -1.9, 1.9)
     for z in (-1.45, 1.45):
@@ -261,6 +265,7 @@ def w_class(m):
     cv.doors_both_sides(m, W, [-0.8, 0.8], 1.4, drop - 0.2, top - 0.45, leaf="varnish", frame="paint_black")
     m.taper("paint_grey", bw, bw - 0.6, top - 0.15, top + 0.1, -hl + 0.15, hl - 0.15, -hl + 0.5, hl - 0.5)
     m.box("paint_grey", -W / 4, W / 4, top + 0.1, top + 0.3, -hl + 1.5, hl - 1.5)             # clerestory
+    split(m, [], [[hl - 3.0, -hl + 3.0]])  # in one piece, both bogies on the track (#1330)
     for z in (-hl + 3.0, hl - 3.0):
         cv.bogie_at(m, z, 1435, r=0.34, base=1.5)
     cv.pantograph(m, 0.0, top + 0.3, 5.2)
@@ -279,9 +284,9 @@ add("au-w-class-tram", "W-class tram, Melbourne",
 # Writing
 # =============================================================================
 
-def asset_toml(v, lo, hi, parts):
+def asset_toml(v, lo, hi, parts, sections):
     """country_vehicles' asset.toml, named for this script, with the cabs, the tram-train key and the sourced tightest curve."""
-    text = cv.vehicle_toml(v, lo, hi, parts).replace("Tools/assets/country_vehicles.py", SCRIPT)
+    text = cv.vehicle_toml(v, lo, hi, parts, sections).replace("Tools/assets/country_vehicles.py", SCRIPT)
     lines = text.split("\n")
     at = next(i for i, line in enumerate(lines) if line.startswith("gauge_mm = "))
     extra = []
@@ -339,7 +344,7 @@ def write_pack(out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(asset_toml(v, lo, hi, cv.moving_parts(m)))
+            f.write(asset_toml(v, lo, hi, cv.moving_parts(m), sections_toml(m)))
         if listing:
             print(f"{v['id']:22} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  {m.triangles():6d} tris")
     write_metas(out)
