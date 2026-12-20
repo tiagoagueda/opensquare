@@ -41,6 +41,26 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>A ridge across x, 14 m high and some 300 m wide, its top at x = 60: a road along x climbs over it.</summary>
+        sealed class Ridge : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
+                    float off = (map.Min.x + gi * map.CellSize - 60f) / 90f;
+                    heights[(j << HeightTile.Shift) + i] = 10f + 14f * math.exp(-off * off);
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
         World m_World;
         EntityManager Em => m_World.EntityManager;
 
@@ -174,6 +194,52 @@ line = [[0.0, " + ends + @", -250.0], [0.0, " + top + @", -110.0], [0.0, " + top
             Entity above = Place(deckAt, out reason);
             Assert.That(reason, Is.Null, "a stop on the deck over a stop below is not in its way");
             Assert.That(PositionOf(above).y, Is.GreaterThan(11f), "on the deck");
+        }
+
+        [Test]
+        public void OnARoadOverAHillAStopStandsOnTheStreetNotAtItsCurve()
+        {
+            MapSession.Close();
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Ridge()), "Ridge");
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(-230f, 10f, 0f), new float3(230f, 10f, 0f))), Is.GreaterThan(0));
+            float furthest = 0f;
+            for (float x = -160f; x <= 160f; x += 80f)
+            {
+                var at = new float3(x, MapSession.GroundHeight(x, 5f), 5f);
+                Entity road = TransportEditor.FindStopRoad(Em, at, TransportEditor.StopSnapRadius, out float t);
+                RoadSegment s = Em.GetComponentData<RoadSegment>(road);
+                float3 on = s.Curve.Position(t);
+                furthest = math.max(furthest, math.abs(on.y - MapSession.GroundHeight(on.x, on.z)));
+                Entity stop = Place(at, out string reason);
+                Assert.That(reason, Is.Null, $"x {x}");
+                float3 p = PositionOf(stop);
+                Assert.That(p.y, Is.EqualTo(MapSession.GroundHeight(p.x, p.z)).Within(0.05f), $"on the street at x {x} (#1328)");
+                Assert.That(TransportEditor.StopOffGround(p), Is.False);
+            }
+
+            Assert.That(furthest, Is.GreaterThan(BusStopRules.TunnelBelow), "the curve runs far enough off the street for this to test it");
+
+            // Uphill towards +x on the near side of the ridge: a stop facing +z has +x at its right hand.
+            Entity street = TransportEditor.FindStopRoad(Em, new float3(0f, MapSession.GroundHeight(0f, 0f), 0f), 5f, out float middle);
+            Assert.That(TransportEditor.SlopeAlong(Em, street, middle, 0f, 20f), Is.GreaterThan(0.02f));
+            Assert.That(TransportEditor.SlopeAlong(Em, street, middle, math.PI, 20f), Is.LessThan(-0.02f), "facing the other way it leans the other way");
+        }
+
+        [Test]
+        public void AStopSavedOffItsHillyStreetSettlesOnItAndOneOnADeckStays()
+        {
+            Deck(1, RoadPresets.LocalStreet);
+            Entity onDeck = Place(new float3(5f, 12f, 20f), out _);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(300f, 5f, 300f), new float3(500f, 5f, 300f))), Is.GreaterThan(0));
+            Entity sunk = Place(new float3(400f, 5f, 305f), out string reason);
+            Assert.That(reason, Is.Null);
+            TransportFacility f = Em.GetComponentData<TransportFacility>(sunk);
+            f.Position.y -= 5f;
+            Em.SetComponentData(sunk, f);
+            Assert.That(TransportEditor.SettleStopsOnTheGround(Em), Is.EqualTo(1));
+            Assert.That(PositionOf(sunk).y, Is.EqualTo(5f).Within(0.05f));
+            Assert.That(PositionOf(onDeck).y, Is.EqualTo(12f).Within(0.1f));
+            Assert.That(TransportEditor.SettleStopsOnTheGround(Em), Is.EqualTo(0), "nothing left to move");
         }
 
         [Test]

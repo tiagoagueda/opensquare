@@ -63,8 +63,8 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
-        /// Whether a tram climbs the tram track of a lane: by its slope, and always where the track is a mapped
-        /// street's (<paramref name="mapped"/>, #1272): real trams run there, and the slope of a mapped street is
+        /// Whether a tram climbs the tram track of a lane: by its slope, and always where the track came with a mapped
+        /// city (<paramref name="mapped"/>, #1272; track a player adds there does not, #1319): real trams run there, and the slope of a mapped street is
         /// the survey's roofs and walls as much as the street.
         /// </summary>
         public static bool ClimbsTrack(TransitVehicleType type, int gradePermille, bool mapped) => mapped || Climbs(type, gradePermille);

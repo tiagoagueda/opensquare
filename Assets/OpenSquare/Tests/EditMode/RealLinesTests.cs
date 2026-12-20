@@ -242,6 +242,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheOtherDirectionOfAnOsmRouteIsItsWayBack()
+        {
+            RealLine tram = RealLines.Distinct(ReadOsm()).Single(l => l.Label == "28");
+            Assert.That(tram.Back.Select(s => s.Id), Is.EqualTo(new[] { "3", "1" }), "from the far end (#1321)");
+            RealLines.Project(new[] { tram }, 38.7, -9.14);
+            Assert.That(tram.Back[0].Position.Y, Is.GreaterThan(100f), "projected too");
+
+            // A short working the same way is no way back, nor the other direction in another source.
+            RealLine Route(string source, params double[] latitudes)
+            {
+                var line = new RealLine { Source = source, Mode = TransitMode.Bus, Label = "7" };
+                foreach (double latitude in latitudes) line.Stops.Add(new RealStop { Latitude = latitude });
+                return line;
+            }
+
+            RealLine there = Route("osm", 10.0, 10.1, 10.2);
+            List<RealLine> one = RealLines.Distinct(new[] { there, Route("osm", 10.0, 10.1), Route("gtfs", 10.2, 10.0) });
+            Assert.That(one, Is.EqualTo(new[] { there }));
+            Assert.That(there.Back, Is.Empty);
+            RealLines.Distinct(new[] { there, Route("osm", 10.2, 10.05) });
+            Assert.That(there.Back.Count, Is.EqualTo(2));
+        }
+
+        [Test]
         public void OsmRoutesWithoutStopsUsePlatformsThenTaggedNodes()
         {
             List<RealLine> lines = ReadOsm();
@@ -292,6 +316,49 @@ namespace OpenSquare.Tests
             Assert.That(stops[0].Platform.X - stops[0].Position.X, Is.EqualTo(6.1f).Within(0.3f));
             Assert.That(stops[0].Platform.Y - stops[0].Position.Y, Is.Zero.Within(0.1f));
             Assert.That(ReadOsm().First(l => l.Id == "20").Stops.Any(s => s.HasPlatform), Is.False, "a stop read from a platform is where passengers wait already");
+        }
+
+        /// <summary>Two stops on a north-south street, the first with a platform given as <paramref name="member"/> and <paramref name="shape"/>.</summary>
+        static List<RealStop> StopsWithPlatform(string member, string shape, string stopRole = "stop")
+        {
+            string osm = $@"<osm><relation id='7'>
+<member type='node' ref='1' role='{stopRole}'/>{member}
+<member type='node' ref='2' role='{stopRole}'/>
+<tag k='type' v='route'/><tag k='route' v='tram'/><tag k='ref' v='3'/></relation>{shape}
+<node id='1' lat='38.7000' lon='-9.1400'/><node id='2' lat='38.7100' lon='-9.1400'/></osm>";
+            List<RealLine> lines = ReadOsm(osm);
+            RealLines.Project(lines, 38.705, -9.14);
+            return lines.Single().Stops;
+        }
+
+        // A platform 60 m long, its near edge 4.3 m east of the stop's street and its far edge 8.7 m (#1320).
+        const string Line4 = "<nd lat='38.69973' lon='-9.13995'/><nd lat='38.70027' lon='-9.13995'/>";
+        const string Area4 = "<nd lat='38.69973' lon='-9.13995'/><nd lat='38.70027' lon='-9.13995'/><nd lat='38.70027' lon='-9.1399'/><nd lat='38.69973' lon='-9.1399'/><nd lat='38.69973' lon='-9.13995'/>";
+
+        [TestCase("node", "<node id='11' lat='38.7' lon='-9.13995'/>", TestName = "APlatformDrawnAsAPointIsUsed")]
+        [TestCase("way", "<way id='11'>" + Line4 + "</way>", TestName = "APlatformDrawnAsALineIsUsed")]
+        [TestCase("way", "<way id='11'>" + Area4 + "</way>", TestName = "APlatformDrawnAsAnAreaIsUsedAtItsNearEdge")]
+        [TestCase("way", "<way id='11'><nd ref='21'/><nd ref='22'/></way><node id='21' lat='38.69973' lon='-9.13995'/><node id='22' lat='38.70027' lon='-9.13995'/>",
+            TestName = "APlatformDrawnAsAWayOfNodesIsUsed")]
+        [TestCase("way", "<way id='11'><center lat='38.7' lon='-9.13995'/></way>", TestName = "APlatformGivenByItsCentreIsUsed")]
+        [TestCase("relation", "<relation id='11'><member type='way' ref='31' role='outer'>" + Area4 + "</member><tag k='type' v='multipolygon'/></relation>",
+            TestName = "APlatformDrawnAsAMultipolygonIsUsed")]
+        public void APlatformIsUsedHoweverItIsDrawn(string type, string shape)
+        {
+            List<RealStop> stops = StopsWithPlatform($"<member type='{type}' ref='11' role='platform'/>", shape);
+            Assert.That(stops.Select(s => s.HasPlatform), Is.EqualTo(new[] { true, false }));
+            Assert.That(stops[0].Platform.X - stops[0].Position.X, Is.EqualTo(4.3f).Within(0.3f), "its near edge");
+            Assert.That(stops[0].Platform.Y - stops[0].Position.Y, Is.Zero.Within(0.2f), "beside the stop, not at the platform's end");
+        }
+
+        [Test]
+        public void ARouteWithPlatformsOnlyStopsAtTheMiddleOfThoseDrawnAsAreas()
+        {
+            List<RealStop> stops = StopsWithPlatform("<member type='way' ref='11' role='platform'/>", "<way id='11'>" + Area4 + "</way>", "platform");
+            Assert.That(stops.Select(s => s.Id), Is.EqualTo(new[] { "1", "w11", "2" }));
+            Assert.That(stops[1].Position.X - stops[0].Position.X, Is.EqualTo(6.5f).Within(0.3f));
+            Assert.That(stops[1].Position.Y - stops[0].Position.Y, Is.Zero.Within(0.2f));
+            Assert.That(stops.Any(s => s.HasPlatform), Is.False, "each is where passengers wait already");
         }
 
         [Test]
@@ -365,6 +432,8 @@ namespace OpenSquare.Tests
             StringAssert.Contains("(38.7,-9.2,38.8,-9.1)", q);
             StringAssert.Contains("route_master", q);
             StringAssert.Contains("node(r.r)", q);
+            StringAssert.Contains("way(r.r:\"platform\")", q); // #1320
+            StringAssert.DoesNotContain("way(r.r);", q); // not the streets and tracks of every route
         }
 
         // ---------------------------------------------------------------- planning
@@ -377,6 +446,36 @@ namespace OpenSquare.Tests
         }
 
         static readonly Vector2 Min = new Vector2(-1000, -1000), Max = new Vector2(1000, 1000);
+
+        [Test]
+        public void EachWayOfALineKeepsItsOwnSideOfTheStreet()
+        {
+            // Stops 12 m apart across the street, closer than lines share stops at (#1321).
+            RealLine line = Line(TransitMode.Bus, "1", (0, -6), (300, -6), (600, -6));
+            line.Back.AddRange(Line(TransitMode.Bus, "b", (600, 6), (300, 6), (0, 6)).Stops);
+            RealLine second = Line(TransitMode.Bus, "2", (310, 6), (10, 6));
+            RealLinePlan plan = RealLines.Plan(new[] { line, second }, Min, Max, null);
+            Assert.That(plan.Lines[0].Stops, Is.EqualTo(new[] { new Vector2(0, -6), new Vector2(300, -6), new Vector2(600, -6) }));
+            Assert.That(plan.Lines[0].Back, Is.EqualTo(new[] { new Vector2(600, 6), new Vector2(300, 6), new Vector2(0, 6) }));
+            Assert.That(plan.Lines[1].Stops, Is.EqualTo(new[] { new Vector2(300, 6), new Vector2(0, 6) }), "a later line shares the stops of its own side");
+            Assert.That(plan.Lines[1].Back, Is.Empty);
+
+            // The other way round: the first line's stops are on the second's way back.
+            RealLine other = Line(TransitMode.Bus, "3", (0, 6), (300, 6));
+            other.Back.AddRange(Line(TransitMode.Bus, "c", (300, -6), (0, -6)).Stops);
+            plan = RealLines.Plan(new[] { Line(TransitMode.Bus, "1", (0, -6), (300, -6), (600, -6)), other }, Min, Max, null);
+            Assert.That(plan.Lines[1].Stops, Is.EqualTo(new[] { new Vector2(0, 6), new Vector2(300, 6) }));
+            Assert.That(plan.Lines[1].Back, Is.EqualTo(new[] { new Vector2(300, -6), new Vector2(0, -6) }));
+        }
+
+        [Test]
+        public void APartOfALineKeepsTheStopsBackBesideIt()
+        {
+            var stops = new[] { new Vector2(0, -6), new Vector2(300, -6), new Vector2(600, -6) };
+            var back = new[] { new Vector2(620, 6), new Vector2(320, 6), new Vector2(20, 6) };
+            Assert.That(RealLines.BackOfPart(back, stops, 0, 3), Is.EqualTo(back));
+            Assert.That(RealLines.BackOfPart(back, stops, 1, 2), Is.EqualTo(new[] { back[0], back[1] }));
+        }
 
         [Test]
         public void PlanningClipsToTheMapAndKeepsTheLongestRun()
@@ -397,7 +496,48 @@ namespace OpenSquare.Tests
             RealLinePlan plan = RealLines.Plan(new[] { a, b }, Min, Max, Snap);
             Assert.That(plan.Lines.Single().Line, Is.SameAs(a));
             Assert.That(plan.Lines[0].Stops[1], Is.EqualTo(new Vector2(300, 5)), "where the road is");
-            Assert.That(plan.OffMap, Is.EqualTo(1));
+            Assert.That(plan.OffMap, Is.Zero, "line 2 is on the map, only without a road (#1327)");
+            Assert.That(plan.LeftOut.Single().Line, Is.SameAs(b));
+            Assert.That(plan.LeftOut[0].Reason, Is.EqualTo("There is no street near its stops on the map."));
+        }
+
+        [Test]
+        public void LinesLeftOutOnTheMapAreNamedWithWhyAndThoseOutsideItAreNot()
+        {
+            // #1327: Paris T5 and T6 were left out without a word.
+            RealLine t5 = Line(TransitMode.Tram, "T5", (0, 0), (300, 0));
+            RealLine t6 = Line(TransitMode.Tram, "T6", (0, 500), (300, 500));
+            RealLine metro = Line(TransitMode.Metro, "M13", (0, 0), (600, 0));
+            RealLine ferry = Line(TransitMode.Ferry, "F", (0, 0), (500, 0));
+            RealLine outside = Line(TransitMode.Tram, "T9", (0, 0), (3000, 0));
+            RealLinePlan plan = RealLines.Plan(new[] { t5, t6, metro, ferry, outside }, Min, Max, (p, m) => (Vector2?)null);
+            Assert.That(plan.Lines, Is.Empty);
+            Assert.That(plan.OffMap, Is.EqualTo(1), "one stop on the map is no line there");
+            Assert.That(plan.LeftOut.Select(l => l.Line), Is.EqualTo(new[] { t5, t6, metro, ferry }));
+            Assert.That(RealLines.Describe(plan.LeftOut), Is.EqualTo(
+                "T5, T6: There is no tram track near its stops on the map. M13: There is no railway near its stops on the map. F: The game does not run lines of its kind."));
+        }
+
+        [Test]
+        public void ANoticeNamesOnlyTheFirstLines()
+        {
+            var many = Enumerable.Range(1, RealLines.MostNamed + 3).Select(i => Line(TransitMode.Bus, "B" + i)).ToList();
+            Assert.That(RealLines.NamesOf(many), Does.StartWith("B1, B2, ").And.EndsWith("B12 and 3 more"));
+        }
+
+        [Test]
+        public void ALightRailLineOnTramTrackRunsAsATramAndTheOtherWayRound()
+        {
+            // Tram track along y = 0, a light railway along y = 500 (#1327).
+            Vector2? Snap(Vector2 p, TransitMode m) => (m == TransitMode.Tram) == (p.Y < 250) ? p : (Vector2?)null;
+            RealLine light = Line(TransitMode.LightRail, "A", (0, 0), (300, 0), (600, 500));
+            RealLine tram = Line(TransitMode.Tram, "B", (0, 500), (300, 500));
+            RealLine own = Line(TransitMode.Tram, "C", (0, 0), (300, 500));
+            RealLinePlan plan = RealLines.Plan(new[] { light, tram, own }, Min, Max, Snap);
+            Assert.That(light.Mode, Is.EqualTo(TransitMode.Tram), "two of its three stops are by tram track");
+            Assert.That(tram.Mode, Is.EqualTo(TransitMode.LightRail));
+            Assert.That(own.Mode, Is.EqualTo(TransitMode.Tram), "no better as the other");
+            Assert.That(plan.Lines.Count, Is.EqualTo(2));
         }
 
         [Test]

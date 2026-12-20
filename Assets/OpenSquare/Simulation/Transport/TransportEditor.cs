@@ -323,21 +323,22 @@ namespace OpenSquare.Simulation.Transport
         /// traffic lanes a boarding cape, the pavement brought out to the track;
         /// within an island's width of the track an island beside it (#193); between
         /// the tracks a central platform. Those in the street face the track.
+        /// With <paramref name="tramTrack"/> it goes beside the nearest tram track, also where another road is nearer (#1327).
         /// </summary>
-        public static bool SnapStop(EntityManager em, float3 p, out float3 position, out float yaw)
+        public static bool SnapStop(EntityManager em, float3 p, out float3 position, out float yaw, bool tramTrack = false)
         {
             position = p;
             yaw = 0f;
             float3 cursor = p;
             if (MapSession.HasMap) cursor.y = math.max(cursor.y, MapSession.GroundHeight(p.x, p.z));
-            Entity segment = FindStopRoad(em, cursor, StopSnapRadius, out float t);
+            Entity segment = FindStopRoad(em, cursor, StopSnapRadius, out float t, tramTrack);
             if (segment == Entity.Null)
             {
                 return false;
             }
 
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
-            float3 at = s.Curve.Position(t);
+            float3 at = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(t));
             float3 tangent = s.Curve.Direction(t);
             float2 along = math.normalizesafe(tangent.xz, new float2(1f, 0f));
             float2 right = new float2(along.y, -along.x);
@@ -371,9 +372,9 @@ namespace OpenSquare.Simulation.Transport
         /// bays are off the carriageway (<see cref="TransportFacilityType.OffStreet"/>) set back
         /// behind them, its front a lay-by's width from the road (#194).
         /// </summary>
-        public static bool SnapStop(EntityManager em, TransportFacilityType type, float3 p, out float3 position, out float yaw)
+        public static bool SnapStop(EntityManager em, TransportFacilityType type, float3 p, out float3 position, out float yaw, bool tramTrack = false)
         {
-            if (!SnapStop(em, p, out position, out yaw))
+            if (!SnapStop(em, p, out position, out yaw, tramTrack))
             {
                 return false;
             }
@@ -977,12 +978,12 @@ namespace OpenSquare.Simulation.Transport
         /// not asked (<see cref="StopRefusal"/>, a real stop imported: #1272).
         /// </summary>
         public static Entity Place(EntityManager em, TransportFacilityType type, float3 position, float yaw, int levels, bool editor, out string reason, out long costCents,
-            Core.Underground.GroundMitigation mitigation = Core.Underground.GroundMitigation.Auto, StopRefusal waived = StopRefusal.None)
+            Core.Underground.GroundMitigation mitigation = Core.Underground.GroundMitigation.Auto, StopRefusal waived = StopRefusal.None, bool tramTrack = false)
         {
             costCents = 0;
             if (type != null && type.Kind == TransportFacilityKind.BusStop)
             {
-                if (!SnapStop(em, type, position, out position, out yaw))
+                if (!SnapStop(em, type, position, out position, out yaw, tramTrack))
                 {
                     reason = Translations.Mark("A stop stands beside a road.");
                     return Entity.Null;
@@ -1086,7 +1087,10 @@ namespace OpenSquare.Simulation.Transport
                 if (stops.Length < 2)
                 {
                     em.DestroyEntity(lineEntity);
+                    continue;
                 }
+
+                DropReturnStop(em, lineEntity, e); // #1321
             }
 
             em.DestroyEntity(e);
@@ -1234,7 +1238,16 @@ namespace OpenSquare.Simulation.Transport
                         {
                             // There and back as it will run (its double-ended vehicles may turn at the ends); else round.
                             if (TransitSystems.Of(m).TwoWay && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null) run = LineShape.TwoWay;
-                            else why = CannotReach(em, depot, stops, built.Id, LineShape.Loop, out reached, out at);
+                            else
+                            {
+                                why = CannotReach(em, depot, stops, built.Id, LineShape.Loop, out reached, out at);
+                                // A tram line that ends on single track has no way round: its double-ended trams go there and back (#1263).
+                                if (why != null && m == TransitMode.Tram && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null)
+                                {
+                                    why = null;
+                                    run = LineShape.TwoWay;
+                                }
+                            }
                         }
 
                         if (why == null)
@@ -1408,6 +1421,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BusLine line = em.GetComponentData<BusLine>(e);
+            List<TransitVehicleType> builds = null;
             if (colour.HasValue)
             {
                 if (colour.Value < 0 || colour.Value > 0xFFFFFF)
@@ -1481,7 +1495,9 @@ namespace OpenSquare.Simulation.Transport
                     return Translations.Mark("Buses only: that vehicle cannot run on a bus line.");
                 }
 
-                line.VehicleType = new FixedString32Bytes(vehicleType);
+                // Its builds to other gauges, the line's first: a line on 1450 mm track takes the model built for it (#1315).
+                builds = TransitVehicleCatalog.BuildsForLine(type, TransitVehicleCatalog.Type(line.VehicleType.ToString()));
+                line.VehicleType = new FixedString32Bytes(builds[0].Id);
             }
 
             if (operatorId != null)
@@ -1518,8 +1534,15 @@ namespace OpenSquare.Simulation.Transport
             {
                 var current = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) current.Add(s.Stop);
-                string cut = PlatformsTooShort(em, current, line.VehicleType.ToString()) ??
-                             CannotReach(em, line.Depot, current, line.VehicleType.ToString(), (LineShape)line.Shape, OutsidePoint(em, line));
+                string Cut(string model) => PlatformsTooShort(em, current, model) ?? CannotReach(em, line.Depot, current, model, (LineShape)line.Shape, OutsidePoint(em, line));
+                string cut = Cut(line.VehicleType.ToString());
+                for (int i = 1; cut != null && builds != null && i < builds.Count; i++)
+                {
+                    if (Cut(builds[i].Id) != null) continue;
+                    line.VehicleType = new FixedString32Bytes(builds[i].Id);
+                    cut = null;
+                }
+
                 if (cut != null)
                 {
                     return cut;
@@ -1877,6 +1900,7 @@ namespace OpenSquare.Simulation.Transport
                 buffer.Add(new BusLineStop { Stop = stop });
             }
 
+            if (em.HasBuffer<BusLineReturnStop>(e)) em.RemoveComponent<BusLineReturnStop>(e); // the way back goes with the new stops (#1321)
             Bump(em);
             return null;
         }

@@ -3423,6 +3423,43 @@ msgstr ""
 msgid "A vehicle needs to wear with age or distance."
 msgstr ""
 
+#. An asset check. section-N is a node name and [vehicle_sections] a file table: keep them as they are.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "The model has section-N nodes but the asset no [vehicle_sections] table: it is drawn as one rigid piece."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "A joint or bogie in [vehicle_sections] is beyond the vehicle's ends."
+msgstr ""
+
+#. An asset check. section-{0} is a node name ({0} a number) and [vehicle_sections] a file table: keep them as they are; {1} is how many sections the table lists.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "The model has no mesh in a node named section-{0}: [vehicle_sections] lists {1} sections."
+msgstr ""
+
+#. An asset check. section-{0} is a node name, {0} a number: keep it as it is; +Z is the axis the front points along.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "The node section-{0} does not reach its joint: sections are numbered from the front (+Z), and modelled straight, where they belong in the vehicle."
+msgstr ""
+
+#. An asset check. section-N is a node name and [vehicle_sections] a file table: keep them as they are; {0} is a number.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "The model has more section-N nodes than the {0} sections of [vehicle_sections]."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "The model has bellows-N nodes for a joint the vehicle does not have: bellows-1 is between sections 1 and 2."
+msgstr ""
+
+#. An asset check. section-N and bellows-N are node names: keep them as they are; {0} is how many meshes.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "Meshes outside every section-N and bellows-N node do not bend with the vehicle: {0} of them."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "Give how much {0} it uses per km."
@@ -7016,7 +7053,7 @@ msgstr ""
 msgid "the git client shipped with the game could not start"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -11412,6 +11449,14 @@ msgid "Centre line: as the region's rules give it"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
+msgid "Single tram track from OpenStreetMap"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
+msgid "Tram track from OpenStreetMap"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Osm/OsmStreetSections.cs
 msgid "Street from OpenStreetMap"
 msgstr ""
 
@@ -13286,6 +13331,31 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/RailFreight.cs
 msgid "Container freight train"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
+#, csharp-format
+msgid "{0} and {1} more"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/RealLines.cs
+msgid "Its stops on the map are too close together to be a line."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/RealLines.cs
+msgid "There is no tram track near its stops on the map."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/RealLines.cs
+msgid "There is no railway near its stops on the map."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/RealLines.cs
+msgid "There is no street near its stops on the map."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/RealLines.cs
+msgid "The game does not run lines of its kind."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Ropeways.cs
@@ -17654,11 +17724,6 @@ msgstr[1] ""
 
 #: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
 #, csharp-format
-msgid "{0} and {1} more"
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Multiplayer/MultiplayerDesync.cs
-#, csharp-format
 msgid "The game went out of sync at turn {0}"
 msgstr ""
 
@@ -18015,7 +18080,7 @@ msgstr ""
 msgid "Ferries sail 5 minutes or more apart."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "There is no such line."
 msgstr ""
 
@@ -18154,6 +18219,18 @@ msgstr ""
 msgid "Only a train line has a top speed of its own."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
+msgid "Only bus and tram lines in town have their own stops for the way back."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Every point of a line must be a bus stop."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "A line needs at least two stops."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 #, csharp-format
 msgid "The depot has no room for that many {0}."
@@ -18231,10 +18308,6 @@ msgid "Every point of a train line must be a rail station."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "Every point of a line must be a bus stop."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "A tram stops only beside tram track."
 msgstr ""
 
@@ -18244,10 +18317,6 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Only trams call at a stop on an island in the street."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-msgid "A line needs at least two stops."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
@@ -29755,6 +29824,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
 msgid "Run the weekday timetable at weekends too"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.cs
+msgid "The other way, the line calls across the street: show that stop"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.cs
@@ -54366,6 +54439,16 @@ msgstr ""
 #. description of the asset core.vehicles-trams/au-w-class-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/au-w-class-tram/asset.toml
 msgid "A 14.6 m drop-centre tram on two bogies, green with cream bands, as Melbourne ran from the 1920s and runs on its City Circle today: standard gauge, 600 V, sliding doors to a low centre each side."
+msgstr ""
+
+#. name of the asset core.vehicles-trams/ca-toronto-streetcar.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/ca-toronto-streetcar/asset.toml
+msgid "Low-floor streetcar, Toronto"
+msgstr ""
+
+#. description of the asset core.vehicles-trams/ca-toronto-streetcar.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/ca-toronto-streetcar/asset.toml
+msgid "A 30 m five-section low-floor streetcar in red for Toronto's 1495 mm track: it turns on curves of 11 m, its doors are on the right only and it has one cab, so it turns on loops; a pantograph, and a trolley pole for older wires."
 msgstr ""
 
 #. name of the asset core.vehicles-trams/hk-double-deck-tram.

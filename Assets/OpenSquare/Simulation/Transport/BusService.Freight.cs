@@ -136,6 +136,7 @@ namespace OpenSquare.Simulation.Transport
             run.InSiding = true;
             foreach (long b in run.Onward) LetGo(b, run);
             run.Onward.Clear();
+            run.Tail.Clear();
             Release(run);
         }
 

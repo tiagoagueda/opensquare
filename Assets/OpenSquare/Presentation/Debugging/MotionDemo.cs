@@ -12,7 +12,8 @@ namespace OpenSquare.Presentation.Debugging
     /// and a row of people (core.europe-people) standing beside the same
     /// people walking, with cyclists on their bicycles; and a playground,
     /// park gates, a windmill and a fire station shut (as at night) beside
-    /// open, swinging and turning. Display only; nothing
+    /// open, swinging and turning; and every articulated vehicle of the catalog
+    /// (#1330) going round a street corner on a slope. Display only; nothing
     /// in the simulation.
     /// </summary>
     public sealed class MotionDemo : MonoBehaviour
@@ -82,6 +83,41 @@ namespace OpenSquare.Presentation.Debugging
                 Place(Places[i], new float3(x, 0f, start.z + 90f), default);
                 Place(Places[i], new float3(x, 0f, start.z + 150f), day);
             }
+
+            PlaceBent(start + new float3(0f, 0f, 220f), moving);
+        }
+
+        static readonly Core.Assets.VehiclePath s_Way = new Core.Assets.VehiclePath();
+        static readonly Core.Assets.SectionPose[] s_Sections = new Core.Assets.SectionPose[Core.Assets.VehicleSections.MaxSections];
+
+        /// <summary>Every vehicle with body sections, half-way round a corner of 18 m radius that climbs 8 %, all standing over their place on the ground.</summary>
+        static void PlaceBent(float3 start, in ModelPose pose)
+        {
+            if (Core.Assets.AssetCatalog.Current == null) return;
+            int n = 0;
+            foreach (Core.Assets.CatalogAsset asset in Core.Assets.AssetCatalog.Current.Vehicles)
+            {
+                Core.Assets.VehicleSections sections = asset.Definition.Spec?.Sections;
+                if (sections == null) continue;
+                float3 at = start + new float3(n % 12 * 45f, 0f, n / 12 * 50f);
+                n++;
+                at.y = MapSession.GroundHeight(at.x, at.z) + 1f;
+                float length = (float)asset.Definition.DepthMetres;
+                bool road = asset.Definition.Mode == Core.Assets.VehicleMode.Road;
+                float front = 14f + length * 0.5f;
+                s_Way.Clear();
+                for (float back = 0f; back <= Core.Assets.SectionPlacement.PathLength(sections, road, length); back += Core.Assets.VehiclePath.Spacing) s_Way.Add(at + Corner(front - back));
+                Core.Assets.SectionPlacement.Place(sections, road, s_Way, length * 0.5f, s_Sections);
+                AssetModels.DrawSections(asset.Key, s_Sections, pose);
+            }
+        }
+
+        /// <summary>The corner of <see cref="PlaceBent"/> by the distance along it: north, then round to the east.</summary>
+        static float3 Corner(float s)
+        {
+            const float Radius = 18f, Climb = 0.08f;
+            float quarter = Radius * math.PI * 0.5f, a = math.clamp(s, 0f, quarter) / Radius;
+            return new float3(Radius * (1f - math.cos(a)) + math.max(0f, s - quarter), Climb * s, Radius * math.sin(a) + math.min(0f, s));
         }
 
         static readonly string[] Places =

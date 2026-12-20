@@ -153,6 +153,11 @@ namespace OpenSquare.Simulation.Transport
                         return; // still waiting for the railway: trains go meanwhile
                     }
 
+                    if (i > step && m_Sim.WaitsForTramBlock(agentId, turn))
+                    {
+                        return; // still waiting for single light-rail track a tram is on (#1313): the tram comes out meanwhile
+                    }
+
                     if (i == step)
                     {
                         m_RouteRequests.Add(new RouteRequest { Agent = agentId, Turn = turn.Id, Distance = 0f, Committed = true, Forced = true });

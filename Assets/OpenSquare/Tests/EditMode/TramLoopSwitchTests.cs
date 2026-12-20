@@ -110,6 +110,47 @@ namespace OpenSquare.Tests
             Assert.That(ends.Select(e => e.lane).Distinct().Count(), Is.EqualTo(2));
         }
 
+        /// <summary>A commuter or main line's passing loop (#1324): a switch at each end, sized for the line, and room for its curves.</summary>
+        [TestCase(RailKind.Commuter)]
+        [TestCase(RailKind.Heavy)]
+        public void ARailwaysLoopHasItsSwitchesToo(RailKind kind)
+        {
+            CrossSection Track(int tracks) => RailSections.FromRail(RailPresets.Compose(kind, tracks, Electrification.Overhead, RailRules.Current, 1435));
+            NetworkInput Pieces(float metres)
+            {
+                var input = new NetworkInput();
+                for (int i = 0; i <= 3; i++) input.Nodes.Add(new NetworkInput.Node { Position = new float3(metres * i, 0f, 0f) });
+                for (int i = 0; i < 3; i++) Piece(input, i, i + 1, Track(i == 1 ? 2 : 1));
+                input.ShapeJunctions();
+                return input;
+            }
+
+            LaneNetwork n = LaneNetworkBuilder.Build(Pieces(600f));
+            foreach (int node in new[] { 1, 2 })
+            {
+                TrackSwitch s = TrackSwitches.Find(n).Single(x => n.Turns[x.Diverging].Junction == node);
+                Assert.That(s.Loop, Is.True);
+                SwitchSize size = RailSwitches.Of(s.Size).Value;
+                Assert.That(size.Tram, Is.False, "no tram switch on a railway");
+                Assert.That(s.Size, Is.EqualTo(RailSwitches.ForLine(kind, Track(2).SpeedLimit)), "the line's size: " + size.Name);
+                foreach (NetTurn t in TrackTurns(n, node))
+                {
+                    Assert.That(RailBends.WideEnough(RailSections.MinRadius(t.Curve, 16), size.Radius), Is.True, "curves as wide as the switch's");
+                }
+
+                TrackSwitches.Roads(n, s, out List<Vector3> a, out List<Vector3> b);
+                Assert.That(SwitchParts.Of(s.Size, 1435, a, b, s.Loop).Any(p => p.Kind == SwitchPartKind.Blade), Is.True);
+            }
+
+            Assert.That(TrackSwitches.FacingLoopEnds(n, TrafficNetworkAdapter.Build(n).Network), Is.Empty, "a railway has signals, no tram indicator");
+
+            // Short pieces: the largest that fits, and no arm gives more than its share.
+            NetworkInput tight = Pieces(100f);
+            LaneNetwork small = LaneNetworkBuilder.Build(tight);
+            Assert.That(TrackSwitches.Find(small).Count, Is.EqualTo(2));
+            Assert.That(tight.Segments.All(x => x.StartTrim + x.EndTrim < 91f), Is.True);
+        }
+
         [Test]
         public void SingleTrackRunningOnIsNoSwitchAndItsJointStaysAPoint()
         {

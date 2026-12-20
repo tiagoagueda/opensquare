@@ -40,7 +40,7 @@ namespace OpenSquare.Simulation.Transport
                 for (int k = 0; k < n; k++)
                 {
                     float t = (k + 0.5f) / n;
-                    float3 on = curve.Position(t);
+                    float3 on = SurfaceOf(em, entities[i], segments[i].Vertical, curve.Position(t));
                     if (OffGroundAt(on)) continue;
                     float2 along = math.normalizesafe(curve.Direction(t).xz, new float2(1f, 0f));
                     float2 right = new float2(along.y, -along.x);

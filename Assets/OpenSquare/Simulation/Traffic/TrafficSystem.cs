@@ -538,7 +538,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             System.Collections.Generic.List<OpenSquare.Core.Transit.StreetLiftSpan> lifts = Transport.StreetLiftEditor.Spans(EntityManager);
             TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(singleton.Network, rules.Junction, rules.PedestriansFirstAtCrossings,
-                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts);
+                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap());
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;
             m_LaneSegment = LaneSegments(singleton, built);
@@ -546,6 +546,11 @@ namespace OpenSquare.Simulation.Traffic
             m_IntersectionNode = singleton?.Nodes;
             return built.Network;
         }
+
+        /// <summary>Half the map's size each way, metres, zero without a map: trams whose track leaves it come back by a loop beyond its edge (#1323).</summary>
+        static Unity.Mathematics.float2 HalfMap() => OpenSquare.Core.Terrain.MapSession.HasMap
+            ? new Unity.Mathematics.float2(OpenSquare.Core.Terrain.MapSession.Current.Definition.Width, OpenSquare.Core.Terrain.MapSession.Current.Definition.Length) * 0.5f
+            : default;
 
         // ---------------------------------------------------------------- saved games
 

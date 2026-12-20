@@ -274,6 +274,17 @@ namespace OpenSquare.Simulation.Transport
     }
 
     /// <summary>
+    /// A <see cref="BusLine"/>'s own stops for its way back (#1321), from its far end to its first stop, where they are
+    /// known (an imported line's); without it the line uses the stops across the street it finds
+    /// (<see cref="TransportEditor.SetLineReturnStops"/>).
+    /// </summary>
+    [InternalBufferCapacity(0)]
+    public struct BusLineReturnStop : IBufferElementData
+    {
+        public Entity Stop;
+    }
+
+    /// <summary>
     /// A mixed fleet (issue #190): the other vehicle types a <see cref="BusLine"/>
     /// runs besides its own (<see cref="BusLine.VehicleType"/>) and how many of
     /// each, in order; its own type runs the rest of <see cref="BusLine.Buses"/>

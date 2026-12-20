@@ -11,7 +11,7 @@ namespace OpenSquare.Simulation.Traffic
     {
         readonly TramPoints m_TramPoints = new TramPoints();
 
-        /// <summary>Per tram lane ending at facing points (two or more tram turns out of it): its turns, and which way each goes.</summary>
+        /// <summary>Per tram lane ending at facing points (two or more track turns out of it, onto street or railway track): its turns, and which way each goes.</summary>
         Dictionary<int, (int[] turns, PointsLie[] lies)> m_FacingPoints;
 
         /// <summary>The tram points and what their indicators show; keyed by the tram lane whose end they stand at.</summary>
@@ -40,7 +40,8 @@ namespace OpenSquare.Simulation.Traffic
                 foreach (int t in lane.TurnsAtEnd)
                 {
                     Turn turn = m_Network.Turns[t];
-                    if (turn.IsWalking || m_Network.Lanes[turn.ToLane].Kind != LaneKind.Tram) continue;
+                    LaneKind onto = m_Network.Lanes[turn.ToLane].Kind;
+                    if (turn.IsWalking || (onto != LaneKind.Tram && onto != LaneKind.Rail)) continue; // onto railway track too (#1324)
                     turns.Add(t);
                     float2 h = math.normalizesafe(turn.Path.EndHeading, new float2(0f, 1f));
                     headings.Add((h.x, h.y));

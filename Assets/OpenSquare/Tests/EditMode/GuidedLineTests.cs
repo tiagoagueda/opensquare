@@ -128,8 +128,10 @@ namespace OpenSquare.Tests
             Assert.That(rail.TrackCount, Is.EqualTo(2), "folded into one line, its central rail kept");
             Assert.That(rail.Electrification, Is.EqualTo(Electrification.Overhead));
             Assert.That(RailPresets.Get(rail.Id), Is.Not.Null, "a preset the save finds again");
-            CrossSection laid = OsmStreetSections.MakeRail(rail, OpenSquare.Core.Setup.TrafficSides.Default);
+            CrossSection laid = new OsmStreetSections().For(piece.Profile);
+            Assert.That(laid.Network, Is.EqualTo(TrackNetwork.Tram), "tram track, where guided trams run and tram stops stand (#1327)");
             Assert.That(laid.TrackGaugeMm, Is.EqualTo(CentralRail.GaugeMm));
+            Assert.That(laid.Lanes.Count(l => l.Type == LaneType.LightRail && l.Surface == Surface.Concrete), Is.EqualTo(2), "its surface tag");
             Assert.That(laid.Validate(), Is.Empty);
 
             // A steel line beside a guided one stays a line of its own.
@@ -160,6 +162,23 @@ namespace OpenSquare.Tests
         }
 
         // ---------------------------------------------------------------- track of its own (#1283)
+
+        /// <summary>The network audit warned at every joint of Paris T5: two guide rails meeting are no gauge mismatch (#1307).</summary>
+        [Test]
+        public void GuideRailsShareAGaugeAndASecondGaugeOfNoneDoesNot()
+        {
+            RailCrossSection Rail(int gauge, int second = 0) => new RailCrossSection
+            {
+                Kind = RailKind.LightRail,
+                Strips = { new RailStrip(RailStripType.Track, 3.2f, TrackDirection.Forward, TrackRole.Main, gauge, second) }
+            };
+            RailCrossSection guided = Rail(CentralRail.GaugeMm), standard = Rail(1435), iberian = Rail(1668), dual = Rail(1668, 1435);
+            Assert.That(guided.SharesGauge(guided), Is.True);
+            Assert.That(guided.SharesGauge(standard) || standard.SharesGauge(guided), Is.False);
+            Assert.That(guided.SharesGauge(dual) || dual.SharesGauge(guided), Is.False);
+            Assert.That(dual.SharesGauge(standard) && standard.SharesGauge(dual) && iberian.SharesGauge(dual), Is.True);
+            Assert.That(standard.SharesGauge(iberian), Is.False);
+        }
 
         [Test]
         public void LightRailHasACentralRailFormAndNoOtherKindHas()

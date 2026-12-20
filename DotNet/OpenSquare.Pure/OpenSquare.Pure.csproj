@@ -85,6 +85,7 @@
     <Compile Include="$(OsDir)Core\Roads\CrossingBarriers.cs" />
     <Compile Include="$(OsDir)Core\Roads\JunctionCorners.cs" />
     <Compile Include="$(OsDir)Core\Roads\JunctionPlate.cs" />
+    <Compile Include="$(OsDir)Core\Roads\TramKerbs.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSurfaceOrder.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGroundContact.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadPresetFile.cs" />
@@ -113,6 +114,8 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Apart.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Joins.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Under.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Onward.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\ImportStreetGround.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportCrossovers.cs" />
     <Compile Include="$(OsDir)Core\Networks\Parallel\**\*.cs" />
@@ -386,6 +389,7 @@
     <Compile Include="MathematicsShim.cs" />
     <Compile Include="EntitiesShim.cs" />
     <Compile Include="$(OsDir)Core\Roads\Bezier3.cs" />
+    <Compile Include="$(OsDir)Core\Roads\SurfaceFit.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadVerticalMode.cs" />
@@ -394,6 +398,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Trams.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramKerbs.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramLoops.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\JunctionSettings.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StageTraffic.cs" />
@@ -402,6 +407,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\RailSections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackSwitches.cs" />
@@ -417,9 +423,15 @@
     <Compile Include="$(OsDir)Core\Traffic\TrafficNetwork.cs" />
     <Compile Include="$(OsDir)Core\Traffic\TrafficPriorityRules.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\Pathfinder*.cs" />
+    <!-- Which stop and side of the street a line calls at each way (#1321). -->
+    <Compile Include="$(OsDir)Simulation\Traffic\LaneLocator.cs" />
+    <Compile Include="$(OsDir)Simulation\Transport\CallSides.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\MinHeap.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
+    <!-- A road rebuilt in hand and its price (#1314). -->
+    <Compile Include="$(OsDir)Core\Roads\Lanes\LaneDraft.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadCosts.cs" />
     <Compile Include="$(OsDir)Core\Traffic\GridNetwork.cs" />
   </ItemGroup>
 

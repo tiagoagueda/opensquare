@@ -32,6 +32,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// </summary>
             public bool Tunnel;
 
+            /// <summary>The road lies on the ground, whatever heights its curve has (#1329: it follows the terrain and is no landmark's deck): traffic on it is drawn on the ground.</summary>
+            public bool OnSurface;
+
             /// <summary>
             /// The heavy-traffic ban on the segment (issue #167, <see cref="Core.Traffic.LorryBans"/>):
             /// its own or its district's, whichever is stricter. Its lanes lose lorries

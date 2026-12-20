@@ -243,6 +243,57 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATramStreetsCornerIsRoundedOffInsideTheTramsCurve()
+        {
+            // #1325: standard-gauge track 18 m round a right angle would cross the pavement's corner.
+            CrossSection street = RoadPresets.Get(RoadPresets.TramStreet);
+            IntersectionGeometry.Arm tram = IntersectionGeometry.WithTram(default, street);
+            float inner = -tram.TramTracks.x, trim = 18f + inner;
+            RoadMeshBuilder mesh = Build(b => b.AddJunction(float3.zero, new List<RoadMeshBuilder.JunctionArm>
+            {
+                Arm(street, 0f, trim, atStart: true),
+                Arm(street, 90f, trim, atStart: true),
+            }));
+
+            var centre = new float3(trim, 0f, trim);
+            for (int degrees = 185; degrees <= 265; degrees += 10)
+            {
+                Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, centre + Dir(degrees) * 18f), Is.False, $"the rails at {degrees}°");
+                Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, centre + Dir(degrees) * 16.7f), Is.False, $"the tram's side at {degrees}°");
+            }
+
+            // The kerbs would meet at the corner: cut off there, pavement behind it, and the outside of the bend keeps its corner.
+            float kerb = street.CarriagewayEdges().y;
+            Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, new float2(kerb + 0.5f, kerb + 0.5f)), Is.False, "the pavement's corner is rounded off");
+            Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, new float2(kerb + 3f, kerb + 3f)), Is.True, "and lies behind it");
+            Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, new float2(0.5f - kerb, 0.5f - kerb)), Is.False, "no pavement over the carriageway outside");
+            Assert.That(Covers(mesh, RoadMeshBuilder.PavementSubMesh, new float2(-kerb - 1f, -kerb - 1f)), Is.True, "the pavement outside");
+        }
+
+        [TestCase(RoadPresets.TramTrack, RoadMeshBuilder.GrassSubMesh)]
+        [TestCase("core.tram-track-ballast", RoadMeshBuilder.BallastSubMesh)]
+        public void TheBedOfTramTrackThatBendsFollowsTheRails(string kind, int bed)
+        {
+            CrossSection track = RoadPresets.Get(kind);
+            IntersectionGeometry.Arm tram = IntersectionGeometry.WithTram(default, track);
+            float inner = -tram.TramTracks.x, trim = 25f + inner;
+            RoadMeshBuilder mesh = Build(b => b.AddJunction(float3.zero, new List<RoadMeshBuilder.JunctionArm>
+            {
+                Arm(track, 0f, trim, atStart: true),
+                Arm(track, 90f, trim, atStart: true),
+            }));
+
+            var centre = new float3(trim, 0f, trim);
+            for (int degrees = 185; degrees <= 265; degrees += 10)
+            {
+                Assert.That(Covers(mesh, bed, centre + Dir(degrees) * 25f), Is.True, $"under the inner rails at {degrees}°");
+                Assert.That(Covers(mesh, bed, centre + Dir(degrees) * (25f + 2f * inner)), Is.True, $"under the outer rails at {degrees}°");
+            }
+
+            Assert.That(Covers(mesh, bed, float3.zero), Is.False, "nothing laid out at the corner the rails cut");
+        }
+
+        [Test]
         public void AJunctionOfTramTrackOnGrassIsGrassWithItsEdging()
         {
             CrossSection track = RoadPresets.Get(RoadPresets.TramTrack);

@@ -44,9 +44,10 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <param name="turnOnRed">The ruleset's <c>turn_on_red</c>; the near side follows the lanes' traffic side.</param>
         /// <param name="lifts">Street lifts to join to the walking network (<see cref="StreetLiftLinks"/>), or null.</param>
+        /// <param name="halfMap">Half the map's size each way, metres, for the trams' way back beyond its edge (<see cref="TramEdgeLinks"/>, #1323); none: no edge.</param>
         public static Result Build(LaneNetwork lanes, PriorityRule priority = PriorityRule.YieldToRight, bool pedestriansFirstAtCrossings = true,
             bool roundaboutEntriesGiveWay = true, TurnOnRedRule turnOnRed = TurnOnRedRule.Never,
-            IReadOnlyList<Transit.StreetLiftSpan> lifts = null)
+            IReadOnlyList<Transit.StreetLiftSpan> lifts = null, float2 halfMap = default)
         {
             var builder = new TrafficNetworkBuilder
             {
@@ -111,6 +112,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
                     }
 
+                    if (lane.OnSurface) builder.SetOnSurface(reverseLane[i]); // #1329
                     roadLane.Add(i); // the traffic lane the other way is this lane's too (#1263: RoadLane keeps step with the traffic lanes)
                 }
 
@@ -118,6 +120,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 trafficLane[i] = builder.AddLane(kind, fromJunction, lane.ToJunction,
                     lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
+                if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)
                 {
                     // Vehicles change into it from the lane it widens out of, over its taper (#563).
@@ -272,7 +275,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
             LayTramCorners(builder, lanes, trafficTurn);
 
-            // Street lifts last, so the roads' lanes and turns keep their numbers.
+            // Then the trams' loops beyond the map's edge (#1323), and the street lifts last, so the roads' lanes and turns keep their numbers.
+            TramEdgeLinks.Add(builder, lanes, trafficLane, halfMap);
             StreetLiftLinks.Add(builder, lanes, trafficLane, lifts);
 
             TrafficNetwork network = builder.Build();

@@ -10,6 +10,7 @@ using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using NVector2 = System.Numerics.Vector2;
@@ -62,6 +63,13 @@ namespace OpenSquare.Commands
                 {
                     if (stop == null) return "Stops holds a missing stop";
                 }
+
+                problem = CommandLimits.Count("Back", line.Back, MaxStopsPerLine, nullable: false);
+                if (problem != null) return problem;
+                foreach (RealStop stop in line.Back)
+                {
+                    if (stop == null) return "Back holds a missing stop";
+                }
             }
 
             return null;
@@ -69,7 +77,7 @@ namespace OpenSquare.Commands
 
         public readonly IReadOnlyList<RealLine> Lines;
 
-        /// <summary>Lines opened and refused; stops and depots placed; what planning left out.</summary>
+        /// <summary>Lines opened and refused (those with no track or street near their stops too, #1327); stops and depots placed; what planning left out.</summary>
         public int Opened { get; private set; }
         public int Refused { get; private set; }
 
@@ -81,6 +89,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why lines were refused, each reason once, untranslated (marked).</summary>
         public readonly List<string> Reasons = new List<string>();
+
+        /// <summary>Every line that runs on the map and could not be opened, with why (#1327): for the notices. Not lines really outside the map.</summary>
+        [Net.NotSent] public List<LeftOutLine> LeftOut { get; private set; } = new List<LeftOutLine>();
 
         /// <summary>Posts what it did as a notification (asked for from the console; the city import posts its own).</summary>
         public bool Notify;
@@ -111,6 +122,8 @@ namespace OpenSquare.Commands
             float2 min = MapSession.Current.Definition.Min, max = MapSession.Current.Definition.Max;
             EntityManager em = entityManager;
             Plan = RealLines.PlanPlaces(Lines, new NVector2(min.x + 1f, min.y + 1f), new NVector2(max.x - 1f, max.y - 1f), (place, mode) => Snap(em, place, mode));
+            LeftOut = new List<LeftOutLine>();
+            foreach (LeftOutLine left in Plan.LeftOut) LeaveOut(left.Line, left.Reason);
             foreach (PlannedLine planned in Plan.Lines)
             {
                 string reason = Open(em, planned);
@@ -120,19 +133,55 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                Refused++;
-                if (!Reasons.Contains(reason)) Reasons.Add(reason);
-                // Each line's own reason in the log (issue #1112: the audit saw only how many could not run).
-                UnityEngine.Debug.Log($"OpenSquare: real {planned.Line.Mode} line {planned.Line.Label ?? planned.Line.Name ?? planned.Line.Id} could not run: {reason}"); // i18n-ignore: log line
+                LeaveOut(planned.Line, reason);
             }
+
+            RemoveUnusedStops(em);
 
             if (Notify)
             {
                 string body = Translations.T("{0} public transport lines opened, {1} could not run.", Opened, Refused);
-                if (Reasons.Count > 0) body += " " + string.Join(" ", Reasons.ConvertAll(r => Translations.T(r)));
+                if (LeftOut.Count > 0) body += " " + RealLines.Describe(LeftOut);
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(entityManager), NotificationArea.Planning, Importance.Notable,
                     Translations.T("Real public transport lines"), body, source: "import");
             }
+        }
+
+        /// <summary>The stops and stations this command placed, in order.</summary>
+        [Net.NotSent] readonly List<Entity> m_Placed = new List<Entity>();
+
+        /// <summary>
+        /// Takes away the stops and stations this command placed that no line calls at (#1318): those of a line that was
+        /// refused, and those outside the part a shortened one runs. Done once its lines are in, as a later
+        /// line may call at an earlier one's. Stops that were there before stay, used or not.
+        /// </summary>
+        void RemoveUnusedStops(EntityManager em)
+        {
+            if (m_Placed.Count == 0) return;
+            var used = new HashSet<Entity>();
+            foreach ((Entity line, BusLine _) in TransportEditor.Lines(em))
+            {
+                foreach (BusLineStop stop in em.GetBuffer<BusLineStop>(line, isReadOnly: true)) used.Add(stop.Stop);
+                if (!em.HasBuffer<BusLineReturnStop>(line)) continue;
+                foreach (BusLineReturnStop stop in em.GetBuffer<BusLineReturnStop>(line, isReadOnly: true)) used.Add(stop.Stop); // #1321
+            }
+
+            foreach (Entity stop in m_Placed)
+            {
+                if (used.Contains(stop) || !em.Exists(stop)) continue;
+                if (TransportEditor.Remove(em, stop) != null) StopsPlaced--;
+            }
+
+            m_Placed.Clear();
+        }
+
+        void LeaveOut(RealLine line, string reason)
+        {
+            Refused++;
+            LeftOut.Add(new LeftOutLine(line, reason));
+            if (!Reasons.Contains(reason)) Reasons.Add(reason);
+            // Each line's own reason in the log (issue #1112: the audit saw only how many could not run).
+            UnityEngine.Debug.Log($"OpenSquare: real {line.Mode} line {RealLines.NameOf(line)} could not run: {reason}"); // i18n-ignore: log line
         }
 
         static bool Rail(TransitMode mode) => TrainRoutes.KindOf(mode) != null;
@@ -159,6 +208,8 @@ namespace OpenSquare.Commands
             Entity segment = rail
                 ? RoadNetworkEditor.FindSegment(em, point, TrackReach, out t, TrackNetwork.Rail)
                 : RoadNetworkEditor.FindSegment(em, point, RoadReach, out t);
+            // A tram's stop goes to tram track, also where a street without any runs nearer to it (#1327: track beside a road).
+            if (tram && (segment == Entity.Null || !TransportEditor.HasTramTrack(em, segment))) segment = NearestTramTrack(em, point, RoadReach, out t);
             if (segment == Entity.Null) return null;
             if (!rail && TransportEditor.IsRailway(em, segment)) return null;
             if (tram && !TransportEditor.HasTramTrack(em, segment)) return null;
@@ -176,6 +227,35 @@ namespace OpenSquare.Commands
             else reach = TransportEditor.HasTramTrack(em, segment) ? pavement : math.clamp(metres, 1f, 8f);
             float2 xz = on + new float2(along.y, -along.x) * (side * reach);
             return new NVector2(xz.x, xz.y);
+        }
+
+        /// <summary>The nearest segment with tram track, its own or in a street, within <paramref name="radius"/> metres; of two as near, the one that starts further west, then south.</summary>
+        static Entity NearestTramTrack(EntityManager em, float3 p, float radius, out float t)
+        {
+            t = 0f;
+            Entity best = Entity.Null;
+            float bestDistance = radius;
+            float2 bestStart = default;
+            using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                Bezier3 curve = em.GetComponentData<RoadSegment>(e).Curve;
+                float4 bounds = curve.BoundsXZ();
+                if (p.x < bounds.x - radius || p.x > bounds.z + radius || p.z < bounds.y - radius || p.z > bounds.w + radius) continue;
+                float at = curve.ClosestT(p);
+                float d = math.distance(curve.Position(at).xz, p.xz);
+                float2 start = curve.A.xz;
+                bool nearer = best == Entity.Null ? d <= radius
+                    : d < bestDistance || (d == bestDistance && (start.x < bestStart.x || (start.x == bestStart.x && start.y < bestStart.y)));
+                if (!nearer || !TransportEditor.HasTramTrack(em, e)) continue;
+                best = e;
+                bestDistance = d;
+                bestStart = start;
+                t = at;
+            }
+
+            return best;
         }
 
         /// <summary>The way along a street its trams (or its buses) may run: +1 or -1 when only one, 0 for both.</summary>
@@ -203,36 +283,23 @@ namespace OpenSquare.Commands
         {
             TransitMode mode = planned.Line.Mode;
             bool rail = Rail(mode);
-            TransportFacilityKind stopKind = rail ? TransportFacilityKind.RailStation : TransportFacilityKind.BusStop;
-            float share = RealLines.ShareRadius(mode);
             var stops = new List<float3>();
-            TransitVehicleType firstTrain = rail ? TransitVehicleCatalog.DefaultFor(mode) : null;
             foreach (NVector2 p in planned.Stops)
             {
-                // A station its trains do not fit is passed over (#209): a longer one goes beside it.
-                Entity stop = TransportEditor.FindFacility(em, At(p), share, t => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)));
-                if (stop != Entity.Null && TransitSystems.Of(mode).StreetTrack && !TransportEditor.BesideTramTrack(em, stop)) stop = Entity.Null;
-                if (stop != Entity.Null && !rail && !TransitSystems.Of(mode).StreetTrack && !TransportEditor.BusesCallAt(em, stop))
-                {
-                    // A tram's island or cape is no stop for buses (#1271): the nearest one they call at, else a new one on the pavement.
-                    stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && TransportEditor.BusesCallAt(em, e));
-                }
-                bool placedNow = stop == Entity.Null;
-                if (placedNow) stop = PlaceStop(em, p, rail, mode);
+                Entity stop = StopAt(em, p, mode, planned.Back);
                 if (stop == Entity.Null) continue;
-                if (!rail && !TransitSystems.Of(mode).StreetTrack && !TransportEditor.BusesCallAt(em, stop))
-                {
-                    // The stop tool made it a tram's island (#1271: a crossing street's track was nearer than the pavement):
-                    // the bus line goes without this stop rather than not at all.
-                    if (placedNow && TransportEditor.Remove(em, stop) != null) StopsPlaced--;
-                    continue;
-                }
-
                 float3 at = em.GetComponentData<TransportFacility>(stop).Position;
                 if (stops.Count == 0 || math.distance(stops[stops.Count - 1], at) > 0.5f) stops.Add(at);
             }
 
             if (stops.Count < 2) return Translations.Mark("Its stops could not be placed.");
+
+            // Its stops for the way back stand before its depot is built, which would else take the room of one (#1321);
+            // those it does not call at in the end are taken away again (RemoveUnusedStops).
+            if (planned.Back.Count >= 2 && !rail && !TransitSystems.Of(mode).CoachStops)
+            {
+                foreach (NVector2 p in planned.Back) StopAt(em, p, mode, planned.Stops);
+            }
 
             // The whole line, else the longest part of it nothing cuts (#1272), from the first depot that gets to it.
             TransportFacilityKind depotKind = rail ? TransportFacilityKind.RailDepot : DepotKindOf(mode);
@@ -280,7 +347,79 @@ namespace OpenSquare.Commands
                 TransportEditor.SetLineService(em, number, null, null, null, peak > 0 ? peak : (int?)null, offPeak > 0 ? offPeak : (int?)null, colour);
             }
 
+            GiveWayBack(em, number, planned, stops, first, count); // last: the settings above may drop it
             return null;
+        }
+
+        /// <summary>
+        /// Gives an opened line its own stops for the way back (#1321), those beside the part of it that runs, placed where there
+        /// are none yet. A line that cannot take them finds the stops across the street by itself, as a player's does.
+        /// </summary>
+        void GiveWayBack(EntityManager em, int number, PlannedLine planned, List<float3> stops, int first, int count)
+        {
+            Entity e = TransportEditor.FindLine(em, number);
+            if (planned.Back.Count < 2 || e == Entity.Null) return;
+            BusLine line = em.GetComponentData<BusLine>(e);
+            if (line.Shape != (byte)LineShape.TwoWay || line.LeavesMap || Rail(line.Mode) || TransitSystems.Of(line.Mode).CoachStops) return;
+            var called = new List<NVector2>(stops.Count);
+            foreach (float3 s in stops) called.Add(new NVector2(s.x, s.z));
+            var back = new List<float3>();
+            foreach (NVector2 p in RealLines.BackOfPart(planned.Back, called, first, count))
+            {
+                Entity stop = StopAt(em, p, line.Mode, planned.Stops);
+                if (stop != Entity.Null) back.Add(em.GetComponentData<TransportFacility>(stop).Position);
+            }
+
+            string why = back.Count < 2 ? "fewer than two of its stops could be placed" : TransportEditor.SetLineReturnStops(em, number, back, 1f);
+            if (why != null) UnityEngine.Debug.Log($"OpenSquare: real {line.Mode} line {RealLines.NameOf(planned.Line)} finds its own stops for the way back: {why}"); // i18n-ignore: log line
+        }
+
+        /// <summary>
+        /// The stop or station a line of a mode calls at for a planned point: one there already within the share radius, else a new one;
+        /// Entity.Null when none can stand there. Never one nearer a stop of the line's <paramref name="otherWay"/> (#1321),
+        /// but for a platform between the tracks, which serves both ways.
+        /// </summary>
+        Entity StopAt(EntityManager em, NVector2 p, TransitMode mode, IReadOnlyList<NVector2> otherWay)
+        {
+            bool rail = Rail(mode), tram = TransitSystems.Of(mode).StreetTrack;
+            TransportFacilityKind stopKind = rail ? TransportFacilityKind.RailStation : TransportFacilityKind.BusStop;
+            float share = RealLines.ShareRadius(mode);
+            TransitVehicleType firstTrain = rail ? TransitVehicleCatalog.DefaultFor(mode) : null;
+            bool apart = otherWay.Count > 0;
+            if (apart && tram)
+            {
+                Entity track = NearestTramTrack(em, At(p), RoadReach, out _);
+                apart = track == Entity.Null || !TransportEditor.PlatformBetweenTracks(em, track);
+            }
+
+            bool ThisWays(Entity e)
+            {
+                if (!apart) return true;
+                float3 at = em.GetComponentData<TransportFacility>(e).Position;
+                return !RealLines.IsOtherWays(p, new NVector2(at.x, at.z), otherWay);
+            }
+
+            // A station its trains do not fit is passed over (#209): a longer one goes beside it.
+            Entity stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)) && (!tram || TransportEditor.BesideTramTrack(em, e)) && ThisWays(e));
+            if (stop != Entity.Null && !rail && !tram && !TransportEditor.BusesCallAt(em, stop))
+            {
+                // A tram's island or cape is no stop for buses (#1271): the nearest one they call at, else a new one on the pavement.
+                stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && TransportEditor.BusesCallAt(em, e) && ThisWays(e));
+            }
+
+            if (stop != Entity.Null) return stop;
+            stop = PlaceStop(em, p, rail, mode);
+            if (stop == Entity.Null) return Entity.Null;
+            if (!rail && (tram ? !TransportEditor.BesideTramTrack(em, stop) : !TransportEditor.BusesCallAt(em, stop)))
+            {
+                // The stop tool made it a tram's island (#1271: a crossing street's track was nearer than the pavement):
+                // the bus line goes without this stop rather than not at all. So does a tram line whose stop faces another road.
+                if (TransportEditor.Remove(em, stop) != null) StopsPlaced--;
+                return Entity.Null;
+            }
+
+            m_Placed.Add(stop);
+            return stop;
         }
 
         Entity PlaceStop(EntityManager em, NVector2 p, bool rail, TransitMode mode)
@@ -308,7 +447,8 @@ namespace OpenSquare.Commands
             {
                 // Place snaps a stop beside the road itself. A real stop is there whether or not the map draws the way people
                 // walk to it (#1272): a bus station's service road, or a country road, has no pavement in OpenStreetMap's data.
-                placed = TransportEditor.Place(em, TransportCatalog.Type("bus.stop"), At(p), 0f, 0, true, out _, out _, waived: StopRefusal.NoPedestrians);
+                // A tram's goes to its track, also where a road runs right along it and the stop stands on that road's side (#1327).
+                placed = TransportEditor.Place(em, TransportCatalog.Type("bus.stop"), At(p), 0f, 0, true, out _, out _, waived: StopRefusal.NoPedestrians, tramTrack: TransitSystems.Of(mode).StreetTrack);
             }
 
             if (placed != Entity.Null) StopsPlaced++;
@@ -335,7 +475,7 @@ namespace OpenSquare.Commands
 
         /// <summary>
         /// Opens a line through <paramref name="stops"/> from a depot its vehicles get to them from (#1272): one there already
-        /// (<see cref="RealLineFit.DepotOrder"/>), else a new one near its first or last stop, with as many of its
+        /// (<see cref="RealLineFit.DepotOrder"/>), else a new one near its first or last stop, or with no room there beside any of its stops (#1323), with as many of its
         /// <paramref name="vehicles"/> as the depot has room for. Entity.Null with the reason and the leg that is cut.
         /// </summary>
         Entity OpenPart(EntityManager em, TransportFacilityKind depotKind, List<float3> stops, int vehicles, TransitMode mode, out string reason, out LineCut cut)
@@ -388,9 +528,15 @@ namespace OpenSquare.Commands
             bool room = false;
             int built = 0;
             var cutOff = new List<float3>();
-            foreach (TransportFacilityType type in DepotTypes(depotKind))
+            var tries = new List<(TransportFacilityType type, IReadOnlyList<float3> near)>();
+            foreach (TransportFacilityType type in DepotTypes(depotKind)) tries.Add((type, ends));
+            // With no room near its ends, beside any other part of it (#1323): a line cut by the map's edge often ends in dense streets.
+            int nearEnds = tries.Count;
+            if (stops.Count > 2) foreach (TransportFacilityType type in DepotTypes(depotKind)) tries.Add((type, stops));
+            for (int k = 0; k < tries.Count && !(k >= nearEnds && room); k++)
             {
-                foreach ((float3 position, float yaw) in TransportEditor.DepotPlaces(em, type, ends, MostDepotPlaces))
+                (TransportFacilityType type, IReadOnlyList<float3> near) = tries[k];
+                foreach ((float3 position, float yaw) in TransportEditor.DepotPlaces(em, type, near, MostDepotPlaces))
                 {
                     if (built >= MostDepotsBuilt) break;
                     if (cutOff.Exists(p => math.distance(p.xz, position.xz) < SameWayMetres)) continue;

@@ -31,8 +31,9 @@ namespace OpenSquare.Tests
             Assert.That(track, Is.Not.Empty);
             foreach (OsmStreetPiece piece in track)
             {
-                RailCrossSection rail = RailSections.RailOf(OsmStreetSections.MakeRail(piece.Profile.Rail, TrafficSides.Default));
-                Assert.That(rail.Strips.Where(s => s.IsTrack).Select(s => s.GaugeMm), Is.All.EqualTo(RailRules.LisbonGaugeMm));
+                CrossSection section = new OsmStreetSections().For(piece.Profile);
+                Assert.That(section.Network, Is.EqualTo(TrackNetwork.Tram), "tram track of its own, not a railway (#1327)");
+                Assert.That(section.TrackGaugeMm, Is.EqualTo(RailRules.LisbonGaugeMm));
             }
         }
 
@@ -81,40 +82,19 @@ namespace OpenSquare.Tests
             // lane network. The 900 mm track turns there as one curve no tighter than its gauge's street curve (12 m once
             // #1260's figures are in; the real one is ~10.5 m), its arms cut back for it; the Lisbon two-axle car (10 m)
             // takes it, a tram needing 25 m does not.
-            OsmStreetNetwork osm = TramCornerFixtureTests.Import();
-            Vector2 node = TramCornerFixtureTests.CornerNode(osm);
-            var input = new NetworkInput();
-            input.Nodes.Add(new NetworkInput.Node { Position = new Unity.Mathematics.float3(node.X, 0f, node.Y) });
-            ulong key = 1;
-            foreach (OsmStreetPiece piece in osm.Pieces.Where(p => p.Profile != null && TramCornerFixtureTests.AtNode(p, node)))
-            {
-                CrossSection section = piece.Profile.Rail != null ? OsmStreetSections.MakeRail(piece.Profile.Rail, TrafficSides.Default) : OsmStreetSections.Make(piece.Profile);
-                Unity.Mathematics.float3 F(Vector2 v) => new Unity.Mathematics.float3(v.X, 0f, v.Y);
-                bool starts = Vector2.Distance(piece.A, node) < 0.01f;
-                input.Nodes.Add(new NetworkInput.Node { Position = F(starts ? piece.D : piece.A) });
-                int far = input.Nodes.Count - 1;
-                input.Segments.Add(new NetworkInput.Segment
-                {
-                    Key = key++, Start = starts ? 0 : far, End = starts ? far : 0, Curve = new Bezier3(F(piece.A), F(piece.B), F(piece.C), F(piece.D)), Section = section,
-                });
-            }
-
-            input.ShapeJunctions();
-            LaneNetwork n = LaneNetworkBuilder.Build(input);
-            var corners = n.Turns.Where(t => t.Junction == 0 && n.Lanes[t.From].Type == LaneType.Rail && n.Lanes[t.To].Type == LaneType.Rail &&
-                                             Unity.Mathematics.math.dot(Unity.Mathematics.math.normalizesafe(t.Curve.Direction(0f).xz),
-                                                 Unity.Mathematics.math.normalizesafe(t.Curve.Direction(1f).xz)) < 0.7f).ToList();
-            Assert.That(corners, Is.Not.Empty, "the turn into R. dos Duques de Bragança is joined");
-            float radius = corners.Min(t => RailSections.MinRadius(t.Curve, 16));
+            LaneNetwork n = OwnTramTrackTests.LisbonCorner(out float radius);
             Assert.That(radius, Is.GreaterThanOrEqualTo(TramCurves.MinRadius(RailRules.LisbonGaugeMm) * 0.97f), "one curve, no kink");
             Assert.That(radius, Is.LessThan(16f), "a tight street corner, as Lisbon's");
 
             var traffic = TrafficNetworkAdapter.Build(n).Network;
             var tightFor25 = OpenSquare.Simulation.Transport.BusService.TightTurns(traffic, 25f);
             var tightFor10 = OpenSquare.Simulation.Transport.BusService.TightTurns(traffic, 10f);
-            Assert.That(tightFor10 == null || !traffic.Turns.Any(t => tightFor10.Contains(t.Id) && t.TrackRadius <= radius + 0.5f), Is.True,
-                "the Lisbon two-axle car takes the corner");
-            Assert.That(tightFor25, Is.Not.Null.And.Not.Empty, "a tram needing 25 m is kept off it");
+            // Not the turn from the west that shares the node, which no tram makes: see LisbonCorner.
+            // Traffic takes a tram's turn to be as wide as its track is laid, never less than it is drawn (#1272).
+            var corner = traffic.Turns.Where(t => t.TrackRadius >= radius && t.TrackRadius < 25f).ToList();
+            Assert.That(corner.Count, Is.EqualTo(1), "the corner's curve is in the traffic");
+            Assert.That(tightFor10 == null || !corner.Any(t => tightFor10.Contains(t.Id)), Is.True, "the Lisbon two-axle car takes the corner");
+            Assert.That(tightFor25, Is.Not.Null.And.Member(corner[0].Id), "a tram needing 25 m is kept off it");
         }
     }
 }

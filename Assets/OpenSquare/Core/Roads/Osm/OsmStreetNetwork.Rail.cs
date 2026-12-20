@@ -87,6 +87,8 @@ namespace OpenSquare.Core.Roads.Osm
                 Crossover = service == "crossover",
                 TramCentralRail = guided, // #1261: a guided tram way
                 TramGaugeMm = tram ? OsmRail.TaggedTramGauge(tags, rules) : TrackGauges.Unset, // #1275: whether the way itself names its gauge
+                TrackDirection = tram ? TramDirection(tags) : (sbyte)0, // #1327
+                TrackSurface = tram ? TramSurface(tags) : null,
             };
             if (tags.TryGetValue("layer", out string layerText) &&
                 int.TryParse(layerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
@@ -137,6 +139,37 @@ namespace OpenSquare.Core.Roads.Osm
             return guided;
         }
 
+        /// <summary>The way trams run along a tram way that is one track (#1327): its <c>oneway</c>, else its <c>railway:preferred_direction</c>.</summary>
+        static sbyte TramDirection(IReadOnlyDictionary<string, string> tags)
+        {
+            if (!tags.TryGetValue("oneway", out string way)) tags.TryGetValue("railway:preferred_direction", out way);
+            return way switch
+            {
+                "yes" or "true" or "1" or "forward" => 1,
+                "-1" or "reverse" or "backward" => -1,
+                _ => 0,
+            };
+        }
+
+        /// <summary>The surface a tram way's <c>surface</c> tag names (#1327), also the older <c>concrete:lanes</c>; null for none or one the game has not.</summary>
+        static Surface? TramSurface(IReadOnlyDictionary<string, string> tags)
+        {
+            if (!tags.TryGetValue("surface", out string text) || string.IsNullOrEmpty(text)) return null;
+            switch (text)
+            {
+                case "grass":
+                    return Surface.Grass;
+                case "gravel":
+                case "ballast":
+                case "fine_gravel":
+                case "railway_ballast":
+                    return Surface.Ballast;
+            }
+
+            Surface a = OsmStreetTags.SurfaceOf(text, Surface.Asphalt), b = OsmStreetTags.SurfaceOf(text, Surface.Setts);
+            return a == b ? a : (Surface?)null; // a word it does not know gives the fallback
+        }
+
         static bool IsOn(string value) => value != null && value != "no" && value != "false";
 
         /// <summary>A railway profile with another number of tracks, keeping its kind, gauge, power and speed.</summary>
@@ -160,6 +193,8 @@ namespace OpenSquare.Core.Roads.Osm
                 ServiceTrack = profile.ServiceTrack,
                 Crossover = profile.Crossover,
                 TramCentralRail = profile.TramCentralRail, // #1283
+                TrackDirection = rail.TrackCount == 1 ? profile.TrackDirection : (sbyte)0, // #1327
+                TrackSurface = profile.TrackSurface,
             };
             if (IsSigned(profile)) s_Signed.Add(folded, Signed);
             return folded;
@@ -769,6 +804,9 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         readonly HashSet<List<long>> m_GuidedTramLines = new HashSet<List<long>>();
 
+        /// <summary>Which way trams run along each folded tram way (#1327): its nodes' way (1), against it (-1) or not said (0); or both, a track each way.</summary>
+        readonly Dictionary<List<long>, (sbyte way, bool both)> m_TramRuns = new Dictionary<List<long>, (sbyte way, bool both)>();
+
         /// <summary>Tram ways laid with a central guide rail because the ruleset lists their line, not because of their tags (#1282).</summary>
         public int KnownGuidedWays;
 
@@ -860,6 +898,7 @@ namespace OpenSquare.Core.Roads.Osm
                 alongGauges.Add(tram.Profile.TramCentralRail ? TrackGauges.Unset : tram.Profile.Rail.GaugeMm); // a guide rail has no gauge to weigh: MarkTrams marks it apart
                 if (TrackGauges.IsSet(tram.Profile.TramGaugeMm)) m_GaugeTaggedTramLines.Add(nodes); // #1275
                 if (tram.Profile.TramCentralRail) m_GuidedTramLines.Add(nodes); // #1261: the street's track gets its central rail
+                m_TramRuns[nodes] = (tram.Profile.TrackDirection, tram.Profile.Rail.TrackCount > 1); // #1327
             }
 
             if (folded.Count == 0)

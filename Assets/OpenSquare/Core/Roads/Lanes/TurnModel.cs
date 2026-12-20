@@ -129,7 +129,7 @@ namespace OpenSquare.Core.Roads.Lanes
             set => m_Gauge = Rail.TrackGauges.Pack(value);
         }
 
-        /// <summary>Tram track in a street from OpenStreetMap (#1272, <see cref="OpenSquare.Core.Traffic.Lane.MappedTrack"/>).</summary>
+        /// <summary>Tram track that came with a city import (#1272, #1319, <see cref="OpenSquare.Core.Traffic.Lane.MappedTrack"/>).</summary>
         public bool MappedTrack;
 
         /// <summary>Railway track: its kind of line (RailKind + 1), 0 for anything else; and whether it is a gauge changer.</summary>
@@ -183,6 +183,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The lane's road runs in a tunnel (<see cref="NetworkInput.Segment.Tunnel"/>).</summary>
         public bool Tunnel;
+
+        /// <summary>The lane's road lies on the ground (<see cref="NetworkInput.Segment.OnSurface"/>, #1329).</summary>
+        public bool OnSurface;
 
         /// <summary>The class of the lane's road (a turn pocket's is its road's), for route preferences by class (#431).</summary>
         public RoadClass Class;

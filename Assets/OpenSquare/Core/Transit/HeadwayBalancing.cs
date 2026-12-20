@@ -113,6 +113,28 @@ namespace OpenSquare.Core.Transit
             return hold < MinHoldSeconds ? 0f : (float)hold;
         }
 
+        /// <summary>
+        /// The place in <paramref name="others"/> of the vehicle next ahead of <paramref name="mine"/>, -1 for
+        /// none. One standing at its terminus until its departure is no reason to wait on the way there: whoever
+        /// follows it stands behind it anyway, and leaves a headway after it.
+        /// </summary>
+        public static int NextAhead(double mine, IReadOnlyList<double> others, double cycleSeconds)
+        {
+            int best = -1;
+            double ahead = double.MaxValue;
+            for (int i = 0; others != null && cycleSeconds > 0 && i < others.Count; i++)
+            {
+                if (others[i] < 0) continue;
+                double up = Wrap(others[i] - mine, cycleSeconds);
+                if (up <= 0) up = cycleSeconds;
+                if (up >= ahead) continue;
+                ahead = up;
+                best = i;
+            }
+
+            return best;
+        }
+
         static double Wrap(double d, double cycle)
         {
             d %= cycle;

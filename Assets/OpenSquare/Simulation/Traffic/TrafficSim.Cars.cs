@@ -535,6 +535,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (m_IsTapered != null && (IsTapered(trav) || IsTapered(c.Next1) || IsTapered(c.Next2)))
+                {
+                    c.Flags = flags; // in the taper beside a tram stop, or coming up to one (#1322): its free speed changes along the lane: the managed step
+                    continue;
+                }
+
                 float v0;
                 if (keep && cars.FreeTrav[car] == trav && cars.FreeEpoch[car] == m_CarEpoch)
                 {

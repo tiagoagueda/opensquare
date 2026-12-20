@@ -14,6 +14,9 @@ namespace OpenSquare.Simulation.Traffic
     /// sets off from there and takes the hold over (<see cref="SingleTrackBlocks.Hand"/>), and a tram
     /// found on a section it does not hold (set off there, the track rebuilt round it, an older save)
     /// takes one too (<see cref="SingleTrackBlocks.Occupy"/>), so every tram on a section always holds it.
+    /// <para>Light-rail trains hold the same blocks (#1313): trams run on light-rail railway track too (#1111), and
+    /// one rule says who is on a single stretch of it, whichever kind asks. Among themselves trains keep to the
+    /// railway's blocks as well (<c>BusService.TrainLeg</c>), which they claim before they set off.</para>
     /// <para>Holding works through junction admission, which every machine runs alike: the held tram is a
     /// vehicle waiting at its stop line (car following stops it there, in Burst or not), so no lane
     /// needs leaving to the managed step. Trams in id order, blocks in id order: deterministic. Saved
@@ -133,9 +136,30 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Whether a tram waits at its junction for the single track beyond (asked in <see cref="CanGo"/>).</summary>
         bool HeldAtTramBlock(TrafficAgent agent, Turn turn)
         {
-            if (agent.Mode != TravelMode.Tram || SingleTrackSections.Count == 0) return false;
+            if (!KeepsTramBlocks(agent.Mode) || SingleTrackSections.Count == 0) return false;
             int section = TramSectionEntered(turn.Id);
             return section >= 0 && m_TramBlocks.Has(section) && !m_TramBlocks.Holds(section, agent.Id);
+        }
+
+        /// <summary>Whether vehicles of a mode hold the single-track blocks: trams, and trains where they share their track (#1313). Only tram and light-rail track has any.</summary>
+        static bool KeepsTramBlocks(TravelMode mode) => mode == TravelMode.Tram || mode == TravelMode.Train;
+
+        /// <summary>Whether vehicle <paramref name="id"/> has still to be let into the single-track section <paramref name="turn"/> leads into (#1313).</summary>
+        public bool WaitsForTramBlock(int id, Turn turn) => id >= 0 && id < m_Agents.Count && HeldAtTramBlock(m_Agents[id], turn);
+
+        /// <summary>
+        /// The same tram sets off again: the single track that trip <paramref name="from"/> kept for it as it stood
+        /// goes to trip <paramref name="to"/>, whichever track it leaves on. One that changes ends at a terminus just
+        /// past single track leaves on the other track, and would otherwise wait for itself (#1332).
+        /// </summary>
+        public void HandTramBlocks(int from, int to)
+        {
+            if (from < 0 || to < 0 || from == to || m_TramBlocks.Count == 0) return;
+            m_TramBlocks.BlocksOf(from, m_TramBlockScratch);
+            foreach (int block in m_TramBlockScratch)
+            {
+                if (!m_TramBlocks.Hand(block, from, to)) m_TramBlocks.Leave(block, from);
+            }
         }
 
         /// <summary>
@@ -152,7 +176,7 @@ namespace OpenSquare.Simulation.Traffic
             foreach (int id in m_Active)
             {
                 TrafficAgent agent = m_Agents[id];
-                if (agent.Mode != TravelMode.Tram || !agent.Spawned || agent.Finished) continue;
+                if (!KeepsTramBlocks(agent.Mode) || !agent.Spawned || agent.Finished) continue;
                 FollowTram(agent);
             }
 
@@ -278,7 +302,7 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         void TramTripEnded(TrafficAgent agent)
         {
-            if (agent.Mode != TravelMode.Tram || m_TramBlocks.Count == 0) return;
+            if (!KeepsTramBlocks(agent.Mode) || m_TramBlocks.Count == 0) return;
             if (!agent.Arrived || agent.Route == null || agent.Route.Steps.Count == 0)
             {
                 m_TramBlocks.Forget(agent.Id);

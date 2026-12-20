@@ -69,6 +69,24 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public readonly Dictionary<long, (float y, bool offGround)> Levels = new Dictionary<long, (float, bool)>();
 
+        /// <summary>For each of <see cref="Stops"/>, the stop across the street from it (#1321), where the line may call on its way back; null for none.</summary>
+        public readonly List<(long key, float2 at)?> Across = new List<(long, float2)?>();
+
+        /// <summary>A line's own stops for the way back (#1321, an imported line's), from its far end to its first stop; empty to find them.</summary>
+        public readonly List<(long key, float2 at)> Return = new List<(long, float2)>();
+
+        /// <summary>Stops vehicles pull in at from either way: bays off the street (#1321).</summary>
+        public readonly HashSet<long> EitherSide = new HashSet<long>();
+
+        /// <summary>Whether the line picks the side of the street it calls from (#1321): buses and trams that stay in town. False: wherever its vehicles come to each stop.</summary>
+        public bool ChoosesSides;
+
+        /// <summary>Keep one stop at each end (#1321): its buses charge there.</summary>
+        public bool OneStopEnds;
+
+        /// <summary>The stop and side of each call, as found when the lines are built (<see cref="BusService"/>); null for the stops as named.</summary>
+        public CallSides Calls;
+
         public int Buses;
 
         /// <summary>The fleet vehicles in service on it, in run order (<see cref="Core.Transit.TransitFleet"/>); runs beyond them have none (0).</summary>
@@ -161,6 +179,11 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>Lanes within reach, nearest first: a stop beside a two-way street serves buses in either direction.</summary>
             public List<(int lane, float along)> Candidates;
 
+            /// <summary>Every lane within reach where the line calls from its own side only (#1321), for a vehicle that changes ends here; null where <see cref="Candidates"/> are all.</summary>
+            public List<(int lane, float along)> All;
+
+            public List<(int lane, float along)> ToLeaveFrom => All ?? Candidates;
+
             public bool Reachable => Lane >= 0;
         }
 
@@ -192,6 +215,18 @@ namespace OpenSquare.Simulation.Transport
 
             /// <summary>Movement-clock tick it may leave.</summary>
             public ulong ReadyTick;
+
+            /// <summary>Movement-clock tick its dwell, and at a terminus its rest, is over: from then on only its departure's headway keeps it there (#1332).</summary>
+            public ulong RestedTick;
+
+            /// <summary>
+            /// Trains and tram-trains: the track behind its platform its tail still stands on, and how many metres of
+            /// its next leg it must run before it has left each (#1311, BusService.Tails.cs).
+            /// </summary>
+            public readonly List<(long block, float metres)> Tail = new List<(long, float)>();
+
+            /// <summary>Trams and trains: the trip that brought it where it stands (-1 for none), whose hold of a single-track section its next trip takes over (<see cref="TrafficSim.HandTramBlocks"/>).</summary>
+            public int CameBy = -1;
 
             /// <summary>Movement-clock tick it pulled in at the place it stands at (doors open from then until <see cref="ReadyTick"/>; display only).</summary>
             public ulong ArrivedTick;
@@ -372,6 +407,10 @@ namespace OpenSquare.Simulation.Transport
             public ServicePlan Plan => ServicePlan.Of(Def, LegSeconds, 0f, RunRoundSecondsOverRound);
 
             public bool IsTerminus(int index) => Termini.Contains(index);
+
+            /// <summary>Departures from its termini, stop calls and metres run since the game was opened (not saved, kept over road edits): the day's figures start again at midnight, which a fast calendar has every half minute (#1332).</summary>
+            public int DeparturesSoFar, CallsSoFar;
+            public double MetresSoFar;
 
             /// <summary>Lines that leave the map (coaches #185, trains #211): the place in the round at the map edge (-1: none), the seconds and metres each trip runs beyond it, and how far the town there is.</summary>
             public int OutsideIndex = -1;
@@ -620,11 +659,13 @@ namespace OpenSquare.Simulation.Transport
                 old[l.Number] = l;
             }
 
+            if (sameTraffic) NoteTailsOfMoving(); // the track under moving trains, before their old way is gone (#1311)
             m_Sim = sim;
             m_Lines.Clear();
             m_ByAgent.Clear();
             m_Ended.Clear();
             m_Blocks.Clear();
+            m_NoRailwayPast.Clear();
             m_Crossings.Clear();
             if (sim != null) m_Crossings.UnionWith(LevelCrossings(sim.Network));
             sim?.LetHeldVehiclesGo();
@@ -632,11 +673,14 @@ namespace OpenSquare.Simulation.Transport
             m_TwoWay = sim != null ? TwoWayBlocks(sim.Network) : new HashSet<long>();
             m_LastMinute = -1;
             var kept = new HashSet<int>();
+            var moved = new Dictionary<int, int[]>();
             if (sim != null)
             {
                 var locator = new LaneLocator(sim.Network);
+                Pathfinder ways = null; // for the stops each way (#1321, BusService.WayBack.cs)
                 foreach (BusLineInput input in inputs)
                 {
+                    bool served = ChooseCalls(sim, locator, input, ref ways);
                     Line line = Build(locator, input);
                     line.Powered = input.Powered || !line.Type.UsesWire;
                     FindRunRoundLoops(line);
@@ -644,7 +688,7 @@ namespace OpenSquare.Simulation.Transport
                     {
                         line.CutLeg = (input.Stops[input.Stops.Count - 1].key, input.Outside.Value.key);
                     }
-                    else if (!Reachable(sim, input, out long cutFrom, out long cutTo))
+                    else if (!served && !Reachable(sim, input, out long cutFrom, out long cutTo))
                     {
                         line.CutLeg = (cutFrom, cutTo);
                         line.CutPower = BlockingPower(sim, input, cutFrom, cutTo);
@@ -652,7 +696,25 @@ namespace OpenSquare.Simulation.Transport
                     }
                     old.TryGetValue(input.Number, out Line before);
                     bool same = before != null && SameRound(before, line);
-                    if (same)
+                    if (before != null)
+                    {
+                        line.DeparturesSoFar = before.DeparturesSoFar;
+                        line.CallsSoFar = before.CallsSoFar;
+                        line.MetresSoFar = before.MetresSoFar;
+                    }
+
+                    int[] places = before != null && !same ? MovedPlaces(before, line) : null;
+                    if (places != null)
+                    {
+                        // The same stops, but for which of a pair it calls at on its way back (#1321): all carries over to the new places.
+                        same = true;
+                        moved[input.Number] = places;
+                        kept.Add(input.Number);
+                        foreach (KeyValuePair<int, ulong> d in before.LastDeparture) line.LastDeparture[NewPlace(places, d.Key)] = d.Value;
+                        KeepLegTimes(before.LegSeconds, places, line.LegSeconds);
+                        foreach (Run run in before.Runs) run.At = NewPlace(places, run.At);
+                    }
+                    else if (same)
                     {
                         kept.Add(input.Number);
                         foreach (KeyValuePair<int, ulong> d in before.LastDeparture)
@@ -682,6 +744,7 @@ namespace OpenSquare.Simulation.Transport
                             if (alive)
                             {
                                 m_ByAgent[run.Agent] = (line, run);
+                                FindLegEnd(run, sim.Agents[run.Agent]); // #1309
                             }
                             else
                             {
@@ -736,12 +799,17 @@ namespace OpenSquare.Simulation.Transport
                                 }
 
                                 Hold(run, ahead);
+                                HoldTail(run);
                             }
                             else if (run.Agent < 0 && run.Lane >= 0)
                             {
                                 // A freight train in a yard's sidings (#208) holds no track while the yard is still there; otherwise its platform.
                                 run.InSiding = run.InSiding && !run.ShortLeg && YardHasSidings(line, run.At);
-                                if (!run.InSiding) Hold(run, new List<long> { BlockOf(sim.Network.Lanes[run.Lane]) });
+                                if (!run.InSiding)
+                                {
+                                    Hold(run, new List<long> { BlockOf(sim.Network.Lanes[run.Lane]) });
+                                    HoldTail(run);
+                                }
                             }
                             else
                             {
@@ -790,6 +858,7 @@ namespace OpenSquare.Simulation.Transport
                 Strand(Queues.RemoveLine(kv.Key), tick);
             }
 
+            MoveRiders(moved);
             BuildGraph();
             if (m_Saved != null && sim != null)
             {
@@ -856,7 +925,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             IEnumerable<(int, float)> StartsAt(Point p, int index, HashSet<(int, float)> arrived, bool stuck) =>
-                stuck && ReverseHere(line, index) ? p.Candidates : arrived;
+                stuck && ReverseHere(line, index) ? p.ToLeaveFrom : arrived;
 
             // Depot to the first stop.
             var arrivals = new HashSet<(int, float)>[n];
@@ -885,7 +954,7 @@ namespace OpenSquare.Simulation.Transport
             // And back to the depot from the last stop.
             Point last = line.Round[n - 1];
             var home = new HashSet<(int, float)>();
-            if (!Leg(last, arrivals[n - 1], line.Depot, home) && !(ReverseHere(line, n - 1) && Leg(last, last.Candidates, line.Depot, home)))
+            if (!Leg(last, arrivals[n - 1], line.Depot, home) && !(ReverseHere(line, n - 1) && Leg(last, last.ToLeaveFrom, line.Depot, home)))
             {
                 fromKey = keys[n - 1];
                 toKey = input.Depot.key;
@@ -1028,7 +1097,7 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         static bool ReverseHere(Line line, int index) =>
             line.Travel == TravelMode.Train ||
-            (line.Travel == TravelMode.Tram && line.Type.DoubleEnded && index >= 0 && line.IsTerminus(index));
+            (line.Travel == TravelMode.Tram && line.Type.DoubleEnded && index >= 0 && (line.IsTerminus(index) || BeforeOtherEnd(line, index)));
 
         /// <summary>Whether a vehicle of the line can get from one place to another: on its own profile, or a trolleybus on its battery.</summary>
         static bool Routes(TrafficSim sim, Line line, int fromLane, float fromAlong, int toLane, float toAlong) =>
@@ -1094,7 +1163,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             // The first pair that routes, on the line's profile or (a trolleybus) on its battery.
-            foreach ((int lane, float along) s in from.Candidates)
+            foreach ((int lane, float along) s in from.ToLeaveFrom)
             {
                 foreach ((int lane, float along) q in to.Candidates)
                 {
@@ -1160,9 +1229,14 @@ namespace OpenSquare.Simulation.Transport
             }
 
             TransitVehicleType type = TransitVehicleCatalog.Type(input.VehicleType) ?? TransitVehicleCatalog.DefaultFor(TransitMode.Bus);
+            var sides = new Line();
+            TakeCalls(sides, def, input, positions); // the stops each way (#1321)
             var line = new Line
             {
                 Number = input.Number,
+                Named = sides.Named,
+                There = sides.There,
+                Back = sides.Back,
                 Def = def,
                 Type = type,
                 Travel = TrainRoutes.KindOf(type.Mode) != null ? TravelMode.Train : TransitSystems.Of(type.Mode).StreetTrack ? TravelMode.Tram : TravelMode.Bus,
@@ -1203,6 +1277,8 @@ namespace OpenSquare.Simulation.Transport
                 line.Round.Add(stop);
             }
 
+            KeepToSides(line, input, locator);
+            CentreOnPlatforms(line, locator); // trams (#1322): BusService.WayBack.cs
             float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
             {
@@ -1455,7 +1531,7 @@ namespace OpenSquare.Simulation.Transport
             if (!m_Blocks.TryGetValue(block, out List<Run> holders)) return true;
             foreach (Run holder in holders)
             {
-                if (holder == run) continue;
+                if (holder == run || PastTail(block, run, holder)) continue;
                 if (!run.MovingBlock || route == null || !MayFollow(block, run, holder, route, endLane, endDistance)) return false;
             }
 
@@ -1597,13 +1673,13 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
-        /// <summary>Lets go of a train's blocks, all but <paramref name="keep"/> (its platform while it stands) and the single track it has claimed beyond (<see cref="Run.Onward"/>).</summary>
+        /// <summary>Lets go of a train's blocks, all but <paramref name="keep"/> (its platform while it stands), the track its tail still stands on (<see cref="Run.Tail"/>) and the single track it has claimed beyond (<see cref="Run.Onward"/>).</summary>
         void Release(Run run, long keep = NoBlock)
         {
             for (int i = run.Blocks.Count - 1; i >= 0; i--)
             {
                 long b = run.Blocks[i];
-                if (b == keep || run.Onward.Contains(b)) continue;
+                if (b == keep || run.Onward.Contains(b) || OnTail(run, b)) continue;
                 LetGo(b, run);
                 run.Blocks.RemoveAt(i);
             }
@@ -1623,6 +1699,7 @@ namespace OpenSquare.Simulation.Transport
             // Not yet on the track, or pulling in: its arrival hands the blocks over (all but the platform).
             if (run.Blocks.Count == 0 || !agent.Spawned || agent.Finished || agent.Route == null) return;
             var ahead = new HashSet<long>(run.Onward);
+            KeepTail(run, agent, ahead); // the track its tail stood on as it set off (#1311)
             TrafficNetwork network = m_Sim.Network;
             // The platform it is heading for stays its own until it has pulled in (the trip ends a tick after its last step).
             int lastStep = agent.Route.Steps.Count - 1;
@@ -1684,6 +1761,7 @@ namespace OpenSquare.Simulation.Transport
         static void ForgetWay(Run run)
         {
             run.Onward.Clear();
+            run.Tail.Clear();
             run.ShortLeg = false;
             run.WaitingSince = NotWaiting;
             run.Wants.Clear();
@@ -1745,10 +1823,10 @@ namespace OpenSquare.Simulation.Transport
                 {
                     int next = (at + 1) % line.Round.Count;
                     Route r = Best(line.Travel, profile, lane, along, line.Round[next], out int nextLane, out float nextAlong);
-                    if (r == null && line.Round[at].Candidates != null)
+                    if (r == null && line.Round[at].ToLeaveFrom != null)
                     {
                         // Changing ends at a stop it cannot go on from.
-                        foreach ((int other, float otherAlong) in line.Round[at].Candidates)
+                        foreach ((int other, float otherAlong) in line.Round[at].ToLeaveFrom)
                         {
                             if (other == lane) continue;
                             r = Best(line.Travel, profile, other, otherAlong, line.Round[next], out nextLane, out nextAlong);
@@ -1859,6 +1937,11 @@ namespace OpenSquare.Simulation.Transport
             float plainEndDistance = endDistance;
             int k = Core.Rail.SingleTrack.HoldAt(way, m_Sections, b => CanHave(b, run, plain, plainEnd, plainEndDistance));
             int holdLane = k > 0 ? LastLaneOn(plain, way[k]) : -1;
+            if (holdLane >= 0 && RoomToWait(plain, holdLane) < line.ProfileFor(run).Length)
+            {
+                holdLane = -1; // its tail would stand on the single track behind, and nobody could pass it there (#1311)
+            }
+
             if (holdLane >= 0)
             {
                 float holdAt = math.max(0f, m_Sim.Network.Lanes[holdLane].Length - HoldShortMetres);
@@ -2160,7 +2243,7 @@ namespace OpenSquare.Simulation.Transport
             if (minute != m_LastMinute)
             {
                 m_LastMinute = minute;
-                UpdateHeadways(Timetable.DayOf(day, Core.People.PublicHolidayCalendar.Current.IsHoliday(day)), minute);
+                UpdateHeadways(Timetable.DayOf(day, Core.People.PublicHolidayCalendar.Current.IsHoliday(day)), minute, tick);
             }
 
             int hour = minute / 60;
@@ -2170,6 +2253,8 @@ namespace OpenSquare.Simulation.Transport
                 m_ByAgent.Remove(agent);
                 run.Agent = -1;
                 m_Sim.SetVehicleHeld(agent, -1);
+                m_NoRailwayPast.Remove(agent);
+                if (arrived) Arrived(line, run, agent); // metres run, and the track its tail still stands on
                 if (arrived && run.ShortLeg)
                 {
                     // At a passing place short of its stop (#204): it waits there, doors shut, and goes on as soon as the single track ahead is its own.
@@ -2251,7 +2336,7 @@ namespace OpenSquare.Simulation.Transport
             AdmitWaiting(tick, hour);
         }
 
-        void UpdateHeadways(ServiceDay day, int minute)
+        void UpdateHeadways(ServiceDay day, int minute, ulong tick)
         {
             bool changed = false;
             foreach (Line line in m_Lines)
@@ -2264,6 +2349,7 @@ namespace OpenSquare.Simulation.Transport
                     line.HeadwayNow = now;
                     line.TimetableHeadway = wanted;
                     changed = true;
+                    AskAgainAtTermini(line, tick); // #1332: BusService.Headway.cs
                 }
             }
 
@@ -2300,6 +2386,7 @@ namespace OpenSquare.Simulation.Transport
             int toIndex = run.At < 0 ? 0 : (run.At + 1) % line.Round.Count;
             if (run.ShortLeg && run.Lane < 0) run.ShortLeg = false;
             bool goingOn = run.ShortLeg;
+            bool leavesTerminus = false;
             if (goingOn)
             {
                 // Waiting at a passing place short of its stop (#204): on to that stop from where it stands.
@@ -2326,29 +2413,22 @@ namespace OpenSquare.Simulation.Transport
                         return;
                     }
 
-                    ulong headway = (ulong)line.HeadwayNow * (ulong)SimConstants.TicksPerSecond;
-                    if (line.LastDeparture.TryGetValue(run.At, out ulong last) && tick < last + headway)
+                    ulong due = TerminusQueue.Due(line.LastDeparture.TryGetValue(run.At, out ulong last) ? last : (ulong?)null,
+                        line.HeadwayNow, SimConstants.TicksPerSecond, tick);
+                    if (due > tick)
                     {
-                        run.ReadyTick = last + headway;
+                        run.ReadyTick = due;
                         return;
                     }
 
-                    if (line.Freight)
+                    // The first to come is the first to leave (#1332).
+                    if (AnotherGoesFirst(line, run, tick))
                     {
-                        // Goods handed in while the freight train stood go with it (#207).
-                        LoadLateFreight(line, run, tick);
-                        line.LastDeparture[run.At] = tick;
+                        run.ReadyTick = tick + (ulong)BlockWaitTicks;
+                        return;
                     }
-                    else
-                    {
-                        // Those who came while it stood get on as it leaves.
-                        m_Alighted.Clear();
-                        m_Boarded.Clear();
-                        StopCall late = Boarding.Serve(line.TypeOf(run), run.Load, Queues, line.Number, run.At, tick, m_Alighted, m_Boarded);
-                        RecordBoarding(line, run.At, tick, hour, late, m_Boarded, includeLeg: false, run: run);
-                        line.LastDeparture[run.At] = tick;
-                        Book.Line(line.Number).Departures[hour]++;
-                    }
+
+                    leavesTerminus = true;
                 }
 
                 Point from = line.Round[run.At];
@@ -2368,7 +2448,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 // A train that cannot go on forwards changes ends and leaves on the track the other way, from the same place.
                 Point here = run.At < 0 ? line.Depot : line.Round[run.At];
-                foreach ((int lane, float along) in here.Candidates)
+                foreach ((int lane, float along) in here.ToLeaveFrom)
                 {
                     if (lane == fromLane) continue;
                     agent = AddLeg(line, run, lane, along, to, tick, out run.NextLane, out run.NextDistance, toIndex);
@@ -2406,11 +2486,38 @@ namespace OpenSquare.Simulation.Transport
             run.Agent = agent;
             run.InSiding = false;
             m_ByAgent[agent] = (line, run);
+            m_Sim.HandTramBlocks(run.CameBy, agent); // the single track it stood on, if any: TrafficSim.TramBlocks.cs
+            run.CameBy = -1;
             if (RunsOnRailway(line)) KeepTramTrain(line, run, tick, ask: true);
             LeaveBay(run, tick);
             if (goingOn) return;
+            if (leavesTerminus) LeaveTerminus(line, run, tick, hour);
             run.LegStart = tick;
             Stats.Legs++;
+        }
+
+        /// <summary>
+        /// A vehicle has set off from a terminus: its departure counts, and those who came while it stood are
+        /// aboard. Only once it has really left (#1312): one held at a signal tries again shortly, and neither
+        /// waits another headway nor is counted twice.
+        /// </summary>
+        void LeaveTerminus(Line line, Run run, ulong tick, int hour)
+        {
+            line.LastDeparture[run.At] = tick;
+            line.DeparturesSoFar++;
+            if (line.Freight)
+            {
+                // Goods handed in while the freight train stood go with it (#207).
+                LoadLateFreight(line, run, tick);
+                return;
+            }
+
+            // Those who came while it stood get on as it leaves.
+            m_Alighted.Clear();
+            m_Boarded.Clear();
+            StopCall late = Boarding.Serve(line.TypeOf(run), run.Load, Queues, line.Number, run.At, tick, m_Alighted, m_Boarded);
+            RecordBoarding(line, run.At, tick, hour, late, m_Boarded, includeLeg: false, run: run);
+            Book.Line(line.Number).Departures[hour]++;
         }
 
         /// <summary>
@@ -2426,7 +2533,7 @@ namespace OpenSquare.Simulation.Transport
             float forwardSeconds = forward != null ? forward.Seconds : -1f;
             int backLane = -1;
             float backDistance = 0f, backSeconds = -1f;
-            foreach ((int lane, float along) in here.Candidates)
+            foreach ((int lane, float along) in here.ToLeaveFrom)
             {
                 if (lane == fromLane) continue;
                 Route back = Best(line.Travel, line.Profile, lane, along, to, out _, out _);
@@ -2448,6 +2555,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A bus pulls in at a place of its round: people get off, then on, and it stands for the dwell.</summary>
         void Serve(Line line, Run run, int index, ulong tick, int hour)
         {
+            line.CallsSoFar++;
             if (line.Freight)
             {
                 // A freight train (#207): goods off and on, no passengers.
@@ -2488,6 +2596,7 @@ namespace OpenSquare.Simulation.Transport
                 if (line.Travel == TravelMode.Train)
                 {
                     // A train away beyond the map is not on the track at the edge: the next one may run in there (#211).
+                    run.Tail.Clear();
                     Release(run);
                 }
             }
@@ -2923,6 +3032,7 @@ namespace OpenSquare.Simulation.Transport
                 b.Write(Stats.OutsideIn);
                 b.Write(Stats.OutsideOut);
                 b.Write(Stats.OutsideTurnedAway);
+                WriteStanding(b); // since version 6 (#1311, #1332), last: BusService.Tails.cs
             }
 
             byte[] bytes = block.ToArray();
@@ -3055,6 +3165,9 @@ namespace OpenSquare.Simulation.Transport
                 Stats.OutsideIn = outside ? b.ReadInt64() : 0;
                 Stats.OutsideOut = outside ? b.ReadInt64() : 0;
                 Stats.OutsideTurnedAway = outside ? b.ReadInt64() : 0;
+
+                // Tails and rests (#1311, #1332); a save from before them has none.
+                ReadStanding(b, s, block.Position < block.Length);
             }
 
             m_Saved = s;
@@ -3121,13 +3234,24 @@ namespace OpenSquare.Simulation.Transport
             }
 
             var kept = new Dictionary<int, Line>();
+            var moved = new Dictionary<int, int[]>();
             foreach (SavedLine saved in s.Lines)
             {
                 Line line = LineByNumber(saved.Number);
-                bool same = line != null && line.Type != null && line.Type.Id == saved.Type && line.Round.Count == saved.Round.Count;
+                bool sameType = line != null && line.Type != null && line.Type.Id == saved.Type;
+                bool same = sameType && line.Round.Count == saved.Round.Count;
                 for (int i = 0; same && i < saved.Round.Count; i++)
                 {
                     same = line.Round[i].Key == saved.Round[i];
+                }
+
+                // A line saved calling at one stop both ways that now has its own on the way back (#1321): its vehicles and riders move over.
+                int[] places = sameType && !same ? MovedPlaces(saved.Round, line) : null;
+                if (places != null)
+                {
+                    same = true;
+                    moved[line.Number] = places;
+                    foreach ((Run run, bool _, long _, long _) in saved.Runs) run.At = NewPlace(places, run.At);
                 }
 
                 if (!same)
@@ -3140,13 +3264,14 @@ namespace OpenSquare.Simulation.Transport
                 line.Powered = saved.Powered;
                 line.HeadwayNow = saved.HeadwayNow;
                 line.TimetableHeadway = saved.TimetableHeadway;
-                for (int i = 0; i < saved.LegSeconds.Count && i < line.LegSeconds.Count; i++)
+                if (places != null) KeepLegTimes(saved.LegSeconds, places, line.LegSeconds);
+                for (int i = 0; places == null && i < saved.LegSeconds.Count && i < line.LegSeconds.Count; i++)
                 {
                     line.LegSeconds[i] = saved.LegSeconds[i];
                 }
 
                 line.LastDeparture.Clear();
-                foreach ((int place, ulong at) in saved.LastDeparture) line.LastDeparture[place] = at;
+                foreach ((int place, ulong at) in saved.LastDeparture) line.LastDeparture[places != null ? NewPlace(places, place) : place] = at;
                 for (int i = 0; i < saved.Runs.Count; i++)
                 {
                     (Run run, bool offWire, long laneKey, long nextLaneKey) = saved.Runs[i];
@@ -3173,6 +3298,7 @@ namespace OpenSquare.Simulation.Transport
                         {
                             // On its way: the traffic has the vehicle; it keeps to the line's lanes again.
                             m_ByAgent[run.Agent] = (line, run);
+                            if (run.NextLane < 0) FindLegEnd(run, m_Sim.Agents[run.Agent]); // saved after an edit that had forgotten it (#1309)
                             AgentProfile profile = offWire && line.OffWire != null ? line.OffWire : line.ProfileFor(line.Runs[i]);
                             m_Sim.Agents[run.Agent].Profile = profile;
                         }
@@ -3226,6 +3352,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            MoveRiders(moved);
             BuildGraph();
             m_LastMinute = s.LastMinute;
         }

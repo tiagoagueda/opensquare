@@ -20,6 +20,13 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>The lower speeds round the tram being worked out, metres from the start of its step (reused).</summary>
         readonly List<SpeedStretch> m_TramStretches = new();
 
+        /// <summary>
+        /// What a vehicle could go where it is now of <paramref name="free"/>, its free speed on the step: a tram's
+        /// slowed for the curves under it and ahead, so one braking for a curve is no slow traffic (#1316).
+        /// </summary>
+        public float FreeInCurves(TrafficAgent agent, int trav, float free) =>
+            agent.Mode == TravelMode.Tram ? TramFreeSpeed(agent, trav, free) : free;
+
         /// <summary>A tram's free speed where it is now: <paramref name="free"/> but for the curves under it and ahead.</summary>
         float TramFreeSpeed(TrafficAgent agent, int trav, float free)
         {

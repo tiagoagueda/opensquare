@@ -89,6 +89,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public Rail.TramStripForm TramForm;
 
+        /// <summary>
+        /// Tram track that came with a city import (#1319): real trams climb it, so the tram grade limit leaves it
+        /// alone. Never set on track a player lays. Where the track comes from, not how it is built:
+        /// <see cref="Equals(LaneSpec)"/> leaves it out.
+        /// </summary>
+        public bool Mapped;
+
         public LaneSpec(LaneType type, LaneDirection direction, float width = 0f, Surface? surface = null, TurnMask turns = TurnMask.None)
         {
             Type = type;
@@ -100,6 +107,7 @@ namespace OpenSquare.Core.Roads.Lanes
             SpeedLimit = 0f;
             Vehicles = LaneVehicles.None;
             TramForm = Rail.TramStripForm.AsPreset;
+            Mapped = false;
         }
 
         /// <summary>Whether the lane has a speed limit or road users of its own (issues #923, #926).</summary>

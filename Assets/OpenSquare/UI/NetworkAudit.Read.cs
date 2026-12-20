@@ -818,7 +818,7 @@ namespace OpenSquare.UI
                     if (m_SegNet[b] != TrackNetwork.Rail) continue;
                     RailCrossSection rb = m_SegRail[b];
                     if (ra == null || rb == null) continue; // a gauge changer joins two gauges by design
-                    gauge |= !(Carries(ra, rb.GaugeMm) || Carries(ra, rb.SecondGaugeMm) || Carries(rb, ra.GaugeMm));
+                    gauge |= !ra.SharesGauge(rb);
                     electric |= ra.Electrification != rb.Electrification;
                     power |= ra.Electrification != Electrification.None && rb.Electrification != Electrification.None && !ra.Power.Equals(rb.Power);
                     kind |= ra.Kind != rb.Kind;
@@ -840,8 +840,6 @@ namespace OpenSquare.UI
             if (kind) Report("rail-kind-change", AuditSeverity.Info, id, p.x, p.y, p.z, list);
             if (forbidden) Report("level-crossing-forbidden", AuditSeverity.Warning, id, p.x, p.y, p.z, $"a {noCrossing.Kind} line ({noCrossing.Electrification}) meets a road on the level; {list}");
         }
-
-        static bool Carries(RailCrossSection rail, int gaugeMm) => gaugeMm > 0 && (rail.GaugeMm == gaugeMm || rail.SecondGaugeMm == gaugeMm);
 
         // ---------- Duplicates and crossings ----------
 
@@ -922,6 +920,7 @@ namespace OpenSquare.UI
             Line("  {0} pieces built ({1} segments), {2} refused, {3} rail system links; landmark decks: {4} ways left out, {5} cut, {6} joined",
                 record.StreetsBuilt, record.Segments, record.StreetsRefused, record.SystemLinks, record.DecksDropped, record.DecksCut, record.DecksJoined);
             Line("  {0} buildings; {1} transport lines opened, {2} could not run", record.Buildings, record.LinesOpened, record.LinesRefused);
+            foreach (Core.Transit.LeftOutLine left in record.LinesLeftOut) Line("  line {0} could not run: {1}", Core.Transit.RealLines.NameOf(left.Line), left.Reason); // #1327
             foreach (string problem in record.Problems) Line("  problem: " + problem);
 
             foreach (Commands.StreetRefusal r in record.Refusals)

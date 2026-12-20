@@ -470,6 +470,10 @@ namespace OpenSquare.Core.Terrain.Import
                 {
                     Status?.Invoke($"No public transport routes ({e.GetBaseException().Message})");
                 }
+
+                // The routes as they were cached before #1320, without platforms drawn as lines and areas, are better than none.
+                string old = Path.Combine(folder, Transit.OsmTransitRoutes.OldCacheFileName(bounds.x, bounds.y, bounds.z, bounds.w));
+                if (!File.Exists(path) && File.Exists(old)) path = old;
             }
 
             if (File.Exists(path)) File.Copy(path, Path.Combine(outputFolder, Transit.OsmTransitRoutes.FileName), true);

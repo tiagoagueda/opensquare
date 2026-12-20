@@ -13,7 +13,7 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// The tram assets of #1264 (plan #1256): core.vehicles-trams (a dual-system
-    /// tram-train and heritage trams of Hong Kong and Melbourne, made by
+    /// tram-train, Toronto's streetcar (#1317) and heritage trams of Hong Kong and Melbourne, made by
     /// Tools/assets/world_trams.py), the wall rosette and curve pull-off that
     /// hold tram wires round tight corners (core.europe-catenary), and where the
     /// overhead wire presenter fixes a span wire to a wall (<see cref="TramWireAnchors"/>).
@@ -70,7 +70,7 @@ namespace OpenSquare.Tests
             using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), Pack));
             Assert.That(package.Manifest.Categories, Has.Member(ModCategory.Vehicles));
             List<AssetDefinition> assets = ReadAssets(package);
-            Assert.That(assets.Select(a => a.Id), Is.EquivalentTo(new[] { "tram-train", "hk-double-deck-tram", "au-w-class-tram" }));
+            Assert.That(assets.Select(a => a.Id), Is.EquivalentTo(new[] { "tram-train", "hk-double-deck-tram", "au-w-class-tram", "ca-toronto-streetcar" }));
             foreach (AssetDefinition v in assets)
             {
                 Assert.That(v.Type, Is.EqualTo(BuildingType.Vehicle), v.Id);
@@ -93,6 +93,26 @@ namespace OpenSquare.Tests
             Assert.That(MinCurveRadius("tram-train"), Is.EqualTo(22.0).Within(0.01));
             Assert.That(MinCurveRadius("hk-double-deck-tram"), Is.EqualTo(11.0).Within(0.01));
             Assert.That(MinCurveRadius("au-w-class-tram"), Is.InRange(12.0, 25.0));
+            // Transit Toronto on the first car of the type: 10,973 mm (36 ft).
+            Assert.That(MinCurveRadius("ca-toronto-streetcar"), Is.EqualTo(10.97).Within(0.01));
+        }
+
+        [Test]
+        public void TheTorontoStreetcarTakesItsNetworksTightestCurveAndSteepestGrade()
+        {
+            // #1317: 1495 mm track may be laid with curves of 11 m, and every other tram built to it needs more.
+            RailRules rules = RailRules.Default();
+            AssetDefinition t = Trams()["ca-toronto-streetcar"];
+            Assert.That(t.Spec.GaugeMm, Is.EqualTo(TramGaugeRules.TorontoGaugeMm));
+            Assert.That(TramGaugeRules.Interworks(rules, t.Spec.GaugeMm, TramGaugeRules.TorontoGaugeMm), Is.True);
+            Assert.That(TramGaugeRules.Interworks(rules, t.Spec.GaugeMm, RailRules.StandardGaugeMm), Is.False, "Toronto's gauge is its own");
+            Assert.That(t.Spec.MinCurveRadiusMetres, Is.LessThanOrEqualTo(TramGaugeRules.MinRadius(rules, TramGaugeRules.TorontoGaugeMm)));
+            Assert.That(t.Spec.MaxGradientPercent, Is.EqualTo(100.0 * TramGaugeRules.MaxGrade(rules, TramGaugeRules.TorontoGaugeMm)).Within(0.01));
+            Assert.That(t.Spec.Cabs, Is.EqualTo(1), "doors on the right only: it turns on loops");
+            Assert.That(t.Spec.PowerSystems, Is.EqualTo(new[] { PowerSystem.Dc600V }));
+            Assert.That(t.DepthMetres, Is.EqualTo(30.2).Within(0.1));
+            Assert.That(t.WidthMetres, Is.EqualTo(2.54).Within(0.02));
+            Assert.That(t.Spec.Sections.Count, Is.EqualTo(5));
         }
 
         [Test]

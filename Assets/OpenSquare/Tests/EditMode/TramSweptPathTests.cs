@@ -132,6 +132,12 @@ namespace OpenSquare.Tests
             Assert.That(closed[2].Start, Is.EqualTo(52f));
             Assert.That(closed[2].Bays, Is.EqualTo(8), "48 m of 5.5 m bays");
             Assert.That(KerbBays.Plan(kerb, 20f, new[] { new KerbStretch(0f, 20f) }), Is.Empty);
+
+            // Charging bays counted as they are laid (#1324), not over the whole kerb.
+            KerbParking charging = KerbParking.Of(ParkingLayout.Parallel).With(BayUse.EvCharging, 10);
+            int all = KerbBays.CountOf(charging, 60f, null, BayUse.EvCharging);
+            Assert.That(all, Is.EqualTo(charging.Split(60f)[(int)BayUse.EvCharging]));
+            Assert.That(KerbBays.CountOf(charging, 60f, new[] { new KerbStretch(0f, 20f) }, BayUse.EvCharging), Is.InRange(1, all - 1));
         }
 
         // ---------------------------------------------------------------- the junction card
