@@ -68,6 +68,8 @@ COUNTRIES = {
     # key: (package suffix, name, description)
     "portugal": ("Portugal", "Iberian-gauge commuter, double-deck commuter, regional and intercity trains at 25 kV and 1.5 kV DC, a standard-gauge high-speed train to come, Lisbon- and Porto-style metro and light metro, trams, Lisbon's 900 mm trams, and Iberian-gauge freight locomotives and wagons."),
     "spain": ("Spain", "Iberian-gauge commuter and regional trains at 3 kV DC, standard-gauge high-speed and variable-gauge trains, electric locomotives with their coaches for both gauges, metre-gauge units of the north, metro, trams, and Iberian-gauge freight locomotives and wagons."),
+    # Not a country: generic stock for the narrowest gauges, offered wherever the rules lay them (#966).
+    "narrow-gauge": ("Narrow gauge", "Generic stock for the narrowest gauges: a small diesel locomotive with open, tipping and covered wagons at 600 mm (field and mine railways), and a diesel locomotive with open, log and covered wagons at 762 mm (2 ft 6 in forest, estate and tourist lines)."),
     "france": ("France", "Standard-gauge double-deck suburban units, the six- and seven-car double-deck RER unit, bi-mode regional, intercity and double-deck high-speed trains for 25 kV and 1.5 kV DC, rubber-tyred and steel-wheeled metros, trams, city and articulated buses, and freight locomotives and wagons."),
     "italy": ("Italy", "Standard-gauge commuter, regional and intercity trains at 3 kV DC, high-speed trains for 25 kV lines, metro, trams, and 3 kV DC freight locomotives and wagons."),
     "switzerland": ("Switzerland", "Standard-gauge double-deck trains at 15 kV 16.7 Hz, metre-gauge regional and rack railcars, a rack locomotive pushing its coaches, a rubber-tyred metro, metre-gauge trams, and multi-system and 15 kV freight locomotives and wagons."),
@@ -87,7 +89,7 @@ COUNTRIES = {
 # hold its stock to that place's axle limit, as the rail rules set it (#919).
 # The future pack names no country.
 ISO = {"portugal": "PT", "spain": "ES", "france": "FR", "italy": "IT", "switzerland": "CH", "austria": "AT",
-       "germany": "DE", "united-kingdom": "GB", "united-states": "US", "china": "CN", "japan": "JP", "channel-tunnel": "", "future": ""}
+       "germany": "DE", "united-kingdom": "GB", "united-states": "US", "china": "CN", "japan": "JP", "channel-tunnel": "", "future": "", "narrow-gauge": ""}
 
 # Heaviest axle, tonnes, as core.rules sets it (rail.axle_loads): North America's
 # heavy-haul lines 32.5 t (286 000 lb cars), Europe's main lines and the rest 25 t.
@@ -4527,6 +4529,66 @@ freight_loco(CT, "ct-class0031", "Class 0031 works shunter", "A small four-wheel
 wagon(CT, "ct-works-flat", "Works wagon, Channel Tunnel", "A flat wagon with low sides for the rails, sleepers and tools of the tunnel's maintenance "
       "possessions.", ct_works_flat(), speed=100, gauge=STANDARD, tare=15.0, payload=40.0, kind="general", m3=40.0, loading=30,
       available="1994", price=90_000)
+
+
+# =============================================================================
+# Narrow gauge (#966): generic stock, no country
+# =============================================================================
+# The two narrowest gauges the rules name, 600 mm (2 ft, field, mine and peat railways) and 762 mm (2 ft 6 in,
+# estate, forest and tourist lines). Generic: sizes after the usual small diesels of each (a four-wheel 600 mm
+# diesel of about 5 t and 30 kW, a 762 mm bogie diesel of about 15 t and 120 kW), speeds of 20 and 30 km/h,
+# axle loads of 2 to 4 t. Every figure, the dates and the prices are estimates.
+NG = "narrow-gauge"
+
+
+def narrow_loco(L, W, H, liv, gauge, axles=2, r=0.25):
+    """A small diesel on rigid axles for a narrow gauge: a cab at one end, a bonnet along the rest, outside frames."""
+    def build(m):
+        hl = L / 2
+        deck = 0.9
+        g = gauge / 1000.0
+        m.box(liv.get("frame", "paint_black"), -W / 2 + 0.05, W / 2 - 0.05, deck - 0.3, deck, -hl + 0.3, hl - 0.3)
+        c0, c1 = -hl + 0.35, -hl + L * 0.4
+        m.box(liv["body"], -W / 2 + 0.1, W / 2 - 0.1, deck, H - 0.1, c0, c1)
+        m.taper(liv.get("roof", liv["body"]), W - 0.2, W - 0.4, H - 0.1, H, c0, c1, c0 + 0.1, c1 - 0.1)
+        m.box("glass", -W / 2 + 0.2, W / 2 - 0.2, deck + 0.55, H - 0.35, c1 - 0.03, c1 + 0.01)
+        side_boxes(m, "glass", W - 0.16, deck + 0.55, H - 0.35, c0 + 0.3, c1 - 0.3, proud=0.015)
+        m.box(liv["body"], -W / 2 + 0.25, W / 2 - 0.25, deck, deck + (H - deck) * 0.55, c1, hl - 0.35)
+        m.box(liv.get("front", liv["body"]), -W / 2 + 0.05, W / 2 - 0.05, deck - 0.3, deck, hl - 0.4, hl - 0.3)
+        m.box("paint_black", -0.06, 0.06, deck + (H - deck) * 0.55, deck + (H - deck) * 0.55 + 0.3, hl - 0.8, hl - 0.65)  # exhaust
+        pitch = (L - 1.4) / max(1, axles - 1) if axles > 2 else min(1.2, L - 1.2)
+        for k in range(axles):
+            z = (k - (axles - 1) / 2) * pitch
+            for sx in (-1, 1):
+                spin_wheel(m, "steel", sx * g / 2, r, z, r, 0.1)
+        ends_gear(m, L, COUPLER)
+    return build
+
+
+ng_liv = dict(body="livery_dark_green", band="livery_cream", front="livery_cream")
+freight_loco(NG, "ng-600-diesel", "Small diesel locomotive, 600 mm", "A four-wheel diesel locomotive for 600 mm field, mine and peat railways, 20 km/h.",
+             narrow_loco(3.4, 1.4, 2.1, ng_liv, 600, axles=2, r=0.2),
+             speed=20, gauge=600, power=[], electric=False, kw=30, mass=5.0, axles=2, per_km=0.8, train=(6, "ng-600-open-wagon"),
+             available="1920", price=60_000, grade=4.0, turn=12.0, max_units=2)
+wagon(NG, "ng-600-open-wagon", "Open wagon, 600 mm", "A two-axle 600 mm open wagon with low sides, for earth, peat, stone and scrap.",
+      open_wagon(3.2, 1.3, 1.0, 1.6, 600, COUPLER, dict(body="paint_grey"), stakes=2, inset=0.9, r=0.18, spacing=0.9),
+      speed=20, gauge=600, tare=0.8, payload=3.0, kind="bulk", m3=2.0, loading=20, axles=2, available="1920", price=4_000, units=14)
+wagon(NG, "ng-600-covered-wagon", "Covered wagon, 600 mm", "A two-axle 600 mm covered wagon with sliding doors, for sacks, crates and parcels.",
+      covered_wagon(3.2, 1.3, 1.0, 2.2, 600, COUPLER, dict(body="livery_cream", roof="paint_grey"), panels=2, inset=0.9, r=0.18, spacing=0.9),
+      speed=20, gauge=600, tare=1.0, payload=3.0, kind="general", m3=4.0, loading=20, axles=2, available="1920", price=5_000, units=14)
+freight_loco(NG, "ng-762-diesel", "Diesel locomotive, 762 mm", "A four-axle diesel-hydraulic locomotive for 762 mm estate, forest and tourist lines, hauling their goods and timber, 30 km/h.",
+             narrow_loco(5.4, 1.9, 2.6, ng_liv, 762, axles=4, r=0.28),
+             speed=30, gauge=762, power=[], electric=False, kw=120, mass=14.0, axles=4, per_km=1.6, train=(8, "ng-762-open-wagon"),
+             available="1950", price=450_000, grade=3.5, turn=25.0, max_units=2)
+wagon(NG, "ng-762-open-wagon", "Open wagon, 762 mm", "A four-axle 762 mm open wagon with high sides, for gravel, scrap and sawn timber.",
+      open_wagon(7.0, 2.0, 1.0, 2.1, 762, COUPLER, dict(body="paint_grey"), stakes=4, inset=1.4, r=0.25, spacing=1.1),
+      speed=30, gauge=762, tare=4.0, payload=10.0, kind="bulk", m3=14.0, loading=25, available="1950", price=25_000, units=14)
+wagon(NG, "ng-762-log-wagon", "Stanchion wagon for logs, 762 mm", "A four-axle 762 mm flat wagon with four pairs of stanchions, for logs from the forest to the sawmill.",
+      stanchion_wagon(7.0, 2.0, 1.0, 1.4, 6.2, 762, COUPLER, dict(body="livery_maroon"), pairs=4, stacks=3, inset=1.4, r=0.25, spacing=1.1),
+      speed=30, gauge=762, tare=3.5, payload=10.0, kind="timber", m3=18.0, loading=30, available="1950", price=22_000, units=14)
+wagon(NG, "ng-762-covered-wagon", "Covered wagon, 762 mm", "A four-axle 762 mm covered wagon with sliding doors, for pallets, sacks and parcels.",
+      covered_wagon(7.0, 2.0, 1.0, 2.8, 762, COUPLER, dict(body="livery_cream", roof="paint_grey"), panels=3, inset=1.4, r=0.25, spacing=1.1),
+      speed=30, gauge=762, tare=4.0, payload=9.0, kind="general", m3=20.0, loading=25, available="1950", price=26_000, units=14)
 
 
 # =============================================================================

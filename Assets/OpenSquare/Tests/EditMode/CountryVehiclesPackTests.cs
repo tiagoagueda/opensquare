@@ -127,6 +127,30 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>The generic narrow-gauge stock (#966): a locomotive and wagons at 600 and 762 mm, small enough for their track.</summary>
+        [Test]
+        public void TheNarrowGaugePackHasALocomotiveAndWagonsAt600And762Mm()
+        {
+            using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId("narrow-gauge")));
+            Assert.That(package.Id, Is.EqualTo("core.vehicles-narrow-gauge"));
+            Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
+            foreach (int gauge in new[] { 600, 762 })
+            {
+                var of = v.Values.Where(a => a.Spec.GaugeMm == gauge).ToList();
+                Assert.That(of.Count(a => FreightTrains.IsWagon(a)), Is.GreaterThanOrEqualTo(2), $"{gauge} mm: wagons");
+                Assert.That(of.Count(a => a.Role == "locomotive"), Is.EqualTo(1), $"{gauge} mm: a locomotive");
+                foreach (AssetDefinition a in of)
+                {
+                    Assert.That(a.WidthMetres, Is.LessThan(2.1), $"{a.Id}: no wider than the track suits");
+                    Assert.That(a.MaxSpeedKmh, Is.LessThanOrEqualTo(30), a.Id);
+                }
+            }
+
+            Assert.That(v.Values.All(a => RailRules.Default().GaugesWork(a.Spec.GaugeMm, a.Spec.GaugeMm)), Is.True);
+            Assert.That(RailRules.Default().GaugeName(600), Is.EqualTo("600mm"));
+            Assert.That(RailRules.Default().GaugeName(762), Is.EqualTo("762mm"));
+        }
+
         [Test]
         public void TrainsCarryWhatTheRouteRulesCheck()
         {
@@ -666,7 +690,7 @@ namespace OpenSquare.Tests
         {
             string[] none = { "-tank-wagon", "-tank-car", "-covered-wagon", "-covered-hopper", "-boxcar", "-cargowaggon", "-works-flat" };
             int shown = 0, unseen = 0;
-            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future" }))
+            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future", "narrow-gauge" }))
             {
                 using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
                 foreach (AssetDefinition w in ReadAssets(package).Where(FreightTrains.IsWagon))
