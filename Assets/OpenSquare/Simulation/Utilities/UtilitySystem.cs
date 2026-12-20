@@ -33,6 +33,7 @@ namespace OpenSquare.Simulation.Utilities
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(SimTickBeginGroup))]
+    [UpdateAfter(typeof(LaneNetworkSystem))] // charging bays go round what trams sweep over (#1324, UtilitySystem.ChargingBays.cs)
     public partial class UtilitySystem : SystemBase
     {
         /// <summary>Calendar time between solves when nothing changes.</summary>
@@ -816,6 +817,7 @@ namespace OpenSquare.Simulation.Utilities
             // While cars are simulated, the chargers draw what the plugged-in cars
             // draw now (ChargingGrid); otherwise their average over a day.
             var chargers = new List<(Entity segment, int consumer, int bays, long watts, List<long> laneKeys)>();
+            bool kerbsRead = false;
             for (int i = 0; i < segmentEntities.Length; i++)
             {
                 Entity segment = segmentEntities[i];
@@ -837,13 +839,15 @@ namespace OpenSquare.Simulation.Utilities
                 bool medium = false;
                 var laneKeys = new List<long>();
                 ulong segmentKey = LaneNetworkSystem.SegmentKey(em, segment);
+                if (!kerbsRead) ReadKerbs(em); // the real bays along each parking lane (#1324), once a solve
+                kerbsRead = true;
                 DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, true);
                 for (int l = 0; l < lanes.Length; l++)
                 {
                     if (lanes[l].Lane.Type == Core.Roads.Lanes.LaneType.Parking)
                     {
                         KerbParking strip = SegmentCrossSection.KerbOf(info, lanes, l);
-                        int stripBays = strip.EvCharging == 0 ? 0 : strip.Split(seg.Length)[(int)BayUse.EvCharging];
+                        int stripBays = strip.EvCharging == 0 ? 0 : ChargingBays(strip, Core.Roads.Lanes.LaneNetworkBuilder.LaneKey(segmentKey, l), seg.Length);
                         if (stripBays == 0) continue;
                         bays += stripBays;
                         average += stripBays * Chargers.AverageWatts(strip.Charger);

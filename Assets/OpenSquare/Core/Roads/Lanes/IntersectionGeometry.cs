@@ -43,7 +43,10 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>Tram track on the arm (#1258): the tightest curve its gauge is laid to in a street, metres (<see cref="WithTram"/>); 0 for none.</summary>
             public float TramRadius;
 
-            /// <summary>Where the arm's tram tracks lie across it (#1258): the leftmost and the rightmost, metres right of its centre line looking away from the junction.</summary>
+            /// <summary>The curve its tracks take where single track opens into double, metres (#1279; railways too, #1324, <see cref="WithTram"/>); 0 for an arm without such track.</summary>
+            public float LoopRadius;
+
+            /// <summary>Where the arm's tram or railway tracks lie across it (#1258): the leftmost and the rightmost, metres right of its centre line looking away from the junction.</summary>
             public float2 TramTracks;
 
             /// <summary>The arm's kerbs (#1258): its carriageway's left and right edges, metres right of its centre line looking away from the junction (<see cref="WithTram"/>); both 0 when not known. The half-widths reach past them, to the far edges of the pavements.</summary>
@@ -130,7 +133,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             TrackJunctionRoom.Raise(arms, result.Trims); // railway curves (#1154)
             if (trams) RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
-            RaiseForTramLoops(arms, result.Trims); // single track into double (#1279, IntersectionGeometry.TramLoops.cs); always, so a corner at the far end leaves it its room
+            RaiseForTramLoops(arms, result.Trims); // single track into double (#1279, #1324, IntersectionGeometry.TramLoops.cs); always, so a corner at the far end leaves it its room
 
             // Polygon: for each arm counter-clockwise, its right then left corner at the trimmed end, then the kerb corner.
             for (int k = 0; k < count; k++)

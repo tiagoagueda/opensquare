@@ -1397,8 +1397,9 @@ Trams turn street corners as real track does in narrow streets:
   Lisbon's 13.8 %; each vehicle still climbs only its `max_gradient_pct`.
 
 Not yet: transport buildings and utility works are not looked at for the
-swept path or as walls for the wires, and the charging bays counted for
-the power grid are those of the whole kerb.
+swept path or as walls for the wires. The power grid counts the charging bays
+a kerb really has, without those a tram's swept path closes (#1324,
+`KerbBays.CountOf`).
 
 ## Tram speed in curves (#1308)
 
@@ -1454,7 +1455,12 @@ Tram networks are not all double track. Three forms the game builds:
   indicator stands before it on the single track and always shows the side
   trams leave by, since those points lie one way only
   (`TrackSwitches.FacingLoopEnds`). A loop built of two single
-  tracks side by side works too, one tram on each.
+  tracks side by side works too, one tram on each. Railways have the same
+  switches where single track opens into double (#1324), on the line's own
+  switch for its speed (`RailSwitches.ForLine`) or the
+  largest the pieces have room for; the arms are cut back as far as it needs,
+  at most 45 % of each. Street track that branches onto railway track has a
+  points indicator as any facing points do (#1324).
 - **Gauntlet (interlaced) track.** In a street too narrow for double track,
   both tracks lie in the room of one, their four rails overlapping, with no
   switches at the ends (Lisbon, Budapest and Gothenburg have them). The road
