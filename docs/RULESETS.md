@@ -581,6 +581,8 @@ transit = {
   },
   default_operator = { bus = "municipal" },
   max_wait_minutes = 30,
+  way_back_stop_m = 100,        -- #1321: how far along the street the stop on the other side may be to serve a line's way back; 0: none is looked for
+  own_side_detour_seconds = 120, -- #1321: what a bus or tram may lose going round to the side its stop is on
 },
 ```
 

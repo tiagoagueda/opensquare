@@ -417,6 +417,9 @@
     <Compile Include="$(OsDir)Core\Traffic\TrafficNetwork.cs" />
     <Compile Include="$(OsDir)Core\Traffic\TrafficPriorityRules.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\Pathfinder*.cs" />
+    <!-- Which stop and side of the street a line calls at each way (#1321). -->
+    <Compile Include="$(OsDir)Simulation\Traffic\LaneLocator.cs" />
+    <Compile Include="$(OsDir)Simulation\Transport\CallSides.cs" />
     <Compile Include="$(OsDir)Simulation\Traffic\MinHeap.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadPresets.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoadSupplements.cs" />
