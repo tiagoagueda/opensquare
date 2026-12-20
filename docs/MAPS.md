@@ -1081,7 +1081,10 @@ landslides), the utility solve's road part, the road upkeep and the
 presenters that redraw every road wait (`RoadImport.Holding`, a hold in the
 world that lapses 900 ticks after the last batch that set it), and the road
 editor's spatial index is kept from one batch to the next; all of it is
-worked out once at the end. The streets built are the same as one at a time
+worked out once at the end. After the last street batch the ground under the
+motorways where they are drawn is graded a few stretches per command
+(`GradeDrawnBedsCommand`, [ROADS.md](ROADS.md)), and the last of those ends the
+hold. The streets built are the same as one at a time
 ([PERFORMANCE.md](PERFORMANCE.md#the-city-imports-streets-issue-1100)). A
 piece the road editor refuses as a curve is tried again straight along its
 OSM line, also when that line is a single segment, whose curve bends to its

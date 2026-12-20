@@ -108,13 +108,20 @@ namespace OpenSquare.Commands
         /// </summary>
         public readonly bool MoreToCome;
 
+        /// <summary>
+        /// With the last batch: the ground where the motorways are drawn is graded by the <see cref="GradeDrawnBedsCommand"/>s that
+        /// follow, a few beds each, so no frame waits for all of them (#1238); the last of those ends the hold. Otherwise the last batch grades it itself.
+        /// </summary>
+        public readonly bool BedsToCome;
+
         /// <summary>How long applying this batch took on this machine, seconds: for the import's batch sizes only, never sent.</summary>
         [Net.NotSent] public double ApplySeconds { get; private set; }
 
-        public ImportStreetsCommand(IReadOnlyList<OsmStreetPiece> pieces, bool moreToCome = false)
+        public ImportStreetsCommand(IReadOnlyList<OsmStreetPiece> pieces, bool moreToCome = false, bool bedsToCome = false)
         {
             Pieces = pieces ?? new List<OsmStreetPiece>();
             MoreToCome = moreToCome;
+            BedsToCome = bedsToCome;
         }
 
         public ImportStreetsCommand(OsmStreetNetwork network) : this(network?.Pieces)
@@ -168,7 +175,7 @@ namespace OpenSquare.Commands
                 // A real map's links between rail systems (a metro depot's connection to the main line) stand as mapped (#433).
                 RoadNetworkEditor.AllowingSystemLinks(() =>
                 {
-                    if (SpatialIndex) RoadNetworkEditor.WithSpatialIndex(entityManager, () => BuildAll(entityManager), keep: MoreToCome);
+                    if (SpatialIndex) RoadNetworkEditor.WithSpatialIndex(entityManager, () => BuildAll(entityManager), keep: MoreToCome || BedsToCome);
                     else BuildAll(entityManager);
                     SystemLinks = RoadNetworkEditor.SystemLinksBuilt;
                     return 0;
@@ -177,7 +184,7 @@ namespace OpenSquare.Commands
             finally
             {
                 // What follows road edits waits for the import's last batch (issue #1100), then looks once.
-                if (MoreToCome) RoadImport.Hold(entityManager, tick);
+                if (MoreToCome || BedsToCome) RoadImport.Hold(entityManager, tick);
                 else RoadImport.Release(entityManager);
                 ApplySeconds = clock.Elapsed.TotalSeconds;
             }
@@ -290,7 +297,7 @@ namespace OpenSquare.Commands
                 if (decks != null) BarHairpins(entityManager);   // no turning round where a landmark's deck ends (#1205)
 
                 // The ground under the motorways and trunk roads where they are drawn beside their line, once all stand (#1205, #1207).
-                if (!MoreToCome)
+                if (!MoreToCome && !BedsToCome)
                 {
                     long drawn = ImportPhases.Start();
                     RoadNetworkEditor.GradeDrawnBeds(entityManager);

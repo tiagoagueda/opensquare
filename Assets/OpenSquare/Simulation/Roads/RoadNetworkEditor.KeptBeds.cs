@@ -38,8 +38,9 @@ namespace OpenSquare.Simulation.Roads
         static KeptBeds KeptBy(EntityManager em, Entity segment, in RoadSegment data, float halfWidth) =>
             s_KeptToCome == null ? null : KeptBeside(em, StripOf(em, segment, data, halfWidth), s_KeptToCome, segment);
 
-        /// <summary>The beds near a road about to be graded, from the network (not <paramref name="self"/>) and <paramref name="toCome"/>; null for none. <paramref name="all"/>: every road's and railway's, with the slopes beside them (<see cref="GradeDrawnBeds"/>).</summary>
-        public static KeptBeds KeptBeside(EntityManager em, KeptBeds.Strip own, IReadOnlyList<KeptBeds.Strip> toCome, Entity self = default, bool all = false)
+        /// <summary>The beds near a road about to be graded, from the network (not <paramref name="self"/>) and <paramref name="toCome"/>; null for none. <paramref name="all"/>: every road's and railway's, with the slopes beside them (<see cref="GradeDrawnBeds(EntityManager)"/>). The road itself may also be given by its lasting key; <paramref name="read"/> holds the roads read so far, for many beds near each other.</summary>
+        public static KeptBeds KeptBeside(EntityManager em, KeptBeds.Strip own, IReadOnlyList<KeptBeds.Strip> toCome, Entity self = default, bool all = false,
+            ulong selfKey = 0, Dictionary<Entity, KeptBeds.Strip> read = null)
         {
             float4 box = BoxOf(own, own.HalfWidth + Terraformer.MaxEmbankmentWidth + KeptBeds.Margin);
             var kept = new KeptBeds(own, all ? Terraformer.MaxEmbankmentWidth : 0f);
@@ -50,7 +51,11 @@ namespace OpenSquare.Simulation.Roads
                 if (!all && info.Class != RoadClass.Motorway && info.Class != RoadClass.Trunk) continue;
                 float4 bounds = data.Curve.BoundsXZ();
                 if (Apart(bounds, box, info.HalfWidth)) continue;
-                kept.Add(StripOf(em, entity, data, info.HalfWidth));
+                if (selfKey != 0 && OrderKey(em, entity) == selfKey) continue;
+                KeptBeds.Strip strip = null;
+                if (read == null) strip = StripOf(em, entity, data, info.HalfWidth);
+                else if (!read.TryGetValue(entity, out strip)) read[entity] = strip = StripOf(em, entity, data, info.HalfWidth).Thinned();
+                kept.Add(strip);
             }
 
             if (toCome != null)

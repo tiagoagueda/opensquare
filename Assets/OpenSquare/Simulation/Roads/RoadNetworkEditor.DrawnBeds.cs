@@ -37,10 +37,39 @@ namespace OpenSquare.Simulation.Roads
             };
         }
 
-        /// <summary>Grades the ground under the imported motorways and trunk roads where they are drawn beyond their beds. Returns the stretches graded.</summary>
+        /// <summary>A stretch of road to grade where it is drawn: its bed, and the lasting key (<see cref="OrderKey"/>) of the road it belongs to.</summary>
+        public sealed class DrawnStrip
+        {
+            public KeptBeds.Strip Bed;
+            public ulong Road;
+        }
+
+        /// <summary>The side of the squares <see cref="PlanDrawnBeds"/> orders its stretches by, metres: those graded at once lie together.</summary>
+        const float DrawnTile = 256f;
+
+        /// <summary>How many stretches are graded at once when all of them are.</summary>
+        public const int DrawnAtOnce = 60;
+
+        /// <summary>Grades the ground under the imported motorways and trunk roads where they are drawn beyond their beds, all in one go. Returns the stretches graded.</summary>
         public static int GradeDrawnBeds(EntityManager em)
         {
-            if (!MapSession.HasMap) return 0;
+            List<DrawnStrip> strips = PlanDrawnBeds(em);
+            for (int from = 0; from < strips.Count; from += DrawnAtOnce)
+            {
+                GradeDrawnBeds(em, strips.GetRange(from, math.min(DrawnAtOnce, strips.Count - from)), strips);
+            }
+
+            return strips.Count;
+        }
+
+        /// <summary>
+        /// The stretches of imported motorway and trunk road drawn beyond their beds, with the height of the ground on each
+        /// road's own line, neighbours together. To call once all the import's roads stand, and before any of these is graded.
+        /// </summary>
+        public static List<DrawnStrip> PlanDrawnBeds(EntityManager em)
+        {
+            var strips = new List<DrawnStrip>();
+            if (!MapSession.HasMap) return strips;
             TerrainMap map = MapSession.Current;
             var all = new List<Entity>();
             using (EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>()))
@@ -80,7 +109,7 @@ namespace OpenSquare.Simulation.Roads
                 laid.Add(i);
             }
 
-            if (laid.Count == 0 || !layout.Read()) return 0;
+            if (laid.Count == 0 || !layout.Read()) return strips;
             layout.Lay(others);
             // All laid at once, so in one network.
             MotorwayRibbons ribbons = null;
@@ -91,41 +120,105 @@ namespace OpenSquare.Simulation.Roads
                 ribbons ??= owner;
             }
 
-            if (ribbons == null) return 0;
+            if (ribbons == null) return strips;
             // Every height read before any ground is moved; each bed then keeps off the others.
-            List<MotorwayRibbons.DrawnBed> beds = ribbons.DrawnBeds();
-            var strips = new List<KeptBeds.Strip>(beds.Count);
-            foreach (MotorwayRibbons.DrawnBed bed in beds)
+            foreach (MotorwayRibbons.DrawnBed bed in ribbons.DrawnBeds())
             {
-                strips.Add(bed.Strip((x, z) => map.HeightAt(new float2(x, z)), ribbons.Pieces[bed.Piece].Section.Link));
+                KeptBeds.Strip strip = bed.Strip((x, z) => map.HeightAt(new float2(x, z)), ribbons.Pieces[bed.Piece].Section.Link);
+                strips.Add(new DrawnStrip { Bed = strip.Thinned(), Road = OrderKey(em, segmentOf[bed.Piece]) });
             }
 
+            return Together(strips);
+        }
+
+        /// <summary>The stretches by the square of the map their middle lies in, row by row, else in their order.</summary>
+        static List<DrawnStrip> Together(List<DrawnStrip> strips)
+        {
+            var keys = new List<(int z, int x, int i)>(strips.Count);
+            for (int i = 0; i < strips.Count; i++)
+            {
+                KeptBeds.Strip bed = strips[i].Bed;
+                int middle = bed.X.Length / 2;
+                keys.Add(((int)math.floor(bed.Z[middle] / DrawnTile), (int)math.floor(bed.X[middle] / DrawnTile), i));
+            }
+
+            keys.Sort();
+            var sorted = new List<DrawnStrip>(strips.Count);
+            foreach ((int _, int _, int i) in keys) sorted.Add(strips[i]);
+            return sorted;
+        }
+
+        /// <summary>The stretches of <paramref name="all"/> whose beds or slopes may meet those of <paramref name="strips"/>, in order and those included.</summary>
+        public static List<DrawnStrip> DrawnBeside(IReadOnlyList<DrawnStrip> all, IReadOnlyList<DrawnStrip> strips)
+        {
             var grid = new RoadSpatialGrid();
             for (int b = 0; b < strips.Count; b++)
             {
-                float4 box = BoxOf(strips[b], strips[b].HalfWidth + Terraformer.MaxEmbankmentWidth);
+                float4 box = BoxOf(strips[b].Bed, strips[b].Bed.HalfWidth + Terraformer.MaxEmbankmentWidth + KeptBeds.Margin);
                 grid.Add(b, box.x, box.y, box.z, box.w);
             }
 
+            var beside = new List<DrawnStrip>();
+            var found = new List<int>();
+            foreach (DrawnStrip strip in all)
+            {
+                float4 box = BoxOf(strip.Bed, strip.Bed.HalfWidth);
+                found.Clear();
+                grid.Query(box.x, box.y, box.z, box.w, found);
+                if (found.Count > 0) beside.Add(strip);
+            }
+
+            return beside;
+        }
+
+        /// <summary>
+        /// Grades some of the planned stretches (<see cref="PlanDrawnBeds"/>) and commits the ground once, beside the roads that
+        /// stand and the other stretches in <paramref name="beside"/> (theirs included or not). Reads nothing but the network and the ground,
+        /// so every machine given the same stretches does the same.
+        /// </summary>
+        public static void GradeDrawnBeds(EntityManager em, IReadOnlyList<DrawnStrip> strips, IReadOnlyList<DrawnStrip> beside)
+        {
+            if (!MapSession.HasMap || strips.Count == 0) return;
+            TerrainMap map = MapSession.Current;
+            long clock = ImportPhases.Start();
+            List<DrawnStrip> others = DrawnBeside(beside, strips);
+            var grid = new RoadSpatialGrid();
+            for (int b = 0; b < others.Count; b++)
+            {
+                float4 box = BoxOf(others[b].Bed, others[b].Bed.HalfWidth);
+                grid.Add(b, box.x, box.y, box.z, box.w);
+            }
+
+            var read = new Dictionary<Entity, KeptBeds.Strip>();
+            var beds = new List<Terraformer.Bed>(strips.Count);
             var found = new List<int>();
             var near = new List<KeptBeds.Strip>();
-            for (int b = 0; b < beds.Count; b++)
+            foreach (DrawnStrip strip in strips)
             {
-                KeptBeds.Strip strip = strips[b];
-                float4 box = BoxOf(strip, strip.HalfWidth);
+                float4 box = BoxOf(strip.Bed, strip.Bed.HalfWidth + Terraformer.MaxEmbankmentWidth + KeptBeds.Margin);
                 found.Clear();
                 near.Clear();
                 grid.Query(box.x, box.y, box.z, box.w, found);
+                found.Sort();
                 foreach (int other in found)
                 {
-                    if (beds[other].Piece != beds[b].Piece) near.Add(strips[other]);
+                    if (others[other].Road != strip.Road) near.Add(others[other].Bed);
                 }
 
-                KeptBeds keep = KeptBeside(em, strip, near, segmentOf[beds[b].Piece], all: true);
-                GradeDrawnBed(map, strip, keep);
+                beds.Add(BedOf(map, strip.Bed, KeptBeside(em, strip.Bed, near, all: true, selfKey: strip.Road, read: read)));
             }
 
-            return beds.Count;
+            ImportPhases.Stop("grading: roads beside the drawn beds read", clock);
+            Terraformer.GradeBeds(map, beds);
+        }
+
+        /// <summary>A bed to grade beside what <paramref name="keep"/> holds. A bridge's ends stand on the banks, so the bed's slopes fall towards the water: they never fill it.</summary>
+        static Terraformer.Bed BedOf(TerrainMap map, KeptBeds.Strip strip, KeptBeds keep)
+        {
+            keep.Wet = (x, z) => map.IsWater(new float2(x, z));
+            var line = new float3[strip.X.Length];
+            for (int k = 0; k < line.Length; k++) line[k] = new float3(strip.X[k], strip.Y[k], strip.Z[k]);
+            return new Terraformer.Bed { Line = line, HalfWidth = strip.HalfWidth, Keep = keep };
         }
 
         /// <summary>
@@ -134,10 +227,7 @@ namespace OpenSquare.Simulation.Roads
         /// </summary>
         public static void GradeDrawnBed(TerrainMap map, KeptBeds.Strip strip, KeptBeds keep)
         {
-            keep.Wet = (x, z) => map.IsWater(new float2(x, z));
-            var line = new float3[strip.X.Length];
-            for (int k = 0; k < line.Length; k++) line[k] = new float3(strip.X[k], strip.Y[k], strip.Z[k]);
-            RoadGrading.GradeProfile(map, line, null, strip.HalfWidth, TerraformContext.ScenarioEditor, apply: true, keep: keep);
+            Terraformer.GradeBeds(map, new[] { BedOf(map, strip, keep) });
         }
     }
 }

@@ -317,6 +317,9 @@ namespace OpenSquare.UI
                         Core.Roads.ImportBatches.BudgetFor(frame, streets.ApplySeconds));
                     if (Last != null) Last.StreetSeconds += streets.ApplySeconds;
                     break;
+                case GradeDrawnBedsCommand beds:
+                    BedsApplied(beds, frame);
+                    break;
                 case ImportOsmBuildingsCommand buildings:
                     m_BuildingsPlaced += buildings.Placed;
                     Progress.Advance(CityImportProgress.Stage.Buildings, m_InFlightUnits);
@@ -362,9 +365,11 @@ namespace OpenSquare.UI
                 m_ToPlan = null;
             }
 
-            int count = OsmStreetNetwork.NextBatch(m_Pieces, m_Next, m_StreetBatch);
+            int count = m_Beds != null ? 0 : OsmStreetNetwork.NextBatch(m_Pieces, m_Next, m_StreetBatch);
             if (count == 0)
             {
+                if (NextBeds()) return;   // CityImport.Beds.cs
+                m_Beds = null;
                 Progress.Finish(CityImportProgress.Stage.Streets);
                 m_Next = 0;
                 m_Phase = Phase.Buildings;
@@ -376,7 +381,8 @@ namespace OpenSquare.UI
             for (int i = 0; i < count; i++) batch.Add(m_Pieces[m_Next + i]);
             m_Next += count;
             // Every batch but the last holds back what follows road edits until the streets are all in (#1100).
-            Send(new ImportStreetsCommand(batch, moreToCome: m_Next < m_Pieces.Count), count);
+            // After the last one comes the ground where the motorways are drawn (CityImport.Beds.cs).
+            Send(new ImportStreetsCommand(batch, moreToCome: m_Next < m_Pieces.Count, bedsToCome: m_Next >= m_Pieces.Count), count);
         }
 
         void NextBuildings()

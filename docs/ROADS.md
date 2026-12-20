@@ -2598,6 +2598,20 @@ bridge than its abutment. Before, a slip road that joined just before a bridge
 hung down the abutment, by 8.6 m at Almada. Two roads so close that their beds
 overlap at different heights still share the ground between them.
 
+These stretches are graded many at once (`Terraformer.GradeBeds`, #1238): the
+ground is worked out every 2 m and along every kerb first, and only the 2 m
+squares more than 2 cm off get their finer samples, those of a square whose
+graded ground runs straight between its corners drawn between them; the map is
+committed once per batch. One by one, each stretch worked out every sample
+within 45 m of it and committed the map for itself; nine samples in ten stayed
+as they were. A city import grades them after its last street batch, a few
+stretches per command (`GradeDrawnBedsCommand`, sized to a frame's budget as the
+street batches are), the stretches worked out once where the import runs and
+sent with the stretches beside them, so every machine grades the same ground.
+On the Almada, Sacavém and Alverca clips (3 km) the pass takes a tenth of the
+time it did; the ground differs from the one-by-one way by more than 20 cm on
+under 40 m² of each clip, by at most 1.3 m on the steep side of an abutment.
+
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it
 wins over `width=*`), and a two-way street's `divider` puts a median
