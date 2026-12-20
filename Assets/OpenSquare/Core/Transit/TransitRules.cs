@@ -37,6 +37,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Helicopter flight paths over the dense town (issue #425), from <c>transit.helicopters</c>.</summary>
         public HelicopterRules Helicopters = new HelicopterRules();
 
+        /// <summary>Car shuttles' check-in, boarding and fares (issue #1197), from <c>transit.car_shuttles</c>.</summary>
+        public ShuttleRules CarShuttles = new ShuttleRules();
+
         readonly List<TransitOperator> m_Operators = new List<TransitOperator>();
         readonly Dictionary<TransitMode, string> m_DefaultOperator = new Dictionary<TransitMode, string>();
 

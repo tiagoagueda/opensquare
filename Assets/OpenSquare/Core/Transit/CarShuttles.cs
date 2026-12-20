@@ -159,7 +159,12 @@ namespace OpenSquare.Core.Transit
         }
     }
 
-    /// <summary>How a car-shuttle terminal and its trains work (#1197). The same everywhere: the game is universal.</summary>
+    /// <summary>
+    /// How car-shuttle terminals and their trains work (#1197): the ruleset's <c>car_shuttles</c>
+    /// table (<see cref="TransitRules.CarShuttles"/>) over these defaults. A terminal's own
+    /// booths, lanes and loading lanes are its building's (<see cref="ShuttleTerminal.Set"/>); the
+    /// figures here stand for a terminal beyond the map edge, and for lines made without one (tests).
+    /// </summary>
     public sealed class ShuttleRules
     {
         /// <summary>Check-in booths at each terminal, and the seconds a booth takes for a vehicle.</summary>
@@ -174,6 +179,12 @@ namespace OpenSquare.Core.Transit
         public int LoadingLanes = 2;
         public int DriveOnSeconds = 8;
         public int DriveOffSeconds = 5;
+
+        /// <summary>
+        /// Seconds before a train's departure that boarding closes (#1197): no vehicle starts to drive
+        /// on later, so the train leaves on time with whoever is aboard, as the real shuttles do.
+        /// </summary>
+        public int BoardingClosesSeconds = 120;
 
         /// <summary>Fares a vehicle, cents, its people included.</summary>
         public long CarFareCents = 3_000, CoachFareCents = 15_000, LorryFareCents = 12_000;
@@ -207,6 +218,42 @@ namespace OpenSquare.Core.Transit
         /// <summary>Movement-clock tick they reach the check-in, and the tick they are through it, in the queueing lanes.</summary>
         public ulong ArrivesTick;
         public ulong ReadyTick;
+
+        /// <summary>
+        /// Who they are (#1197): a number the caller keeps (a car trip, a lorry's load, a coach of a line),
+        /// handed back when they drive off at the other end (<see cref="ShuttleRelease"/>); 0 for vehicles
+        /// nobody follows (games saved before tickets).
+        /// </summary>
+        public long Ticket;
+    }
+
+    /// <summary>Vehicles of one booking on one carrier of a train (#1197), so they are known again when they drive off.</summary>
+    public struct ShuttleLoad
+    {
+        public long Ticket;
+        public ShuttleVehicle Kind;
+        public int Carrier;
+        public int Count;
+    }
+
+    /// <summary>
+    /// The last vehicles of a booking driving off a train (#1197), or left behind: its ticket, the
+    /// line and the end they drove off at (or were left at), and when. Taken by the caller with
+    /// <see cref="CarShuttles.TakeReleased"/> after each step.
+    /// </summary>
+    public struct ShuttleRelease
+    {
+        public int Line;
+        public int End;
+        public long Ticket;
+        public ShuttleVehicle Kind;
+        public ulong Tick;
+
+        /// <summary>They drove off at an end beyond the map edge (<see cref="ShuttleLine.Beyond"/>): they left the map.</summary>
+        public bool Beyond;
+
+        /// <summary>They never got there: the service ended, or the train no longer has their carrier.</summary>
+        public bool Lost;
     }
 
     /// <summary>One end of a car-shuttle line (#1197): its check-in and the vehicles in its queueing lanes, first come first served.</summary>
@@ -214,6 +261,27 @@ namespace OpenSquare.Core.Transit
     {
         /// <summary>Tick the check-in is free for the next vehicles.</summary>
         public ulong CheckInFreeTick;
+
+        /// <summary>
+        /// Its building as it stands now (#1197, not saved: from the station at the line's end): check-in
+        /// booths, metres of queueing lane and loading lanes. No booths: the line ends at an ordinary
+        /// station, where road vehicles cannot board, so the shuttle takes no bookings.
+        /// </summary>
+        public int Booths, LaneMetres, LoadingLanes;
+
+        /// <summary>Whether road vehicles may check in here: a shuttle terminal, or the end beyond the map.</summary>
+        public bool IsTerminal => Booths > 0 && LaneMetres > 0 && LoadingLanes > 0;
+
+        /// <summary>Sets its building's figures (none: no terminal).</summary>
+        public void Set(int booths, int laneMetres, int loadingLanes)
+        {
+            Booths = Math.Max(0, booths);
+            LaneMetres = Math.Max(0, laneMetres);
+            LoadingLanes = Math.Max(0, loadingLanes);
+        }
+
+        /// <summary>Sets the figures a terminal has by the rules (one beyond the map edge).</summary>
+        public void Set(ShuttleRules rules) => Set(rules.CheckInBooths, rules.QueueMetres, rules.LoadingLanes);
 
         public readonly List<ShuttleArrival> Waiting = new List<ShuttleArrival>();
 
@@ -254,6 +322,46 @@ namespace OpenSquare.Core.Transit
         /// <summary>Cars, coaches and lorries on each carrier, front to back.</summary>
         public int[] Cars = Array.Empty<int>(), Coaches = Array.Empty<int>(), Lorries = Array.Empty<int>();
 
+        /// <summary>The bookings aboard with a ticket, by carrier, in the order they drove on (#1197); vehicles without one are only counted above.</summary>
+        public readonly List<ShuttleLoad> Tickets = new List<ShuttleLoad>();
+
+        /// <summary>Takes one vehicle of a kind off a carrier's tickets; gives the ticket whose last vehicle it was, or 0.</summary>
+        internal long Unload(int carrier, ShuttleVehicle kind)
+        {
+            for (int i = 0; i < Tickets.Count; i++)
+            {
+                ShuttleLoad t = Tickets[i];
+                if (t.Carrier != carrier || t.Kind != kind) continue;
+                t.Count--;
+                if (t.Count > 0)
+                {
+                    Tickets[i] = t;
+                    return 0;
+                }
+
+                Tickets.RemoveAt(i);
+                return t.Ticket;
+            }
+
+            return 0;
+        }
+
+        /// <summary>Adds one vehicle of a booking to a carrier's tickets (none for ticket 0).</summary>
+        internal void Load(long ticket, int carrier, ShuttleVehicle kind)
+        {
+            if (ticket == 0) return;
+            for (int i = Tickets.Count - 1; i >= 0; i--)
+            {
+                ShuttleLoad t = Tickets[i];
+                if (t.Ticket != ticket || t.Carrier != carrier || t.Kind != kind) continue;
+                t.Count++;
+                Tickets[i] = t;
+                return;
+            }
+
+            Tickets.Add(new ShuttleLoad { Ticket = ticket, Kind = kind, Carrier = carrier, Count = 1 });
+        }
+
         /// <summary>Vehicles aboard.</summary>
         public int Aboard
         {
@@ -274,11 +382,22 @@ namespace OpenSquare.Core.Transit
             if (Cars.Length == carriers) return 0;
             int lost = 0;
             for (int c = carriers; c < Cars.Length; c++) lost += Cars[c] + Coaches[c] + Lorries[c];
+            LostTickets.Clear();
+            for (int i = Tickets.Count - 1; i >= 0; i--)
+            {
+                if (Tickets[i].Carrier < carriers) continue;
+                if (!LostTickets.Contains(Tickets[i].Ticket)) LostTickets.Add(Tickets[i].Ticket);
+                Tickets.RemoveAt(i);
+            }
+
             Array.Resize(ref Cars, carriers);
             Array.Resize(ref Coaches, carriers);
             Array.Resize(ref Lorries, carriers);
             return lost;
         }
+
+        /// <summary>Tickets whose vehicles the last <see cref="Fit"/> took off (reused).</summary>
+        internal readonly List<long> LostTickets = new List<long>();
 
         /// <summary>
         /// How full each carrier is, 0 to 1, front to back, in <paramref name="into"/> (from the
@@ -317,6 +436,14 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Vehicles driven on, driven off at the far end, and left behind when the service ended.</summary>
         public long Boarded, DrivenOff, Stranded;
+
+        /// <summary>
+        /// The end beyond the map edge (#1197: 0 or 1), or -1 when both are on the map. Its terminal
+        /// is the rules' (<see cref="ShuttleTerminal.Set(ShuttleRules)"/>); the trains are away there, so
+        /// what they carry there drives off and what waits there drives on all at once
+        /// (<see cref="CarShuttles.CarryBeyond"/>). Not saved: from the line as it runs.
+        /// </summary>
+        public int Beyond = -1;
 
         // As the line runs now (not saved).
         public ShuttleTrain Train;
@@ -362,13 +489,21 @@ namespace OpenSquare.Core.Transit
             return null;
         }
 
-        /// <summary>Takes off the runs from <paramref name="count"/> on (the line runs fewer trains); their vehicles are left behind.</summary>
-        public void TrimRuns(int count)
+        /// <summary>Takes off the runs from <paramref name="count"/> on (the line runs fewer trains); their vehicles are left behind (their tickets in <paramref name="lost"/>).</summary>
+        public void TrimRuns(int count, List<long> lost = null)
         {
             for (int i = Runs.Count - 1; i >= 0; i--)
             {
                 if (Runs[i].Run < count) break;
                 Stranded += Runs[i].Aboard;
+                if (lost != null)
+                {
+                    foreach (ShuttleLoad t in Runs[i].Tickets)
+                    {
+                        if (!lost.Contains(t.Ticket)) lost.Add(t.Ticket);
+                    }
+                }
+
                 Runs.RemoveAt(i);
             }
         }
@@ -418,8 +553,8 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public sealed class CarShuttles
     {
-        /// <summary>Layout of <see cref="Write"/>.</summary>
-        public const byte SaveVersion = 1;
+        /// <summary>Layout of <see cref="Write"/>: 2 adds each booking's ticket and the tickets aboard each train (#1197).</summary>
+        public const byte SaveVersion = 2;
 
         /// <summary>A line not found among the running lines for this long is closed and its vehicles left behind (lines are rebuilt now and then).</summary>
         public const int GoneSeconds = 30;
@@ -433,6 +568,87 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Vehicles left behind by lines that closed, all told.</summary>
         public long Stranded;
+
+        readonly List<ShuttleRelease> m_Released = new List<ShuttleRelease>();
+
+        /// <summary>Bookings whose last vehicles drove off (or were left behind) since the last take, in the order it happened.</summary>
+        public IReadOnlyList<ShuttleRelease> Released => m_Released;
+
+        /// <summary>Moves the bookings released so far into <paramref name="into"/> and forgets them.</summary>
+        public void TakeReleased(List<ShuttleRelease> into)
+        {
+            into?.AddRange(m_Released);
+            m_Released.Clear();
+        }
+
+        void Release(ShuttleLine line, int end, long ticket, ShuttleVehicle kind, ulong tick, bool lost)
+        {
+            if (ticket == 0) return;
+            m_Released.Add(new ShuttleRelease
+            {
+                Line = line.Number, End = end, Ticket = ticket, Kind = kind, Tick = tick,
+                Beyond = !lost && end == line.Beyond, Lost = lost,
+            });
+        }
+
+        // Every ticket of a line, waiting or aboard, left behind.
+        void LoseAll(ShuttleLine line, ulong tick)
+        {
+            var seen = new HashSet<long>();
+            for (int e = 0; e < 2; e++)
+            {
+                foreach (ShuttleArrival a in line.Ends[e].Waiting)
+                {
+                    if (a.Ticket != 0 && seen.Add(a.Ticket)) Release(line, e, a.Ticket, a.Kind, tick, true);
+                }
+            }
+
+            foreach (ShuttleRun r in line.Runs)
+            {
+                foreach (ShuttleLoad t in r.Tickets)
+                {
+                    if (seen.Add(t.Ticket)) Release(line, r.BoundFor, t.Ticket, t.Kind, tick, true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The line runs <paramref name="count"/> trains now: the runs beyond are taken off and their
+        /// vehicles left behind (their bookings released as lost).
+        /// </summary>
+        public void TrimRuns(ShuttleLine line, int count, ulong nowTick)
+        {
+            if (line == null) return;
+            var lost = new List<long>();
+            line.TrimRuns(count, lost);
+            foreach (long ticket in lost) Release(line, 0, ticket, ShuttleVehicle.None, nowTick, true);
+        }
+
+        /// <summary>
+        /// Sets the buildings at the line's two ends (#1197): each end's booths, lane metres and loading
+        /// lanes (0: an ordinary station, where nobody boards), and which end is beyond the map edge
+        /// (-1 none; that end's terminal is the rules'). Bookings waiting at an end that is no longer
+        /// a terminal are left behind.
+        /// </summary>
+        public void SetEnds(ShuttleLine line, (int booths, int laneMetres, int loadingLanes) first, (int booths, int laneMetres, int loadingLanes) far, int beyond, ulong nowTick)
+        {
+            if (line == null) return;
+            line.Beyond = beyond == 0 || beyond == 1 ? beyond : -1;
+            var ends = new[] { first, far };
+            for (int e = 0; e < 2; e++)
+            {
+                if (e == line.Beyond) line.Ends[e].Set(Rules);
+                else line.Ends[e].Set(ends[e].booths, ends[e].laneMetres, ends[e].loadingLanes);
+                if (line.Ends[e].IsTerminal || line.Ends[e].Waiting.Count == 0) continue;
+                foreach (ShuttleArrival a in line.Ends[e].Waiting)
+                {
+                    line.Stranded += a.Count;
+                    Release(line, e, a.Ticket, a.Kind, nowTick, true);
+                }
+
+                line.Ends[e].Waiting.Clear();
+            }
+        }
 
         public ShuttleLine Find(int number)
         {
@@ -467,6 +683,9 @@ namespace OpenSquare.Core.Transit
             else
             {
                 line = new ShuttleLine { Number = number };
+                // Terminals by the rules until the line's buildings are set (SetEnds).
+                line.Ends[0].Set(Rules);
+                line.Ends[1].Set(Rules);
                 m_Lines.Insert(~i, line);
             }
 
@@ -516,6 +735,7 @@ namespace OpenSquare.Core.Transit
             ShuttleLine l = m_Lines[index];
             long left = l.Vehicles;
             Stranded += left;
+            LoseAll(l, l.SeenTick);
             m_Lines.RemoveAt(index);
         }
 
@@ -556,7 +776,14 @@ namespace OpenSquare.Core.Transit
 
             count = Math.Max(1, count);
             ShuttleTerminal end = line.Ends[from];
-            if (end.QueueMetres(Rules) + (long)count * Rules.MetresOf(kind) > Rules.QueueMetres)
+            if (!end.IsTerminal || !line.Ends[1 - from].IsTerminal)
+            {
+                // TRANSLATORS: why a road vehicle cannot take a car shuttle (a train that carries road vehicles between two terminals): one of its ends is an ordinary station.
+                q.Reason = Translations.Mark("Road vehicles board car shuttles only at shuttle terminals.");
+                return q;
+            }
+
+            if (end.QueueMetres(Rules) + (long)count * Rules.MetresOf(kind) > end.LaneMetres)
             {
                 // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
                 q.Reason = Translations.Mark("The shuttle terminal's queueing lanes are full.");
@@ -575,7 +802,7 @@ namespace OpenSquare.Core.Transit
             int trainsAhead = ahead / places;
             float wait = (trainsAhead + 0.5f) * line.HeadwaySeconds;
             float run = from == 0 ? line.SecondsOut : line.SecondsBack;
-            int lanes = Math.Max(1, Rules.LoadingLanes);
+            int lanes = Math.Max(1, line.Ends[1 - from].LoadingLanes);
             // Half a train's vehicles drive off ahead of it, on average.
             float off = 0.5f * places / lanes * Rules.DriveOffSeconds;
             q.Ok = true;
@@ -589,7 +816,8 @@ namespace OpenSquare.Core.Transit
         ulong ReadyTick(ShuttleTerminal end, int count, ulong arrivesTick, int tps)
         {
             ulong start = Math.Max(arrivesTick, end.CheckInFreeTick);
-            long ticks = ((long)count * Rules.CheckInSeconds * tps + Math.Max(1, Rules.CheckInBooths) - 1) / Math.Max(1, Rules.CheckInBooths);
+            int booths = Math.Max(1, end.Booths);
+            long ticks = ((long)count * Rules.CheckInSeconds * tps + booths - 1) / booths;
             return start + (ulong)Math.Max(0L, ticks);
         }
 
@@ -599,7 +827,7 @@ namespace OpenSquare.Core.Transit
         /// <paramref name="arrivesTick"/>: they queue at the check-in and then in the lanes. False,
         /// booking nothing, when <see cref="Quote"/> refuses.
         /// </summary>
-        public bool Book(int number, int from, ShuttleVehicle kind, int count, ulong arrivesTick, int ticksPerSecond)
+        public bool Book(int number, int from, ShuttleVehicle kind, int count, ulong arrivesTick, int ticksPerSecond, long ticket = 0)
         {
             ShuttleLine line = Find(number);
             if (!Quote(line, from, kind, count, arrivesTick, ticksPerSecond).Ok) return false;
@@ -607,7 +835,7 @@ namespace OpenSquare.Core.Transit
             ShuttleTerminal end = line.Ends[from];
             ulong ready = ReadyTick(end, count, arrivesTick, Math.Max(1, ticksPerSecond));
             end.CheckInFreeTick = ready;
-            end.Waiting.Add(new ShuttleArrival { Kind = kind, Count = count, ArrivesTick = arrivesTick, ReadyTick = ready });
+            end.Waiting.Add(new ShuttleArrival { Kind = kind, Count = count, ArrivesTick = arrivesTick, ReadyTick = ready, Ticket = ticket });
             return true;
         }
 
@@ -618,16 +846,16 @@ namespace OpenSquare.Core.Transit
         /// first served (one that finds no place of its kind waits for the next train), each onto
         /// the front-most carrier with a place for it. Gives the vehicles moved.
         /// </summary>
-        public int Work(ShuttleLine line, int run, int end, ulong nowTick, int ticksPerSecond)
+        public int Work(ShuttleLine line, int run, int end, ulong nowTick, int ticksPerSecond, ulong departsTick = ulong.MaxValue)
         {
             if (line?.Train == null || (uint)end > 1) return 0;
             ShuttleTrain train = line.Train;
             ShuttleRun r = line.RunOf(run);
-            int lost = r.Fit(train.Carriers);
-            if (lost > 0) line.Stranded += lost;
+            Fit(line, r, train.Carriers, nowTick);
             if (nowTick < r.NextMoveTick) return 0;
             int tps = Math.Max(1, ticksPerSecond);
-            int lanes = Math.Max(1, Rules.LoadingLanes);
+            ShuttleTerminal at = line.Ends[end];
+            int lanes = Math.Max(1, at.LoadingLanes);
             int moved = 0;
             if (r.BoundFor == end && r.Aboard > 0)
             {
@@ -635,9 +863,11 @@ namespace OpenSquare.Core.Transit
                 {
                     while (moved < lanes && (r.Lorries[c] > 0 || r.Coaches[c] > 0 || r.Cars[c] > 0))
                     {
-                        if (r.Lorries[c] > 0) r.Lorries[c]--;
-                        else if (r.Coaches[c] > 0) r.Coaches[c]--;
+                        ShuttleVehicle kind = r.Lorries[c] > 0 ? ShuttleVehicle.Lorry : r.Coaches[c] > 0 ? ShuttleVehicle.Coach : ShuttleVehicle.Car;
+                        if (kind == ShuttleVehicle.Lorry) r.Lorries[c]--;
+                        else if (kind == ShuttleVehicle.Coach) r.Coaches[c]--;
                         else r.Cars[c]--;
+                        Release(line, end, r.Unload(c, kind), kind, nowTick, false);
                         moved++;
                     }
                 }
@@ -647,7 +877,14 @@ namespace OpenSquare.Core.Transit
                 return moved;
             }
 
-            ShuttleTerminal at = line.Ends[end];
+            // Boarding has closed: the train leaves on time with whoever is aboard.
+            ulong closes = (ulong)Math.Max(0, Rules.BoardingClosesSeconds) * (ulong)tps;
+            if (departsTick != ulong.MaxValue && (departsTick <= closes || nowTick + (ulong)(Rules.DriveOnSeconds * tps) > departsTick - closes))
+            {
+                return 0;
+            }
+
+            if (!at.IsTerminal || !line.Ends[1 - end].IsTerminal) return 0;
             for (int i = 0; i < at.Waiting.Count && moved < lanes;)
             {
                 ShuttleArrival a = at.Waiting[i];
@@ -676,6 +913,7 @@ namespace OpenSquare.Core.Transit
                 if (a.Kind == ShuttleVehicle.Lorry) r.Lorries[carrier]++;
                 else if (a.Kind == ShuttleVehicle.Coach) r.Coaches[carrier]++;
                 else r.Cars[carrier]++;
+                r.Load(a.Ticket, carrier, a.Kind);
                 r.BoundFor = (byte)(1 - end);
                 moved++;
                 a.Count--;
@@ -687,6 +925,79 @@ namespace OpenSquare.Core.Transit
             {
                 line.Boarded += moved;
                 r.NextMoveTick = nowTick + (ulong)(Rules.DriveOnSeconds * tps);
+            }
+
+            return moved;
+        }
+
+        // Sizes a run for its train; the vehicles that no longer fit are left behind.
+        void Fit(ShuttleLine line, ShuttleRun r, int carriers, ulong nowTick)
+        {
+            int lost = r.Fit(carriers);
+            if (lost > 0) line.Stranded += lost;
+            foreach (long ticket in r.LostTickets) Release(line, r.BoundFor, ticket, ShuttleVehicle.None, nowTick, true);
+            r.LostTickets.Clear();
+        }
+
+        /// <summary>
+        /// A train of the line away beyond the map edge (#1197, <see cref="ShuttleLine.Beyond"/>), at
+        /// <paramref name="nowTick"/>: everything aboard bound there drives off at once (it has left the
+        /// map), then everything waiting there and through check-in drives on, as far as the train
+        /// takes it, bound for the end on the map. Gives the vehicles moved.
+        /// </summary>
+        public int CarryBeyond(ShuttleLine line, int run, ulong nowTick)
+        {
+            if (line?.Train == null || line.Beyond < 0) return 0;
+            int end = line.Beyond;
+            ShuttleTrain train = line.Train;
+            ShuttleRun r = line.RunOf(run);
+            Fit(line, r, train.Carriers, nowTick);
+            int moved = 0;
+            if (r.BoundFor == end)
+            {
+                foreach (ShuttleLoad t in r.Tickets) Release(line, end, t.Ticket, t.Kind, nowTick, false);
+                r.Tickets.Clear();
+                int off = r.Aboard;
+                for (int c = 0; c < r.Cars.Length; c++) r.Cars[c] = r.Coaches[c] = r.Lorries[c] = 0;
+                line.DrivenOff += off;
+                moved += off;
+                r.BoundFor = (byte)(1 - end);
+            }
+
+            if (!line.Ends[1 - end].IsTerminal) return moved;
+            ShuttleTerminal at = line.Ends[end];
+            for (int i = 0; i < at.Waiting.Count;)
+            {
+                ShuttleArrival a = at.Waiting[i];
+                int carrier = -1;
+                if (a.ReadyTick <= nowTick)
+                {
+                    for (int c = 0; c < train.Carriers; c++)
+                    {
+                        if (train.HasRoom(c, r.Cars[c], r.Coaches[c], r.Lorries[c], a.Kind))
+                        {
+                            carrier = c;
+                            break;
+                        }
+                    }
+                }
+
+                if (carrier < 0)
+                {
+                    i++;
+                    continue;
+                }
+
+                if (a.Kind == ShuttleVehicle.Lorry) r.Lorries[carrier]++;
+                else if (a.Kind == ShuttleVehicle.Coach) r.Coaches[carrier]++;
+                else r.Cars[carrier]++;
+                r.Load(a.Ticket, carrier, a.Kind);
+                r.BoundFor = (byte)(1 - end);
+                line.Boarded++;
+                moved++;
+                a.Count--;
+                if (a.Count <= 0) at.Waiting.RemoveAt(i);
+                else at.Waiting[i] = a;
             }
 
             return moved;
@@ -716,7 +1027,8 @@ namespace OpenSquare.Core.Transit
             int tps = Math.Max(1, ticksPerSecond);
             foreach (ShuttleLine line in m_Lines)
             {
-                if (!line.Running) continue;
+                // A line to beyond the map edge takes trips out of the map and in, not across it (#1197).
+                if (!line.Running || line.Beyond >= 0) continue;
                 for (int from = 0; from < 2; from++)
                 {
                     float ax = from == 0 ? line.X0 : line.X1, az = from == 0 ? line.Z0 : line.Z1;
@@ -765,8 +1077,9 @@ namespace OpenSquare.Core.Transit
         /// The lines' queues, the vehicles on their trains and their totals: the layout byte
         /// (<see cref="SaveVersion"/>), the vehicles left behind all told, then each line in number
         /// order: number, boarded, driven off, left behind; each end (check-in free tick, then each
-        /// booking: kind, count, arrival and ready ticks); each train by run (run, bound for, next
-        /// move tick, carriers, then each carrier's cars, coaches and lorries).
+        /// booking: kind, count, arrival and ready ticks, and since layout 2 its ticket); each train by
+        /// run (run, bound for, next move tick, carriers, then each carrier's cars, coaches and lorries,
+        /// and since layout 2 the bookings aboard: ticket, kind, carrier, count).
         /// </summary>
         public void Write(BinaryWriter w)
         {
@@ -789,6 +1102,7 @@ namespace OpenSquare.Core.Transit
                         w.Write(a.Count);
                         w.Write(a.ArrivesTick);
                         w.Write(a.ReadyTick);
+                        w.Write(a.Ticket);
                     }
                 }
 
@@ -804,6 +1118,15 @@ namespace OpenSquare.Core.Transit
                         w.Write(r.Cars[c]);
                         w.Write(r.Coaches[c]);
                         w.Write(r.Lorries[c]);
+                    }
+
+                    w.Write(r.Tickets.Count);
+                    foreach (ShuttleLoad t in r.Tickets)
+                    {
+                        w.Write(t.Ticket);
+                        w.Write((byte)t.Kind);
+                        w.Write(t.Carrier);
+                        w.Write(t.Count);
                     }
                 }
             }
@@ -825,14 +1148,17 @@ namespace OpenSquare.Core.Transit
             for (int i = 0; i < count; i++)
             {
                 var l = new ShuttleLine { Number = r.ReadInt32(), Boarded = r.ReadInt64(), DrivenOff = r.ReadInt64(), Stranded = r.ReadInt64(), SeenTick = nowTick };
+                l.Ends[0].Set(Rules);
+                l.Ends[1].Set(Rules);
                 if (lines.Count > 0 && lines[lines.Count - 1].Number >= l.Number) throw new InvalidDataException("The save is damaged (car shuttle lines out of order).");
                 foreach (ShuttleTerminal t in l.Ends)
                 {
                     t.CheckInFreeTick = r.ReadUInt64();
-                    int waiting = BoundedRead.Count(r, 1 + 4 + 8 + 8, what: "a car shuttle queue");
+                    int waiting = BoundedRead.Count(r, 1 + 4 + 8 + 8 + (layout >= 2 ? 8 : 0), what: "a car shuttle queue");
                     for (int k = 0; k < waiting; k++)
                     {
                         var a = new ShuttleArrival { Kind = (ShuttleVehicle)r.ReadByte(), Count = r.ReadInt32(), ArrivesTick = r.ReadUInt64(), ReadyTick = r.ReadUInt64() };
+                        if (layout >= 2) a.Ticket = r.ReadInt64();
                         if (a.Kind < ShuttleVehicle.Car || a.Kind > ShuttleVehicle.Lorry || a.Count < 1) throw new InvalidDataException("The save is damaged (a car shuttle booking).");
                         t.Waiting.Add(a);
                     }
@@ -854,6 +1180,18 @@ namespace OpenSquare.Core.Transit
                         if (run.Cars[c] < 0 || run.Coaches[c] < 0 || run.Lorries[c] < 0) throw new InvalidDataException("The save is damaged (a car shuttle carrier).");
                     }
 
+                    if (layout >= 2)
+                    {
+                        int tickets = BoundedRead.Count(r, 8 + 1 + 4 + 4, what: "a car shuttle train's bookings");
+                        for (int t = 0; t < tickets; t++)
+                        {
+                            var load = new ShuttleLoad { Ticket = r.ReadInt64(), Kind = (ShuttleVehicle)r.ReadByte(), Carrier = r.ReadInt32(), Count = r.ReadInt32() };
+                            if (load.Ticket == 0 || load.Kind < ShuttleVehicle.Car || load.Kind > ShuttleVehicle.Lorry || load.Carrier < 0 || load.Carrier >= carriers || load.Count < 1)
+                                throw new InvalidDataException("The save is damaged (a car shuttle booking aboard).");
+                            run.Tickets.Add(load);
+                        }
+                    }
+
                     l.Runs.Add(run);
                 }
 
@@ -862,6 +1200,7 @@ namespace OpenSquare.Core.Transit
 
             m_Lines.Clear();
             m_Lines.AddRange(lines);
+            m_Released.Clear();
             Stranded = stranded;
         }
 
@@ -875,6 +1214,7 @@ namespace OpenSquare.Core.Transit
         public void Clear()
         {
             m_Lines.Clear();
+            m_Released.Clear();
             Stranded = 0;
         }
     }
