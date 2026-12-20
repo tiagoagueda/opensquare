@@ -136,10 +136,11 @@ namespace OpenSquare.I18n
         /// template. They fail the tests and "check". The language files'
         /// are <see cref="TranslationWarnings"/>.
         /// </summary>
-        public static List<string> Problems(string root)
+        /// <param name="scanner">A <see cref="Scan"/> of this root already made, or null to make one.</param>
+        public static List<string> Problems(string root, StringScanner scanner = null)
         {
             var problems = new List<string>();
-            StringScanner scanner = Scan(root);
+            scanner ??= Scan(root);
             problems.AddRange(scanner.Findings.Select(f => f.ToString()));
 
             string expected = Template.Build(scanner.Texts).Write();
@@ -200,8 +201,9 @@ namespace OpenSquare.I18n
         public static string BaselineFile(string root) => Path.Combine(root, NoteLint.BaselinePath.Replace('/', Path.DirectorySeparatorChar));
 
         /// <summary>The note problems the tests fail on: new texts without a note, and texts longer than their limit (see <see cref="NoteLint"/>).</summary>
-        public static List<string> NoteProblems(string root) =>
-            NoteLint.Problems(Template.Build(Scan(root).Texts), NoteLint.ReadBaseline(BaselineFile(root)));
+        /// <param name="scanner">A <see cref="Scan"/> of this root already made, or null to make one.</param>
+        public static List<string> NoteProblems(string root, StringScanner scanner = null) =>
+            NoteLint.Problems(Template.Build((scanner ?? Scan(root)).Texts), NoteLint.ReadBaseline(BaselineFile(root)));
 
         /// <summary>lint-notes: the count of texts with no note, how many the baseline excuses, and the rest in full.</summary>
         public static int LintNotes(string root, bool writeBaseline, TextWriter output)

@@ -47,7 +47,7 @@ namespace OpenSquare.I18n.Tests
 
         static bool HasUnit(string text) => text != null && s_Unit.IsMatch(s_SameInBoth.Replace(text, string.Empty));
 
-        static readonly string s_Root = Program.FindRoot(Directory.GetCurrentDirectory());
+        static readonly string s_Root = RepositoryScan.Root;
 
         static bool Ignored(string[] lines, int line) =>
             new[] { line, line - 1 }.Any(n => n >= 1 && n <= lines.Length && lines[n - 1].Contains(Ignore, StringComparison.Ordinal));
@@ -73,14 +73,13 @@ namespace OpenSquare.I18n.Tests
         [Test]
         public void NoTranslatedTextWritesItsOwnUnit()
         {
-            var scanner = new StringScanner(s_Root);
-            foreach (string file in StringScanner.GameSources(s_Root)) scanner.AddFile(file);
-            scanner.Scan();
-            Assert.That(scanner.Texts.Count, Is.GreaterThan(1000), "the game's texts were found");
+            // The code's texts; the packages' own (toml files) keep their units.
+            List<FoundText> texts = RepositoryScan.Value.Texts.Where(t => t.File.EndsWith(".cs", StringComparison.Ordinal)).ToList();
+            Assert.That(texts.Count, Is.GreaterThan(1000), "the game's texts were found");
 
             var lines = new Dictionary<string, string[]>();
             var bad = new List<string>();
-            foreach (FoundText text in scanner.Texts)
+            foreach (FoundText text in texts)
             {
                 if (text.Context == "unit" || KeepsMetric("/" + text.File) || !(HasUnit(text.Id) || HasUnit(text.IdPlural))) continue;
                 if (!lines.TryGetValue(text.File, out string[] source))

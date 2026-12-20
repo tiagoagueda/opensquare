@@ -188,7 +188,8 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   a new binary type, add it there too.
 - Before you push, run `Tools/ci/check.sh` (`Tools\ci\check.ps1` on Windows): it
   does what CI's Unity-free job does and ends with a summary
-  ([docs/CI.md](docs/CI.md), "Checking a change"). Three checks fail on something
+  ([docs/CI.md](docs/CI.md), "Checking a change"); `--jobs 4` runs four checks
+  at once. Three checks fail on something
   easily forgotten: the mirror's README, the translation template and the
   generated packages. To run it before every push:
   `git config core.hooksPath Tools/hooks`.
