@@ -43,6 +43,9 @@ namespace OpenSquare.Core.Roads
             /// <summary>On a deck.</summary>
             public bool Deck;
 
+            /// <summary>A landmark's deck (<see cref="IsTwoWayDeck"/>): its model is the road, so it is neither laid nor drawn here; the roads at its ends are led to it.</summary>
+            public bool Fixed;
+
             /// <summary>How far from each end the junction's plate reaches, metres; looked at only where the plate stays.</summary>
             public float StartTrim, EndTrim;
         }
@@ -868,7 +871,7 @@ namespace OpenSquare.Core.Roads
         /// <summary>Moves the roads from a node out along a walk by <paramref name="move"/>, fading to nothing, and every other road at the nodes passed likewise.</summary>
         void Spread(Way first, float2 move, float over, int depth)
         {
-            if (math.lengthsq(move) < 1e-6f) return;
+            if (math.lengthsq(move) < 1e-6f || Pieces[first.Piece].Fixed) return;
             float room = 0f;
             Way r = first;
             for (int hops = 0; hops < 64 && room < over; hops++)

@@ -198,7 +198,7 @@ namespace OpenSquare.Core.Roads
                 MotorwayRibbons.Piece p = roads[i].Piece;
                 solver.Pieces.Add(new MotorwayRibbons.Piece
                 {
-                    Start = NodeIn(ends[i].x), End = NodeIn(ends[i].y), Curve = p.Curve, Length = p.Length, Section = p.Section, OffGround = p.OffGround, Deck = p.Deck,
+                    Start = NodeIn(ends[i].x), End = NodeIn(ends[i].y), Curve = p.Curve, Length = p.Length, Section = p.Section, OffGround = p.OffGround, Deck = p.Deck, Fixed = p.Fixed,
                     StartTrim = p.StartTrim, EndTrim = p.EndTrim,
                 });
             }

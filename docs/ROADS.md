@@ -1338,7 +1338,15 @@ Players' roads are never among them.
   laid round one curve, up to 45 m along each, with no plate. Two slip-road
   pieces get the curve at any sharper angle too.
 - **One-way roads into a two-way one**: where one or two end at a two-way slip
-  road, each is led into the half with its own way over 28 m.
+  road, each is led into the half with its own way over 28 m. Where a map's
+  two carriageways end at one node at the end of a landmark's two-way deck
+  (a motorway bridge such as the Ponte Vasco da Gama), each runs on to its
+  own half of the deck with its lane lines, joined on one straight line
+  across, with no plate narrowing onto the deck; the deck is the landmark's
+  and stays as its model has it. The import bent the carriageways in to that
+  node over their last piece, so they are led back out over that whole piece
+  (up to 120 m), not wound in and out over 28 m. A carriageway with more
+  lanes or fewer than its half ends as wide as it is, in the half's middle.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
   on the ground, are one plain surface, with no islands or scraps of road. Its outline covers the short pieces within it and is rounded on the
   outside of a bend.
