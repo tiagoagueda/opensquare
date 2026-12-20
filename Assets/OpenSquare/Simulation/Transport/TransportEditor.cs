@@ -1086,7 +1086,10 @@ namespace OpenSquare.Simulation.Transport
                 if (stops.Length < 2)
                 {
                     em.DestroyEntity(lineEntity);
+                    continue;
                 }
+
+                DropReturnStop(em, lineEntity, e); // #1321
             }
 
             em.DestroyEntity(e);
@@ -1896,6 +1899,7 @@ namespace OpenSquare.Simulation.Transport
                 buffer.Add(new BusLineStop { Stop = stop });
             }
 
+            if (em.HasBuffer<BusLineReturnStop>(e)) em.RemoveComponent<BusLineReturnStop>(e); // the way back goes with the new stops (#1321)
             Bump(em);
             return null;
         }

@@ -254,5 +254,93 @@ namespace OpenSquare.Tests
             var tiny = Street(RoadPresets.TramStreet, TrafficSide.Right, TrafficSide.Right, 24f, false, (12f, 4f));
             Assert.That(tiny.lanes.StopShapes[1], Is.Null, "no room at all: the lanes stay");
         }
+
+        // ------------------------------------------------------- slower, longer, and no parking (#1322)
+
+        [Test]
+        public void TramsAndCarsSlowInTheTapersAndNowhereElse([Values(TrafficSide.Right, TrafficSide.Left)] TrafficSide side)
+        {
+            var central = Street(RoadPresets.TramAvenue, side, side, 300f, false, (Stop, 0.5f));
+            foreach (int track in Strips(central.section, LaneType.LightRail))
+            {
+                Lane rails = LaneOf(central, track);
+                Assert.That(rails.Curves.Count, Is.EqualTo(2), "off its line and back");
+                foreach (OpenSquare.Core.Rail.SpeedStretch c in rails.Curves)
+                {
+                    Assert.That(c.Speed * 3.6f, Is.InRange(18f, 30f), "km/h round 60 m");
+                    Assert.That(c.To - c.From, Is.InRange(10f, 45f));
+                    Assert.That(c.To < rails.Length * 0.5f || c.From > rails.Length * 0.5f, Is.True, "line speed beside the platform");
+                }
+            }
+
+            var cape = Street(RoadPresets.TramStreet, side, side, 300f, false, (Stop, 4f));
+            Lane over = LaneOf(cape, 4), other = LaneOf(cape, 1);
+            Assert.That(over.Curves.Select(c => c.Speed * 3.6f), Has.All.InRange(28f, 36f), "km/h round 40 m");
+            Assert.That(over.Curves.Count, Is.EqualTo(2));
+            Assert.That(over.Curves[0].From, Is.GreaterThan(60f));
+            Assert.That(other.Curves == null || other.Curves.Count == 0, Is.True, "the lane the cape leaves alone");
+            Assert.That(LaneOf(cape, 3).Curves == null || LaneOf(cape, 3).Curves.Count == 0, Is.True, "the tram keeps its line");
+        }
+
+        [Test]
+        public void AShortStreetsTapersAreSlowerButNeverACrawl()
+        {
+            var cramped = Street(RoadPresets.TramStreet, TrafficSide.Right, TrafficSide.Right, 60f, false, (25f, 4f));
+            float[] speeds = LaneOf(cramped, 4).Curves.Select(c => c.Speed * 3.6f).ToArray();
+            Assert.That(speeds, Has.All.InRange(14.9f, 25f));
+        }
+
+        /// <summary>A street with a tram, a driving lane and parking each way.</summary>
+        static CrossSection Parked(TrafficSide side)
+        {
+            LaneDirection first = side == TrafficSide.Right ? LaneDirection.Backward : LaneDirection.Forward;
+            LaneDirection last = side == TrafficSide.Right ? LaneDirection.Forward : LaneDirection.Backward;
+            return new CrossSection("test.parked", "Parked", RoadClass.Collector, 50f / 3.6f, new[]
+            {
+                new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 2f), new LaneSpec(LaneType.Parking, first, 2.2f), new LaneSpec(LaneType.Driving, first, 3.2f),
+                new LaneSpec(LaneType.LightRail, first, 3.2f, Surface.Asphalt), new LaneSpec(LaneType.LightRail, last, 3.2f, Surface.Asphalt),
+                new LaneSpec(LaneType.Driving, last, 3.2f), new LaneSpec(LaneType.Parking, last, 2.2f), new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 2f),
+            });
+        }
+
+        [Test]
+        public void NobodyParksAlongACapeNorWhereTheTrafficHasLeftTheKerb([Values(TrafficSide.Right, TrafficSide.Left)] TrafficSide side, [Values(false, true)] bool right)
+        {
+            CrossSection section = Parked(side);
+            Assert.That(TramStops.Layout(section, side, side, right ? 7f : -7f, out TramStopLayout layout), Is.True);
+            Assert.That(layout.Form, Is.EqualTo(TramStopForm.Cape));
+            // Off the middle of the street, so that a lane taken the wrong way round shows.
+            var street = StreetOf(section, side, side, 300f, false, (110f, right ? 7f : -7f));
+            Lane kerb = LaneOf(street, right ? 6 : 1), far = LaneOf(street, right ? 1 : 6);
+            Assert.That(far.NoParking == null || far.NoParking.Count == 0, Is.True, "the other side parks on");
+            OpenSquare.Core.Transport.KerbStretch closed = kerb.NoParking.Single();
+            float a = kerb.Path.PointAt(closed.From).x, b = kerb.Path.PointAt(closed.To).x;
+            Assert.That(math.min(a, b), Is.InRange(110f - 17f - 45f, 110f - 17f), "from the taper");
+            Assert.That(math.max(a, b), Is.InRange(110f + 17f, 110f + 17f + 45f));
+            Assert.That(OpenSquare.Core.Transport.KerbBays.Plan(kerb.Kerb, kerb.Length, kerb.NoParking), Is.Not.Empty, "and parks on elsewhere");
+        }
+
+        [Test]
+        public void APlatformIsAsLongAsTheLongestTramWithinReason()
+        {
+            Assert.That(TramStops.PlatformLength(0f, 200f), Is.EqualTo(30f), "no line yet: as long as the model");
+            Assert.That(TramStops.PlatformLength(8.4f, 200f), Is.EqualTo(30f));
+            Assert.That(TramStops.PlatformLength(30f, 200f), Is.EqualTo(30f));
+            Assert.That(TramStops.PlatformLength(43.5f, 200f), Is.EqualTo(45f));
+            Assert.That(TramStops.PlatformLength(120f, 200f), Is.EqualTo(80f));
+            Assert.That(TramStops.PlatformLength(60f, 40f), Is.EqualTo(50f), "what its street leaves");
+            Assert.That(TramStops.PlatformLength(60f, 10f), Is.EqualTo(30f));
+
+            CrossSection section = RoadPresets.Get(RoadPresets.TramAvenue);
+            Bezier3 line = Bezier3.Line(float3.zero, new float3(300f, 0f, 0f));
+            TramStopShape Of(float platform) => TramStopShape.Of(section, line, 0f, 1f,
+                new List<StopOnStreet> { new StopOnStreet { Id = 1, T = 0.5f, Across = 0.5f, Length = platform } }, TrafficSide.Right, TrafficSide.Right);
+            TramStopShape model = Of(0f), longer = Of(60f);
+            Assert.That(model.Stamp, Is.EqualTo(Of(30f).Stamp));
+            Assert.That(longer.Stamp, Is.Not.EqualTo(model.Stamp), "drawn again");
+            int track = Strips(section, LaneType.LightRail)[1];
+            Assert.That(longer.PathShift(track, 150f + 31f), Is.EqualTo(longer.PathShift(track, 150f)).Within(1e-3f), "clear of the platform to its end");
+            Assert.That(model.PathShift(track, 150f + 31f), Is.LessThan(model.PathShift(track, 150f) - 0.01f));
+        }
     }
 }

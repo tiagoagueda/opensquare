@@ -80,17 +80,23 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public static Entity FindStopRoad(EntityManager em, float3 p, float radius, out float t)
         {
+            using var query = em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            return PickStopRoad(em, entities, segments, null, p, radius, out t);
+        }
+
+        /// <summary>As <see cref="FindStopRoad"/>, from a list of the roads already read (with the bounds of their curves, for asking often).</summary>
+        static Entity PickStopRoad(EntityManager em, System.ReadOnlySpan<Entity> entities, System.ReadOnlySpan<RoadSegment> segments, float4[] boxes, float3 p, float radius, out float t)
+        {
             Entity best = Entity.Null;
             float bestScore = float.MaxValue;
             bool bestCarries = false;
             t = 0f;
-            using var query = em.CreateEntityQuery(typeof(RoadSegment));
-            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             for (int i = 0; i < segments.Length; i++)
             {
                 Bezier3 curve = segments[i].Curve;
-                float4 bounds = curve.BoundsXZ();
+                float4 bounds = boxes != null ? boxes[i] : curve.BoundsXZ();
                 if (p.x < bounds.x - radius || p.x > bounds.z + radius || p.z < bounds.y - radius || p.z > bounds.w + radius)
                 {
                     continue;

@@ -390,6 +390,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             FindSharedStretches(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
+            FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
             SetDetail(DetailMode.Everything, default);
             KeepCarTable(); // with car following in Burst: TrafficSim.Burst.cs
         }
