@@ -20,7 +20,7 @@ public sealed class RawReport
     public string? Version { get; init; }
     public string? Platform { get; init; }
     public string? Source { get; init; }
-    public byte[]? Attachment { get; init; }
+    public ReadOnlyMemory<byte> Attachment { get; init; }
 }
 
 /// <summary>A report that passed every check, its text cleaned.</summary>
@@ -35,7 +35,7 @@ public sealed class Report
     /// <summary>"game" or "web".</summary>
     public string Source { get; init; } = "web";
     public AttachmentKind AttachmentKind { get; init; }
-    public byte[]? Attachment { get; init; }
+    public ReadOnlyMemory<byte> Attachment { get; init; }
 
     /// <summary>The log as text, when the attachment is a log.</summary>
     public string? LogText { get; init; }
@@ -109,8 +109,9 @@ public static class ReportRules
 
         AttachmentKind kind = AttachmentKind.None;
         string? log = null;
-        if (raw.Attachment is { Length: > 0 } bytes)
+        if (!raw.Attachment.IsEmpty)
         {
+            ReadOnlySpan<byte> bytes = raw.Attachment.Span;
             if (bytes.Length > maxAttachmentBytes)
             {
                 error = "too-large";
@@ -135,7 +136,7 @@ public static class ReportRules
             Platform = platform,
             Source = raw.Source == "game" ? "game" : "web",
             AttachmentKind = kind,
-            Attachment = kind == AttachmentKind.None ? null : raw.Attachment,
+            Attachment = kind == AttachmentKind.None ? default : raw.Attachment,
             LogText = log,
         };
     }
@@ -145,21 +146,21 @@ public static class ReportRules
     /// length), or a log: valid UTF-8 text with no control characters but tab,
     /// line feed and carriage return. Anything else is refused.
     /// </summary>
-    public static AttachmentKind Classify(byte[] bytes, out string? text) => Classify(bytes, int.MaxValue, out text);
+    public static AttachmentKind Classify(ReadOnlySpan<byte> bytes, out string? text) => Classify(bytes, int.MaxValue, out text);
 
     /// <summary>
-    /// As <see cref="Classify(byte[], out string?)"/>, but a log is turned into
+    /// As <see cref="Classify(ReadOnlySpan{byte}, out string?)"/>, but a log is turned into
     /// text only when it is at most <paramref name="textBytes"/> long: a larger
     /// one is checked rune by rune with no copy, since a string would take twice
     /// its size again in memory (issue #1062).
     /// </summary>
-    public static AttachmentKind Classify(byte[] bytes, int textBytes, out string? text)
+    public static AttachmentKind Classify(ReadOnlySpan<byte> bytes, int textBytes, out string? text)
     {
         text = null;
-        if (bytes.Length >= 12 && bytes.AsSpan(0, 4).SequenceEqual(s_SaveMagic))
+        if (bytes.Length >= 12 && bytes[..4].SequenceEqual(s_SaveMagic))
         {
-            int format = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(4));
-            int header = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8));
+            int format = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
+            int header = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
             return format >= 1 && format < 1000 && header >= 0 && header <= MaxSaveHeader && 12L + header <= bytes.Length
                 ? AttachmentKind.Save
                 : AttachmentKind.None;

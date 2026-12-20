@@ -19,7 +19,33 @@ namespace OpenSquare.Commands
     public sealed class PlaceAssetsCommand : ISimCommand, IPlacedCommand, IValidatedCommand
     {
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
-        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks));
+        public string Validate() => CommandLimits.First(CommandLimits.Given("AssetId", AssetId), CommandLimits.Given("Positions", Positions), CommandLimits.Given("Yaws", Yaws), CommandLimits.Count("Positions", Positions, MaxCopies), Positions != null && Yaws != null && Yaws.Length != Positions.Length ? "Positions and Yaws differ in length" : null, DeckChoices.Validate("Decks", Decks), FramesProblem(Frames, Positions), SizesProblem(Sizes, Positions));
+
+        /// <summary>Why <see cref="Sizes"/> is not one size a copy, each within 15 % of the model's (issue #698); null when fine.</summary>
+        public static string SizesProblem(float[] sizes, float2[] positions)
+        {
+            if (sizes == null) return null;
+            if (positions == null || sizes.Length != positions.Length) return "Sizes must hold one number for each position";
+            foreach (float s in sizes)
+            {
+                if (!(s >= ForestBrush.MinSize - 0.001f && s <= ForestBrush.MaxSize + 0.001f)) return "Sizes must stay within 15 % of the model's";
+            }
+
+            return null;
+        }
+
+        /// <summary>Why <see cref="Frames"/> is not what a real map gives: four numbers a copy, each within <see cref="PlacementFrame.MaxDeviation"/> (issue #951); null when fine.</summary>
+        public static string FramesProblem(float[] frames, float2[] positions)
+        {
+            if (frames == null) return null;
+            if (positions == null || frames.Length != positions.Length * 4) return "Frames must hold four numbers for each position";
+            for (int i = 0; i < frames.Length; i += 4)
+            {
+                if (!new PlacementFrame(frames[i], frames[i + 1], frames[i + 2], frames[i + 3]).IsPlausible) return "Frames must stay within a hundredth of no frame";
+            }
+
+            return null;
+        }
 
         /// <summary>Most copies one command places (a long avenue of trees).</summary>
         public const int MaxCopies = 2000;
@@ -35,6 +61,22 @@ namespace OpenSquare.Commands
         /// choice its asset does not offer is left out.
         /// </summary>
         public string[] Decks { get; set; }
+
+        /// <summary>
+        /// A real map's projection at each copy's place (issue #951): four
+        /// numbers a copy (<see cref="PlacementFrame"/>'s Dxx, Dxz, Dzx, Dzz),
+        /// set when a new game on a real map places its located assets
+        /// (<see cref="EnqueueRealWorld"/>); null for none, as by hand.
+        /// </summary>
+        public float[] Frames { get; set; }
+
+        /// <summary>
+        /// Each copy's size against its model's (issue #698): the forest brush
+        /// draws its trees 15 % smaller or larger (<see cref="ForestBrush.MinSize"/>
+        /// to <see cref="ForestBrush.MaxSize"/>), kept to a hundredth; null for
+        /// the model's own size everywhere.
+        /// </summary>
+        public float[] Sizes { get; set; }
 
         /// <summary>Copies placed; -1 when the asset is unknown, -2 when it cannot be placed by hand, -3 when it is unique and already on the map, -4 when the calendar does not offer it today (not yet available, or discontinued).</summary>
         public int Placed { get; private set; }
@@ -84,7 +126,11 @@ namespace OpenSquare.Commands
             int count = 0;
             foreach ((CatalogAsset asset, double x, double z, double heading) in AssetCatalog.Current.LocatedOn(d.CentreLatitude, d.CentreLongitude, d.Width, d.Length))
             {
-                CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading));
+                var place = new PlaceAssetsCommand(asset.FullId, new float2((float)x, (float)z), (float)heading);
+                // Drawn and built through the map's projection at its place, so pieces of a long structure meet (#951).
+                PlacementFrame frame = asset.Definition.Location.MapFrame(d.CentreLatitude, d.CentreLongitude, place.Yaws[0]);
+                if (!frame.IsIdentity && frame.IsPlausible) place.Frames = new[] { frame.Dxx, frame.Dxz, frame.Dzx, frame.Dzz };
+                CommandQueue.Enqueue(place);
                 count++;
             }
 
@@ -143,7 +189,8 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i]);
+                PlacementFrame frame = FrameAt(i);
+                int id = PlacedAssets.Place(entityManager, asset.Key, p, Yaws[i], frame, SizeAt(i));
                 if (Decks != null && asset.Definition.Decks.Count > 0) PlacedDeckChoices.Set(entityManager, id, asset.Definition, Decks); // #823
                 if (asset.Definition.Decks.Count > 0)
                 {
@@ -151,7 +198,7 @@ namespace OpenSquare.Commands
                     float ground = MapSession.HasMap ? MapSession.GroundHeight(p.x, p.y) : 0f;
                     float sea = MapSession.HasMap ? MapSession.Current.Definition.SeaLevel : 0f;
                     Simulation.Roads.RoadNetworkEditor.BuildLandmarkDecks(entityManager, id, asset.Definition, p, Yaws[i],
-                        StructureSpec.BaseHeight(asset.Definition, ground, sea));
+                        StructureSpec.BaseHeight(asset.Definition, ground, sea), frame);
                 }
 
                 if (Placed == 0) FirstId = id;
@@ -159,6 +206,13 @@ namespace OpenSquare.Commands
                 if (unique) break; // a real landmark exists once
             }
         }
+
+        /// <summary>The size of copy <paramref name="i"/> (<see cref="Sizes"/>), snapped; the model's own (1) when none is given.</summary>
+        float SizeAt(int i) => Sizes != null && Sizes.Length == Positions.Length ? PlacedAssets.SnapSize(Sizes[i]) : 1f;
+
+        /// <summary>The frame of copy <paramref name="i"/> (<see cref="Frames"/>), or none.</summary>
+        PlacementFrame FrameAt(int i) =>
+            Frames != null && Frames.Length == Positions.Length * 4 ? new PlacementFrame(Frames[i * 4], Frames[i * 4 + 1], Frames[i * 4 + 2], Frames[i * 4 + 3]) : PlacementFrame.Identity;
 
         /// <summary>Whether a structure placed at <paramref name="p"/> has decks running onto the map (<see cref="LandmarkMapFit.DeckOnMap"/>).</summary>
         static bool DecksOnMap(AssetDefinition d, float2 p, float yaw, float2 min, float2 max)
@@ -472,6 +526,69 @@ namespace OpenSquare.Commands
             }
 
             Removed = PlacedAssets.RemoveAll(entityManager);
+        }
+    }
+
+    /// <summary>
+    /// Thins the trees standing within a radius of a map point down to a
+    /// density (the forest brush, issue #698): of the hand-placed trees there,
+    /// as many go as stand above <see cref="Density"/>, picked from
+    /// <see cref="Seed"/> and each tree's id (<see cref="ForestBrush.Thin"/>),
+    /// so every machine takes the same ones. Only trees: props, structures
+    /// and their decks stay.
+    /// </summary>
+    public sealed class ThinPlacedTreesCommand : ISimCommand, IPlacedCommand, IValidatedCommand
+    {
+        /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
+        public string Validate() => CommandLimits.First(CommandLimits.Range("Radius", Radius, 0.1f, ForestBrush.MaxRadius), CommandLimits.Range("Density", Density, ForestBrush.MinDensity, ForestBrush.MaxDensity));
+
+        public readonly float2 Centre;
+        public readonly float Radius;
+
+        /// <summary>Trees a hectare left standing.</summary>
+        public readonly float Density;
+
+        public readonly int Seed;
+
+        public int Removed { get; private set; }
+
+        public ThinPlacedTreesCommand(float2 centre, float radius, float density, int seed)
+        {
+            Centre = PlacedAssets.Snap(centre);
+            Radius = math.clamp(radius, 0.1f, ForestBrush.MaxRadius);
+            Density = math.clamp(density, ForestBrush.MinDensity, ForestBrush.MaxDensity);
+            Seed = seed;
+        }
+
+        /// <summary>The hand-placed trees within the radius, by id.</summary>
+        public static System.Collections.Generic.List<PlacedAsset> TreesNear(EntityManager em, float2 centre, float radius)
+        {
+            var trees = new System.Collections.Generic.List<PlacedAsset>();
+            AssetCatalog catalog = AssetCatalog.Current;
+            if (catalog == null) return trees;
+            foreach (PlacedAsset a in PlacedAssets.All(em))
+            {
+                if (math.distancesq(a.Position, centre) > radius * radius) continue;
+                if (Core.Terrain.Layers.GreenCover.IsTree(catalog.Find(a.AssetKey)?.Definition)) trees.Add(a);
+            }
+
+            return trees;
+        }
+
+        /// <summary>The centre and every tree it may take: an office may thin only in its district.</summary>
+        public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em)
+        {
+            var places = new System.Collections.Generic.List<float2> { Centre };
+            foreach (PlacedAsset a in TreesNear(em, Centre, Radius)) places.Add(a.Position);
+            return places;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            var ids = new System.Collections.Generic.List<int>();
+            foreach (PlacedAsset a in TreesNear(entityManager, Centre, Radius)) ids.Add(a.Id);
+            System.Collections.Generic.List<int> taken = ForestBrush.Thin(ids, ForestBrush.Target(Radius, Density), (ulong)(uint)Seed);
+            Removed = PlacedAssets.Remove(entityManager, taken);
         }
     }
 }

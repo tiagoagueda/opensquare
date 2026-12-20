@@ -83,7 +83,9 @@ namespace OpenSquare.UI
             bool trackSet = em.HasComponent<FreightYardTrack>(target.Entity);
             long? today = Today(em);
             List<CatalogAsset> locos = FreightTrains.Locomotives(catalog, track, today);
-            List<CatalogAsset> wagons = FreightTrains.Wagons(catalog, track.GaugeMm, today);
+            List<CatalogAsset> wagons = FreightTrains.Wagons(catalog, track, today);
+            // On a vacuum tube (#1228) the yard's own train is the tube's container train, its track the tube's.
+            TransitVehicleType standard = FreightTrains.DefaultTrain(catalog, track, today) ?? RailFreight.Train;
             string chosenLoco = string.Empty, chosenWagons = string.Empty;
             if (em.HasComponent<FreightYardTrain>(target.Entity))
             {
@@ -107,9 +109,13 @@ namespace OpenSquare.UI
                 m_Shape = shape;
                 m_Page.Clear();
                 m_Page.Add(PositionsRow(FreightYard.Of(type, default)));
-                m_Page.Add(GaugeRow(at, track, trackSet));
-                m_Page.Add(PowerRow(at, track, trackSet));
-                m_Page.Add(LocomotiveRow(at, locos, chosenLoco, chosenWagons, wagons));
+                if (!track.OwnTrains)
+                {
+                    m_Page.Add(GaugeRow(at, track, trackSet));
+                    m_Page.Add(PowerRow(at, track, trackSet));
+                }
+
+                m_Page.Add(LocomotiveRow(at, standard, locos, chosenLoco, chosenWagons, wagons));
                 if (chosenLoco.Length > 0) m_Page.Add(WagonRow(at, wagons, chosenLoco, chosenWagons));
                 if (hasTimber) m_Page.Add(SendingRow(timber, sendsTimber, chosenWagons));
             }
@@ -221,10 +227,10 @@ namespace OpenSquare.UI
         }
 
         /// <summary>The container train, then each locomotive that fits; the one the yard sends out is lit.</summary>
-        static VisualElement LocomotiveRow(float2 at, List<CatalogAsset> locos, string chosenLoco, string chosenWagons, List<CatalogAsset> wagons)
+        static VisualElement LocomotiveRow(float2 at, TransitVehicleType standard, List<CatalogAsset> locos, string chosenLoco, string chosenWagons, List<CatalogAsset> wagons)
         {
             VisualElement row = Ui.Box("os-dock-option-row");
-            Button container = Tile(IconKind.Train, RailFreight.Train.AssetId, Translations.T(RailFreight.Train.Name), chosenLoco.Length == 0,
+            Button container = Tile(IconKind.Train, standard.AssetId, Translations.T(standard.Name), chosenLoco.Length == 0,
                 () => CommandQueue.Enqueue(new SetFreightYardTrainCommand(at, string.Empty, string.Empty)));
             row.Add(container);
             foreach (CatalogAsset loco in locos)

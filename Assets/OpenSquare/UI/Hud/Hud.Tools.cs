@@ -115,6 +115,7 @@ namespace OpenSquare.UI
                 Road("road.roundabout", "Roundabout", IconKind.Roundabout, "O", RoadTool.Mode.Roundabout);
                 GridHud.Register(road); // a rectangle of streets (#686)
                 AreaBulldozeHud.Register(FindAnyObjectByType<AreaBulldozeTool>()); // rectangle demolition with filters (#689)
+                FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
 
                 RegisterRoadPresets(road);
@@ -123,6 +124,7 @@ namespace OpenSquare.UI
                 SpeedZoneHud.Register(road); // painting a speed limit over an area (#734)
 
                 RegisterTracks(road);
+                TrackRestrictionHud.Register(road); // the speed restriction brush on track (#1002)
 
                 // Roundabout sizes, the real width beside the pictogram, in the player's units (#776).
                 void RoundaboutOption(string id, [Localised] string name, string icon, RoundaboutSize size, int acrossM, int order) => HudRegistry.Register(new HudMenuOption
@@ -388,6 +390,17 @@ namespace OpenSquare.UI
                         Select = () => RoadTool.Section = RoadSupplements.WithTramGauge(RoadTool.Section, gauge),
                     });
                 }
+
+                // Tram track with a central guide rail (#1261): no gauge, after the gauges.
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "road.tram-gauge." + Core.Rail.CentralRail.Word, Group = "Roads", Row = "tram-gauge", Order = 619,
+                    Name = RailPickerOptions.CentralRailName, LucideIcon = "ruler",
+                    Label = () => Translations.T(RailPickerOptions.CentralRailLabel),
+                    Shown = () => RoadSupplements.HasTramLines(RoadTool.Section) && RoadRowShown("tram-gauge", road.CurrentMode, RoadTool.Vertical, DeckInHand()),
+                    IsSelected = () => RoadSupplements.HasTramLines(RoadTool.Section) && Core.Rail.CentralRail.Is(RoadSupplements.TramGaugeMm(RoadTool.Section)),
+                    Select = () => RoadTool.Section = RoadSupplements.WithTramGauge(RoadTool.Section, Core.Rail.CentralRail.GaugeMm),
+                });
 
                 // What the tram corridor of the chosen street is paved with (#1134): both tracks and the strip between them; only with tram lines in it.
                 for (int i = 0; i < LaneStripChoices.TramSurfaces.Length; i++)
@@ -679,6 +692,7 @@ namespace OpenSquare.UI
             WellbeingOverlay.Register(); // the other layers and households' satisfaction blended into one index (#126)
             ParkingOverlay.Register(); // parking taken, and the walk from car to door (#732)
             AffordabilityOverlay.Register(); // rents against incomes, and the households displaced (#754)
+            EconomyLensOverlay.Register(); // goods on their way, residents working in other towns, firms in need (#723, #682, #753)
             HarvestOverlay.Register(); // fields, woods and fishing grounds: food and timber (#681)
             CityProblemsPanel.Register(); // the five worst problems, each with Go to and its map mode (#665)
             TourismPanel.Register(); // visitors, cruise ships, hotels, attractions and seasons (#752)
@@ -714,6 +728,13 @@ namespace OpenSquare.UI
                 CrossSection chosen = RoadPresets.Get(presetId, GameSetup.Current.TrafficSides);
                 if (chosen == null) return;
                 RoadTool.Section = chosen;
+                // A maglev stands on its piers by default (#1178): elevated where high, its ends raised, unless already raised or dug in.
+                if (OpenSquare.Presentation.Roads.RoadMeshBuilder.IsMaglevGuideway(chosen) && !RoadTool.Vertical.Elevates())
+                {
+                    RoadTool.SetVertical(RoadVerticalMode.ConstantSlopeElevated);
+                    if (RoadTool.Elevation < Core.Rail.MaglevGuideway.UsualLowest) RoadTool.Elevation = Core.Rail.MaglevGuideway.DefaultElevation;
+                }
+
                 if (road.CurrentMode is RoadTool.Mode.None or RoadTool.Mode.Bulldoze) road.SetMode(RoadTool.Mode.StraightRoad);
             }
 
@@ -734,7 +755,11 @@ namespace OpenSquare.UI
             Tool("track.curved", "Curved track", IconKind.CurvedRoad, RoadTool.Mode.CurvedRoad);
             HudRegistry.Register(new HudMenu { Group = group, Name = "Rail and tram track", Icon = IconKind.Train });
 
-            var presets = new List<(string id, string icon)> { (RoadPresets.TramTrack, "sprout"), (RoadPresets.TramTrackBallast, "circle-dot") };
+            var presets = new List<(string id, string icon)>
+            {
+                (RoadPresets.TramTrack, "sprout"), (RoadPresets.TramTrackBallast, "circle-dot"),
+                (RoadPresets.TramSingleTrack, "minus"), // single track worked both ways (#1263)
+            };
             Core.Rail.RailRules rules = Core.Rail.RailRules.Current;
             foreach ((Core.Rail.RailKind kind, string icon) in new[]
             {
@@ -760,10 +785,16 @@ namespace OpenSquare.UI
             // A short gauge changer, for variable-gauge trains between lines of two gauges.
             presets.Add((RailSections.GaugeChangerId, "arrow-left-right"));
 
+            // And one for each pair of gauges the rules can lay on one track (#1151): Spain's, Poland's.
+            foreach ((int first, int second) in rules.DualGauges)
+            {
+                presets.Add((Core.Rail.GaugeChangers.Id(first, second), "arrow-left-right"));
+            }
+
             // Tram track of its own that packages add among their road presets (#603).
             foreach (string id in RoadPresets.Ids)
             {
-                if (id != RoadPresets.TramTrack && id != RoadPresets.TramTrackBallast && RoadPresets.Get(id).Network != TrackNetwork.Road)
+                if (id != RoadPresets.TramTrack && id != RoadPresets.TramTrackBallast && id != RoadPresets.TramSingleTrack && RoadPresets.Get(id).Network != TrackNetwork.Road)
                 {
                     presets.Add((id, "tram-front"));
                 }
@@ -875,6 +906,8 @@ namespace OpenSquare.UI
                 case RoadPresets.TramStreet: return "tram-front";
                 case RoadPresets.TramTrack: return "sprout";
                 case RoadPresets.TramTrackBallast: return "circle-dot";
+                case RoadPresets.TramSingleTrack: return "minus";            // one track, both ways (#1263)
+                case RoadPresets.TramGauntletStreet: return "fold-horizontal"; // two tracks interlaced to fit a narrow street, not the tram street's tram-front (#1263)
                 case RoadPresets.TrolleybusAvenue: return "cable-car";
                 case RoadPresets.BusRapidTransitAvenue: return "bus-front"; // its own, not the avenues' trees (#421)
                 case RoadPresets.TrunkRoad: return "route";

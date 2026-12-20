@@ -532,7 +532,7 @@ try {
   for ($i = 0; $i -lt 180; $i++) {
     if (Test-Path -LiteralPath $started) { Start-Sleep -Seconds 2; Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue; exit 0 }
     if ($next.HasExited) {
-      if (Test-Path -LiteralPath $started) { exit 0 }
+      if (Test-Path -LiteralPath $started) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue; exit 0 }
       Restore-Old
       Remove-Item -LiteralPath (Join-Path $stage 'swapped.txt') -Force -ErrorAction SilentlyContinue
       Write-Note 'failed.txt' 'the new version closed before it had started'
@@ -580,6 +580,16 @@ alive() {
   state=$(sed 's/.*) //' ""/proc/$1/stat"" 2>/dev/null | cut -d' ' -f1)
   [ ""$state"" != Z ] && [ ""$state"" != X ]
 }
+# The work folder goes once the new version has started (#1183); a removal that fails at
+# first (#1230) is tried again for a while rather than leaving the folder behind.
+clear_stage() {
+  n=0
+  while [ -e ""$stage"" ] && [ ""$n"" -lt 10 ]; do
+    rm -rf ""$stage"" 2>/dev/null
+    [ -e ""$stage"" ] && sleep 1
+    n=$((n + 1))
+  done
+}
 start_game() {
   ( cd ""$install"" && ""./$exe"" >/dev/null 2>&1 & echo $! > ""$stage/game.pid"" )
 }
@@ -603,9 +613,9 @@ start_game
 game=$(cat ""$stage/game.pid"" 2>/dev/null)
 i=0
 while [ ""$i"" -lt 180 ]; do
-  if [ -e ""$stage/started.txt"" ]; then sleep 2; rm -rf ""$stage""; exit 0; fi
+  if [ -e ""$stage/started.txt"" ]; then sleep 2; clear_stage; exit 0; fi
   if [ -z ""$game"" ] || ! alive ""$game""; then
-    if [ -e ""$stage/started.txt"" ]; then exit 0; fi
+    if [ -e ""$stage/started.txt"" ]; then clear_stage; exit 0; fi
     restore_old
     rm -f ""$stage/swapped.txt""
     note failed.txt 'the new version closed before it had started'

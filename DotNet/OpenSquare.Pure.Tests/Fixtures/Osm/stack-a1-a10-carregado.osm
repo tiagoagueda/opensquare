@@ -1,0 +1,1743 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- stack-a1-a10-carregado: a directional (stack) interchange: the A10 meets the A1 near Carregado, ramps on two levels. Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 600 m of 39.01720, -8.96689 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="39.0118101" minlon="-8.9738271" maxlat="39.0225899" maxlon="-8.9599529"/>
+  <node id="25397589" lat="39.0183805" lon="-8.9657123"/>
+  <node id="25397592" lat="39.0165212" lon="-8.9659631"/>
+  <node id="25397594" lat="39.0156790" lon="-8.9662338"/>
+  <node id="25397598" lat="39.0135725" lon="-8.9664017"/>
+  <node id="25397599" lat="39.0135125" lon="-8.9662067"/>
+  <node id="25397601" lat="39.0226633" lon="-8.9641312"/>
+  <node id="25397603" lat="39.0218974" lon="-8.9645249"/>
+  <node id="25397605" lat="39.0207218" lon="-8.9650346"/>
+  <node id="25397607" lat="39.0195385" lon="-8.9654328"/>
+  <node id="25397609" lat="39.0287201" lon="-8.9614305"/>
+  <node id="25397625" lat="39.0295683" lon="-8.9611993"/>
+  <node id="289101169" lat="39.0168318" lon="-8.9647304"/>
+  <node id="320080180" lat="39.0127724" lon="-8.9664684"/>
+  <node id="420388201" lat="39.0182792" lon="-8.9741682"/>
+  <node id="420388203" lat="39.0177885" lon="-8.9714699"/>
+  <node id="420388236" lat="39.0173102" lon="-8.9660752"/>
+  <node id="420388247" lat="39.0150035" lon="-8.9669151"/>
+  <node id="420388249" lat="39.0136382" lon="-8.9665938"/>
+  <node id="420388290" lat="39.0126650" lon="-8.9660745"/>
+  <node id="420388291" lat="39.0134589" lon="-8.9660068"/>
+  <node id="1414360936" lat="39.0154649" lon="-8.9660503"/>
+  <node id="1414360952" lat="39.0170814" lon="-8.9639867"/>
+  <node id="1516953161" lat="39.0169246" lon="-8.9645654"/>
+  <node id="1516953185" lat="39.0172022" lon="-8.9620025"/>
+  <node id="1516953186" lat="39.0171972" lon="-8.9610426"/>
+  <node id="1978702304" lat="39.0110073" lon="-8.9663841">
+    <tag k="exit_to" v="Benavente;Algarve;Alenquer;Carregado"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="4"/>
+  </node>
+  <node id="2055316676" lat="39.0245892" lon="-8.9630720"/>
+  <node id="2055316679" lat="39.0290916" lon="-8.9613314"/>
+  <node id="3528980492" lat="39.0116708" lon="-8.9666973"/>
+  <node id="3528980504" lat="39.0154426" lon="-8.9655566"/>
+  <node id="3528980516" lat="39.0127119" lon="-8.9662699"/>
+  <node id="3528980526" lat="39.0144068" lon="-8.9659076"/>
+  <node id="3528980537" lat="39.0105150" lon="-8.9666633"/>
+  <node id="3528980539" lat="39.0151627" lon="-8.9657378"/>
+  <node id="3528980545" lat="39.0125628" lon="-8.9666785"/>
+  <node id="3528980556" lat="39.0124252" lon="-8.9666892"/>
+  <node id="3528980557" lat="39.0128167" lon="-8.9666577"/>
+  <node id="3528980564" lat="39.0147836" lon="-8.9658591"/>
+  <node id="3528980575" lat="39.0166147" lon="-8.9644002"/>
+  <node id="3528980577" lat="39.0148219" lon="-8.9658524"/>
+  <node id="3529010481" lat="39.0201321" lon="-8.9650237"/>
+  <node id="3529010486" lat="39.0182049" lon="-8.9643897"/>
+  <node id="3529010490" lat="39.0171807" lon="-8.9583528"/>
+  <node id="3529011407" lat="39.0170318" lon="-8.9630865"/>
+  <node id="3529011409" lat="39.0195430" lon="-8.9650643"/>
+  <node id="3529011423" lat="39.0171889" lon="-8.9600058"/>
+  <node id="3529011426" lat="39.0171842" lon="-8.9638294"/>
+  <node id="3529011439" lat="39.0178293" lon="-8.9642001"/>
+  <node id="3529011442" lat="39.0166694" lon="-8.9638067"/>
+  <node id="3529011448" lat="39.0167758" lon="-8.9648204"/>
+  <node id="3529011454" lat="39.0151525" lon="-8.9655900"/>
+  <node id="3529011459" lat="39.0192435" lon="-8.9649913"/>
+  <node id="3529011465" lat="39.0171983" lon="-8.9605716"/>
+  <node id="3529011470" lat="39.0174364" lon="-8.9641217"/>
+  <node id="3701032747" lat="39.0175808" lon="-8.9695922"/>
+  <node id="3701032752" lat="39.0184752" lon="-8.9668687"/>
+  <node id="3701032758" lat="39.0179723" lon="-8.9685641"/>
+  <node id="3701032760" lat="39.0171733" lon="-8.9697911"/>
+  <node id="3701032772" lat="39.0172725" lon="-8.9642864"/>
+  <node id="3701032780" lat="39.0181397" lon="-8.9683520"/>
+  <node id="3701032783" lat="39.0172322" lon="-8.9662357">
+    <tag k="exit_to" v="Lisboa;Vila Franca"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="4"/>
+  </node>
+  <node id="3701032793" lat="39.0180331" lon="-8.9661392"/>
+  <node id="3701032800" lat="39.0142733" lon="-8.9663497"/>
+  <node id="3701032803" lat="39.0165236" lon="-8.9661714"/>
+  <node id="3701032814" lat="39.0152617" lon="-8.9665361"/>
+  <node id="3701032821" lat="39.0172285" lon="-8.9667575"/>
+  <node id="3701033649" lat="39.0169735" lon="-8.9694805"/>
+  <node id="3701033650" lat="39.0143513" lon="-8.9665750"/>
+  <node id="3701033654" lat="39.0173064" lon="-8.9632179"/>
+  <node id="3701033658" lat="39.0177397" lon="-8.9676122"/>
+  <node id="3701033691" lat="39.0159370" lon="-8.9654661"/>
+  <node id="3701033699" lat="39.0184169" lon="-8.9671960"/>
+  <node id="3701033705" lat="39.0177108" lon="-8.9690432"/>
+  <node id="3701033714" lat="39.0171021" lon="-8.9641535"/>
+  <node id="3701033734" lat="39.0157890" lon="-8.9683091"/>
+  <node id="3701033736" lat="39.0175989" lon="-8.9702948"/>
+  <node id="3701033742" lat="39.0139550" lon="-8.9663739"/>
+  <node id="3701033743" lat="39.0176308" lon="-8.9716129">
+    <tag k="exit_to" v="Porto;Carregado;Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="4"/>
+  </node>
+  <node id="3701033756" lat="39.0186867" lon="-8.9646827"/>
+  <node id="3701033763" lat="39.0163451" lon="-8.9649858"/>
+  <node id="3701033777" lat="39.0156619" lon="-8.9667883"/>
+  <node id="3701033783" lat="39.0141204" lon="-8.9665517"/>
+  <node id="3701033785" lat="39.0192008" lon="-8.9649743"/>
+  <node id="3701033789" lat="39.0143690" lon="-8.9665152"/>
+  <node id="3701033812" lat="39.0147009" lon="-8.9666770"/>
+  <node id="3701033813" lat="39.0179964" lon="-8.9676164"/>
+  <node id="3701033817" lat="39.0182534" lon="-8.9662867"/>
+  <node id="3701033819" lat="39.0182415" lon="-8.9674749"/>
+  <node id="3701033929" lat="39.0181420" lon="-8.9742461"/>
+  <node id="3701033934" lat="39.0161454" lon="-8.9686149"/>
+  <node id="3701033941" lat="39.0155525" lon="-8.9668391"/>
+  <node id="3701033943" lat="39.0184231" lon="-8.9665791"/>
+  <node id="3701033959" lat="39.0172939" lon="-8.9668767"/>
+  <node id="3701033962" lat="39.0156991" lon="-8.9659836"/>
+  <node id="3701033966" lat="39.0158640" lon="-8.9681964"/>
+  <node id="3701033985" lat="39.0168603" lon="-8.9635149"/>
+  <node id="3701033993" lat="39.0173888" lon="-8.9704091"/>
+  <node id="3701033998" lat="39.0159536" lon="-8.9671960"/>
+  <node id="3701034005" lat="39.0141591" lon="-8.9659154"/>
+  <node id="3701034020" lat="39.0174958" lon="-8.9674669"/>
+  <node id="3701034129" lat="39.0174339" lon="-8.9701615"/>
+  <node id="3701034131" lat="39.0173538" lon="-8.9672068"/>
+  <node id="3701034133" lat="39.0148237" lon="-8.9657706"/>
+  <node id="3701034136" lat="39.0147994" lon="-8.9664832"/>
+  <node id="3701034139" lat="39.0173959" lon="-8.9620897"/>
+  <node id="3701034144" lat="39.0173118" lon="-8.9701484"/>
+  <node id="3729665345" lat="39.0171890" lon="-8.9631890"/>
+  <node id="3729665347" lat="39.0171399" lon="-8.9667712"/>
+  <node id="3729665353" lat="39.0173974" lon="-8.9649679"/>
+  <node id="3729665358" lat="39.0172562" lon="-8.9649460"/>
+  <node id="3729665360" lat="39.0187789" lon="-8.9668100"/>
+  <node id="3729665362" lat="39.0171999" lon="-8.9614856"/>
+  <node id="3729665364" lat="39.0170943" lon="-8.9650752"/>
+  <node id="3729665365" lat="39.0232743" lon="-8.9630950"/>
+  <node id="3729665367" lat="39.0253002" lon="-8.9626947"/>
+  <node id="3729665378" lat="39.0234925" lon="-8.9620920"/>
+  <node id="3729665416" lat="39.0176854" lon="-8.9640687"/>
+  <node id="3729665418" lat="39.0162481" lon="-8.9679278"/>
+  <node id="3729665421" lat="39.0158745" lon="-8.9659248"/>
+  <node id="3729691039" lat="39.0250634" lon="-8.9628176"/>
+  <node id="3729691050" lat="39.0181898" lon="-8.9651577"/>
+  <node id="3729691053" lat="39.0174062" lon="-8.9645890"/>
+  <node id="3729691055" lat="39.0240551" lon="-8.9633688"/>
+  <node id="3729691059" lat="39.0167956" lon="-8.9647097"/>
+  <node id="3729691080" lat="39.0163323" lon="-8.9657425"/>
+  <node id="3729691085" lat="39.0255074" lon="-8.9625916"/>
+  <node id="3729691088" lat="39.0191769" lon="-8.9663621"/>
+  <node id="3729691098" lat="39.0157828" lon="-8.9667589"/>
+  <node id="3729691101" lat="39.0268289" lon="-8.9620188"/>
+  <node id="3729691103" lat="39.0244359" lon="-8.9620910"/>
+  <node id="3729691110" lat="39.0173154" lon="-8.9600046"/>
+  <node id="3729691114" lat="39.0175931" lon="-8.9636772"/>
+  <node id="3729691119" lat="39.0186199" lon="-8.9674313"/>
+  <node id="3729691120" lat="39.0261830" lon="-8.9622887"/>
+  <node id="3729691121" lat="39.0240140" lon="-8.9617513"/>
+  <node id="3729691234" lat="39.0226382" lon="-8.9638650"/>
+  <node id="3729691238" lat="39.0187919" lon="-8.9663164"/>
+  <node id="3729691242" lat="39.0186793" lon="-8.9658407"/>
+  <node id="3729691253" lat="39.0162293" lon="-8.9683369"/>
+  <node id="3729691263" lat="39.0187226" lon="-8.9674404"/>
+  <node id="3729691294" lat="39.0164721" lon="-8.9683371"/>
+  <node id="3729691297" lat="39.0279704" lon="-8.9616460"/>
+  <node id="3729691298" lat="39.0246039" lon="-8.9625606"/>
+  <node id="3729691303" lat="39.0178584" lon="-8.9644200"/>
+  <node id="3729691310" lat="39.0184635" lon="-8.9654433"/>
+  <node id="3729691311" lat="39.0178144" lon="-8.9646566"/>
+  <node id="3729691312" lat="39.0171659" lon="-8.9643590"/>
+  <node id="3729691313" lat="39.0171476" lon="-8.9649905"/>
+  <node id="3729691318" lat="39.0237426" lon="-8.9618131"/>
+  <node id="3729691432" lat="39.0283319" lon="-8.9615380"/>
+  <node id="3729691435" lat="39.0230117" lon="-8.9635698"/>
+  <node id="3729691438" lat="39.0173185" lon="-8.9607579">
+    <tag k="exit_to" v="Porto;Carregado"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="4"/>
+  </node>
+  <node id="3729691456" lat="39.0157837" lon="-8.9670732"/>
+  <node id="3729691467" lat="39.0158551" lon="-8.9662682"/>
+  <node id="3729691469" lat="39.0189559" lon="-8.9652026"/>
+  <node id="3729691473" lat="39.0169601" lon="-8.9644796"/>
+  <node id="3729691476" lat="39.0198261" lon="-8.9651319"/>
+  <node id="3729691485" lat="39.0177892" lon="-8.9649731"/>
+  <node id="3729691487" lat="39.0191401" lon="-8.9664406"/>
+  <node id="3729691489" lat="39.0159353" lon="-8.9677882"/>
+  <node id="3729691495" lat="39.0218901" lon="-8.9642926"/>
+  <node id="3729691504" lat="39.0193978" lon="-8.9652436"/>
+  <node id="3729691509" lat="39.0180501" lon="-8.9646427"/>
+  <node id="3729691510" lat="39.0160266" lon="-8.9657987"/>
+  <node id="3729691537" lat="39.0162538" lon="-8.9654420"/>
+  <node id="3729691539" lat="39.0242495" lon="-8.9618505"/>
+  <node id="3729691544" lat="39.0172018" lon="-8.9616992"/>
+  <node id="3729938371" lat="39.0200193" lon="-8.9657446"/>
+  <node id="3729938380" lat="39.0179733" lon="-8.9687934"/>
+  <node id="3729938400" lat="39.0193743" lon="-8.9663654"/>
+  <node id="3729938415" lat="39.0203393" lon="-8.9655952"/>
+  <node id="3729938420" lat="39.0199752" lon="-8.9657096"/>
+  <node id="3729938424" lat="39.0239514" lon="-8.9641813"/>
+  <node id="3729941329" lat="39.0173994" lon="-8.9690687"/>
+  <node id="3729941332" lat="39.0213058" lon="-8.9652283"/>
+  <node id="3729941333" lat="39.0220496" lon="-8.9648818"/>
+  <node id="3729941334" lat="39.0251752" lon="-8.9654282"/>
+  <node id="3729941337" lat="39.0172915" lon="-8.9690867"/>
+  <node id="3729941348" lat="39.0252907" lon="-8.9658448"/>
+  <node id="3729941351" lat="39.0171965" lon="-8.9689524"/>
+  <node id="3729941355" lat="39.0172706" lon="-8.9688805"/>
+  <node id="3729941356" lat="39.0248367" lon="-8.9645957"/>
+  <node id="3729941362" lat="39.0176311" lon="-8.9688966"/>
+  <node id="3729941367" lat="39.0167898" lon="-8.9686591"/>
+  <node id="3729941370" lat="39.0217035" lon="-8.9650558"/>
+  <node id="3729941375" lat="39.0209358" lon="-8.9653807"/>
+  <node id="3729941387" lat="39.0166816" lon="-8.9687558"/>
+  <node id="3729941390" lat="39.0236336" lon="-8.9642589"/>
+  <node id="3729941405" lat="39.0172080" lon="-8.9688644"/>
+  <node id="3729941417" lat="39.0241814" lon="-8.9641860"/>
+  <node id="3729941422" lat="39.0222719" lon="-8.9648331"/>
+  <node id="3729941434" lat="39.0250234" lon="-8.9649177"/>
+  <node id="3729941443" lat="39.0185173" lon="-8.9683522"/>
+  <node id="3729941454" lat="39.0176059" lon="-8.9689535"/>
+  <node id="3729941471" lat="39.0172711" lon="-8.9689621"/>
+  <node id="3729941482" lat="39.0179622" lon="-8.9688414"/>
+  <node id="3729941487" lat="39.0194833" lon="-8.9659674"/>
+  <node id="3729941490" lat="39.0245406" lon="-8.9643276"/>
+  <node id="3729941505" lat="39.0196591" lon="-8.9659701"/>
+  <node id="3729941509" lat="39.0193629" lon="-8.9660817"/>
+  <node id="3729995799" lat="39.0229970" lon="-8.9641411"/>
+  <node id="3729995838" lat="39.0231534" lon="-8.9642242"/>
+  <node id="3729995891" lat="39.0184037" lon="-8.9659042"/>
+  <node id="3729996032" lat="39.0219355" lon="-8.9647097"/>
+  <node id="4009623119" lat="39.0238259" lon="-8.9636934">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="4009623120" lat="39.0263700" lon="-8.9622136"/>
+  <node id="4010398528" lat="39.0120638" lon="-8.9661572"/>
+  <node id="4010398529" lat="39.0153811" lon="-8.9653833"/>
+  <node id="4010398530" lat="39.0169592" lon="-8.9632979"/>
+  <node id="4010398531" lat="39.0171041" lon="-8.9626980"/>
+  <node id="4010398532" lat="39.0210240" lon="-8.9646832"/>
+  <node id="4010398533" lat="39.0223770" lon="-8.9640437"/>
+  <node id="4010398534" lat="39.0230570" lon="-8.9636964"/>
+  <node id="4010398535" lat="39.0244871" lon="-8.9629152"/>
+  <node id="4010532560" lat="39.0120539" lon="-8.9667084"/>
+  <node id="4010532561" lat="39.0145333" lon="-8.9666093"/>
+  <node id="4010532562" lat="39.0148632" lon="-8.9667877"/>
+  <node id="4010532563" lat="39.0150438" lon="-8.9664952"/>
+  <node id="4010532564" lat="39.0151501" lon="-8.9671117"/>
+  <node id="4010532565" lat="39.0152525" lon="-8.9673133"/>
+  <node id="4010532568" lat="39.0154415" lon="-8.9677183"/>
+  <node id="4010532569" lat="39.0154628" lon="-8.9666431"/>
+  <node id="4010532570" lat="39.0155677" lon="-8.9665921"/>
+  <node id="4010532571" lat="39.0155677" lon="-8.9671982"/>
+  <node id="4010532572" lat="39.0156125" lon="-8.9662968"/>
+  <node id="4010532573" lat="39.0156127" lon="-8.9680505"/>
+  <node id="4010532574" lat="39.0156198" lon="-8.9675358"/>
+  <node id="4010532575" lat="39.0157216" lon="-8.9678703"/>
+  <node id="4010532576" lat="39.0158128" lon="-8.9656998"/>
+  <node id="4010532577" lat="39.0158334" lon="-8.9674480"/>
+  <node id="4010532578" lat="39.0160666" lon="-8.9680832"/>
+  <node id="4010532579" lat="39.0160826" lon="-8.9686604"/>
+  <node id="4010532580" lat="39.0161311" lon="-8.9658573"/>
+  <node id="4010532581" lat="39.0161320" lon="-8.9651936"/>
+  <node id="4010532582" lat="39.0164377" lon="-8.9685758"/>
+  <node id="4010532583" lat="39.0164572" lon="-8.9689599"/>
+  <node id="4010532584" lat="39.0165067" lon="-8.9651432"/>
+  <node id="4010532585" lat="39.0165735" lon="-8.9648116"/>
+  <node id="4010532586" lat="39.0166117" lon="-8.9654905"/>
+  <node id="4010532587" lat="39.0166291" lon="-8.9685177"/>
+  <node id="4010532588" lat="39.0167111" lon="-8.9691955"/>
+  <node id="4010532590" lat="39.0168510" lon="-8.9652485"/>
+  <node id="4010532591" lat="39.0169435" lon="-8.9688860"/>
+  <node id="4010532593" lat="39.0169920" lon="-8.9687822"/>
+  <node id="4010532594" lat="39.0170313" lon="-8.9642354"/>
+  <node id="4010532595" lat="39.0171906" lon="-8.9678970"/>
+  <node id="4010532596" lat="39.0172873" lon="-8.9678926"/>
+  <node id="4010532598" lat="39.0173062" lon="-8.9658760"/>
+  <node id="4010532599" lat="39.0174218" lon="-8.9673616"/>
+  <node id="4010532600" lat="39.0175317" lon="-8.9701243"/>
+  <node id="4010532601" lat="39.0175683" lon="-8.9697838"/>
+  <node id="4010532602" lat="39.0175721" lon="-8.9700161"/>
+  <node id="4010532603" lat="39.0175995" lon="-8.9649551"/>
+  <node id="4010532604" lat="39.0176121" lon="-8.9675568"/>
+  <node id="4010532605" lat="39.0176166" lon="-8.9646124"/>
+  <node id="4010532606" lat="39.0176282" lon="-8.9638789"/>
+  <node id="4010532607" lat="39.0176310" lon="-8.9693095"/>
+  <node id="4010532608" lat="39.0177655" lon="-8.9642610"/>
+  <node id="4010532609" lat="39.0178438" lon="-8.9660996"/>
+  <node id="4010532610" lat="39.0178495" lon="-8.9687594"/>
+  <node id="4010532611" lat="39.0178647" lon="-8.9676326"/>
+  <node id="4010532612" lat="39.0179002" lon="-8.9729610"/>
+  <node id="4010532613" lat="39.0179984" lon="-8.9650382"/>
+  <node id="4010532614" lat="39.0180515" lon="-8.9728911"/>
+  <node id="4010532615" lat="39.0181288" lon="-8.9675641"/>
+  <node id="4010532616" lat="39.0181402" lon="-8.9648054"/>
+  <node id="4010532617" lat="39.0181668" lon="-8.9662169"/>
+  <node id="4010532618" lat="39.0181798" lon="-8.9686838"/>
+  <node id="4010532620" lat="39.0183159" lon="-8.9685828"/>
+  <node id="4010532621" lat="39.0183373" lon="-8.9652822"/>
+  <node id="4010532622" lat="39.0183434" lon="-8.9673465"/>
+  <node id="4010532623" lat="39.0183567" lon="-8.9664345"/>
+  <node id="4010532627" lat="39.0184529" lon="-8.9678997"/>
+  <node id="4010532628" lat="39.0184574" lon="-8.9667230"/>
+  <node id="4010532629" lat="39.0184574" lon="-8.9670409"/>
+  <node id="4010532630" lat="39.0184643" lon="-8.9649795"/>
+  <node id="4010532632" lat="39.0184851" lon="-8.9677268"/>
+  <node id="4010532633" lat="39.0185737" lon="-8.9656246"/>
+  <node id="4010532634" lat="39.0186769" lon="-8.9680931"/>
+  <node id="4010532635" lat="39.0187061" lon="-8.9651134"/>
+  <node id="4010532636" lat="39.0187403" lon="-8.9670560"/>
+  <node id="4010532637" lat="39.0187537" lon="-8.9660741"/>
+  <node id="4010532638" lat="39.0187994" lon="-8.9665616"/>
+  <node id="4010532639" lat="39.0188209" lon="-8.9678089"/>
+  <node id="4010532640" lat="39.0191643" lon="-8.9652448"/>
+  <node id="4010532641" lat="39.0200567" lon="-8.9652732"/>
+  <node id="4010532642" lat="39.0200908" lon="-8.9654634"/>
+  <node id="4010532643" lat="39.0224904" lon="-8.9644355"/>
+  <node id="4010532644" lat="39.0227015" lon="-8.9645229"/>
+  <node id="4010532645" lat="39.0228914" lon="-8.9636975"/>
+  <node id="4010532646" lat="39.0231721" lon="-8.9633260"/>
+  <node id="4010532647" lat="39.0233322" lon="-8.9628499"/>
+  <node id="4010532648" lat="39.0233742" lon="-8.9626236"/>
+  <node id="4010532649" lat="39.0234083" lon="-8.9623535"/>
+  <node id="4010532652" lat="39.0236076" lon="-8.9619212"/>
+  <node id="4010532653" lat="39.0236598" lon="-8.9635802"/>
+  <node id="4010532656" lat="39.0238805" lon="-8.9617659"/>
+  <node id="4010532657" lat="39.0241402" lon="-8.9617895"/>
+  <node id="4010532658" lat="39.0243579" lon="-8.9619719"/>
+  <node id="4010532660" lat="39.0245258" lon="-8.9623028"/>
+  <node id="4010538483" lat="39.0168597" lon="-8.9642429"/>
+  <node id="7697630944" lat="39.0172760" lon="-8.9583492"/>
+  <node id="7713499051" lat="39.0192652" lon="-8.9661966"/>
+  <node id="7713499052" lat="39.0195181" lon="-8.9661218"/>
+  <node id="7713499053" lat="39.0198117" lon="-8.9658574"/>
+  <node id="7713499054" lat="39.0196862" lon="-8.9658222"/>
+  <node id="7713499055" lat="39.0198048" lon="-8.9657735"/>
+  <node id="7713499056" lat="39.0192378" lon="-8.9666872"/>
+  <node id="7713499057" lat="39.0195816" lon="-8.9658877"/>
+  <node id="10296447901" lat="39.0124248" lon="-8.9660997"/>
+  <node id="10296447902" lat="39.0125443" lon="-8.9660849"/>
+  <node id="10296447903" lat="39.0122473" lon="-8.9661276"/>
+  <node id="10296447904" lat="39.0119606" lon="-8.9667057"/>
+  <node id="11121541764" lat="39.0176546" lon="-8.9717311"/>
+  <node id="11121541765" lat="39.0172426" lon="-8.9655385"/>
+  <node id="11121541766" lat="39.0172307" lon="-8.9660301"/>
+  <node id="12996618036" lat="39.0171581" lon="-8.9673474"/>
+  <node id="12996618037" lat="39.0172550" lon="-8.9673514"/>
+  <node id="12996618038" lat="39.0171307" lon="-8.9661885"/>
+  <node id="12996618039" lat="39.0171389" lon="-8.9655130"/>
+  <node id="12996618040" lat="39.0172887" lon="-8.9637764"/>
+  <node id="13392459995" lat="39.0172830" lon="-8.9586435"/>
+  <node id="13392459996" lat="39.0171821" lon="-8.9586388">
+    <tag k="man_made" v="monitoring_station"/>
+    <tag k="monitoring:traffic" v="yes"/>
+  </node>
+  <node id="13401763035" lat="39.0174751" lon="-8.9708353"/>
+  <way id="29099298">
+    <nd ref="4009623119"/>
+    <nd ref="3729995799"/>
+    <nd ref="4010532643"/>
+    <nd ref="3729996032"/>
+    <nd ref="4010532642"/>
+    <nd ref="3729995891"/>
+    <nd ref="420388236"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="29099309">
+    <nd ref="3528980516"/>
+    <nd ref="25397599"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="29099311">
+    <nd ref="1414360936"/>
+    <nd ref="25397592"/>
+    <nd ref="4010532598"/>
+    <nd ref="25397589"/>
+    <nd ref="25397607"/>
+    <nd ref="4010532641"/>
+    <nd ref="25397605"/>
+    <nd ref="25397603"/>
+    <nd ref="25397601"/>
+    <nd ref="4010532653"/>
+    <nd ref="3729691055"/>
+    <nd ref="2055316676"/>
+    <nd ref="3729691039"/>
+    <nd ref="3729665367"/>
+    <nd ref="3729691085"/>
+    <nd ref="3729691120"/>
+    <nd ref="4009623120"/>
+    <nd ref="3729691101"/>
+    <nd ref="3729691297"/>
+    <nd ref="3729691432"/>
+    <nd ref="25397609"/>
+    <nd ref="2055316679"/>
+    <nd ref="25397625"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="29099312">
+    <nd ref="25397598"/>
+    <nd ref="320080180"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="35964942">
+    <nd ref="3701032783"/>
+    <nd ref="3701032821"/>
+    <nd ref="12996618037"/>
+    <nd ref="4010532596"/>
+    <nd ref="3729941329"/>
+    <nd ref="4010532600"/>
+    <nd ref="420388203"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="note" v="A10 / IC2 / IC3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="35964944">
+    <nd ref="3729938415"/>
+    <nd ref="3729938420"/>
+    <nd ref="7713499055"/>
+    <nd ref="7713499054"/>
+    <nd ref="7713499057"/>
+    <nd ref="3729941487"/>
+    <nd ref="3729941509"/>
+    <nd ref="7713499051"/>
+    <nd ref="3729691088"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="35964946">
+    <nd ref="3729665416"/>
+    <nd ref="4010532608"/>
+    <nd ref="3729691303"/>
+    <nd ref="3729691509"/>
+    <nd ref="4010532630"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Porto;Carregado"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="35964948">
+    <nd ref="420388249"/>
+    <nd ref="3528980557"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="35964953">
+    <nd ref="1978702304"/>
+    <nd ref="4010398528"/>
+    <tag k="destination" v="Benavente;Algarve;Alenquer;Carregado"/>
+    <tag k="destination:lanes" v="Alenquer;Carregado;Azambuja|Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:lanes" v="EN 3|A 10"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="35964954">
+    <nd ref="3701034005"/>
+    <nd ref="3528980526"/>
+    <nd ref="3528980564"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:ref" v="EN 3"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="35964957">
+    <nd ref="10296447903"/>
+    <nd ref="10296447901"/>
+    <nd ref="10296447902"/>
+    <nd ref="420388290"/>
+    <nd ref="420388291"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve;Alenquer;Carregado"/>
+    <tag k="destination:lanes" v="Alenquer;Carregado;Azambuja|Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:lanes" v="EN 3|A 10"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|right"/>
+  </way>
+  <way id="35964958">
+    <nd ref="420388291"/>
+    <nd ref="3701034005"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve;Alenquer;Carregado"/>
+    <tag k="destination:lanes" v="Alenquer;Carregado;Azambuja|Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:lanes" v="EN 3|A 10"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|right"/>
+  </way>
+  <way id="95447015">
+    <nd ref="3529011423"/>
+    <nd ref="13392459996"/>
+    <nd ref="3529010490"/>
+    <tag k="alt_ref" v="IC 11"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="127872898">
+    <nd ref="3701033943"/>
+    <nd ref="4010532623"/>
+    <nd ref="3701033817"/>
+    <nd ref="4010532617"/>
+    <nd ref="3701032793"/>
+    <nd ref="4010532609"/>
+    <nd ref="420388236"/>
+    <tag k="destination" v="Lisboa;Vila Franca"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="138358024">
+    <nd ref="3729691080"/>
+    <nd ref="4010532586"/>
+    <nd ref="4010532590"/>
+    <nd ref="3729665364"/>
+    <nd ref="3729665353"/>
+    <nd ref="4010532603"/>
+    <nd ref="3729691485"/>
+    <nd ref="4010532613"/>
+    <nd ref="3729691050"/>
+    <nd ref="4010532621"/>
+    <nd ref="3729691310"/>
+    <nd ref="4010532633"/>
+    <nd ref="3729691242"/>
+    <nd ref="4010532637"/>
+    <nd ref="3729691238"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="155080149">
+    <nd ref="3701034136"/>
+    <nd ref="3701033789"/>
+    <nd ref="3701033783"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="264386922">
+    <nd ref="3701032780"/>
+    <nd ref="3701032758"/>
+    <nd ref="4010532610"/>
+    <nd ref="3701033705"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="310738410">
+    <nd ref="4009623119"/>
+    <nd ref="3729995838"/>
+    <nd ref="4010532644"/>
+    <nd ref="3729941333"/>
+    <tag k="destination" v="Arruda;Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="346357910">
+    <nd ref="3528980575"/>
+    <nd ref="4010538483"/>
+    <nd ref="3701033714"/>
+    <nd ref="3529011470"/>
+    <nd ref="3529011439"/>
+    <nd ref="3529010486"/>
+    <tag k="destination" v="Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:ref" v="EN 3"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="346357911">
+    <nd ref="3528980557"/>
+    <nd ref="3528980545"/>
+    <nd ref="3528980556"/>
+    <nd ref="4010532560"/>
+    <nd ref="10296447904"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="none|merge_to_left"/>
+  </way>
+  <way id="346357912">
+    <nd ref="1414360936"/>
+    <nd ref="3729665421"/>
+    <nd ref="4010532580"/>
+    <nd ref="3729691080"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="346357913">
+    <nd ref="3528980564"/>
+    <nd ref="3528980577"/>
+    <nd ref="3528980539"/>
+    <nd ref="3528980504"/>
+    <nd ref="3528980575"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:ref" v="EN 3"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="346357914">
+    <nd ref="3701034005"/>
+    <nd ref="3701034133"/>
+    <nd ref="3529011454"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="346360585">
+    <nd ref="3529010486"/>
+    <nd ref="3701033756"/>
+    <nd ref="3701033785"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:ref" v="EN 3"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="merge_to_left|none"/>
+  </way>
+  <way id="346360586">
+    <nd ref="3529011454"/>
+    <nd ref="4010398529"/>
+    <nd ref="3529011442"/>
+    <nd ref="3701033985"/>
+    <nd ref="4010398530"/>
+    <nd ref="3529011407"/>
+    <nd ref="4010398531"/>
+    <nd ref="1516953185"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="346360587">
+    <nd ref="4010398533"/>
+    <nd ref="3729691234"/>
+    <nd ref="4010532645"/>
+    <nd ref="3729691435"/>
+    <nd ref="4010532646"/>
+    <nd ref="3729665365"/>
+    <nd ref="4010532647"/>
+    <nd ref="4010532648"/>
+    <nd ref="4010532649"/>
+    <nd ref="3729665378"/>
+    <nd ref="4010532652"/>
+    <nd ref="3729691318"/>
+    <nd ref="4010532656"/>
+    <nd ref="3729691121"/>
+    <nd ref="4010532657"/>
+    <nd ref="3729691539"/>
+    <nd ref="4010532658"/>
+    <nd ref="3729691103"/>
+    <nd ref="4010532660"/>
+    <nd ref="3729691298"/>
+    <tag k="destination" v="Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:ref" v="EN 3"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="366116482">
+    <nd ref="3701033650"/>
+    <nd ref="3701033783"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="366116483">
+    <nd ref="4010532583"/>
+    <nd ref="4010532579"/>
+    <nd ref="3701033734"/>
+    <nd ref="4010532573"/>
+    <nd ref="4010532568"/>
+    <nd ref="4010532565"/>
+    <nd ref="4010532564"/>
+    <nd ref="420388247"/>
+    <nd ref="4010532562"/>
+    <nd ref="3701033812"/>
+    <nd ref="4010532561"/>
+    <nd ref="3701033650"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="366116484">
+    <nd ref="3701033929"/>
+    <nd ref="4010532612"/>
+    <nd ref="11121541764"/>
+    <nd ref="3701033743"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination:lanes" v="Benavente;Algarve|Benavente;Algarve|Porto;Carregado;Lisboa;Vila Franca;Plataforma Logística|Porto;Carregado;Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="maxspeed:lanes" v="||100|100"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="note" v="A10 / IC2 / IC3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10;IC 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right|right"/>
+  </way>
+  <way id="366116485">
+    <nd ref="4010532583"/>
+    <nd ref="3701033934"/>
+    <nd ref="3701033966"/>
+    <nd ref="4010532575"/>
+    <nd ref="4010532574"/>
+    <nd ref="4010532571"/>
+    <nd ref="3701033941"/>
+    <nd ref="4010532570"/>
+    <nd ref="4010532572"/>
+    <nd ref="3701033962"/>
+    <nd ref="4010532576"/>
+    <nd ref="3701033691"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Porto;Carregado"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="366116486">
+    <nd ref="3701032772"/>
+    <nd ref="3729665358"/>
+    <nd ref="11121541765"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="maxspeed:lanes" v="||80"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+  <way id="366116487">
+    <nd ref="3701033743"/>
+    <nd ref="13401763035"/>
+    <nd ref="3701033993"/>
+    <nd ref="3701034144"/>
+    <nd ref="3701032760"/>
+    <nd ref="3701033649"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Porto;Carregado;Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:lanes" v="Porto|Lisboa"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through;right"/>
+  </way>
+  <way id="369153734">
+    <nd ref="3701032783"/>
+    <nd ref="3701033959"/>
+    <nd ref="3701034131"/>
+    <nd ref="4010532599"/>
+    <nd ref="3701034020"/>
+    <nd ref="4010532604"/>
+    <nd ref="3701033658"/>
+    <nd ref="4010532611"/>
+    <nd ref="3701033813"/>
+    <nd ref="4010532615"/>
+    <nd ref="3701033819"/>
+    <nd ref="4010532622"/>
+    <nd ref="3701033699"/>
+    <nd ref="4010532629"/>
+    <nd ref="3701032752"/>
+    <nd ref="4010532628"/>
+    <nd ref="3701033943"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="40"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="369153740">
+    <nd ref="4010532584"/>
+    <nd ref="3529011448"/>
+    <nd ref="289101169"/>
+    <nd ref="1516953161"/>
+    <nd ref="3729691473"/>
+    <nd ref="4010532594"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="merge_to_left|none"/>
+  </way>
+  <way id="369153745">
+    <nd ref="3701033691"/>
+    <nd ref="4010532581"/>
+    <nd ref="3701033763"/>
+    <nd ref="4010532585"/>
+    <nd ref="3729691059"/>
+    <nd ref="3729691053"/>
+    <nd ref="4010532605"/>
+    <nd ref="3729691311"/>
+    <nd ref="4010532616"/>
+    <nd ref="4010532630"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Porto;Carregado"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="369153746">
+    <nd ref="3729691456"/>
+    <nd ref="3729691098"/>
+    <nd ref="3729691467"/>
+    <nd ref="3729691510"/>
+    <nd ref="3729691537"/>
+    <nd ref="4010532584"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="369153747">
+    <nd ref="3729941337"/>
+    <nd ref="4010532595"/>
+    <nd ref="12996618036"/>
+    <nd ref="3729665347"/>
+    <nd ref="12996618038"/>
+    <nd ref="12996618039"/>
+    <nd ref="3729691313"/>
+    <nd ref="3729691312"/>
+    <nd ref="3529011426"/>
+    <nd ref="3729665345"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="note" v="A10 / IC2 / IC3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="369181769">
+    <nd ref="3729941471"/>
+    <nd ref="3729941351"/>
+    <nd ref="4010532591"/>
+    <nd ref="3729941387"/>
+    <nd ref="4010532582"/>
+    <nd ref="3729691253"/>
+    <nd ref="4010532578"/>
+    <nd ref="3729691489"/>
+    <nd ref="4010532577"/>
+    <nd ref="3729691456"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="369181773">
+    <nd ref="3729941348"/>
+    <nd ref="3729941334"/>
+    <nd ref="3729941434"/>
+    <nd ref="3729941356"/>
+    <nd ref="3729941490"/>
+    <nd ref="3729941417"/>
+    <nd ref="3729938424"/>
+    <nd ref="3729941390"/>
+    <nd ref="3729941422"/>
+    <nd ref="3729941333"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="destination:ref:to" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="369181775">
+    <nd ref="3729941355"/>
+    <nd ref="3729941405"/>
+    <nd ref="4010532593"/>
+    <nd ref="3729941367"/>
+    <nd ref="4010532587"/>
+    <nd ref="3729691294"/>
+    <nd ref="3729665418"/>
+    <nd ref="3701033998"/>
+    <nd ref="3701033777"/>
+    <nd ref="4010532569"/>
+    <nd ref="3701032814"/>
+    <nd ref="4010532563"/>
+    <nd ref="3701034136"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398197738">
+    <nd ref="25397599"/>
+    <nd ref="1414360936"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="398197740">
+    <nd ref="420388236"/>
+    <nd ref="3701032803"/>
+    <nd ref="25397594"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398197743">
+    <nd ref="320080180"/>
+    <nd ref="3528980537"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398197746">
+    <nd ref="25397594"/>
+    <nd ref="3701032800"/>
+    <nd ref="3701033742"/>
+    <nd ref="25397598"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398197747">
+    <nd ref="1978702304"/>
+    <nd ref="3528980516"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 01;E 80"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Norte"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="Brisa"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="398197754">
+    <nd ref="3729691088"/>
+    <nd ref="3729691487"/>
+    <nd ref="3729691263"/>
+    <nd ref="4010532627"/>
+    <nd ref="3701032780"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398197755">
+    <nd ref="3729941333"/>
+    <nd ref="3729941370"/>
+    <nd ref="3729941332"/>
+    <nd ref="3729941375"/>
+    <nd ref="3729938415"/>
+    <tag k="destination" v="Arruda;Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+  <way id="398197756">
+    <nd ref="3729938415"/>
+    <nd ref="3729938371"/>
+    <nd ref="7713499053"/>
+    <nd ref="3729941505"/>
+    <nd ref="7713499052"/>
+    <nd ref="3729938400"/>
+    <nd ref="7713499056"/>
+    <nd ref="4010532639"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística;Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 1;A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398272644">
+    <nd ref="3729691469"/>
+    <nd ref="4010532640"/>
+    <nd ref="3729691504"/>
+    <tag k="destination" v="Porto;Carregado"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398272645">
+    <nd ref="4010398528"/>
+    <nd ref="10296447903"/>
+    <tag k="destination" v="Benavente;Algarve;Alenquer;Carregado"/>
+    <tag k="destination:lanes" v="Alenquer;Carregado;Azambuja|Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:lanes" v="EN 3|A 10"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|right"/>
+  </way>
+  <way id="398272648">
+    <nd ref="3729691504"/>
+    <nd ref="3729691476"/>
+    <nd ref="3529010481"/>
+    <tag k="destination" v="Porto;Carregado"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398272649">
+    <nd ref="4010398533"/>
+    <nd ref="4010398534"/>
+    <nd ref="4010398535"/>
+    <tag k="destination" v="Porto;Aveiras de Cima"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398272651">
+    <nd ref="3701033785"/>
+    <nd ref="3529011459"/>
+    <nd ref="3529011409"/>
+    <nd ref="3529010481"/>
+    <tag k="destination" v="Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:ref" v="EN 3"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398272652">
+    <nd ref="3529010481"/>
+    <nd ref="4010398532"/>
+    <nd ref="3729691495"/>
+    <nd ref="4010398533"/>
+    <tag k="destination" v="Porto;Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:lanes" v="Porto;Aveiras de Cima|Porto;Aveiras de Cima|Alenquer;Carregado;Azambuja"/>
+    <tag k="destination:ref" v="A 1;EN 3"/>
+    <tag k="destination:ref:lanes" v="A 1|A 1|EN 3"/>
+    <tag k="destination:ref:to" v="EN 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+  <way id="398286322">
+    <nd ref="4010532614"/>
+    <nd ref="420388201"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="note" v="A10 / IC2 / IC3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10;IC 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286324">
+    <nd ref="3729691110"/>
+    <nd ref="3729691438"/>
+    <tag k="alt_ref" v="IC 11"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination:lanes" v="Arruda;A9-CREL|Lisboa;Vila Franca;Arruda;A9-CREL|Porto;Carregado"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="maxspeed:lanes" v="||80"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+  <way id="398286325">
+    <nd ref="420388203"/>
+    <nd ref="4010532614"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="note" v="A10 / IC2 / IC3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10;IC 2"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="|||merge_to_left"/>
+  </way>
+  <way id="398286326">
+    <nd ref="3729691438"/>
+    <nd ref="3701033654"/>
+    <nd ref="12996618040"/>
+    <nd ref="3701032772"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286327">
+    <nd ref="3701033743"/>
+    <nd ref="3701034129"/>
+    <nd ref="3729941337"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="note" v="A10 / IC2 / IC3"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286329">
+    <nd ref="1516953185"/>
+    <nd ref="3729691544"/>
+    <nd ref="3729665362"/>
+    <nd ref="1516953186"/>
+    <nd ref="3529011465"/>
+    <nd ref="3529011423"/>
+    <tag k="alt_ref" v="IC 11"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286330">
+    <nd ref="3701033736"/>
+    <nd ref="420388203"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286331">
+    <nd ref="3701033783"/>
+    <nd ref="420388249"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286332">
+    <nd ref="4010532630"/>
+    <nd ref="4010532635"/>
+    <nd ref="3729691469"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Porto;Carregado"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286333">
+    <nd ref="4010532594"/>
+    <nd ref="1414360952"/>
+    <nd ref="3729665345"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286334">
+    <nd ref="3729691119"/>
+    <nd ref="4010532632"/>
+    <nd ref="3701032780"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286336">
+    <nd ref="3701033649"/>
+    <nd ref="4010532588"/>
+    <nd ref="4010532583"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Porto;Carregado;Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:lanes" v="Porto|Porto|Lisboa"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+  <way id="398286337">
+    <nd ref="4010532618"/>
+    <nd ref="3729941482"/>
+    <nd ref="3729941454"/>
+    <nd ref="3729941471"/>
+    <tag k="destination" v="Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286338">
+    <nd ref="4010532618"/>
+    <nd ref="3729938380"/>
+    <nd ref="3729941362"/>
+    <nd ref="3729941355"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286339">
+    <nd ref="3729691238"/>
+    <nd ref="4010532638"/>
+    <nd ref="3729665360"/>
+    <nd ref="4010532636"/>
+    <nd ref="3729691119"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="|merge_to_left"/>
+  </way>
+  <way id="398286340">
+    <nd ref="3729691438"/>
+    <nd ref="3701034139"/>
+    <nd ref="3729691114"/>
+    <nd ref="4010532606"/>
+    <nd ref="3729665416"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Porto;Carregado"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="4"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="398286341">
+    <nd ref="4010532639"/>
+    <nd ref="4010532634"/>
+    <nd ref="3729941443"/>
+    <nd ref="4010532620"/>
+    <nd ref="4010532618"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística;Benavente;Algarve"/>
+    <tag k="destination:lanes" v="Lisboa;Vila Franca;Plataforma Logística|Benavente;Algarve"/>
+    <tag k="destination:ref" v="A 1;A 10"/>
+    <tag k="destination:ref:lanes" v="A 1|A 10"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="left|through"/>
+  </way>
+  <way id="398286342">
+    <nd ref="3701033705"/>
+    <nd ref="4010532607"/>
+    <nd ref="3701032747"/>
+    <nd ref="4010532601"/>
+    <nd ref="4010532602"/>
+    <nd ref="3701033736"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Arruda dos Vinhos"/>
+    <tag k="destination:ref" v="A 10"/>
+    <tag k="destination:ref:to" v="A 9"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="||merge_to_left"/>
+  </way>
+  <way id="824385417">
+    <nd ref="7697630944"/>
+    <nd ref="13392459995"/>
+    <nd ref="3729691110"/>
+    <tag k="alt_ref" v="IC 11"/>
+    <tag k="destination:lanes" v="Arruda;A9-CREL|Lisboa;Vila Franca;Arruda;A9-CREL|Porto;Carregado"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="maxspeed:lanes" v="||100"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+  <way id="1096882334">
+    <nd ref="3729665345"/>
+    <nd ref="1516953185"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="1125992543">
+    <nd ref="10296447904"/>
+    <nd ref="3528980492"/>
+    <tag k="destination" v="Lisboa;Vila Franca;Plataforma Logística"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="none|merge_to_left"/>
+  </way>
+  <way id="1198895699">
+    <nd ref="11121541765"/>
+    <nd ref="11121541766"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="maxspeed:lanes" v="||60"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+  <way id="1198895700">
+    <nd ref="11121541766"/>
+    <nd ref="3701032783"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="2"/>
+    <tag k="maxspeed" v="120"/>
+    <tag k="maxspeed:lanes" v="||40"/>
+    <tag k="minspeed" v="50"/>
+    <tag k="name" v="Autoestrada do Ribatejo"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A 10"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+    <tag k="turn:lanes" v="through|through|right"/>
+  </way>
+</osm>

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
@@ -210,6 +211,77 @@ namespace OpenSquare.Tests
             Assert.That(p.Rule.By, Is.EqualTo(Approver.Body));
             Assert.That(p.Stage, Is.EqualTo(ProposalStage.Consultation), "neighbours have their say before any vote");
             Assert.That(p.Contested, Is.True);
+        }
+
+        static PoliticsWorld Town(int households)
+        {
+            long start = GameCalendar.ToMilliseconds(2026, 1, 1);
+            var services = new PoliticsServices { Voters = new StubVoters { Count = () => households, Seed = 3 } };
+            var w = new PoliticsWorld(new SimpleRules(), services, 3, start);
+            w.StepDay(start);
+            return w;
+        }
+
+        [Test]
+        public void PreviewCountsTheHomesWithinTheNeighbourhoodWithoutSubmittingAnything()
+        {
+            PoliticsWorld w = Town(600);
+            var at = new MapPoint(2_000, 2_000);
+            int openBefore = w.OpenProposals.Count();
+            VotePreview v = w.Preview(ExtractionPermits.Request(w.PlayerPartyId, "aggregates", at, 300, null));
+
+            Assert.That(w.OpenProposals.Count(), Is.EqualTo(openBefore), "a preview is not a proposal");
+            int inside = 0;
+            foreach (VoterHousehold h in w.Electorate.Voters)
+            {
+                if (h.Home.DistanceTo(at) < 300 + ExtractionPermits.NeighbourhoodM) inside++;
+            }
+
+            Assert.That(inside, Is.GreaterThan(0));
+            Assert.That(v.NeighbourHouseholds, Is.EqualTo(inside));
+            Assert.That(v.Homes.Count, Is.EqualTo(inside));
+            Assert.That(v.HomeAgainst.Count, Is.EqualTo(inside));
+            Assert.That(v.NeighbourHouseholdsAgainst, Is.LessThanOrEqualTo(v.NeighbourHouseholds));
+            Assert.That(v.Parties.Count, Is.EqualTo(w.Parties.Count));
+            Assert.That(v.DecidedBy, Is.EqualTo(Approver.Body));
+            Assert.That(v.SeatsTotal, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void PreviewOfASiteFarFromEveryHomeFindsNoNeighbours()
+        {
+            PoliticsWorld w = Town(300);
+            VotePreview v = w.Preview(ExtractionPermits.Request(w.PlayerPartyId, "aggregates", new MapPoint(-20_000, -20_000), 300, null));
+            Assert.That(v.NeighbourHouseholds, Is.Zero);
+            Assert.That(v.Homes, Is.Empty);
+            Assert.That(v.LocalOppositionBp, Is.Zero);
+        }
+
+        [Test]
+        public void PreviewCountsTheElectorsOfTheNeighbouringHomes()
+        {
+            PoliticsWorld w = Town(600);
+            var at = new MapPoint(2_000, 2_000);
+            VotePreview v = w.Preview(ExtractionPermits.Request(w.PlayerPartyId, "aggregates", at, 300, null));
+            long electors = 0;
+            foreach (VoterHousehold h in w.Electorate.Voters)
+            {
+                if (h.Home.DistanceTo(at) < 300 + ExtractionPermits.NeighbourhoodM) electors += h.Electors;
+            }
+
+            Assert.That(v.NeighbourElectors, Is.EqualTo(electors));
+            Assert.That(v.NeighbourElectorsAgainst, Is.LessThanOrEqualTo(v.NeighbourElectors));
+            Assert.That(v.LocalOppositionBp, Is.EqualTo(v.NeighbourElectors == 0 ? 0 : (int)(v.NeighbourElectorsAgainst * 10_000 / v.NeighbourElectors)));
+        }
+
+        [Test]
+        public void PreviewIsCappedInHowManyHomesItListsButNotInHowManyItCounts()
+        {
+            PoliticsWorld w = Town(900);
+            var at = new MapPoint(2_000, 2_000);
+            VotePreview v = w.Preview(ExtractionPermits.Request(w.PlayerPartyId, "aggregates", at, 600, null), maxHomes: 5);
+            Assert.That(v.Homes.Count, Is.EqualTo(5));
+            Assert.That(v.NeighbourHouseholds, Is.GreaterThan(5));
         }
     }
 }

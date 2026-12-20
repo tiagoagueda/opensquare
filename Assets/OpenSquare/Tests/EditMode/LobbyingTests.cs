@@ -315,6 +315,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheStatesFavourGrantsAtOnceWithoutMakingThePlayerTheState()
+        {
+            // Issue #894.
+            PoliticsWorld w = World(out _);
+            w.StateGrantsRequests = true;
+            var granted = new List<LobbyRequest>();
+            w.LobbyGranted += granted.Add;
+            LobbyRequest r = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Works, CostCents = 5_000_000_00, Stance = Along(w, -1) }, out _);
+            Assert.AreEqual(LobbyStage.Granted, r.Stage);
+            Assert.AreEqual(1, granted.Count);
+            Assert.IsFalse(w.PlayerActsAsState, "still not the state");
+        }
+
+        [Test]
         public void AcceptedBuildingAndBuiltAreToldApartAndSaved()
         {
             // Issue #829: granted, the works not started; then under way for their days; then built.

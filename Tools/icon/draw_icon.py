@@ -9,8 +9,11 @@ Writes Branding/Icon/icon.svg (master) and Branding/Icon/icon-small.svg (a
 simpler drawing used for 16-32 px). Colours are the UI palette from
 Assets/OpenSquare/UI/Resources/OpenSquareUI/Common.uss.
 Then run Tools/icon/export_icons.py to make the PNG, ICO and ICNS files.
+
+    python3 Tools/icon/draw_icon.py --check    # exit 1 when the SVGs are out of date (CI, issue #1036)
 """
 import os
+import sys
 
 BG, SL, AM, BL, TE, RD = "#0E171F", "#46637A", "#F2B544", "#5AA9E6", "#4FC3A1", "#E5604F"
 GRASS, ROAD, MARK = "#7FB069", "#33424E", "#E8EEF2"
@@ -89,8 +92,38 @@ def small():
     o += I.box(0.1, 0.66, 0.5, 0.92, 0.26, AM)
     return svg(o, "OpenSquare (small sizes)")
 
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Branding", "Icon")
+
+
+def drawings():
+    """File name -> the SVG text it should hold."""
+    return {"icon.svg": master(), "icon-small.svg": small()}
+
+
+def check():
+    """Exit status 1 when a committed SVG differs from what this script draws (line endings aside)."""
+    stale = []
+    for name, text in drawings().items():
+        try:
+            with open(os.path.join(FOLDER, name), encoding="utf-8", newline="") as f:
+                have = f.read().replace("\r\n", "\n")
+        except OSError:
+            have = None
+        if have != text:
+            stale.append(name)
+    for name in stale:
+        print("Branding/Icon/%s differs from what Tools/icon/draw_icon.py draws" % name)
+    if stale:
+        print("Run python Tools/icon/draw_icon.py, then Tools/icon/export_icons.py, and commit the files.")
+        return 1
+    print("The icon SVGs are what draw_icon.py draws.")
+    return 0
+
+
 if __name__ == "__main__":
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Branding", "Icon")
-    os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "icon.svg"), "w").write(master())
-    open(os.path.join(d, "icon-small.svg"), "w").write(small())
+    if "--check" in sys.argv[1:]:
+        sys.exit(check())
+    os.makedirs(FOLDER, exist_ok=True)
+    for name, text in drawings().items():
+        with open(os.path.join(FOLDER, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)

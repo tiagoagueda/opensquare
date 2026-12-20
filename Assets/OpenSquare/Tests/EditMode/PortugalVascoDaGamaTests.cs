@@ -140,6 +140,42 @@ namespace OpenSquare.Tests
             Assert.That(length, Is.EqualTo(12_342).Within(5));
         }
 
+        // Placed through the projection at each piece's place (issue #951, PlacementFrame), as a real map places them,
+        // the joins meet within a few centimetres on maps centred anywhere around the bridge: on it, the Tejo map, Lisbon,
+        // and 20 km north, south, east and west of it. Most meet within 2 cm; what is left (5 cm where the main bridge
+        // meets the first central viaduct) is the files' own rounding, headings to a hundredth of a degree on pieces
+        // over 2 km long, the same on every map. Rigid pieces opened by 0.4 to 1.5 m.
+        [TestCase(38.7600, -9.0500)]
+        [TestCase(38.7580, -9.0475)]
+        [TestCase(38.7000, -9.1550)]
+        [TestCase(38.9400, -9.0500)]
+        [TestCase(38.5800, -9.0500)]
+        [TestCase(38.7600, -8.8200)]
+        [TestCase(38.7600, -9.2800)]
+        public void ThroughTheMapsProjectionTheDecksMeetWithinCentimetres(double latitude, double longitude)
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder(Pack));
+            AssetCatalog catalog = AssetCatalog.Build(new[] { package });
+            var placed = catalog.LocatedOn(latitude, longitude, 60_000, 60_000);
+            var ends = new List<(List<(double X, double Y, double Z)> Line, string Id)>();
+            foreach (var p in Pieces)
+            {
+                (CatalogAsset asset, double x, double z, double heading) = placed.Single(q => q.Asset.Definition.Id == Prefix + p.Id);
+                // As PlaceAssetsCommand.EnqueueRealWorld and PlacedAssets keep them: the centimetre, the hundredth, floats.
+                float yaw = PlacementSnap.Yaw((float)heading);
+                PlacementFrame frame = asset.Definition.Location.MapFrame(latitude, longitude, yaw);
+                Assert.That(frame.IsPlausible, Is.True, p.Id);
+                ends.Add((asset.Definition.Decks[0].Place((float)Math.Round(x, 2), (float)Math.Round(z, 2), yaw, 0, frame), p.Id));
+            }
+
+            for (int i = 1; i < ends.Count; i++)
+            {
+                (double X, double Y, double Z) a = ends[i - 1].Line[ends[i - 1].Line.Count - 1], b = ends[i].Line[0];
+                double apart = Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
+                Assert.That(apart, Is.LessThan(0.08), $"{ends[i - 1].Id} to {ends[i].Id}");
+            }
+        }
+
         [Test]
         public void ALocatedHeadingFollowsTheMapsNorth()
         {

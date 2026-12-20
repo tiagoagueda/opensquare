@@ -26,11 +26,40 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public static RailKind? KindOf(TransitMode mode) => TransitSystems.Of(mode).Track;
 
-        /// <summary>The gauge a train runs on: its own, or (0) the rules' gauge for its kind of line.</summary>
+        /// <summary>
+        /// The kind of line a train runs on: its mode's (<see cref="KindOf(TransitMode)"/>),
+        /// except a freight train built for track of its own (#1228: a vacuum tube's
+        /// container train, <c>line_kind = "vacuum_tube"</c>), which runs there only
+        /// (<see cref="FreightKind"/>). Null for anything not on railway track.
+        /// </summary>
+        public static RailKind? KindOf(TransitVehicleType type)
+        {
+            if (type == null) return null;
+            RailKind? kind = KindOf(type.Mode);
+            if (kind == null || !TransitSystems.Of(type.Mode).Freight) return kind;
+            return FreightKind(type.Spec);
+        }
+
+        /// <summary>
+        /// Whether freight trains of their own run on track of this kind (#1228): a
+        /// vacuum tube carries container trains built for it, which run nowhere else.
+        /// Ordinary freight trains keep to main-line and commuter track.
+        /// </summary>
+        public static bool OwnFreightTrack(RailKind kind) => kind == RailKind.VacuumTube;
+
+        /// <summary>
+        /// The kind of line freight stock runs on (#1228): the kind its <c>line_kind</c>
+        /// names when that is track with freight of its own (<see cref="OwnFreightTrack"/>:
+        /// a vacuum tube), else main-line track (and commuter track, <see cref="KindRunsOn"/>).
+        /// </summary>
+        public static RailKind FreightKind(VehicleSpec spec) =>
+            spec != null && RailKindExtensions.TryParse(spec.LineKind, out RailKind kind) && OwnFreightTrack(kind) ? kind : RailKind.Heavy;
+
+        /// <summary>The gauge a train runs on: its own (0: a guided tram's central rail), or the rules' gauge for its kind of line.</summary>
         public static int GaugeOf(TransitVehicleType type, RailRules rules)
         {
-            if (type.GaugeMm > 0) return type.GaugeMm;
-            RailKind? kind = KindOf(type.Mode);
+            if (TrackGauges.IsSet(type.GaugeMm)) return type.GaugeMm;
+            RailKind? kind = KindOf(type);
             return kind != null && rules != null ? rules.Kind(kind.Value).GaugeMm : Traction.StandardGaugeMm;
         }
 
@@ -39,7 +68,9 @@ namespace OpenSquare.Core.Transit
         /// other than the main lines keep to their own track, unless their
         /// rules let them onto others (<see cref="RailKindRules.AlsoRunsOn"/>:
         /// rack trains on light-rail and commuter track between rack sections).
-        /// Nothing else runs on rack track, a maglev guideway or a vacuum tube.
+        /// Nothing else runs on rack track, a maglev guideway or a vacuum tube
+        /// (a vacuum tube's own container trains are of its kind, #1228:
+        /// <see cref="KindOf(TransitVehicleType)"/>).
         /// </summary>
         public static bool KindRunsOn(RailKind train, RailKind track) => train switch
         {
@@ -150,13 +181,17 @@ namespace OpenSquare.Core.Transit
         /// rolling tracks and guide bars beside the rails); a steel-wheeled train runs
         /// on both, since the rails stay. The guide bars carry the current, so such
         /// track counts as having a third rail of its power system.
+        /// A guided tram on a central rail (<see cref="TransitVehicleType.CentralRail"/>, #1261)
+        /// runs only on light rail with a central guide rail (#1283), and nothing else runs there.
         /// </summary>
         public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger,
             PowerSystem trackPower = default, bool rubberTyredTrack = false)
         {
-            RailKind? train = KindOf(type.Mode);
+            RailKind? train = KindOf(type);
             if (train == null) return false;
             if (!RunningGearFits(type.RubberTyred, rubberTyredTrack, gaugeChanger)) return false;
+            // A guided tram and track with a central rail are for each other only (#1261, #1283).
+            if (type.CentralRail != (!gaugeChanger && Rail.CentralRail.Is(trackGaugeMm))) return false;
             thirdRail |= rubberTyredTrack;
             // A rack-only locomotive (#427) has no adhesion drive: its train keeps to the rack.
             if (type.RackOnly && (gaugeChanger || laneRailKind != (byte)(RailKind.Rack + 1))) return false;

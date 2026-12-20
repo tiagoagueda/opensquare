@@ -96,7 +96,7 @@ says how the ones still under an architect's copyright are handled.
 | Unity, and Unity's packages and editor | The engine the game is made with |
 | A/B Street, Egregoria | Open-source projects named in the design files and in CONTRIBUTING.md, to say where an idea came from or what must not be ported |
 | Lua, Lua-CSharp, Lucide, glTFast, .NET, NUnit | Libraries and tools the code uses, credited in CREDITS.md |
-| OpenStreetMap, Copernicus, EOT20 and the national mapping and cadastre services | Sources of map data, named as their licences require |
+| OpenStreetMap, Copernicus, EOT20, NOAA, ETOPO, EMODnet and the national mapping and cadastre services | Sources of map data, named as their licences require |
 | Kenney, Wikimedia Commons and the authors of sounds and music | Credited as their licences require |
 | Forgejo, GitHub, Weblate, GameCI, Docker, Git LFS, Poedit | Tools and services the project is hosted, built and translated with |
 | Windows, Linux, macOS | The systems the game runs on |

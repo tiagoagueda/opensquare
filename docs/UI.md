@@ -953,7 +953,12 @@ building or demolition stage and date, floor area by use, parking and size,
 homes and jobs, the firm in its premises (`FirmSiteSlot`) with its workers
 (living in the city or commuting in), last month's profit and what holds it
 back, each utility with an outage told from a building never connected
-(`UtilityService`, `UtilityHookup.Missing`), heating, broadband and
+(`UtilityService`, `UtilityHookup.Missing`), with a Connect button
+when electricity, water or sewers do not reach it at all (`ConnectRow`,
+`ConnectToNetworkCommand`: one click lays what is missing under the streets,
+from the street it fronts to the nearest street that has it, at the size of
+that cable or main and at low voltage for power; a refusal says why by the
+pointer), heating, broadband and
 television, the land-use plan where it stands, quality of life and
 healthcare there, and the harm of sewage and floods nearby. The texts are in
 `BuildingFacts`, also Unity-free. Its homes list the households living
@@ -981,6 +986,12 @@ population panel (each click the next household by id), and from its own
 links. It is not registered for clicks on the map: someone travelling is in
 a car or on foot in traffic, which the vehicle inspector picks; it can open
 the traveller's household with `HouseholdInspector.Open(household, personId)`.
+The vehicle inspector also picks a service vehicle (an ambulance, a fire
+engine, a police car, a refuse lorry, a hearse, a post van) and adds a
+"Service call" section (issue #744, `ServiceCallFacts`): the building it came
+from, what it is doing (on its way to the call, at the call, or driving
+back), why it was sent, whether it has blue lights, and the address of the
+call, with "Go to" on the card taking the camera there.
 Not covered: picking pedestrians, and showing each trip's chosen mode and
 real travel time (the panel estimates it from the distance).
 
@@ -1693,15 +1704,15 @@ button's tooltip (which also names F6 and the next pace), in the timeline
 entry posted when the pace changes, and from the console's `pace`.
 
 **Speed** steps are 1×, 2×, 4×, 8× and 16× (issue #635). A frame stops running
-ticks once they have used 20 ms (`FrameTickBudget`, after four ticks, all that
-1× ever asks for) and drops what is left over, so on a city whose ticks are
-slow a fast speed runs slower than asked instead of stalling the picture. How
+ticks once they have used 20 ms (`FrameTickBudget`, after the first tick,
+#1031) and drops what is left over, so on a city whose ticks are slow any
+speed, 1× included, runs slower than asked instead of stalling the picture. How
 many ticks a frame runs never changes what they do. In a multiplayer game the
 speed is the shared pace ([MULTIPLAYER.md](MULTIPLAYER.md), "Pace"); a machine
 that cannot keep up catches up as it can and the others wait for it. For
 running until a notification, see "Pausing". When the frame budget holds the
 game back, the lit speed button shows the speed actually reached in amber
-("~11×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
+("~11×", or in tenths at 1×: "~0.7×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
 `PaceExplanationTests`): the tick loop counts each frame's ticks against its
 real time over the last 2 s, and the figure shows once it is under 90 % of
 the speed asked for.
@@ -2115,6 +2126,7 @@ step) rather than which key they are.
 | F1 to F4 | The favourite lenses | Everywhere |
 | Ctrl+F3 | The debug overlay (F3 is a lens, so this one moved) | Everywhere |
 | U, K, I | Underground view, deeper, shallower | Everywhere |
+| Shift+I | Hide the water, to see the beds (#1267) | Everywhere |
 | Shift+U | The road tool's upgrade (U is the underground view) | Road tools |
 | Shift+B, Shift+T, Shift+P, Shift+Y | A road's bridge type, a dam's type, design flood and gates (B, T, P are panels and tools) | Road tools, dams |
 | Q E, Page Up Page Down, - = | The camera's turn, tilt and zoom: no tool uses them (the air tour turns with R, a dam's crest steps with [ and ]) | Everywhere |
@@ -2520,10 +2532,20 @@ same.
 - **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading; **Contour lines**: the spacing (Automatic, or 1 to 50 m; `UserSettings.ContourInterval`), the strength (`ContourOpacity`) and the heights on the lines (`ContourHeights`).
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
-- **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
+- **Graphics**: **Screen** (issues #1220, #1268): **Window mode** (Windowed, Borderless, Exclusive, Maximized; `UserSettings.WindowMode`, Borderless by default), **Monitor** (only with more than one), **Resolution** (Borderless and Exclusive only) and **Refresh rate** (Exclusive only), see "Window mode, monitor and refresh rate" below; then vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
 - **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
 - **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).
 - **Music**: on or off, volume, shuffle, the music source (pictograms: game music, system media, automatic) and the playlist: previous, play/pause, next, tracks to leave out, click a track to play it. `MusicPlayer` plays the music of the loaded packages and the player's own files in `<persistent data>/Music`. On the top bar a music button (a note, or headphones for the system media source) opens a mini player beside it with the track's name and previous, play/pause and next; with the system media source they pause and skip the music another app plays (see [AUDIO.md](AUDIO.md)). The top bar also shows the city's name and the player's role beside it: their office ("Mayor"), "Acting …" for one they run until someone is appointed, or "God" in god mode.
+
+### Window mode, monitor and refresh rate
+
+Issue #1268 replaced the *Full screen* checkbox. The choices, in `UserSettings`:
+
+- `WindowMode`: **Windowed** (a window with a border, which keeps its size), **Borderless** (Unity's `FullScreenWindow`, the default), **Exclusive** (`ExclusiveFullScreen`: the monitor switches to the game's resolution and refresh rate; Windows only) and **Maximized** (`MaximizedWindow`; Windows and macOS). A platform without a mode does not offer it, and a saved one it lacks is read as the nearest (exclusive as borderless, maximized as windowed). Settings files from before have only `Fullscreen`: on reads as Borderless, off as Windowed. `Fullscreen` is still written, in step, for older versions.
+- `MonitorName` and `MonitorIndex`: the monitor, from `Screen.GetDisplayLayout`, by name, and by place when two share a name or none is saved. When the saved monitor is gone the window stays where it opens, on the main one. The window moves with `Screen.MoveMainWindowTo`, which takes frames; the mode and size are set once it has landed, and the page lists the new monitor's resolutions.
+- `ResolutionWidth`/`ResolutionHeight` (0: the monitor's own, its largest) and `RefreshNumerator`/`RefreshDenominator` (0: the monitor's own). Only exclusive full screen changes the refresh rate, so the row shows only there; changing the resolution resets it.
+
+`Core/Setup/ScreenStart.cs` (Unity-free, `ScreenStartTests`) turns the settings into a plan; `UI/Common/WindowScreen.cs` carries it out. At start the plan is put in force over what Unity remembers, unless the launch sets the screen, is batch mode or is scripted ([COMMANDS.md](COMMANDS.md)).
 
 ## Styling
 
@@ -2649,6 +2671,16 @@ How to write UI text:
 | A name, a number, a key, a brand | `Ui.Raw(text)`; a literal with words in `Ui.Raw` needs `// i18n-ignore: why` on the line |
 | A note for translators | A `// TRANSLATORS: ...` comment on the line above |
 
+**Changing the language** keeps every screen as it is: nothing is built
+again (#817). Text made with the `Ui` builders is translated again in
+place. Text a screen writes straight from `Translations.T` must follow the
+change itself: write a tooltip set once through a `LanguageTexts`
+(`texts.Keep(() => el.tooltip = Translations.T("..."))`, then `RedoAll()`
+on `Translations.Changed`), and put `Translations.Language` in the key of
+any text cached until its figure changes. The HUD does both, and rebuilds
+only its dock and the two painting legends in place; the pause menu writes
+its settings page again.
+
 Rules of thumb: whole sentences, not pieces glued together (word order
 changes between languages); no text in images; leave room, since other
 languages run longer than English. Notification titles and bodies are
@@ -2765,11 +2797,13 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
 | `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
+| `lines` | Each transport line: its vehicles and how many are on the move; since the game was opened, departures from its termini, stop calls and km run on its track (not the day's figures, which start again every midnight: two minutes of movement in a new game, #1332); its headway now, or that there is no service at this hour; and whether it is suspended: to see that lines really run |
 | `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to |
 | `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance and whether the ground is too steep; to see why nothing grows on zoned land. Never fails |
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |
+| `fillarea x0 z0 x1 z1` | The fill cheat over an area (#879): every building inside the rectangle between the two corners (at most 1 000 m a side) gets its households and workers now, as the toolbar's "Fill an area at once" tool does when its rectangle is dragged |
 | `dump-lanes x z radius file.txt` | The traffic lanes with an end within the radius of the point, and the lanes each leads to: what vehicles and trains route on, to see why a line cannot run |
 | `quit` | Stop here |
 
@@ -3000,6 +3034,14 @@ the highlighted button while there is no save to continue.
   three buttons (issue #714), which send `SetConstructionSpeedCommand`; in a
   shared game only an office with `game.pace` can press them. See
   [design/LAND.md](design/LAND.md) "Construction speed".
+- **Simulation detail** (issue #816): the pause menu's Full, Reduced and
+  Light buttons, under the construction speed, send
+  `SetSimulationDetailCommand`; in a shared game only an office with
+  `game.pace` can press them, and the mouse-over says why not. Each button's
+  mouse-over says how many of the pace's trips it makes on the streets and
+  the city it suits on a modest computer (`Core/Calendar/SimulationDetail.cs`,
+  [PERFORMANCE.md](PERFORMANCE.md) "Simulation detail"). A new game starts at
+  Full; the setting is the city's, saved with it.
 - **Package lists are read once** (issue #813). Rulesets, scenarios,
   tutorials, the content counts and the packages' maps are kept between
   visits (`Core/Modding/PackageListingCache`) until a file in the shipped or
@@ -3020,8 +3062,14 @@ the highlighted button while there is no save to continue.
   draws them from the shapes). Under it, two more pictures: **as the seed
   makes it** (every map made before #892, the default) and a **lake in the
   middle** (a toggle). Then three sliders: **Water level** (0 to 100 %),
-  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Every change
-  redraws the preview. The choices last while the page is open; see
+  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Then the shape of
+  the land (issue #960): sliders for **Terrain scale** (1.5 to 10 km,
+  `newgame.scale`) and **Base elevation** (0 to 1,500 m, `newgame.base`;
+  greyed with its reason on mouse-over for a map laid out by side), and two
+  rows of buttons, **Coast** (beach, cliffs, rocky, inlets, `newgame.coast`)
+  and **River width** (with the water, narrow, medium, wide,
+  `newgame.rivers`), then **Woods** (bare, some, much, `newgame.woods`;
+  issue #956). Every change redraws the preview. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips

@@ -164,5 +164,21 @@ solids = [[0.0, 14.0, 3.0, 3.0, {pierTop:0.0}]]
             Assert.That(clear.StartHeight, Is.EqualTo(22f).Within(0.01f), "at the deck's height");
             Assert.That(clear.OnStructure[0], Is.True, "on a viaduct from the deck's end");
         }
+
+        [Test]
+        public void TrackDrawnFollowingTheTerrainFromADeckEndInTheAirComesDownAsARamp()
+        {
+            // The deck ends 12 m over the ground (#1001: "follow the terrain" must not jump to the ground in one step).
+            // A heavy railway comes down at most 1.25 %, so its 12 m need 960 m: drawn 1,030 m east by north-east, clear of
+            // the pier (14 m on, its corner within a double track's half width of a line turned only 38 degrees off the deck).
+            LandmarkDeckEnd end = Place(0f, 12f, 30f);
+            RoadPlan follow = Plan(end, new float3(1000f, 0f, 240f), RoadVerticalMode.FollowTerrain, 0f);
+            Assert.That(follow.Valid, Is.True, follow.Issue + " " + follow.BridgeIssue.Over);
+            Assert.That(follow.Ramp, Is.True, "a ramp from the deck's end");
+            Assert.That(follow.Mode, Is.EqualTo(RoadVerticalMode.ConstantSlopeElevated), "the preview and the price are the viaduct's");
+            Assert.That(follow.StartHeight, Is.EqualTo(12f).Within(0.01f), "at the deck's height, not the ground's");
+            Assert.That(follow.OnStructure[0], Is.True, "on a viaduct where it leaves the deck");
+            Assert.That(follow.Profile[follow.Profile.Count - 1].y, Is.EqualTo(0f).Within(0.5f), "on the ground at its far end");
+        }
     }
 }

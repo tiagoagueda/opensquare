@@ -207,5 +207,54 @@ namespace OpenSquare.Tests
                 RailRules.Current = was;
             }
         }
+
+        [Test]
+        public void OuterIsTheDefaultSideAndFollowsTheOtherTrack()
+        {
+            Assert.AreEqual(-1, ThirdRailLayout.Side(-2.2f, 1, ThirdRailPlacement.Outer));
+            Assert.AreEqual(1, ThirdRailLayout.Side(2.2f, -1, ThirdRailPlacement.Outer));
+        }
+
+        [Test]
+        public void InnerLiesTowardsTheOtherTrack()
+        {
+            Assert.AreEqual(1, ThirdRailLayout.Side(-2.2f, -1, ThirdRailPlacement.Inner));
+            Assert.AreEqual(-1, ThirdRailLayout.Side(2.2f, 1, ThirdRailPlacement.Inner));
+            Assert.AreEqual(-1, ThirdRailLayout.Side(0f, -1, ThirdRailPlacement.Inner), "a single track takes the line's side");
+        }
+
+        [Test]
+        public void LeftAndRightAreFixed()
+        {
+            Assert.AreEqual(-1, ThirdRailLayout.Side(2.2f, 1, ThirdRailPlacement.Left));
+            Assert.AreEqual(1, ThirdRailLayout.Side(-2.2f, -1, ThirdRailPlacement.Right));
+        }
+
+        [Test]
+        public void AwayFromThePlatformLiesOppositeItsSideAndIsOuterWhereNoneIsKnown()
+        {
+            Assert.AreEqual(1, ThirdRailLayout.Side(0f, -1, ThirdRailPlacement.AwayFromPlatform, -1));
+            Assert.AreEqual(-1, ThirdRailLayout.Side(0f, 1, ThirdRailPlacement.AwayFromPlatform, 1));
+            Assert.AreEqual(-1, ThirdRailLayout.Side(-2.2f, 1, ThirdRailPlacement.AwayFromPlatform, 0));
+        }
+
+        [Test]
+        public void ARailMayChangeSidesAcrossAJunctionGapButItsPiecesStayOnOneSideEach()
+        {
+            // The rule gives a side per segment; the gap at the node leaves the rail free to be on another side on the next one.
+            Assert.AreNotEqual(ThirdRailLayout.Side(-2.2f, 1, ThirdRailPlacement.Inner), ThirdRailLayout.Side(-2.2f, 1, ThirdRailPlacement.Outer));
+            Assert.Greater(ThirdRailLayout.HalfGapAt(3, true), 0f);
+        }
+
+        [Test]
+        public void InnerRailsNeedRoomBetweenTheTracks()
+        {
+            Assert.IsTrue(ThirdRailLayout.InnerFits(4.5f, 1435));
+            Assert.IsFalse(ThirdRailLayout.InnerFits(3f, 1435));
+            Assert.IsNull(ThirdRailLayout.InnerRefusal(4.5f, 1435));
+            Assert.IsNotEmpty(ThirdRailLayout.InnerRefusal(3f, 1435));
+            Assert.IsTrue(ThirdRailLayout.InnerFits(3.4f, 1435));
+            Assert.IsFalse(ThirdRailLayout.InnerFits(3.4f, 1435, ThirdRailContact.Side), "a side-contact rail needs more room");
+        }
     }
 }

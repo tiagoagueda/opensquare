@@ -467,9 +467,9 @@ namespace OpenSquare.Core.Politics
                 Payload = spec.Payload,
             };
             m_Lobbies.Add(r);
-            if (PlayerActsAsState)
+            if (PlayerActsAsState || StateGrantsRequests)
             {
-                // God mode: the player is the state too, outside the normal process (and its budget's limit).
+                // God mode (the player is the state too) or the state's favour: granted at once, outside the normal process (and its budget's limit).
                 Grant(r);
                 return r;
             }

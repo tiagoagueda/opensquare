@@ -16,7 +16,7 @@ namespace OpenSquare.Core.Rail
         public TrackDirection Direction;
         public TrackRole Role;
 
-        /// <summary>Tracks only: gauge in millimetres.</summary>
+        /// <summary>Tracks only: gauge in millimetres (a strip that is no track has 0 and is never asked).</summary>
         public int GaugeMm;
 
         /// <summary>Tracks only: the second gauge of a dual-gauge track (a third running rail), or 0.</summary>
@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>True when a train of this gauge can run on the track.</summary>
         public bool Carries(int gaugeMm) =>
-            IsTrack && gaugeMm > 0 && (RailRules.Current.GaugesWork(gaugeMm, GaugeMm) || (SecondGaugeMm > 0 && RailRules.Current.GaugesWork(gaugeMm, SecondGaugeMm)));
+            IsTrack && TrackGauges.IsSet(gaugeMm) && (RailRules.Current.GaugesWork(gaugeMm, GaugeMm) || (SecondGaugeMm > 0 && RailRules.Current.GaugesWork(gaugeMm, SecondGaugeMm)));
 
         public bool IsTrack => Type == RailStripType.Track;
 
@@ -88,6 +88,9 @@ namespace OpenSquare.Core.Rail
         /// Off by default; set by the kind's rules (<see cref="RailKindRules.ReturnRail"/>).
         /// </summary>
         public bool ReturnRail;
+
+        /// <summary>Which side of a double track its conductor rail lies (#1177); set by the kind's rules (<see cref="RailKindRules.ThirdRailSide"/>).</summary>
+        public ThirdRailPlacement ThirdRailSide;
 
         /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
         public bool HasReturnRail => ReturnRail && Electrification == Electrification.ThirdRail;
@@ -158,7 +161,7 @@ namespace OpenSquare.Core.Rail
             }
         }
 
-        /// <summary>The gauge of the tracks (of the first track if they differ).</summary>
+        /// <summary>The gauge of the tracks (of the first track if they differ); <see cref="TrackGauges.Unset"/> without any.</summary>
         public int GaugeMm
         {
             get
@@ -171,9 +174,12 @@ namespace OpenSquare.Core.Rail
                     }
                 }
 
-                return 0;
+                return TrackGauges.Unset;
             }
         }
+
+        /// <summary>Whether its tracks have a single central guide rail (#1283), for guided trams of the Translohr type.</summary>
+        public bool HasCentralRail => CentralRail.Is(GaugeMm);
 
         /// <summary>The second gauge of dual-gauge track, or 0.</summary>
         public int SecondGaugeMm
@@ -193,6 +199,10 @@ namespace OpenSquare.Core.Rail
         }
 
         public bool IsDualGauge => SecondGaugeMm > 0;
+
+        /// <summary>Whether the two tracks have a gauge in common. 0 is the guide rail as a first gauge, and none as a second one.</summary>
+        public bool SharesGauge(RailCrossSection o) =>
+            GaugeMm == o.GaugeMm || (SecondGaugeMm > 0 && (SecondGaugeMm == o.GaugeMm || SecondGaugeMm == o.SecondGaugeMm)) || (o.SecondGaugeMm > 0 && o.SecondGaugeMm == GaugeMm);
 
         /// <summary>Third rail formations are fenced along their whole length and cannot cross roads on the level.</summary>
         public bool Fenced => Electrification == Electrification.ThirdRail;
@@ -249,7 +259,15 @@ namespace OpenSquare.Core.Rail
                     problems.Add(FormattableString.Invariant($"{s.Type} width {s.Width} m is not between 0 and 20 m"));
                 }
 
-                if (s.IsTrack && (s.GaugeMm < 600 || s.GaugeMm > 1700))
+                if (s.IsTrack && CentralRail.Is(s.GaugeMm))
+                {
+                    // A central guide rail (#1283) has no gauge; only light rail has that form.
+                    if (!RailPresets.CentralRailForm(Kind, Electrification, s.SecondGaugeMm))
+                    {
+                        problems.Add("a central guide rail is for light rail with overhead wire or none, and no second gauge");
+                    }
+                }
+                else if (s.IsTrack && (s.GaugeMm < 600 || s.GaugeMm > 1700))
                 {
                     problems.Add(FormattableString.Invariant($"gauge {s.GaugeMm} mm is not between 600 and 1700 mm"));
                 }

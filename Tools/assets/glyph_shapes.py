@@ -2429,6 +2429,16 @@ def g_lane_both(c):
     arrow_head(c, (0, -10.4), -90, 7.0)
 
 
+@glyph("os-track-gauntlet")
+def g_track_gauntlet(c):
+    """Gauntlet track (#1280): two tracks interlaced, four rails on shared sleepers, seen from above."""
+    for y in (-7.0, 0.0, 7.0):
+        c.rect(-10.0, y - 1.3, 10.0, y + 1.3)
+    for x in (-7.2, -2.8, 2.8, 7.2):
+        c.stroke([(x, -11.0), (x, 11.0)], 3.8, RIM)
+        c.stroke([(x, -11.0), (x, 11.0)], 1.9)
+
+
 @glyph("os-turn-straight")
 def g_turn_straight(c):
     arrow(c, (0, -10), (0, 10), 3.2, 8.0)

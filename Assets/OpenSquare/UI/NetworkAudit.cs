@@ -26,6 +26,9 @@ namespace OpenSquare.UI
     ///   -osnetauditshots n         pictures of the n worst places (60 by default; 0 for none), and 16 overview pictures
     ///   -osnetauditwait minutes    give up waiting for the import after this long (2880, two days, by default)
     ///   -osnetauditquit            quit the player when the audit is written
+    ///   -osnetauditjunctions [n]   then a pass over every junction (at most n): turn coverage, routes through it, pictures (#1188)
+    ///   -osnetauditjunctionsample n  routes between n motorway exits and entries (200 by default; 0 for none)
+    ///   -osnetauditjunctionsize WxH  the junction pictures' size (1280x720 by default; 0 for none)
     ///
     /// Everything it writes is developer output in plain English: never
     /// translated. Its progress goes to the player log as "OpenSquare: audit ...".
@@ -115,8 +118,22 @@ namespace OpenSquare.UI
                 Debug.LogError(LogPrefix + "failed: " + failure);
                 Line("The audit failed: " + failure.GetType().Name + ": " + failure.Message);
             }
+            else if (JunctionPassWanted)
+            {
+                yield return Guard(Junctions(), e => failure = e);
+                if (failure != null)
+                {
+                    Debug.LogError(LogPrefix + "junction pass failed: " + failure);
+                    m_JunctionText.AppendLine("The junction pass failed: " + failure.GetType().Name + ": " + failure.Message);
+                }
+            }
 
+            // The drive pass (#1240, -osnetauditdrive, NetworkAudit.Drive.cs) runs here, after the route pass: the exits and
+            // entries it sampled are in m_ExitSamples and its routes in m_RouteSamples (NetworkAudit.Routes.cs).
+
+            if (failure == null && DrivePassWanted) yield return Guard(DrivePass(), e => Debug.LogError(LogPrefix + "drive pass failed: " + e)); // #1240: NetworkAudit.Drive.cs
             yield return Guard(Pictures(), e => Debug.LogError(LogPrefix + "pictures failed: " + e));
+            if (JunctionPassWanted) yield return Guard(JunctionPictures(), e => Debug.LogError(LogPrefix + "junction pictures failed: " + e));
             WriteSummary();
             GameSpeed.Paused = pausedBefore;
             Debug.Log(LogPrefix + $"done in {m_Total.Elapsed.TotalMinutes:0.0} min: {m_Tally.Total} findings in {Path.Combine(m_Folder, "audit.tsv")}");
@@ -379,6 +396,12 @@ namespace OpenSquare.UI
             }
 
             text.AppendLine();
+            if (m_JunctionText.Length > 0)
+            {
+                text.Append(m_JunctionText);
+                text.AppendLine();
+            }
+
             text.Append(m_Shots);
             try
             {

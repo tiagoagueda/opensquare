@@ -317,6 +317,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheShippedSetPackedReadsAsItsFolders()
         {
             // What a player build does (PackBasePackages): every base package packed, then opened and

@@ -184,6 +184,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EconomyDayOfATown()
         {
             EconomyWorld world = Town(Catalog());
@@ -211,6 +212,7 @@ namespace OpenSquare.Tests
         /// takes as they are.
         /// </summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void AssetCatalogueOfTheShippedPackages()
         {
             string folder = ShippedPackages();
@@ -265,6 +267,7 @@ namespace OpenSquare.Tests
         /// Prints each hour's median over the runs.
         /// </summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void EconomyWorstHourOfATown()
         {
             EconomyWorld world = Town(Catalog());
@@ -390,6 +393,7 @@ namespace OpenSquare.Tests
         /// which mode choice also uses, empties).
         /// </summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void ExpectedCongestionInStepsOverDaysOfTraffic()
         {
             const int Lanes = 20_000, Days = 5, FoldsADay = 24 * 60 / 5;
@@ -491,6 +495,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EconomySavesAndLoadsThroughTheSaveFile()
         {
             GoodsCatalog catalog = Catalog();

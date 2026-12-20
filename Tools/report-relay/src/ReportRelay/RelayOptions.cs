@@ -61,6 +61,15 @@ public sealed class RelayOptions
     /// <summary>Logs up to this size are written into the issue; larger ones are attached.</summary>
     public int InlineLogBytes { get; init; } = 48 * 1024;
 
+    /// <summary>
+    /// A file on a volume where the limits are kept across a restart (issue #1168);
+    /// empty keeps them in memory only, and a restart clears them.
+    /// </summary>
+    public string StateFile { get; init; } = "";
+
+    /// <summary>How often changed limits are written to the state file.</summary>
+    public TimeSpan StateSaveEvery { get; init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Reverse proxies whose X-Forwarded-For is believed (addresses or CIDR ranges).</summary>
     public IReadOnlyList<string> TrustedProxies { get; init; } = Array.Empty<string>();
 
@@ -108,6 +117,7 @@ public sealed class RelayOptions
             MaxConcurrentReports = Int(env, "RELAY_MAX_CONCURRENT_REPORTS", defaults.MaxConcurrentReports, 1, 256),
             MaxAttachmentBytes = Int(env, "RELAY_MAX_ATTACHMENT_BYTES", defaults.MaxAttachmentBytes, 0, 20 * 1024 * 1024),
             InlineLogBytes = Int(env, "RELAY_INLINE_LOG_BYTES", defaults.InlineLogBytes, 0, 256 * 1024),
+            StateFile = env("RELAY_STATE_FILE")?.Trim() ?? "",
             TrustedProxies = string.IsNullOrWhiteSpace(proxies) ? Array.Empty<string>() : Split(proxies),
         };
         foreach (string proxy in options.TrustedProxies)

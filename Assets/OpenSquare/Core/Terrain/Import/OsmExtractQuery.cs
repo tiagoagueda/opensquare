@@ -19,7 +19,7 @@ namespace OpenSquare.Core.Terrain.Import
     /// <item><c>node</c>, <c>way</c>, <c>rel</c>/<c>relation</c> and <c>nwr</c>
     /// with tag filters (<c>["k"]</c>, <c>[!"k"]</c>, <c>["k"="v"]</c>,
     /// <c>["k"!="v"]</c>, <c>["k"~"re"]</c>, <c>["k"!~"re"]</c>, <c>,i</c>),
-    /// a bounding box <c>(s,w,n,e)</c>, and <c>(r.set)</c>, <c>(br.set)</c>, <c>(pivot.set)</c>;</item>
+    /// a bounding box <c>(s,w,n,e)</c>, and <c>(r.set)</c>, <c>(r.set:"role")</c>, <c>(br.set)</c>, <c>(pivot.set)</c>;</item>
     /// <item>unions <c>( … );</c>, named sets <c>-&gt;.name</c>, <c>is_in(lat,lon)</c>
     /// (countries only);</item>
     /// <item><c>out</c> with <c>geom</c>, <c>body</c>, <c>tags</c>, <c>skel</c> or <c>ids</c>.</item>
@@ -86,6 +86,7 @@ namespace OpenSquare.Core.Terrain.Import
             public int South, West, North, East;
             public string Recurse; // "r", "br" or "pivot"
             public string RecurseSet;
+            public string Role; // (r.set:"role") only, null for every member
         }
 
         sealed class TagFilter
@@ -377,6 +378,7 @@ namespace OpenSquare.Core.Terrain.Import
                             Expect('.');
                             s.Recurse = how;
                             s.RecurseSet = Word();
+                            if (how == "r" && Accept(':')) s.Role = Quoted();
                         }
                         else
                         {
@@ -542,7 +544,7 @@ namespace OpenSquare.Core.Terrain.Import
             if (q.Nodes)
             {
                 IEnumerable<long> candidates;
-                if (q.Recurse == "r") candidates = Members(input, data, OsmMemberType.Node);
+                if (q.Recurse == "r") candidates = Members(input, data, OsmMemberType.Node, q.Role);
                 else if (q.Recurse != null) candidates = Array.Empty<long>();
                 else if (q.Tags.Count > 0) candidates = data.NodeTags.Keys;
                 else candidates = AllNodes(data);
@@ -558,7 +560,7 @@ namespace OpenSquare.Core.Terrain.Import
             if (q.Ways)
             {
                 IEnumerable<long> candidates;
-                if (q.Recurse == "r") candidates = Members(input, data, OsmMemberType.Way);
+                if (q.Recurse == "r") candidates = Members(input, data, OsmMemberType.Way, q.Role);
                 else if (q.Recurse != null) candidates = Array.Empty<long>();
                 else candidates = data.Ways.Keys;
                 foreach (long id in candidates)
@@ -573,7 +575,7 @@ namespace OpenSquare.Core.Terrain.Import
             if (q.Relations)
             {
                 IEnumerable<long> candidates;
-                if (q.Recurse == "r") candidates = Members(input, data, OsmMemberType.Relation);
+                if (q.Recurse == "r") candidates = Members(input, data, OsmMemberType.Relation, q.Role);
                 else if (q.Recurse == "pivot") candidates = input.Areas;
                 else if (q.Recurse == "br") candidates = Parents(input, data);
                 else candidates = data.Relations.Keys;
@@ -609,7 +611,7 @@ namespace OpenSquare.Core.Terrain.Import
             }
         }
 
-        static IEnumerable<long> Members(Set input, OsmExtract data, OsmMemberType type)
+        static IEnumerable<long> Members(Set input, OsmExtract data, OsmMemberType type, string role)
         {
             var seen = new HashSet<long>();
             foreach (long rid in input.Relations)
@@ -617,7 +619,7 @@ namespace OpenSquare.Core.Terrain.Import
                 if (!data.Relations.TryGetValue(rid, out OsmExtractRelation rel)) continue;
                 foreach (OsmMember m in rel.Members)
                 {
-                    if (m.Type == type && seen.Add(m.Ref)) yield return m.Ref;
+                    if (m.Type == type && (role == null || m.Role == role) && seen.Add(m.Ref)) yield return m.Ref;
                 }
             }
         }

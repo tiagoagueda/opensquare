@@ -164,6 +164,68 @@ namespace OpenSquare.Tests
             Assert.That(ModelMotion.PlatformSide(0, 0, 0, 1, false, 0, 0), Is.EqualTo(0));
         }
 
+        // A 60 m train standing with its front at the origin facing north (+Z): its right is east (+X), and its body runs south to z = -60.
+        // Southbound, it stands over the same stretch with its front at z = -60.
+        static sbyte StandNorth(sbyte fallback, params (float x, float z)[] platforms) =>
+            ModelMotion.PlatformSideAt(0, 0, 0, 1, 60f, platforms, fallback);
+
+        static sbyte StandSouth(sbyte fallback, params (float x, float z)[] platforms) =>
+            ModelMotion.PlatformSideAt(0, -60, 0, -1, 60f, platforms, fallback);
+
+        [Test]
+        public void ASideStationOpensOnItsOnePlatformSideInBothDirections()
+        {
+            // The platform lies 4.7 m east, along the whole train.
+            var east = new (float x, float z)[] { (4.7f, -10f), (4.7f, -30f), (4.7f, -50f) };
+            Assert.That(StandNorth(0, east), Is.EqualTo(1), "northbound: east is its right");
+            Assert.That(StandSouth(0, east), Is.EqualTo(-1), "southbound: east is its left");
+        }
+
+        [Test]
+        public void AnIslandPlatformIsOnTheInnerSideOfEachOfItsTwoTracks()
+        {
+            // Tracks at x = 0 and x = 8.4; the island between them has a section beside each (at x = 4.2).
+            var island = new (float x, float z)[] { (4.2f, -20f), (4.2f, -40f) };
+            Assert.That(StandNorth(0, island), Is.EqualTo(1), "the west track's train: platform on its right");
+            Assert.That(ModelMotion.PlatformSideAt(8.4f, 0, 0, 1, 60f, island, 0), Is.EqualTo(-1), "the east track's train, same direction: platform on its left");
+            Assert.That(ModelMotion.PlatformSideAt(8.4f, -60f, 0, -1, 60f, island, 0), Is.EqualTo(1), "and the other way round");
+        }
+
+        [Test]
+        public void ASingleTrackWithPlatformsOnBothSidesOpensBoth()
+        {
+            var both = new (float x, float z)[] { (-4.7f, -20f), (4.7f, -20f) };
+            Assert.That(StandNorth(1, both), Is.EqualTo(0));
+            Assert.That(StandSouth(1, both), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ThePlatformOfTheNextTrackOrAnotherStationIsNotThisTrains()
+        {
+            // An outer platform of the track 4.2 m to the east lies 8.9 m from this one: too far to be its own.
+            Assert.That(StandNorth(-1, (8.9f, -20f)), Is.EqualTo(-1), "fallback kept");
+            // A platform of a station down the line, ahead or far behind the train.
+            Assert.That(StandNorth(-1, (4.7f, 40f), (4.7f, -200f)), Is.EqualTo(-1), "fallback kept");
+            // Straight under the train is not a platform beside it.
+            Assert.That(StandNorth(-1, (0.2f, -20f)), Is.EqualTo(-1), "fallback kept");
+        }
+
+        [Test]
+        public void WithNoPlatformKnownTheGuessFromTheNextTrackStands()
+        {
+            Assert.That(ModelMotion.PlatformSideAt(0, 0, 0, 1, 60f, null, -1), Is.EqualTo(-1));
+            Assert.That(ModelMotion.PlatformSideAt(0, 0, 0, 1, 60f, Array.Empty<(float x, float z)>(), 0), Is.EqualTo(0));
+            Assert.That(ModelMotion.PlatformSideAt(0, 0, 0, 0, 60f, new (float x, float z)[] { (4.7f, -20f) }, 1), Is.EqualTo(1), "no direction, no side");
+        }
+
+        [Test]
+        public void ThePlatformSideFollowsADiagonalTrain()
+        {
+            // Facing north-east, its right is south-east: a platform to the south-east, a little behind the front.
+            float s = (float)Math.Sqrt(0.5);
+            Assert.That(ModelMotion.PlatformSideAt(0, 0, 3, 3, 40f, new (float x, float z)[] { (4.7f * s - 10f * s, -4.7f * s - 10f * s) }, 0), Is.EqualTo(1));
+        }
+
         [Test]
         public void PantographsAreUpUnderWiresAndOnlyTheTrailingOne()
         {

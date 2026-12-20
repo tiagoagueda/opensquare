@@ -134,7 +134,7 @@ namespace OpenSquare.Tests
         public void ATrainWithNoGaugeOfItsOwnIsBuiltToTheTracks()
         {
             var commuter = (byte)(RailKind.Commuter + 1);
-            TransitVehicleType generic = TransitVehicleCatalog.ChoicesFor(TransitMode.CommuterRail).FirstOrDefault(t => t.GaugeMm == 0);
+            TransitVehicleType generic = TransitVehicleCatalog.ChoicesFor(TransitMode.CommuterRail).FirstOrDefault(t => t.GaugeMm == OpenSquare.Core.Rail.TrackGauges.Unset);
             Assume.That(generic, Is.Not.Null, "a commuter train on the rules' gauge");
             Assert.That(TrainRoutes.CanRun(generic, TrainRoutes.GaugeOf(generic, RailRules.Current), commuter, RailRules.IberianGaugeMm, true, false, false), Is.False);
 
@@ -174,6 +174,10 @@ namespace OpenSquare.Tests
                 ["core.vehicles-china/cn-maglev"] = ("maglev", 2004),
                 ["core.vehicles-japan/jp-maglev"] = ("maglev", 2034),
                 ["core.vehicles-future/fu-vacuum-tube-pod"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-train-end"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-train-car"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-freight-capsule"] = ("vacuum_tube", 2045),
+                ["core.vehicles-future/fu-vacuum-flat-wagon"] = ("vacuum_tube", 2045),
             };
             foreach ((string fullId, (string kind, int year)) in vehicles)
             {
@@ -251,7 +255,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(errors, Is.Empty, string.Join("; ", errors));
-            Assert.That(pack.Keys, Is.EquivalentTo(new[] { "at-rack-loco", "at-rack-coach", "at-rack-railcar" }));
+            Assert.That(pack.Keys, Is.SupersetOf(new[] { "at-rack-loco", "at-rack-coach", "at-rack-railcar" }));
             Assert.That(pack["at-rack-loco"].Spec.RackOnly && pack["at-rack-loco"].Spec.PushesUphill, Is.True);
             Assert.That(pack["at-rack-loco"].Spec.MiddleCar, Is.EqualTo("at-rack-coach"));
             Assert.That(TransitVehicleCatalog.ModeOf(pack["at-rack-loco"]), Is.EqualTo(TransitMode.RackRailway));

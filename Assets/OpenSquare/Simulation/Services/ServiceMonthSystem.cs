@@ -116,7 +116,7 @@ namespace OpenSquare.Simulation.Services
             var posts = new List<PublicPost>();
             foreach (ServiceBuilding b in ServiceBuildings.All(em))
             {
-                ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+                ServiceType type = ServiceGrowth.Of(ServiceRegistry.Current.Find(b.TypeKey), b.Wings);
                 posts.Add(ServiceStaffing.Post(b.Id, b.Position.x, b.Position.y, type, b.Open, levels.StaffingBp(type?.CategoryId, levelBp)));
             }
 
@@ -194,7 +194,7 @@ namespace OpenSquare.Simulation.Services
                 foreach (Entity e in entities)
                 {
                     ServiceBuilding b = em.GetComponentData<ServiceBuilding>(e);
-                    ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+                    ServiceType type = ServiceGrowth.Of(ServiceRegistry.Current.Find(b.TypeKey), b.Wings);
                     Staff(ref b, type, levels.StaffingBp(type?.CategoryId, levelBp), economy);
                     em.SetComponentData(e, b);
                 }

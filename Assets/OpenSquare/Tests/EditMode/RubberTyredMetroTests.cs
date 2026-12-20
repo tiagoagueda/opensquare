@@ -47,6 +47,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheEditorsRunningGearChoiceIsWrittenAndReadBack()
+        {
+            // The asset editor's steel / rubber-tyre choice sets Spec.RunningGear (#1194).
+            AssetDefinition a = AssetDefinition.Parse(Car);
+            a.Spec.RunningGear = RunningGear.RubberTyred;
+            string toml = a.ToToml();
+            Assert.That(toml, Does.Contain("running_gear = \"rubber_tyred\""));
+            Assert.That(AssetDefinition.Parse(toml).Spec.RunningGear, Is.EqualTo(RunningGear.RubberTyred));
+            a.Spec.RunningGear = RunningGear.Steel;
+            Assert.That(a.ToToml(), Does.Not.Contain("running_gear"), "steel is left out");
+        }
+
+        [Test]
         public void AnUnknownRunningGearIsRefused()
         {
             ModException e = Assert.Throws<ModException>(() => AssetDefinition.Parse(Car + "running_gear = \"maglev\"\n"));

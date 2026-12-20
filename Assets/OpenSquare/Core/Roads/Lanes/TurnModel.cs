@@ -119,12 +119,25 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Wires over the lane's road (trolleybus wires over its vehicle lanes, a contact wire over its tram track).</summary>
         public OverheadWires Overhead;
 
-        /// <summary>Tram track: its gauge in millimetres, 0 for standard gauge. Railway track: its gauge.</summary>
-        public int GaugeMm;
+        // Packed (TrackGauges.Pack), so a lane that starts as zeros has no gauge, not a central guide rail.
+        ushort m_Gauge;
+
+        /// <summary>Track: its gauge in millimetres, 0 for a central guide rail (#1307); <see cref="Rail.TrackGauges.Unset"/> for any other lane.</summary>
+        public int GaugeMm
+        {
+            readonly get => Rail.TrackGauges.Unpack(m_Gauge);
+            set => m_Gauge = Rail.TrackGauges.Pack(value);
+        }
+
+        /// <summary>Tram track that came with a city import (#1272, #1319, <see cref="OpenSquare.Core.Traffic.Lane.MappedTrack"/>).</summary>
+        public bool MappedTrack;
 
         /// <summary>Railway track: its kind of line (RailKind + 1), 0 for anything else; and whether it is a gauge changer.</summary>
         public byte RailKind;
         public bool GaugeChanger;
+
+        /// <summary>A gauge changer between two gauges (#1151): the second one, its first being <see cref="GaugeMm"/>; 0 for any other lane, and for the plain changer, which joins any gauges.</summary>
+        public int ChangerSecondMm;
 
         /// <summary>Railway track: the power system of its wire or conductor rail, from its rail preset (#932); none for anything else.</summary>
         public Rail.PowerSystem Power;
@@ -142,6 +155,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// Its traffic gets a lane each way, as a two-way track's.
         /// </summary>
         public bool WrongLine;
+
+        /// <summary>
+        /// Tram track worked both ways that is gauntlet (interlaced) track (#1263): its road's
+        /// preset is a gauntlet's (<see cref="Rail.TramForms.IsGauntlet"/>), or that the lane editor made one (#1280). Like single track,
+        /// one tram at a time (<see cref="TramSections"/>); drawn with four rails, no switches.
+        /// </summary>
+        public bool Gauntlet;
 
         /// <summary>Centre of the lane in travel direction, between the junctions (trimmed).</summary>
         public Bezier3 Curve;
@@ -166,6 +186,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The lane's road runs in a tunnel (<see cref="NetworkInput.Segment.Tunnel"/>).</summary>
         public bool Tunnel;
+
+        /// <summary>The lane's road lies on the ground (<see cref="NetworkInput.Segment.OnSurface"/>, #1329).</summary>
+        public bool OnSurface;
 
         /// <summary>The class of the lane's road (a turn pocket's is its road's), for route preferences by class (#431).</summary>
         public RoadClass Class;
@@ -261,6 +284,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Bit i set when this movement conflicts with the junction's movement i (at most 64 per junction).</summary>
         public ulong ConflictMask;
+
+        /// <summary>
+        /// A tram's movement, out of tram track (#1259): kept apart from the cars' going the same way, so a
+        /// tram can have a stage, and a signal head, of its own.
+        /// </summary>
+        public bool Tram;
     }
 
     /// <summary>One road end at a junction, counter-clockwise order inside the junction.</summary>
@@ -300,6 +329,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Shortest and longest green under actuated or adaptive control, in milliseconds (issue #162).</summary>
         public int MinGreenMs;
         public int MaxGreenMs;
+
+        /// <summary>A tram stage that runs only when a tram calls it (#1259; <see cref="OpenSquare.Core.Traffic.TramSignals.PlanStages"/>).</summary>
+        public bool OnCall;
 
         public readonly int TotalMs => GreenMs + AmberMs + AllRedMs;
     }
@@ -345,5 +377,8 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The worst problem of the player's lane rules here; the rules are not used when it is fatal (<see cref="LaneConnections.IsFatal"/>).</summary>
         public LaneConnectionProblem LaneProblem;
+
+        /// <summary>True when two pieces of one road meet here in line: same class and lanes, going straight on (#1199). No crossing or stop bar is painted.</summary>
+        public bool InLine;
     }
 }

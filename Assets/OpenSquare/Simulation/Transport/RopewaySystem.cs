@@ -210,7 +210,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     m_Snowmade.Add(line.Number);
                 }
-                g.AddLine(RopewayRun.GraphLine(PeopleMovers.LineId(PeopleMoverKind.CableCar, line.Number), type, keys, built.SectionMetres, 0));
+                g.AddLine(RopewayRun.GraphLine(PeopleMovers.LineId(PeopleMoverKind.CableCar, line.Number), type, keys, built.SectionMetres, built.SectionAngleStations, 0));
             }
 
             m_Graph = g;

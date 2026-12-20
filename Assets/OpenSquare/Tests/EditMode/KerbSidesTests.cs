@@ -137,7 +137,7 @@ namespace OpenSquare.Tests
             Assert.That(loaded.KerbOn(true).Disabled, Is.EqualTo(1));
             Assert.That(loaded.KerbOn(false).Disabled, Is.EqualTo(0));
 
-            // The same save written before version 9: the left kerb's flag and its 8 bytes, and (version 11) the centre line and return rail, were not there.
+            // The same save written before version 9: the left kerb's flag and its 8 bytes, and (version 11) the centre line and return rail and (version 13) the link flag, were not there.
             var older = new List<SaveChunk>();
             foreach (SaveChunk c in chunks)
             {
@@ -147,7 +147,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 11];
+                var data = new byte[c.Data.Length - 12];
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 8, data));
             }

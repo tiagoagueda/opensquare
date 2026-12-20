@@ -807,6 +807,8 @@ namespace OpenSquare.UI.Economy
                     Cell(Money(profit), profit < 0 ? "os-econ-bad" : "os-econ-good")));
             }
 
+            BuildNeeds(world);
+            BuildOutCommuters(world);
             BuildClosures(world);
         }
     }

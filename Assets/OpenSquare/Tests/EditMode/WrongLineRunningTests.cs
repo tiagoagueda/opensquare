@@ -148,7 +148,7 @@ namespace OpenSquare.Tests
             int NetLane(int segment, int index) => Enumerable.Range(0, lanes.Lanes.Length).First(l => lanes.Lanes[l].Segment == segment && lanes.Lanes[l].Index == index);
             Lane Reverse(int segment, int index)
             {
-                long key = (long)(lanes.Lanes[NetLane(segment, index)].Key | TrafficNetworkAdapter.ReverseKeyBit);
+                long key = (long)(lanes.Lanes[NetLane(segment, index)].Key ^ TrafficNetworkAdapter.ReverseKeyBit);
                 return traffic.Lanes.FirstOrDefault(l => l.RoadId == key);
             }
 

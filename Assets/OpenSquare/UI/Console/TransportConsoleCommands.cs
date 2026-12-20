@@ -487,7 +487,7 @@ namespace OpenSquare.UI
             LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, DwellModel.PlannedSeconds(line.Type), line.Termini.Count);
             var sb = new StringBuilder();
             sb.Append(Translations.T("Line {0}: round {1:0.0} km", number, g.RoundKm)).Append('\n');
-            foreach (FleetEstimate e in FleetEstimate.Compare(g, t, TransitVehicleCatalog.Types.Where(v => TransitModes.GuidewayOf(v.Mode) == TransitModes.GuidewayOf(line.Type.Mode))))
+            foreach (FleetEstimate e in FleetEstimate.Compare(g, t, TransitVehicleCatalog.ChoicesForLine(line.Type)))
             {
                 sb.Append(e.Type.Id == line.Type.Id ? "> " : "  ");
                 sb.Append(Translations.T("{0} ({1}): {2} in service, fleet {3} · {4} places an hour at peak · {5} a year ({6} running, {7} fleet) · {8:0.0} t CO2",
@@ -688,9 +688,58 @@ namespace OpenSquare.UI
                         + "\n" + CargoShipsLine(carrier);
                 }
 
+                case "flows":
+                    return CargoFlowLines();
+
                 default:
-                    return Translations.T("Use: transit, transit yesterday, transit freight or transit import.");
+                    return Translations.T("Use: transit, transit yesterday, transit freight, transit flows or transit import.");
             }
+        }
+
+        /// <summary>Most flows <c>transit flows</c> lists.</summary>
+        const int CargoFlowRows = 12;
+
+        /// <summary>The cargo flow lens as text (#723, <see cref="CargoFlows"/>): the heaviest goods flows on their way, by origin, destination and carrier.</summary>
+        static string CargoFlowLines()
+        {
+            if (!(EconomySession.Current is EconomyWorld economy))
+            {
+                return Translations.T("The economy starts with the first tick of a game.");
+            }
+
+            const int cell = CargoFlows.DefaultCellMetres;
+            List<CargoFlow> all = CargoFlows.Aggregate(economy.ShipmentsOnTheWay, cell);
+            if (all.Count == 0)
+            {
+                return Translations.T("No goods on their way.");
+            }
+
+            var sb = new StringBuilder();
+            long[] byMode = CargoFlows.MassByMode(all);
+            // TRANSLATORS: Console line (developer command) summing goods in transit. {0} to {4} are masses of goods, already with their unit, carried by road, train, ship, air and pipeline.
+            sb.Append(Translations.T("Goods on their way: {0} by road, {1} by train, {2} by ship, {3} by air, {4} by pipeline (tonnes)",
+                byMode[0] / 1000, byMode[1] / 1000, byMode[2] / 1000, byMode[3] / 1000, byMode[4] / 1000));
+            for (int i = 0; i < all.Count && i < CargoFlowRows; i++)
+            {
+                CargoFlow f = all[i];
+                // TRANSLATORS: Console line (developer command): a place on the map. {0} and {1} are map coordinates in metres (x east-west, z north-south); keep "x", "z" and "m" as they are or adapt them.
+                string from = f.FromOutside ? Translations.T("beyond the map") : Translations.T("near x {0} m, z {1} m", f.FromCellX * cell, f.FromCellZ * cell);
+                string to = f.ToOutside ? Translations.T("beyond the map") : Translations.T("near x {0} m, z {1} m", f.ToCellX * cell, f.ToCellZ * cell);
+                // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural ("lorries" is trucks), used after "by".
+                string how = f.Mode == TransportMode.Road ? Translations.T("lorries")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural, used as "by {3}" in the line "{0} t from {1} to {2} by {3}".
+                    : f.Mode == TransportMode.Rail ? Translations.T("freight trains")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural (vessels at sea), used after "by".
+                    : f.Mode == TransportMode.Sea ? Translations.T("ships")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport, plural (aeroplanes), used after "by".
+                    : f.Mode == TransportMode.Air ? Translations.T("planes")
+                    // TRANSLATORS: Console line (developer command) about goods in transit; a means of transport (an oil or gas pipeline), used after "by".
+                    : Translations.T("pipeline");
+                // TRANSLATORS: Console line (developer command) about one flow of goods. {0} is a mass in tonnes, {1} and {2} places, {3} a means of transport (lorries, ships...), {4} a number of shipments.
+                sb.Append('\n').Append(Translations.T("{0} t from {1} to {2} by {3}, {4} shipments", f.MassKg / 1000, from, to, how, f.Shipments));
+            }
+
+            return sb.ToString();
         }
 
         /// <summary>The freight yards' line of <c>transit freight</c> (#208): services at a yard or a station, trains in sidings.</summary>

@@ -46,7 +46,59 @@ namespace OpenSquare.UI
             public MapDefinition Definition;
             public string Source;
             public string Attribution;
+
+            /// <summary>A real place's layers as built (issue #1222); empty in older maps.</summary>
+            public string Layers;
         }
+
+        /// <summary>
+        /// What the finished map in <paramref name="folder"/> says about its
+        /// place (issue #1222): null with no finished map there; not a real
+        /// place when it is invented or its <c>map.json</c> cannot be read.
+        /// </summary>
+        public static RecordedPlace ReadPlace(string folder)
+        {
+            string file = Path.Combine(folder, MapStorage.MapFileName);
+            if (!File.Exists(file)) return null;
+            try
+            {
+                MapFileHeader header = JsonUtility.FromJson<MapFileHeader>(File.ReadAllText(file));
+                if (header == null || header.Source != "tiles" || !header.Definition.IsGeographic) return RecordedPlace.NotARealPlace;
+                return new RecordedPlace
+                {
+                    IsRealPlace = true,
+                    Latitude = header.Definition.CentreLatitude,
+                    Longitude = header.Definition.CentreLongitude,
+                    Width = header.Definition.Width,
+                    Length = header.Definition.Length,
+                    CellSize = header.Definition.CellSize,
+                    Layers = string.IsNullOrEmpty(header.Layers) ? null : header.Layers,
+                };
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"OpenSquare: cannot read {file} ({e.Message})");
+                return RecordedPlace.NotARealPlace;
+            }
+        }
+
+        /// <summary>
+        /// Whether a real place under <paramref name="name"/> opens the map
+        /// already built there, is built, or would meet a map of another place
+        /// (issue #1222), with the numbered name to offer then.
+        /// </summary>
+        public static MapReuseCheck CheckRealPlace(string name, in RealPlaceRequest request, string mapsFolder = null)
+        {
+            mapsFolder ??= MapStorage.DefaultMapsFolder;
+            return MapReuse.Check(SafeName(name), request, folderName => ReadPlace(Path.Combine(mapsFolder, folderName)));
+        }
+
+        /// <summary>
+        /// The name to suggest for a real place: <paramref name="placeName"/>,
+        /// or it with a number when that name holds a map of another place.
+        /// </summary>
+        public static string SuggestRealPlaceName(string placeName, in RealPlaceRequest request) =>
+            CheckRealPlace(placeName, request).FreeName;
 
         /// <summary>Map folders under the game's maps folder, newest first.</summary>
         public static List<MapListing> ListExisting(string mapsFolder = null)
@@ -175,9 +227,12 @@ namespace OpenSquare.UI
             return result;
         }
 
-        /// <summary>An invented map; <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).</summary>
+        /// <summary>
+        /// An invented map, laid out by the seed and worn by water, with its rivers and lakes (issue #959);
+        /// <paramref name="climateName"/> is the climate type it takes (issue #595), or an older map's station (null: Lisbon's).
+        /// </summary>
         public static TerrainMap Generate(float width, float length, float cellSize, uint seed, string climateName = null) =>
-            Generate(width, length, cellSize, ProceduralSettings.Default(seed), climateName);
+            Generate(width, length, cellSize, ProceduralSettings.Fresh(seed), climateName);
 
         /// <summary>An invented map made with chosen settings: water level, layout, hills and mountains (issue #892).</summary>
         public static TerrainMap Generate(float width, float length, float cellSize, ProceduralSettings settings, string climateName = null)
@@ -320,7 +375,7 @@ namespace OpenSquare.UI
         /// on a worker (issue #815). This does both steps at once.
         /// </summary>
         public static Texture2D Preview(float width, float length, uint seed, int maxSide = 256) =>
-            PreviewTexture(PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, CancellationToken.None));
+            PreviewTexture(PreviewPixels(width, length, ProceduralSettings.Fresh(seed), maxSide, CancellationToken.None));
 
         /// <summary>The preview's pixels, row by row from the south edge.</summary>
         public sealed class PreviewImage
@@ -332,7 +387,7 @@ namespace OpenSquare.UI
 
         /// <summary>The preview's pixels. Safe on a worker thread: it makes and touches no Unity object.</summary>
         public static PreviewImage PreviewPixels(float width, float length, uint seed, int maxSide, CancellationToken cancel) =>
-            PreviewPixels(width, length, ProceduralSettings.Default(seed), maxSide, cancel);
+            PreviewPixels(width, length, ProceduralSettings.Fresh(seed), maxSide, cancel);
 
         /// <summary>The preview's pixels for chosen settings. Safe on a worker thread.</summary>
         public static PreviewImage PreviewPixels(float width, float length, ProceduralSettings settings, int maxSide, CancellationToken cancel)
@@ -381,7 +436,7 @@ namespace OpenSquare.UI
         {
             const float Map = 8000f;
             List<RiverPath> rivers = MapLayouts.RiverPaths(settings, Map, Map);
-            float riverHalf = Mathf.Max(0.5f * MapLayouts.RiverWidth(settings.SeaShare), Map / side * 0.6f);
+            float riverHalf = Mathf.Max(0.5f * MapLayouts.RiverWidth(settings), Map / side * 0.6f);
             var pixels = new Color32[side * side];
             for (int j = 0; j < side; j++)
             {
@@ -460,8 +515,18 @@ namespace OpenSquare.UI
                 string output = OutputFolder;
                 CancellationToken token = m_Cancel.Token;
                 // map.json appears only when a build has finished (RealMapBuilder stages it, issue #530).
-                if (File.Exists(Path.Combine(output, MapStorage.MapFileName)))
+                // It is opened only when it is this place (issue #1222); a map of another place is neither opened nor replaced.
+                RecordedPlace built = ReadPlace(output);
+                if (built != null)
                 {
+                    PlaceDifference difference = MapReuse.Compare(built, RealPlaceRequest.FromMenu(latitude, longitude, width, length, cellSize, water, landUse));
+                    if (difference != PlaceDifference.None)
+                    {
+                        m_Task = Task.FromException(new InvalidOperationException(
+                            $"The map '{Name}' is of another place ({difference}); choose another name."));
+                        return;
+                    }
+
                     m_Progress = 1f;
                     return;
                 }

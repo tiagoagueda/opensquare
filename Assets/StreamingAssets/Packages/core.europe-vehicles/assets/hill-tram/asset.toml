@@ -42,6 +42,7 @@ gross_mass_t = 15.5
 axles = 2
 turning_radius_m = 11.0
 max_gradient_pct = 13.5
+min_curve_radius_m = 11.0
 
 [vehicle_energy]
 primary = "overhead_wire"
@@ -67,3 +68,7 @@ maintenance_growth_pct_per_year = 2.0
 mdbf_km = 7000.0
 wear_pct_per_year = 0.9
 wear_pct_per_100k_km = 1.44
+
+[vehicle_sections]
+joints_m = []
+carried_m = [[1.5, -1.5]]

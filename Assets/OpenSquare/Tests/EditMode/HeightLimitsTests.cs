@@ -230,6 +230,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheSurfacesAreSavedAndReadBack()
         {
             NumberLayerSet set = Set();

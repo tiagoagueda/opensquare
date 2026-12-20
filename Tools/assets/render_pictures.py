@@ -21,7 +21,8 @@ legibility; --list prints the keys.
 Needs Blender (4.2 or later; made with 5.3) and nothing else. It is not one
 of the byte-stable generators check_generated.py runs: a new Blender may
 shade a pixel differently, so regenerate and commit the pictures when a
-scene or a model they show changes. Run one Blender at a time. Original
+scene or a model they show changes. Tools/ci/check_pictures.py (plain Python) compares the hashes of the models each
+picture imported, kept in pictures-sources.json, and names the pictures to render again. Run one Blender at a time. Original
 work, MIT like the rest of the repository.
 """
 
@@ -42,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from europe_starter import REPO, write_metas  # noqa: E402
 import glyph_shapes  # noqa: E402
+import pictures_sources  # noqa: E402
 from glyph_shapes import ACCENT, DANGER, INFO, INK, ON, RIM, circle_points, rounded_rect  # noqa: E402,F401
 
 PACKAGES = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -226,6 +228,7 @@ def beam(colour, a, b, width, height=None):
 
 
 _imported = {}
+_used_models = []  # 'package/asset' of every model a picture imports, for pictures-sources.json (#1036)
 
 
 def model(package, asset, at=(0, 0, 0), rot=0.0, scale=1.0):
@@ -234,6 +237,7 @@ def model(package, asset, at=(0, 0, 0), rot=0.0, scale=1.0):
     draws it (glTF is right-handed, the game's axes left-handed), so a picture shows what the player sees.
     """
     path = os.path.join(PACKAGES, package, "assets", asset, "model.glb")
+    _used_models.append(package + "/" + asset)
     before = set(bpy.context.scene.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     added = [o for o in bpy.context.scene.objects if o not in before]
@@ -1496,14 +1500,19 @@ def main():
 
     made_glyphs = {}
     written = []
+    sources = pictures_sources.load()
+    if not args.only:
+        sources["pictures"] = {}
     for key in keys:
         kind, builder = PICTURES[key]
+        del _used_models[:]
         if kind == "glyph":
             name = key[len("glyph/"):]
             made_glyphs[name] = make_glyph(builder)
             files = glyph_files(name, made_glyphs[name])
         else:
             files = {os.path.join(OUT, "pictures", *key.split("/")) + ".png": make_picture(builder)}
+        sources["pictures"][key] = pictures_sources.entry(_used_models)
         for path, px in files.items():
             write_png(path, px)
             written.append(path)
@@ -1517,6 +1526,7 @@ def main():
         for path, names in preview_sheets(made_glyphs, args.previews):
             print("previews in %s: %s" % (path, " ".join(names)))
 
+    pictures_sources.save(sources)
     write_metas(OUT)
 
 

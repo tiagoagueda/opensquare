@@ -339,6 +339,9 @@ namespace OpenSquare.UI
             Refresh();
         }
 
+        /// <summary>The language changed (#817): the notices are listed again in it, if the feed is open.</summary>
+        public void Retranslate() => Redraw();
+
         /// <summary>One alert: its newest notice, how many say the same, snooze, and the older ones when opened out.</summary>
         VisualElement Item(NotificationGroup<Notification> group, bool snoozed, HashSet<string> offered)
         {

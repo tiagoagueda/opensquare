@@ -137,6 +137,16 @@ namespace OpenSquare.Core.Politics
         /// <summary>Cheat (god mode): the player also acts as the national government and decides what the state decides.</summary>
         public bool PlayerActsAsState;
 
+        /// <summary>
+        /// Cheat (rule by decree, issue #894): whatever the player's side proposes that the mayor, the assembly or a
+        /// referendum would decide is enacted at once. The state's own decisions stay the state's. Not saved: the game
+        /// sets it from its setup.
+        /// </summary>
+        public bool RuleByDecree;
+
+        /// <summary>Cheat (friends in the government, issue #894): the state grants every request the mayor lobbies for at once, without the score or money checks. The player does not become the state. Not saved.</summary>
+        public bool StateGrantsRequests;
+
         /// <summary>Consecutive terms the mayor's party has held the office (a new candidate resets it).</summary>
         public int MayorTerms { get; private set; } = 1;
 
@@ -468,7 +478,9 @@ namespace OpenSquare.Core.Politics
 
             bool mayorsSide = p.SponsorParty < 0 || p.SponsorParty == MayorPartyId;
             bool asState = p.Rule.By == Approver.State && PlayerActsAsState && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
-            if ((p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !p.Rule.StateOpinion && mayorsSide) || asState)
+            bool decree = RuleByDecree && p.Rule.By != Approver.State && p.Kind != Decisions.NoConfidence
+                && (p.SponsorParty == PlayerPartyId || p.SponsorParty < 0);
+            if ((p.Rule.By == Approver.Mayor && p.Rule.ConsultationDays == 0 && !p.Rule.StateOpinion && mayorsSide) || asState || decree)
             {
                 p.Stage = ProposalStage.Enacted;
                 p.SettledDay = Day;

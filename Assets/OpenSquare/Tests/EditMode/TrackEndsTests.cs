@@ -202,5 +202,14 @@ namespace OpenSquare.Tests
             TrackEnds.ResetEndPieces();
             Assert.AreEqual(TrackEnds.BufferStop, TrackEnds.EndPieceFor((byte)(RailKind.LightRail + 1)));
         }
+
+        [Test]
+        public void AMaglevEndsInItsOwnEndBlockNotABufferStop()
+        {
+            // The guideway's closed end block is drawn with the beam (#1178): no buffer stop on it, unless a package sets one.
+            Assert.IsNull(TrackEnds.EndPieceFor((byte)(RailKind.Maglev + 1)));
+            TrackEnds.SetEndPiece(RailKind.Maglev, "mod.maglev/end-block");
+            Assert.AreEqual("mod.maglev/end-block", TrackEnds.EndPieceFor((byte)(RailKind.Maglev + 1)));
+        }
     }
 }

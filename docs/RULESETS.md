@@ -581,6 +581,8 @@ transit = {
   },
   default_operator = { bus = "municipal" },
   max_wait_minutes = 30,
+  way_back_stop_m = 100,        -- #1321: how far along the street the stop on the other side may be to serve a line's way back; 0: none is looked for
+  own_side_detour_seconds = 120, -- #1321: what a bus or tram may lose going round to the side its stop is on
 },
 ```
 
@@ -683,7 +685,7 @@ rail = {
   narrow_gauge_min_radius = 60,  -- metres: narrow gauge may curve tighter than the kind's min_radius
   heavy = {
     gauge = "iberian",           -- a gauge name or millimetres: the kind's own gauge
-    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail also 900 mm, Lisbon's trams)
+    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail the tram gauges: 900, 950, 1000, 1067, 1445, 1450, 1458, 1495, 1520, 1524, 1581, 1588 and 1668 mm, #1260, #1276, #1277)
     overhead = { "25kV 50Hz", "3kV DC" },   -- systems offered as presets, the kind's own first
     third_rail = { "750V DC" },
     design_speed = 160,          -- km/h
@@ -712,6 +714,7 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   light_rail = { also_runs_on = { "commuter" } },           -- tram-trains (Karlsruhe): their track joins the main line too
   metro = { joins_with = { "commuter" } },                   -- a link track the rail editor allows though no train runs on both (#433)
   -- metro = { return_rail = true },                         -- its third-rail track has a fourth rail, the return rail, between the running rails (London; #1150)
+  -- metro = { third_rail_side = "inner" },                  -- its conductor rail lies between the two tracks: outer (default), inner, left, right or away-from-platform (#1177)
   -- commuter = { foot_crossings = true },                   -- footpaths may cross its third-rail track on the level, the rail gapped (Britain; #1150)
   vacuum_tube = { airlocks = true, available_from = 2045 },  -- calls only at stations with airlocks; offered from 2045
   -- vacuum_tube = { glazed_premium = 0.5 },                 -- the glass-topped tube costs this share more to build and keep (#1179)
@@ -745,24 +748,44 @@ everywhere; see `RailRules.Default`). Owners come from `networks.rail`.
 use (core.rules names metre, cape, standard, russian 1520, finnish 1524,
 irish 1600, iberian 1668, iberian-old 1672, indian 1676, and the narrow
 gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
-`914mm`). Only `offered_gauges` and a kind's `other_gauges` become presets in
+`914mm`, `950mm`). Only `offered_gauges` and a kind's `other_gauges` become presets in
 the track menu; a line the map import finds in another named gauge is still
 built to it. Trains run on track of their gauge or of its family in
 `gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
-and 1445 mm); 1676 mm is its own. `regions`: a game takes the region of its
+and 1445 mm); 1676 mm is its own. Light rail is
+offered the tram gauges by default (#1260, TRANSIT.md "Tram gauges and what they allow"):
+tram track of a gauge with figures of its own (narrow gauge, and 1445 to 1588 mm) may curve tighter and climb steeper than
+the kind's `min_radius` and `max_grade`, by gauge. `regions`: a game takes the region of its
 ruleset's `country`, else of its map's country, when it starts, and keeps it
 in its save (a save from before has none). There each kind the region names
 is built to its gauge, still offered in the gauge it had and in the region's
 `offered`. core.rules has regions for the 1520 mm countries, Poland,
-Finland, Ireland, Brazil, Australia, the 1676 mm countries and Spain. A
+Finland, Ireland, Brazil, Australia, the 1676 mm countries, Spain and Italy
+(950 mm offered beside standard gauge, #1277). A
 train of standard gauge is also offered in the gauge of a family with a
 `loading_gauges` entry its body fits (new bogies, as for Russian and Indian
-lines); narrow-gauge trains stay on their own gauge.
+lines, and on Irish lines, whose loading gauge core.rules sets from an
+estimate); Iberian gauge has none, so a train of standard gauge is not rebuilt
+for it; narrow-gauge trains stay on their own gauge. The gauge changers the
+track menu offers follow the `dual_gauge` pairs in force (see TRANSIT.md).
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's
 package manifest (an ISO 3166 code such as `"US"`, or a region key such as
 `"north_america"`), else `default`. A region left out keeps the game's
 figure (North America 32.5 t, Europe 25 t, default 25 t).
+`guided_lines` lists real guided tram lines (one central guide rail) whose
+track OpenStreetMap does not tag as such, for the city import (#1282): by a
+key, the place (`lat`, `lon` in degrees, `radius` in km, 10 when left out) and
+what its tram ways are known by there: `lines` (a `ref`, or a word of the
+name), `names` (words of the name) and `operators` (who run no other tram
+there). core.rules lists `paris_t5`, `paris_t6`, `clermont_ferrand_a` and
+`medellin_ayacucho`. A mod adds a line with a key of its own, retunes one by
+its key, or takes it out with `enabled = false`; a line left out stays:
+
+```lua
+rail = { guided_lines = { my_line = { lat = 45.4, lon = 11.88, radius = 6, lines = { "SIR1" } } } }
+```
+
 `freight_handling` sets how long a freight yard takes to load or unload a
 wagon, by its cargo kind (`cargo_kind`): `wagon_s` seconds whatever it
 carries, plus `per_tonne_s` seconds a tonne in it, at a yard worked at the
@@ -831,6 +854,7 @@ traffic = {
   emergency_signal_preemption = true,  -- emergency vehicles turn signals green for their approach (default true)
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
+  tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, t_lights (#1297), car_heads, or regions by country
   min_driving_age = 18,
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
@@ -862,7 +886,19 @@ an approaching tram, or a bus on a bus lane, or ends a conflicting green
 early once it has had its shortest green, within limits (trams before
 buses); `tram_priority` (default true) gives trams right of way at stop and
 give-way signs, roundabouts and junctions without control (design/TRAFFIC.md,
-"Transit priority"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+"Transit priority"). `tram_signals` (#1259) is the style of the tram signal
+heads: `"bars"` (white bars on black, most of Europe), `"bars_north_america"`
+(MUTCD bars, the upright one flashing before a stop), `"arrows"` (Japan's
+yellow arrows under the car signal), `"four_lights"` (four white lights as a
+T, Russian rules 6.8), `"t_lights"` (#1297: a letter T, red, yellow or
+white, Australian Road Rules 274 to 278; for a city in the United States
+whose light rail shows a T, name it there) or `"car_heads"` (no tram heads:
+trams obey the car signals); or a table, `{ default = "bars", japan = { style = "arrows",
+countries = { "JP" } } }`, taken for the ruleset's country, else the map's,
+as `motorcycle_share` is (a country in two regions is an error). Left out,
+the game's built-in regions choose: Japan's arrows, the United States' and
+Canada's bars, Australia's and New Zealand's T lights, the four lights from Russia to Central Asia and the Baltic
+states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes
@@ -906,6 +942,12 @@ with at least that many driving lanes one way: the leftmost where traffic
 keeps right (Portugal's `autoestrada` and France's `autoroute`: 3). Routes and
 lane changes for lorries then leave that lane alone (issue #166, see
 design/TRAFFIC.md, "Lorries").
+`link_max_grade`, `link_design_speed` (km/h) and `link_min_curve_radius` (metres) are
+the class's slip roads' own limits (issue #1244): imported OSM `motorway_link`, `trunk_link`,
+`primary_link` and other `*_link` ways keep their road's kind, but climb to `link_max_grade`
+(left out: the class's `max_grade`), are designed for `link_design_speed` (left out: 60 km/h,
+never above the class's `design_speed`) and curve to `link_min_curve_radius` (left out: the
+standard radius of that speed).
 `lamps` (`"lit"`, `"auto"` or `"dark"`) gives new roads of that kind their
 street lamps (issue #1146): lit the whole way, automatic (lit through towns,
 near junctions and in tunnels, dark across open country) or none. Left out,

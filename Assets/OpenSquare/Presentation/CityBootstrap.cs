@@ -75,6 +75,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<SolarPlantView>(city);
             AddIfMissing<RooftopSolarView>(city);
             AddIfMissing<Underground.UndergroundView>(city);
+            AddIfMissing<WaterView>(city);   // the water surface hidden, to see the beds (#1267)
             AddIfMissing<Underground.TunnelPresenter>(city);
             AddIfMissing<Underground.MallPresenter>(city);   // malls' stair pavilions (#572)
             AddIfMissing<UtilityTool>(city);
@@ -104,6 +105,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<MonorailView>(city);   // monorails (#199)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
+            AddIfMissing<FillAreaTool>(city); // the fill cheat over a dragged rectangle (#879)
             AddIfMissing<EvacuationTool>(city);   // drawing and ordering evacuation zones (#615)
             AddIfMissing<Buildings.BuildingPresenter>(city);
             AddIfMissing<Buildings.FieldPresenter>(city);   // farm fields and their crops (#310)

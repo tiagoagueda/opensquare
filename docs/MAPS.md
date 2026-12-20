@@ -154,6 +154,13 @@ the rest:
   neighbour agree on every shared vertex and the skirts (deepened by the
   chunk's largest residual) hide the T-junctions between, as between the
   pyramid's levels. Water below level 0 reads the nearest level-0 sample.
+  A chunk coarser than the detail under it (issue #1202) would draw its
+  triangles from bank to bank over a road's cutting and hide the road, or
+  all of it while it stands in for a fine chunk not built yet; so each of
+  its vertices is lowered to the lowest graded ground within one spacing of
+  it, read every quarter spacing where the detail is finer and not flat
+  (`TerrainLevelFloor`). Ground with no detail keeps its shape; from afar a
+  cutting looks a little wider, and an embankment a little lower.
   A change (`Changed`, raised by `CommitDeltas` for detail as for layer 1)
   throws away only the chunks it overlaps, at every level; they are rebuilt
   within the same per-frame build budget (`m_BuildBudgetMs`, 6 ms), coarse
@@ -187,7 +194,13 @@ whose cells are already that fine, which then grades layer 1 alone), gets the
 exact shape. `Terraformer.GradeRoadBed(map, path, onStructure, depth,
 halfWidth, …)` (what `RoadGrading` calls) keeps layer 1 flat half a cell past
 the kerbs and the detail only half a detail sample past them, so cuttings and
-embankments (1:1.5, as before; viaduct pieces only cut) start at the kerb;
+embankments (1:1.5, as before; viaduct pieces only cut) start at the kerb.
+The bed stops square at the road's ends (issue #1207, `CorridorShape`):
+past an end the ground is only held within 20 % a metre of the end's level
+(twice the steepest road on the ground), so the bed of another road leaving
+the same node is never touched; the flat half-disc each end used to have
+left a round step in the next piece's bed, which showed as a lens of grass
+through the asphalt at the joint;
 `GradePad` does the same for a plinth and its batters
 (`Zoning.SlopedSite.PadHeight`). Each detail target is worked out from the
 ground before the step, sample by sample; samples beyond the reach but where
@@ -329,8 +342,135 @@ rain. The ponds are at sea level; the lake's outlet is a river of its own, whose
 The shape decides where the shore is; the noise only adds plains, hills and
 ridges on the land, so land and water are exactly where the sides put them.
 Land rises from 0.4 m at the shore over 150 m, and the sea floor falls from
-0.6 m under it. **Hills** and **Mountains** are the settings' `HillHeight`
+0.6 m under it (the coast choice below changes this). **Hills** and **Mountains** are the settings' `HillHeight`
 and `MountainHeight`.
+
+### The shape of the land (issue #960)
+
+Under the sliders for water, hills and mountains, the New game page offers:
+
+| Choice | What it does | Setting |
+| --- | --- | --- |
+| Terrain scale | How broad hills and valleys are: 1.5 km for tight, broken hills to 10 km for broad rolling land (6 km before) | `FeatureSize` |
+| Base elevation | How high the land stands away from the shore, 0 to 1 500 m: it rises to it over the first 1.5 km inland; a map with no sea is a plateau. The climate follows, as it does any height (colder by 6.5 °C a km). For maps laid out by the seed only: with a layout by side the slider is greyed and its tooltip says why | `BaseElevation` |
+| Coast | **Beach**, low and gentle, as before; **Cliffs**, a rise of 20 to 80 m (the noise picks) between 12 and 40 m from the water over a narrow shore at 1.5 m, the sea deep close in; **Rocky**, a rise of 3 to 10 m over the first 20 m, broken by boulders; **Inlets**, long winding bays cut into the land, deep at sea | `Coast` |
+| River width | **With the water** (from the water level, as before), or narrow, medium or wide whatever the water level: 30, 80 or 160 m for a layout's rivers, 8, 15 or 30 m at the source for the rivers where the water drains (they widen downstream) | `Rivers` |
+| Woods | **Bare** (no natural land, as every map made before), **Some** (the default) or **Much**: the woods, heath, wetland and rock the map starts with ("Woods, heath and rock on invented maps" below, issue #956) | `Woods` |
+
+On a map laid out by the seed, a coast other than a beach (or a base
+elevation) shapes the ground by its distance from the shore, worked out from
+how fast the noise changes there, as maps laid out by side do with theirs
+(`ProceduralHeightSource.ShapedHeight`, `CoastHeight`); the shore stays where
+the noise puts it, but for inlets, which move it inland along their bays. The
+choices are remembered with the layout (`UserSettings.LastGround`) and can be
+given to `-osnewmap` ([COMMANDS.md](COMMANDS.md)). The preview shows them;
+the small pictures of the sides do not.
+
+### Worn by water: rivers and lakes where the water drains (issues #958, #959)
+
+A map laid out by the seed made from now on (`ProceduralSettings.Shape` 1,
+`ProceduralSettings.Fresh`: the New game page, the quick start and
+`-osnewmap`) is worn by water before it is played, and gets rivers and lakes
+where its water drains (`Core/Terrain/TerrainDrainage.cs`, tested in .NET by
+`TerrainDrainageTests`; on real ground by `InventedDrainageTests`):
+
+1. Once per map, the noise is sampled on a coarse grid, 256 cells across the
+   longer side (31 m on an 8 km map, never under 16 m).
+2. Sixteen rounds of erosion: the water's way down is found by a priority
+   flood from the edges and the sea (so every hollow drains over its rim);
+   each land cell is cut towards the next cell down, faster the more ground
+   drains through it (stream power, solved from the sea up so it is stable),
+   never below that cell, nor more than 40 m or half its height above the
+   sea, nor below the sea; water standing in a hollow does not cut; slopes
+   steeper than 0.8 slump. In one thread, in a fixed order, ties broken by
+   the cell's index: every machine makes the same bytes.
+3. The worn ground minus the noise is a smooth correction, added to the noise
+   sample by sample as tiles are made, so tiles are still made on demand.
+4. **Lakes** fill the hollows that would hold water at least 2.5 m deep over
+   at least 0.3 km² (0.05 km² with all the water), at the level where they
+   spill. Their water stands wherever the ground near them is below that
+   level.
+5. **Rivers** run where at least 2.5 km² drains (0.4 km² with all the water:
+   more water, more rivers), down the water's way, from where no river runs
+   in or from a lake's outlet, to the sea, a lake or the map's edge. Where
+   two meet, the one that drains less joins the other at a confluence. A
+   river shorter than 8 cells that nothing joins is dropped. Their courses
+   are rounded off; their valleys are cut to a floor that follows the worn
+   ground and never rises downstream; their water levels come from
+   `WaterFeatures.ComputeLevels`, end at the level of the lake or river they
+   run into and stand no higher than the lake they leave. They widen
+   downstream with the square root of the area drained, up to four times
+   their width at the source, a new line each time they are half as wide again.
+   Lines narrower than two grid cells are drawn as ribbons, as a real map's
+   streams are.
+6. **Sediment** (maps made from `Shape` 2 on): in each round, from the
+   highest cell down, the water carries what it cut and what came from
+   above; where it can carry less (a gentler slope, water standing in a
+   hollow) part of the rest settles, at most 0.3 m a round and 6 m in all
+   above the noise, and in a hollow at most half the water's depth. What
+   reaches the sea or the map's edge is gone: the sea floor is never raised.
+   So the plains, the valley floors and the foot of slopes fill a little
+   while the slopes are cut. A map of `Shape` 1 keeps its ground.
+
+The road to the outside and the quick start's starter area see the rivers
+and lakes as water, so the road bridges them and the starter area stays dry.
+It takes about half a second on an 8 km map (measured in .NET; Unity's Mono
+may be slower), once, the first time anything asks for the ground: the
+preview's worker on the New game page, or the loading of a new game. A frame
+of play costs nothing more: the correction is part of each tile as it is made. A map made before keeps `Shape` 0 and its
+ground; such a map, or one with the new choices, is `map.json` version 3,
+which older games refuse. Maps laid out by side are not worn yet: their
+rivers are still placed by the layout and carved in.
+
+The lakes' water joins the river flow ([River flow](#river-flow)): a river
+that runs into a lake carries on down the river that leaves it.
+
+Not yet: maps laid out by side worn by water with the drainage choosing
+their rivers' courses.
+
+### Woods, heath and rock on invented maps (issue #956)
+
+A map made with **Woods** some or much starts with natural land in its
+land-use plan (`Core/Terrain/LandCover.cs`, tested in .NET by
+`LandCoverTests`; on real ground by `InventedLandCoverTests`):
+
+- **The ground** is sampled once on a coarse grid (256 cells across the
+  longer side, at least 16 m; `LandCoverGround`): the height, the slope,
+  where water stands (the sea, lakes and rivers) and the distance to it.
+- **Each 16 m cell of the plan** gets a cover from that ground, the geology
+  ([GEOLOGY.md](GEOLOGY.md)), the soil's natural fertility and the map's
+  climate (its station, or its own `climate.json`), broken up by the seed's
+  noise so outlines follow the ground and never the grid:
+  - **bare rock** on cliffs (steeper than about 1 in 1), where the warmest
+    month is under 5 °C, above the tree line on slopes, and on crags of hard
+    rock;
+  - **wetland** on bog and marsh ground, and on low, flat land beside the
+    water (under 4 m above the sea);
+  - **heath** above the tree line (a warmest month under 10 °C);
+  - **woods** where the rain allows (none under 250 mm a year), more on
+    slopes too steep to farm and along valleys, less on the best soil: about
+    30 % of the land that suits trees with some, 60 % with much;
+  - **heath and scrub** on poor or dry ground (desert scrub where it is
+    driest) and on the high moors;
+  - **grassland** everywhere else.
+- **The plan** gets Natural for woods, heath, wetland and rock; grassland
+  and water stay unplanned, so they can be zoned. Forest stands, tree cover,
+  wildfire, dam clearing and the ambience sounds then read it as they read a
+  real map's. The quick start's starter area is planned over it. Its kinds of
+  tree come from the climate, as on real maps ([design/FORESTRY.md](design/FORESTRY.md)).
+- **Saved as changes only**: the plan from the seed is worked out again when
+  the map opens (`GeneratedLandUseSource`), as the geology is; a map made
+  with woods is `map.json` version 3. `-osnewmap` maps stay bare unless its
+  `woods` part asks.
+
+Cost: one grid of 66 000 ground samples the first time the plan is read
+(about as much as the drainage), then a few dozen operations a plan cell
+as tiles load; nothing a frame.
+
+Not yet: woods, scattered trees and rocks drawn on the ground (the stands
+are still not drawn, on any map); a reserve setting for `Protected` land;
+the road to the outside kept clear of natural land; seasonal looks for
+broadleaf woods.
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
@@ -339,9 +479,11 @@ that is not mountains; a river is bridged; the island's headland, on whichever s
 the seed puts it, is within a bridge's reach. No combination is refused.
 
 `map.json` keeps the layout with the other settings (`"Layout"`, `"North"`,
-`"East"`, `"South"`, `"West"`, `"Middle"`, as numbers). A map laid out by
+`"East"`, `"South"`, `"West"`, `"Middle"`, and since #958 to #960 `"Shape"`,
+`"BaseElevation"`, `"Coast"`, `"Rivers"`, as numbers). A map laid out by
 side is version 2, so a game from before layouts refuses it rather than
-making other ground from it; every other map stays version 1, and a map with
+making other ground from it; a map worn by water or with the new choices is
+version 3; every other map stays version 1, and a map with
 no layout is made as before. These layouts were never released, so a
 version 2 map may change shape between builds. The rivers are rebuilt
 from the settings, as the ground is (an edited map writes its water with its tiles),
@@ -484,7 +626,8 @@ OpenSquare.exe -osrealmap 38.72,-9.14,40000,30000,Lisbon
 
 `-osrealmaplayers` picks the layers `-osrealmap` downloads and imports
 (#1098): `water`, `landuse`, `boundary`, `buildings`, `streets` (with the
-railways), `plots` and `geology`, comma-separated, or `all` or `none`.
+railways), `plots`, `geology` and `seafloor` (the real sea floor, #1266),
+comma-separated, or `all` or `none`.
 Without it every layer comes. The heights always come. A stress test of the
 road network needs only water and streets:
 
@@ -506,6 +649,34 @@ will need the land-use query split into pieces. In game, the new-game
 screen's "A real place" tab does the same: point at a place, draw the
 rectangle, choose the grid spacing.
 
+### Offline, a fixed extract and road classes
+
+Three more developer switches make a test of the road network repeatable
+(#1239), with no request to any server:
+
+- `-osoffline` refuses every download: Overpass, Geofabrik's list of regions
+  and files, elevation, geology, plots, and the map picker's tiles and
+  place search. Each refusal is one log line naming what was wanted
+  (`-osoffline: not downloading <address>`). The import goes on with what is
+  in the cache: a street square that is missing is skipped, and a missing
+  elevation tile or water layer stops the build with that line. A list of
+  regions or an extract already in `Cache/osm-extracts` is used whatever its
+  age, and the cuts kept there are never deleted for age.
+- `-osextract file.osm.pbf` answers every query from that file, with no
+  list of regions and no age check, so two runs a month apart read the same
+  data. Its cuts are kept in `Cache/osm-extracts/cuts/`.
+- `-osrealmaphighways motorway,trunk` keeps only those `highway` classes and
+  their `_link` ways. The street query asks for nothing else, and squares
+  cached with every class are filtered again when they are read. A square
+  asked for this way is cached under a name of its own, so it never replaces
+  a whole one. Railways (with tram ways, switches and stations) are left out
+  unless the list names `rail`, as in `motorway,trunk,rail`.
+
+```
+OpenSquare.exe -osrealmap "38.72,-9.14,4000,4000,Test" -osrealmaplayers water,streets ^
+  -osoffline -osextract D:/osm/portugal.osm.pbf -osrealmaphighways motorway,trunk
+```
+
 ### Map services
 
 A map of a real place, and the place picker before it, ask public services
@@ -519,13 +690,16 @@ project is; it never names a person.
 | OpenStreetMap tiles, `tile.openstreetmap.org` | the place picker's map; tiles cached for 7 days, attribution shown | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) | `TileServer` |
 | Nominatim, `nominatim.openstreetmap.org` | place search; Enter or the button only, one search a second, answers cached for the session and on disk for 3 days (`Cache/place-search/`) | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) | `SearchServer` |
 | Copernicus GLO-30 on AWS, `copernicus-dem-30m.s3.amazonaws.com` | elevation tiles; cached, open sea remembered for 30 days | [Copernicus DEM licence](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) | `ElevationServer` (with `{0}` for the tile) |
+| NOAA NCEI DEM global mosaic, `gis.ngdc.noaa.gov` | sea-floor depths everywhere: ETOPO 2022, NOAA's coastal models where finer; one GeoTIFF of the map's box, cached ("The sea floor" below) | public domain; NOAA asks for credit | `SeaFloorServer` (with `{west}`, `{south}`, `{east}`, `{north}`, optionally `{width}`, `{height}`) |
+| EMODnet Bathymetry WCS, `ows.emodnet-bathymetry.eu` | finer sea-floor depths over European seas, only where it covers the map; cached | [CC BY 4.0](https://emodnet.ec.europa.eu/en/bathymetry) | `EuropeanSeaFloorServer` (the same placeholders) |
 | Geofabrik, `download.geofabrik.de` | water, land use, boundaries, buildings, streets, rails, transit and plots from OpenStreetMap: one extract per region, downloaded once and cut on this computer ("OpenStreetMap from Geofabrik" below) | [Geofabrik downloads](https://download.geofabrik.de/) (data: ODbL) | `ExtractIndex` |
 | Overpass: `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` | off by default (issue #1099); with `OverpassForRealMaps` on, the same data by query: status read before a batch, one query at a time per server, 1 to 4 random seconds between requests, busy answers waited for ("Busy servers" below), every answer cached | [Overpass commons](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) | `OverpassServers` (a list), `OverpassForRealMaps` |
 | Geological surveys (EGDI, LNEG) and cadastres (IGN, DGT) | geology and plots where they exist ([GEOLOGY.md](GEOLOGY.md), "Plots" below); cached | each source's terms | none yet |
 
 The player can change the tile, search, elevation and Overpass addresses
-on the Settings page (General, "Map data servers"); `ExtractIndex` and
-`OverpassForRealMaps` only in `settings.json` for now. A setting that is not
+on the Settings page (General, "Map data servers"); `ExtractIndex`,
+`OverpassForRealMaps` and the two sea-floor servers only in `settings.json`
+for now. A setting that is not
 a web address, or an elevation address without `{0}`, goes back to the
 default (`MapServices.Clean…`), so a typing mistake cannot stop map building.
 If an operator asks the project to stop, players can point the game
@@ -721,6 +895,20 @@ reuses nor replaces the 8 m map of the same place. From the command line,
 `-osimport-cell` sets it for the importer and a sixth field for
 `-osrealmap`: `-osrealmap 38.72,-9.14,20000,20000,Lisbon,4`.
 
+A map folder is named after the map, so the name decides which folder a
+real place is built in or opened from (#1222). A finished map opens again
+only for the same place: the same centre (within one grid cell), width,
+length, grid spacing and layers (water, land use and the rest, recorded as
+`Layers` in `map.json`; a map built before that is compared on the rest).
+A map of another place under the name is neither opened nor replaced. On
+the "A real place" tab the name follows the place: the name from the search,
+with a number when a map of another place has it ("Lisboa 2"), or the
+numbered name whose map is this very place. A name the player types is
+kept; when it holds a map of another place, Start is greyed with the reason
+beside it and on mouse-over, and a button offers the numbered name.
+`MapReuse` (Unity-free, `MapReuseTests`) decides; `MapCreation.CheckRealPlace`
+reads the folders.
+
 ### Real landmarks
 
 Assets with a real-world `[location]` (the base game's Monsanto and Monte da
@@ -877,7 +1065,8 @@ thread and feeds the simulation, in order: the streets
 standing on a landmark is left out), then the census population
 (`SettleCensusCommand`, see [PEOPLE.md](PEOPLE.md#starting-population)),
 which needs the buildings' homes, and last the real public transport lines
-(`ImportTransitLinesCommand`, ten a batch: the GTFS feeds in the map's
+(`ImportTransitLinesCommand`, ten a batch, once the traffic follows the
+imported streets, #1272: the GTFS feeds in the map's
 `gtfs` folder and the OpenStreetMap routes in `transit.osm`, see
 [TRANSIT.md](TRANSIT.md#real-lines-from-gtfs-and-openstreetmap)). Without
 the option, none of them runs. A big city is tens of thousands of street pieces and hundreds of
@@ -1036,6 +1225,19 @@ ring of the pond) is cut out: it is not drawn as water and the grid leaves it
 dry. A map imported before this has no `ponds.bin` and keeps
 the grid's squares until it is imported again.
 
+Where the grid's water meets dry ground, the dry sample beside it takes a
+water level too, so the surface runs a little under the bank instead of
+stopping short of it. That level never stands above the sample's own ground
+(issue #1210, `WaterShoreLevels`): the sample takes the highest neighbouring
+water that is at least 0.1 m under its ground, or else sits 0.1 m under its
+ground. Before, it took the highest neighbouring water whatever its ground.
+In a chain of ponds stepping down a valley, seen from afar (a coarse chunk's
+samples are 64 m or more apart), the sample beside a lower pond took the
+upper pond's level, and a flat sheet of water hid the road in the valley
+(the A2 at Almada, in the 78 km Lisbon test). In the same way, the sea
+beside low land the tide does not reach (behind a dyke or a ridge) is not
+lifted over that land at high water.
+
 Roads cannot be built on water until there are bridges.
 
 ```
@@ -1071,6 +1273,51 @@ The tide table is derived from EOT20 (Hart-Davis et al. 2021, DGFI-TUM,
 doi:10.17882/79489, CC BY 4.0) by `Tools/tides/build_tide_table.py`: ocean
 points next to land every 0.25 degrees, 31,777 points, 0.6 MB. See
 `Assets/ThirdParty/CREDITS.md`.
+
+## The sea floor
+
+Copernicus covers land only: it gives the sea as 0 m, and open-ocean tiles
+do not exist. Ground the importer takes for the sea (flat 0 m ground joined
+to the open sea or the map's edge, not a polder or an inland hollow, issue
+#528) used to be lowered to a flat 4 m deep everywhere. A real map now takes
+its sea, estuaries and river mouths from open sea-floor grids (issue #1266):
+
+| Grid | Covers | Cells | Vertical reference | Licence |
+| --- | --- | --- | --- | --- |
+| NOAA NCEI DEM global mosaic | the whole world: ETOPO 2022 (15 arc-seconds, about 460 m), with NOAA's coastal relief models and CUDEM where they are finer (US coasts, down to a few metres) | 15 arc-seconds and finer | about mean sea level (some coastal models use a high-water datum) | public domain |
+| EMODnet Bathymetry DTM | European seas (11 to 90 degrees north, 70.5 west to 43 east) | 1/16 arc-minute, about 115 m | the lowest astronomical tide where the tide is large | CC BY 4.0 |
+
+GEBCO, the other global grid, has no service that cuts out a small box,
+which is why the global base is NOAA's. `RealMapBuilder` asks each service
+covering the map for one GeoTIFF of its box (NOAA's at about 60 m a pixel,
+at most 2048 along a side; EMODnet's at its own cells) and keeps it under
+`Cache/seafloor/`, named by the service, the box and the address, so a
+rebuild or a test run never downloads it again. A service that says it has
+no data for the box (EMODnet's empty subset) is remembered for 30 days.
+
+`SeaFloorModel` merges them (Unity-free, `SeaFloorTests`):
+
+- Land keeps Copernicus. Only ground `IsSea` marks takes the sea floor, so
+  a polder or the Dead Sea shore stays land below sea level.
+- The finer grid wins where it has data, faded into the global one over its
+  last three cells so its edge leaves no step.
+- EMODnet's depths, below the lowest tide, are lowered by the map's tide fall
+  to stand on mean sea level.
+- Near the shore the depth is blended up to just under low water over about
+  one cell of the grid used (60 to 400 m), so the coast gets no cliff from a
+  grid too coarse to see it; and the floor is never above the low-tide line
+  (0.5 m under the lowest tide).
+- Big lakes stay as they are: the grids are not used for them.
+
+When no grid can be had (offline, a service down, a file that cannot be
+read) the map is still built, with the old flat floor 4 m deep; the log says
+so, and so does the map's attribution in `map.json` ("Sea floor: flat, 4 m
+deep (no sea-floor data: ...)"). Each grid used is credited in the map's
+attribution and in `Assets/ThirdParty/CREDITS.md`. `-osrealmaplayers`
+without `seafloor` builds the flat floor and asks no sea-floor service. A
+map built before (its recorded layers lack `seafloor`) is not taken for the
+same place by a new game from the menu (#1222): the place is built again,
+with its sea floor, under a free name.
 
 ## Water that changes in play
 
@@ -1143,7 +1390,9 @@ drains to it (issue #393; `Core/Terrain/RiverFlow.cs`, in play
   (`TerrainMap.WaterLines`, pointing downstream) are cut into stretches of at
   most 2 km (`RiverReach`). Each line's last stretch flows into the stretch of
   another line its end lies on (within 60 m or that river's width), unless
-  that would loop; a line ending nowhere leaves the map or reaches the sea.
+  that would loop; a line ending in a lake whose water knows its lakes (an
+  invented map's hollows, issue #958) flows into the line that leaves that
+  lake; a line ending nowhere else leaves the map or reaches the sea.
 - **Catchments from the ground.** On a grid of at most 256 cells a side (at
   least 32 m cells), a priority flood from the map's edges and the sea gives
   every cell a way downhill with no pits (ties by cell index, so the same

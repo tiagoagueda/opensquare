@@ -21,7 +21,9 @@ namespace OpenSquare.Presentation.Transport
     /// water does not join them), as far through the voyage as
     /// <see cref="CargoShip.Progress"/> says; at anchor in line off the port;
     /// alongside at the quay. The ships' rounds stay the fleet's own; this only
-    /// reads them.
+    /// reads them. A ship that is a boat on the water (issue #955,
+    /// <see cref="CargoShip.BoatId"/>) is drawn with the boats (<see cref="BoatView"/>);
+    /// this draws only those keeping the fleet's own timing.
     /// </summary>
     public sealed class CargoShipView : MonoBehaviour
     {
@@ -65,7 +67,7 @@ namespace OpenSquare.Presentation.Transport
             float sea = TideClock.SeaLevelNow(map.Definition);
             foreach (CargoShip ship in fleet.Ships)
             {
-                if (ship.Phase == ShipPhase.Away || !fleet.TryService(ship.Line, out SeaService service))
+                if (ship.Phase == ShipPhase.Away || ship.BoatId > 0 || !fleet.TryService(ship.Line, out SeaService service))
                 {
                     continue;
                 }

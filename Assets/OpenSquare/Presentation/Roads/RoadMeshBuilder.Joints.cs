@@ -76,6 +76,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             float3 pIn = level(inArm.End), pOut = level(outArm.End);
+            if (tracks == 0 && TryCarryTramBend(inArm, outArm, pIn, pOut)) return true; // a tram corner, on arcs (#1325, RoadMeshBuilder.TramCorners.cs)
             float3 into = -inArm.Direction, outOf = outArm.Direction;
             into.y = outOf.y = 0f;
             if (!StripJoints.Mitre(Plan(pIn), Plan(into), Plan(pOut), Plan(outOf), out V2 corner2, out V2 across2))
@@ -185,8 +186,8 @@ namespace OpenSquare.Presentation.Roads
                     In = lin,
                     Out = lout,
                     Raised = rin,
-                    SubIn = rin ? PavementSubMesh : SurfaceSubMesh(lin.Surface),
-                    SubOut = rout ? PavementSubMesh : SurfaceSubMesh(lout.Surface),
+                    SubIn = StripSubMesh(inSection, i),
+                    SubOut = StripSubMesh(outSection, k),
                 });
             }
 
@@ -245,7 +246,7 @@ namespace OpenSquare.Presentation.Roads
                 if (!joins)
                 {
                     widest = 0f;
-                    groups.Add(new CarriedStrip { EdgeIn = e, In = lane, Raised = raised, SubIn = raised ? PavementSubMesh : SurfaceSubMesh(lane.Surface) });
+                    groups.Add(new CarriedStrip { EdgeIn = e, In = lane, Raised = raised, SubIn = StripSubMesh(section, i) });
                 }
 
                 CarriedStrip g = groups[groups.Count - 1];

@@ -146,6 +146,66 @@ namespace OpenSquare.Tests
             Assert.That(walls, Is.EqualTo(8), piece);
         }
 
+        [TestCase("viaduto-expo")]
+        [TestCase("ponte-principal")]
+        [TestCase("viaduto-central-1")]
+        [TestCase("viaduto-central-2")]
+        [TestCase("viaduto-central-3")]
+        [TestCase("viaduto-sul-1")]
+        [TestCase("viaduto-sul-2")]
+        public void EachPiecesSleeveRoadIsLevelWithItsRoad(string piece)
+        {
+            // Each piece but the first reaches 1.5 m back under the one before it (the sleeve). Its road was a centimetre
+            // below the running surface: on the Tejo map the Central 2/3 join opens by a centimetre or two, and the step
+            // down to the sleeve and back up showed as a faint line across both carriageways (#979). Where the sleeve
+            // meets the piece's own road, at the deck line's start, every asphalt surface is at one height.
+            var errors = new List<string>();
+            AssetDefinition asset;
+            using (ModPackage package = ModPackage.Open(PackageFolder("core.landmarks-portugal")))
+            {
+                asset = AssetDefinition.ReadAll(package, errors).Find(a => a.Id == "ponte-vasco-da-gama-" + piece);
+            }
+
+            Assert.That(asset, Is.Not.Null, piece);
+            List<(double X, double Y, double Z)> line = asset.Decks[0].Line;
+            (double X, double Y, double Z) start = line[0], next = line[1];
+            double dx = next.X - start.X, dz = next.Z - start.Z, length = Math.Sqrt(dx * dx + dz * dz);
+            dx /= length;
+            dz /= length;
+
+            double lowest = double.MaxValue, highest = double.MinValue;
+            int behind = 0, ahead = 0;
+            foreach ((string material, double[] a, double[] b, double[] c) in Triangles("core.landmarks-portugal", "ponte-vasco-da-gama-" + piece))
+            {
+                if (material != "asphalt" || Up(a, b, c) < 0.9)
+                {
+                    continue;
+                }
+
+                foreach (double[] p in new[] { a, b, c })
+                {
+                    double along = (p[0] - start.X) * dx + (p[2] - start.Z) * dz;
+                    double across = -(p[0] - start.X) * dz + (p[2] - start.Z) * dx;
+                    if (Math.Abs(along) > 0.05 || Math.Abs(across) > 16.0)
+                    {
+                        continue;
+                    }
+
+                    lowest = Math.Min(lowest, p[1]);
+                    highest = Math.Max(highest, p[1]);
+                }
+
+                // Which side of the start the triangle lies on: the sleeve's behind it, the piece's own road ahead.
+                double middle = ((a[0] + b[0] + c[0]) / 3 - start.X) * dx + ((a[2] + b[2] + c[2]) / 3 - start.Z) * dz;
+                if (middle < 0 && middle > -2.0) behind++;
+                else if (middle > 0 && middle < 30.0) ahead++;
+            }
+
+            Assert.That(behind, Is.GreaterThan(0), $"{piece}: a sleeve's road behind the deck's start");
+            Assert.That(ahead, Is.GreaterThan(0), $"{piece}: its own road from the deck's start");
+            Assert.That(highest - lowest, Is.LessThan(0.002), $"{piece}: the sleeve's road and the piece's meet at one height");
+        }
+
         [Test]
         public void TheBufferStopBringsNoTrackOfItsOwn()
         {

@@ -143,6 +143,9 @@ namespace OpenSquare.UI
         // Totals for the closing notification.
         int m_StreetsBuilt, m_StreetsRefused, m_Segments, m_BuildingsPlaced, m_Households, m_People, m_LinesOpened, m_LinesRefused, m_SystemLinks;
 
+        // The real lines that could not run, and why (#1327).
+        readonly List<LeftOutLine> m_LinesLeftOut = new List<LeftOutLine>();
+
         // The ways changed for the landmarks' decks (#925): left out, cut at a deck, joined to a deck's end; each counted once.
         readonly Core.Assets.DeckImportTally m_Decks = new Core.Assets.DeckImportTally();
 
@@ -232,7 +235,7 @@ namespace OpenSquare.UI
                     if (Applied()) Settle();
                     break;
                 case Phase.Lines:
-                    if (Applied()) NextLines();
+                    if (Applied() && StreetsCarryTraffic()) NextLines();
                     break;
                 case Phase.Done:
                     if (Time.unscaledTime - m_DoneAt > DoneShownFor) Destroy(gameObject);
@@ -304,6 +307,8 @@ namespace OpenSquare.UI
                     m_Segments += streets.Segments;
                     m_Decks.Add(streets.CarriedWays, streets.CutWays, streets.JoinedWays);
                     if (KeepForAudit && Last != null) Last.Refusals.AddRange(streets.Refusals);
+                    if (KeepForAudit && Last != null) Last.OverLimit.AddRange(streets.OverLimit);   // #1245
+                    if (KeepForAudit && Last != null) Last.Gaps.AddRange(streets.Gaps);             // #1245
                     Progress.Advance(CityImportProgress.Stage.Streets, m_InFlightUnits);
                     // Sized by the time the batch itself took (#1100); the frame's when it was not measured here.
                     // Its budget grows with the rest of the frame (drawing, the simulation), so the import keeps its share of the time.
@@ -319,6 +324,7 @@ namespace OpenSquare.UI
                 case ImportTransitLinesCommand lines:
                     m_LinesOpened += lines.Opened;
                     m_LinesRefused += lines.Refused;
+                    m_LinesLeftOut.AddRange(lines.LeftOut);   // named in the closing notice (#1327)
                     break;
                 case SettleCensusCommand census:
                     m_Households += census.HouseholdsSettled;
@@ -402,6 +408,26 @@ namespace OpenSquare.UI
             Send(new SettleCensusCommand(census), 1);
         }
 
+        /// <summary>Longest the lines wait for the traffic to take up the streets just built, seconds.</summary>
+        const float MostTrafficWait = 120f;
+
+        float m_TrafficWait;
+
+        /// <summary>
+        /// Whether the traffic runs on the streets as they now are, so a line's way can be checked (#1272): the first lines,
+        /// sent before it did, opened unchecked from whatever depot was nearest and were suspended later. Given up on
+        /// after <see cref="MostTrafficWait"/> of running time.
+        /// </summary>
+        bool StreetsCarryTraffic()
+        {
+            if (m_TrafficWait >= MostTrafficWait) return true;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            Simulation.Traffic.TrafficSystem traffic = world != null && world.IsCreated ? world.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>() : null;
+            if (traffic == null || traffic.FollowsRoads) return true;
+            if (!GameSpeed.Paused) m_TrafficWait += Time.unscaledDeltaTime;
+            return false;
+        }
+
         void NextLines()
         {
             int count = Math.Min(LineBatch, m_Lines.Count - m_Next);
@@ -424,7 +450,6 @@ namespace OpenSquare.UI
                 // The population is in; the real lines go last, on the streets and tracks now built.
                 m_Phase = Phase.Lines;
                 m_Next = 0;
-                NextLines();
                 return;
             }
 
@@ -448,6 +473,7 @@ namespace OpenSquare.UI
             if (m_LinesOpened + m_LinesRefused > 0)
             {
                 body += " " + Translations.T("{0} public transport lines opened, {1} could not run.", m_LinesOpened, m_LinesRefused);
+                if (m_LinesLeftOut.Count > 0) body += " " + RealLines.Describe(m_LinesLeftOut);
             }
 
             if (m_Problems.Count > 0) body += " " + string.Join(" ", m_Problems);
@@ -462,6 +488,7 @@ namespace OpenSquare.UI
                 Last.Buildings = m_BuildingsPlaced;
                 Last.LinesOpened = m_LinesOpened;
                 Last.LinesRefused = m_LinesRefused;
+                Last.LinesLeftOut.AddRange(m_LinesLeftOut);
                 Last.DecksDropped = m_Decks.Dropped;
                 Last.DecksCut = m_Decks.Cut;
                 Last.DecksJoined = m_Decks.Joined;
@@ -528,6 +555,9 @@ namespace OpenSquare.UI
 
         public int StreetsBuilt, StreetsRefused, Segments, SystemLinks, Buildings, LinesOpened, LinesRefused;
 
+        /// <summary>The real lines that run on the map and could not be opened, and why (#1327).</summary>
+        public readonly List<LeftOutLine> LinesLeftOut = new List<LeftOutLine>();
+
         /// <summary>Seconds the street batches took to apply on this machine (issue #1100).</summary>
         public double StreetSeconds;
         public int DecksDropped, DecksCut, DecksJoined;
@@ -537,6 +567,12 @@ namespace OpenSquare.UI
 
         /// <summary>Each piece it refused, while <see cref="CityImport.KeepForAudit"/>.</summary>
         public readonly List<StreetRefusal> Refusals = new List<StreetRefusal>();
+
+        /// <summary>Each piece it built as mapped over its grade or curve limit (#1245), the limit in <see cref="StreetRefusal.First"/>, while <see cref="CityImport.KeepForAudit"/>.</summary>
+        public readonly List<StreetRefusal> OverLimit = new List<StreetRefusal>();
+
+        /// <summary>Each node a refused piece left with car arms on one side only (#1245), at the piece's <see cref="StreetRefusal.AX"/> end, while <see cref="CityImport.KeepForAudit"/>.</summary>
+        public readonly List<StreetRefusal> Gaps = new List<StreetRefusal>();
 
         /// <summary>The pieces it was given, while <see cref="CityImport.KeepForAudit"/> (where OSM's ways end and meet); null otherwise.</summary>
         public IReadOnlyList<OsmStreetPiece> OsmPieces;

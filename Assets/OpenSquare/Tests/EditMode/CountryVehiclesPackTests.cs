@@ -213,7 +213,7 @@ namespace OpenSquare.Tests
             Assert.That(rules.GaugesOf(RailKind.HighSpeed), Has.No.Member(RailRules.CapeGaugeMm));
             Assert.That(rules.GaugeName(RailRules.CapeGaugeMm), Is.EqualTo("cape"));
             Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, RailRules.LisbonGaugeMm), Is.True);
-            Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, 0), Is.False, "not on standard-gauge tram track");
+            Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, RailRules.StandardGaugeMm), Is.False, "not on standard-gauge tram track");
             Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, RailRules.MetreGaugeMm), Is.False);
         }
 
@@ -614,6 +614,93 @@ namespace OpenSquare.Tests
             Assert.That(FreightTrains.Fits(loco, new YardTrack(RailRules.StandardGaugeMm, true, false)), Is.False);
         }
 
+        /// <summary>Austria's freight stock (#947): 760 mm narrow-gauge stock after the Zillertalbahn, with a log wagon, and standard-gauge stock.</summary>
+        [Test]
+        public void AustriaHasNarrowGaugeAndStandardGaugeFreight()
+        {
+            Dictionary<string, AssetDefinition> v;
+            using (ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId("austria"))))
+            {
+                v = ReadAssets(package).ToDictionary(a => a.Id);
+                foreach (AssetDefinition a in v.Values)
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+                    Assert.That(AssetChecks.Run(a, model).Where(r => r.Severity != CheckSeverity.Info).Select(r => $"{a.Id}: {r}"), Is.Empty);
+                }
+
+                Layers(package, v["at-narrow-log-wagon"]);
+                Layers(package, v["at-log-wagon"]);
+            }
+
+            const int narrow = 760;
+            List<AssetDefinition> freight = v.Values.Where(IsFreight).ToList();
+            Assert.That(freight.Where(a => a.Spec.GaugeMm == narrow).Select(a => a.Id), Is.EquivalentTo(new[]
+                { "at-narrow-freight", "at-narrow-log-wagon", "at-narrow-open-wagon", "at-narrow-covered-wagon" }));
+            Assert.That(freight.Where(a => a.Spec.GaugeMm == RailRules.StandardGaugeMm).Select(a => a.Role).Distinct(), Is.EquivalentTo(new[] { "locomotive", "wagon" }));
+            Assert.That(freight.All(a => a.Spec.GaugeMm == narrow || a.Spec.GaugeMm == RailRules.StandardGaugeMm), Is.True);
+            foreach (AssetDefinition a in freight)
+            {
+                Assert.That(a.Spec.GrossMassTonnes / a.Spec.Axles, Is.LessThanOrEqualTo(a.Spec.GaugeMm == narrow ? 12.5 : 25.0), $"{a.Id}: axle load");
+            }
+
+            AssetDefinition loco = v["at-narrow-freight"];
+            Assert.That(loco.Spec.Primary, Is.EqualTo(EnergySource.Diesel));
+            Assert.That(loco.Spec.MiddleCar, Is.EqualTo("at-narrow-log-wagon"));
+            Assert.That(v["at-narrow-log-wagon"].Spec.CargoKind, Is.EqualTo("timber"));
+            Assert.That(FreightTrains.Fits(loco, new YardTrack(narrow, false, false)), Is.True, "a 760 mm yard without wires");
+            Assert.That(FreightTrains.Fits(loco, new YardTrack(RailRules.StandardGaugeMm, false, false)), Is.False);
+            Assert.That(v["at-freight-electric"].Spec.PowerSystems, Is.EqualTo(new[] { PowerSystem.Ac15kV16Hz7 }));
+            Assert.That(v["at-shunter"].Spec.Primary, Is.EqualTo(EnergySource.Diesel));
+            Assert.That(v["at-log-wagon"].Spec.GaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
+        }
+
+        /// <summary>
+        /// Every freight wagon shows its load in stages (#944), or is one that carries what
+        /// cannot be seen (tanks, covered wagons, covered hoppers, works wagons), which has no
+        /// load part. Its load parts are named for distinct shares, none shows empty and all
+        /// show full, and the more it carries the more it shows: a container a slot, a heap
+        /// in layers, a car a place on a carrier.
+        /// </summary>
+        [Test]
+        public void EveryFreightWagonShowsItsLoadInStagesOrHasNone()
+        {
+            string[] none = { "-tank-wagon", "-tank-car", "-covered-wagon", "-covered-hopper", "-boxcar", "-cargowaggon", "-works-flat" };
+            int shown = 0, unseen = 0;
+            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future" }))
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
+                foreach (AssetDefinition w in ReadAssets(package).Where(FreightTrains.IsWagon))
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{w.Id}/{w.Model}"));
+                    List<float> shares = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load)
+                        .Select(n => ModelMotion.LoadShare(n)).OrderBy(x => x).ToList();
+                    if (none.Any(k => w.Id.EndsWith(k, StringComparison.Ordinal)))
+                    {
+                        Assert.That(shares, Is.Empty, $"{w.Id}: carries what cannot be seen");
+                        unseen++;
+                        continue;
+                    }
+
+                    Assert.That(shares, Is.Not.Empty, $"{w.Id}: shows its load");
+                    Assert.That(shares.Distinct().Count(), Is.EqualTo(shares.Count), $"{w.Id}: each part from its own share");
+                    Assert.That(shares.Count(x => ModelMotion.LoadShown(x, 0f)), Is.EqualTo(0), $"{w.Id}: empty shows nothing");
+                    Assert.That(shares.Count(x => ModelMotion.LoadShown(x, 1f)), Is.EqualTo(shares.Count), $"{w.Id}: full shows all");
+                    int before = 0;
+                    for (float fill = 0.1f; fill <= 1.0001f; fill += 0.1f)
+                    {
+                        int now = shares.Count(x => ModelMotion.LoadShown(x, fill));
+                        Assert.That(now, Is.GreaterThanOrEqualTo(before), $"{w.Id}: never less as it fills");
+                        before = now;
+                    }
+
+                    shown++;
+                }
+            }
+
+            Assert.That(shown, Is.GreaterThan(40), "the wagons that show a load");
+            Assert.That(unseen, Is.GreaterThan(15), "the wagons that carry what cannot be seen");
+        }
+
         /// <summary>A stanchion wagon's load in four layers, each named for the share of a full load it shows from (#939).</summary>
         static void Layers(ModPackage package, AssetDefinition w)
         {
@@ -697,7 +784,7 @@ namespace OpenSquare.Tests
 
             var bus = new AssetDefinition { Id = "b", Name = "Bus", Type = BuildingType.Vehicle, Mode = VehicleMode.Road, MaxSpeedKmh = 80, Passengers = 90, WidthMetres = 2.55, DepthMetres = 12, HeightMetres = 3.1 };
             bus.Spec = VehicleSpec.Defaults("bus", VehicleMode.Road, 90, 0, 12);
-            bus.Spec.GaugeMm = 0;
+            bus.Spec.GaugeMm = OpenSquare.Core.Rail.TrackGauges.Unset;
             Assert.That(AssetChecks.Run(bus, null).Any(c => c.Code == "vehicle-performance"), Is.False);
             bus.Spec.LineKind = "metro";
             Assert.That(AssetChecks.Run(bus, null).Any(c => c.Code == "vehicle-performance"), Is.True, "only rail vehicles have a line kind");

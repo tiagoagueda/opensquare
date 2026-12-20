@@ -362,5 +362,29 @@ namespace OpenSquare.Tests
             Assert.That(insulator.Z, Is.GreaterThan(frog.Z + 5f), "where the tracks lie well apart, past the frog");
             Assert.That(insulator.Z, Is.LessThan(60f));
         }
+
+        // --------------------------------------------------------- round a platform (#1322)
+
+        [Test]
+        public void WiresFollowTracksThatSpreadRoundAPlatform([Values(34f, 84f)] float clear, [Values(false, true)] bool twoPieces)
+        {
+            const float Middle = 150f, Taper = 23f, Shift = 1.5f;
+            float from = Middle - clear * 0.5f, to = Middle + clear * 0.5f;
+            Vector3 a = Vector3.Zero, b = new Vector3(0f, 0f, 120f), c = new Vector3(0f, 0f, 300f);
+            var path = new ContactWireLine(twoPieces ? new[] { Straight(a, b), Straight(b, c) } : new[] { Straight(a, c) }, false);
+            float Ramp(float x) => x <= 0f ? 0f : x >= 1f ? 1f : x * x * (3f - 2f * x);
+            path.Aside = (along, offset) => Math.Sign(offset) * Shift * Math.Min(Ramp((along - from + Taper) / Taper), Ramp((to + Taper - along) / Taper));
+            var wires = new[] { new ContactWireLine.Wire(-1.6f, 0.2f), new ContactWireLine.Wire(1.6f, 0.2f) };
+            List<float> stations = path.PullOffs(path.AroundStops(path.Stations(30f, 5.5f, 16), new[] { (from - Taper, from, to, to + Taper) }, 30f), wires, ContactWireLine.TramSweep);
+
+            Assert.That(stations[0], Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(stations[stations.Count - 1], Is.EqualTo(300f).Within(1e-3f));
+            foreach (float at in new[] { from - Taper, from, to, to + Taper }) Assert.That(stations.Exists(s => Math.Abs(s - at) < 5.01f), Is.True, "a support by " + at);
+            Assert.That(stations.Exists(s => Math.Abs(s - Middle) < 5f), Is.False, "none through the shelter");
+            if (clear < 40f) Assert.That(stations.Exists(s => s > from + 1f && s < to - 1f), Is.False, "none on a short platform");
+            for (int i = 0; i + 1 < stations.Count; i++) Assert.That(stations[i + 1] - stations[i], Is.InRange(1f, 46f));
+            Assert.That(path.WireAt(Middle, 1.6f).X - path.WireAt(Middle, -1.6f).X, Is.EqualTo(2f * (1.6f + Shift)).Within(0.01f).Or.EqualTo(-2f * (1.6f + Shift)).Within(0.01f));
+            Assert.That(path.LargestDeviation(stations, wires), Is.LessThanOrEqualTo(ContactWireLine.TramSweep + 1e-3f), "over the tracks all the way");
+        }
     }
 }

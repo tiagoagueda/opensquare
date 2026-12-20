@@ -32,13 +32,106 @@ options page shows them for the player to change:
 Integrated graphics are known by name: they report shared memory, often
 several GB, which says little about their speed. The shadow cascades follow
 the shadow distance (two at 500 m, four farther). A scripted or batch launch
-keeps the defaults. While the game is not the window in front it draws at
-most 15 frames a second (`UI/Common/BackgroundFrameCap.cs`), except in a
-multiplayer session, and goes back to the player's settings when in front
-again.
+keeps the defaults.
+
+### Fewer frames when nobody is looking
+
+Two rows under "Frame rate limit" on the graphics page (issue #1268;
+`Core/Setup/FramePacing.cs` decides, `UI/Common/BackgroundFrameCap.cs` puts
+it in force):
+
+| Setting | Choices | Default | What it does |
+| --- | --- | --- | --- |
+| In the background | Off, 5, 15, 30 | 15 | While another window is in front, at most that many frames a second, without vertical sync (#1013). |
+| When paused and idle | Off, Reduce | Reduce | In a paused city with no key, mouse or camera move for a second, the game loop runs at most 60 times a second and draws one frame in n (`OnDemandRendering.renderFrameInterval`), about 20 a second: one in 3 at 60 Hz or uncapped, one in 2 at a 30 cap. |
+
+Input is still read every loop, so a key, the mouse, the camera moving, a
+window resize or unpausing draws every frame again at once. Back to normal,
+the frame cap and vertical sync are the settings as they are then, changed in
+the meantime too. Neither applies in a multiplayer session (every machine must
+keep up with the ticks), the editor, a batch run, a run with any `-os…`
+switch, or while the scenario town builder runs; the idle one also waits
+while a screenshot is taken, a city is imported, a tutorial plays or
+fireworks go off. What still moves while paused (the clouds easing to the
+weather, rain and snow particles, the stars twinkling, lightning in a storm) is
+drawn at the idle rate.
 
 Not yet measured on a machine near the minimum (frigg): the figures for the
 Medium preset there are to be added here.
+
+### Texture, filtering and shadow quality (issue #1268)
+
+Three settings sit under the quality preset on the graphics page, stored in
+`settings.json` as `TextureQuality`, `TextureFiltering` and `ShadowQuality`
+(`Core/Setup/GraphicsQuality.cs`, put in force by
+`UI/Common/GraphicsQualityOptions.cs` after the quality level, as
+`SetQualityLevel` puts the level's own values back):
+
+| Setting | Steps | Unity |
+| --- | --- | --- |
+| Texture quality | Full, Half, Quarter | `QualitySettings.globalTextureMipmapLimit` 0, 1, 2 |
+| Texture filtering | Off, On, Forced | `QualitySettings.anisotropicFiltering` Disable, Enable, ForceEnable |
+| Shadow quality | Low, Medium, High, Very high | URP main light shadow map 1024, 2048, 4096, 8192 (player build only, like the other pipeline values) |
+
+Choosing a preset stores the preset's values (Very Low: half textures; filtering
+off up to Low, on for Medium and High, forced for Very High and Ultra; shadow maps
+1024 up to Low, 2048 for Medium and High, 4096 above), and each can then be
+changed alone. A first launch picks them from the machine too: integrated
+graphics get small shadow maps (1024), a card with under 2 GB half-size
+textures. A settings file from before them has the value -1 ("follow the
+quality level"): nothing is changed for that player until they choose.
+
+Object detail distance (`ObjectDetail`: Near, Medium, Far, Very far) sets
+`QualitySettings.lodBias` to 0.5, 1, 1.5, 2 and `QualitySettings.meshLodThreshold`
+(Mesh LOD, Unity 6.2+; a higher value goes to coarser levels sooner) to 2, 1,
+0.5, 0.25. Presets: Very Low and Low Near, Medium and High Medium, Very High
+Far, Ultra Very far; a first launch gives the light tier Near and the middle
+tier Medium. It currently affects only models that have detail levels (a
+`LODGroup` or imported Mesh LODs): the game's own meshes are built at run time
+without any, so today it changes nothing you can see; it is there for imported
+glTF models and future assets with LODs. Walls have their own detail distance.
+Soft shadows are not offered either: the URP
+asset's soft-shadow switch and quality are not settable at run time (the
+setters are internal) and the project's asset has them off.
+
+### Upscaling and HDR (issue #1268)
+
+Below 100 % render scale the Graphics tab shows **Upscaling**, the URP
+asset's upscaling filter (`Core/Setup/UpscaleHdr.cs`,
+`UI/Common/UpscaleHdrOutput.cs`); at 95 % and above URP draws at full size,
+so the row hides and the asset gets Automatic:
+
+| Choice | What URP does | Needs |
+| --- | --- | --- |
+| Automatic (default) | nearest pixel at whole-number scales (50 %), else bilinear | nothing |
+| Bilinear | bilinear | nothing |
+| FSR 1 | AMD FidelityFX Super Resolution 1: edge-aware upscale, then sharpening (**Sharpness** slider, 92 % by default) | shader model 4.5 |
+| STP | Spatial-Temporal Post-processing: temporal upscale on URP's temporal antialiasing | compute shaders, not OpenGL ES |
+
+A choice the machine cannot run is not offered (and a saved one falls back
+to Automatic). FSR and STP run in URP's post-processing passes, and the game
+camera draws without post-processing, so while one of them is in use the
+game turns post-processing on for its screen cameras (no volume changes the
+picture; the colour grading pass costs a little). STP needs URP's temporal
+antialiasing, which does not run with MSAA, so STP sets MSAA off; it smooths
+edges itself, and the page says so. Like the render scale, the upscaler
+changes the URP asset, so it only applies in a player build.
+
+**HDR output** shows only on an HDR screen whose HDR the game can switch
+(`HDROutputSettings.main.available`, runtime switchable). The build allows
+HDR (`allowHDRDisplaySupport`) but starts in SDR (`useHDRDisplay` off); the
+setting asks Unity for HDR (`RequestHDRModeChange`), never in batch mode or
+with an `-os…` switch. **Brightness of white** (80 to 400 nits, 200 by
+default) is URP's paper white: the brightness of the interface and of a
+white surface; brighter light, such as lit windows at night, goes above it
+up to what the screen can show. URP reads it from the Tonemapping volume
+(not from `HDROutputSettings.paperWhiteNits`), so a global volume of the
+game's overrides the tonemapping's paper white. While HDR is on, the same
+volume turns **Neutral tonemapping** on, so bright sunlight rolls off towards
+the screen's peak instead of clipping, and the game turns post-processing on
+for its screen cameras (tonemapping is a post-processing pass); in SDR the
+project's tonemapping mode (None) stays and post-processing is only on for
+FSR or STP.
 
 ## Frame and tick budgets
 
@@ -48,9 +141,14 @@ From that:
 
 - **Frame**: 60 frames a second (16.7 ms) at 1x on the reference machine;
   never under 30 (33 ms) at 4x or in the busiest moment of a milestone's
-  largest city. At 8x and 16x a frame stops running ticks after 20 ms of
-  them (`FrameTickBudget`, issue #635): a city too heavy for the speed runs
-  slower than asked rather than stalling.
+  largest city. At every speed a frame runs one tick whatever it costs and
+  then stops running ticks after 20 ms of them (`FrameTickBudget`, issues
+  #635 and #1031): a city too heavy for the speed runs slower than asked
+  rather than stalling, and the speed button shows the speed reached. Before
+  #1031 a frame always ran four, so ticks over about 33 ms took the picture
+  down to 6 to 8 frames a second; now such a city keeps about one frame per
+  tick and its game time falls behind. Not yet measured: the tick time of a
+  mid-size city on the minimum machine (frigg).
 - **Average tick**: the simulation's share of the main thread, every system
   in `SimulationTickGroup` together. At most 4 ms from M2 on (2 ms in M1), so
   two ticks at 4x take at most half a frame.
@@ -84,6 +182,25 @@ full detail at once; everyone else is summed (see the roadmap decisions on
 | M9. Natural disasters | Up to 200 km | 250 000 | 20 000 | A disaster's worst tick may reach 33 ms while it lasts | 4 ms | 16 ms (33 ms in a disaster) | 20 s |
 | M10. Plugins | Up to 200 km | 250 000 | 20 000 | All plugins' Lua together at most 1 ms a tick | 4 ms | 16 ms | 20 s |
 | M11. Multiplayer | Up to 200 km | 250 000 over up to 4 municipalities | 20 000 | State hash for desync checks at most 5 ms | 4 ms | 16 ms | 25 s |
+
+## Simulation detail
+
+Fewer agents on a weaker machine (issue #816): the pause menu's simulation
+detail makes one in 1, 2 or 4 of the trips the pace samples on the streets,
+each standing for the others in the figures (`Core/Calendar/SimulationDetail.cs`,
+[PEOPLE.md](PEOPLE.md) "Sampling"). It is the city's setting, saved and sent
+as a command, so every machine of a shared game runs the same agents.
+
+| Setting | Trips on the streets | Suits, on a machine near the minimum |
+| --- | --- | --- |
+| Full (default) | All the pace samples | Up to about 125,000 residents |
+| Reduced | One in 2 | Up to about 250,000 |
+| Light | One in 4 | Up to about 500,000 |
+
+The sizes are design figures, not yet measured: each step halves the
+vehicles and people on the streets, so a city twice the size keeps them
+within the 20,000 agents of the targets above. The rest of the simulation
+(households, firms, the economy) does not shrink with it.
 
 ## Hot-path budgets and benchmarks
 
@@ -956,6 +1073,15 @@ the first ten seconds after loading a city of 2 000 buildings.
     byte-identical** (`fc /b`). The processor and the time go to the log. In
     the editor, `-executeMethod OpenSquare.Simulation.Traffic.TrafficStateTrace.RunInEditor -quit`
     with the same switch does the same.
+    Each tick's line also carries a hash of each part of every agent's
+    state (#981): its place, speed, step, the turn it asked for, and
+    admission (let through, why it waits). When two files differ,
+    `python3 Tools/ci/state_hash_compare.py first.txt second.txt` names the
+    first tick that differs in each grid and the part of the step that wrote
+    it: place and step (moving), speed (car following), turn (requests),
+    admission. The release workflow runs the trace in the Windows and the
+    Linux player of every release, dry runs included, and fails when they
+    differ ([CI.md](CI.md), "Releases").
     `TheStateHashTraceIsTheSameTwiceAndMatchesTheManagedStep` runs it twice for
     300 ticks.
 
@@ -969,7 +1095,8 @@ the first ten seconds after loading a city of 2 000 buildings.
      must be byte-identical.
 
   If 1 passes and round 6 beats round 5 in 2, set `BurstAdmissionByDefault`
-  to true. A Linux player for the two-machine check is for M14.
+  to true. The Linux player's check runs in the release workflow (#981):
+  start a dry run (Actions > Release > Run workflow) to get both files.
 - **OSM street import: a spatial index (issue #566).** Each imported piece
   goes through `RoadNetworkEditor`, whose `FindNode`, `FindSegment` and the
   crossing search scanned every road node and segment, so an import of n
@@ -1127,8 +1254,13 @@ measured: launch to menu and menu to city in the player.
 
 All benchmark tests carry the NUnit category `Benchmark`. They live in
 `Tests/EditMode/`: `CoreBenchmarks.cs` (Unity-free, also in the .NET
-solution), `SimulationBenchmarks.cs` (Unity only) and the helper
-`Benchmark.cs`.
+solution), `SimulationBenchmarks.cs` (Unity only), `CityImportBenchmarks.cs`,
+`GeofabrikCutBenchmarks.cs`, `LampDrawBenchmarks.cs` and
+`TerrainDetailBenchmarks.cs`, and some inside test classes that also hold
+ordinary tests: `OsmStreetImportTests.cs`, `PathfinderHierarchyTests.cs`,
+`RoadSpatialGridTests.cs`, `RouteOverlayTests.cs` and `TrafficBurstTests.cs`.
+The helper is `Benchmark.cs`. To list them all:
+`grep -rl "Benchmark.Measure(" Assets/OpenSquare/Tests`.
 
 ```
 dotnet test DotNet/OpenSquare.Pure.sln -c Release --filter TestCategory=Benchmark --logger "console;verbosity=normal"
@@ -1158,6 +1290,20 @@ the simulation behaves. Each also checks its scenario is meaningful (most of
 the town is powered, nearly every trip has a route, the streets are busy) so
 a benchmark cannot pass by timing nothing.
 
+## Benchmarks over time
+
+A benchmark fails only far over budget, so a path ten times slower than it
+was can still pass. To see that, `main`'s runs on **pegasus**, the reference
+machine, set `OPENSQUARE_BENCH_REPORT` (in `.forgejo/workflows/unity.yml`),
+and each leaves `bench.csv` in its folder of the runner's results folder; the
+run's artifact `editmode-results` carries it too. A short script,
+`Tools/ci/bench_history.py`, then compares each benchmark's median with the
+median of the same benchmark in the last ten earlier runs, and the step's log
+shows a `WARNING benchmark ...` line for each that is more than twice as slow
+(it needs three earlier runs, and never fails the run). Runs on other
+machines, or of other branches, write no report, so the history compares like
+with like. Python must be on the runner; without it the step says so.
+
 ## Adding a benchmark
 
 When a milestone adds a hot path, add its row to the budget table and a test
@@ -1165,6 +1311,31 @@ with `[Category(Benchmark.Category)]` that builds a seeded scenario at the
 milestone's scale and calls `Benchmark.Measure(name, budgetMs, warmup, runs,
 action)`. Put Unity-free ones in `CoreBenchmarks.cs` so the .NET run covers
 them.
+
+## Frame rate overlay and timings in reports (#1268)
+
+Settings, Graphics, PERFORMANCE, **Show frame rate**: Off (the default), FPS,
+or Detailed. It is a small label at the top right of the screen, under the top bar, in the
+menus and in the city, refreshed four times a second, and it never takes a
+click. `UI/Common/PerfOverlay.cs` collects the numbers every frame (also while
+the overlay is off) with `FrameTimingManager` (player setting Frame Timing
+Stats, kept on by `Editor/ProjectSetup.cs`) and the frame's own length
+(`unscaledDeltaTime`); `Core/Setup/FrameTimings.cs` (Unity-free,
+`FrameTimingsTests`) does the statistics.
+
+- **fps and ms**: the average over the last second.
+- **CPU main, render**: the average time the main thread and the render
+  thread worked in a frame, over the same second. Whichever is near the frame
+  time is what holds the frame rate back.
+- **GPU**: the graphics card's time for the frame. A dash means the graphics
+  API or the editor does not report it.
+- **worst, 1% low**: the longest frame and the frame rate of the slowest 1 %
+  of frames over the last 10 seconds; they show stutter that the average hides.
+
+A bug report carries the same numbers as one line under its description
+(average fps and frame time, CPU main and render time, GPU time, 1 % low), so
+that "it runs slowly" comes with data. The developer overlay (Ctrl+F3) is
+unchanged.
 
 ## Not yet covered
 

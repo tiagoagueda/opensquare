@@ -92,6 +92,7 @@ namespace OpenSquare.Core.Terrain.Import
 
         public HttpAnswer Send(string url, string postData, string bodyPath, int timeoutSeconds, long maxBytes, CancellationToken cancel)
         {
+            OfflineMode.ThrowIfOffline(url); // -osoffline (#1239): no connection is opened
             cancel.ThrowIfCancellationRequested();
             if (maxBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
             if (m_TryCurl)

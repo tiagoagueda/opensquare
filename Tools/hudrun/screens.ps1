@@ -19,6 +19,11 @@
 # graphics device it got and quits: with none, no picture can be drawn, and
 # the script says so and stops there.
 #
+# -Parallel N plays N players at once (default 1), each with its own output folder;
+# -osfreshsettings keeps each one's settings to itself. The pictures all come before the
+# first check, and the log and the summary keep the order of one player at a time. CI
+# plays two on a machine with four cores or more (issue #1304).
+#
 # Checks (M13 wave 2, lane R): every script in Tools\hudrun\checks\*.hud is played
 # once, at the first size, after all the pictures, with a time of their own: each
 # player is stopped after -CheckMinutes (default 15) and, with -CheckBudget, the checks
@@ -38,7 +43,8 @@
 # step of its own fail on the checks (docs/CI.md). Each player is stopped after
 # -Minutes (default 15); with -Budget, the runs still to start after that many
 # minutes in all are skipped and listed. Each stage is written, with the time,
-# to the console and to -Log when it is given.
+# to the console and to -Log when it is given. With -TimingMarks <file>, the
+# moment the checks start is added to it (Tools\ci\run-timing.ps1).
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Player,
@@ -49,7 +55,9 @@ param(
     [int]$Budget = 0,
     [int]$CheckMinutes = 15,
     [int]$CheckBudget = 0,
+    [int]$Parallel = 1,
     [string]$Log,
+    [string]$TimingMarks,
     [switch]$Window
 )
 $ErrorActionPreference = 'Continue'
@@ -72,9 +80,60 @@ function Write-PlayerLog([string]$path, [int]$lines = 12)
 # Start-Process joins its arguments with spaces and quotes none: a path is quoted here.
 function Format-Path([string]$path) { return '"' + $path + '"' }
 
-function Test-OutOfTime
+# run.ps1's arguments for one script, as a command line of a pwsh of its own.
+function Get-ScriptArguments([string]$file, [string]$dir, [int]$minutes, [int]$width, [int]$height)
 {
-    return $Budget -gt 0 -and ((Get-Date) - $started).TotalMinutes -ge $Budget
+    return @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Format-Path $runner), (Format-Path $file), (Format-Path $dir), (Format-Path $Player),
+        '-Minutes', "$minutes", '-Width', "$width", '-Height', "$height", $(if ($Window) { '-Borderless' } else { '-Offscreen' }))
+}
+
+# Plays the jobs, at most -Parallel at once, and calls $finish (job, exit code or null when it was stopped, minutes) for
+# each in the order of the list. A job still to start after $limit minutes since $since is skipped and listed.
+function Invoke-Job($list, [datetime]$since, [int]$limit, [scriptblock]$finish)
+{
+    $next = 0; $told = 0
+    while ($told -lt $list.Count)
+    {
+        $running = @($list | Where-Object { $_.Process -and -not $_.Done })
+        foreach ($job in $running)
+        {
+            $took = ((Get-Date) - $job.Begun).TotalMinutes
+            if ($job.Process.HasExited) { $job.Code = $job.Process.ExitCode }
+            # run.ps1 stops its own player after its minutes: this is for a run.ps1 that hangs, or a menu's player.
+            elseif ($took -gt $job.Minutes + $(if ($job.Kind -eq 'menu') { 0 } else { 2 })) { $job.Process.Kill($true); $job.Code = $null }
+            else { continue }
+            $job.Took = [math]::Round($took, 1)
+            $job.Done = $true
+        }
+        while ($next -lt $list.Count -and @($list | Where-Object { $_.Process -and -not $_.Done }).Count -lt [Math]::Max(1, $Parallel))
+        {
+            $job = $list[$next++]
+            if ($limit -gt 0 -and ((Get-Date) - $since).TotalMinutes -ge $limit) { $skipped.Add($job.Label); $job.Done = $true; $job.Skipped = $true; continue }
+            $job.Begun = Get-Date
+            if ($job.Kind -ne 'menu') { Write-Stage "Start $($job.Label)" }
+            try
+            {
+                if ($job.Kind -eq 'menu') { $job.Process = Start-Process -FilePath $Player -WorkingDirectory $job.Pictures -PassThru -ArgumentList $job.Args }
+                else
+                {
+                    New-Item -ItemType Directory -Force -Path $job.Dir | Out-Null
+                    $said = Join-Path $job.Dir 'run.log'
+                    $job.Process = Start-Process -FilePath (Get-Process -Id $PID).Path -PassThru -NoNewWindow -ArgumentList $job.Args `
+                        -RedirectStandardOutput $said -RedirectStandardError "$said.err"
+                }
+                $null = $job.Process.Handle # Without it, ExitCode is empty once the process has gone.
+            }
+            catch { Write-Stage "  $($job.Label): $($_.Exception.Message)"; $job.Code = $null; $job.Took = 0; $job.Done = $true }
+        }
+        while ($told -lt $list.Count -and $list[$told].Done)
+        {
+            $job = $list[$told++]
+            if ($job.Skipped) { continue }
+            try { & $finish $job $job.Code $job.Took }
+            catch { $(if ($job.Kind -eq 'check') { $checkFailures } else { $problems }).Add("$($job.Label) : $($_.Exception.Message)"); Write-Stage "  $($job.Label): $($_.Exception.Message)" }
+        }
+        if ($told -lt $list.Count) { Start-Sleep -Milliseconds 500 }
+    }
 }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -129,6 +188,7 @@ if (-not $stop -and -not $Window)
 
 if (-not $stop)
 {
+    $jobs = New-Object System.Collections.Generic.List[hashtable]
     foreach ($size in $Sizes)
     {
         if ($size -notmatch '^(\d+)x(\d+)$') { $problems.Add("Bad size '$size' (write 1920x1080)"); continue }
@@ -142,42 +202,9 @@ if (-not $stop)
             $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
             if ($Only -and $Only -notcontains $name) { continue }
             if ($size -ne $Sizes[0] -and (Get-Content $file.FullName -TotalCount 12 | Where-Object { $_ -match '^#\s*hudrun-sizes:\s*first' })) { continue }
-            if (Test-OutOfTime) { $skipped.Add("$size $name"); continue }
-            $dir = Join-Path $Out "$size\$name"
-            $begun = Get-Date
-            Write-Stage "Start $name at $size"
-            try
-            {
-                if ($Window) { & $runner $file.FullName $dir $Player -Minutes $Minutes -Width $w -Height $h -Borderless *> $null }
-                else { & $runner $file.FullName $dir $Player -Minutes $Minutes -Width $w -Height $h -Offscreen *> $null }
-                $code = $LASTEXITCODE
-                $made = 0
-                foreach ($png in Get-ChildItem $dir -Filter '*.png' -ErrorAction SilentlyContinue)
-                {
-                    Copy-Item $png.FullName (Join-Path $pictures $png.Name) -Force
-                    $made++
-                }
-                $taken += $made
-                $report = Join-Path $dir "$name.report.txt"
-                $took = [math]::Round(((Get-Date) - $begun).TotalMinutes, 1)
-                if (Test-Path $report)
-                {
-                    $last = Get-Content $report -Tail 1
-                    Write-Stage "  $name at ${size}: exit $code, $made pictures, $took minutes; $last"
-                    foreach ($l in (Select-String -Path $report -CaseSensitive -Pattern ' (REFUSED|FAIL|MISSING) '))
-                    {
-                        $problems.Add("$size $name : " + $l.Line.Trim())
-                        Write-Stage "    $($l.Line.Trim())"
-                    }
-                }
-                else
-                {
-                    $problems.Add("$size $name : no report (exit $code), see $dir\player.log")
-                    Write-Stage "  $name at ${size}: no report (exit $code) after $took minutes; the end of its player log:"
-                    Write-PlayerLog (Join-Path $dir 'player.log')
-                }
-            }
-            catch { $problems.Add("$size $name : $($_.Exception.Message)"); Write-Stage "  $name at ${size}: $($_.Exception.Message)" }
+            $jobs.Add(@{ Kind = 'script'; Name = $name; Label = "$size $name"; Size = $size; Pictures = $pictures
+                Dir = (Join-Path $Out "$size\$name"); Minutes = $Minutes
+                Args = (Get-ScriptArguments $file.FullName (Join-Path $Out "$size\$name") $Minutes $w $h) })
         }
 
         # The menu pages and Settings tabs: no city, so no script.
@@ -191,33 +218,62 @@ if (-not $stop)
                 $page = $words[0]
                 $tab = if ($words.Count -gt 1) { $words[1] } else { $null }
                 $label = if ($tab) { "menu-$page-$tab" } else { "menu-$page" }
-                if (Test-OutOfTime) { $skipped.Add("$size $label"); continue }
                 $png = Join-Path $pictures "$label.png"
                 $playerLog = Join-Path $Out "$size\$label.log"
                 Remove-Item $png -ErrorAction SilentlyContinue
-                try
-                {
-                    # Offscreen: Direct3D 11 and the picture's size by our own switches; a screen size
-                    # with no window hangs the player, and Direct3D 12 fails there (#908, main run 355).
-                    $argv = @(if ($Window) { '-popupwindow', '-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h" }
-                        else { '-batchmode', '-force-d3d11', '-osshotwidth', "$w", '-osshotheight', "$h" })
-                    $argv += @(
-                        '-logFile', (Format-Path $playerLog), '-osfreshsettings', '-osuipage', $page)
-                    if ($tab) { $argv += @('-osuitab', $tab) }
-                    $argv += @('-osuishot', (Format-Path $png))
-                    New-Item -ItemType Directory -Force -Path (Join-Path $Out $size) | Out-Null
-                    $p = Start-Process -FilePath $Player -WorkingDirectory $pictures -PassThru -ArgumentList $argv
-                    if (-not $p.WaitForExit([Math]::Min($Minutes, 3) * 60000)) { $p.Kill(); $problems.Add("$size $label : timed out") }
-                    if (Test-Path $png) { $taken++; Write-Stage "  $label at ${size}: picture" }
-                    else
-                    {
-                        $problems.Add("$size $label : no picture")
-                        Write-Stage "  $label at ${size}: no picture; the end of its player log:"
-                        Write-PlayerLog $playerLog 6
-                    }
-                }
-                catch { $problems.Add("$size $label : $($_.Exception.Message)"); Write-Stage "  $label at ${size}: $($_.Exception.Message)" }
+                New-Item -ItemType Directory -Force -Path (Join-Path $Out $size) | Out-Null
+                # Offscreen: Direct3D 11 and the picture's size by our own switches; a screen size
+                # with no window hangs the player, and Direct3D 12 fails there (#908, main run 355).
+                $argv = @(if ($Window) { '-popupwindow', '-screen-fullscreen', '0', '-screen-width', "$w", '-screen-height', "$h" }
+                    else { '-batchmode', '-force-d3d11', '-osshotwidth', "$w", '-osshotheight', "$h" })
+                $argv += @('-logFile', (Format-Path $playerLog), '-osfreshsettings', '-osuipage', $page)
+                if ($tab) { $argv += @('-osuitab', $tab) }
+                $argv += @('-osuishot', (Format-Path $png))
+                $jobs.Add(@{ Kind = 'menu'; Name = $label; Label = "$size $label"; Size = $size; Pictures = $pictures
+                    Png = $png; PlayerLog = $playerLog; Minutes = [Math]::Min($Minutes, 3); Args = $argv })
             }
+        }
+    }
+
+    Invoke-Job $jobs $started $Budget {
+        param($job, $code, $took)
+        $name = $job.Name; $size = $job.Size
+        if ($job.Kind -eq 'menu')
+        {
+            if ($null -eq $code) { $problems.Add("$($job.Label) : timed out") }
+            if (Test-Path $job.Png) { $script:taken++; Write-Stage "  $name at ${size}: picture" }
+            else
+            {
+                $problems.Add("$($job.Label) : no picture")
+                Write-Stage "  $name at ${size}: no picture; the end of its player log:"
+                Write-PlayerLog $job.PlayerLog 6
+            }
+            return
+        }
+
+        $made = 0
+        foreach ($png in Get-ChildItem $job.Dir -Filter '*.png' -ErrorAction SilentlyContinue)
+        {
+            Copy-Item $png.FullName (Join-Path $job.Pictures $png.Name) -Force
+            $made++
+        }
+        $script:taken += $made
+        $report = Join-Path $job.Dir "$name.report.txt"
+        if (Test-Path $report)
+        {
+            $last = Get-Content $report -Tail 1
+            Write-Stage "  $name at ${size}: exit $code, $made pictures, $took minutes; $last"
+            foreach ($l in (Select-String -Path $report -CaseSensitive -Pattern ' (REFUSED|FAIL|MISSING) '))
+            {
+                $problems.Add("$size $name : " + $l.Line.Trim())
+                Write-Stage "    $($l.Line.Trim())"
+            }
+        }
+        else
+        {
+            $problems.Add("$size $name : no report (exit $code), see $($job.Dir)\player.log")
+            Write-Stage "  $name at ${size}: no report (exit $code) after $took minutes; the end of its player log:"
+            Write-PlayerLog (Join-Path $job.Dir 'player.log')
         }
     }
 
@@ -229,55 +285,52 @@ if (-not $stop)
         $checkPictures = Join-Path $Out "pictures\$($Sizes[0])"
         New-Item -ItemType Directory -Force -Path $checkPictures | Out-Null
         $checksStarted = Get-Date
+        if ($TimingMarks) { Add-Content -LiteralPath $TimingMarks -Value "checks,$([DateTime]::UtcNow.ToString('o', [Globalization.CultureInfo]::InvariantCulture))" -Encoding ascii -ErrorAction SilentlyContinue }
         $checksDir = Join-Path $PSScriptRoot 'checks'
         if ($Sizes.Count -gt 0 -and (Test-Path $checksDir))
         {
+            $checks = New-Object System.Collections.Generic.List[hashtable]
             foreach ($file in Get-ChildItem $checksDir -Filter '*.hud' | Sort-Object Name)
             {
                 $name = [IO.Path]::GetFileNameWithoutExtension($file.Name)
                 if ($Only -and $Only -notcontains $name -and $Only -notcontains 'checks') { continue }
-                if ($CheckBudget -gt 0 -and ((Get-Date) - $checksStarted).TotalMinutes -ge $CheckBudget) { $skipped.Add("check $name"); continue }
                 $dir = Join-Path $Out "checks\$name"
-                $begun = Get-Date
-                $checksRun++
                 $page = 'new'; $tab = 'generated'
                 foreach ($head in (Get-Content $file.FullName -TotalCount 12))
                 {
                     if ($head -match '^#\s*hudrun-page:\s*(\S+)(?:\s+(\S+))?') { $page = $Matches[1]; if ($Matches[2]) { $tab = $Matches[2] } }
                 }
-                Write-Stage "Check $name (page $page) at $($Sizes[0])"
-                try
+                $checks.Add(@{ Kind = 'check'; Name = $name; Label = "check $name"; Size = $Sizes[0]; Dir = $dir; Minutes = $CheckMinutes
+                    Args = ((Get-ScriptArguments $file.FullName $dir $CheckMinutes $cw $ch) + @('-Page', $page, '-Tab', $tab)) })
+            }
+            Invoke-Job $checks $checksStarted $CheckBudget {
+                param($job, $code, $took)
+                $name = $job.Name; $dir = $job.Dir
+                $script:checksRun++
+                foreach ($png in Get-ChildItem $dir -Filter '*.png' -ErrorAction SilentlyContinue) { Copy-Item $png.FullName (Join-Path $checkPictures $png.Name) -Force; $script:taken++ }
+                $report = Join-Path $dir "$name.report.txt"
+                if (-not (Test-Path $report))
                 {
-                    if ($Window) { & $runner $file.FullName $dir $Player -Minutes $CheckMinutes -Width $cw -Height $ch -Page $page -Tab $tab -Borderless *> $null }
-                    else { & $runner $file.FullName $dir $Player -Minutes $CheckMinutes -Width $cw -Height $ch -Page $page -Tab $tab -Offscreen *> $null }
-                    $code = $LASTEXITCODE
-                    foreach ($png in Get-ChildItem $dir -Filter '*.png' -ErrorAction SilentlyContinue) { Copy-Item $png.FullName (Join-Path $checkPictures $png.Name) -Force; $taken++ }
-                    $report = Join-Path $dir "$name.report.txt"
-                    $took = [math]::Round(((Get-Date) - $begun).TotalMinutes, 1)
-                    if (-not (Test-Path $report))
-                    {
-                        $checkFailures.Add("$name : no report (exit $code), see $dir\player.log")
-                        Write-Stage "  CHECK FAILED $name : no report (exit $code) after $took minutes; the end of its player log:"
-                        Write-PlayerLog (Join-Path $dir 'player.log')
-                        continue
-                    }
-
-                    foreach ($l in (Select-String -Path $report -CaseSensitive -Pattern ' SKIPPED ')) { Write-Stage "  check $name skipped: $($l.Line.Trim())" }
-                    $bad = @(Select-String -Path $report -CaseSensitive -Pattern ' (REFUSED|FAIL|MISSING) ')
-                    $done = @(Select-String -Path $report -Pattern '^# \d+ step\(s\) not ok')
-                    if ($bad.Count -eq 0 -and $done.Count -eq 0)
-                    {
-                        $checkFailures.Add("$name : the player stopped before the last step (exit $code), see $dir\player.log")
-                        Write-Stage "  CHECK FAILED $name : the report has no end: the player stopped early (exit $code)"
-                    }
-                    foreach ($l in $bad)
-                    {
-                        $checkFailures.Add("$name : " + $l.Line.Trim())
-                        Write-Stage "  CHECK FAILED $name : $($l.Line.Trim())"
-                    }
-                    if ($bad.Count -eq 0 -and $done.Count -gt 0) { Write-Stage "  check $name passed in $took minutes" }
+                    $checkFailures.Add("$name : no report (exit $code), see $dir\player.log")
+                    Write-Stage "  CHECK FAILED $name : no report (exit $code) after $took minutes; the end of its player log:"
+                    Write-PlayerLog (Join-Path $dir 'player.log')
+                    return
                 }
-                catch { $checkFailures.Add("$name : $($_.Exception.Message)"); Write-Stage "  CHECK FAILED $name : $($_.Exception.Message)" }
+
+                foreach ($l in (Select-String -Path $report -CaseSensitive -Pattern ' SKIPPED ')) { Write-Stage "  check $name skipped: $($l.Line.Trim())" }
+                $bad = @(Select-String -Path $report -CaseSensitive -Pattern ' (REFUSED|FAIL|MISSING) ')
+                $done = @(Select-String -Path $report -Pattern '^# \d+ step\(s\) not ok')
+                if ($bad.Count -eq 0 -and $done.Count -eq 0)
+                {
+                    $checkFailures.Add("$name : the player stopped before the last step (exit $code), see $dir\player.log")
+                    Write-Stage "  CHECK FAILED $name : the report has no end: the player stopped early (exit $code)"
+                }
+                foreach ($l in $bad)
+                {
+                    $checkFailures.Add("$name : " + $l.Line.Trim())
+                    Write-Stage "  CHECK FAILED $name : $($l.Line.Trim())"
+                }
+                if ($bad.Count -eq 0 -and $done.Count -gt 0) { Write-Stage "  check $name passed in $took minutes" }
             }
         }
     }

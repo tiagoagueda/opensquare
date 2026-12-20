@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Economy;
+
+namespace OpenSquare.Core.Politics
+{
+    /// <summary>One party's expected vote in a <see cref="VotePreview"/>.</summary>
+    public struct PartyPreview
+    {
+        public int PartyId;
+        public string Name;
+
+        /// <summary>Its seats in the deciding body today (0 when nothing is voted by a body).</summary>
+        public int Seats;
+        public Vote Vote;
+        public PartyBallot Ballot;
+    }
+
+    /// <summary>
+    /// What would happen if a proposal were put today (issue #899), found without putting it: who lives within
+    /// its neighbourhood, how they and the whole town stand, and how each party would vote on that count.
+    /// </summary>
+    public sealed class VotePreview
+    {
+        /// <summary>Who decides: the mayor alone, an elected body, a referendum or the state.</summary>
+        public Approver DecidedBy;
+
+        /// <summary>Households within the proposal's neighbourhood.</summary>
+        public int NeighbourHouseholds;
+
+        /// <summary>Of those, the households whose stance is against it.</summary>
+        public int NeighbourHouseholdsAgainst;
+
+        /// <summary>Electors in the neighbourhood and how many of them are against (<see cref="Proposal.LocalElectors"/>, <see cref="Proposal.LocalOpposed"/>).</summary>
+        public long NeighbourElectors, NeighbourElectorsAgainst;
+
+        /// <summary>Electors in the whole town for it and against it.</summary>
+        public long TownFor, TownAgainst;
+
+        /// <summary>The neighbours' opposition, 0 to 10 000.</summary>
+        public int LocalOppositionBp;
+
+        /// <summary>Where neighbouring households live (at most the cap asked for), and for each whether it is against.</summary>
+        public readonly List<MapPoint> Homes = new List<MapPoint>();
+        public readonly List<bool> HomeAgainst = new List<bool>();
+
+        /// <summary>Every party's vote on today's count, in party order.</summary>
+        public readonly List<PartyPreview> Parties = new List<PartyPreview>();
+
+        /// <summary>Seats for, against and in all, when an elected body decides; otherwise 0.</summary>
+        public int SeatsFor, SeatsAgainst, SeatsTotal;
+
+        /// <summary>Whether the body would pass it on today's count (only meaningful when <see cref="DecidedBy"/> is a body).</summary>
+        public bool WouldPass;
+    }
+
+    public sealed partial class PoliticsWorld
+    {
+        /// <summary>
+        /// How <paramref name="r"/> would fare if it were submitted now, without submitting it or changing anything:
+        /// the neighbourhood's households, the count for and against, and each party's vote on it. The parties'
+        /// votes weigh the count as it stands (the decision later may differ as opinion moves and a petition grows).
+        /// <paramref name="maxHomes"/> bounds the homes listed to be marked on the map.
+        /// </summary>
+        public VotePreview Preview(ProposalRequest r, int maxHomes = 500)
+        {
+            var p = new Proposal
+            {
+                Id = -1,
+                Kind = r.Kind ?? Decisions.Works,
+                Title = new LocalText(r.Title ?? r.Kind, r.TitleArgs ?? Array.Empty<object>()),
+                CostCents = Math.Max(0, r.CostCents),
+                HasLocation = r.HasLocation,
+                Location = r.Location,
+                RadiusM = Math.Max(0, r.RadiusM),
+                Stance = r.Stance,
+                Contested = r.Contested,
+                SponsorParty = r.SponsorParty,
+                SubmittedDay = Day,
+            };
+            if (r.LocalImpactBp != null) Array.Copy(r.LocalImpactBp, p.LocalImpactBp, Math.Min(Topics.Count, r.LocalImpactBp.Length));
+            if (r.CityImpactBp != null) Array.Copy(r.CityImpactBp, p.CityImpactBp, Math.Min(Topics.Count, r.CityImpactBp.Length));
+            p.Rule = m_Rules.ApprovalFor(p.Kind, p.CostCents);
+            Count(p);
+
+            var preview = new VotePreview
+            {
+                DecidedBy = p.Rule.By,
+                NeighbourElectors = p.LocalElectors,
+                NeighbourElectorsAgainst = p.LocalOpposed,
+                TownFor = p.CityFor,
+                TownAgainst = p.CityAgainst,
+                LocalOppositionBp = p.LocalOppositionBp,
+            };
+
+            IReadOnlyList<VoterHousehold> voters = Electorate.Voters;
+            IReadOnlyList<HouseholdOpinion> opinions = Electorate.Opinions;
+            if (p.HasLocation && p.RadiusM > 0)
+            {
+                for (int i = 0; i < voters.Count; i++)
+                {
+                    VoterHousehold v = voters[i];
+                    if (v.Home.DistanceTo(p.Location) >= p.RadiusM) continue;
+                    bool against = Electorate.Stance(opinions[i], v, p) < -1_500;
+                    preview.NeighbourHouseholds++;
+                    if (against) preview.NeighbourHouseholdsAgainst++;
+                    if (preview.Homes.Count < maxHomes)
+                    {
+                        preview.Homes.Add(v.Home);
+                        preview.HomeAgainst.Add(against);
+                    }
+                }
+            }
+
+            string body = p.Rule.BodyId ?? m_Rules.MayorFrom;
+            IReadOnlyList<int> seats = SeatsIn(body);
+            foreach (Party party in m_Parties)
+            {
+                int s = p.Rule.By == Approver.Body && party.Id < seats.Count ? seats[party.Id] : 0;
+                Vote vote = PartyVote(party, p, out PartyBallot ballot);
+                ballot.Seats = s;
+                preview.Parties.Add(new PartyPreview { PartyId = party.Id, Name = party.Name, Seats = s, Vote = vote, Ballot = ballot });
+                preview.SeatsTotal += s;
+                if (vote == Vote.For) preview.SeatsFor += s;
+                else if (vote == Vote.Against) preview.SeatsAgainst += s;
+            }
+
+            preview.WouldPass = p.Rule.By == Approver.Body
+                && Passes(p.Rule.Majority, new VoteRecord { For = preview.SeatsFor, Against = preview.SeatsAgainst, Total = preview.SeatsTotal });
+            return preview;
+        }
+    }
+}

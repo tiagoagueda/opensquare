@@ -76,7 +76,8 @@ namespace OpenSquare.UI
                 cell.Add(new Icon(LaneStripChoices.Icon(lane.Type)));
                 if (LaneStripChoices.Directed(lane.Type))
                 {
-                    cell.Add(new Icon(LaneStripChoices.DirectionIcon(lane.Direction)).Classes("os-lane-arrow"));
+                    bool gauntlet = section.TramForm(i) == Core.Rail.TramTrackForm.Gauntlet;
+                    cell.Add(new Icon(gauntlet ? LaneStripChoices.GauntletIcon : LaneStripChoices.DirectionIcon(lane.Direction)).Classes("os-lane-arrow"));
                 }
 
                 cell.Add(Ui.Raw(DisplayUnits.StripWidth(lane.Width), "os-lane-width"));
@@ -252,6 +253,14 @@ namespace OpenSquare.UI
                 {
                     shape.Add(LaneEditorHud.LaneButton(LaneStripChoices.DirectionIcon(direction), LaneStripChoices.DirectionName(direction),
                         lane.Direction == direction, true, () => Edit(s => s.SetDirection(at, direction))));
+                }
+
+                // Both tracks interlaced in the room of one (#1280).
+                if (LaneStripChoices.HasGauntlet(lane))
+                {
+                    bool gauntlet = section.TramForm(at) == Core.Rail.TramTrackForm.Gauntlet;
+                    shape.Add(LaneEditorHud.LaneButton(LaneStripChoices.GauntletIcon, LaneStripChoices.GauntletName,
+                        gauntlet, true, () => Edit(s => s.SetGauntlet(at, !gauntlet))));
                 }
 
                 shape.Add(Ui.Box("os-lane-gap"));

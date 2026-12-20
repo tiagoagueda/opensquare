@@ -300,6 +300,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryRiverSideHasItsRiverOnTheMapWhateverTheSeed()
         {
             const float w = 6000f, l = 6000f;
@@ -425,6 +426,7 @@ namespace OpenSquare.Tests
         static bool Near((float x, float z) p, float x, float z) => Math.Abs(p.x - x) < 1f && Math.Abs(p.z - z) < 1f;
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void RiversMeetTheLakeAndEachOtherAsWaterWould()
         {
             // The probe of #957, over every layout: on m13/wave6, 42 % of the rivers to the sea ran through the lake and
@@ -571,6 +573,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryCombinationOfSidesHasARoadToTheOutside()
         {
             foreach ((float w, float l, float level) in new[] { (4000f, 4000f, 0.25f), (6000f, 3000f, 1f) })

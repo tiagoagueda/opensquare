@@ -166,11 +166,12 @@ namespace OpenSquare.Tests.EditMode
         [Test]
         public void AGoodWindowsPlayerIsCheckedUnpackedAndMadePending()
         {
-            UpdateCheckTests.ScriptedWeb web = Serve(Zip, GoodZip(), out ReleaseInfo release);
+            byte[] zip = GoodZip(); // once: each build stamps its entries with the time, so a second one can differ
+            UpdateCheckTests.ScriptedWeb web = Serve(Zip, zip, out ReleaseInfo release);
             string seen = null;
             SelfUpgrade.Pending pending = SelfUpgrade.Prepare(web, release, null, PlayerPlatform.WindowsX64, m_Install, CancellationToken.None, path => seen = path);
             Assert.That(pending.Version, Is.EqualTo(Version));
-            Assert.That(pending.Sha256, Is.EqualTo(Sha(GoodZip())));
+            Assert.That(pending.Sha256, Is.EqualTo(Sha(zip)));
             Assert.That(seen, Does.EndWith(Zip));
             Assert.That(File.ReadAllText(Path.Combine(Stage, "new", "OpenSquare.exe")), Is.EqualTo("the new player"));
             Assert.That(File.Exists(Path.Combine(Stage, "new", "OpenSquare_Data", "data.unity3d")), Is.True);
@@ -608,6 +609,17 @@ namespace OpenSquare.Tests.EditMode
             return (helper.ExitCode, install);
         }
 
+        /// <summary>What is left in the work folder, for a failure's message (#1230): empty when it is gone.</summary>
+        static string Left(string install)
+        {
+            string stage = SelfUpgrade.StageOf(install);
+            if (!Directory.Exists(stage)) return string.Empty;
+            var left = new List<string>();
+            foreach (string entry in Directory.GetFileSystemEntries(stage, "*", SearchOption.AllDirectories)) left.Add(Path.GetRelativePath(stage, entry));
+            left.Sort(StringComparer.Ordinal);
+            return "; left in it: " + (left.Count == 0 ? "nothing" : string.Join(", ", left));
+        }
+
         [Test]
         public void TheLinuxHelperSwapsTheFilesAndStartsTheNewPlayer()
         {
@@ -616,7 +628,41 @@ namespace OpenSquare.Tests.EditMode
             Assert.That(File.ReadAllText(Path.Combine(install, "OpenSquare_Data", "a")), Is.EqualTo("new data"));
             Assert.That(File.Exists(Path.Combine(m_Root, "ran-new")), Is.True);
             Assert.That(File.Exists(Path.Combine(m_Root, "ran-old")), Is.False);
-            Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started");
+            Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started" + Left(install));
+        }
+
+        [Test]
+        public void TheLinuxHelperLeavesNoWorkFolderWhenTheNewPlayerStartsAndClosesAtOnce()
+        {
+            // #1183: a player that writes started.txt and exits straight away can be seen "exited" by the
+            // helper in the same check; that path must clear the work folder as the other one does.
+            for (int run = 0; run < 6; run++)
+            {
+                if (Directory.Exists(Path.Combine(m_Root, "linux game"))) Directory.Delete(Path.Combine(m_Root, "linux game"), true);
+                var (exit, install) = RunLinuxHelper("#!/bin/sh\necho ok > \"$OS_UPGRADE_STAGE/started.txt\"\nexit 0\n");
+                Assert.That(exit, Is.EqualTo(0), "run " + run);
+                Assert.That(File.ReadAllText(Path.Combine(install, "OpenSquare_Data", "a")), Is.EqualTo("new data"), "run " + run);
+                Assert.That(Directory.Exists(SelfUpgrade.StageOf(install)), Is.False, "the work folder goes once the new player has started, run " + run + Left(install));
+            }
+        }
+
+        [Test]
+        public void EveryStartedBranchOfBothHelpersRemovesTheWorkFolder()
+        {
+            // The Windows helper cannot run here, so check its text: each line that sees started.txt
+            // and then exits cleanly must also remove the work folder.
+            foreach (var (script, removal) in new[] { (SelfUpgrade.WindowsScript, "Remove-Item -LiteralPath $stage -Recurse"), (SelfUpgrade.LinuxScript, "clear_stage") })
+            {
+                int seen = 0;
+                foreach (string line in script.Split('\n'))
+                {
+                    if (!line.Contains("started") || !line.Contains("exit 0")) continue;
+                    seen++;
+                    Assert.That(line, Does.Contain(removal), line.Trim());
+                }
+
+                Assert.That(seen, Is.EqualTo(2), "both the 'started' and the 'exited but had started' branches");
+            }
         }
 
         [Test]

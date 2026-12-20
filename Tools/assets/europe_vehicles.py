@@ -172,8 +172,79 @@ def pantograph(m, z, top, roof, name="pantograph"):
 
 
 def moving_parts(m):
-    """The [animation] parts of a vehicle: its pantographs, moved by the wire driver."""
-    return [f"{name}:wire" for name, _, _ in m.children if name.startswith("pantograph")]
+    """The [animation] parts of a vehicle: its pantographs, moved by the wire driver, in whichever body section they stand."""
+    parts = []
+    for name, _, c in m.children:
+        if name.startswith("pantograph"):
+            parts.append(f"{name}:wire")
+        elif name.startswith("section-"):
+            parts += moving_parts(c)
+    return parts
+
+
+# --- Body sections of articulated vehicles (#1330) ----------------------------
+# docs/ASSETS.md "Body sections of articulated vehicles": section-N nodes at the
+# vehicle's origin, so everything in them keeps the whole vehicle's coordinates,
+# bellows-N nodes between them, and the [vehicle_sections] table.
+
+def split(m, joints, carried):
+    """Divides a vehicle into body sections, front first: the z of each joint, and what carries each section
+    (its bogies' centres or its axles, front first; [] hangs between its neighbours). Returns the section
+    nodes to build in. With no joints the vehicle stays in one piece and only its table is written."""
+    joints, carried = [round(z, 3) for z in joints], [[round(z, 3) for z in row] for row in carried]
+    if len(joints) != len(carried) - 1 or any(a <= b for row in [joints] + carried for a, b in zip(row, row[1:])):
+        sys.exit(f"sections: joints {joints} and carried {carried} do not run from the front to the back")
+    m.sections = (joints, carried)
+    if not joints:
+        return [m]
+    return [m.child(f"section-{i + 1}", (0, 0, 0)) for i in range(len(carried))]
+
+
+def bellows(m, n, z, gap, half_w, y0, y1, mat="rubber", rings=5):
+    """The gangway bellows at joint n (1 between sections 1 and 2), `gap` long about z: rings along it that
+    the game fans out on a curve, each a fold standing a little proud of a core that overlaps the next one's,
+    so no daylight shows between them. Returns the bellows node, for a bogie under the joint."""
+    b = m.child(f"bellows-{n}", (0, 0, 0))
+    pitch = gap / rings
+    for k in range(rings):
+        c = b.child("ring", (0, 0, z + gap / 2 - pitch * (k + 0.5)))
+        c.box(mat, -half_w, half_w, y0, y1, -pitch * 0.3, pitch * 0.3)
+        # The core reaches over the neighbouring folds, but not out of the gap while the vehicle is straight.
+        front, back = pitch * (0.5 if k == 0 else 0.95), pitch * (0.5 if k == rings - 1 else 0.95)
+        c.box("paint_black", -half_w + 0.05, half_w - 0.05, y0 + 0.05, y1 - 0.05, -back, front)
+    return b
+
+
+def sections_toml(m):
+    """The [vehicle_sections] lines of a model made with split(); none for one without."""
+    if not getattr(m, "sections", None):
+        return []
+    joints, carried = m.sections
+
+    def row(zs):
+        return "[" + ", ".join(fnum(z) for z in zs) + "]"
+
+    return ["[vehicle_sections]", f"joints_m = {row(joints)}", "carried_m = [" + ", ".join(row(c) for c in carried) + "]", ""]
+
+
+def check_sections(vid, m):
+    """Refuses a split model the game's checks would warn of, or whose doors, wheels or bodies leave their own section."""
+    nodes = {name: c for name, _, c in m.children if name.startswith("section-")}
+    if not nodes:
+        return
+    if m.parts or any(not name.startswith(("section-", "bellows-")) for name, _, _ in m.children):
+        sys.exit(f"{vid}: parts outside the body sections")
+    joints, carried = m.sections
+    lo, hi = m.bounds()
+    ends = [hi[2]] + list(joints) + [lo[2]]
+    for i, row in enumerate(carried):
+        c = nodes[f"section-{i + 1}"]
+        clo, chi = c.bounds()
+        if any(not clo[2] - 1.0 <= z <= chi[2] + 1.0 for z in row):
+            sys.exit(f"{vid}: section {i + 1} is carried outside its body")
+        if chi[2] < ends[i] - 1.0 or clo[2] > ends[i + 1] + 1.0:
+            sys.exit(f"{vid}: section {i + 1} does not reach its joints")
+        check_doors(f"{vid} section {i + 1}", c)
 
 
 # =============================================================================
@@ -239,17 +310,34 @@ def rigid_lorry(m):
     wheels(m, W, (-hl + 2.6, hl - 1.4), 0.5, 0.3)
 
 
+def TRACTOR_AXLES(hl):
+    return (hl - 1.5, hl - 4.6, hl - 5.9)
+
+
+def TRAILER_AXLES(hl):
+    return (-hl + 4.0, -hl + 2.7, -hl + 1.4)
+
+
+def semi_trailer(m, hl):
+    """The tractor and the semi-trailer of a 16.5 m lorry, hinged at the kingpin (#1330). Directive 96/53/EC, annex I:
+    at most 12.00 m from the kingpin to the trailer's back and 2.04 m from it to any corner of its front; 11.9 m and,
+    with the trailer's front 3 m behind the bumper, 2.04 m here, over the front drive axle. The trailer's corners then
+    swing clear of the cab."""
+    return split(m, [-hl + 11.9], [TRACTOR_AXLES(hl), TRAILER_AXLES(hl)])
+
+
 @vehicle("articulated-lorry", "Articulated lorry", "A tractor unit and curtain-sided semi-trailer at the EU limit of 16.5 m, 40 tonnes.", "road", 90, passengers=1, cargo=25.0)
 def articulated_lorry(m):
     L, W = 16.5, 2.55
     hl = L / 2
-    cab(m, W, hl - 2.3, hl, 3.6, "blue_paint")
-    m.taper("blue_paint", W - 0.2, W - 0.4, 3.6, 3.85, hl - 2.3, hl - 0.6, hl - 2.2, hl - 0.9)  # roof deflector
-    m.box("paint_grey", -0.5, 0.5, 0.6, 1.0, hl - 5.5, hl - 2.3)
-    m.box("paint_silver", -W / 2, W / 2, 1.2, 4.0, -hl, hl - 3.0)
-    m.box("paint_grey", -W / 2, W / 2, 1.0, 1.2, -hl, hl - 3.0)
-    wheels(m, W, (hl - 1.5, hl - 4.6, hl - 5.9), 0.5, 0.3)
-    wheels(m, W, (-hl + 1.4, -hl + 2.7, -hl + 4.0), 0.5, 0.3)
+    tractor, trailer = semi_trailer(m, hl)
+    cab(tractor, W, hl - 2.3, hl, 3.6, "blue_paint")
+    tractor.taper("blue_paint", W - 0.2, W - 0.4, 3.6, 3.85, hl - 2.3, hl - 0.6, hl - 2.2, hl - 0.9)  # roof deflector
+    tractor.box("paint_grey", -0.5, 0.5, 0.6, 0.98, hl - 6.3, hl - 2.3)
+    trailer.box("paint_silver", -W / 2, W / 2, 1.2, 4.0, -hl, hl - 3.0)
+    trailer.box("paint_grey", -W / 2, W / 2, 1.0, 1.2, -hl, hl - 3.0)
+    wheels(tractor, W, TRACTOR_AXLES(hl), 0.5, 0.3)
+    wheels(trailer, W, TRAILER_AXLES(hl), 0.5, 0.3)
 
 
 @vehicle("city-bus", "City bus", "A 12 m low-floor city bus.", "road", 80, passengers=90)
@@ -261,31 +349,42 @@ def city_bus(m, side=-1):
     wheels(m, 2.55, (-hl + 3.3, hl - 2.7), 0.5, 0.3)
 
 
+def bendy_bus(m, paint, side):
+    """An 18 m bus of two bodies, hinged behind its middle axle (#1330), the rear one trailing on one axle. Returns the front body."""
+    hl = 9.0
+    front, rear = split(m, [hl - 11.3], [[hl - 2.7, hl - 8.6], [-hl + 2.2]])
+    bus_body(front, hl - 11.0, hl, paint, rear=False)
+    bellows(m, 1, hl - 11.3, 0.6, 1.2, 0.5, 2.9, rings=6)
+    bus_body(rear, -hl, hl - 11.6, paint, front=False)
+    door(front, side * 1.275, hl - 1.2, 1.1, 0.35, 2.75)
+    door(front, side * 1.275, hl - 5.6, 1.25, 0.35, 2.75)
+    door(rear, side * 1.275, -hl + 3.6, 1.25, 0.35, 2.75)
+    wheels(front, 2.55, (hl - 2.7, hl - 8.6), 0.5, 0.3)
+    wheels(rear, 2.55, (-hl + 2.2,), 0.5, 0.3)
+    return front
+
+
 @vehicle("articulated-bus", "Articulated bus", "An 18 m bendy bus for busy routes.", "road", 80, passengers=140)
 def articulated_bus(m, side=-1):
-    hl = 9.0
-    bus_body(m, hl - 11.0, hl, "paint_teal", rear=False)
-    m.box("rubber", -1.2, 1.2, 0.5, 2.9, hl - 11.6, hl - 11.0)
-    bus_body(m, -hl, hl - 11.6, "paint_teal", front=False)
-    door(m, side * 1.275, hl - 1.2, 1.1, 0.35, 2.75)
-    for zc in (hl - 5.6, -hl + 3.6):
-        door(m, side * 1.275, zc, 1.25, 0.35, 2.75)
-    wheels(m, 2.55, (hl - 2.7, hl - 8.6, -hl + 2.2), 0.5, 0.3)
+    bendy_bus(m, "paint_teal", side)
 
 
 @vehicle("biarticulated-bus", "Bi-articulated bus", "A 24 m double-bendy bus with five doors, for bus rapid transit lines on their own busways.", "road", 70, passengers=190)
 def biarticulated_bus(m, side=-1):
     # Three bodies and two joints: 9.4 + 0.6 + 6.6 + 0.6 + 6.8 = 24 m (issue #421).
     hl = 12.0
-    bus_body(m, hl - 9.4, hl, "paint_orange", rear=False)
-    m.box("rubber", -1.2, 1.2, 0.5, 2.9, hl - 10.0, hl - 9.4)
-    bus_body(m, hl - 16.6, hl - 10.0, "paint_orange", front=False, rear=False)
-    m.box("rubber", -1.2, 1.2, 0.5, 2.9, hl - 17.2, hl - 16.6)
-    bus_body(m, -hl, hl - 17.2, "paint_orange", front=False)
-    door(m, side * 1.275, hl - 1.2, 1.1, 0.35, 2.75)
-    for zc in (hl - 6.0, hl - 13.3, -hl + 4.4, -hl + 1.6):
-        door(m, side * 1.275, zc, 1.25, 0.35, 2.75)
-    wheels(m, 2.55, (hl - 2.7, hl - 7.9, hl - 14.8, -hl + 2.4), 0.5, 0.3)
+    joints, axles = (hl - 9.7, hl - 16.9), ((hl - 2.7, hl - 7.9), (hl - 14.8,), (-hl + 2.4,))
+    front, middle, rear = bodies = split(m, joints, axles)
+    bus_body(front, hl - 9.4, hl, "paint_orange", rear=False)
+    bus_body(middle, hl - 16.6, hl - 10.0, "paint_orange", front=False, rear=False)
+    bus_body(rear, -hl, hl - 17.2, "paint_orange", front=False)
+    for n, z in enumerate(joints):
+        bellows(m, n + 1, z, 0.6, 1.2, 0.5, 2.9, rings=6)
+    door(front, side * 1.275, hl - 1.2, 1.1, 0.35, 2.75)
+    for s, zc in ((front, hl - 6.0), (middle, hl - 13.3), (rear, -hl + 4.4), (rear, -hl + 1.6)):
+        door(s, side * 1.275, zc, 1.25, 0.35, 2.75)
+    for s, zs in zip(bodies, axles):
+        wheels(s, 2.55, zs, 0.5, 0.3)
 
 
 @vehicle("autonomous-shuttle", "Autonomous shuttle", "A 6 m self-driving electric shuttle with no driver's seat, for short loops and on-demand rides.", "road", 40, passengers=15)
@@ -360,16 +459,10 @@ def coach(m):
 @vehicle("articulated-trolleybus", "Articulated trolleybus", "An 18 m bendy trolleybus fed by two poles from overhead wires, for busy wired routes.", "road", 70, passengers=145)
 def articulated_trolleybus(m, side=-1):
     hl = 9.0
-    bus_body(m, hl - 11.0, hl, "paint_orange", rear=False)
-    m.box("rubber", -1.2, 1.2, 0.5, 2.9, hl - 11.6, hl - 11.0)
-    bus_body(m, -hl, hl - 11.6, "paint_orange", front=False)
-    door(m, side * 1.275, hl - 1.2, 1.1, 0.35, 2.75)
-    for zc in (hl - 5.6, -hl + 3.6):
-        door(m, side * 1.275, zc, 1.25, 0.35, 2.75)
-    m.box("paint_grey", -0.8, 0.8, 3.05, 3.35, hl - 7.0, hl - 3.0)  # traction equipment on the front car's roof
-    for x in (-0.3, 0.3):
-        m.beam("paint_black", (x, 3.4, hl - 7.0), (x, 3.95, hl - 11.9), 0.07)
-    wheels(m, 2.55, (hl - 2.7, hl - 8.6, -hl + 2.2), 0.5, 0.3)
+    front = bendy_bus(m, "paint_orange", side)
+    front.box("paint_grey", -0.8, 0.8, 3.05, 3.35, hl - 7.0, hl - 3.0)  # traction equipment on the front car's roof
+    for x in (-0.3, 0.3):  # the poles, hinged on the front car, reach out over the bellows
+        front.beam("paint_black", (x, 3.4, hl - 7.0), (x, 3.95, hl - 11.9), 0.07)
 
 
 @vehicle("double-deck-coach", "Double-deck coach", "A 14 m three-axle double-deck coach with a luggage hold, for the busiest intercity routes.", "road", 100, passengers=80)
@@ -462,12 +555,87 @@ def tank_lorry(m):
     wheels(m, W, (-hl + 2.0, -hl + 3.35, hl - 1.4), 0.5, 0.3)
 
 
+# The layers of a timber lorry's load of logs (#943): one node each, named for the share of a full
+# load at which it shows (load-25 ... load-100), as on the stanchion wagons (#939): the game draws the
+# lorry empty, half or fully loaded, and the logs layer by layer while it is loaded.
+LOG_LAYERS = 4
+
+
+def timber_bed(m, z0, z1, bed, W, post, pairs, stacks, crane_z):
+    """A timber lorry's bed from z0 to z1 at height `bed`: a deck with a bolster and a pair of stanchions
+    (`post` metres tall) at each of its `pairs` places, the logs laid along it in `stacks` stacks and
+    LOG_LAYERS layers (each layer a load node), and a rear-mounted knuckle crane at `crane_z` folded over
+    the load (its booms stowed forward above the stanchions, its grapple hanging at the end, #943)."""
+    hw = W / 2 - 0.1
+    m.box("paint_grey", -hw, hw, bed, bed + 0.08, z0, z1)
+    top = bed + 0.08
+    clear = W - 0.5  # between the stanchions
+    zl = z0 + 1.7  # the load starts ahead of the crane's pedestal
+    for k in range(pairs):
+        z = zl + 0.35 + (z1 - zl - 0.7) * k / (pairs - 1)
+        m.box("paint_black", -hw, hw, top, top + 0.1, z - 0.1, z + 0.1)  # bolster
+        for sx in (-1, 1):
+            a, b = sorted((sx * clear / 2, sx * (clear / 2 + 0.1)))
+            m.box("paint_grey", a, b, top, top + post, z - 0.06, z + 0.06)
+    across = int(clear // min(0.5, 0.85 * post / (1 + 0.866 * (LOG_LAYERS - 1)))) + 1
+    d = clear / across
+    pitch = (z1 - zl - 0.7) / stacks
+    length = pitch - 0.2
+    for layer in range(LOG_LAYERS):
+        node = m.child(f"load-{round(100 * (layer + 1) / LOG_LAYERS)}", (0.0, top + 0.1, 0.0))
+        count = across if layer % 2 == 0 else across - 1
+        y = d / 2 + layer * 0.866 * d
+        for s in range(stacks):
+            zc = zl + 0.35 + (s + 0.5) * pitch
+            for e in (-1, 1):
+                a, b = sorted((zc + e * (length / 2 - 0.05), zc + e * (length / 2 - 0.03)))
+                node.box("timber", -count * d / 2 + 0.05, count * d / 2 - 0.05, y - d * 0.42, y + d * 0.42, a, b)  # cut ends
+            for i in range(count):
+                x = (i - (count - 1) / 2) * d
+                rr = d / 2 * (0.88 + 0.04 * ((i * 3 + layer * 5 + s * 7) % 4))
+                node.tube("bark", (x, y, zc - length / 2), (x, y, zc + length / 2), rr, rr, seg=6)
+    # The crane, folded: outriggers in, a column on the frame, the inner boom stowed forward over the stanchions,
+    # the outer boom folded back on it, the grapple hanging from its end.
+    ytop = top + post + 0.35
+    m.box("paint_orange", -0.4, 0.4, top, top + 0.5, crane_z - 0.45, crane_z + 0.45)  # pedestal
+    m.tube("paint_orange", (0, top + 0.5, crane_z), (0, ytop, crane_z), 0.2, 0.17, seg=8)  # column
+    m.beam("paint_orange", (0, ytop, crane_z), (0, ytop, crane_z + 3.0), 0.2)  # inner boom
+    m.beam("paint_orange", (0, ytop + 0.22, crane_z + 3.0), (0, ytop + 0.22, crane_z + 0.9), 0.15)  # outer boom, folded back
+    m.beam("paint_black", (0, ytop + 0.22, crane_z + 0.9), (0, ytop - 0.1, crane_z + 0.9), 0.04)  # grapple chain
+    m.box("paint_black", -0.3, 0.3, ytop - 0.35, ytop - 0.08, crane_z + 0.8, crane_z + 1.0)  # grapple
+    for sx in (-1, 1):
+        m.box("paint_orange", sx * (hw - 0.05) - 0.1, sx * (hw - 0.05) + 0.1, bed - 0.2, bed + 0.05, crane_z - 0.3, crane_z + 0.3)  # outrigger beams
+
+
+@vehicle("timber-lorry", "Timber lorry", "A three-axle rigid lorry with stanchions for logs and its own knuckle crane at the back, folded while it drives, 9 tonnes of logs.", "road", 80, passengers=1, cargo=9.0)
+def timber_lorry(m):
+    L, W = 10.0, 2.55
+    hl = L / 2
+    cab(m, W, hl - 2.2, hl, 3.0, "paint_white")
+    m.box("paint_grey", -0.5, 0.5, 0.55, 0.95, -hl + 0.3, hl - 2.2)  # chassis
+    timber_bed(m, -hl, hl - 2.35, 1.0, W, 1.9, 3, 2, -hl + 0.8)
+    wheels(m, W, (-hl + 1.5, -hl + 2.85, hl - 1.4), 0.5, 0.3)
+
+
+@vehicle("timber-lorry-artic", "Timber lorry with trailer", "A tractor and a semi-trailer with stanchions for logs and a knuckle crane at the back, folded while it drives, at the 16.5 m limit, 25 tonnes of logs.", "road", 80, passengers=1, cargo=25.0)
+def timber_lorry_artic(m):
+    L, W = 16.5, 2.55
+    hl = L / 2
+    tractor, trailer = semi_trailer(m, hl)
+    cab(tractor, W, hl - 2.3, hl, 3.6, "paint_white")
+    tractor.box("paint_grey", -0.5, 0.5, 0.6, 0.98, hl - 6.3, hl - 2.3)  # tractor chassis
+    trailer.box("paint_grey", -0.5, 0.5, 0.75, 1.0, -hl, hl - 7.0)  # trailer frame, clear of the tractor's
+    timber_bed(trailer, -hl, hl - 3.0, 1.0, W, 2.0, 5, 3, -hl + 0.8)
+    wheels(tractor, W, TRACTOR_AXLES(hl), 0.5, 0.3)
+    wheels(trailer, W, TRAILER_AXLES(hl), 0.5, 0.3)
+
+
 @vehicle("bicycle", "Bicycle", "An upright town bicycle.", "road", 25)
 def bicycle(m):
     r = 0.35
     for z in (-0.53, 0.53):
         spin_wheel(m, "tyre", 0, r, z, r, 0.04, seg=14)
-    seat, bars = (0, 0.95, -0.2), (0, 1.0, 0.42)
+    bars = (0, 1.0, 0.42)
     crank = (0, 0.3, -0.05)
     m.beam("blue_paint", (0, r, -0.53), crank, 0.035)
     m.beam("blue_paint", crank, (0, 0.85, -0.18), 0.04)
@@ -496,22 +664,28 @@ def motorcycle(m):
 
 @vehicle("tram", "Tram", "A 30 m low-floor tram in three sections, on standard-gauge street track.", "rail", 70, passengers=200)
 def tram(m):
-    W, H = 2.65, 3.4
-    sections = [(5.0, 15.0), (-5.0, 5.0), (-15.0, -5.0)]
-    for i, (z0, z1) in enumerate(sections):
-        m.taper("paint_white", W, W - 0.15, 0.3, H, z0 + 0.15, z1 - 0.15, z0 + 0.2, z1 - 0.2)
+    # Both end sections on their own two axles, the middle one hung between them (#1330).
+    W, H, gap = 2.65, 3.4, 0.4
+    spans = [(5.0, 15.0), (-5.0, 5.0), (-15.0, -5.0)]
+    axles = [(13.0, 7.0), (), (-7.0, -13.0)]
+    sections = split(m, [5.0, -5.0], axles)
+    for s, (z0, z1), zs, zc in zip(sections, spans, axles, (11.0, 0.0, -11.0)):
+        a = z0 + (0.15 if z0 == -15.0 else gap / 2)
+        b = z1 - (0.15 if z1 == 15.0 else gap / 2)
+        s.taper("paint_white", W, W - 0.15, 0.3, H, a, b, a + 0.05, b - 0.05)
         for sx in (-1, 1):
-            m.box("glass", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.9, 2.8, z0 + 0.6, z1 - 0.6)
-            m.box("awning_red", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.35, 0.7, z0 + 0.2, z1 - 0.2)
-        for z in (z0 + 2.0, z1 - 2.0) if i != 1 else ():
+            s.box("glass", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.9, 2.8, z0 + 0.6, z1 - 0.6)
+            s.box("awning_red", sx * W / 2 - 0.03, sx * W / 2 + 0.03, 0.35, 0.7, a + 0.05, b - 0.05)
+            door(s, sx * W / 2, zc, 1.3, 0.32, 2.65)
+        for z in zs:
             for sx in (-1, 1):
-                spin_wheel(m, "steel", sx * 0.72, 0.33, z, 0.33, 0.12)
-    for zc in (11.0, 0.0, -11.0):
-        for sx in (-1, 1):
-            door(m, sx * W / 2, zc, 1.3, 0.32, 2.65)
-    m.taper("glass", W - 0.3, W - 0.6, 0.9, 3.1, 14.85, 15.0, 14.6, 14.75)
-    m.taper("glass", W - 0.3, W - 0.6, 0.9, 3.1, -15.0, -14.85, -14.75, -14.6)
-    pantograph(m, 0.0, 3.9, H)
+                spin_wheel(s, "steel", sx * 0.72, 0.33, z, 0.33, 0.12)
+    for n, z in enumerate((5.0, -5.0)):
+        bellows(m, n + 1, z, gap, W / 2 - 0.12, 0.4, H - 0.12)
+    front, middle, rear = sections
+    front.taper("glass", W - 0.3, W - 0.6, 0.9, 3.1, 14.85, 15.0, 14.6, 14.75)
+    rear.taper("glass", W - 0.3, W - 0.6, 0.9, 3.1, -15.0, -14.85, -14.75, -14.6)
+    pantograph(middle, 0.0, 3.9, H)
 
 
 def heritage_tram(m, L, W, gauge_mm, lower, upper, bogies=False, roof_h=3.25):
@@ -549,9 +723,11 @@ def heritage_tram(m, L, W, gauge_mm, lower, upper, bogies=False, roof_h=3.25):
     m.box("steel", -0.06, 0.06, 4.95, 5.05, -hl + 0.45, -hl + 0.75)
     r = 0.34
     if bogies:
+        split(m, [], [[hl - 3.0, -hl + 3.0]])  # in one piece, both bogies on the track (#1330)
         for z in (-hl + 3.0, hl - 3.0):
             bogie(m, z, track, r, 1.8)
     else:
+        split(m, [], [[1.5, -1.5]])  # in one piece on its two axles (#1330)
         m.box("paint_black", -W / 2 + 0.3, W / 2 - 0.3, 0.3, 0.55, -2.0, 2.0)  # truck frame
         for z in (-1.5, 1.5):
             for sx in (-1, 1):
@@ -1256,6 +1432,8 @@ CAPACITY = {
     "refuse-truck":         (3, 0, 0, 1, 21.0, "refuse", 1, 4, False, 30, 1),
     "hearse":               (2, 0, 0, 1, 2.5, "", 3, 6, False, 0, 1),
     "tank-lorry":           (1, 0, 0, 1, 20.0, "liquid", 1, 5, False, 40, 1),
+    "timber-lorry":         (1, 0, 0, 1, 14.0, "timber", 1, 5, False, 30, 1),
+    "timber-lorry-artic":   (1, 0, 0, 1, 38.0, "timber", 1, 5, False, 45, 1),
     "bicycle":              (0, 0, 0, 1, 0, "", 1, 3, True, 0, 1),
     "motorcycle":           (1, 0, 0, 1, 0, "", 1, 5, False, 0, 1),
     "heritage-tram":        (22, 28, 0, 1, 0, "", 2, 3.5, False, 0, 1),
@@ -1322,6 +1500,8 @@ PERFORMANCE = {
     "refuse-truck":         (1.0, 2.0, 6.0, 250, 13.0, 26.0, 3, 9.5, 15),
     "hearse":               (2.5, 3.0, 8.5, 140, 2.4, 3.0, 2, 6.5, 25),
     "tank-lorry":           (1.0, 2.0, 6.0, 260, 10.0, 26.0, 3, 10.0, 15),
+    "timber-lorry":         (1.2, 2.0, 6.5, 230, 9.0, 18.0, 3, 9.5, 20),
+    "timber-lorry-artic":   (0.8, 1.8, 6.0, 330, 16.0, 40.0, 6, 12.5, 15),
     "bicycle":              (1.0, 1.5, 4.0, 0.15, 0.018, 0.13, 2, 2.0, 12),
     "motorcycle":           (4.0, 3.0, 8.5, 50, 0.2, 0.4, 2, 3.0, 30),
     "heritage-tram":        (1.0, 1.1, 2.5, 100, 12.0, 16.0, 2, 15.0, 9),
@@ -1390,6 +1570,8 @@ ENERGY = {
     "refuse-truck":         ("cng", 0.75, 300, None, 0, 0, "single", 2060, 0.3, 5, 77),
     "hearse":               ("diesel", 0.08, 900, None, 0, 0, "single", 210, 0.08, 2, 70),
     "tank-lorry":           ("diesel", 0.30, 1200, None, 0, 0, "single", 790, 0.45, 12, 79),
+    "timber-lorry":         ("diesel", 0.27, 1200, None, 0, 0, "single", 700, 0.4, 10, 78),
+    "timber-lorry-artic":   ("diesel", 0.33, 3000, None, 0, 0, "single", 860, 0.5, 15, 80),
     "bicycle":              ("muscle", 0, 0, None, 0, 0, "single", 0, 0, 0, 0),
     "motorcycle":           ("petrol", 0.045, 350, None, 0, 0, "single", 104, 0.06, 1, 77),
     "heritage-tram":        ("overhead_wire", 1.5, 0, None, 0, 0, "single", 0, 0, 0, 78),
@@ -1458,6 +1640,8 @@ COSTS = {
     "refuse-truck":         (300_000, 10, 250_000, "straight_line", 5, 1.20, 6000, 6, 8_000, 0.4),
     "hearse":               (90_000, 10, 300_000, 15, 5, 0.08, 1200, 6, 60_000, 0.5),
     "tank-lorry":           (150_000, 12, 900_000, 14, 5, 0.14, 3500, 5, 70_000, 0.4),
+    "timber-lorry":         (135_000, 12, 800_000, 14, 5, 0.13, 3000, 5, 70_000, 0.4),
+    "timber-lorry-artic":   (185_000, 10, 1_200_000, 15, 8, 0.12, 4000, 5, 90_000, 0.3),
     "bicycle":              (700, 10, 30_000, 20, 5, 0.02, 60, 5, 4_000, 0.5),
     "motorcycle":           (9_000, 12, 100_000, 15, 5, 0.06, 300, 6, 30_000, 0.5),
     "heritage-tram":        (900_000, 60, 2_500_000, "straight_line", 10, 2.00, 30_000, 2, 8_000, 0.6),
@@ -1570,6 +1754,7 @@ def spec_toml(v):
         f"axles = {axles}",
         f"turning_radius_m = {fnum(turn)}",
         f"max_gradient_pct = {fnum(grade)}",
+    ] + ([f"min_curve_radius_m = {fnum(turn)}"] if ROLES[vid] == "tram" else []) + [  # each tram's tightest curve (#1258)
         "",
         "[vehicle_energy]",
         f"primary = {quote(primary)}",
@@ -1629,14 +1814,14 @@ ROLES = {
     "helicopter": "aircraft", "hot-air-balloon": "aircraft",
     "evtol-air-taxi": "aircraft", "biarticulated-bus": "bus", "autonomous-shuttle": "bus", "robotaxi": "taxi",
     "oil-tanker": "ship", "lng-carrier": "ship", "river-tank-barge": "ship",
-    "hearse": "car", "tank-lorry": "lorry", "cruise-ship-expedition": "ship", "cruise-ship-small": "ship",
+    "hearse": "car", "tank-lorry": "lorry", "timber-lorry": "other", "timber-lorry-artic": "other", "cruise-ship-expedition": "ship", "cruise-ship-small": "ship",
     "cruise-ship-midsize": "ship", "cruise-ship": "ship", "cruise-ship-mega": "ship", "passenger-catamaran": "ship",
     "motor-launch": "ship", "sailing-yacht": "ship", "river-barge": "ship", "harbour-tug": "ship",
     "police-helicopter": "aircraft", "airship": "aircraft",
 }
 
 
-def vehicle_toml(v, lo, hi, parts=()):
+def vehicle_toml(v, lo, hi, parts=(), sections=()):
     lines = [
         "# OpenSquare asset. Lengths in metres, model axes (+Y up, front faces +Z). See docs/ASSETS.md.",
         "# Generated by Tools/assets/europe_vehicles.py: change the script, not this file.",
@@ -1659,7 +1844,7 @@ def vehicle_toml(v, lo, hi, parts=()):
         f"passengers = {v['passengers']}",
         f"cargo_t = {num(v['cargo'])}",
         f"role = {quote(ROLES[LEFT_HAND.get(v['id'], v['id'])])}",
-    ] + spec_toml(v) + [""]
+    ] + spec_toml(v) + [""] + list(sections)
     if parts:
         lines += ["[animation]", "parts = [" + ", ".join(quote(p) for p in parts) + "]", ""]
     return "\n".join(lines)
@@ -1680,7 +1865,9 @@ category = "vehicles"
 
 def check_doors(vid, m):
     """Refuses a model whose door leaves, slid fully open, would leave the
-    body (the game slides each leaf its own depth along Z)."""
+    body (the game slides each leaf its own depth along Z); in a vehicle of
+    sections, its own section (check_sections)."""
+    check_sections(vid, m)
     lo, hi = m.bounds()
     for name, origin, c in m.children:
         if name not in ("door+z", "door-z"):
@@ -1721,7 +1908,7 @@ def main():
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(vehicle_toml(v, lo, hi, moving_parts(m)))
+            f.write(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m)))
         if args.list:
             print(f"{v['id']:24} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
     write_metas(args.out)

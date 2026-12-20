@@ -104,16 +104,16 @@ namespace OpenSquare.Core.Zoning
         /// <summary>
         /// The steepest plot each main use builds on, rise over run, indexed by
         /// <see cref="BuildingUse"/>: houses and flats step up hillsides
-        /// (35 %), shops and offices want easier ground, sheds and factories
-        /// need near-level floors for their loading bays.
+        /// (45 %, on stepped bases, issue #1170), shops and offices want easier
+        /// ground, sheds and factories need near-level floors for their loading bays.
         /// </summary>
         public static readonly float[] MaxSlopeByUse =
         {
-            0.35f, // Housing
-            0.20f, // Shops
-            0.25f, // Offices
-            0.10f, // Industry
-            0.18f, // Farming
+            0.45f, // Housing
+            0.25f, // Shops
+            0.30f, // Offices
+            0.15f, // Industry
+            0.20f, // Farming
         };
 
         /// <summary>The steepest plot a building whose main use is <paramref name="use"/> (a <see cref="BuildingUse"/> value) takes.</summary>

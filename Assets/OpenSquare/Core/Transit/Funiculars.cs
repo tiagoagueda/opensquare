@@ -61,6 +61,13 @@ namespace OpenSquare.Core.Transit
         /// <summary>Furthest the track of an own-formation line may stand above or below the ground, metres.</summary>
         public float MaxEarthworksM;
 
+        /// <summary>
+        /// Least radius the track may curve round in plan, metres (issue #1144):
+        /// a street line follows its street round tighter bends than a hill line
+        /// on its own formation, whose long cars need gentler ones.
+        /// </summary>
+        public float MinRadiusM = 50f;
+
         /// <summary>Building: track (cable pulleys, conduit or formation) per metre along the slope, each station, each car, cents.</summary>
         public long TrackCentsPerMetre;
         public long StationCents;
@@ -98,6 +105,242 @@ namespace OpenSquare.Core.Transit
         /// <summary>Own formation: the furthest and the average height of the track above (or below) the ground, metres.</summary>
         public float MaxEarthworksM;
         public float MeanEarthworksM;
+    }
+
+    /// <summary>
+    /// A funicular's track in plan (issue #1144), bottom station first:
+    /// straight legs between the points the player picked, round each bend on
+    /// an arc of the type's least radius, with a straight berth at each
+    /// station. <see cref="S"/> is the horizontal distance from the bottom
+    /// station to each point. The cars still pass half way along it, so the
+    /// passing loop stays at the middle of the length however it bends.
+    /// Deterministic: the same points give the same track.
+    /// </summary>
+    public sealed class FunicularTrack
+    {
+        /// <summary>The sharpest turn at a bend, radians: more and the track doubles back on itself.</summary>
+        public const float MaxBendTurn = (float)(Math.PI / 2.0);
+
+        /// <summary>The angle between points drawn along a curve, radians.</summary>
+        public const float ArcStep = (float)(Math.PI / 36.0);
+
+        public readonly List<float> X = new List<float>();
+        public readonly List<float> Z = new List<float>();
+        public readonly List<float> S = new List<float>();
+
+        /// <summary>Why it cannot be laid (English, marked for translation), or null.</summary>
+        public string Problem;
+
+        public bool Ok => Problem == null;
+
+        public int Count => X.Count;
+
+        /// <summary>Horizontal length from station to station, metres.</summary>
+        public float HorizontalM => S.Count > 0 ? S[S.Count - 1] : 0f;
+
+        /// <summary>The sharpest bend the player asked for, degrees (0 for a straight line).</summary>
+        public float SharpestBendDegrees;
+
+        void Add(float x, float z)
+        {
+            float s = 0f;
+            if (X.Count > 0)
+            {
+                float dx = x - X[X.Count - 1], dz = z - Z[Z.Count - 1];
+                float step = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (step < 0.01f)
+                {
+                    return;
+                }
+
+                s = S[S.Count - 1] + step;
+            }
+
+            X.Add(x);
+            Z.Add(z);
+            S.Add(s);
+        }
+
+        /// <summary>A track as built, from its points in order (no arcs worked out again).</summary>
+        public static FunicularTrack Of(IReadOnlyList<(float x, float z)> points)
+        {
+            var track = new FunicularTrack();
+            if (points != null)
+            {
+                foreach ((float x, float z) in points) track.Add(x, z);
+            }
+
+            return track;
+        }
+
+        /// <summary>
+        /// Lays the track through <paramref name="points"/>: the bottom
+        /// station, the bends in order, the top station. Always returns a
+        /// track; check <see cref="Problem"/>.
+        /// </summary>
+        public static FunicularTrack Plan(FunicularType type, IReadOnlyList<(float x, float z)> points)
+        {
+            var track = new FunicularTrack();
+            if (type == null || points == null || points.Count < 2)
+            {
+                // TRANSLATORS: why a funicular cannot be built, shown by the cursor in the funicular tool when it cannot be built there.
+                track.Problem = Translations.Mark("A funicular needs two stations.");
+                return track;
+            }
+
+            int n = points.Count;
+            var length = new float[n - 1];
+            var ux = new float[n - 1];
+            var uz = new float[n - 1];
+            for (int i = 0; i + 1 < n; i++)
+            {
+                float dx = points[i + 1].x - points[i].x, dz = points[i + 1].z - points[i].z;
+                length[i] = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (length[i] < 1f)
+                {
+                    // TRANSLATORS: why a funicular cannot be built: two points clicked at the same place; shown by the cursor in the funicular tool when it cannot be built there.
+                    track.Problem = Translations.Mark("Two points of the line are on top of each other.");
+                    return track;
+                }
+
+                ux[i] = dx / length[i];
+                uz[i] = dz / length[i];
+            }
+
+            var turn = new float[n];
+            var tangent = new float[n];
+            float radius = Math.Max(1f, type.MinRadiusM);
+            for (int i = 1; i + 1 < n; i++)
+            {
+                float dot = Math.Max(-1f, Math.Min(1f, ux[i - 1] * ux[i] + uz[i - 1] * uz[i]));
+                turn[i] = (float)Math.Acos(dot);
+                track.SharpestBendDegrees = Math.Max(track.SharpestBendDegrees, (float)(turn[i] * 180.0 / Math.PI));
+                if (turn[i] > MaxBendTurn + 1e-4f)
+                {
+                    // TRANSLATORS: why a funicular cannot be built: a bend turns more than a right angle; shown by the cursor in the funicular tool when it cannot be built there.
+                    track.Problem = Translations.Mark("The track turns back on itself: a funicular bends a right angle at most.");
+                    return track;
+                }
+
+                tangent[i] = turn[i] < 1e-3f ? 0f : radius * (float)Math.Tan(turn[i] * 0.5f);
+            }
+
+            // A car stands at each station on a straight berth.
+            float berth = type.CarLengthM;
+            for (int i = 0; i + 1 < n; i++)
+            {
+                float need = tangent[i] + tangent[i + 1] + (i == 0 && tangent[i + 1] > 0f ? berth : 0f) + (i + 1 == n - 1 && tangent[i] > 0f ? berth : 0f);
+                if (need > length[i] + 0.01f)
+                {
+                    // TRANSLATORS: why a funicular cannot be built: the points are too close for its track to curve round the bend; shown by the cursor in the funicular tool when it cannot be built there.
+                    track.Problem = Translations.Mark("A bend is too tight for this funicular: move the points further apart.");
+                    return track;
+                }
+            }
+
+            track.Add(points[0].x, points[0].z);
+            for (int i = 1; i + 1 < n; i++)
+            {
+                if (tangent[i] < 0.01f)
+                {
+                    track.Add(points[i].x, points[i].z);
+                    continue;
+                }
+
+                // Round the bend: from the tangent point on the leg in, about the centre on the inside.
+                float t = tangent[i];
+                float ax = points[i].x - ux[i - 1] * t, az = points[i].z - uz[i - 1] * t;
+                float dot = ux[i - 1] * ux[i] + uz[i - 1] * uz[i];
+                float px = ux[i] - ux[i - 1] * dot, pz = uz[i] - uz[i - 1] * dot;
+                float pl = (float)Math.Sqrt(px * px + pz * pz);
+                px /= pl;
+                pz /= pl;
+                float cx = ax + px * radius, cz = az + pz * radius;
+                int m = Math.Max(2, (int)Math.Ceiling(turn[i] / ArcStep));
+                for (int k = 0; k <= m; k++)
+                {
+                    double phi = turn[i] * k / m;
+                    float c = (float)Math.Cos(phi), sn = (float)Math.Sin(phi);
+                    track.Add(cx + (ax - cx) * c + ux[i - 1] * radius * sn, cz + (az - cz) * c + uz[i - 1] * radius * sn);
+                }
+            }
+
+            track.Add(points[n - 1].x, points[n - 1].z);
+            return track;
+        }
+
+        /// <summary>The point <paramref name="horizontal"/> metres along the track from the bottom station, in plan.</summary>
+        public void At(float horizontal, out float x, out float z)
+        {
+            x = z = 0f;
+            if (Count == 0)
+            {
+                return;
+            }
+
+            for (int i = 1; i < Count; i++)
+            {
+                if (S[i] >= horizontal)
+                {
+                    float span = S[i] - S[i - 1];
+                    float f = span > 0f ? Math.Max(0f, (horizontal - S[i - 1]) / span) : 0f;
+                    x = X[i - 1] + (X[i] - X[i - 1]) * f;
+                    z = Z[i - 1] + (Z[i] - Z[i - 1]) * f;
+                    return;
+                }
+            }
+
+            x = X[Count - 1];
+            z = Z[Count - 1];
+        }
+
+        /// <summary>The heading of the track at an end, a unit vector pointing up the line (bottom: away from the bottom station; top: into the top one).</summary>
+        public void EndDirection(bool top, out float dx, out float dz)
+        {
+            dx = 0f;
+            dz = 1f;
+            if (Count < 2)
+            {
+                return;
+            }
+
+            int a = top ? Count - 2 : 0, b = top ? Count - 1 : 1;
+            float x = X[b] - X[a], z = Z[b] - Z[a];
+            float l = (float)Math.Sqrt(x * x + z * z);
+            if (l > 1e-4f)
+            {
+                dx = x / l;
+                dz = z / l;
+            }
+        }
+
+        /// <summary>Shortest distance from a point to the track in plan, metres.</summary>
+        public float DistanceTo(float x, float z)
+        {
+            if (Count == 0)
+            {
+                return float.MaxValue;
+            }
+
+            float best = float.MaxValue;
+            for (int i = 0; i < Math.Max(1, Count - 1); i++)
+            {
+                int j = Math.Min(Count - 1, i + 1);
+                best = Math.Min(best, SegmentDistance(x, z, X[i], Z[i], X[j], Z[j]));
+            }
+
+            return best;
+        }
+
+        /// <summary>Shortest distance from (px, pz) to the segment a-b, metres.</summary>
+        public static float SegmentDistance(float px, float pz, float ax, float az, float bx, float bz)
+        {
+            float abx = bx - ax, abz = bz - az;
+            float len2 = abx * abx + abz * abz;
+            float t = len2 > 0f ? Math.Max(0f, Math.Min(1f, ((px - ax) * abx + (pz - az) * abz) / len2)) : 0f;
+            float dx = px - (ax + abx * t), dz = pz - (az + abz * t);
+            return (float)Math.Sqrt(dx * dx + dz * dz);
+        }
     }
 
     /// <summary>Where the two cars are at a moment (<see cref="Funiculars.StateAt"/>).</summary>

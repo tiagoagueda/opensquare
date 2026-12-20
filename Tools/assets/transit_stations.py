@@ -231,7 +231,6 @@ def register(g):
         if plinth:
             sub.box("concrete_dark", -hw - 0.1, hw + 0.1, 0.0, 0.6, -hd - 0.1, hd + 0.1)
         sub.gable_roof(roof_mat, -hw - 0.4, hw + 0.4, -hd - 0.4, hd + 0.4, wall, 2.4, along="x", hip=1.2)
-        n = max(1, int((x1 - x0 - 3.0) // 3.6))
         for side in ("front", "back"):
             sub.windows("window", side, hw, hd, [0.8], 1.3, 2.2, wall - 0.9, margin=1.2, frame="trim_white")
         place(sub, m, cx, 0.0, cz)

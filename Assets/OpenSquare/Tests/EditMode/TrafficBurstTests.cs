@@ -16,6 +16,7 @@ namespace OpenSquare.Tests
     /// car table and its one job (gap search and formula, TrafficSim.Cars.cs); the <c>RoundFive</c>
     /// tests run that job's code as plain C#, so they need no Burst and run with the others.
     /// </summary>
+    [Category(TestCategories.Slow)]
     public class TrafficBurstTests
     {
         static TrafficSim Traffic(GridNetwork.Options options, int trips, uint seed, bool burst, bool halfCoarse, bool reuse = true, bool motorcycles = false)
@@ -546,6 +547,17 @@ namespace OpenSquare.Tests
                 string[] lines = File.ReadAllLines(first);
                 Assert.That(lines.Length, Is.GreaterThan(900), "a line a tick for each grid");
                 Assert.That(lines[lines.Length - 1], Does.StartWith("end: every grid identical"));
+
+                // #981: each tick line carries the whole hash and one hash for each part of the step, which
+                // Tools/ci/state_hash_compare.py reads to name the part that first differs between two machines.
+                Assert.That(lines[1], Does.StartWith("columns: grid tick agents hash place speed step turn admission"));
+                string[] tick = lines[2].Split(' ');
+                Assert.That(tick.Length, Is.EqualTo(4 + TrafficStateTrace.PartNames.Length), lines[2]);
+                Assert.That(tick[0], Is.EqualTo("busy"));
+                Assert.That(tick[1], Is.EqualTo("1"));
+                Assert.That(tick[3].Length, Is.EqualTo(16));
+                Assert.That(tick[4].Length, Is.EqualTo(8));
+                Assert.That(TrafficStateTrace.TickLine("g", 7, 3, 0xabUL, new[] { 0x1_0000_0002UL }), Is.EqualTo("g 7 3 00000000000000ab 00000003"));
             }
             finally
             {
@@ -605,6 +617,7 @@ namespace OpenSquare.Tests
 
     /// <summary>The traffic step with car following managed and in Burst (#565), on the benchmark's busy grid.</summary>
     [Category(Benchmark.Category)]
+    [Category(TestCategories.Slow)]
     public class TrafficBurstBenchmarks
     {
         static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true, bool gather = false, bool admission = false)

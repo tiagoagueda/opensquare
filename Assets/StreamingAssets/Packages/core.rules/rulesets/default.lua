@@ -273,7 +273,7 @@ return {
     -- Every gauge by name (#1151), for ids and the console: metre and cape gauge (Japan's 1067 mm) are narrow
     -- lines, the narrowest are named by their width; light rail also 900 mm (Lisbon's trams).
     gauges = {
-      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914,
+      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914, ["950mm"] = 950,
       metre = 1000, cape = 1067, standard = 1435, russian = 1520, finnish = 1524, irish = 1600,
       iberian = 1668, ["iberian-old"] = 1672, indian = 1676,
     },
@@ -289,6 +289,7 @@ return {
     loading_gauges = {
       russian = { width = 3.75, height = 5.3 },
       indian = { width = 3.66, height = 4.27 },
+      irish = { width = 3.2, height = 4.3 },   -- an estimate: Irish Rail's coaches are 2.9 m wide, its freight about 3.2 m
     },
     -- Where the railways are built to another gauge (#1151): a game takes the region of its ruleset's
     -- country, else its map's, when it starts. Each kind named is built to that gauge there, still
@@ -311,6 +312,8 @@ return {
         light_rail = "metre", metro = "finnish", commuter = "finnish", heavy = "finnish", high_speed = "finnish",
         offered = { "russian" },
       },
+      -- Italy (#1277): standard-gauge main lines; its narrow lines (Sardinia, Etna's Circumetnea) are 950 mm, not 1000 mm.
+      italian = { countries = { "IT" }, commuter = "standard", heavy = "standard", offered = { "950mm" } },
       -- Ireland: 1600 mm main lines; Dublin's Luas is standard gauge.
       irish = { countries = { "IE" }, commuter = "irish", heavy = "irish" },
       -- Brazil: 1600 mm and metre gauge, dual between them; São Paulo's and Rio's first metro lines are 1600 mm.
@@ -352,6 +355,16 @@ return {
         "AL", "AT", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR", "HR", "HU",
         "IE", "IS", "IT", "LI", "LT", "LU", "LV", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK",
       } },
+    },
+    -- Guided tram lines (Translohr, one central guide rail) that OpenStreetMap does not tag as such (#1282): the city
+    -- import lays a tram way with a guide rail when it lies within 'radius' km of 'lat', 'lon' and its ref is one of
+    -- 'lines', its name has one of 'lines' or 'names' as a word, or its operator is one of 'operators' (who run no
+    -- other tram there). A way tagged with a gauge never is one. Padua and Venice-Mestre are tagged guide_rail=centre.
+    guided_lines = {
+      paris_t5 = { lat = 48.960, lon = 2.374, radius = 4, lines = { "T5" } },
+      paris_t6 = { lat = 48.793, lon = 2.231, radius = 8, lines = { "T6" } },
+      clermont_ferrand_a = { lat = 45.788, lon = 3.108, radius = 8, lines = { "A" }, operators = { "T2C" } },
+      medellin_ayacucho = { lat = 6.243, lon = -75.556, radius = 4, lines = { "T-A" }, names = { "Ayacucho" } },
     },
     -- How freight yards load and unload each cargo kind (#919): seconds a wagon whatever it carries,
     -- and seconds a tonne in it, at a yard worked at the base rate (a slower yard scales both).
@@ -465,15 +478,34 @@ return {
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
     },
     novice_blood_alcohol_limit = 0.2,
+    -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
+    -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
+    -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"
+    -- (MUTCD 2009 Figure 8C-3: lunar white bars, the upright one flashing before a stop), "arrows"
+    -- (Japan: yellow arrows under the car signal), "four_lights" (four white lights as a T, Russian
+    -- traffic rules 6.8), "t_lights" (#1297: a letter T, red, yellow or white; Australian Road Rules 274
+    -- to 278) or "car_heads" (no tram heads: trams obey the car signals).
+    tram_signals = {
+      default = "bars",
+      north_america = { style = "bars_north_america", countries = { "US", "CA" } },
+      japan = { style = "arrows", countries = { "JP" } },
+      australasia = { style = "t_lights", countries = { "AU", "NZ" } },
+      four_lights = {
+        style = "four_lights",
+        countries = { "RU", "BY", "UA", "MD", "KZ", "UZ", "KG", "TJ", "TM", "GE", "AM", "AZ", "LV", "LT", "EE" },
+      },
+    },
     -- Tightest curve per design speed (km/h = metres).
     min_curve_radius = { [30] = 25, [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
     road_classes = {
       { id = "local",      name = "Local street",   owner = "municipality", urban = true, game_class = "local", speed_limit = 50,  design_speed = 40,  max_grade = 0.12 },
       { id = "avenue",     name = "Avenue",         owner = "municipality", urban = true, game_class = "arterial", speed_limit = 50,  design_speed = 60,  max_grade = 0.08 },
       { id = "municipal",  name = "Municipal road", owner = "municipality", game_class = "rural", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 70,  max_grade = 0.08 },
-      { id = "national",   name = "National road",  owner = "state",        game_class = "trunk", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 90,  max_grade = 0.07 },
+      { id = "national",   name = "National road",  owner = "state",        game_class = "trunk", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 90,  max_grade = 0.07,
+        link_max_grade = 0.08, link_design_speed = 50 },   -- its slip roads (#1244)
       { id = "expressway", name = "Expressway",     owner = "state",        speed_limit = 100, heavy_speed_limit = 80, design_speed = 100, max_grade = 0.05 },
-      { id = "motorway",   name = "Motorway",       owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0 },
+      { id = "motorway",   name = "Motorway",       owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0,
+        link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
 }

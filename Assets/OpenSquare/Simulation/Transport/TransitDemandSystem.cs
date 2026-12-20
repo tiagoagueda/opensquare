@@ -199,14 +199,21 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
+                // A car shuttle (issue #1197): onto a train at a road-rail terminal, off at the other end, when that beats the road and the ferry.
+                ShuttleQuote shuttleCar = ShuttleFor(t, from, to, carSeconds, ferryCar, driving, rules.ModeChoice.ValueOfTimeCentsPerHour, clock.Tick);
+                if (shuttleCar.Ok)
+                {
+                    ferryCar = default;
+                }
+
                 var options = new TripOptions
                 {
                     Metres = metres,
                     CarAvailable = t.CarAvailable != 0,
                     CarElectricPermille = t.CarAvailable != 0 && carOwners.TryGetComponent(t.Household, out Household carOwner)
                         ? OpenSquare.Core.Transport.CarCosts.ElectricPermille(new OpenSquare.Core.Transport.CarOwnership.Fleet(carOwner.Cars, carOwner.ElectricCars)) : 0,
-                    CarSeconds = ferryCar.Ok ? ferryCar.Seconds : carSeconds,
-                    CarChargesCents = CarChargesFor(t, from, to) + (ferryCar.Ok ? ferryCar.FareCents : 0),
+                    CarSeconds = shuttleCar.Ok ? shuttleCar.Seconds : ferryCar.Ok ? ferryCar.Seconds : carSeconds,
+                    CarChargesCents = CarChargesFor(t, from, to) + (ferryCar.Ok ? ferryCar.FareCents : 0) + (shuttleCar.Ok ? shuttleCar.FareCents : 0),
                     Transit = journey,
                     FareCents = fare,
                     WalkWeatherFactor = darkStreets == null ? walkWeather
@@ -302,6 +309,13 @@ namespace OpenSquare.Simulation.Transport
                     else buses?.ChargeFare(first, fare * weight);
                     CountMoverRiders(movers, journey, weight, clock);
                     inbox.Add(Outcome(t, TravelMode.PublicTransport, (int)math.ceil(journey.TotalSeconds), true));
+                    continue;
+                }
+
+                if (choice.Mode == TripMode.Car && shuttleCar.Ok && TakeShuttle(shuttleCar, weight, clock.Tick, buses))
+                {
+                    // On a car shuttle: the cars queue, ride and drive off in the shuttle's terminals and trains, not driven through traffic on the roads to and from them; the trip takes its planned time.
+                    inbox.Add(Outcome(t, TravelMode.Car, (int)math.ceil(shuttleCar.Seconds), true));
                     continue;
                 }
 

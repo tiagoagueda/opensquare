@@ -259,6 +259,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ADedicatedServerWithASecretSeatsOnlyItsAdminAsHead()
         {
             LocalIdentity me = Me("Server");

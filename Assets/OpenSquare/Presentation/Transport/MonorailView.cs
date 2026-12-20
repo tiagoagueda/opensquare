@@ -187,8 +187,9 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 List<MonorailSupport> supports = MonorailEditor.Supports(em, e);
-                AddLine(type, supports, decks, line.Shared);
-                foreach (MonorailSwitch w in MonorailEditor.Built(em, e).Switches(type))
+                AddLine(type, supports, decks, line.Shared, line.EndShared);
+                MonorailLayout built = MonorailEditor.Built(em, e);
+                foreach (MonorailSwitch w in built.Switches(type))
                 {
                     AddSwitch(type, w);
                 }
@@ -197,7 +198,7 @@ namespace OpenSquare.Presentation.Transport
                 m_Lines.Add(new LineView
                 {
                     Type = type,
-                    Run = new MonorailRun(type, supports, line.Trains),
+                    Run = new MonorailRun(type, supports, line.Trains, built.BranchSwitches),
                     Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),
                 });
             }
@@ -222,13 +223,13 @@ namespace OpenSquare.Presentation.Transport
         static Matrix4x4 Place(float3 at, float y, float yaw) =>
             Matrix4x4.TRS(new Vector3(at.x, y, at.z), Quaternion.Euler(0f, math.degrees(yaw), 0f), Vector3.one);
 
-        // shared: the first supports are another line's (#1145), drawn by it; the span after them too.
-        void AddLine(MonorailType type, List<MonorailSupport> s, List<List<(double X, double Y, double Z)>> decks, int shared)
+        // shared: the first supports are another line's (#1145), drawn by it; the span after them too. endShared: so are the last, and the span before them.
+        void AddLine(MonorailType type, List<MonorailSupport> s, List<List<(double X, double Y, double Z)>> decks, int shared, int endShared = 0)
         {
             float half = type.BeamGaugeM * 0.5f;
             uint stationKey = KeyOf(type.StationAsset), pierKey = KeyOf(type.PierAsset);
             bool carriedBefore = false;
-            for (int i = shared; i < s.Count; i++)
+            for (int i = shared; i < s.Count - endShared; i++)
             {
                 // On a landmark's monorail deck its model carries the beams: no piers or beams of the game's own there (#592).
                 bool carried = MonorailDecks.OnDeck(decks, s[i].X, s[i].Y, s[i].Z);
@@ -331,6 +332,7 @@ namespace OpenSquare.Presentation.Transport
             switch (w.Kind)
             {
                 case MonorailSwitchKind.Branch:
+                case MonorailSwitchKind.ThreeWay:   // the second branch's section, swinging to the other side over the first's (#1145)
                     for (int side = -1; side <= 1; side += 2)
                     {
                         float3 beam = at + right * (half * side);

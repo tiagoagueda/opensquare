@@ -47,6 +47,7 @@ namespace OpenSquare.Presentation.Tools
             s_SpeedZoneLimit = null;
             SpeedZoneUsual = false;
             SpeedZoneRadius = SpeedZones.DefaultRadius;
+            ResetTrackRestriction(); // RoadTool.TrackRestriction.cs
         }
 
         static float PaintedLimit => SpeedZoneUsual ? 0f : SpeedZoneLimit;
@@ -65,23 +66,26 @@ namespace OpenSquare.Presentation.Tools
             if (mouse.leftButton.isPressed &&
                 (mouse.leftButton.wasPressedThisFrame || float.IsNaN(m_SpeedZonePainted.x) || math.distance(m_SpeedZonePainted, ground.xz) > SpeedZoneRadius * 0.3f))
             {
-                CommandQueue.Enqueue(new SetSpeedZoneCommand(ground.xz, SpeedZoneRadius, PaintedLimit));
+                if (SpeedZoneTrack) CommandQueue.Enqueue(SetTrackRestrictionCommand.InUnits(ground, PaintedRestrictionKmh, DisplayUnits.System, SpeedZoneRadius)); // #1002
+                else CommandQueue.Enqueue(new SetSpeedZoneCommand(ground.xz, SpeedZoneRadius, PaintedLimit));
                 m_SpeedZonePainted = ground.xz;
             }
 
             if (!mouse.leftButton.isPressed) m_SpeedZonePainted = new float2(float.NaN);
 
             // The preview again only when the pointer, the brush, the limit or the roads change.
-            var key = (new int2(math.round(ground.xz / 2f)), SpeedZoneRadius, PaintedLimit, RoadNetworkEditor.GetVersion(em));
+            var key = (new int2(math.round(ground.xz / 2f)), SpeedZoneRadius, SpeedZoneTrack ? -1f - PaintedRestrictionKmh : PaintedLimit, RoadNetworkEditor.GetVersion(em));
             if (!key.Equals(m_SpeedZoneKey))
             {
                 m_SpeedZoneKey = key;
-                SetSpeedZoneCommand.Find(em, ground.xz, SpeedZoneRadius, PaintedLimit, m_SpeedZoneRoads, out m_SpeedZoneKept);
+                if (SpeedZoneTrack) FindTrackRestrictions(em, ground); // RoadTool.TrackRestriction.cs
+                else SetSpeedZoneCommand.Find(em, ground.xz, SpeedZoneRadius, PaintedLimit, m_SpeedZoneRoads, out m_SpeedZoneKept);
             }
         }
 
         string SpeedZoneHint()
         {
+            if (SpeedZoneTrack) return TrackRestrictionHint(); // RoadTool.TrackRestriction.cs
             string what = SpeedZoneUsual
                 ? Translations.T("Hold the left button to put streets back at their usual speed limit. [ and ] change the brush.")
                 : Translations.T("Hold the left button to sign streets at {0}. [ and ] change the brush.", DisplayUnits.Speed(SpeedZoneLimit * 3.6f));

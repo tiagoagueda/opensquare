@@ -21,6 +21,9 @@ the project:
 - **The splash screen** is the game's own, with no Unity logo
   (`PlayerBuild.ApplySplash`).
 
+`FirstLaunchPrivacyTests` fails if any of these settings is switched on again,
+or if the unused AI and Animation modules come back.
+
 To check a build: start it with a traffic monitor running (Wireshark, or
 `Get-NetTCPConnection -OwningProcess (Get-Process OpenSquare).Id` on
 Windows), go to the menu and into a new city on an invented map. There
@@ -40,7 +43,7 @@ issue #1010), and nothing that names the player.
 | Builds a map of a real place | Copernicus elevation on AWS, Geofabrik (the region's OpenStreetMap file; Overpass servers only when `OverpassForRealMaps` is on), geological surveys and cadastres where they exist | the rectangle of the map (to Geofabrik: only which region's file) | `ElevationServer`, `ExtractIndex`, `OverpassServers`, `OverpassForRealMaps` |
 | Opens or refreshes a package repository, installs a package | the repository's server, and git or Git LFS hosts | the package and repository addresses | the repositories the player added |
 | Joins or hosts a multiplayer game | the other players, or the server the player names; a LAN game is announced on the local network only | the player's name, the build, the packages in use, the game's commands | none |
-| Sends a report (Credits, **Report an issue**; pause menu, **Report a problem**) | the report relay (`ReportServer`) | the title, the description, the contact if given, the build, the system and graphics card, and, if ticked, the start and end of the game's log with the home folder hidden | `ReportServer` |
+| Sends a report (Credits, **Report an issue**; pause menu, **Report a problem**) | the report relay (`ReportServer`) | the title, the description, the contact if given, the build, the system and graphics card, the frame rate and timings of the last seconds, and, if ticked, the start and end of the game's log with the home folder hidden | `ReportServer` |
 | Opens a link (source code, donations) | the system's browser | the address | none |
 | Presses **Upgrade** on the new-version card | the release server again, then the downloads host (GitHub by default) | the two requests for the release's checksum file and archive, with nothing else | `UpdateServer`, `UpdateDownloads` |
 

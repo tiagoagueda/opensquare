@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -42,7 +43,7 @@ namespace OpenSquare.Presentation.Roads
 
         public const float AsphaltY = 0.25f;
         public const float PavementY = 0.4f;
-        const float MarkingY = AsphaltY + 0.01f;
+        const float MarkingY = AsphaltY + RoadSurfaceOrder.MarkingLift;
         const float MarkingHalfWidth = 0.08f;
         const float DashLength = 3f;
         const float DashGap = 6f;
@@ -75,6 +76,7 @@ namespace OpenSquare.Presentation.Roads
             m_Uvs.Clear();
             m_PatternAlong = new float2(0f, 1f);
             ForkWarps.Clear();
+            SurfaceBias = 0f;
             m_PlateKind = NoPlate;
             m_TubeRuns.Clear();
             foreach (List<int> list in m_Triangles)
@@ -132,6 +134,13 @@ namespace OpenSquare.Presentation.Roads
             m_OnDeck = deck;
             try
             {
+                // A maglev in the air is its beams on their own piers, with no deck (#1178, RoadMeshBuilder.Maglev.cs).
+                if (deck && TrackLookOf(section) == OpenSquare.Core.Rail.TrackLook.Guideway)
+                {
+                    AddMaglevViaduct(centre, length, section, piers);
+                    return;
+                }
+
                 // A vacuum tube has no track bed and no deck: its tubes stand on pylons or lie on a plinth (#1179, RoadMeshBuilder.TubeSupports.cs).
                 bool tube = IsTube(section);
                 AddSegmentStrips(centre, length, section, trackBed: !tube);
@@ -169,21 +178,24 @@ namespace OpenSquare.Presentation.Roads
                 // Ballast lies low, like the carriageway: no kerbs between a railway's strips, nor in a tram corridor (#1134).
                 raised[k] = IsRaisedStrip(section, k);
                 // Raised strips are pavement behind kerbs; low ones (carriageway, shoulders, track) show their surface.
-                subMesh[k] = raised[k] ? PavementSubMesh : SurfaceSubMesh(lane.Surface);
+                subMesh[k] = StripSubMesh(section, k);
             }
 
             int steps = math.max(1, (int)math.ceil(length / 3f));
+            // Where it bends tighter than it is wide, an edge on the inside stops at the bend's centre, so no slice folds over (#1202).
+            SlicePoints(centre, steps);
             float3 previousP = default, previousR = default;
             for (int i = 0; i <= steps; i++)
             {
                 float t = i / (float)steps;
-                float3 p = centre.Position(t);
-                p.y = m_OnDeck ? p.y : 0f;
-                float3 r = centre.Right(t);
+                float3 p = m_SliceP[i];
+                float3 r = m_SliceR[i];
                 // An open movable span leaves its stretch of the deck to the moving leaves (#564, RoadMeshBuilder.Pockets.cs).
                 if (trackBed && i > 0 && !InDeckGap((i - 1) / (float)steps, t))
                 {
-                    for (int k = 0; k < lanes; k++)
+                    bool stops = StopShape != null; // a street round its tram stops (#1286, RoadMeshBuilder.Stops.cs)
+                    if (stops) AddStopSlice(i, (i - 1) / (float)steps, t, edges, raised, subMesh);
+                    for (int k = 0; k < lanes && !stops; k++)
                     {
                         // A turn pocket cut into a median (#563, RoadMeshBuilder.Pockets.cs).
                         if (raised[k] && Pockets.Count > 0 && PocketOf(k, out PocketCut cut) &&
@@ -193,7 +205,7 @@ namespace OpenSquare.Presentation.Roads
                             continue;
                         }
 
-                        AddLaneSlice(previousP, previousR, p, r, edges[k], raised[k],
+                        AddLaneSlice(previousP, previousR, p, r, FitEdges(edges[k], i - 1), FitEdges(edges[k], i), raised[k],
                             k > 0 && raised[k - 1], k < lanes - 1 && raised[k + 1], k == 0, k == lanes - 1, subMesh[k]);
                     }
                 }
@@ -208,7 +220,7 @@ namespace OpenSquare.Presentation.Roads
             if (trackBed) AddLaneLines(centre, length, section, edges);
 
             // Track: two rails on every track, on sleepers where it is a railway.
-            float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
+            float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(section.TrackGaugeMm) / 1000f;
             OpenSquare.Core.Rail.TrackLook look = TrackLookOf(section);
             bool glazed = GlazedOf(section);
             for (int k = 0; k < lanes; k++)
@@ -220,6 +232,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float middle = (edges[k].x + edges[k].y) * 0.5f;
+                FollowStrip(k, Follow.Path); // spread round a central platform (#1286)
                 if (type == LaneType.Rail && look != OpenSquare.Core.Rail.TrackLook.Ballasted)
                 {
                     // A maglev's guideway beam or a vacuum tube (#420), not rails on sleepers.
@@ -227,6 +240,13 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
                 Surface surface = section.Lanes[k].Surface;
+                if (OpenSquare.Core.Rail.CentralRail.Is(section.TrackGaugeMm))
+                {
+                    // Guided tram track (#1261), in a street or of its own (#1283): one rail in the slab between two tyre paths, no sleepers.
+                    AddCentralRail(centre, length, middle, surface, 0f, 1f);
+                    continue;
+                }
+
                 TramRailBed bed = type == LaneType.Rail ? TramRailBed.Sleepers : RailBedOf(surface);
                 if (bed == TramRailBed.Sleepers)
                 {
@@ -245,11 +265,17 @@ namespace OpenSquare.Presentation.Roads
                 float railTop = type == LaneType.Rail
                     ? AsphaltY + (surface == Surface.Asphalt || surface == Surface.Setts ? 0.01f : RailHeight)
                     : AsphaltY + RailTopOver(bed);
-                foreach (float side in new[] { -0.5f, 0.5f })
+                // Gauntlet tram track (#1263) has four rails, each way's pair interlaced with the other's.
+                OpenSquare.Core.Rail.TramTrackForm form = type == LaneType.LightRail
+                    ? section.TramForm(k)
+                    : OpenSquare.Core.Rail.TramTrackForm.Double;
+                foreach (float across in OpenSquare.Core.Rail.TramForms.RailOffsets(gauge, form))
                 {
-                    AddOffsetStrip(centre, 0f, 1f, middle + side * gauge, RailHalfWidth, railTop, RailSubMesh, length);
+                    AddOffsetStrip(centre, 0f, 1f, middle + across, RailHalfWidth, railTop, RailSubMesh, length);
                 }
             }
+
+            m_Follow = Follow.Nothing;
         }
 
         /// <summary>
@@ -347,8 +373,53 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>Half the width of a tram track's bed through a junction, metres: about half its strip's 3.2 m at standard gauge.</summary>
-        public static float TramBandHalfWidth(float gaugeMetres) => gaugeMetres * 0.5f + 0.85f;
+        /// <summary>Half the width of a tram track's bed through a junction, metres: about half its strip's 3.2 m at standard gauge; a central rail's tyre paths and a margin (#1261).</summary>
+        public static float TramBandHalfWidth(float gaugeMetres) =>
+            OpenSquare.Core.Rail.CentralRail.IsMetres(gaugeMetres) ? OpenSquare.Core.Rail.CentralRail.BandHalfWidth : gaugeMetres * 0.5f + 0.85f;
+
+        /// <summary>
+        /// Tram track with a central guide rail (#1261) along part of a curve, <paramref name="offset"/> metres to its
+        /// right: the tyre paths each side in concrete where the corridor is not asphalt or concrete
+        /// (<see cref="OpenSquare.Core.Rail.CentralRail.TyrePathSurface"/>), along the whole curve, and the rail
+        /// in the middle from <paramref name="railFrom"/> to <paramref name="railTo"/> (shares of the curve: a
+        /// switch's road the blade is not set for has none over the blade, <see cref="OpenSquare.Core.Rail.CentralRail.FixedRail"/>).
+        /// </summary>
+        void AddCentralRail(in Bezier3 curve, float length, float offset, Surface corridor, float railFrom, float railTo)
+        {
+            if (OpenSquare.Core.Rail.CentralRail.TyrePathSurface(corridor) is Surface paths)
+            {
+                int subMesh = SurfaceSubMesh(paths);
+                float half = OpenSquare.Core.Rail.CentralRail.TyrePathWidth * 0.5f;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    AddOffsetStrip(curve, 0f, 1f, offset + side * OpenSquare.Core.Rail.CentralRail.TyrePathOffset, half, AsphaltY + 0.012f, subMesh, length);
+                }
+            }
+
+            if (railTo > railFrom)
+            {
+                AddOffsetStrip(curve, railFrom, railTo, offset, OpenSquare.Core.Rail.CentralRail.RailHalfWidth, AsphaltY + 0.03f, RailSubMesh, length);
+            }
+        }
+
+        /// <summary>
+        /// A tram turn with a central guide rail through a junction (#1261): its tyre paths and its rail, the rail
+        /// only from <paramref name="railFrom"/> to <paramref name="railTo"/> (see <see cref="AddCentralRail"/>).
+        /// With <paramref name="deck"/> at the curve's own heights.
+        /// </summary>
+        public void AddCentralRailThrough(in Bezier3 curve, Surface corridor, bool deck, float railFrom, float railTo)
+        {
+            bool onDeck = m_OnDeck;
+            m_OnDeck = deck;
+            try
+            {
+                AddCentralRail(curve, math.max(0.1f, curve.Length()), 0f, corridor, railFrom, railTo);
+            }
+            finally
+            {
+                m_OnDeck = onDeck;
+            }
+        }
 
         /// <summary>
         /// The sleepers and switch timbers through a railway junction
@@ -381,6 +452,12 @@ namespace OpenSquare.Presentation.Roads
 
         void AddRailsThrough(in Bezier3 curve, float length, float gaugeMetres, bool onBallast, bool crossing)
         {
+            if (OpenSquare.Core.Rail.CentralRail.IsMetres(gaugeMetres))
+            {
+                AddCentralRail(curve, length, 0f, Surface.Asphalt, 0f, 1f); // a central guide rail (#1261): one rail, no crossing panels
+                return;
+            }
+
             if (crossing && !onBallast)
             {
                 // A little proud of the junction's plate: it is draped at its corners only, so it can rise between them.
@@ -394,6 +471,53 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        // The points a road's strips are sliced at, and how far out to each side its edges may lie at each (#1202).
+        float3[] m_SliceP = new float3[0], m_SliceR = new float3[0];
+        float[] m_SliceX = new float[0], m_SliceZ = new float[0], m_SliceRx = new float[0], m_SliceRz = new float[0];
+        float[] m_RightLimit = new float[0], m_LeftLimit = new float[0];
+
+        /// <summary>
+        /// The centre line's points at <paramref name="steps"/> + 1 even steps of t (on the ground, or at their
+        /// own heights on a deck), their right-hand vectors, and the furthest a strip's edge may lie to each
+        /// side of each: inside a bend tighter than the road is wide, its centre (<see cref="RoadStripShape.InnerLimits"/>).
+        /// </summary>
+        void SlicePoints(in Bezier3 centre, int steps)
+        {
+            int count = steps + 1;
+            if (m_SliceP.Length < count)
+            {
+                int size = math.max(count, m_SliceP.Length * 2);
+                m_SliceP = new float3[size];
+                m_SliceR = new float3[size];
+                m_SliceX = new float[size];
+                m_SliceZ = new float[size];
+                m_SliceRx = new float[size];
+                m_SliceRz = new float[size];
+                m_RightLimit = new float[size];
+                m_LeftLimit = new float[size];
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)steps;
+                float3 p = centre.Position(t);
+                p.y = m_OnDeck ? p.y : 0f;
+                float3 r = centre.Right(t);
+                m_SliceP[i] = p;
+                m_SliceR[i] = r;
+                m_SliceX[i] = p.x;
+                m_SliceZ[i] = p.z;
+                m_SliceRx[i] = r.x;
+                m_SliceRz[i] = r.z;
+            }
+
+            RoadStripShape.InnerLimits(m_SliceX, m_SliceZ, m_SliceRx, m_SliceRz, count, m_RightLimit, m_LeftLimit);
+        }
+
+        /// <summary>A strip's edges (offsets to the right) at slice point <paramref name="i"/>, kept within that point's limits.</summary>
+        float2 FitEdges(float2 edge, int i) =>
+            new float2(RoadStripShape.Fit(edge.x, m_RightLimit[i], m_LeftLimit[i]), RoadStripShape.Fit(edge.y, m_RightLimit[i], m_LeftLimit[i]));
+
         /// <summary>A flat strip along part of a curve (t0 to t1), offset sideways, at a height above the road's base.</summary>
         void AddOffsetStrip(in Bezier3 centre, float t0, float t1, float offset, float halfWidth, float y, int subMesh, float length = 0f)
         {
@@ -405,6 +529,12 @@ namespace OpenSquare.Presentation.Roads
                 float3 ra = centre.Right(a), rb = centre.Right(b);
                 pa.y = m_OnDeck ? pa.y : 0f;
                 pb.y = m_OnDeck ? pb.y : 0f;
+                if (m_Follow != Follow.Nothing)
+                {
+                    pa += ra * ShiftAt(a); // #1286, RoadMeshBuilder.Stops.cs
+                    pb += rb * ShiftAt(b);
+                }
+
                 AddQuadUp(subMesh,
                     pa + ra * (offset - halfWidth) + Up(y), pa + ra * (offset + halfWidth) + Up(y),
                     pb + rb * (offset + halfWidth) + Up(y), pb + rb * (offset - halfWidth) + Up(y));
@@ -541,18 +671,36 @@ namespace OpenSquare.Presentation.Roads
             _ => 7,
         };
 
+        /// <summary>
+        /// The submesh strip <paramref name="k"/> is drawn in: its surface when it lies low, pavement
+        /// grey when it stands behind a kerb, except a walking strip of gravel or dirt, which shows
+        /// its own surface so a footpath reads as a trail (#1138).
+        /// </summary>
+        public static int StripSubMesh(CrossSection section, int k)
+        {
+            LaneSpec lane = section.Lanes[k];
+            if (!IsRaisedStrip(section, k)) return SurfaceSubMesh(lane.Surface);
+            bool natural = lane.Type == LaneType.Sidewalk && (lane.Surface == Surface.Gravel || lane.Surface == Surface.Dirt);
+            return natural ? SurfaceSubMesh(lane.Surface) : PavementSubMesh;
+        }
+
         /// <summary>Strips that sit on a kerb above the carriageway.</summary>
         static bool IsRaised(LaneType type) =>
             type == LaneType.Sidewalk || type == LaneType.Planting || type == LaneType.Median || type == LaneType.Buffer;
 
         /// <summary>One slice of one strip between two cross sections, with kerbs where it meets lower strips.</summary>
         void AddLaneSlice(float3 p0, float3 r0, float3 p1, float3 r1, float2 edge, bool raised,
+            bool leftRaised, bool rightRaised, bool outerLeft, bool outerRight, int subMesh) =>
+            AddLaneSlice(p0, r0, p1, r1, edge, edge, raised, leftRaised, rightRaised, outerLeft, outerRight, subMesh);
+
+        /// <summary>As above, the strip's edges at the slice's start (<paramref name="edge0"/>) and end (<paramref name="edge1"/>).</summary>
+        void AddLaneSlice(float3 p0, float3 r0, float3 p1, float3 r1, float2 edge0, float2 edge1, bool raised,
             bool leftRaised, bool rightRaised, bool outerLeft, bool outerRight, int subMesh)
         {
             float y = raised ? PavementY : AsphaltY;
             AddQuadUp(subMesh,
-                p0 + r0 * edge.x + Up(y), p0 + r0 * edge.y + Up(y),
-                p1 + r1 * edge.y + Up(y), p1 + r1 * edge.x + Up(y));
+                p0 + r0 * edge0.x + Up(y), p0 + r0 * edge0.y + Up(y),
+                p1 + r1 * edge1.y + Up(y), p1 + r1 * edge1.x + Up(y));
 
             float3 right = (r0 + r1) * 0.5f;
             if (raised)
@@ -560,12 +708,12 @@ namespace OpenSquare.Presentation.Roads
                 // Kerbs facing a lower strip beside it, and the outer edges down to the ground (or the deck's underside).
                 if (!leftRaised)
                 {
-                    AddWall(p0 + r0 * edge.x, p1 + r1 * edge.x, -right, outerLeft ? EdgeBottom : AsphaltY);
+                    AddWall(p0 + r0 * edge0.x, p1 + r1 * edge1.x, -right, outerLeft ? EdgeBottom : AsphaltY);
                 }
 
                 if (!rightRaised)
                 {
-                    AddWall(p0 + r0 * edge.y, p1 + r1 * edge.y, right, outerRight ? EdgeBottom : AsphaltY);
+                    AddWall(p0 + r0 * edge0.y, p1 + r1 * edge1.y, right, outerRight ? EdgeBottom : AsphaltY);
                 }
             }
             else
@@ -573,12 +721,12 @@ namespace OpenSquare.Presentation.Roads
                 // A road with no sidewalk: the edge of the asphalt down to the ground.
                 if (outerLeft)
                 {
-                    AddWall(p0 + r0 * edge.x, p1 + r1 * edge.x, -right, EdgeBottom, AsphaltY);
+                    AddWall(p0 + r0 * edge0.x, p1 + r1 * edge1.x, -right, EdgeBottom, AsphaltY);
                 }
 
                 if (outerRight)
                 {
-                    AddWall(p0 + r0 * edge.y, p1 + r1 * edge.y, right, EdgeBottom, AsphaltY);
+                    AddWall(p0 + r0 * edge0.y, p1 + r1 * edge1.y, right, EdgeBottom, AsphaltY);
                 }
             }
         }
@@ -625,6 +773,19 @@ namespace OpenSquare.Presentation.Roads
             /// road's strips through instead of a plate (RoadMeshBuilder.Joints.cs).
             /// </summary>
             public CrossSection Section;
+
+            /// <summary>
+            /// The arm's centre line from the node out to <see cref="End"/>, where
+            /// <see cref="HasStub"/>: the junction's surface follows it where the arm
+            /// is cut back far (#1200, <see cref="JunctionPlate"/>). Without it, a
+            /// straight line along <see cref="Direction"/>.
+            /// </summary>
+            public Bezier3 Stub;
+            public bool HasStub;
+
+            /// <summary>Where <see cref="HasWarp"/>, the arm is one piece of a carriageway splitting, pushed sideways as its mesh is (#1200): so is its stub.</summary>
+            public ForkWarp Warp;
+            public bool HasWarp;
         }
 
         /// <summary>
@@ -640,8 +801,11 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         public void AddJunction(float3 centre, List<JunctionArm> arms, bool deck)
         {
-            if (arms.Count < 2)
+            // Where maglev beams meet in the air there is no deck: the beams run on through it (#1178).
+            if (arms.Count < 2 || (deck && MaglevOnly(arms)))
             {
+                // A maglev's dead end: a closed end block on each beam (RoadMeshBuilder.Maglev.cs).
+                if (arms.Count == 1 && MaglevOnly(arms)) AddMaglevEnd(arms[0], deck);
                 return;
             }
 
@@ -655,7 +819,9 @@ namespace OpenSquare.Presentation.Roads
                 AddJunctionShape(centre, arms, baseY, Level);
                 if (deck)
                 {
-                    List<float3> ring = Ring(arms, a => a.Outer, Level);
+                    // Under the plate as it stops each arm, and under the strips beyond it (#1200).
+                    List<float3> ring = Ring(m_HasCut ? m_CutArms : arms, a => a.Outer, Level);
+                    if (m_HasCut) AddStripDecks();
 
                     float3 under = new float3(centre.x, baseY - RoadEngineering.DeckDepth, centre.z);
                     for (int i = 0; i < ring.Count; i++)
@@ -676,6 +842,7 @@ namespace OpenSquare.Presentation.Roads
             arms.Sort((x, y) => math.atan2(x.Direction.z, x.Direction.x).CompareTo(math.atan2(y.Direction.z, y.Direction.x)));
 
             centre.y = baseY;
+            m_HasCut = false;
             for (int i = 0; i < arms.Count; i++)
             {
                 JunctionArm arm = arms[i];
@@ -705,6 +872,7 @@ namespace OpenSquare.Presentation.Roads
 
             // The ballast shoulders continue through a track joint as well as the rails: only the ballast, no kerbed corners.
             m_PlateKind = BallastSubMesh;
+            if (TryBallastTramBend(arms, level)) return; // along the rails (#1325)
             List<float3> ring = Ring(arms, a => a.Outer, level);
             for (int i = 0; i < ring.Count; i++)
             {
@@ -1035,8 +1203,23 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>A point's texture coordinates: metres across and along <see cref="m_PatternAlong"/>.</summary>
         Vector2 PatternUv(float3 p) => new Vector2(p.x * m_PatternAlong.y - p.z * m_PatternAlong.x, p.x * m_PatternAlong.x + p.z * m_PatternAlong.y);
 
+        /// <summary>
+        /// How far everything drawn from now on is raised, metres: a road's rank
+        /// (<see cref="RoadSurfaceOrder"/>, #1203), so where two pieces still
+        /// overlap at a node the main road lies on top instead of flickering
+        /// against the other. Cleared with the mesh.
+        /// </summary>
+        public float SurfaceBias;
+
         void AddTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
+            if (SurfaceBias != 0f)
+            {
+                p0.y += SurfaceBias;
+                p1.y += SurfaceBias;
+                p2.y += SurfaceBias;
+            }
+
             // A road in a fork is pushed aside near its node (#1125, RoadMeshBuilder.Forks.cs).
             if (ForkWarps.Count > 0)
             {
@@ -1102,6 +1285,12 @@ namespace OpenSquare.Presentation.Roads
 
         void Emit(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
+            // A point that is not a number would leave its whole chunk of roads without bounds, and undrawn (#1202).
+            if (!RoadStripShape.Finite(p0.x, p0.y, p0.z) || !RoadStripShape.Finite(p1.x, p1.y, p1.z) || !RoadStripShape.Finite(p2.x, p2.y, p2.z))
+            {
+                return;
+            }
+
             int index = m_Vertices.Count;
             m_Vertices.Add(p0);
             m_Vertices.Add(p1);

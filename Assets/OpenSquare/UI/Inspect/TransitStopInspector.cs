@@ -74,9 +74,7 @@ namespace OpenSquare.UI
             int calling = 0;
             foreach ((Entity e, BusLine line) in lines)
             {
-                bool here = false;
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) here |= s.Stop == stop;
-                if (!here) continue;
+                if (!TransportEditor.CallsAt(em, e, line, stop)) continue;
                 calling++;
                 (float r, float g, float b) = LineColours.Rgb(line.ColourRgb);
                 string label = LineLabels.Of(line.Number.ToString(Translations.Culture), TransitLineNames.Get(em, e));
@@ -96,6 +94,102 @@ namespace OpenSquare.UI
             }
 
             Departures(em, stop, lines, view);
+            Changes(em, stop, facility, lines, view);
+        }
+
+        /// <summary>The most ways to change a card lists.</summary>
+        const int ChangeRows = 6;
+
+        /// <summary>Waits for the lines here and the walks to the lines at stops near it (issue #722, <see cref="StopTransfers"/>).</summary>
+        static void Changes(EntityManager em, Entity stop, TransportFacility facility, List<(Entity e, BusLine line)> lines, InspectView view)
+        {
+            BusService service = TransportSystem.Of(em.World)?.Buses;
+            var here = new List<StopLine>();
+            var nearby = new Dictionary<Entity, NearbyStop>();
+            var entities = new Dictionary<int, Entity>();
+            var colours = new Dictionary<int, BusLine>();
+            foreach ((Entity e, BusLine line) in lines)
+            {
+                BusService.Line running = service?.LineByNumber(line.Number);
+                var l = new StopLine { Line = line.Number, HeadwaySeconds = running == null || running.Suspended ? 0 : running.HeadwayNow };
+                entities[line.Number] = e;
+                colours[line.Number] = line;
+                bool calls = TransportEditor.CallsAt(em, e, line, stop); // either way (#1321)
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
+                {
+                    if (s.Stop != stop && !nearby.ContainsKey(s.Stop) && em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
+                    {
+                        float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
+                        nearby[s.Stop] = new NearbyStop { X = at.x, Z = at.z, InsideSeconds = StairSeconds(em, service, s.Stop), Lines = new List<StopLine>() };
+                    }
+                }
+
+                if (calls)
+                {
+                    here.Add(l);
+                    continue;
+                }
+
+                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
+                {
+                    if (nearby.TryGetValue(s.Stop, out NearbyStop n) && !n.Lines.Exists(x => x.Line == l.Line))
+                    {
+                        n.Lines.Add(l);
+                    }
+                }
+            }
+
+            // A stop other lines call at only counts for lines that do not call here as well.
+            var near = new List<NearbyStop>(nearby.Values);
+            List<TransferOption> options = StopTransfers.Options(facility.Position.x, facility.Position.z, here, near, StairSeconds(em, service, stop));
+            if (options.Count == 0)
+            {
+                return;
+            }
+
+            view.Section(IconKind.Wait, Translations.T("Waits and changes"));
+            for (int i = 0; i < options.Count && i < ChangeRows; i++)
+            {
+                TransferOption o = options[i];
+                var row = Ui.Box("os-row", "os-inspect-row");
+                row.Add(LineBadge(em, entities[o.Line], colours[o.Line]));
+                if (o.WalkMetres > 0f)
+                {
+                    // TRANSLATORS: Row of a transit stop's inspector: how far it is on foot to another stop or line. {0} is a length with its unit.
+                    row.Add(Ui.Raw(Translations.T("{0} walk", DisplayUnits.Length(o.WalkMetres)), "os-note"));
+                }
+
+                if (o.StairSeconds > 0f)
+                {
+                    // TRANSLATORS: Row of a transit stop's inspector: time spent on stairs, escalators and gates to and from underground platforms. {0} is a number of minutes.
+                    row.Add(Ui.Raw(Translations.T("{0} min on stairs", DisplayUnits.Number(o.StairSeconds / 60.0, "0.#")), "os-note"));
+                }
+
+                row.Add(Ui.Box("os-grow"));
+                row.Add(Ui.Raw(o.TotalSeconds < 0f ? Translations.T("not running")
+                    : Translations.T("{0} min", DisplayUnits.Number(o.TotalSeconds / 60.0, "0.#")), "os-inspect-value"));
+                row.tooltip = o.WalkMetres > 0f
+                    ? Translations.T("A change to this line: the walk to its nearest stop and half its headway, the wait of a rider arriving at random")
+                    : Translations.T("The wait here for this line: half its headway, for a rider arriving at random");
+                view.Add(row);
+            }
+        }
+
+        /// <summary>Seconds from the street down to the platforms of an underground stop by its quickest way in (stairs, escalators, gates); 0 for a stop above ground (issue #722).</summary>
+        static float StairSeconds(EntityManager em, BusService service, Entity stop)
+        {
+            if (service == null || !em.Exists(stop) || !service.StopAccess.TryGetValue((long)PersistentIds.Of(em, stop), out List<TransitGraph.StopEntrance> ways) || ways.Count == 0)
+            {
+                return 0f;
+            }
+
+            float best = float.PositiveInfinity;
+            foreach (TransitGraph.StopEntrance w in ways)
+            {
+                best = System.Math.Min(best, w.InsideSeconds);
+            }
+
+            return best;
         }
 
         /// <summary>The most departures a card shows, and the most from one line each way.</summary>
@@ -121,9 +215,7 @@ namespace OpenSquare.UI
             var shown = new Dictionary<int, (Entity e, BusLine line, BusService.Line running)>();
             foreach ((Entity e, BusLine line) in lines)
             {
-                bool here = false;
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) here |= s.Stop == stop;
-                if (!here) continue;
+                if (!TransportEditor.CallsAt(em, e, line, stop)) continue;
                 BusService.Line running = service.LineByNumber(line.Number);
                 if (running == null || running.Suspended)
                 {

@@ -132,7 +132,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                MonorailLayout built = MonorailLayout.Of(MonorailEditor.Supports(em, e));
+                MonorailLayout built = MonorailEditor.Built(em, e);
                 var keys = new List<long>();
                 int station = 0;
                 for (int i = 0; i < built.Supports.Count; i++)
@@ -144,7 +144,9 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     long key = PeopleMovers.StationKey(PeopleMoverKind.Monorail, line.Number, station++);
-                    if (i == 0 && line.Shared > 0 && stops.TryGetValue((s.X, s.Z), out long shared))
+                    // A station shared with the line it starts or ends on is one stop (#1145).
+                    bool sharedStop = (i == 0 && line.Shared > 0) || (i == built.Supports.Count - 1 && line.EndShared > 0);
+                    if (sharedStop && stops.TryGetValue((s.X, s.Z), out long shared))
                     {
                         key = shared;
                     }
@@ -162,7 +164,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                double cycle = Monorails.CycleSeconds(type, built.SectionMetres);
+                double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
                 m_Lines[line.Number] = new Running
                 {

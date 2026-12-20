@@ -139,6 +139,19 @@ namespace OpenSquare.Core.Terrain.Import
         }
 
         /// <summary>Whether a "this tile does not exist" marker written at that time should be checked again.</summary>
+        /// <summary>
+        /// Whether a 403 or 404 is a sea-floor service's own answer that it
+        /// has no data for the box (issue #1266): a WCS exception report of an
+        /// empty subset (EMODnet), not a proxy or a firewall.
+        /// </summary>
+        public static bool IsNoCoverage(int status, string body)
+        {
+            if (status != 403 && status != 404 || string.IsNullOrEmpty(body)) return false;
+            return body.IndexOf("ExceptionReport", StringComparison.Ordinal) >= 0 &&
+                   (body.IndexOf("InvalidSubsetting", StringComparison.Ordinal) >= 0 ||
+                    body.IndexOf("Empty intersection", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
         public static bool MissingMarkerExpired(DateTime writtenUtc, DateTime nowUtc) =>
             (nowUtc - writtenUtc).TotalDays > MissingMarkerDays || writtenUtc > nowUtc.AddDays(1);
 

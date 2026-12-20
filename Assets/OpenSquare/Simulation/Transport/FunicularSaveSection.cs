@@ -2,20 +2,23 @@ using System.Collections.Generic;
 using OpenSquare.Core.Saving;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace OpenSquare.Simulation.Transport
 {
     /// <summary>
     /// Funiculars (<see cref="Funicular"/>): type, number, stations, the track
     /// as surveyed, the tick it opened (where the cars are follows from it),
-    /// what it cost, and today's and yesterday's riders, fares and costs, and from
-    /// version 2 its colour (#828). A save without it opens with no funiculars.
+    /// what it cost, and today's and yesterday's riders, fares and costs, from
+    /// version 2 its colour (#828), and from version 3 its track's points in
+    /// plan round its bends (#1144; none for a straight line). A save without
+    /// it opens with no funiculars.
     /// </summary>
     [SaveSection]
     public sealed class FunicularSaveSection : SaveSection
     {
         public override string Id => "transport.funiculars";
-        public override int Version => 2;
+        public override int Version => 3;
 
         /// <summary>After the transport facilities (160) and the malls (165).</summary>
         public override int Order => 166;
@@ -47,6 +50,14 @@ namespace OpenSquare.Simulation.Transport
                 w.Out.Write(f.CostToday);
                 w.Out.Write(f.CostYesterday);
                 w.Out.Write(f.Colour);
+                int points = em.HasBuffer<FunicularTrackPoint>(e) ? em.GetBuffer<FunicularTrackPoint>(e, true).Length : 0;
+                w.Out.Write(points);
+                for (int k = 0; k < points; k++)
+                {
+                    float2 p = em.GetBuffer<FunicularTrackPoint>(e, true)[k].Point;
+                    w.Out.Write(p.x);
+                    w.Out.Write(p.y);
+                }
             }
         }
 
@@ -77,6 +88,15 @@ namespace OpenSquare.Simulation.Transport
                     // Object initialisers run in order: read after the day's figures.
                     Colour = r.Version >= 2 ? r.In.ReadInt32() : 0,
                 });
+                int points = r.Version >= 3 ? r.In.ReadInt32() : 0;
+                if (points > 0)
+                {
+                    DynamicBuffer<FunicularTrackPoint> track = em.AddBuffer<FunicularTrackPoint>(e);
+                    for (int k = 0; k < points; k++)
+                    {
+                        track.Add(new FunicularTrackPoint { Point = new float2(r.In.ReadSingle(), r.In.ReadSingle()) });
+                    }
+                }
             }
 
             FunicularLines.Version++;

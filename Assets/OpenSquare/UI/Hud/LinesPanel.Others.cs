@@ -255,7 +255,7 @@ namespace OpenSquare.UI
                     if (e == Entity.Null) return null;
                     Funicular line = em.GetComponentData<Funicular>(e);
                     // Taken up by a point of its own track, which no other funicular's comes near.
-                    float3 middle = (line.Bottom + line.Top) * 0.5f;
+                    float3 middle = FunicularLines.PointAlong(line, FunicularLines.Track(em, e, line), line.LengthM * 0.5f);
                     return new OtherDetail
                     {
                         TypeName = line.TypeInfo != null ? Translations.T(line.TypeInfo.Name) : line.Type.ToString(),
@@ -317,6 +317,13 @@ namespace OpenSquare.UI
                     (int vessels, int headway) = FerrySystem.Of(em.World)?.Service(number) ?? (0, 0);
                     figures.Add(Translations.T("{0} piers, {1} over the water, {2} vessels.", route.Piers, DisplayUnits.Length(route.Metres), vessels));
                     figures.Add(headway > 0 ? Translations.T("Sailing every {0} min now.", (headway + 59) / 60) : Translations.T("Not sailing now."));
+                    // Its vessels give way to other boats and may run late (#955).
+                    int late = OpenSquare.Simulation.Shipping.FleetBoats.Ferries.LateSeconds(number);
+                    if (late >= 60)
+                    {
+                        // TRANSLATORS: a ferry line's delay in the lines panel; {0} is whole minutes.
+                        figures.Add(Translations.T("Running {0} min late: its vessels gave way to other boats.", late / 60));
+                    }
                     figures.Add(Translations.T("Riders: {0} this month, {1} last month. Fares {2} this month.",
                         DisplayUnits.Count(line.RidersThisMonth), DisplayUnits.Count(line.RidersLastMonth), MunicipalBudget.Money(line.FaresThisMonthCents)));
                     if (FerryCatalog.Type(line.TypeId)?.CarriesCars == true)

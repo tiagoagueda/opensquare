@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Rail;
-using Unity.Entities;
 using Unity.Mathematics;
 
 namespace OpenSquare.Core.Roads.Lanes
@@ -17,7 +16,7 @@ namespace OpenSquare.Core.Roads.Lanes
     /// network leaves the branch out; a bend between two arms, the only way
     /// through, is eased as far as the arms allow.
     /// </summary>
-    public static class TrackJunctionRoom
+    public static partial class TrackJunctionRoom
     {
         /// <summary>The least curve radius of a railway section's line, metres; 0 for a road or anything else.</summary>
         public static float RadiusOf(CrossSection section)
@@ -35,33 +34,6 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             RailCrossSection rail = RailSections.RailOf(section);
             return rail == null ? 0f : RailSwitches.Of(RailSwitches.ForLine(rail.Kind, section.SpeedLimit))?.Radius ?? 0f;
-        }
-
-        /// <summary>As <see cref="SwitchRadiusOf(CrossSection)"/>, for a road segment entity.</summary>
-        public static float SwitchRadiusOf(EntityManager em, Entity segment)
-        {
-            if (!em.HasComponent<RoadCrossSectionInfo>(segment))
-            {
-                return 0f;
-            }
-
-            RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
-            string id = info.PresetId.ToString();
-            RailCrossSection rail = string.IsNullOrEmpty(id) ? null : RailPresets.Get(id);
-            return rail == null ? 0f : RailSwitches.Of(RailSwitches.ForLine(rail.Kind, info.SpeedLimit))?.Radius ?? 0f;
-        }
-
-        /// <summary>As <see cref="RadiusOf(CrossSection)"/>, for a road segment entity (its preset id only).</summary>
-        public static float RadiusOf(EntityManager em, Entity segment)
-        {
-            if (!em.HasComponent<RoadCrossSectionInfo>(segment))
-            {
-                return 0f;
-            }
-
-            string id = em.GetComponentData<RoadCrossSectionInfo>(segment).PresetId.ToString();
-            RailCrossSection rail = string.IsNullOrEmpty(id) ? null : RailPresets.Get(id);
-            return rail == null ? 0f : RailRules.Current.MinCurveRadius(rail.Kind, 0f, rail.GaugeMm);
         }
 
         /// <summary>The turn, degrees, from arriving along an arm pointing <paramref name="fromDirection"/> (away from the node) to leaving along one pointing <paramref name="toDirection"/> (0 straight on).</summary>
@@ -175,6 +147,13 @@ namespace OpenSquare.Core.Roads.Lanes
                 return;
             }
 
+            // Light rail meeting streets at the node: its trams turn the corners, sized by radius (#1258, IntersectionGeometry.Trams.cs).
+            bool street = false;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                street |= arms[i].TrackRadius <= 0f;
+            }
+
             var raise = new float[arms.Count];
             for (int i = 0; i < arms.Count; i++)
             {
@@ -182,6 +161,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 for (int j = i + 1; j < arms.Count; j++)
                 {
                     if (arms[j].TrackRadius <= 0f) continue;
+                    if (street && arms[i].TramRadius > 0f && arms[j].TramRadius > 0f) continue;
                     float turn = TurnDegrees(arms[i].Direction, arms[j].Direction);
                     if (turn < RailBends.StraightDegrees || turn > 179f)
                     {

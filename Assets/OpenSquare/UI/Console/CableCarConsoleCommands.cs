@@ -20,7 +20,8 @@ namespace OpenSquare.UI
             {
                 Name = "cablecar",
                 Usage = "[gondola | tricable | chairlift | chairlift.detachable | tbar | carpet <x1> <z1> <x2> <z2> [<x3> <z3>...] | remove <number>]",
-                Help = "Lists the cable cars and ski lifts, builds one through stations at the points given (in order), or takes one down.",
+                // TRANSLATORS: the cablecar console command's help, in the console's list of commands; keep ~x z as it is.
+                Help = "Lists the cable cars and ski lifts, builds one through stations at the points given (in order; a point written ~x z is a bend: a tower that turns the line, or an angle station without passengers), or takes one down.",
                 Run = Run,
             });
         }
@@ -110,24 +111,29 @@ namespace OpenSquare.UI
                     }
 
                     var stations = new List<float3>();
+                    var bends = new List<bool>();
                     for (int i = 1; i + 1 < args.Length; i += 2)
                     {
-                        if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+                        // ~x z: a bend, not a station (#1144).
+                        bool bend = args[i].StartsWith("~", System.StringComparison.Ordinal);
+                        if (!float.TryParse(bend ? args[i].Substring(1) : args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
                             || !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
                         {
                             return Translations.T("'{0}' is not a number.", args[i] + " " + args[i + 1]);
                         }
 
                         stations.Add(new float3(x, 0f, z));
+                        bends.Add(bend);
                     }
 
-                    string check = RopewayEditor.Check(Em, type, stations, Core.GameSession.IsScenarioEditor, out RopewayLayout layout);
+                    var isStation = bends.ConvertAll(b => !b);
+                    string check = RopewayEditor.Check(Em, type, stations, isStation, Core.GameSession.IsScenarioEditor, out RopewayLayout layout);
                     if (check != null)
                     {
                         return Translations.T(check);
                     }
 
-                    CommandQueue.Enqueue(new AddCableCarLineCommand(type.Id, stations));
+                    CommandQueue.Enqueue(new AddCableCarLineCommand(type.Id, stations, bends, Core.GameSession.IsScenarioEditor));
                     return Translations.T("Building a {0}: {1:0} m of rope, {2} towers, {3} people an hour each way, for {4}.",
                         Translations.T(type.Name), layout.RopeMetres, layout.Towers, type.CapacityPerHour, MunicipalBudget.Money(layout.BuildCents(type)));
                 }

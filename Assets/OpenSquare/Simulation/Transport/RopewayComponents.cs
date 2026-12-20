@@ -59,5 +59,11 @@ namespace OpenSquare.Simulation.Transport
     {
         public float3 Position;
         public bool Station;
+
+        /// <summary>An angle station without passengers (issue #1144).</summary>
+        public bool Angle;
+
+        /// <summary>A tower whose deflection sheaves turn the line (issue #1144).</summary>
+        public bool Turning;
     }
 }

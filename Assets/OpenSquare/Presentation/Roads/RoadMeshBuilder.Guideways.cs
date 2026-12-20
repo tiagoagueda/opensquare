@@ -28,6 +28,13 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         void AddGuidewayTrack(in Bezier3 centre, float length, float middle, TrackLook look, bool glazed = false)
         {
+            // A maglev's beam (#1178, RoadMeshBuilder.Maglev.cs): a box where it is in the air, standing on the formation on the ground.
+            if (look == TrackLook.Guideway)
+            {
+                AddMaglevBeam(centre, length, middle, elevated: m_OnDeck, MaglevSpeed(RailKind.Maglev));
+                return;
+            }
+
             if (look == TrackLook.Tube)
             {
                 AddTube(centre, length, middle, glazed);

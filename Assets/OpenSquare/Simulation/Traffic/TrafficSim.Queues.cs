@@ -208,5 +208,9 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary><see cref="GetPoseBehind"/> for drawing (<see cref="DrawDistance"/>): the cars of a train.</summary>
         public void GetDrawPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction) =>
             PoseBehind(agent, DrawDistance(agent), back, out position, out direction);
+
+        /// <summary>As <see cref="GetDrawPoseBehind(TrafficAgent, float, out float3, out float3)"/>, with the lane or turn it is on (#1329: whether that lies on the ground).</summary>
+        public void GetDrawPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction, out int traversable) =>
+            PoseBehind(agent, DrawDistance(agent), back, out position, out direction, out traversable);
     }
 }

@@ -81,12 +81,13 @@ namespace OpenSquare.UI
             }
             else
             {
-                int room = ServicePlacement.EffectiveCapacity(type, b.StaffingBp);
+                ServiceType grown = ServiceGrowth.Of(type, b.Wings);
+                int room = ServicePlacement.EffectiveCapacity(grown, b.StaffingBp);
                 if (type.Warning == null || type.Capacity > 0)   // warning facilities (#357) serve no homes
                     view.Row(IconKind.Residents, Translations.T(ServiceFacts.ClientsLine(type.Demand),
                             type.Demand == ServiceDemand.Waste ? DisplayUnits.Mass(b.Load, "#,0") : DisplayUnits.Number(b.Load),
                             type.Demand == ServiceDemand.Waste ? DisplayUnits.Mass(room, "#,0") : DisplayUnits.Number(room)),
-                        Translations.T("Clients taken at the start of the month; the room is its capacity, {0}, times its staff at work.", DisplayUnits.Number(type.Capacity)),
+                        Translations.T("Clients taken at the start of the month; the room is its capacity, {0}, times its staff at work.", DisplayUnits.Number(grown.Capacity)),
                         ServiceFacts.ClientsTone(b.Load, room, b.Open));
                 if (type.Demand == ServiceDemand.Students && b.Open)
                 {
@@ -107,6 +108,13 @@ namespace OpenSquare.UI
                         Translations.T("Prison sentences fill the prisons' places; when they are full, sentences are suspended."));
                     view.Row(IconKind.Check, Translations.T("Deterrence: {0} of 100", justice.Deterrence),
                         Translations.T("A long backlog, overcrowded prisons and suspended sentences make crime pay; deterrence keeps it down."));
+                }
+
+                if (ServiceGrowth.CanGrow(type)) FillGrowth(em, b, type, ServiceGrowth.IsFull(b.Load, room), view);
+
+                if (type.Beds > 0)
+                {
+                    FillHealth(em, id, view);
                 }
 
                 if (type.Waste != null)
@@ -176,9 +184,9 @@ namespace OpenSquare.UI
                     }
                 }
 
-                view.Row(IconKind.Jobs, Translations.T("{0} of {1} staff at work", DisplayUnits.Number(b.Staffed), DisplayUnits.Number(type.Staff)),
+                view.Row(IconKind.Jobs, Translations.T("{0} of {1} staff at work", DisplayUnits.Number(b.Staffed), DisplayUnits.Number(grown.Staff)),
                     Translations.T("The services budget pays its staff; a cut budget leaves posts empty, and the building serves fewer."));
-                view.Row(IconKind.Expense, Translations.T("{0} a month to run", DisplayUnits.Money(b.Open ? Difficulty.Upkeep(type.UpkeepCentsPerMonth) / 100.0 : 0)),
+                view.Row(IconKind.Expense, Translations.T("{0} a month to run", DisplayUnits.Money(b.Open ? Difficulty.Upkeep(grown.UpkeepCentsPerMonth) / 100.0 : 0)),
                     Translations.T("Booked to the services department each month while it is open."));
                 view.Row(IconKind.Ruler, Translations.T("Serves homes within {0}", DisplayUnits.Length(type.RangeMetres)),
                     Translations.T("Full strength up to {0}, fading to half at the edge.", DisplayUnits.Length(ServicePlacement.FullStrengthRadius(type))));
@@ -202,6 +210,59 @@ namespace OpenSquare.UI
             NeedsChecklist.Fill(new Unity.Mathematics.float3(b.Position.x, 0f, b.Position.y), 40f, view);
             VisualElement remove = view.Row(IconKind.Bulldoze, Translations.T("Pull it down"));
             remove.Add(Ui.Button("Pull down", () => CommandQueue.Enqueue(new RemoveServiceBuildingCommand(id))));
+        }
+
+        /// <summary>Extensions (issue #740): how many it has, the button to add one with its price, and why not where it cannot.</summary>
+        static void FillGrowth(EntityManager em, in ServiceBuilding b, ServiceType type, bool full, InspectView view)
+        {
+            int id = b.Id;
+            string refusal = ServiceGrowth.Refusal(type, b.Wings);
+            long price = ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.CostCents(type));
+            Core.Economy.MunicipalBudget budget = Core.GameSession.IsScenarioEditor ? null : Core.Economy.EconomySession.Current?.Budget;
+            if (refusal == null && budget != null && price > 0 && !budget.CanAfford(price)) refusal = Translations.Mark("The city cannot afford it.");
+            // TRANSLATORS: Row of a service building's card. {0} is the number of extensions built on it, {1} the most it takes.
+            string title = Translations.T("{0} of {1} extensions", b.Wings, ServiceGrowth.MaxWings);
+            string explain = full && refusal == null
+                ? Translations.T("It is full: extending it adds half its room again, for less than a new building costs.")
+                : Translations.T("An extension adds half of the building's own room, staff and running cost, for less than a new building costs.");
+            VisualElement row = view.Row(IconKind.Plus, title, refusal != null ? Translations.T(refusal) : explain, full ? FactTone.Warning : FactTone.Normal);
+            // TRANSLATORS: Button on a service building's card: builds an extension onto the building (a school, a clinic). A verb.
+            Button expand = Ui.Button("Extend", () => CommandQueue.Enqueue(new ExpandServiceBuildingCommand(id)));
+            // TRANSLATORS: Tooltip of the Extend button of a service building. {0} is the price of the extension, with its currency.
+            expand.tooltip = refusal != null ? Translations.T(refusal) : Translations.T("Extend it: {0}", DisplayUnits.Money(price / 100.0));
+            expand.SetEnabled(refusal == null);
+            row.Add(expand);
+        }
+
+        /// <summary>A hospital's beds, the calls waiting and the month's numbers of the health service (issue #742).</summary>
+        static void FillHealth(EntityManager em, int id, InspectView view)
+        {
+            HealthCare care = HealthSystem.CareOf(em.World);
+            if (care == null) return;
+            // TRANSLATORS: Heading of the section of a hospital's card about the city's health service: beds, calls, ambulances.
+            view.Section(IconKind.Hospital, Translations.T("Health service"));
+            HealthFacts.BedFigures beds = HealthFacts.BedsOf(care, id);
+            view.Row(IconKind.Hospital, Translations.T(HealthFacts.BedsLine(beds), DisplayUnits.Number(beds.Occupied), DisplayUnits.Number(beds.Beds)),
+                Translations.T("Beds are its type's times its staff at work. Everyone else in its catchment takes some, and so do the emergencies it admits and any outbreak; when none are free, patients wait on trolleys in the corridor."),
+                HealthFacts.BedsTone(beds));
+            if (beds.Corridor > 0)
+                // TRANSLATORS: Row of a hospital's card. {0} is a number of patients waiting on trolleys in a corridor for want of a bed.
+                view.Row(IconKind.Warning, Translations.T("{0} patients in the corridor", DisplayUnits.Number(beds.Corridor)),
+                    Translations.T("No bed was free when they were admitted; they are cared for worse until one is."), FactTone.Bad);
+            HealthFacts.CallFigures calls = HealthFacts.CallsOf(care);
+            // TRANSLATORS: Row of a hospital's card. {0} is the number of emergency calls waiting for an ambulance, {1} the number of ambulances out on a call.
+            view.Row(IconKind.Clock, Translations.T("{0} calls waiting, {1} ambulances out", DisplayUnits.Number(calls.Waiting), DisplayUnits.Number(calls.OnCall)),
+                Translations.T("Calls are for the whole city: every hospital's ambulances answer them, the nearest free one first."));
+            HealthStats month = HealthFacts.Figures(care);
+            int onTime = HealthFacts.OnTimePercent(month);
+            if (month != null && month.Emergencies > 0)
+                // TRANSLATORS: Row of a hospital's card. {0} is the number of emergencies in the month, {1} the number of people who died of them.
+                view.Row(IconKind.Check, Translations.T("{0} emergencies a month, {1} deaths", DisplayUnits.Number(month.Emergencies), DisplayUnits.Number(month.Deaths)),
+                    Translations.T("This month's, or last month's while this one has none yet."));
+            if (onTime >= 0)
+                // TRANSLATORS: Row of a hospital's card. {0} is a percentage of emergencies the ambulances reached in time, {1} the average minutes they took.
+                view.Row(IconKind.Check, Translations.T("{0}% reached in time, {1} min on average", onTime, DisplayUnits.Number(month.MeanResponseSeconds / 60.0, "0.0")),
+                    Translations.T("Of the emergencies the city's own ambulances answered."));
         }
 
         /// <summary>An attraction's hours and ticket, and the visitors it has had (issue #752).</summary>

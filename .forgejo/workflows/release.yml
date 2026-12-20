@@ -20,8 +20,10 @@
 # - build-linux (label unity): the Linux player, cross-built on the same
 #   machine in a clone of its own (forgejo-ci\opensquare-linux, so building
 #   for Linux does not make the Windows clone import everything again).
-# - package-linux (Linux): starts that player in a plain Debian for 40 s, then
-#   packs OpenSquare-<version>-linux-x64.tar.gz (issue #847).
+# - package-linux (Linux): starts that player in a plain Debian for 40 s, runs
+#   the traffic state-hash trace in it and compares the file with the Windows
+#   player's, which must be byte-identical (issue #981), then packs
+#   OpenSquare-<version>-linux-x64.tar.gz (issue #847).
 # - publish (Linux): Tools/ci/release_publish.py, only when publishing; it
 #   uploads both archives, then OpenSquare-<version>-SHA256SUMS.txt (one
 #   sha256sum line per archive), which the game's self-upgrade checks a
@@ -85,6 +87,8 @@ jobs:
           fetch-depth: 0
       - name: Test the release notes
         run: python3 Tools/ci/test_release_notes.py
+      - name: Test the state-hash comparison
+        run: python3 Tools/ci/test_state_hash_compare.py
       - name: Version
         id: version
         env:
@@ -221,6 +225,19 @@ jobs:
           name: release-windows-x64
           path: release
           retention-days: 30
+      - name: State-hash trace
+        # The traffic step's state hash, tick by tick, in this player; the
+        # Linux job runs the same trace and compares the two files (issue #981;
+        # docs/PERFORMANCE.md, "The two-machine state-hash check"). The ticks
+        # must be the same number as in package-linux.
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/player-state-hash.ps1 -Clone opensquare -Ticks 3000 -Out state-hash/windows.txt; exit $LASTEXITCODE
+      - name: Upload the state-hash trace
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: state-hash-windows
+          path: state-hash
+          retention-days: 30
       - name: Upload the build log
         if: failure()
         shell: pwsh
@@ -330,16 +347,28 @@ jobs:
     # it is advertised (issue #847).
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
-    timeout-minutes: 30
+    # The start, the state-hash trace (a few minutes; up to 30) and the pack.
+    timeout-minutes: 60
     steps:
       - name: Install what the player needs to start
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends libgl1 libglu1-mesa libasound2 libxcursor1 libxrandr2 libxi6 libxinerama1 libx11-6
+          apt-get install -y --no-install-recommends libgl1 libglu1-mesa libasound2 libxcursor1 libxrandr2 libxi6 libxinerama1 libx11-6 python3
+      - name: Fetch the CI scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          path: ci-scripts
+          sparse-checkout: Tools/ci
+          persist-credentials: false
       - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
         with:
           name: linux-player-folder
           path: player
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: state-hash-windows
+          path: state-hash-windows
       - name: Start the player
         # As the Windows job: it starts and stays up for 40 s, with no crash in its log.
         run: |
@@ -359,6 +388,35 @@ jobs:
             exit 1
           fi
           echo "The Linux player starts."
+      - name: State-hash trace, compared with the Windows player's
+        # The same trace as the Windows job's, with the same ticks. The two
+        # files must be byte-identical, or Linux and Windows players would
+        # drift apart in a multiplayer game; the comparison names the first
+        # tick and the part of the step that differ (issue #981). Exit code 2
+        # from the player (Burst differed from the managed step on this
+        # machine) still writes the file to compare.
+        run: |
+          mkdir -p state-hash
+          set +e
+          timeout 1800 ./player/OpenSquare.x86_64 -batchmode -nographics -osfreshsettings \
+            -osstatehashtrace 3000 "$PWD/state-hash/linux.txt" -logFile "$PWD/state-hash/linux.log"
+          code=$?
+          set -e
+          grep 'OpenSquare: state-hash trace: ' state-hash/linux.log || true
+          if { [ "$code" != 0 ] && [ "$code" != 2 ]; } || [ ! -f state-hash/linux.txt ]; then
+            echo "The state-hash trace failed (exit code $code). Its log:"
+            tail -n 60 state-hash/linux.log || true
+            exit 1
+          fi
+          tail -n 1 state-hash/linux.txt
+          python3 ci-scripts/Tools/ci/state_hash_compare.py state-hash-windows/windows.txt state-hash/linux.txt
+      - name: Upload the Linux state-hash trace
+        if: always()
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: state-hash-linux
+          path: state-hash
+          retention-days: 30
       - name: Pack
         env:
           VERSION: ${{ needs.plan.outputs.version }}

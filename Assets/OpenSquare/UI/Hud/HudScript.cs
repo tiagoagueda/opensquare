@@ -406,6 +406,9 @@ namespace OpenSquare.UI
                 case "git-check":
                     GitCheck(outcome);
                     return null;
+                case "lines":
+                    LinesNow(outcome);
+                    return null;
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -417,6 +420,13 @@ namespace OpenSquare.UI
                     int at = 1;
                     float3 point = Point(w, ref at);
                     return Fill(point, w.Length > at ? F(w[at]) : 50f, outcome);
+                }
+                case "fillarea":
+                {
+                    // The area version (#879): the rectangle from one corner to the opposite one.
+                    float3 from = Ground(new float2(F(w[1]), F(w[2])));
+                    float3 to = Ground(new float2(F(w[3]), F(w[4])));
+                    return FillRectangle(from.xz, to.xz, outcome);
                 }
                 case "dump-lanes":
                     DumpLanes(new float2(F(w[1]), F(w[2])), F(w[3]), w[4], outcome);
@@ -1419,6 +1429,31 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
+        /// Each transport line: vehicles on the move and, since the game was opened, departures from its termini, stop
+        /// calls and km on its track, so a script shows that lines really run (#1307). Not the day's figures: they start
+        /// again at midnight, which the default calendar has every two minutes, and their km are scaled to real days (#1332).
+        /// </summary>
+        static void LinesNow(Outcome outcome)
+        {
+            BusService service = TransportSystem.Of(World.DefaultGameObjectInjectionWorld)?.Buses;
+            if (service == null || service.Lines.Count == 0)
+            {
+                outcome.Fail("no line");
+                return;
+            }
+
+            var lines = new List<string>();
+            foreach (BusService.Line line in service.Lines)
+            {
+                lines.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}: {3} of {4} on the move, {5} terminus departures, {6} stop calls, {7:0.0} km so far, {8}{9}",
+                    line.Number, line.Travel, line.Type?.Id, line.Runs.Count(r => r.Agent >= 0), line.Runs.Count, line.DeparturesSoFar, line.CallsSoFar,
+                    line.MetresSoFar / 1000.0, line.HeadwayNow > 0 ? $"every {line.HeadwayNow} s now" : "no service at this hour", line.Suspended ? ", SUSPENDED" : string.Empty));
+            }
+
+            outcome.Detail = string.Join("; ", lines);
+        }
+
+        /// <summary>
         /// The requests to the state (#608) and how each stands: what a player reads on the
         /// requests' cards, in one line; fails when none was made.
         /// </summary>
@@ -1651,6 +1686,15 @@ namespace OpenSquare.UI
         {
             var command = new FillBuildingsCommand(at, radius);
             CommandQueue.Enqueue(command);
+            for (int f = 0; f < 600 && command.Reason == null && command.HouseholdsSettled + command.Hired == 0; f++) yield return null;
+            if (command.Reason != null) outcome.Fail(command.Reason);
+            else outcome.Detail = $"{command.HouseholdsSettled} households ({command.PeopleSettled} people) moved in, {command.Hired} hired";
+        }
+
+        /// <summary>The fill cheat over a rectangle (issue #879), as the toolbar's area tool sends it; same outcome as <see cref="Fill"/>.</summary>
+        static IEnumerator FillRectangle(float2 from, float2 to, Outcome outcome)
+        {
+            FillBuildingsCommand command = Presentation.Tools.FillAreaTool.Fill(from, to);
             for (int f = 0; f < 600 && command.Reason == null && command.HouseholdsSettled + command.Hired == 0; f++) yield return null;
             if (command.Reason != null) outcome.Fail(command.Reason);
             else outcome.Detail = $"{command.HouseholdsSettled} households ({command.PeopleSettled} people) moved in, {command.Hired} hired";

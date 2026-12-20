@@ -73,7 +73,7 @@ namespace OpenSquare.Tests
         {
             var rules = RailRules.Current;
             TransitVehicleType emu = T("commuter.emu4");
-            Assert.That(emu.GaugeMm, Is.Zero);
+            Assert.That(emu.GaugeMm, Is.EqualTo(OpenSquare.Core.Rail.TrackGauges.Unset));
             Assert.That(TrainRoutes.GaugeOf(emu, rules), Is.EqualTo(rules.Kind(RailKind.Commuter).GaugeMm));
             Assert.That(TrainRoutes.GaugeOf(T("highspeed.8car"), rules), Is.EqualTo(Standard));
             Assert.That(emu.Cars, Is.EqualTo(4));

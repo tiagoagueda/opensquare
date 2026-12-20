@@ -129,9 +129,9 @@ class Screen
         [Test]
         public void NoNewTextsWithoutANote()
         {
-            string root = Program.FindRoot(Directory.GetCurrentDirectory());
+            string root = RepositoryScan.Root;
             Assert.IsNotNull(root);
-            List<string> problems = Program.NoteProblems(root);
+            List<string> problems = Program.NoteProblems(root, RepositoryScan.Value);
             Assert.IsTrue(problems.Count == 0,
                 "Write a // TRANSLATORS: note above each (docs/TRANSLATING.md). `dotnet run --project DotNet/OpenSquare.I18n -- lint-notes` lists them:\n" + string.Join("\n", problems));
         }

@@ -53,6 +53,14 @@ namespace OpenSquare.UI
         bool m_IncludeWater = true, m_IncludeLandUse = true;
         float m_RealCellSize = Core.Terrain.Import.GridSpacing.Default;
 
+        // The map's name (issue #1222): the place's name, numbered when a map of another place has it, until the player types one.
+        string m_PlaceBaseName;
+        bool m_NameTyped;
+        Core.Terrain.Import.MapReuseCheck m_NameCheck;
+        Label m_NameNote;
+        Button m_NameOffer;
+        IVisualElementScheduledItem m_NameUpdate;
+
         // Generated.
         float m_GenWidth = DefaultGeneratedSide, m_GenLength = DefaultGeneratedSide;
         string m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
@@ -129,7 +137,14 @@ namespace OpenSquare.UI
             m_Error = Ui.Raw(string.Empty, "os-error", "os-grow");
             m_Start = Ui.Button(editor ? "Open in the editor" : "Start", StartGame, "os-primary", "os-big");
             m_Start.name = "newgame.start"; // for scripted runs (-osuiscript)
-            Root.Add(Ui.Box("os-footer").With(m_Error, m_Start));
+            // A name that holds a map of another place (issue #1222): why Start is greyed, and the free name to use.
+            m_NameNote = Ui.Raw(string.Empty, "os-error");
+            m_NameNote.name = "newgame.name-taken";
+            m_NameOffer = Ui.Plain(new Button(UseFreeName)); // its text is set with the name, so not re-translated by Ui.Retranslate
+            m_NameOffer.name = "newgame.use-free-name";
+            m_NameNote.SetShown(false);
+            m_NameOffer.SetShown(false);
+            Root.Add(Ui.Box("os-footer").With(m_Error, m_NameNote, m_NameOffer, m_Start));
 
             m_SourceTabs = Ui.TabView(new List<(Source, string)>
                 {
@@ -142,6 +157,7 @@ namespace OpenSquare.UI
                 {
                     m_Source = source;
                     m_Error.text = string.Empty;
+                    ShowNameCheck(); // only the real place's tab can meet a map of another place
                     switch (source)
                     {
                         case Source.RealPlace:
@@ -202,7 +218,10 @@ namespace OpenSquare.UI
                             }
 
                             m_Picker.SetArea(place.Latitude, place.Longitude, width, length, true);
-                            m_PlaceName.value = place.Name.Split(',')[0].Trim();
+                            // The place's name, numbered if another place has it (issue #1222): the search names it, so it replaces a typed one.
+                            m_PlaceBaseName = place.Name.Split(',')[0].Trim();
+                            m_NameTyped = false;
+                            UpdatePlaceName();
                         }, "os-search-result");
                         b.text = place.Name; // the search server's words, plain as Ui.Button makes it (#1051)
                         results.Add(b);
@@ -230,6 +249,13 @@ namespace OpenSquare.UI
             options.AddToClassList("os-mt-m");
             options.AddToClassList("os-wrap-items");
             m_PlaceName = new TextField { value = string.IsNullOrEmpty(m_PlaceName?.value) ? "Lisboa" : m_PlaceName.value };
+            m_PlaceBaseName ??= m_PlaceName.value;
+            // Typing a name keeps it, whatever box is drawn next (issue #1222); the screen's own suggestions set it without notice.
+            m_PlaceName.RegisterValueChangedCallback(_ =>
+            {
+                m_NameTyped = true;
+                QueueNameCheck();
+            });
             body.Add(Ui.Field("Name", m_PlaceName));
             float unit = DisplayUnits.DistanceEntryMetres(); // km or miles, as chosen (#776)
             var width = new FloatField { value = (float)Math.Round(m_Settings.LastWidth / unit, 2) };
@@ -246,9 +272,9 @@ namespace OpenSquare.UI
             var dataRow = Ui.Box("os-row");
             dataRow.AddToClassList("os-wrap-items");
             var water = Ui.Checkbox("Rivers, lakes and the sea from OpenStreetMap", value: m_IncludeWater);
-            water.RegisterValueChangedCallback(e => m_IncludeWater = e.newValue);
+            water.RegisterValueChangedCallback(e => { m_IncludeWater = e.newValue; QueueNameCheck(); });
             var landUse = Ui.Checkbox("Land-use plan seeded from OpenStreetMap", value: m_IncludeLandUse);
-            landUse.RegisterValueChangedCallback(e => m_IncludeLandUse = e.newValue);
+            landUse.RegisterValueChangedCallback(e => { m_IncludeLandUse = e.newValue; QueueNameCheck(); });
             // Import the existing city (issue #151): off by default, remembered with the rest of the setup.
             var city = Ui.Checkbox("Import the existing city: streets, buildings and people", value: m_Setup.ImportExistingCity);
             city.RegisterValueChangedCallback(e => m_Setup.ImportExistingCity = e.newValue);
@@ -285,6 +311,7 @@ namespace OpenSquare.UI
                 m_PlaceSummary.text += " " + Translations.T("A {0} grid: {1} million height samples, about {2} MB on disk.", DisplayUnits.Height(cell),
                     (Core.Terrain.Import.GridSpacing.Samples(m_Picker.AreaWidth, m_Picker.AreaLength, cell) / 1e6).ToString("0.#", CultureInfo.InvariantCulture),
                     Core.Terrain.Import.GridSpacing.EstimatedMegabytes(m_Picker.AreaWidth, m_Picker.AreaLength, cell).ToString("0", CultureInfo.InvariantCulture));
+                QueueNameCheck(); // a new box or grid may be another place than the name's map (issue #1222)
             }
 
             m_Picker.AreaChanged += Summarise;
@@ -295,6 +322,83 @@ namespace OpenSquare.UI
             m_Picker.RegisterCallbackOnce<GeometryChangedEvent>(_ =>
                 m_Picker.SetArea(m_Settings.LastLatitude, m_Settings.LastLongitude, m_Settings.LastWidth, m_Settings.LastLength, true));
             Summarise();
+        }
+
+        /// <summary>The real place the screen would build now: the picker's box, the grid it would be built at, the layers ticked.</summary>
+        Core.Terrain.Import.RealPlaceRequest CurrentRealPlace() => Core.Terrain.Import.RealPlaceRequest.FromMenu(
+            m_Picker.AreaLatitude, m_Picker.AreaLongitude, m_Picker.AreaWidth, m_Picker.AreaLength,
+            Core.Terrain.Import.GridSpacing.ForRealPlace(m_RealCellSize, m_Picker.AreaWidth, m_Picker.AreaLength),
+            m_IncludeWater, m_IncludeLandUse);
+
+        // A picker drag changes the box every frame: the maps folder is read once it settles.
+        void QueueNameCheck()
+        {
+            if (m_PlaceName == null) return;
+            m_NameUpdate?.Pause();
+            m_NameUpdate = m_PlaceName.schedule.Execute(UpdatePlaceName).StartingIn(250);
+        }
+
+        /// <summary>
+        /// Issue #1222: suggests the place's name for the box (with a number
+        /// when a map of another place has it) unless the player typed one,
+        /// then checks the name in the field against the map built under it.
+        /// </summary>
+        void UpdatePlaceName()
+        {
+            if (m_Picker == null || m_PlaceName == null) return;
+            try
+            {
+                Core.Terrain.Import.RealPlaceRequest request = CurrentRealPlace();
+                if (!m_NameTyped && !string.IsNullOrWhiteSpace(m_PlaceBaseName))
+                {
+                    m_PlaceName.SetValueWithoutNotify(MapCreation.SuggestRealPlaceName(m_PlaceBaseName, request));
+                }
+
+                m_NameCheck = MapCreation.CheckRealPlace(m_PlaceName.value, request);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"OpenSquare: could not look at the maps folder ({e.Message})");
+                m_NameCheck = null;
+            }
+
+            ShowNameCheck();
+        }
+
+        // True when Start would meet a map of another place under the name: the real place's tab, and no scenario bringing its own map.
+        bool NameTaken => m_Source == Source.RealPlace && m_NameCheck?.Verdict == Core.Terrain.Import.MapReuseVerdict.OtherPlace &&
+                          !(m_Setup.Mode == GameMode.Scenario && SelectedScenario?.HasMap == true);
+
+        // Start greyed with the reason beside it and on mouse-over, and the free name offered (docs/UI.md: every refusal says why).
+        void ShowNameCheck()
+        {
+            if (m_Start == null || m_NameNote == null) return;
+            bool taken = NameTaken;
+            string reason = taken ? NameTakenReason(m_NameCheck) : null;
+            m_NameNote.text = reason ?? string.Empty;
+            m_NameNote.SetShown(taken);
+            // TRANSLATORS: a button on the new-game page when a map of the chosen name already exists: {0} is a free name for the new map (e.g. "Lisboa 2").
+            m_NameOffer.text = taken ? Translations.T("Call it {0}", m_NameCheck.FreeName) : string.Empty;
+            // TRANSLATORS: mouse-over of the "Call it {0}" button when a map of the chosen name exists: {0} is the free name the new map gets instead.
+            m_NameOffer.tooltip = taken ? Translations.T("Builds this place as a new map called {0}.", m_NameCheck.FreeName) : null;
+            m_NameOffer.SetShown(taken);
+            m_Start.SetEnabled(!taken);
+            m_Start.tooltip = reason;
+        }
+
+        static string NameTakenReason(Core.Terrain.Import.MapReuseCheck check) =>
+            check.Difference == Core.Terrain.Import.PlaceDifference.NotARealPlace
+                // TRANSLATORS: why a new map cannot be started under this name: {0} is a saved map's name, and that map is not a real place (made by hand).
+                ? Translations.T("{0} is already a map, not of this place.", check.Name)
+                // TRANSLATORS: why a new map cannot be started under this name: {0} is a saved map's name, of a different real place.
+                : Translations.T("{0} is already a map of another place.", check.Name);
+
+        void UseFreeName()
+        {
+            if (m_NameCheck == null) return;
+            m_PlaceName.SetValueWithoutNotify(m_NameCheck.FreeName);
+            m_NameTyped = true; // the player chose it: kept, as a typed name is
+            UpdatePlaceName();
         }
 
         static void FitToBounds(double[] bounds, out float width, out float length)
@@ -448,6 +552,8 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
+                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959)
+                if (ground.Layout == MapLayout.Sides) ground.BaseElevation = 0f; // for maps laid out by the seed only (#960)
                 return ground;
             }
         }
@@ -583,9 +689,16 @@ namespace OpenSquare.UI
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
 
+            VisualElement baseRow = null; // the base elevation, for maps laid out by the seed only (#960)
             void Show()
             {
                 bool sides = m_GenGround.Layout == MapLayout.Sides;
+                if (baseRow != null)
+                {
+                    baseRow.SetEnabled(!sides);
+                    baseRow.tooltip = sides ? Translations.T("Base elevation is only for maps laid out by the seed, not by side.") : string.Empty;
+                }
+
                 any.SetSelected(!sides);
                 lake.SetSelected(sides && m_GenGround.Middle == MiddleKind.Lake);
                 foreach ((MapSides side, SideKind kind, Button button) in sideButtons)
@@ -616,6 +729,7 @@ namespace OpenSquare.UI
                 slider.AddToClassList("os-grow");
                 Label value = Ui.Raw(format(get()), "os-dim");
                 value.AddToClassList("os-slider-value");
+                value.AddToClassList("os-slider-value-wide"); // "10.0 km", "1,500 ft" (#960)
                 slider.RegisterValueChangedCallback(e =>
                 {
                     set(e.newValue);
@@ -631,6 +745,69 @@ namespace OpenSquare.UI
                 v => m_GenGround.HillHeight = v, v => DisplayUnits.Height(Mathf.Round(v)))));
             body.Add(Ui.Field("Mountains", SliderRow("newgame.mountains", 0f, ProceduralSettings.MaxMountainHeight,
                 () => m_GenGround.MountainHeight, v => m_GenGround.MountainHeight = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f))));
+
+            // The shape of the land (issue #960): how broad the hills are, how high the land stands, the coast, the rivers' width.
+            // TRANSLATORS: label of a slider on the new-game page: how broad the hills and valleys of a generated map are (1.5 to 10 km).
+            body.Add(Ui.Field("Terrain scale", SliderRow("newgame.scale", ProceduralSettings.MinFeatureSize, ProceduralSettings.MaxFeatureSize,
+                () => m_GenGround.FeatureSize, v => m_GenGround.FeatureSize = v, v => DisplayUnits.Length(Mathf.Round(v / 100f) * 100f))));
+            // TRANSLATORS: label of a slider on the new-game page: how high a generated map's land stands above the sea, inland.
+            baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
+                () => m_GenGround.BaseElevation, v => m_GenGround.BaseElevation = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f)));
+            body.Add(baseRow);
+            VisualElement coast = Ui.Segmented(new List<(CoastKind, string)>
+            {
+                // TRANSLATORS: a choice of coast on the new-game page: a low, gentle sandy shore.
+                (CoastKind.Beach, "Beach"),
+                // TRANSLATORS: a choice of coast on the new-game page: steep rock faces rising from the sea.
+                (CoastKind.Cliffs, "Cliffs"),
+                // TRANSLATORS: a choice of coast on the new-game page, an adjective: a shore of rocks and boulders.
+                (CoastKind.Rocky, "Rocky"),
+                // TRANSLATORS: a choice of coast on the new-game page: long, narrow bays reaching into the land.
+                (CoastKind.Inlets, "Inlets"),
+            }, () => m_GenGround.Coast, v =>
+            {
+                m_GenGround.Coast = v;
+                changed();
+            });
+            coast.name = "newgame.coast";
+            // TRANSLATORS: label of a row of choices on the new-game page: what the generated map's shores are like (beach, cliffs...).
+            body.Add(Ui.Field("Coast", coast));
+            VisualElement rivers = Ui.Segmented(new List<(RiverSize, string)>
+            {
+                // TRANSLATORS: a choice of river width on the new-game page: the width follows the water level slider.
+                (RiverSize.WithWater, "With the water"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers.
+                (RiverSize.Narrow, "Narrow"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers: neither narrow nor wide.
+                (RiverSize.Medium, "Medium"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers.
+                (RiverSize.Wide, "Wide"),
+            }, () => m_GenGround.Rivers, v =>
+            {
+                m_GenGround.Rivers = v;
+                changed();
+            });
+            rivers.name = "newgame.rivers";
+            // TRANSLATORS: label of a row of choices on the new-game page: how wide the generated map's rivers are.
+            body.Add(Ui.Field("River width", rivers));
+            // How wooded the map starts (issue #956): woods, heath, wetland and rock from the ground and the climate.
+            VisualElement woods = Ui.Segmented(new List<(WoodsAmount, string)>
+            {
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: no woods or heath at all, bare ground.
+                (WoodsAmount.Bare, "Bare"),
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: some woods, heath and wetland.
+                (WoodsAmount.Some, "Some"),
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: much of the land is woods.
+                (WoodsAmount.Much, "Much"),
+            }, () => m_GenGround.Woods, v =>
+            {
+                m_GenGround.Woods = v;
+                changed();
+            });
+            woods.name = "newgame.woods";
+            // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
+            body.Add(Ui.Field("Woods", woods));
+            Show();
         }
 
         // ---------- The city's name (issue #626) ----------
@@ -1000,6 +1177,7 @@ namespace OpenSquare.UI
                 m_ShowDifficulty?.Invoke();
                 m_RefreshScenarioList?.Invoke();
                 ShowCityName(); // a scenario's ruleset names in its own country's style
+                ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
         }
@@ -1543,7 +1721,7 @@ namespace OpenSquare.UI
                         break;
                     case Source.Generated:
                     {
-                        ProceduralSettings ground = m_GenGround;
+                        ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
                         TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate);
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
@@ -1586,10 +1764,17 @@ namespace OpenSquare.UI
 
         void StartRealPlace(GameSetup setup)
         {
-            var job = new MapCreation.RealPlaceJob(m_PlaceName.value, m_Picker.AreaLatitude, m_Picker.AreaLongitude,
-                m_Picker.AreaWidth, m_Picker.AreaLength,
-                Core.Terrain.Import.GridSpacing.ForRealPlace(m_RealCellSize, m_Picker.AreaWidth, m_Picker.AreaLength),
-                m_IncludeWater, m_IncludeLandUse);
+            // Never the map of another place under the same name (issue #1222): checked now, as the folder may have changed.
+            Core.Terrain.Import.RealPlaceRequest request = CurrentRealPlace();
+            m_NameCheck = MapCreation.CheckRealPlace(m_PlaceName.value, request);
+            ShowNameCheck();
+            if (m_NameCheck.Verdict == Core.Terrain.Import.MapReuseVerdict.OtherPlace)
+            {
+                return; // the reason and the free name are beside Start
+            }
+
+            var job = new MapCreation.RealPlaceJob(m_PlaceName.value, request.Latitude, request.Longitude,
+                request.Width, request.Length, request.CellSize, m_IncludeWater, m_IncludeLandUse);
             if (job.Done && job.Error == null)
             {
                 Launch(setup, job.Open(out string name), name, job.OutputFolder);

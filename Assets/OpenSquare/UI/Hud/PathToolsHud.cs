@@ -338,24 +338,53 @@ namespace OpenSquare.UI
         static PathToolSpec Funicular(string typeId) => new PathToolSpec
         {
             Id = "transport." + typeId,
-            MaxPoints = 2,
+            Bends = true,
+            MaxStops = 2,
+            MaxPoints = PlaceFunicularCommand.MaxBends + 2,
             HalfWidth = FunicularLines.ClearHalfWidthM,
-            Instructions = Translations.Mark("Click one station, then the other: the lower becomes the bottom station. The track runs straight between them."),
-            Check = (em, points, _) =>
+            // TRANSLATORS: the funicular tool's hint, under the tools; Shift and right click are the keys and mouse button.
+            Instructions = Translations.Mark("Click one station, then the other: the lower becomes the bottom station. Shift-click between them for a bend the track curves round. Right click takes a point back."),
+            Check = (em, points, stops) =>
             {
                 FunicularType type = Funiculars.Type(typeId);
                 if (type == null) return (Translations.Mark("This kind of funicular is not in the loaded content."), null);
-                string reason = FunicularLines.Check(em, type, points[0], points[1], Editor, out FunicularProfile p, out float3 _, out float3 _);
+                if (FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) is string wrong) return (wrong, null);
+                string reason = FunicularLines.Check(em, type, from, to, bends, Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track);
                 if (reason != null) return (reason, null);
-                return (null, Translations.T("{0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}.",
+                string quote = Translations.T("{0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}.",
                     DisplayUnits.Length(p.LengthM), DisplayUnits.Height(p.RiseM), DisplayUnits.Number(p.AverageGradientPct, "0.#"),
-                    Funiculars.CapacityPerHour(type, p.LengthM), Money(Funiculars.BuildCostCents(type, p))));
+                    Funiculars.CapacityPerHour(type, p.LengthM), Money(Funiculars.BuildCostCents(type, p)));
+                // TRANSLATORS: a funicular's track curving round bends; {0} the number of bends, {1} a radius such as "30 m".
+                if (bends.Count > 0) quote += " " + Translations.N(bends.Count, "Round {0} bend of {1} radius.", "Round {0} bends of {1} radius.", bends.Count, DisplayUnits.Length(type.MinRadiusM));
+                return (null, quote);
             },
-            Make = (points, _) => new PlaceFunicularCommand(typeId, points[0], points[1]),
+            Make = (points, stops) => FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) == null
+                ? new PlaceFunicularCommand(typeId, from, to, bends)
+                : null,
             Result = c => c is PlaceFunicularCommand place && (place.Placed != Entity.Null || place.Reason != null)
                 ? place.Reason != null ? Translations.T(place.Reason) : Translations.T("The funicular is open.") + Cost(place.CostCents)
                 : null,
         };
+
+        /// <summary>
+        /// A funicular's stations and bends from the tool's points (#1144): the first and last are its stations,
+        /// those between bends. While the last is still a bend under the cursor, it stands in for the far station.
+        /// Why not, untranslated, when a point between is a station.
+        /// </summary>
+        static string FunicularPoints(IReadOnlyList<float3> points, IReadOnlyList<bool> stops, out float3 from, out float3 to, out List<float3> bends)
+        {
+            from = points[0];
+            to = points[points.Count - 1];
+            bends = new List<float3>();
+            for (int i = 1; i + 1 < points.Count; i++)
+            {
+                // TRANSLATORS: why a funicular cannot be built: a station was clicked between its two ends; shown by the cursor in the funicular tool.
+                if (stops != null && i < stops.Count && stops[i]) return Translations.Mark("A funicular has two stations, one at each end: Shift-click for a bend.");
+                bends.Add(points[i]);
+            }
+
+            return null;
+        }
 
         static PathToolSpec Monorail(string typeId) => new PathToolSpec
         {
@@ -370,6 +399,15 @@ namespace OpenSquare.UI
                 string reason = MonorailEditor.Check(em, type, points, stops, Editor, out MonorailLayout layout);
                 if (reason != null) return (reason, null);
                 int trains = MonorailEditor.TrainsFor(em, type, layout, 0);
+                if (layout.Shared > 0 && layout.EndShared > 0)
+                {
+                    // A line linking two others at its ends (#1145).
+                    layout.CountSwitches(type, out int linking, out int _);
+                    // TRANSLATORS: a monorail line starting on one line and ending on another; {0} and {1} the other lines' numbers, {2} a length such as "1.2 km", {3} to {5} counts, {6} a price.
+                    return (null, Translations.T("Joins monorails {0} and {1}: {2} of its own beam, {3} switches, {4} stations, {5} trains, {6}.", layout.Host, layout.EndHost,
+                        DisplayUnits.Length(layout.OwnBeamMetres), linking, layout.Stations, trains, Money(layout.BuildCents(type, trains))));
+                }
+
                 if (layout.Shared > 0)
                 {
                     // A branch (#1145): what it shares, and its switches.

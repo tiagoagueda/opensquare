@@ -43,6 +43,20 @@ namespace OpenSquare.Core.Transit
         /// <summary>Longest people wait at a stop before giving up and going another way, seconds of the movement clock.</summary>
         public int MaxWaitSeconds = 30 * 60;
 
+        /// <summary>
+        /// How far along the street the stop on the other side may be for a line out and back to call there on its way
+        /// back (#1321), metres. Bus stop guides stagger the two stops of a pair tail to tail, or put each past the same
+        /// junction: some 30 m each side of it and the crossing between. Less than half of the 250 to 400 m between
+        /// stops, so the other side of one stop is never the next one's.
+        /// </summary>
+        public float WayBackStopMetres = 100f;
+
+        /// <summary>
+        /// Seconds a bus or tram may lose going round to the lane or track beside a stop (#1321): more, and it calls
+        /// from across the street, as it does where no way leads to that side.
+        /// </summary>
+        public int OwnSideDetourSeconds = 120;
+
         public IReadOnlyList<TransitOperator> Operators => m_Operators;
 
         public TransitOperator Operator(string id)

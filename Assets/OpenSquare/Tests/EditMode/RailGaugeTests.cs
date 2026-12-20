@@ -97,7 +97,8 @@ namespace OpenSquare.Tests
             Assert.That(rules.GaugesOf(RailKind.Commuter), Has.No.Member(RailRules.RussianGaugeMm));
             Assert.That(rules.GaugesOf(RailKind.Metro), Has.No.Member(RailRules.IndianGaugeMm));
             Assert.That(RailPresets.GaugeOptions(RailKind.Heavy, rules), Is.EquivalentTo(new[] { (1000, 0), (1067, 0), (1435, 0), (1668, 0), (1668, 1435) }));
-            Assert.That(RailPicker.Gauges(rules), Has.No.Member((RailRules.RussianGaugeMm, 0)));
+            Assert.That(RailPicker.Gauges(rules), Has.Member((RailRules.RussianGaugeMm, 0)), "offered to tram track (#1260)");
+            Assert.That(RailPicker.Gauges(rules), Has.No.Member((RailRules.IndianGaugeMm, 0)));
 
             // A ruleset that names gauges but offers none in particular offers each, as before.
             rules.SetOfferedGauges(null);
@@ -115,12 +116,12 @@ namespace OpenSquare.Tests
             Assert.That(rules.GaugesWork(1676, 1668), Is.False, "India's broad gauge is its own");
             Assert.That(rules.GaugesWork(1520, 1435), Is.False);
             Assert.That(rules.GaugesWork(1000, 1067), Is.False);
-            Assert.That(rules.GaugesWork(0, 0), Is.False);
+            Assert.That(rules.GaugesWork(TrackGauges.Unset, TrackGauges.Unset), Is.False);
 
             RailRules.Current = rules;
             Assert.That(Traction.GaugeFits(1524, 1520), Is.True);
-            Assert.That(Traction.GaugeFits(1445, 0), Is.True, "0 is standard gauge");
-            Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, 0), Is.False);
+            Assert.That(Traction.GaugeFits(1445, TrackGauges.Unset), Is.True, "none given is standard gauge");
+            Assert.That(Traction.GaugeFits(RailRules.LisbonGaugeMm, TrackGauges.Unset), Is.False);
             Assert.That(TrainRoutes.GaugeFits(1524, 0, 1520, false), Is.True);
             Assert.That(TrainRoutes.GaugeFits(1435, 1672, 1668, false), Is.True, "a variable-gauge train's second gauge");
             Assert.That(TrainRoutes.GaugeFits(1676, 0, 1668, false), Is.False);
@@ -254,6 +255,8 @@ namespace OpenSquare.Tests
             Assert.That(rules.LoadingGaugeOf(1435), Is.Null);
             Assert.That(rules.Regauges(1435, 1520, 3.0, 4.3), Is.True, "a European unit on new bogies");
             Assert.That(rules.Regauges(1435, 1676, 3.2, 4.2), Is.True);
+            Assert.That(rules.Regauges(1435, 1600, 3.0, 4.2), Is.True, "Irish stock too (#1151)");
+            Assert.That(rules.Regauges(1435, 1600, 3.5, 4.2), Is.False, "wider than Ireland's loading gauge");
             Assert.That(rules.Regauges(1435, 1520, 3.25, 5.9), Is.False, "a double-stack car is too tall");
             Assert.That(rules.Regauges(1435, 1676, 3.8, 4.0), Is.False, "too wide");
             Assert.That(rules.Regauges(1435, 1668, 3.0, 4.0), Is.False, "Iberian gauge has no loading gauge of its own");
@@ -274,6 +277,33 @@ namespace OpenSquare.Tests
             Assert.That(TransitVehicleCatalog.AtGauge(hs, RailRules.IberianGaugeMm), Is.Null, "Iberian gauge is not a regauging gauge");
             var lane = (byte)(RailKind.HighSpeed + 1);
             Assert.That(TrainRoutes.CanRun(broad, broad.GaugeMm, lane, RailRules.FinnishGaugeMm, true, false, false), Is.True, "and on its family's track");
+        }
+
+        [Test]
+        public void AGaugeChangerBetweenTwoGaugesIsNamedByItsIdAndRefusesOtherGauges()
+        {
+            string id = GaugeChangers.Id(1435, 1520);
+            Assert.That(id, Is.EqualTo("core.rail.gauge-changer.1435-1520"));
+            Assert.That(GaugeChangers.IsChanger(id) && GaugeChangers.IsChanger(GaugeChangers.BaseId), Is.True);
+            Assert.That(GaugeChangers.TryParse(id, out int first, out int second), Is.True);
+            Assert.That((first, second), Is.EqualTo((1435, 1520)));
+            Assert.That(GaugeChangers.TryParse(GaugeChangers.BaseId, out _, out _), Is.False, "the plain one has no pair");
+
+            foreach (string bad in new[] { null, "", "core.rail.gauge-changer.", "core.rail.gauge-changer.1435", "core.rail.gauge-changer.1435-1435",
+                                           "core.rail.gauge-changer.1435-", "core.rail.gauge-changer.-1435", "core.rail.gauge-changer.1435-99999",
+                                           "core.rail.gauge-changer.1435-0", "core.rail.gauge-changer.1435--1520", "core.rail.gauge-changer.1435-15x0",
+                                           "core.rail.gauge-changer.100-1520", "core.rail.gauge-changer.1800-1435", "core.rail.gauge-changer.01435-1520", "core.rail.gauge-changerx" })
+            {
+                Assert.That(GaugeChangers.IsChanger(bad), Is.False, bad);
+            }
+
+            RailRules.Current = RailRules.Default();
+            Assert.That(GaugeChangers.Joins(1435, 1520, 1435), Is.True);
+            Assert.That(GaugeChangers.Joins(1435, 1520, TrackGauges.Unset), Is.True, "no gauge is standard");
+            Assert.That(GaugeChangers.Joins(1435, 1520, 1524), Is.True, "the family of the second gauge");
+            Assert.That(GaugeChangers.Joins(1435, 1520, 1668), Is.False, "Iberian track does not run into a Polish changer");
+            Assert.That(GaugeChangers.Joins(1435, 1668, 1672), Is.True, "old Iberian gauge, Spain's changer");
+            Assert.That(GaugeChangers.Joins(1435, 0, 1668), Is.True, "the plain changer joins any gauge");
         }
     }
 }

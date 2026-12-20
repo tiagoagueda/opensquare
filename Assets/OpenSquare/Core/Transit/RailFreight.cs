@@ -197,7 +197,7 @@ namespace OpenSquare.Core.Transit
             t.MiddleAssetId = TransitVehicleCatalog.VehiclesPack + "/container-wagon";
             t.LengthMetres = LocoMetres + Wagons * WagonMetres;
             t.MaxSpeedKmh = MaxSpeedKmh;
-            t.GaugeMm = 0; // The rules' gauge for main lines.
+            t.GaugeMm = TrackGauges.Unset; // The rules' gauge for main lines.
             t.CargoKg = TrainKg;
             t.CargoKind = "container";
             t.WagonKg = KgPerWagon;

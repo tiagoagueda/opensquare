@@ -402,19 +402,23 @@ namespace OpenSquare.Core.Economy
         /// <summary>How far the fill cheat looks for someone to take a post, metres: the whole map.</summary>
         const long FillReachM = 60_000;
 
+        /// <summary>Whether a post at <paramref name="at"/> is in the fill cheat's ground: <paramref name="inside"/> when given (a dragged rectangle), else the disc.</summary>
+        static bool FillReaches(MapPoint at, MapPoint centre, long radiusM, Func<MapPoint, bool> inside) =>
+            inside != null ? inside(at) : at.DistanceTo(centre) <= radiusM;
+
         /// <summary>
         /// Open posts (wanted, not filled) of the firms and the public service
         /// buildings within <paramref name="radiusM"/> of <paramref name="centre"/>,
         /// by skill level, into <paramref name="bySkill"/>: what the fill cheat
         /// (issue #879) must find people for.
         /// </summary>
-        public int OpenPostsWithin(MapPoint centre, long radiusM, int[] bySkill)
+        public int OpenPostsWithin(MapPoint centre, long radiusM, int[] bySkill, Func<MapPoint, bool> inside = null)
         {
             Array.Clear(bySkill, 0, bySkill.Length);
             int total = 0;
             foreach (PublicEmployer e in PublicStaff.Employers)
             {
-                if (e.Position.DistanceTo(centre) > radiusM) continue;
+                if (!FillReaches(e.Position, centre, radiusM, inside)) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     int open = Math.Max(0, e.Posts[s] - e.WorkersAt((SkillLevel)s));
@@ -425,7 +429,7 @@ namespace OpenSquare.Core.Economy
 
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || f.Position.DistanceTo(centre) > radiusM) continue;
+                if (f.State != FirmState.Active || !FillReaches(f.Position, centre, radiusM, inside)) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     int open = Math.Max(0, f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s));
@@ -445,7 +449,7 @@ namespace OpenSquare.Core.Economy
         /// skill or one level above, at the going wage, as the morning's hiring
         /// would. Returns how many were hired.
         /// </summary>
-        public int StaffNow(MapPoint centre, long radiusM)
+        public int StaffNow(MapPoint centre, long radiusM, Func<MapPoint, bool> inside = null)
         {
             m_Seekers.Clear();
             Services.Households.GetJobSeekers(m_Seekers);
@@ -473,7 +477,7 @@ namespace OpenSquare.Core.Economy
 
             foreach (PublicEmployer e in PublicStaff.Employers)
             {
-                if (e.Position.DistanceTo(centre) > radiusM) continue;
+                if (!FillReaches(e.Position, centre, radiusM, inside)) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     for (int open = e.Posts[s] - e.WorkersAt((SkillLevel)s); open > 0 && Take(e.Position, e.Employees, (SkillLevel)s, null, e); open--)
@@ -486,7 +490,7 @@ namespace OpenSquare.Core.Economy
 
             foreach (Firm f in m_Firms)
             {
-                if (f.State != FirmState.Active || f.Position.DistanceTo(centre) > radiusM) continue;
+                if (f.State != FirmState.Active || !FillReaches(f.Position, centre, radiusM, inside)) continue;
                 for (int s = 0; s < GoodDef.SkillCount; s++)
                 {
                     for (int open = f.TargetAt((SkillLevel)s) - f.WorkersAt((SkillLevel)s); open > 0 && Take(f.Position, f.Employees, (SkillLevel)s, f, null); open--)

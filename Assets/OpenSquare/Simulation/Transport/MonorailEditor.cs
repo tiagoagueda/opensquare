@@ -100,8 +100,9 @@ namespace OpenSquare.Simulation.Transport
         public static MonorailLayout Built(EntityManager em, Entity e)
         {
             MonorailLine line = em.GetComponentData<MonorailLine>(e);
-            MonorailLayout layout = MonorailLayout.Of(Supports(em, e), line.Shared, line.Join);
+            MonorailLayout layout = MonorailLayout.Of(Supports(em, e), line.Shared, line.Join, line.EndShared, line.EndJoin);
             layout.Host = line.Shared > 0 ? line.Host : 0;
+            layout.EndHost = layout.EndShared > 0 ? line.EndHost : 0;
             return layout;
         }
 
@@ -120,11 +121,16 @@ namespace OpenSquare.Simulation.Transport
                 grew = false;
                 foreach ((Entity _, MonorailLine l) in all)
                 {
-                    if (l.Shared <= 0 || l.Host == 0) continue;
-                    bool a = inFamily.Contains(l.Number), b = inFamily.Contains(l.Host);
-                    if (a == b) continue;
-                    inFamily.Add(a ? l.Host : l.Number);
-                    grew = true;
+                    // The line it starts on, and the line it ends on.
+                    for (int end = 0; end < 2; end++)
+                    {
+                        int other = end == 0 ? (l.Shared > 0 ? l.Host : 0) : (l.EndShared > 0 ? l.EndHost : 0);
+                        if (other == 0) continue;
+                        bool a = inFamily.Contains(l.Number), b = inFamily.Contains(other);
+                        if (a == b) continue;
+                        inFamily.Add(a ? other : l.Number);
+                        grew = true;
+                    }
                 }
             }
 
@@ -151,22 +157,44 @@ namespace OpenSquare.Simulation.Transport
             {
                 MonorailType t = MonorailCatalog.Type(l.TypeId);
                 if (t == null) continue;
-                double cycle = Monorails.CycleSeconds(t, MonorailLayout.Of(Supports(em, e)).SectionMetres);
+                double cycle = Built(em, e).CycleSeconds(t);
                 tph += MonorailJunctions.TrainsPerHour(cycle, Monorails.ClampTrains(t, cycle, l.Trains));
             }
 
             return tph;
         }
 
-        /// <summary>The middles of the branch switches standing on line <paramref name="number"/>'s beam.</summary>
-        public static List<(float X, float Z)> SwitchesOn(EntityManager em, int number)
+        /// <summary>
+        /// The branch switches standing on line <paramref name="number"/>'s
+        /// beam: their middles, the way each branch heads and the side it
+        /// leaves to, so a branch to the other side can make one three-way.
+        /// </summary>
+        public static List<MonorailSwitchAt> SwitchesOn(EntityManager em, int number)
         {
-            var list = new List<(float X, float Z)>();
+            var list = new List<MonorailSwitchAt>();
             foreach ((Entity e, MonorailLine l) in Lines(em))
             {
-                if (l.Host != number || l.Shared <= 0 || (l.Join & MonorailJunctions.JoinSwitch) == 0) continue;
-                DynamicBuffer<MonorailBeamPoint> beam = em.GetBuffer<MonorailBeamPoint>(e, true);
-                if (l.Shared < beam.Length) list.Add((beam[l.Shared].Position.x, beam[l.Shared].Position.z));
+                bool starts = l.Host == number && l.Shared > 0 && (l.Join & MonorailJunctions.JoinSwitch) != 0;
+                bool ends = l.EndHost == number && l.EndShared > 0 && (l.EndJoin & MonorailJunctions.JoinSwitch) != 0;
+                if (!starts && !ends) continue;
+                MonorailType type = MonorailCatalog.Type(l.TypeId);
+                foreach (MonorailSwitch w in Built(em, e).Switches(type))
+                {
+                    if ((w.Kind == MonorailSwitchKind.Branch || w.Kind == MonorailSwitchKind.ThreeWay) && (w.AtEnd ? ends : starts)) list.Add(MonorailSwitchAt.Of(w));
+                }
+            }
+
+            // A branch made three-way by a later one is three-way too.
+            for (int i = 0; i < list.Count; i++)
+            {
+                for (int j = 0; j < list.Count; j++)
+                {
+                    float dx = list[i].X - list[j].X, dz = list[i].Z - list[j].Z;
+                    if (i == j || !list[j].ThreeWay || dx * dx + dz * dz > 1f) continue;
+                    MonorailSwitchAt w = list[i];
+                    w.ThreeWay = true;
+                    list[i] = w;
+                }
             }
 
             return list;
@@ -187,49 +215,75 @@ namespace OpenSquare.Simulation.Transport
                 return null;
             }
 
-            List<(Entity entity, MonorailLine line)> lines = Lines(em);
             for (int end = 0; end < 2; end++)
             {
-                MonorailWaypoint p = end == 0 ? points[0] : points[points.Count - 1];
-                MonorailWaypoint next = end == 0 ? points[1] : points[points.Count - 2];
-                Entity best = Entity.Null;
-                MonorailLine bestLine = default;
-                List<MonorailSupport> bestSupports = null;
-                float bestDistance = MonorailJunctions.SnapMetres;
-                foreach ((Entity e, MonorailLine l) in lines)
+                MonorailJoin join = JoinAtEnd(em, type, points, end == 1, out host);
+                if (join != null)
                 {
-                    List<MonorailSupport> s = Supports(em, e);
-                    if (MonorailJunctions.Nearest(s, l.Shared, p.X, p.Z, out float _, out float d) && d < bestDistance)
-                    {
-                        bestDistance = d;
-                        best = e;
-                        bestLine = l;
-                        bestSupports = s;
-                    }
+                    reversed = end == 1;
+                    return join;
                 }
-
-                if (best == Entity.Null)
-                {
-                    continue;
-                }
-
-                host = bestLine.Number;
-                reversed = end == 1;
-                if (bestLine.TypeId != type.Id)
-                {
-                    return new MonorailJoin { Problem = Translations.Mark("A monorail can only start on another of its own kind.") };
-                }
-
-                return MonorailJunctions.Join(type, bestSupports, bestLine.Shared, p.X, p.Z, next.X, next.Z, SwitchesOn(em, host));
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Where the line through these points starts on an existing one at
+        /// its first point (<paramref name="last"/> false) or ends on one at
+        /// its last, within <see cref="MonorailJunctions.SnapMetres"/> of
+        /// that line's own beam (issue #1145); null when that end is on none.
+        /// </summary>
+        public static MonorailJoin JoinAtEnd(EntityManager em, MonorailType type, List<MonorailWaypoint> points, bool last, out int host)
+        {
+            host = 0;
+            if (type == null || points == null || points.Count < 2)
+            {
+                return null;
+            }
+
+            MonorailWaypoint p = last ? points[points.Count - 1] : points[0];
+            MonorailWaypoint next = last ? points[points.Count - 2] : points[1];
+            MonorailLine bestLine = default;
+            List<MonorailSupport> bestSupports = null;
+            float bestDistance = MonorailJunctions.SnapMetres;
+            foreach ((Entity e, MonorailLine l) in Lines(em))
+            {
+                List<MonorailSupport> s = OwnBeam(em, e, l);
+                if (MonorailJunctions.Nearest(s, l.Shared, p.X, p.Z, out float _, out float d) && d < bestDistance)
+                {
+                    bestDistance = d;
+                    bestLine = l;
+                    bestSupports = s;
+                }
+            }
+
+            if (bestSupports == null)
+            {
+                return null;
+            }
+
+            host = bestLine.Number;
+            if (bestLine.TypeId != type.Id)
+            {
+                return new MonorailJoin { Problem = Translations.Mark("A monorail can only start on another of its own kind.") };
+            }
+
+            return MonorailJunctions.JoinAt(type, bestSupports, bestLine.Shared, p.X, p.Z, next.X, next.Z, SwitchesOn(em, host));
+        }
+
+        /// <summary>A line's beam without what it shares with the line it ends on (issue #1145): up to where it joins that line.</summary>
+        static List<MonorailSupport> OwnBeam(EntityManager em, Entity e, MonorailLine line)
+        {
+            List<MonorailSupport> s = Supports(em, e);
+            if (line.EndShared > 0 && line.EndShared < s.Count - 1) s.RemoveRange(s.Count - line.EndShared, line.EndShared);
+            return s;
         }
         /// <summary>A line in motion with its trains (none when its type is unknown).</summary>
         public static MonorailRun Run(EntityManager em, Entity e)
         {
             MonorailLine line = em.GetComponentData<MonorailLine>(e);
-            return new MonorailRun(MonorailCatalog.Type(line.TypeId), Supports(em, e), line.Trains);
+            return new MonorailRun(MonorailCatalog.Type(line.TypeId), Supports(em, e), line.Trains, Built(em, e).BranchSwitches);
         }
 
         /// <summary>The ground under the beam: the terrain, or the water over it (0 without a map).</summary>
@@ -274,6 +328,19 @@ namespace OpenSquare.Simulation.Transport
             List<List<(double X, double Y, double Z)>> decks = MonorailDecks.All(em);
             System.Func<float, float, float> ground = decks.Count == 0 || type == null ? (System.Func<float, float, float>)Ground : (x, z) => MonorailDecks.Ground(decks, type, x, z);
             List<MonorailWaypoint> waypoints = Waypoints(points, stations);
+
+            // On other lines at both ends: it links them (issue #1145).
+            MonorailJoin start = JoinAtEnd(em, type, waypoints, false, out int startHost);
+            int endHost = 0;
+            MonorailJoin finish = start != null ? JoinAtEnd(em, type, waypoints, true, out endHost) : null;
+            if (start != null && finish != null)
+            {
+                MonorailLayout linked = MonorailLayout.Plan(type, start, finish, waypoints, ground);
+                linked.Host = startHost;
+                linked.EndHost = finish.Ok ? endHost : 0;
+                return linked;
+            }
+
             MonorailJoin join = FindJoin(em, type, waypoints, out int host, out bool reversed);
             if (join == null)
             {
@@ -360,7 +427,7 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
-                for (int i = layout.Shared > 0 ? 1 : 0; i < s.Count; i++)
+                for (int i = layout.Shared > 0 ? 1 : 0; i < s.Count - (layout.EndShared > 0 ? 1 : 0); i++)
                 {
                     MonorailSupport p = s[i];
                     if (!p.Station)
@@ -381,7 +448,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            // Other monorails' beams and stations: not what it shares with the line it starts on, nor where it leaves that line's beam.
+            // Other monorails' beams and stations: not what it shares with the lines it starts or ends on, nor where it leaves or joins their beams.
             int own = layout.Shared + 1;
             foreach ((Entity e, MonorailLine other) in Lines(em))
             {
@@ -400,7 +467,14 @@ namespace OpenSquare.Simulation.Transport
                     from++;
                 }
 
-                for (int i = from; i < s.Count; i++)
+                int to = s.Count - 1 - layout.EndShared;
+                if (layout.EndShared > 0 && other.Number == layout.EndHost)
+                {
+                    while (to > from && MonorailJunctions.Nearest(o, other.Shared, s[to].X, s[to].Z, out float _, out float off) && off < clearance) to--;
+                    to--;
+                }
+
+                for (int i = from; i <= to; i++)
                 {
                     for (int j = other.Shared + 1; j < o.Count; j++)
                     {
@@ -443,7 +517,7 @@ namespace OpenSquare.Simulation.Transport
                 return false;
             }
 
-            for (int i = layout.Shared; i < s.Count; i++)
+            for (int i = layout.Shared; i <= layout.OwnLast; i++)
             {
                 if (s[i].Station && Hits(StationFootprint(type, s, i)))
                 {
@@ -471,17 +545,17 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            if (layout.Shared > 0)
+            foreach (int host in new[] { layout.Shared > 0 ? layout.Host : 0, layout.EndShared > 0 ? layout.EndHost : 0 })
             {
-                // Its trains share the junctions with the other line's: there must be room for one more round its cycle.
-                double cycle = Monorails.CycleSeconds(type, layout.SectionMetres);
-                if (MonorailJunctions.JunctionTrainsPerHour(type) - FamilyTrainsPerHour(em, layout.Host, true) < MonorailJunctions.TrainsPerHour(cycle, 1) - 1e-6)
+                // Its trains share the junctions with the other lines': there must be room for one more round its cycle.
+                double cycle = layout.CycleSeconds(type);
+                if (host != 0 && MonorailJunctions.JunctionTrainsPerHour(type) - FamilyTrainsPerHour(em, host, true) < MonorailJunctions.TrainsPerHour(cycle, 1) - 1e-6)
                 {
                     return Translations.Mark("The shared beams have no room for another line's trains: run fewer trains on the other line first.");
                 }
             }
 
-            return HeightRefusal(em, type, layout.Shared > 0 ? s.GetRange(layout.Shared, s.Count - layout.Shared) : s);
+            return HeightRefusal(em, type, layout.Shared > 0 || layout.EndShared > 0 ? s.GetRange(layout.Shared, layout.OwnLast + 1 - layout.Shared) : s);
         }
 
         /// <summary>
@@ -560,6 +634,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 Number = number, Type = new FixedString32Bytes(type.Id), Trains = count, CostCents = costCents,
                 Host = layout.Shared > 0 ? layout.Host : 0, Shared = layout.Shared, Join = layout.JoinFlags,
+                EndHost = layout.EndShared > 0 ? layout.EndHost : 0, EndShared = layout.EndShared, EndJoin = layout.EndJoinFlags,
             });
             DynamicBuffer<MonorailBeamPoint> beam = em.AddBuffer<MonorailBeamPoint>(e);
             foreach (MonorailSupport s in layout.Supports)
@@ -578,8 +653,8 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>As <see cref="TrainsFor(MonorailType, IReadOnlyList{float}, int)"/>, within what the junctions it shares with other lines leave it (issue #1145).</summary>
         public static int TrainsFor(EntityManager em, MonorailType type, MonorailLayout layout, int trains, int number = 0)
         {
-            int count = TrainsFor(type, layout.SectionMetres, trains);
-            int family = number != 0 ? number : layout.Shared > 0 ? layout.Host : 0;
+            int count = Monorails.ClampTrains(type, layout.CycleSeconds(type), trains);
+            int family = number != 0 ? number : layout.Shared > 0 ? layout.Host : layout.EndShared > 0 ? layout.EndHost : 0;
             if (family == 0)
             {
                 return count;
@@ -592,7 +667,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             double others = FamilyTrainsPerHour(em, family, number == 0);
-            return math.min(count, MonorailJunctions.MaxTrains(type, Monorails.CycleSeconds(type, layout.SectionMetres), others));
+            return math.min(count, MonorailJunctions.MaxTrains(type, layout.CycleSeconds(type), others));
         }
 
         public static Entity FindLine(EntityManager em, int number)
@@ -615,8 +690,8 @@ namespace OpenSquare.Simulation.Transport
             float bestDistance = radius;
             foreach ((Entity e, MonorailLine line) in Lines(em))
             {
-                // What a line shares with the one it starts on is that line's.
-                List<MonorailSupport> s = Supports(em, e);
+                // What a line shares with the ones it starts and ends on is theirs.
+                List<MonorailSupport> s = OwnBeam(em, e, line);
                 for (int i = line.Shared + 1; i < s.Count; i++)
                 {
                     float d = FunicularLines.DistanceToSegment(p.xz, new float2(s[i - 1].X, s[i - 1].Z), new float2(s[i].X, s[i].Z));
@@ -639,7 +714,7 @@ namespace OpenSquare.Simulation.Transport
         {
             foreach ((Entity _, MonorailLine l) in Lines(em))
             {
-                if (l.Shared > 0 && l.Host == number)
+                if ((l.Shared > 0 && l.Host == number) || (l.EndShared > 0 && l.EndHost == number))
                 {
                     return Translations.Mark("Another monorail runs on this one's beams: take that line down first.");
                 }

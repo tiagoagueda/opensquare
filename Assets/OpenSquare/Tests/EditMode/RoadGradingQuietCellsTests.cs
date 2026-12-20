@@ -74,6 +74,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheGroundComesOutTheSameWithAndWithoutTheQuietCells()
         {
             var definition = MapDefinition.Create(2048f, 2048f, 16f);

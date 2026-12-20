@@ -393,7 +393,9 @@ DASH, DASH_EVERY = 6.0, 18.0
 # How far each piece but the first reaches back under the one before it (issue #945): a flat map of a real place
 # cannot hold rigid pieces end to end exactly (its longitudes are scaled by each point's own latitude), so on a map
 # centred some kilometres away the joins open by up to 1.5 m along the deck. The sleeve, 2 cm inside the piece's
-# own section and its road a centimetre lower, stays hidden where the pieces meet and fills the joint where they do not.
+# own section, stays hidden where the pieces meet and fills the joint where they do not. Its road and lines are at the
+# running surface's own height (issue #979): a centimetre lower, a join open by a centimetre or two showed the step down
+# and back up as a faint line across the carriageway; level with it, the two coplanar asphalts are one colour.
 SLEEVE, INSET = 1.5, 0.02
 
 
@@ -445,7 +447,8 @@ def road(m, fr, ts, o0, o1, y, under=0.08):
     """A carriageway's surface, o0 to o1 across at y(t) (strip), closed at both ends down to the deck slab's top,
     `under` metres below it (issue #979). The surface is a sheet over a hollow as deep as that; where a join between
     two pieces opens a little, the hollow showed at the next piece's start through the centimetre between its road
-    and the sleeve's under it, as a faint light line across the carriageway (the slab's concrete beneath)."""
+    and the sleeve's, then a centimetre lower, as a faint light line across the carriageway (the slab's concrete
+    beneath). The sleeve's road is now level with it (SLEEVE), and the walls stay for a join that opens wider."""
     strip(m, "asphalt", fr, ts, o0, o1, y)
     for t, back in ((ts[0], 1.0), (ts[-1], -1.0)):
         pts = []
@@ -471,7 +474,8 @@ def sleeve(piece):
 
 
 def markings(m, fr, ts, t0, t1, lift=0.02, dashed=True):
-    """The carriageways' lines between t0 and t1 (ts their chainages), lift above the running surface."""
+    """The carriageways' lines between t0 and t1 (ts their chainages), lift above the running surface. A dash that
+    starts before t0 is drawn from t0 on, so one across a join is drawn on both sides of it (issue #979)."""
     y = lambda t: level(t) + lift
     for s in (-1, 1):
         a, b = LANE_EDGES[0], LANE_EDGES[-1]
@@ -480,9 +484,9 @@ def markings(m, fr, ts, t0, t1, lift=0.02, dashed=True):
         if not dashed:
             continue
         for o in LANE_EDGES[1:-1]:
-            k = math.ceil(t0 / DASH_EVERY - 1e-9)
+            k = math.floor((t0 - DASH) / DASH_EVERY + 1e-9) + 1
             while k * DASH_EVERY < t1 - 1e-6:
-                da, db = k * DASH_EVERY, min(k * DASH_EVERY + DASH, t1)
+                da, db = max(k * DASH_EVERY, t0), min(k * DASH_EVERY + DASH, t1)
                 strip(m, "paint_white", fr, [da, db], s * (o - LINE_W / 2), s * (o + LINE_W / 2), y)
                 k += 1
 
@@ -553,10 +557,10 @@ def viaduct_model(m, fr, piece):
             sweep(m, "concrete_light", fr, sl, inset(box), sides=[1, 2, 3])
             sweep(m, "concrete", fr, sl, inset(inner), sides=[1, 2, 3])
             sweep(m, "concrete", fr, sl, inset(outer), sides=[1, 2, 3])
-            strip(m, "asphalt", fr, sl, s * (g + 0.5 + INSET), s * (wide - 0.5 - INSET), lambda t: level(t) - 0.01)
+            strip(m, "asphalt", fr, sl, s * (g + 0.5 + INSET), s * (wide - 0.5 - INSET), level)
     markings(m, fr, ts, t0, t1)
     if sleeve(piece):
-        markings(m, fr, sleeve(piece), t0 - SLEEVE, t0, lift=0.015, dashed=False)
+        markings(m, fr, sleeve(piece), t0 - SLEEVE, t0)
     for p in inside:
         y = level(p) - depth_at(piece, p)
         for s in (-1, 1):
@@ -614,8 +618,8 @@ def main_model(m, fr, piece, lights):
                   sides=[1, 2, 3])
             sweep(m, "concrete", fr, sl, inset(lambda t, s=s: [(s * 14.5, level(t) - 0.08), (s * 15.0, level(t) - 0.08),
                                                              (s * 15.0, level(t) + 1.0), (s * 14.5, level(t) + 1.0)]), sides=[1, 2, 3])
-            strip(m, "asphalt", fr, sl, s * (0.45 + INSET), s * (14.5 - INSET), lambda t: level(t) - 0.01)
-        markings(m, fr, sl, t0 - SLEEVE, t0, lift=0.015, dashed=False)
+            strip(m, "asphalt", fr, sl, s * (0.45 + INSET), s * (14.5 - INSET), level)
+        markings(m, fr, sl, t0 - SLEEVE, t0)
     # The steel cross beams under the slab, every 4.2 m: 826 / 4.2 = 197.
     n = round((t1 - t0) / 4.2)
     for k in range(n):

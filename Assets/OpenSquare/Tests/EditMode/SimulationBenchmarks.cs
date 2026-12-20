@@ -77,6 +77,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TrafficTickOfABusyGrid()
         {
             TrafficSim sim = BusyGrid(out ulong tick);
@@ -119,6 +120,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TrafficSavesAndLoadsThroughTheSaveFile()
         {
             TrafficSim sim = BusyGrid(out _);
@@ -232,6 +234,7 @@ namespace OpenSquare.Tests
         /// before #1012. Which routes an edit keeps is <c>TrafficOnRoadsTests</c>'s.
         /// </summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void RoadEditWithTwoThousandCarsOnTheRoads()
         {
             TrafficSim sim = BusyGrid(out _);

@@ -27,8 +27,11 @@ namespace OpenSquare.UI
         public const string Underground = "underground";
         public const string DistrictNames = "district-names";
 
+        /// <summary>The water surface hidden, so the beds show (#1267).</summary>
+        public const string NoWater = "no-water";
+
         /// <summary>The layers in the order the lens box shows them.</summary>
-        public static readonly string[] All = { Contours, Underground, DistrictNames };
+        public static readonly string[] All = { Contours, Underground, NoWater, DistrictNames };
 
         /// <summary>
         /// Map modes that are layers now and so are not in the palette (they would be exclusive with a lens, and

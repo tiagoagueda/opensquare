@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="hand">
+ <node id="1" lat="38.72" lon="-9.140"/><node id="2" lat="38.72" lon="-9.139"/>
+ <way id="300"><nd ref="1"/><nd ref="2"/><tag k="highway" v="motorway"/><tag k="lanes" v="3"/><tag k="maxspeed" v="120"/>
+  <tag k="turn:lanes" v="none|none|slight_right"/><tag k="change:lanes" v="not_left|yes"/><tag k="width:lanes" v="3.5|3.5|3.5|3.5"/>
+  <tag k="destination:lanes" v="Lisboa||Cascais"/></way>
+ <way id="301"><nd ref="1"/><nd ref="2"/><tag k="highway" v="trunk"/><tag k="lanes" v="4"/><tag k="lanes:forward" v="2"/><tag k="lanes:backward" v="2"/><tag k="maxspeed" v="90"/>
+  <tag k="turn:lanes:forward" v="none|through"/><tag k="turn:lanes:backward" v="none|none"/></way>
+</osm>

@@ -44,6 +44,7 @@ namespace OpenSquare.UI
         int m_Selected;
         ServiceDay m_Day = ServiceDay.Weekday;
         uint m_ShownVersion = uint.MaxValue;
+        int m_ShownRound; // the stops the selected line runs round: they follow the streets (#1321)
         int m_ShownSelected = -1;
         ServiceDay m_ShownDay;
         int m_ShownServiceLines = -1;
@@ -196,13 +197,14 @@ namespace OpenSquare.UI
 
             uint version = TransportEditor.Version(em);
             int serviceLines = service?.Lines.Count ?? 0;
+            int round = BusService.LegLayoutOf(service?.LineByNumber(m_Selected));
             bool faresChanged = FaresChanged(em);
             bool monorailsChanged = MonorailsChanged(em); // monorails in the panel (issue #569)
             bool renewalsChanged = RenewalsChanged(); // auto-replace of worn vehicles (issue #719)
             bool othersChanged = OthersChanged(em); // ferries, cable cars, funiculars and helicopters (#613)
             bool fleetChanged = FleetChanged();
             bool robotaxiChanged = RobotaxiChanged(); // robotaxi service areas (#592)
-            if (version != m_ShownVersion || m_Selected != m_ShownSelected || m_Day != m_ShownDay || serviceLines != m_ShownServiceLines || faresChanged || monorailsChanged || renewalsChanged
+            if (version != m_ShownVersion || m_Selected != m_ShownSelected || m_Day != m_ShownDay || serviceLines != m_ShownServiceLines || round != m_ShownRound || faresChanged || monorailsChanged || renewalsChanged
                 || othersChanged || fleetChanged || robotaxiChanged)
             {
                 if (version != m_ShownVersion)
@@ -215,6 +217,7 @@ namespace OpenSquare.UI
                 m_ShownDay = m_Day;
                 m_ShownServiceLines = serviceLines;
                 Build(em, service);
+                m_ShownRound = BusService.LegLayoutOf(service?.LineByNumber(m_Selected));
                 m_StatsAt = 0f;
             }
 
@@ -255,6 +258,9 @@ namespace OpenSquare.UI
             public LineGeometry Geometry;
             public List<float3> Stops = new List<float3>();
 
+            /// <summary>What each stop is, in calling order (#933: whose platform takes the trains).</summary>
+            public List<TransportFacilityType> Stations = new List<TransportFacilityType>();
+
             /// <summary>Its mixed fleet (#190): the other types it runs and how many.</summary>
             public List<(string type, int count)> Mix;
         }
@@ -278,6 +284,7 @@ namespace OpenSquare.UI
                 if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                 {
                     info.Stops.Add(em.GetComponentData<TransportFacility>(s.Stop).Position);
+                    info.Stations.Add(TransportCatalog.Type(em.GetComponentData<TransportFacility>(s.Stop).Type.ToString()));
                 }
             }
 
@@ -465,32 +472,43 @@ namespace OpenSquare.UI
             m_Detail.Add(SectionTitle(IconKind.Transport, "Vehicle: what each needs and costs a year on this line's timetable"));
             var cards = Ui.Box("os-row", "os-lines-cards");
             FleetEstimate current = null;
-            Guideway guideway = TransitModes.GuidewayOf(info.Mode);
             // Only vehicles on the market today can be chosen; the one the line runs stays listed.
             long? today = AssetCalendar.Now();
-            foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, TransitVehicleCatalog.Types.Where(t => TransitModes.GuidewayOf(t.Mode) == guideway &&
-                         (t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)))))
+            // Units coupled on the line (#933) are not in the catalog's list: the one it runs is shown too.
+            // Each is the build for the line's gauge (#1315).
+            IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(info.Type).Where(t =>
+                t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value));
+            // The fare riders pay on average, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
+            long averageFare = 0;
+            int ridersScale = service?.Book.TripsPerRider ?? 1;
+            if (TryWorld(out EntityManager fareEm, out _))
+            {
+                FareRules fares = FareState.Effective(fareEm, TransitRules.Current.Fares);
+                averageFare = fares.Kind == FareKind.Free ? 0 : fares.SingleCents;
+            }
+
+            foreach (FleetEstimate e in FleetEstimate.Compare(info.Geometry, info.Timetable, choices))
             {
                 if (e.Type.Id == info.Type.Id)
                 {
                     current = e;
                 }
 
-                cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id));
+                cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id, averageFare, ridersScale));
             }
 
             // Those an achievement still locks follow, greyed, saying which one unlocks them.
             if (today.HasValue)
             {
-                foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
+                foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
                 {
-                    string locked = TransitModes.GuidewayOf(t.Mode) == guideway && t.Id != info.Type.Id
-                        ? TransitVehicleCatalog.LockedAsset(t, today.Value) : null;
+                    string locked = t.Id != info.Type.Id ? TransitVehicleCatalog.LockedAsset(t, today.Value) : null;
                     if (locked != null) cards.Add(LockedVehicleCard(t, locked));
                 }
             }
 
             m_Detail.Add(cards);
+            BuildTrain(number, info, today); // units coupled (#933) and top speed (#1002)
 
             // Buses running, against what the timetable needs.
             var fleet = Ui.Box("os-row", "os-lines-section");
@@ -528,7 +546,7 @@ namespace OpenSquare.UI
 
             // Stops.
             m_Detail.Add(SectionTitle(IconKind.BusStop, "Stops, in order"));
-            BuildStops(number, ColourOf(info.Line), info.Stops);
+            BuildStops(number, ColourOf(info.Line), info.Stops, info.Running);
             if (OutsideLinks.CanLeaveMap(info.Mode))
             {
                 BuildOutside(number, info.Line, info.Mode);
@@ -627,7 +645,7 @@ namespace OpenSquare.UI
             return card;
         }
 
-        VisualElement VehicleCard(int number, FleetEstimate e, bool chosen)
+        VisualElement VehicleCard(int number, FleetEstimate e, bool chosen, long averageFareCents = 0, int ridersScale = 1)
         {
             TransitVehicleType t = e.Type;
             string id = t.Id;
@@ -644,6 +662,15 @@ namespace OpenSquare.UI
             Hud.MarkCustomVehicle(card, id); // M13 w3 B4: the custom mark, as on the dock's tiles
             card.Add(Figure(IconKind.Money, Short(e.YearlyCents)));
             card.Add(Figure(IconKind.Environment, DisplayUnits.Number(e.YearlyCo2Tonnes, "0")));
+            long needs = LineDayReport.BreakEvenRidersPerWeekday(e, averageFareCents);
+            if (needs >= 0)
+            {
+                // The riders a weekday it takes for fares to cover this vehicle's year (#725).
+                var pays = Figure(IconKind.Ticket, DisplayUnits.Count(needs * Math.Max(1, ridersScale)));
+                pays.tooltip = Translations.T("Riders a weekday it needs for fares to cover its year, at today's average fare");
+                card.Add(pays);
+            }
+
             card.tooltip = Translations.T(
                 "{0}\n{1} seats, {2} places in all ({3} in comfort)\nFleet {4} ({5} in service and spares) · {6} places an hour at peak\nA year: {7} ({8} running, {9} fleet costs) · {10} of CO₂\nBuying the fleet: {11} · {12}",
                 Translations.T(t.Name) + ", " + DisplayUnits.Height(t.LengthMetres), t.Seats, t.Capacity, t.ComfortCapacity, e.Fleet, e.Vehicles, DisplayUnits.Count(e.PeakPlacesPerHour),
@@ -694,7 +721,7 @@ namespace OpenSquare.UI
 
             if (info.Mix.Count < FleetMix.MaxTypes - 1 && info.Line.Buses > 1)
             {
-                foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
+                foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
                 {
                     if (t.Id == info.Type.Id || info.Mix.Exists(m => m.type == t.Id) || !TransportEditor.MixFits(info.Type, t))
                     {
@@ -906,7 +933,7 @@ namespace OpenSquare.UI
 
         // ---------- Stops ----------
 
-        void BuildStops(int number, Color colour, List<float3> stops)
+        void BuildStops(int number, Color colour, List<float3> stops, BusService.Line running)
         {
             for (int i = 0; i < stops.Count; i++)
             {
@@ -923,6 +950,13 @@ namespace OpenSquare.UI
                 }
 
                 row.Add(Ui.Box("os-grow"));
+                if (running?.OtherStop(i) is BusService.Point other)
+                {
+                    // Its other stop, across the street (#1321).
+                    var across = new float3(other.Position.x, other.DeckHeight ?? stops[i].y, other.Position.y);
+                    row.Add(Small(IconKind.LineTwoWay, "The other way, the line calls across the street: show that stop", () => FlyTo(across)));
+                }
+
                 row.Add(Small(IconKind.Follow, "Show this stop", () => FlyTo(stops[index])));
                 row.Add(Small(IconKind.MoveUp, "Call here earlier", () => SetStops(number, Moved(stops, index, -1))));
                 row.Add(Small(IconKind.MoveDown, "Call here later", () => SetStops(number, Moved(stops, index, 1))));
@@ -1311,6 +1345,7 @@ namespace OpenSquare.UI
                 key = key * 31 + line.Colour;
                 key = key * 31 + line.Name.GetHashCode();
                 foreach (float3 s in line.Stops) key = key * 31 + (int)math.round(s.x) * 7 + (int)math.round(s.z);
+                foreach ((float3 s, int _) in line.Across) key = key * 31 + (int)math.round(s.x) * 5 + (int)math.round(s.z);
             }
 
             foreach ((float3 at, int zone) in LineMapView.ZoneLabels) key = key * 31 + zone * 7 + (int)math.round(at.x) * 3 + (int)math.round(at.z);
@@ -1324,7 +1359,7 @@ namespace OpenSquare.UI
                 var calling = new Dictionary<(int, int), List<LineMapView.DrawnLine>>();
                 foreach (LineMapView.DrawnLine line in LineMapView.Lines)
                 {
-                    foreach (float3 s in line.Stops)
+                    foreach (float3 s in line.Stops.Concat(line.Across.Select(a => a.at)))
                     {
                         var at = ((int)math.round(s.x), (int)math.round(s.z));
                         if (!calling.TryGetValue(at, out List<LineMapView.DrawnLine> there)) calling[at] = there = new List<LineMapView.DrawnLine>();
@@ -1355,6 +1390,31 @@ namespace OpenSquare.UI
                         pictogram.style.justifyContent = Justify.Center;
                         Icon icon = MapIcon(line);
                         icon.style.width = icon.style.height = 12;
+                        pictogram.Add(icon);
+                        pictogram.Add(StopTags(calling[((int)math.round(s.x), (int)math.round(s.z))]));
+                        m_MapLayer.Add(pictogram);
+                        m_MapStops.Add((pictogram, s));
+                    }
+                }
+
+                // The stops across the street, smaller: the line calls there the other way (#1321).
+                foreach (LineMapView.DrawnLine line in LineMapView.Lines)
+                {
+                    foreach ((float3 s, int _) in line.Across)
+                    {
+                        if (!seen.Add(((int)math.round(s.x), (int)math.round(s.z)))) continue;
+                        var pictogram = Ui.Box("os-lines-map-stop");
+                        pictogram.pickingMode = PickingMode.Ignore;
+                        pictogram.style.position = Position.Absolute;
+                        pictogram.style.width = pictogram.style.height = 14;
+                        pictogram.style.marginLeft = pictogram.style.marginTop = 3; // centred like the others, 20 across
+                        pictogram.style.borderTopLeftRadius = pictogram.style.borderTopRightRadius =
+                            pictogram.style.borderBottomLeftRadius = pictogram.style.borderBottomRightRadius = 7;
+                        pictogram.style.backgroundColor = ToColor(line.Colour);
+                        pictogram.style.alignItems = Align.Center;
+                        pictogram.style.justifyContent = Justify.Center;
+                        var icon = new Icon(IconKind.LineTwoWay);
+                        icon.style.width = icon.style.height = 10;
                         pictogram.Add(icon);
                         pictogram.Add(StopTags(calling[((int)math.round(s.x), (int)math.round(s.z))]));
                         m_MapLayer.Add(pictogram);
@@ -1506,6 +1566,14 @@ namespace OpenSquare.UI
             Tile(tiles, IconKind.Expense, MunicipalBudget.Money(r.CostCents), "Costs: running, and a day's share of the fleet");
             VisualElement recovery = Tile(tiles, IconKind.Tax, DisplayUnits.Permille(r.CostRecoveryBp / 10), "Fares cover this share of the costs");
             recovery.EnableInClassList("os-lines-warn", r.CostCents > 0 && r.CostRecoveryBp < 2_500);
+            FareRules inForce = FareState.Effective(em, TransitRules.Current.Fares);
+            long breakEven = r.BreakEvenBoardings(inForce.Kind == FareKind.Free ? 0 : inForce.SingleCents);
+            if (breakEven >= 0 && r.CostCents > 0)
+            {
+                VisualElement pays = Tile(tiles, IconKind.Residents, DisplayUnits.Count(breakEven * scale), "Riders a day it needs for fares to cover the costs, at today's average fare");
+                pays.EnableInClassList("os-lines-warn", r.Boardings < breakEven);
+            }
+
             Tile(tiles, IconKind.Clock, r.PeakHour < 0 ? "–" : Clock(r.PeakHour * 60), "Busiest hour");
             m_Stats.Add(tiles);
 

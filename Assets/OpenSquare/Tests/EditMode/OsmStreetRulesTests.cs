@@ -141,6 +141,55 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AShortStreetWhoseEndTheTrackCutsKeepsItsTrack()
+        {
+            // #1272: a straight street of two nodes, the track cutting the corner at its far end 5 m off: half its nodes, nine tenths of its length.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, 0), [2] = new Vector2(50, 0), [3] = new Vector2(50, 60),
+                [11] = new Vector2(-40, 0), [12] = new Vector2(44, 1), [13] = new Vector2(46, 8), [14] = new Vector2(48, 60),
+                [4] = new Vector2(20, 0), [5] = new Vector2(20, 60),   // a street it crosses
+            };
+            OsmStreetNetwork n = OsmStreetNetwork.FromWays(new[]
+            {
+                (10L, Street("highway", "residential"), new long[] { 1, 2 }),
+                (20L, Street("highway", "residential"), new long[] { 4, 5 }),
+            }, positions, Min, Max, null, new[] { new long[] { 11, 12, 13, 14 } });
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.Profile.Tram), Is.True);
+            Assert.That(n.Pieces.Where(p => p.WayId == 20).Any(p => p.Profile.Tram), Is.False, "nor does a street it only crosses get one");
+        }
+
+        [TestCase(false, true, false, "<", TestName = "TramsAgainstAOneWayStreetGetATrackTheirWay")]
+        [TestCase(true, true, false, "<>", TestName = "TramsBothWaysInAOneWayStreetGetATrackEach")]
+        [TestCase(true, true, true, "><", TestName = "TramsBothWaysInAOneWayStreetGetATrackEachOnTheLeft")]
+        [TestCase(true, false, false, ">", TestName = "TramsWithAOneWayStreetGetOneTrack")]
+        public void AOneWayStreetCarriesItsTramsTheirOwnWay(bool with, bool against, bool left, string tracks)
+        {
+            // As Praca do Comercio, Lisbon (#1327): 15E and 25E run both ways along a street cars drive one way.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-200, 0), [2] = new Vector2(0, 0), [3] = new Vector2(200, 0),
+                [11] = new Vector2(-200, -2f), [12] = new Vector2(200, -2f),
+                [21] = new Vector2(200, 2f), [22] = new Vector2(-200, 2f),
+            };
+            OsmStreetProfile Tram() => OsmStreetNetwork.RailProfile(Tags("railway", "tram", "oneway", "yes"), new OsmStreetOptions { RailRules = RailRules.Default() });
+            var ways = new List<(long, OsmStreetProfile, long[])> { (10L, OsmStreetTags.Read(Tags("highway", "residential", "oneway", "yes"), left), new long[] { 1, 2, 3 }) };
+            if (with) ways.Add((30L, Tram(), new long[] { 11, 12 }));
+            if (against) ways.Add((31L, Tram(), new long[] { 21, 22 }));
+            OsmStreetNetwork n = OsmStreetNetwork.FromWays(ways.ToArray(), positions, Min, Max);
+            Assert.That(n.TramStreets, Is.EqualTo(1));
+            var sections = new OsmStreetSections();
+            foreach (OsmStreetPiece piece in n.Pieces)
+            {
+                CrossSection section = sections.For(piece.Profile);
+                string laid = string.Concat(section.Lanes.Where(l => l.Type == LaneType.LightRail).Select(l => l.Direction == LaneDirection.Forward ? ">" : "<"));
+                Assert.That(laid, Is.EqualTo(tracks));
+                Assert.That(section.Lanes.Where(l => l.Type == LaneType.LightRail).All(l => l.Mapped), Is.True);
+                Assert.That(section.Lanes.Count(l => l.Type == LaneType.Driving), Is.EqualTo(1), "cars still drive one way");
+            }
+        }
+
+        [Test]
         public void ATramOnItsOwnTrackIsBuiltAndOneInTheStreetIsNot()
         {
             var positions = new Dictionary<long, Vector2>

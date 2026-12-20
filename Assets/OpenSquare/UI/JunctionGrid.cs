@@ -226,8 +226,11 @@ namespace OpenSquare.UI
             List<int[]> skews = Crossings(step).Select(c => new[] { c[0] }).ToList();
             var grades = new List<int[]>();
             for (int g = step; g <= MaxFunicularGrade; g += step) grades.Add(new[] { g });
+            // A funicular round a bend (#1144): every turn from the step to the most it may bend.
+            var turns = new List<int[]>();
+            for (int t = step; t <= MaxFunicularTurn; t += step) turns.Add(new[] { t });
             List<int[]> switchAngles = SwitchAngles(step);
-            List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? grades : Mover(kind) != null ? shapes
+            List<int[]> ShapesOf(string kind) => Mover(kind) == "funicular" ? (kind.EndsWith("@bend", StringComparison.Ordinal) ? turns : grades) : Mover(kind) != null ? shapes
                 : IsSwitch(kind) ? switchAngles : kind.Contains('@') ? skews : kind.Contains('*') ? crossings : shapes;
 
             // Bridges dig their own gaps and movers raise their own hills: those are built on level ground only, as are kinds too long to tilt.
@@ -363,6 +366,7 @@ namespace OpenSquare.UI
                 else if (IsOil(part)) kinds.Add(FullOil(part));
                 else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
+                else if (part == "tramcorners") kinds.AddRange(JunctionGridChecks.TramCornerKinds);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
                 else if (part.StartsWith("supplements@", StringComparison.Ordinal))
                 {
@@ -529,6 +533,14 @@ namespace OpenSquare.UI
             CrossSection section = RoadPresets.Get(parts[0]);
             for (int i = 1; section != null && i < parts.Length; i++)
             {
+                // gauge:900 lays the kind's tram track to that gauge (#1257).
+                if (JunctionGridChecks.TryParseGauge(parts[i], out int gaugeMm, out string badGauge))
+                {
+                    if (badGauge != null) return null;
+                    section = section.WithTrackGauge(gaugeMm);
+                    continue;
+                }
+
                 // TramTracks:Grass gives the kind's tram corridor a surface (#1134).
                 if (!RoadSupplements.TryParseSpec(parts[i], out RoadSupplement supplement, out Surface? tramSurface)) return null;
                 section = RoadSupplements.ApplySpec(section, supplement, tramSurface);
@@ -1123,6 +1135,12 @@ namespace OpenSquare.UI
         /// <summary>How far a funicular climbs across the map from bottom to top station, metres.</summary>
         const float FunicularRun = 200f;
 
+        /// <summary>The sharpest turn a funicular bend cell asks for, degrees: the most a funicular may bend (#1144).</summary>
+        const int MaxFunicularTurn = 90;
+
+        /// <summary>The grade a funicular bend cell climbs at, percent: within both base types' limits.</summary>
+        const float FunicularBendGrade = 20f;
+
         /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station|@branch]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
         static string Mover(string kind)
         {
@@ -1142,7 +1160,9 @@ namespace OpenSquare.UI
         /// runs straight through the centre and each further arm branches off its beam there at a switch, at the arm's
         /// angle; every monorail line has a crossover (a loop, suspended) at each end. A funicular cell: a ridge raised
         /// to the cell's grade, a funicular up one side to a top station on the crest and a second down the other side
-        /// from the same place.
+        /// from the same place. <c>@bend</c> (#1144): a cable car turns at the centre on a tower with deflection sheaves
+        /// or, where the turn is larger, at an angle station without passengers; a funicular climbs a ramp at
+        /// <see cref="FunicularBendGrade"/> round a bend there, its shapes every turn from the step to 90 degrees.
         /// </summary>
         static bool QueueMover(Cell cell)
         {
@@ -1152,6 +1172,9 @@ namespace OpenSquare.UI
             if (atStation) type = type.Substring(0, type.Length - "@station".Length);
             bool branch = mode == "monorail" && type.EndsWith("@branch", StringComparison.Ordinal);
             if (branch) type = type.Substring(0, type.Length - "@branch".Length);
+            // A bend at the centre (#1144): a cable car's turning tower or angle station without passengers, a funicular's curve.
+            bool bend = mode != "monorail" && type.EndsWith("@bend", StringComparison.Ordinal);
+            if (bend) type = type.Substring(0, type.Length - "@bend".Length);
             bool known = mode == "monorail" ? OpenSquare.Core.Transit.MonorailCatalog.Type(type) != null
                 : mode == "cablecar" ? OpenSquare.Core.Transit.RopewayCatalog.Type(type) != null : OpenSquare.Core.Transit.Funiculars.Type(type) != null;
             if (!known)
@@ -1168,7 +1191,8 @@ namespace OpenSquare.UI
 
             if (mode == "funicular")
             {
-                QueueFunicular(cell, type);
+                if (bend) QueueFunicularBend(cell, type);
+                else QueueFunicular(cell, type);
                 return true;
             }
 
@@ -1186,7 +1210,7 @@ namespace OpenSquare.UI
             {
                 branch
                     ? (new[] { ends[0], centre, Ground(centre * 2f - ends[0]) }, new[] { true, false, true })
-                    : (new[] { ends[0], centre, ends[1] }, new[] { true, mode == "cablecar" || atStation, true }),
+                    : (new[] { ends[0], centre, ends[1] }, new[] { true, (mode == "cablecar" && !bend) || atStation, true }),
             };
             for (int k = branch ? 1 : 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
 
@@ -1199,7 +1223,7 @@ namespace OpenSquare.UI
                 }
                 else
                 {
-                    var add = new AddCableCarLineCommand(type, points, true);
+                    var add = new AddCableCarLineCommand(type, points, System.Array.ConvertAll(stations, station => !station), true);
                     QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
                 }
             }
@@ -1237,6 +1261,34 @@ namespace OpenSquare.UI
             QueueOther(cell, down, () => down.Placed != Entity.Null, () => down.Reason);
         }
 
+        /// <summary>
+        /// A funicular round a bend at the centre (#1144): a ramp raised at <see cref="FunicularBendGrade"/> along
+        /// x to the centre, then on along the cell's turn, and a funicular from its foot up round the bend to its top.
+        /// </summary>
+        static void QueueFunicularBend(Cell cell, string type)
+        {
+            float turn = math.radians(cell.Gaps[0]), leg = FunicularRun * 0.5f, grade = FunicularBendGrade / 100f;
+            float2 start = cell.Centre.xz - new float2(leg, 0f), centre = cell.Centre.xz, end = centre + new float2(math.cos(turn), math.sin(turn)) * leg;
+            float top = cell.Centre.y + grade * 2f * leg;
+            const float Radius = 12f, Spacing = 5f;
+            int passes = (int)math.ceil((top - cell.Centre.y) / Terraformer.MaxStepPerApplication) + 1;
+            for (int pass = 0; pass < passes; pass++)
+            {
+                float cap = math.min(top, cell.Centre.y + (pass + 1) * Terraformer.MaxStepPerApplication);
+                for (float s = Spacing; s <= 2f * leg + 0.1f; s += Spacing)
+                {
+                    float2 at = s <= leg ? math.lerp(start, centre, s / leg) : math.lerp(centre, end, (s - leg) / leg);
+                    float target = math.min(cap, cell.Centre.y + grade * s);
+                    if (target <= cell.Centre.y + 0.05f) continue;
+                    var brush = new TerraformBrush { Centre = at, Radius = Radius, Strength = 1f, Operation = TerraformOperation.Flatten, TargetHeight = target };
+                    CommandQueue.EnqueueFromRules(new TerraformCommand(brush, TerraformContext.ScenarioEditor));
+                }
+            }
+
+            var up = new PlaceFunicularCommand(type, new float3(start.x, cell.Centre.y, start.y), new float3(end.x, top, end.y), new[] { cell.Centre }, true);
+            QueueOther(cell, up, () => up.Placed != Entity.Null, () => up.Reason);
+        }
+
         static void QueueOther(Cell cell, ISimCommand command, Func<bool> built, Func<string> why)
         {
             cell.Commands.Add(new Arm { Built = built, Why = why });
@@ -1261,10 +1313,12 @@ namespace OpenSquare.UI
             nodes.AddRange(OilEnds());
             List<(float3 position, int ends)> unjoinedEnds = UnjoinedLaneEnds(em);
             List<(float3 position, bool lit)> lampSamples = LampSamples(em);
+            List<(float3 position, int turns, float least)> tramTurns = TramTurns(em);
             var text = new StringBuilder();
-            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tgrade\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\tparts\tfall\tnetwork\trefused\troad_m\tlit_m");
+            text.AppendLine("cell\trow\tcolumn\tkind\tarms\tgaps\tgrade\tx\tz\tground_range\tbuilt\tsegments_made\tnode_arms\tnodes_near\tunjoined\tparts\tfall\tnetwork\trefused\troad_m\tlit_m\ttram_turns\ttram_r");
             int refusedCells = 0, wrongNodes = 0, unjoinedCells = 0, apartCells = 0, fallCells = 0, logged = 0;
             var whole = new Dictionary<Cell, bool>();
+            var tramRadius = new Dictionary<Cell, float>();
             foreach (Cell cell in cells)
             {
                 int built = cell.Commands.Count(c => c.Made > 0);
@@ -1308,16 +1362,95 @@ namespace OpenSquare.UI
                     if (lit) litSamples++;
                 }
 
+                // Tram corners (#1257): the tram turns through the centre node that turn, and the tightest of them.
+                int tramCorners = 0;
+                float tramLeast = float.PositiveInfinity;
+                foreach ((float3 p, int turns, float least) in tramTurns)
+                {
+                    if (math.distance(p.xz, cell.Centre.xz) >= 1f) continue;
+                    tramCorners += turns;
+                    tramLeast = math.min(tramLeast, least);
+                }
+
+                tramRadius[cell] = tramLeast;
+
                 text.AppendLine(string.Join("\t", cell.Name, cell.Row, cell.Column, cell.Kind, cell.Arms, string.Join(" ", cell.Gaps), cell.Grade,
                     F(cell.Centre.x), F(cell.Centre.z), F(GroundRange(cell.Centre.xz)), built, made, nodeArms, near, unjoined,
                     parts < 0 ? "-" : parts.ToString(CultureInfo.InvariantCulture), fall, why.Length > 0 ? why : "-", refused,
-                    F(roadSamples * StreetLightMap.SampleMetres), F(litSamples * StreetLightMap.SampleMetres)));
+                    F(roadSamples * StreetLightMap.SampleMetres), F(litSamples * StreetLightMap.SampleMetres),
+                    tramCorners, float.IsInfinity(tramLeast) ? "-" : F(tramLeast)));
             }
 
             File.WriteAllText(Path.Combine(m_Folder, "cells.tsv"), text.ToString());
             Debug.Log(LogPrefix + $"cells.tsv: {cells.Count} cells, {refusedCells} with an arm refused, {wrongNodes} whose centre node does not have its arms, {unjoinedCells} built but not joined (lanes end at the centre with no turn), {apartCells} whose lines are not one network through the node (unjoined), {fallCells} whose sewers or drains do not fall to an outfall");
             RailSummary(cells, whole);
+            TramSummary(cells, tramRadius);
         }
+
+        /// <summary>
+        /// For each kind with tram track (at each grade, #1257): how many cells' trams turn at the centre, the
+        /// tightest such turn, and how many are tighter than the rules let light rail curve, on the open line and on
+        /// depot track, at the track's gauge.
+        /// </summary>
+        static void TramSummary(List<Cell> cells, Dictionary<Cell, float> tramRadius)
+        {
+            foreach (IGrouping<(string kind, int grade), Cell> group in cells.GroupBy(c => (c.Kind, c.Grade)))
+            {
+                string kind = group.Key.kind;
+                if (kind.Contains('*') || kind.Contains('@') || Mover(kind) != null || IsOil(kind) || IsSwitch(kind) || kind.StartsWith("line:", StringComparison.Ordinal)) continue;
+                LevelOf(kind, out string inner);
+                CrossSection section = Section(inner, out _);
+                if (section == null) continue;
+                RailCrossSection rail = RailSections.RailOf(section);
+                bool tram = section.Has(LaneType.LightRail) || (rail != null && rail.Kind == RailKind.LightRail);
+                if (!tram) continue;
+                int gauge = rail != null
+                    ? rail.GaugeMm
+                    : TrackGauges.OrStandard(section.TrackGaugeMm);
+                float open = RailRules.Current.MinCurveRadius(RailKind.LightRail, 0f, gauge);
+                float depot = RailRules.Current.ServiceMinRadius(RailKind.LightRail, gauge);
+                (float least, int cornered, int tighter) = JunctionGridChecks.TramCorners(group.Select(c => tramRadius.TryGetValue(c, out float r) ? r : float.PositiveInfinity), depot);
+                var (_, _, tighterThanOpen) = JunctionGridChecks.TramCorners(group.Select(c => tramRadius.TryGetValue(c, out float r) ? r : float.PositiveInfinity), open);
+                Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
+                    "tram: {0} at {1} %, {2} mm: {3} of {4} cells turn a tram at the centre, the tightest {5}; {6} tighter than the rules' open-line least {7:0} m, {8} than the depot least {9:0} m",
+                    kind, group.Key.grade, gauge, cornered, group.Count(), float.IsInfinity(least) ? "none" : least.ToString("0.#", CultureInfo.InvariantCulture) + " m",
+                    tighterThanOpen, open, tighter, depot));
+            }
+        }
+
+        /// <summary>
+        /// Every node where trams turn (#1257): how many tram turns through it turn by
+        /// <see cref="JunctionGridChecks.TramCornerDegrees"/> or more, and the least radius of those turns' curves.
+        /// </summary>
+        static List<(float3, int, float)> TramTurns(EntityManager em)
+        {
+            var list = new List<(float3, int, float)>();
+            LaneNetwork network = OpenSquare.Simulation.Roads.LaneNetworkSystem.Rebuild(em)?.Network;
+            if (network?.Turns == null || network.Junctions == null) return list;
+            var count = new int[network.Junctions.Length];
+            var least = new float[network.Junctions.Length];
+            for (int j = 0; j < least.Length; j++) least[j] = float.PositiveInfinity;
+            foreach (NetTurn turn in network.Turns)
+            {
+                if (turn.Junction < 0 || turn.Junction >= count.Length) continue;
+                if (!IsTram(network.Lanes[turn.From]) || !IsTram(network.Lanes[turn.To])) continue;
+                float2 a = math.normalizesafe(turn.Curve.Direction(0f).xz), b = math.normalizesafe(turn.Curve.Direction(1f).xz);
+                float degrees = math.degrees(math.acos(math.clamp(math.dot(a, b), -1f, 1f)));
+                if (degrees < JunctionGridChecks.TramCornerDegrees) continue;
+                count[turn.Junction]++;
+                least[turn.Junction] = math.min(least[turn.Junction], RailSections.MinRadius(turn.Curve, 16));
+            }
+
+            for (int j = 0; j < count.Length; j++)
+            {
+                if (count[j] > 0) list.Add((network.Junctions[j].Position, count[j], least[j]));
+            }
+
+            return list;
+        }
+
+        static bool IsTram(in NetLane lane) =>
+            lane.Type == LaneType.LightRail || (lane.Type == LaneType.Rail && lane.RailKind == (byte)(RailKind.LightRail + 1));
 
         /// <summary>
         /// For each railway or switch kind (at each grade), the least angle between two arms of a cell built whole,
@@ -1334,7 +1467,7 @@ namespace OpenSquare.UI
                 RailCrossSection rail = line != null ? RailSections.RailOf(Section(line, out _)) : null;
                 if (rail == null) continue;
                 (int least, int most) = JunctionGridChecks.Angles(group.Select(c => (c.Gaps, whole[c])));
-                int gauge = rail.Strips.Where(t => t.IsTrack && t.GaugeMm > 0).Select(t => t.GaugeMm).FirstOrDefault();
+                int gauge = rail.GaugeMm;
                 float radius = RailRules.Current.MinCurveRadius(rail.Kind, rail.SpeedLimit, gauge);
                 Debug.Log(LogPrefix + string.Format(CultureInfo.InvariantCulture,
                     "rail: {0} at {1} %: least angle built whole {2}, refused or unjoined up to {3}; the rules' least curve radius {4:0} m at {5:0} km/h",

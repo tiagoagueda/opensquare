@@ -131,6 +131,7 @@ namespace OpenSquare.Presentation.Traffic
 
             m_Parking = World.DefaultGameObjectInjectionWorld.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Parking;
             RefreshModels();
+            m_RoadFreight = system.Freight;
 
             // The player's roads draw themselves; only the demo grid needs its lanes drawn.
             if (system.DemoActive)
@@ -144,6 +145,7 @@ namespace OpenSquare.Presentation.Traffic
             MapPushingRuns();
             int hidden = AgentSeenFromWithin();
             bool cull = BeginCulling(sim.Network);
+            NoteCamera();
             foreach (int id in sim.Active)
             {
                 TrafficAgent agent = sim.Agents[id];
@@ -152,8 +154,8 @@ namespace OpenSquare.Presentation.Traffic
                     continue;
                 }
 
-                // Off screen: not posed or drawn (#554). A train's cars reach far behind its front, so trains are always drawn.
-                if (cull && agent.Profile.Cars <= 1 && agent.Spawned && !OnScreen(agent.CurrentStep.Traversable))
+                // Off screen: not posed or drawn (#554). A train's cars reach far behind its front, so trains are always drawn, and so is a tram longer than the margin.
+                if (cull && agent.Profile.Cars <= 1 && agent.Profile.Length <= CullMargin && agent.Spawned && !OnScreen(agent.CurrentStep.Traversable))
                 {
                     if (m_Odometers.TryGetValue(id, out (double travelled, float3 last) kept)) m_OdometersNext[id] = kept;
                     continue;
@@ -170,14 +172,16 @@ namespace OpenSquare.Presentation.Traffic
 
                 sim.GetDrawPose(agent, out float3 position, out float3 direction); // a queue's distances worked out once a frame (#554)
                 // On the ground, follow it; up on a viaduct or down in a tunnel, the lane's own height.
-                position = OnGround(position);
+                position = OnGround(position, sim.Network.OnSurface(agent.CurrentStep.Traversable));
                 if (tube) position = Lifted(position);   // a pod rides in the middle of its tube (#1179)
-                if (agent.IsVehicle && sim.IsStoppedByIncident(agent)) direction = Wrecked(sim, agent, position, direction); // TrafficPresenter.Wrecks.cs (#580)
+                bool skewed = false;
+                if (agent.IsVehicle && sim.IsStoppedByIncident(agent)) direction = Wrecked(sim, agent, position, direction, out skewed); // TrafficPresenter.Wrecks.cs (#580)
                 var heading = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.z).normalized + new Vector3(0f, 0f, 1e-4f));
                 if (agent.IsVehicle)
                 {
                     // A package model of the right kind; a box while none fits or it loads.
                     var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed));
+                    pose = WithRoadLoad(pose, agent); // a lorry with a visible load, as full as it is (#943)
                     // Pantographs (#919): each car's, kept by its run; a vehicle of no run has them where they should be.
                     TrainPantographs pans = null;
                     // Body tilt on curves (#932): each car's lean, kept by its run.
@@ -211,11 +215,14 @@ namespace OpenSquare.Presentation.Traffic
                         float[] loads = m_FreightRuns.TryGetValue(agent.Id, out var freight)
                             ? CarLoads(World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses, freight.line, freight.run, agent.Profile.Cars, false, sim.Tick)
                             : null;
+                        // A passenger train's vehicle carriers as full as it is (#1196).
+                        float carrierShare = m_PassengerRuns.TryGetValue(agent.Id, out var passenger) ? PassengerShare(passenger.line, passenger.run) : float.NaN;
                         if (DrawConsist(agent.Profile, pushKey, back =>
                         {
-                            sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir);
-                            return (tube ? Lifted(OnGround(p)) : OnGround(p), dir);
-                        }, pose, pans, agent.Speed, tilt, mirrors, loads)) continue;
+                            sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir, out int traversable);
+                            float3 at = OnGround(p, sim.Network.OnSurface(traversable));
+                            return (tube ? Lifted(at) : at, dir);
+                        }, pose, pans, agent.Speed, tilt, mirrors, loads, carrierShare)) continue;
                     }
 
                     if (pans != null)
@@ -226,13 +233,13 @@ namespace OpenSquare.Presentation.Traffic
 
                     // A vehicle alone: headlights at its front, tail lights at its back (#932: models with lamp parts).
                     pose = pose.WithLamps(LampEnd.Head, LampEnd.Tail);
-                    if (DrawModel(agent.Profile, agent.Id, position, direction, pose, out Vector3 at, out float yaw))
+                    if (DrawModel(agent.Profile, agent.Id, new DrivenWay(sim, agent), TailKey(agent.Id), skewed, position, direction, pose, out Matrix4x4 world))
                     {
                         // A cyclist on the bicycle: the rider is modelled in the bicycle's own coordinates.
                         // A motorcyclist sits on the motorcycle the same way (issue #926).
                         if (agent.Mode == TravelMode.Bike || (agent.Profile.Class & VehicleClasses.Motorcycle) != 0)
                         {
-                            DrawPerson(m_Riders, agent.Id, at, yaw, pose);
+                            DrawPerson(m_Riders, agent.Id, world, pose);
                         }
                         continue;
                     }
@@ -244,7 +251,7 @@ namespace OpenSquare.Presentation.Traffic
                 else
                 {
                     var pose = new ModelPose(Travelled(agent.Id, position), 0f, ModelMotion.Gait(agent.Speed));
-                    if (DrawPerson(m_Walkers, agent.Id, position, AssetModels.YawOf(math.normalizesafe(direction.xz, new float2(0f, 1f))), pose)) continue;
+                    if (DrawPerson(m_Walkers, agent.Id, Standing(position, math.normalizesafe(new float3(direction.x, 0f, direction.z), new float3(0f, 0f, 1f)), 0f), pose)) continue;
                     m_People.Add(Matrix4x4.TRS((Vector3)position + Vector3.up * 0.9f, heading, new Vector3(0.5f, 1.8f, 0.5f)));
                 }
             }
@@ -332,15 +339,15 @@ namespace OpenSquare.Presentation.Traffic
 
         /// <summary>
         /// A person model picked from the agent's id (so they keep their look
-        /// the whole way), standing at <paramref name="at"/>. False while none
+        /// the whole way), standing at <paramref name="world"/>. False while none
         /// is loaded: the caller draws the stand-in.
         /// </summary>
-        bool DrawPerson(CatalogAsset[] people, int id, Vector3 at, float yaw, in ModelPose pose)
+        bool DrawPerson(CatalogAsset[] people, int id, in Matrix4x4 world, in ModelPose pose)
         {
             RefreshModels();
             if (people.Length == 0) return false;
             CatalogAsset person = people[(int)(math.hash(new int2(id, 0x9E0)) % (uint)people.Length)];
-            return AssetModels.Draw(person.Key, at, yaw, pose);
+            return AssetModels.Draw(person.Key, world, pose);
         }
 
         /// <summary>
@@ -414,17 +421,20 @@ namespace OpenSquare.Presentation.Traffic
                     if (tube && run.ShortLeg && lanes[run.Lane].ClosedTube) continue;
                     // In its bay in a row of them, or queuing behind for one (#194).
                     float d = math.clamp(run.Distance - buses.StandBack(line, run), 0f, path.Length);
-                    float3 front = OnGround(path.PointAt(d));
+                    float3 front = OnGround(path.PointAt(d), lanes[run.Lane].OnSurface);
                     if (tube) front = Lifted(front);   // in the middle of its tube
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
-                    sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d));
                     // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
                     AgentProfile profile = line.ProfileFor(run);
+                    sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d), profile.Length);
                     // A freight train's wagons emptied and filled one by one while it is worked (#939).
                     float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
+                    // A passenger train's vehicles driven off and on its carriers through the stop (#1196); waiting short of it, they stay aboard.
+                    float carrierShare = PassengerShare(line, i);
+                    float carrierStop = run.ShortLeg || run.WaitingForBay ? float.NaN : Core.Transit.CarrierLoads.StopProgress(sim.Tick, run.ArrivedTick, run.ReadyTick);
                     // A hauled train's locomotive running round its coaches at a terminus (TrafficPresenter.RunRound.cs).
-                    if (DrawRunningRound(line, run, path, d, side, doors, sim.Tick, loads)) continue;
+                    if (DrawRunningRound(line, run, path, lanes[run.Lane].OnSurface, d, side, doors, sim.Tick, loads, carrierShare, carrierStop)) continue;
                     var pose = new ModelPose(0, doors, doorSide: side);
                     TrainPantographs pans = HasPantographs(profile)
                         ? Pantographs(RunKey(line.Number, i), profile.Cars, front, path.PointAt(math.clamp(d - profile.Length, 0f, path.Length)), lanes[run.Lane].Wired, sim.Tick)
@@ -436,8 +446,9 @@ namespace OpenSquare.Presentation.Traffic
                         DrawConsist(profile, RunKey(line.Number, i), back =>
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
-                            return (tube ? Lifted(OnGround(path.PointAt(b))) : OnGround(path.PointAt(b)), path.DirectionAt(b));
-                        }, pose, pans, mirrors: mirrors, loads: loads);
+                            float3 at = OnGround(path.PointAt(b), lanes[run.Lane].OnSurface);
+                            return (tube ? Lifted(at) : at, path.DirectionAt(b));
+                        }, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop);
                         continue;
                     }
 
@@ -447,7 +458,8 @@ namespace OpenSquare.Presentation.Traffic
                         pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
-                    DrawModel(profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
+                    DrawModel(profile, line.Number * 1000 + i, new DrivenWay(sim, run.Lane, d), RunKey(line.Number, i), false, front, path.DirectionAt(d),
+                        pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _);
                 }
             }
         }
@@ -657,14 +669,17 @@ namespace OpenSquare.Presentation.Traffic
         /// <summary>Platform side of each railway lane where a train stands, worked out once per network (<see cref="DoorSide"/>).</summary>
         readonly Dictionary<int, sbyte> m_PlatformSide = new();
         TrafficNetwork m_PlatformSideFor;
+        int m_PlatformSideLaid = -1;
 
         /// <summary>
         /// Which side a vehicle standing at a stop opens its doors: a bus or tram
-        /// towards its stop, beside the kerb or the track; a train towards its
-        /// platform, on the outer side of a double track, away from the other
-        /// track (both sides on a single track, platforms on either hand).
+        /// towards its stop, beside the kerb or the track; a train towards the
+        /// platform really laid beside it (#1192: on one side, or both where
+        /// there are platforms on both), and only where none is known the guess
+        /// from the next track: the outer side of a double track, away from the
+        /// other track (both sides on a single track).
         /// </summary>
-        sbyte DoorSide(TrafficNetwork network, Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, float3 front, float3 direction)
+        sbyte DoorSide(TrafficNetwork network, Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, float3 front, float3 direction, float trainMetres)
         {
             if (line.Travel != TravelMode.Train)
             {
@@ -672,10 +687,12 @@ namespace OpenSquare.Presentation.Traffic
                 return ModelMotion.SideOf(front.x, front.z, direction.x, direction.z, stop.x, stop.y);
             }
 
-            if (m_PlatformSideFor != network)
+            // Worked out again when the network changes or the platforms are laid again.
+            if (m_PlatformSideFor != network || m_PlatformSideLaid != OpenSquare.Presentation.Transport.TransportView.PlatformVersion)
             {
                 m_PlatformSide.Clear();
                 m_PlatformSideFor = network;
+                m_PlatformSideLaid = OpenSquare.Presentation.Transport.TransportView.PlatformVersion;
             }
 
             int key = run.Lane * 4096 + (int)math.clamp(run.Distance / 10f, 0f, 4095f);
@@ -702,7 +719,8 @@ namespace OpenSquare.Presentation.Traffic
                 }
             }
 
-            sbyte side = ModelMotion.PlatformSide(front.x, front.z, direction.x, direction.z, found, ox, oz);
+            sbyte guess = ModelMotion.PlatformSide(front.x, front.z, direction.x, direction.z, found, ox, oz);
+            sbyte side = ModelMotion.PlatformSideAt(front.x, front.z, direction.x, direction.z, trainMetres, OpenSquare.Presentation.Transport.TransportView.PlatformMiddles, guess);
             m_PlatformSide[key] = side;
             return side;
         }
@@ -715,10 +733,18 @@ namespace OpenSquare.Presentation.Traffic
         /// in a tunnel (a metro train in its tunnel and at an underground
         /// station is drawn there, seen in the underground view; #16).
         /// </summary>
-        public static float3 OnGround(float3 p)
+        public static float3 OnGround(float3 p) => OnGround(p, false);
+
+        /// <summary>
+        /// As <see cref="OnGround(float3)"/>, but always on the ground on a lane or turn that lies on it
+        /// (<see cref="TrafficNetwork.OnSurface"/>, #1329): the curve of a long road over a hill runs metres off the road.
+        /// Over water the lane's own height holds.
+        /// </summary>
+        public static float3 OnGround(float3 p, bool onSurface)
         {
             float ground = MapSession.GroundHeight(p.x, p.z);
-            p.y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f || ground - p.y > BelowGroundFrom ? p.y : ground;
+            bool off = p.y - ground > RoadEngineering.ViaductFrom * 0.5f || ground - p.y > BelowGroundFrom;
+            if (!off || (onSurface && MapSession.HasMap && !MapSession.Current.IsWater(p.xz))) p.y = ground;
             return p;
         }
 
@@ -739,15 +765,17 @@ namespace OpenSquare.Presentation.Traffic
             m_PushPullBehind.Clear();
             m_PantographRuns.Clear();
             m_FreightRuns.Clear();
+            m_PassengerRuns.Clear();
             ForgetOldTrains();
+            ForgetOldTails();
             Simulation.Transport.BusService buses = World.DefaultGameObjectInjectionWorld?.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Buses;
             if (buses == null) return;
             foreach (Simulation.Transport.BusService.Line line in buses.Lines)
             {
-                // Freight trains, whose wagons show their loads (#939, TrafficPresenter.Loads.cs).
+                // Freight trains, whose wagons show their loads (#939), and passenger trains, whose vehicle carriers do (#1196; TrafficPresenter.Loads.cs).
                 MapFreightRuns(line);
-                // Runs whose vehicles have pantographs (#919) or tilt (#932): each keeps its cars' across frames, running or standing.
-                if (HasPantographs(line.Profile) || Tilts(line.Profile) || (line.Profile != null && line.Profile.Cars > 1))
+                // Runs whose vehicles have pantographs (#919), tilt (#932) or bend (#1330): each keeps its cars' across frames, running or standing.
+                if (HasPantographs(line.Profile) || Tilts(line.Profile) || SectionsOf(line.Profile?.AssetKey) != null || (line.Profile != null && line.Profile.Cars > 1))
                 {
                     for (int i = 0; i < line.Runs.Count; i++)
                     {
@@ -782,10 +810,13 @@ namespace OpenSquare.Presentation.Traffic
         /// rack locomotive is drawn at the downhill end (#427). A tilting car
         /// leans into the curve at <paramref name="speed"/> (#932, <see cref="BodyTilt"/>),
         /// eased by <paramref name="tilt"/>. A freight train's wagons show their
-        /// <paramref name="loads"/>, by car (#939). False when the models are not loaded.
+        /// <paramref name="loads"/>, by car (#939). With no loads given, a passenger train's vehicle
+        /// carriers (#1196: cars whose models have load parts) show it <paramref name="carrierShare"/>
+        /// full, or <paramref name="carrierStop"/> of the way through a stop (NaN running;
+        /// <see cref="CarrierCarLoads"/>). False when the models are not loaded.
         /// </summary>
         bool DrawConsist(AgentProfile profile, long pushKey, System.Func<float, (float3 at, float3 dir)> behind, in ModelPose pose, TrainPantographs pans = null,
-            float speed = 0f, TrainTilt tilt = null, TrainMirrors mirrors = null, float[] loads = null)
+            float speed = 0f, TrainTilt tilt = null, TrainMirrors mirrors = null, float[] loads = null, float carrierShare = float.NaN, float carrierStop = float.NaN)
         {
             if (profile.AssetKey == null || AssetCatalog.Current.Find(profile.AssetKey) is not CatalogAsset lead) return false;
             string middle = profile.MiddleAssetKey ?? profile.AssetKey;
@@ -805,26 +836,39 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             // Each car's model, whether it is drawn turned round, and the lengths of all of them, before any is drawn.
-            if (s_ConsistModels.Length < profile.Cars)
-            {
-                s_ConsistModels = new CatalogAsset[profile.Cars];
-                s_ConsistReversed = new bool[profile.Cars];
-            }
+            EnsureConsistModels(profile.Cars);
 
             double modelled = 0;
+            // Units of different models coupled (#933): each unit's cars are its own model's.
+            System.Collections.Generic.List<Core.Transit.TransitVehicleType> mixed = profile.FormationId == null ? null
+                : Core.Transit.TransitVehicleCatalog.UnitsIn(Core.Transit.TransitVehicleCatalog.Type(profile.FormationId));
+            if (mixed != null && mixed.Count < 2) mixed = null;
+            int unit = 0, unitStart = 0;
             for (int k = 0; k < profile.Cars; k++)
             {
-                int inUnit = k % unitCars;
-                bool reversed = (profile.EndCars >= 2 && inUnit == unitCars - 1) || pushPullBack;
-                bool end = locoBehind || pushPullBack ? inUnit == unitCars - 1 : inUnit == 0 || reversed;
-                string key = middle;
-                if (end) key = profile.AssetKey;
-                else if (formation != null)
+                int inUnit = k % unitCars, uCars = unitCars;
+                string uEnd = profile.AssetKey, uMiddle = middle;
+                string[] uFormation = formation;
+                if (mixed != null)
+                {
+                    while (unit < mixed.Count - 1 && k >= unitStart + System.Math.Max(1, mixed[unit].Cars)) unitStart += System.Math.Max(1, mixed[unit++].Cars);
+                    uCars = System.Math.Max(1, mixed[unit].Cars);
+                    inUnit = System.Math.Min(k - unitStart, uCars - 1);
+                    uEnd = mixed[unit].AssetId;
+                    uMiddle = mixed[unit].MiddleAssetId ?? uEnd;
+                    uFormation = FormationKeys(AssetCatalog.Current.Find(uEnd));
+                }
+
+                bool reversed = (profile.EndCars >= 2 && inUnit == uCars - 1) || pushPullBack;
+                bool end = locoBehind || pushPullBack ? inUnit == uCars - 1 : inUnit == 0 || reversed;
+                string key = uMiddle;
+                if (end) key = uEnd;
+                else if (uFormation != null)
                 {
                     // The formation's car at this place between the end cars; a unit with a cab each end has its back half turned round.
                     int between = inUnit - (locoBehind || pushPullBack || profile.EndCars < 1 ? 0 : 1);
-                    if ((uint)between < (uint)formation.Length) key = formation[between];
-                    if (Core.Transit.TransitVehicleCatalog.FormationCarTurned(inUnit, unitCars, profile.EndCars)) reversed = true;
+                    if ((uint)between < (uint)uFormation.Length) key = uFormation[between];
+                    if (Core.Transit.TransitVehicleCatalog.FormationCarTurned(inUnit, uCars, profile.EndCars)) reversed = true;
                 }
 
                 if (AssetCatalog.Current.Find(key) is not CatalogAsset model) return false;
@@ -832,6 +876,9 @@ namespace OpenSquare.Presentation.Traffic
                 s_ConsistReversed[k] = reversed;
                 modelled += model.Definition.DepthMetres;
             }
+
+            // A passenger train's vehicle carriers, now each car's model is known (#1196); a freight train keeps its wagons' loads (#939).
+            loads ??= CarrierCarLoads(profile.Cars, carrierShare, carrierStop);
 
             // The models' lengths, scaled to the train's (they are the same for a train made from its models' figures).
             float scale = modelled > 0.1 ? (float)(profile.Length / modelled) : 1f;
@@ -850,11 +897,12 @@ namespace OpenSquare.Presentation.Traffic
                 float3 c = at - f * (float)(model.Definition.DepthMetres * 0.5);
                 // A car of an articulated unit has both its ends on the track (#941): turned along the chord between
                 // them, so where two cars meet over their shared bogie their ends meet on curves too. Others as before.
+                bool byEnds = false;
                 if (model.Definition.Spec.Articulated && CarPlacement.Between(at.x, at.y, at.z, farAt.x, farAt.y, farAt.z, out float cx, out float cy, out float cz, out float chordX, out float chordZ))
                 {
                     f = new float3(chordX, 0f, chordZ);
                     c = new float3(cx, cy, cz);
-                    at.y = cy;
+                    byEnds = true;
                 }
                 // A turned-round car sees the platform on its other hand.
                 ModelPose carPose = reversed ? pose.TurnedRound() : pose;
@@ -884,7 +932,8 @@ namespace OpenSquare.Presentation.Traffic
                 mirrors?.Car(k, reversed, out mirrorsPlusZ, out mirrorsMinusZ);
                 carPose = carPose.WithMirrors(mirrorsPlusZ, mirrorsMinusZ);
                 carPose = WithCarLoad(carPose, loads, k);
-                AssetModels.Draw(model.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), carPose);
+                // On the slope of the track under it (#1331), and bent on it if it has body sections (#1330): TrafficPresenter.Sections.cs.
+                DrawCar(model, behind, along, length, reversed, byEnds, c, f, carPose);
                 along += length;
             }
 
@@ -895,27 +944,31 @@ namespace OpenSquare.Presentation.Traffic
         static CatalogAsset[] s_ConsistModels = System.Array.Empty<CatalogAsset>();
         static bool[] s_ConsistReversed = System.Array.Empty<bool>();
 
+        /// <summary>Makes <see cref="s_ConsistModels"/> and <see cref="s_ConsistReversed"/> long enough for a train of <paramref name="cars"/>.</summary>
+        static void EnsureConsistModels(int cars)
+        {
+            if (s_ConsistModels.Length >= cars) return;
+            s_ConsistModels = new CatalogAsset[cars];
+            s_ConsistReversed = new bool[cars];
+        }
+
         /// <summary>
         /// Draws a vehicle as a package model of the right kind (<see cref="RoleFor"/>)
         /// at its real size, its front at the agent's front. The model is picked from the
         /// agent's id, so a car keeps its look for the whole trip. False when no model
-        /// fits or it is still loading: the caller draws the stand-in box. Gives where the
-        /// model's origin stands and its yaw, for a rider to sit on it.
+        /// fits or it is still loading: the caller draws the stand-in box. It stands on the
+        /// slope and bends on the way it came (<see cref="DrawOnRoad"/>); gives where the
+        /// model stands (<paramref name="world"/>), for a rider to sit on it.
         /// </summary>
-        bool DrawModel(AgentProfile profile, int id, float3 front, float3 direction, in ModelPose pose, out Vector3 at, out float yaw)
+        bool DrawModel(AgentProfile profile, int id, in DrivenWay way, long tailKey, bool rigid, float3 front, float3 direction, in ModelPose pose, out Matrix4x4 world)
         {
             RefreshModels();
-            at = default;
-            yaw = 0f;
+            world = Matrix4x4.identity;
             if (profile.AssetKey != null && AssetCatalog.Current.Find(profile.AssetKey) is CatalogAsset found)
             {
                 // A line keeps its base vehicle; where traffic keeps left, its left-hand version is drawn.
                 CatalogAsset exact = AssetCatalog.Current.ForSide(found, m_ModelsSide);
-                float3 f = math.normalizesafe(new float3(direction.x, 0f, direction.z), new float3(0f, 0f, 1f));
-                float3 c = front - f * (float)(exact.Definition.DepthMetres * 0.5);
-                at = new Vector3(c.x, front.y, c.z);
-                yaw = AssetModels.YawOf(f.xz);
-                return AssetModels.Draw(exact.Key, at, yaw, pose);
+                return DrawOnRoad(exact, way, tailKey, rigid, front, direction, pose, out world);
             }
 
             if (!m_Models.TryGetValue(profile, out CatalogAsset[] models))
@@ -935,11 +988,7 @@ namespace OpenSquare.Presentation.Traffic
 
             if (models.Length == 0) return false;
             CatalogAsset model = models[(int)(math.hash(new int2(id, 0x5EED)) % (uint)models.Length)];
-            float3 forward = math.normalizesafe(new float3(direction.x, 0f, direction.z), new float3(0f, 0f, 1f));
-            float3 centre = front - forward * (float)(model.Definition.DepthMetres * 0.5);
-            yaw = AssetModels.YawOf(forward.xz);
-            at = new Vector3(centre.x, front.y, centre.z);
-            return AssetModels.Draw(model.Key, at, yaw, pose);
+            return DrawOnRoad(model, way, tailKey, rigid, front, direction, pose, out world);
         }
 
         /// <summary>

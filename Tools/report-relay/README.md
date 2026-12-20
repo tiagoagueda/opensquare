@@ -82,18 +82,29 @@ in the log.
   100 reports a day in all, of which the last 25 only go to addresses that
   have not filed that day, so one sender (or a few) cannot shut anonymous
   reports for everyone (issue #1062); the sizes above; and one use per
-  proof-of-work answer. A browser post from a page on another site is
+  proof-of-work answer. A challenge is tied to the address that asked for it
+  (an IPv6 address as its /64): an answer sent from another address is
+  refused with `proof`, so a solved challenge cannot be passed on or farmed
+  out. (A player whose address changes between the challenge and the post,
+  such as on a phone, just asks again.) A browser post from a page on another site is
   refused. When the day's cap is reached, the log says so once, as a
-  warning. The limits are kept in memory, so a restart clears them.
+  warning. The limits are kept in memory, so a restart clears them,
+  unless `RELAY_STATE_FILE` names a file on a volume: the relay then writes
+  its counts there every 30 seconds (and on a clean stop) and reads them
+  back at start, so a restart does not give everyone a fresh share. The file
+  holds addresses with counts for today and the last hour only; keep the
+  volume private to the relay and writable by the image's non-root user
+  (uid 1654: `chown 1654` the folder once). A missing or damaged file is ignored.
 - **Memory**: at most 8 reports are handled at once; more get `busy` before
-  their bodies are read. Each holds its attachment about twice (the upload
-  spooled in `/tmp`, a tmpfs, and one copy), and a large log is checked
+  their bodies are read. Each holds its attachment once: the upload is read
+  straight into one buffer, which is sent on to Forgejo as it is (nothing is
+  spooled to `/tmp`; issue #1168), and a large log is checked
   without being turned into text, so 8 reports of 2 MiB stay far inside the
   sample's 256 MB, and a flood of uploads cannot make the container restart
   and forget the limits. A sender gets two minutes to upload a report, so slow
   uploads cannot hold the places for long. If you raise
   `RELAY_MAX_ATTACHMENT_BYTES`, keep `RELAY_MAX_CONCURRENT_REPORTS` times
-  twice the attachment well under the container's memory and its tmpfs.
+  the attachment well under the container's memory.
 - **A leaked token** can at worst file spam issues in the triage repository:
   the bot account can do nothing else.
 
@@ -174,6 +185,7 @@ The game sends reports to the address in its settings, `ReportServer` in
 | `RELAY_PER_IP_PER_DAY` | 5 | Reports filed per address (IPv6 /64) per UTC day |
 | `RELAY_DAILY_KEPT_FOR_NEW` | 25 | Of the daily cap, how many only addresses that have not filed that day may take |
 | `RELAY_MAX_CONCURRENT_REPORTS` | 8 | Reports handled at once; more get `busy` |
+| `RELAY_STATE_FILE` | none | A file on a writable volume where the limits are kept across a restart (for example `/state/limits.json`) |
 | `RELAY_MAX_ATTACHMENT_BYTES` | 2097152 | Largest attachment |
 | `RELAY_INLINE_LOG_BYTES` | 49152 | Largest log written into the issue; larger ones are attached |
 | `ALTCHA_MAX_NUMBER` | 100000 | The work of a challenge: on average half this many SHA-256 hashes |

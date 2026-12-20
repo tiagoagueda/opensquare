@@ -17,7 +17,7 @@ namespace OpenSquare.Tests
             "wait", "waitcity", "wait-days", "wait-roads", "wait-people", "press", "tool", "option", "camera", "click", "rclick", "drag",
             "key", "key-until", "set", "expect-works", "expect-count", "expect-tool", "expect-permits", "expect-firms", "expect-evacuations",
             "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders", "expect-bus-journey", "expect-deck-walk", "expect-deck-walk",
-            "expect-evacuate", "expect-notices-placed", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "asks", "dump-vehicles", "fill",
+            "expect-evacuate", "expect-notices-placed", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "lines", "asks", "dump-vehicles", "fill",
             "dump-lanes", "notify", "shot", "quit", "note", "expect-state-line",
         };
 
@@ -120,6 +120,48 @@ namespace OpenSquare.Tests
                     string page = line.Substring("# hudrun-page:".Length).Trim().Split(' ')[0];
                     Assert.That(pages, Has.Member(page), Path.GetFileName(file));
                 }
+            }
+        }
+
+        // The alpha bar's script (issue #975, with the time limits of #995): Tools/hudrun/alpha-bar.txt is judged by alpha-bar.ps1,
+        // which reads two steps' lines in the report, so the script must keep them, and it must play from the HUD alone.
+        static List<string[]> AlphaBar() =>
+            File.ReadAllLines(Path.Combine(HudRun(), "alpha-bar.txt")).Select(l => l.Trim())
+                .Where(l => l.Length > 0 && !l.StartsWith("#"))
+                .Select(l => l.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries)).ToList();
+
+        [Test]
+        public void TheAlphaBarScriptUsesKnownStepsEndsWithQuitAndGivesTheScriptItsTwoReportLines()
+        {
+            List<string[]> steps = AlphaBar();
+            foreach (string[] w in steps) Assert.That(Steps, Has.Member(w[0]), $"alpha-bar.txt: '{w[0]}' is not a step of HudScript");
+            Assert.That(steps.Last()[0], Is.EqualTo("quit"));
+            Assert.That(steps.Select(w => w[0]), Has.Member("waitcity"), "the city must be open before the HUD is used");
+            Assert.That(steps.Select(w => w[0]), Has.Member("wait-people"), "alpha-bar.ps1 reads the residents from this step");
+            Assert.That(steps.Select(w => w[0]), Has.Member("plots"), "alpha-bar.ps1 reads the buildings from this step");
+        }
+
+        [Test]
+        public void TheAlphaBarScriptUsesTheHudOnlyAndWaitsTenMinutesAtNormalSpeed()
+        {
+            List<string[]> steps = AlphaBar();
+            // No cheat or shortcut a new player has not: not the fill cheats, not a notice or a disaster made to order.
+            foreach (string name in new[] { "fill", "fillarea", "notify", "disaster", "set" })
+                Assert.That(steps.Select(w => w[0]), Has.No.Member(name), "a new player has no '" + name + "' step");
+            Assert.That(steps.Select(w => string.Join(" ", w)), Has.Member("press status.speed.1"), "normal speed (1x)");
+            Assert.That(steps.Select(w => string.Join(" ", w)), Has.No.Member("press status.speed.2"));
+            Assert.That(steps.Select(w => string.Join(" ", w)), Has.No.Member("press status.speed.3"));
+            float seconds = steps.Where(w => w[0] == "wait").Sum(w => float.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture));
+            Assert.That(seconds, Is.GreaterThanOrEqualTo(600f), "ten minutes of play");
+        }
+
+        [Test]
+        public void EveryStepOfTheAlphaBarScriptHasATimeLimitSoTheRunCannotHang()
+        {
+            foreach (string[] w in AlphaBar())
+            {
+                float limit = OpenSquare.UI.HudScript.StepLimitSeconds(w);
+                Assert.That(limit, Is.GreaterThan(0f).And.LessThanOrEqualTo(700f), string.Join(" ", w));
             }
         }
     }

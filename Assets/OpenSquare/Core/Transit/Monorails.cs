@@ -255,6 +255,23 @@ namespace OpenSquare.Core.Transit
         /// <summary>The number of the line it starts on, or 0 (set by whoever found that line).</summary>
         public int Host;
 
+        /// <summary>
+        /// Supports at the end that are another line's (issue #1145): from
+        /// where its own beam joins that line's (<c>Supports[Count - 1 - EndShared]</c>,
+        /// on that line's beam) on to the station its trains end at. 0 for a
+        /// line that ends on its own beam.
+        /// </summary>
+        public int EndShared;
+
+        /// <summary><see cref="MonorailJunctions.JoinSwitch"/>, <see cref="MonorailJunctions.SharesCrossover"/> and <see cref="MonorailJunctions.JoinThreeWay"/> for its end.</summary>
+        public byte EndJoinFlags;
+
+        /// <summary>The number of the line it ends on, or 0.</summary>
+        public int EndHost;
+
+        /// <summary>The index of the last support of its own: where it joins the line it ends on, or its last station.</summary>
+        public int OwnLast => Supports.Count - 1 - EndShared;
+
         public int Stations
         {
             get
@@ -287,13 +304,14 @@ namespace OpenSquare.Core.Transit
             }
         }
 
-        /// <summary>Metres of it on another line's beam (<see cref="Shared"/>).</summary>
+        /// <summary>Metres of it on other lines' beams (<see cref="Shared"/>, <see cref="EndShared"/>).</summary>
         public float SharedMetres
         {
             get
             {
                 float m = 0f;
                 for (int i = 1; i <= Shared && i < Supports.Count; i++) m += Distance(Supports[i - 1], Supports[i]);
+                for (int i = Math.Max(1, OwnLast + 1); i < Supports.Count && EndShared > 0; i++) m += Distance(Supports[i - 1], Supports[i]);
                 return m;
             }
         }
@@ -306,15 +324,15 @@ namespace OpenSquare.Core.Transit
             get
             {
                 int n = 0;
-                for (int i = Shared; i < Supports.Count; i++) if (Supports[i].Pier && !Supports[i].Station) n++;
+                for (int i = Shared; i <= OwnLast && i < Supports.Count; i++) if (Supports[i].Pier && !Supports[i].Station) n++;
                 return n;
             }
         }
 
-        public int OwnStations => Stations - (Shared > 0 ? 1 : 0);
+        public int OwnStations => Stations - (Shared > 0 ? 1 : 0) - (EndShared > 0 ? 1 : 0);
 
         /// <summary>Its switches, crossovers and loops (issue #1145), where they are drawn.</summary>
-        public List<MonorailSwitch> Switches(MonorailType type) => MonorailJunctions.Switches(type, Supports, Shared, JoinFlags);
+        public List<MonorailSwitch> Switches(MonorailType type) => MonorailJunctions.Switches(type, Supports, Shared, JoinFlags, EndShared, EndJoinFlags);
 
         /// <summary>How many beam switches it has (a crossover and a branch's junction are two each) and how many turning loops.</summary>
         public void CountSwitches(MonorailType type, out int switches, out int loops)
@@ -327,6 +345,14 @@ namespace OpenSquare.Core.Transit
                 else switches += 2;
             }
         }
+
+        /// <summary>The branch switches its own trains take where it leaves other lines (issue #1145): one at each end that does, at most two.</summary>
+        public int BranchSwitches =>
+            (Shared > 0 && Shared < Supports.Count && (JoinFlags & MonorailJunctions.JoinSwitch) != 0 ? 1 : 0)
+            + (EndShared > 0 && OwnLast > 0 && (EndJoinFlags & MonorailJunctions.JoinSwitch) != 0 ? 1 : 0);
+
+        /// <summary>Seconds a train takes to go out and back, slowed through its branch switch each way (<see cref="Monorails.CycleSeconds(MonorailType, IReadOnlyList{float}, int)"/>).</summary>
+        public double CycleSeconds(MonorailType type) => Monorails.CycleSeconds(type, SectionMetres, BranchSwitches);
 
         /// <summary>What building it with this many trains costs, cents: its own beam, piers and stations, its switches and loops, and the trains.</summary>
         public long BuildCents(MonorailType type, int trains)
@@ -346,11 +372,16 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>The layout of a line as built, from its supports in order, starting on another line's beam as given (issue #1145).</summary>
-        public static MonorailLayout Of(IReadOnlyList<MonorailSupport> supports, int shared, byte joinFlags)
+        public static MonorailLayout Of(IReadOnlyList<MonorailSupport> supports, int shared, byte joinFlags) => Of(supports, shared, joinFlags, 0, 0);
+
+        /// <summary>As built, starting and ending on other lines' beams as given (issue #1145).</summary>
+        public static MonorailLayout Of(IReadOnlyList<MonorailSupport> supports, int shared, byte joinFlags, int endShared, byte endJoinFlags)
         {
             MonorailLayout layout = Of(supports);
             layout.Shared = Math.Max(0, Math.Min(shared, supports.Count));
             layout.JoinFlags = layout.Shared > 0 ? joinFlags : (byte)0;
+            layout.EndShared = Math.Max(0, Math.Min(endShared, supports.Count - 1 - layout.Shared));
+            layout.EndJoinFlags = layout.EndShared > 0 ? endJoinFlags : (byte)0;
             return layout;
         }
 
@@ -431,56 +462,121 @@ namespace OpenSquare.Core.Transit
         /// where the player started it on the other line, is left out: the
         /// join stands for it).
         /// </summary>
-        public static MonorailLayout Plan(MonorailType type, MonorailJoin join, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground)
+        public static MonorailLayout Plan(MonorailType type, MonorailJoin join, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground) =>
+            Plan(type, join, null, points, ground);
+
+        /// <summary>
+        /// Lays out a line that starts on another's beam (<paramref name="join"/>),
+        /// ends on another's (<paramref name="end"/>, issue #1145), or both:
+        /// each joined end is that line's shared stretch, and its own beam
+        /// from where it leaves at the other's height, round the type's least
+        /// radius off it. A joined end's point (the first, or the last) is
+        /// left out: the join stands for it. Either join may be null.
+        /// </summary>
+        public static MonorailLayout Plan(MonorailType type, MonorailJoin join, MonorailJoin end, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground)
         {
             var layout = new MonorailLayout();
-            if (type == null || join == null || !join.Ok || join.Shared.Count == 0 || points == null || points.Count < 2)
+            if (join == null && end == null)
             {
-                layout.Problem = join != null && !join.Ok ? join.Problem : Translations.Mark("A monorail needs at least two stations.");
-                return layout;
+                return Plan(type, points, ground);
             }
 
-            var own = new List<MonorailWaypoint> { new MonorailWaypoint(join.X, join.Z, false) };
-            string problem = MonorailJunctions.Departure(type, join.X, join.Z, join.DirX, join.DirZ, points[1].X, points[1].Z, out bool bend, out float bx, out float bz);
-            if (problem != null)
+            foreach (MonorailJoin j in new[] { join, end })
             {
-                layout.Problem = problem;
-                layout.ProblemSection = 0;
-                return layout;
+                if (type == null || (j != null && (!j.Ok || j.Shared.Count == 0)) || points == null || points.Count < 2)
+                {
+                    layout.Problem = j != null && !j.Ok ? j.Problem : Translations.Mark("A monorail needs at least two stations.");
+                    return layout;
+                }
             }
 
-            if (bend)
+            int n = points.Count;
+            var own = new List<MonorailWaypoint>();
+            if (join != null)
             {
-                own.Add(new MonorailWaypoint(bx, bz, false));
+                own.Add(new MonorailWaypoint(join.X, join.Z, false));
+                float tx = n > 2 || end == null ? points[1].X : end.X, tz = n > 2 || end == null ? points[1].Z : end.Z;
+                string problem = MonorailJunctions.Departure(type, join.X, join.Z, join.DirX, join.DirZ, tx, tz, out bool bend, out float bx, out float bz);
+                if (problem != null)
+                {
+                    layout.Problem = problem;
+                    layout.ProblemSection = 0;
+                    return layout;
+                }
+
+                if (bend) own.Add(new MonorailWaypoint(bx, bz, false));
+            }
+            else
+            {
+                own.Add(points[0]);
             }
 
-            for (int i = 1; i < points.Count; i++) own.Add(points[i]);
-            MonorailLayout planned = Plan(type, own, ground, join.Y);
+            for (int i = 1; i < n - 1; i++) own.Add(points[i]);
+            if (end != null)
+            {
+                // Its end: the bend onto the other's beam, taken from where it joins, back toward the points before.
+                float tx = n > 2 || join == null ? points[n - 2].X : join.X, tz = n > 2 || join == null ? points[n - 2].Z : join.Z;
+                string problem = MonorailJunctions.Departure(type, end.X, end.Z, end.DirX, end.DirZ, tx, tz, out bool bend, out float bx, out float bz);
+                if (problem != null)
+                {
+                    layout.Problem = problem;
+                    layout.ProblemSection = Math.Max(0, n - 2);
+                    return layout;
+                }
+
+                if (bend) own.Add(new MonorailWaypoint(bx, bz, false));
+                own.Add(new MonorailWaypoint(end.X, end.Z, false));
+            }
+            else
+            {
+                own.Add(points[n - 1]);
+            }
+
+            MonorailLayout planned = Plan(type, own, ground, join != null ? join.Y : float.NaN, end != null ? end.Y : float.NaN);
             if (!planned.Ok)
             {
                 return planned;
             }
 
-            layout.Supports.AddRange(join.Shared);
+            if (join != null) layout.Supports.AddRange(join.Shared);
             layout.Supports.AddRange(planned.Supports);
-            layout.Shared = join.Shared.Count;
-            layout.JoinFlags = join.Flags;
+            if (end != null)
+            {
+                for (int i = end.Shared.Count - 1; i >= 0; i--) layout.Supports.Add(end.Shared[i]);
+            }
+
+            layout.Shared = join != null ? join.Shared.Count : 0;
+            layout.JoinFlags = join != null ? join.Flags : (byte)0;
+            layout.EndShared = end != null ? end.Shared.Count : 0;
+            layout.EndJoinFlags = end != null ? end.Flags : (byte)0;
             layout.SectionMetres.AddRange(Of(layout.Supports).SectionMetres);
             layout.PierMetres = planned.PierMetres;
-            if (layout.SectionMetres.Count > 0 && layout.SectionMetres[0] < type.MinStationSpacing)
+            int last = layout.SectionMetres.Count - 1;
+            foreach (int k in new[] { join != null ? 0 : -1, end != null ? last : -1 })
             {
-                layout.Fail(Translations.Mark("Two stations are too close together."), 0);
-            }
-            else if (layout.SectionMetres.Count > 0 && layout.SectionMetres[0] > MaxSectionMetres)
-            {
-                layout.Fail(Translations.Mark("Two stations are too far apart."), 0);
+                if (k < 0 || k > last) continue;
+                if (layout.SectionMetres[k] < type.MinStationSpacing)
+                {
+                    layout.Fail(Translations.Mark("Two stations are too close together."), k);
+                    break;
+                }
+
+                if (layout.SectionMetres[k] > MaxSectionMetres)
+                {
+                    layout.Fail(Translations.Mark("Two stations are too far apart."), k);
+                    break;
+                }
             }
 
             return layout;
         }
 
         // startY a number: the first point is not a station but where the beam leaves another line's, at that height; its section starts at the station before.
-        static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY)
+        // endY a number: the last point is not a station but where the beam joins another line's, at that height; its section ends at the station after.
+        static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY) =>
+            Plan(type, points, ground, startY, float.NaN);
+
+        static MonorailLayout Plan(MonorailType type, IReadOnlyList<MonorailWaypoint> points, Func<float, float, float> ground, float startY, float endY)
         {
             var layout = new MonorailLayout();
             if (type == null)
@@ -489,22 +585,22 @@ namespace OpenSquare.Core.Transit
                 return layout;
             }
 
-            bool open = !float.IsNaN(startY);
+            bool open = !float.IsNaN(startY), openEnd = !float.IsNaN(endY);
             int stations = 0;
             if (points != null)
             {
                 foreach (MonorailWaypoint p in points) if (p.Station) stations++;
             }
 
-            // The other line's station counts as this one's first.
-            int total = stations + (open ? 1 : 0);
+            // The other line's station counts as this one's first (and the line it ends on, its last).
+            int total = stations + (open ? 1 : 0) + (openEnd ? 1 : 0);
             if (points == null || points.Count < 2 || total < 2)
             {
                 layout.Problem = Translations.Mark("A monorail needs at least two stations.");
                 return layout;
             }
 
-            if ((!open && !points[0].Station) || !points[points.Count - 1].Station)
+            if ((!open && !points[0].Station) || (!openEnd && !points[points.Count - 1].Station))
             {
                 layout.Problem = Translations.Mark("A monorail line starts and ends at a station.");
                 return layout;
@@ -628,7 +724,17 @@ namespace OpenSquare.Core.Transit
                 }
             }
 
-            Add(points[n - 1].X, points[n - 1].Z, true, total - 2);
+            if (openEnd)
+            {
+                // Where it joins the other line's beam: the end of a bend may already be there.
+                PathPoint last = path[path.Count - 1];
+                float jx = points[n - 1].X - last.X, jz = points[n - 1].Z - last.Z;
+                if (jx * jx + jz * jz >= 1e-4f) Add(points[n - 1].X, points[n - 1].Z, false, section[n - 1]);
+            }
+            else
+            {
+                Add(points[n - 1].X, points[n - 1].Z, true, total - 2);
+            }
 
             var stationAt = new List<int>();
             for (int i = 0; i < path.Count; i++)
@@ -659,6 +765,11 @@ namespace OpenSquare.Core.Transit
                 anchors.Insert(0, 0);
             }
 
+            if (openEnd)
+            {
+                anchors.Add(path.Count - 1);
+            }
+
             (float x, float z) PointAt(float s)
             {
                 for (int i = 1; i < path.Count; i++)
@@ -679,7 +790,8 @@ namespace OpenSquare.Core.Transit
             var entries = new List<Entry>();
             foreach (PathPoint p in path)
             {
-                bool start = open && entries.Count == 0;
+                // Where it leaves or joins another line's beam: at that beam's height, on that line's pier.
+                bool start = (open && entries.Count == 0) || (openEnd && entries.Count == path.Count - 1);
                 entries.Add(new Entry { S = p.S, X = p.X, Z = p.Z, Station = p.Station, Pier = p.Station || start, Start = start, Section = p.Section, Order = entries.Count });
             }
 
@@ -749,6 +861,13 @@ namespace OpenSquare.Core.Transit
                 y[0] = startY;
             }
 
+            if (openEnd)
+            {
+                y[piers.Count - 1] = endY;
+            }
+
+            bool stuck = false;
+
             // Raising only: forwards then backwards, so the lower end of every span too steep comes up.
             void Ease()
             {
@@ -788,10 +907,22 @@ namespace OpenSquare.Core.Transit
 
                     if (worst > 0f)
                     {
+                        if (open && j == 1 && openEnd && j == piers.Count - 1)
+                        {
+                            // Both ends held at the other beams' heights, with nothing between to raise.
+                            stuck = true;
+                            continue;
+                        }
+
                         if (open && j == 1)
                         {
                             // The open start stays where the other beam is: only the far end goes up, enough to lift the lowest point.
                             y[j] += worst / Math.Max(0.05f, worstAt) + 0.01f;
+                        }
+                        else if (openEnd && j == piers.Count - 1)
+                        {
+                            // So does an open end: only the near end goes up.
+                            y[j - 1] += worst / Math.Max(0.05f, 1f - worstAt) + 0.01f;
                         }
                         else
                         {
@@ -811,7 +942,7 @@ namespace OpenSquare.Core.Transit
                 Ease();
             }
 
-            if (open && y[0] > startY + 0.01f)
+            if (stuck || (open && y[0] > startY + 0.01f) || (openEnd && y[piers.Count - 1] > endY + 0.01f))
             {
                 layout.Fail(Translations.Mark("The new line cannot leave the beam here: the ground ahead rises too steeply."), 0);
                 return layout;
@@ -943,6 +1074,18 @@ namespace OpenSquare.Core.Transit
             return 2 * trips + 2.0 * (sectionMetres.Count - 1) * type.DwellSeconds + 2.0 * MonorailJunctions.TerminusSeconds(type);
         }
 
+        /// <summary>
+        /// As <see cref="CycleSeconds(MonorailType, IReadOnlyList{float})"/>,
+        /// for a line with <paramref name="branchSwitches"/> branch switches
+        /// its trains take onto the branch: each slowed through on the way out
+        /// and on the way back (<see cref="MonorailJunctions.BranchSlowSeconds"/>, issue #1145).
+        /// </summary>
+        public static double CycleSeconds(MonorailType type, IReadOnlyList<float> sectionMetres, int branchSwitches)
+        {
+            double cycle = CycleSeconds(type, sectionMetres);
+            return cycle > 0 && branchSwitches > 0 ? cycle + 2.0 * branchSwitches * MonorailJunctions.BranchSlowSeconds(type) : cycle;
+        }
+
         /// <summary>Most trains a line can run: one every <see cref="MonorailJunctions.MinHeadwaySeconds"/> (the signalling, and the crossovers' throw) round the cycle, at least one.</summary>
         public static int MaxTrains(MonorailType type, double cycleSeconds)
         {
@@ -1040,6 +1183,9 @@ namespace OpenSquare.Core.Transit
         readonly List<Piece> m_Pieces = new List<Piece>();
         readonly MonorailType m_Type;
 
+        /// <summary>Seconds lost each way through branch switches, spent at the turn back.</summary>
+        readonly double m_BranchSeconds;
+
         /// <summary>Seconds for a train to go out and back.</summary>
         public double CycleSeconds { get; }
 
@@ -1050,8 +1196,18 @@ namespace OpenSquare.Core.Transit
         public int HeadwaySeconds => Monorails.HeadwaySeconds(CycleSeconds, Trains);
 
         /// <summary>The line's run with <paramref name="trains"/> trains (0 or less: the default for its length).</summary>
-        public MonorailRun(MonorailType type, IReadOnlyList<MonorailSupport> supports, int trains)
+        public MonorailRun(MonorailType type, IReadOnlyList<MonorailSupport> supports, int trains) : this(type, supports, trains, 0)
         {
+        }
+
+        /// <summary>
+        /// As <see cref="MonorailRun(MonorailType, IReadOnlyList{MonorailSupport}, int)"/>, its
+        /// trains taking <paramref name="branchSwitches"/> branch switches each way (issue #1145):
+        /// the time lost slowing through them is spent at each end's turn back, so the cycle is the line's.
+        /// </summary>
+        public MonorailRun(MonorailType type, IReadOnlyList<MonorailSupport> supports, int trains, int branchSwitches)
+        {
+            m_BranchSeconds = branchSwitches > 0 ? branchSwitches * MonorailJunctions.BranchSlowSeconds(type) : 0;
             m_Type = type;
             if (type == null || supports == null || supports.Count < 2)
             {
@@ -1143,7 +1299,7 @@ namespace OpenSquare.Core.Transit
                 m_Pieces.Add(new Piece
                 {
                     Path = -1,
-                    Seconds = last ? (float)MonorailJunctions.TerminusSeconds(m_Type) : m_Type.DwellSeconds,
+                    Seconds = last ? (float)(MonorailJunctions.TerminusSeconds(m_Type) + m_BranchSeconds) : m_Type.DwellSeconds,
                     FromX = p.X[end], FromY = p.Y[end], FromZ = p.Z[end],
                     ToX = then.X[0], ToY = then.Y[0], ToZ = then.Z[0],
                     Yaw = YawAtEnd(p),

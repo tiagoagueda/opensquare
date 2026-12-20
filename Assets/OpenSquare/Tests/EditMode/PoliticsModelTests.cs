@@ -297,6 +297,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void RuleByDecreeEnactsTheAssemblysWorkAtOnceButNotTheStates()
+        {
+            // Issue #894.
+            var rules = new SimpleRules();
+            rules.Approvals[Decisions.Loan] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
+            rules.Approvals[Decisions.Merger] = new ApprovalRule { By = Approver.State };
+            PoliticsWorld w = World(out _, rules: rules);
+            Assert.AreNotEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "the assembly votes");
+
+            w.RuleByDecree = true;
+            Assert.AreEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "by decree");
+            Proposal merger = w.Submit(new ProposalRequest { Kind = Decisions.Merger, Title = "Merge with the next town", SponsorParty = w.PlayerPartyId });
+            Assert.AreNotEqual(ProposalStage.Enacted, merger.Stage, "the state's decision stays the state's");
+            int ai = w.Parties.First(p => !p.IsPlayer).Id;
+            rules.Approvals[Decisions.Fees] = new ApprovalRule { By = Approver.Body, BodyId = "assembly" };
+            Proposal theirs = w.Submit(new ProposalRequest { Kind = Decisions.Fees, Title = "Their fees", SponsorParty = ai });
+            Assert.AreNotEqual(ProposalStage.Enacted, theirs.Stage, "another party's proposal is not decreed");
+        }
+
+        [Test]
         public void InGodModeThePlayerDecidesWhatTheStateDecides()
         {
             // Issue #329 (state.oversight): another party's proposal that the state decides.

@@ -1,10 +1,13 @@
 # Runs Unity in batch mode for CI and local checks. Windows (PowerShell 5.1
 # or 7); on Linux and macOS use unity.sh, which takes the same commands.
 #
-#   Tools\ci\unity.ps1 test-editmode [results.xml]
+#   Tools\ci\unity.ps1 test-editmode [results.xml] [categories]
 #   Tools\ci\unity.ps1 test-playmode [results.xml]
 #   Tools\ci\unity.ps1 build <linux|windows|macos> [output path]
 #   Tools\ci\unity.ps1 asset-editor <linux|windows|macos> [output path]
+#
+# [categories] plays only those tests: Text, or all but one with "!Slow"
+# (docs\CI.md, "Test tiers").
 #
 # "build" makes the game's player (Build\<target>\), "asset-editor" the
 # asset editor's (Build\AssetEditor<target>\, docs\ASSETS.md "Builds").
@@ -24,7 +27,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 
 function Show-Usage {
-    Write-Host 'Tools\ci\unity.ps1 test-editmode [results.xml]'
+    Write-Host 'Tools\ci\unity.ps1 test-editmode [results.xml] [categories]'
     Write-Host 'Tools\ci\unity.ps1 test-playmode [results.xml]'
     Write-Host 'Tools\ci\unity.ps1 build <linux|windows|macos> [output path]'
     Write-Host 'Tools\ci\unity.ps1 asset-editor <linux|windows|macos> [output path]'
@@ -43,10 +46,15 @@ New-Item -ItemType Directory -Force -Path 'Logs' | Out-Null
 
 function Invoke-Unity([string]$log, [string[]]$unityArgs) {
     Write-Host "Unity ${version}: $($unityArgs -join ' ')"
-    $all = @('-batchmode', '-nographics', '-projectPath', $root, '-logFile', $log) + $unityArgs |
+    # -timestamps: each log line starts with the time, so the log says where a slow run's time went (issue #1301).
+    $all = @('-batchmode', '-nographics', '-timestamps', '-projectPath', $root, '-logFile', $log) + $unityArgs |
         ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
-    # Start-Process -Wait so the console waits for Unity.exe, which detaches otherwise.
-    $p = Start-Process -FilePath $editor -ArgumentList $all -Wait -PassThru -NoNewWindow
+    # Wait for Unity itself. "Start-Process -Wait" also waits for every process Unity leaves behind:
+    # after a player build that was 18 minutes for a build of 87 seconds (issue #1304).
+    # No -NoNewWindow either: those processes would inherit the job's output, and the runner waits until that closes.
+    $p = Start-Process -FilePath $editor -ArgumentList $all -PassThru
+    $null = $p.Handle # without it, Windows PowerShell 5.1 forgets the exit code
+    $p.WaitForExit()
     if ($p.ExitCode -ne 0) {
         Write-Host "Unity exited with $($p.ExitCode). Last lines of ${log}:"
         Get-Content $log -Tail 60 -ErrorAction SilentlyContinue | Out-Host
@@ -58,7 +66,9 @@ switch ($Command) {
     'test-editmode' {
         $results = if ($Arg1) { $Arg1 } else { Join-Path $root 'Logs\editmode-results.xml' }
         # No -quit with -runTests. Exit code 2 means tests failed, 3 means the run could not start.
-        $code = Invoke-Unity 'Logs\ci-editmode.log' @('-runTests', '-testPlatform', 'EditMode', '-testResults', $results)
+        $testArgs = @('-runTests', '-testPlatform', 'EditMode', '-testResults', $results)
+        if ($Arg2) { $testArgs += @('-testCategory', $Arg2) }
+        $code = Invoke-Unity 'Logs\ci-editmode.log' $testArgs
         Write-Host "Results: $results"
         exit $code
     }

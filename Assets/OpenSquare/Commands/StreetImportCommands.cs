@@ -48,13 +48,20 @@ namespace OpenSquare.Commands
         /// <summary>The piece's ends on the map, metres.</summary>
         public float AX, AZ, DX, DZ;
 
-        /// <summary>The OSM highway tag, "railway: kind" for a railway, or "?".</summary>
+        /// <summary>The OSM highway tag, "railway: kind" for a railway, "tram track" for a tram way off the street, or "?".</summary>
         public string What;
 
         public bool Bridge, Tunnel;
         public float Length;
         public RoadPlan.Problem First, Last;
         public string FirstDetail, LastDetail;
+
+        /// <summary>Built straight by straight with some straights refused (#1248): the rest of the piece stands, these are its gaps.</summary>
+        public bool Partial;
+
+        /// <summary>For a <see cref="Partial"/> piece: the straights it was tried as, how many were refused, and their length in metres.</summary>
+        public int Straights, Gaps;
+        public float GapLength;
     }
 
     public sealed partial class ImportStreetsCommand : ISimCommand, IGovernedCommand, IValidatedCommand
@@ -69,11 +76,20 @@ namespace OpenSquare.Commands
         static RoadPlan.Problem s_FirstRefusal;
         static string s_FirstDetail;
 
+        // The straights of the piece being built that were refused when others were built (#1248): what is left of a partial build.
+        static int s_Straights, s_Gaps;
+        static float s_GapLength;
+        static RoadPlan.Problem s_GapProblem;
+        static string s_GapDetail;
+
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500).</summary>
         public string Validate() => CommandLimits.Given("Pieces", Pieces);
 
         /// <summary>The pieces to build, in order.</summary>
         public readonly IReadOnlyList<OsmStreetPiece> Pieces;
+
+        /// <summary>Pieces built only in part, some of their straights refused (#1248); counted in <see cref="Refused"/>, not in <see cref="Built"/>.</summary>
+        public int PartialBuilds { get; private set; }
 
         /// <summary>Pieces built (at least one segment) and refused; segments created.</summary>
         public int Built { get; private set; }
@@ -175,6 +191,7 @@ namespace OpenSquare.Commands
         int BuildAll(EntityManager entityManager)
         {
             s_SteepLinks = 0;   // #1112, StreetImportCommands.Steep.cs
+            s_Replanned = 0;    // #1245, StreetImportCommands.Gore.cs
             var sections = new OsmStreetSections { RailSides = GameSetup.Current.TrafficSides };
             var edgeHeights = new Dictionary<int, float2>();
             long phase = ImportPhases.Start();
@@ -186,9 +203,10 @@ namespace OpenSquare.Commands
             phase = ImportPhases.Start();
             ImportHeights.Prepare(entityManager, Pieces, sections);   // railways' and bridges' heights, the batch as a whole (#1113, ImportHeights.cs)
             ImportPhases.Stop("batch: railway and bridge heights planned", phase);
+            int[] order = OsmStreetNetwork.BuildOrder(Pieces);   // a ramp down from a structure from its end back (#1211)
             return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
-                for (int index = 0; index < Pieces.Count; index++)
+                foreach (int index in order)
                 {
                     OsmStreetPiece mapped = Pieces[index];
                     ImportPhases.Kind = mapped.Profile?.Rail != null ? "rail" : null;   // a railway's steps also apart (#1100)
@@ -200,31 +218,69 @@ namespace OpenSquare.Commands
                     if (piece == null) continue; // a landmark's deck is this street
                     s_FirstRefusal = RoadPlan.Problem.None;
                     s_FirstDetail = null;
+                    s_Straights = s_Gaps = 0;
+                    s_GapLength = 0f;
+                    s_GapProblem = RoadPlan.Problem.None;
+                    s_GapDetail = null;
+                    s_OverLimit = RoadPlan.Problem.None;
+                    s_OverLimitDetail = null;
+                    RoadNetworkEditor.TakeThroughLandmark();   // forgets the last piece's (#1212)
                     phase = ImportPhases.Start();
                     if (profile != mapped.Profile) Slowed++;
-                    int created = mapped.Profile?.Rail != null
+                    int created = mapped.Profile?.Rail != null && !OsmStreetSections.IsTramTrack(mapped.Profile) // tram track curves as streets do (#1327)
                         ? RoadNetworkEditor.WithImportRailCurve(RailLeastRadius(mapped.Profile.Rail), mapped.Turnout,
                             () => BuildPiece(entityManager, piece, pieceSection, edgeHeights))
                         : RoadNetworkEditor.WithImportCurve(radii[index], ImportCurves.IsRamp(mapped.Profile?.Highway),
                             () => BuildPiece(entityManager, piece, pieceSection, edgeHeights));
                     ImportPhases.Stop(created > 0 ? "piece: built (all of it)" : "piece: refused (all of it)", phase);
                     Segments += created;
-                    if (created > 0) Built++;
+                    if (RoadNetworkEditor.TakeThroughLandmark() && created > 0 && s_OverLimit == RoadPlan.Problem.None)
+                    {
+                        // Mapped through a landmark's pier or tower (#1212, RoadNetworkEditor.ImportLandmarks.cs): built, with a warning.
+                        s_OverLimit = RoadPlan.Problem.Pier;
+                        s_OverLimitDetail = ThroughLandmarkDetail;
+                    }
+
+                    if (created > 0 && s_Gaps == 0)
+                    {
+                        Built++;
+                        if (s_OverLimit != RoadPlan.Problem.None)
+                        {
+                            // Built as mapped over its grade or curve limit (#1245, StreetImportCommands.Gore.cs): a warning, not a gap.
+                            OverLimitBuilt++;
+                            if (KeepRefusals) OverLimit.Add(OverLimitOf(piece));
+                        }
+                    }
+                    else if (created > 0)
+                    {
+                        // Built straight by straight with some straights refused (#1248): a refusal, with its gaps. What is
+                        // built stays; the stubs rule leaves it alone, as its far end may belong to a street that goes on.
+                        Refused++;
+                        PartialBuilds++;
+                        if (KeepRefusals) Refusals.Add(PartialRefusalOf(piece));
+                    }
                     else
                     {
                         Refused++;
                         if (KeepRefusals) Refusals.Add(RefusalOf(piece));
                         NoteRefused(piece);
+                        NoteRefusedRoad(piece);   // a gore it leaves one-sided is reported (#1245)
                     }
                 }
 
                 ImportPhases.Kind = null;
                 SteepLinks = s_SteepLinks;
+                Replanned = s_Replanned;
 
                 // Short streets left ending where a refused piece would have gone on (issue #1112, StreetImportCommands.Stubs.cs).
                 long stubs = ImportPhases.Start();
                 DropStubs(entityManager);
                 ImportPhases.Stop("batch: stubs of refused streets dropped", stubs);
+
+                // Nodes a refused piece left with car arms on one side only (#1245, StreetImportCommands.Gore.cs).
+                long gores = ImportPhases.Start();
+                CheckGores(entityManager);
+                ImportPhases.Stop("batch: one-sided gores checked", gores);
 
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();
@@ -240,6 +296,9 @@ namespace OpenSquare.Commands
                 return 0;
             });
         }
+
+        /// <summary>What the audit is told of a piece built through a landmark's pier or tower as mapped (#1212).</summary>
+        public const string ThroughLandmarkDetail = "through a landmark's pier or tower, as mapped: the landmark's piers are placed by estimate";
 
         /// <summary>Pieces built signed slower than OSM says, for a curve tighter than their class allows at its limit (issue #1123).</summary>
         public int Slowed { get; private set; }
@@ -361,7 +420,9 @@ namespace OpenSquare.Commands
         {
             s_Created.Clear();
             LaneControlSpec controls = piece.Profile?.LaneControl; // issue #926: its reversible lanes, or one lane taken in turns
-            int built = BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights);
+            // Its bridges keep their piers off the streets still to come under it (#1246, StreetImportCommands.Under.cs).
+            int built = RoadNetworkEditor.WithRoadsToCome(RoadsToCome(piece),
+                () => BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights));
             long phase = ImportPhases.Start();
             foreach (Entity segment in s_Created)
             {
@@ -406,7 +467,8 @@ namespace OpenSquare.Commands
             phase = ImportPhases.Start();
             created = BuildAgain(em, piece, section, mode, heights, curve);
             ImportPhases.Stop("piece: tried again after a refusal", phase);
-            return created;
+            // Still refused for its grade or a curve (#1245): its free end re-planned, else built as mapped over its limit.
+            return created > 0 ? created : BuildOverLimits(em, piece, section, mode, heights, curve);
         }
 
         /// <summary>What <see cref="BuildPieceSegments"/> tries when the piece as mapped is refused.</summary>
@@ -438,11 +500,30 @@ namespace OpenSquare.Commands
                 {
                     NVector2 a = piece.Points[i - 1], d = piece.Points[i];
                     float next = along + NVector2.Distance(a, d);
-                    created += Build(em, Bezier3.Line(At(a), At(d)), section, mode, piece, heights, a, along, d, next);
+                    int made = Build(em, Bezier3.Line(At(a), At(d)), section, mode, piece, heights, a, along, d, next);
+                    created += made;
+                    s_Straights++;
+                    if (made == 0 && RoadNetworkEditor.LastRefusal != RoadPlan.Problem.None)
+                    {
+                        // A straight the editor refused (not one whose ends lie on one junction or on roads already built): a gap.
+                        if (s_Gaps == 0)
+                        {
+                            s_GapProblem = RoadNetworkEditor.LastRefusal;
+                            s_GapDetail = RoadNetworkEditor.LastRefusalDetail;
+                        }
+
+                        s_Gaps++;
+                        s_GapLength += next - along;
+                    }
+
                     along = next;
                 }
 
                 if (created > 0) return created;
+
+                // Nothing built: the straights were no partial build, and the fallbacks below start over.
+                s_Straights = s_Gaps = 0;
+                s_GapLength = 0f;
             }
 
             Bezier3 line = Bezier3.Line(At(piece.A), At(piece.D));
@@ -499,7 +580,7 @@ namespace OpenSquare.Commands
             AZ = piece.A.Y,
             DX = piece.D.X,
             DZ = piece.D.Y,
-            What = piece.Profile?.Rail != null ? "railway: " + piece.Profile.Rail.Kind : piece.Profile?.Highway ?? "?",
+            What = OsmStreetSections.IsTramTrack(piece.Profile) ? "tram track" : piece.Profile?.Rail != null ? "railway: " + piece.Profile.Rail.Kind : piece.Profile?.Highway ?? "?",
             Bridge = piece.Bridge,
             Tunnel = piece.Tunnel,
             Length = piece.EndAlong - piece.StartAlong,
@@ -509,6 +590,20 @@ namespace OpenSquare.Commands
             Last = RoadNetworkEditor.LastRefusal != RoadPlan.Problem.None ? RoadNetworkEditor.LastRefusal : s_FirstRefusal,
             LastDetail = RoadNetworkEditor.LastRefusal != RoadPlan.Problem.None ? RoadNetworkEditor.LastRefusalDetail : s_FirstDetail,
         };
+
+        /// <summary>What the audit is told about a piece built only in part (#1248): the first refused straight's reason, and how much is missing.</summary>
+        static StreetRefusal PartialRefusalOf(OsmStreetPiece piece)
+        {
+            StreetRefusal r = RefusalOf(piece);
+            r.Partial = true;
+            r.Straights = s_Straights;
+            r.Gaps = s_Gaps;
+            r.GapLength = s_GapLength;
+            r.First = r.Last = s_GapProblem;
+            string what = s_Gaps + " of " + s_Straights + " straights refused (" + s_GapLength.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m gap)";
+            r.FirstDetail = r.LastDetail = s_GapDetail != null ? "built in part, " + what + ": " + s_GapDetail : "built in part, " + what;
+            return r;
+        }
 
         /// <summary>A street OpenStreetMap tags as a movable bridge (#39) is built as one: its span over the channel opens for boats.</summary>
         static BridgeStyle StyleOf(OsmStreetPiece piece) => piece.Profile?.Movable switch

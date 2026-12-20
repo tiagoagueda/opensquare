@@ -372,7 +372,11 @@ namespace OpenSquare.Presentation.Roads
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
-                int pockets = (PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i])) * 31 + DocksOf(entities[i]);
+                int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
+                pockets = pockets * 31 + DocksOf(entities[i]); // the tube's glazed docks (#1179)
+                // The tram stops its lanes run round (#1286): drawn again when one comes, goes or moves.
+                m_StopShapes.TryGetValue(entities[i], out OpenSquare.Core.Transit.TramStopShape stops);
+                if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
                 {
                     continue;
@@ -398,6 +402,20 @@ namespace OpenSquare.Presentation.Roads
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                 int carriageway = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(section));
                 view.Carriageway = carriageway;
+                // Not while the lanes still lag a change of the street's cross-section: it is drawn again with them.
+                m_Builder.StopShape = stops != null && stops.StripCount == section.Lanes.Count ? stops : null;
+                m_Builder.StopShapeSpan = new float2(s.StartT, s.EndT);
+                // A short piece its junctions' trims meet or pass on (#1202): nothing of it is left between them,
+                // and its curve between the trims would run backwards past its own ends.
+                if (!OpenSquare.Core.Rendering.RoadStripShape.Drawn(s.StartT, s.EndT))
+                {
+                    m_Builder.Pockets.Clear();
+                    m_Builder.DeckGaps.Clear();
+                    Apply(view);
+                    view.Revision = math.max(1u, s.Revision);
+                    continue;
+                }
+
                 if (RoadNetworkEditor.IsLandmarkDeck(em, entities[i]))
                 {
                     // A landmark's deck (#591): the landmark's model is the bridge, so nothing of the road is drawn.
@@ -410,6 +428,8 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 List<RoadBridgeSpan> bridges = elevated ? RoadNetworkEditor.BridgeSpans(em, entities[i]) : null;
+                // Where pieces still overlap at a node, the main road lies on top (#1203).
+                m_Builder.SurfaceBias = SurfaceBias(section);
                 if (!elevated && RoundaboutDesign.IsRing(section))
                 {
                     // A roundabout's ring: its wedge of the island, and spiral markings where a road leaves at its end.
@@ -420,6 +440,9 @@ namespace OpenSquare.Presentation.Roads
                 {
                     m_Builder.AddSegment(s.TrimmedCurve, trimmedLength, section, deck: elevated, piers: bridges == null || bridges.Count == 0);
                 }
+
+                m_Builder.SurfaceBias = 0f;
+                m_Builder.StopShape = null;
                 if (bridges != null && bridges.Count > 0)
                 {
                     var path = new BridgePath(RoadGrading.CurveProfile(s.Curve));
@@ -463,6 +486,9 @@ namespace OpenSquare.Presentation.Roads
             RemoveUnseen(m_Segments);
         }
 
+        /// <summary>The streets whose lanes run round tram stops (#1286), by segment.</summary>
+        readonly Dictionary<Entity, OpenSquare.Core.Transit.TramStopShape> m_StopShapes = new Dictionary<Entity, OpenSquare.Core.Transit.TramStopShape>();
+
         readonly Dictionary<Entity, List<RoadMeshBuilder.PocketCut>> m_PocketCuts = new Dictionary<Entity, List<RoadMeshBuilder.PocketCut>>();
 
         /// <summary>
@@ -474,7 +500,13 @@ namespace OpenSquare.Presentation.Roads
         {
             foreach (List<RoadMeshBuilder.PocketCut> list in m_PocketCuts.Values) list.Clear();
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            m_StopShapes.Clear();
             if (lanes?.Network == null || lanes.Segments == null) return;
+            for (int i = 0; lanes.Network.StopShapes != null && i < lanes.Network.StopShapes.Length && i < lanes.Segments.Length; i++)
+            {
+                if (lanes.Network.StopShapes[i] != null) m_StopShapes[lanes.Segments[i]] = lanes.Network.StopShapes[i];
+            }
+
             NetLane[] all = lanes.Network.Lanes;
             for (int i = 0; i < all.Length; i++)
             {
@@ -605,9 +637,12 @@ namespace OpenSquare.Presentation.Roads
                 // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837); of glass where all its arms are (#1179).
                 OpenSquare.Core.Rail.TrackLook look = OpenSquare.Core.Rail.TrackLook.Ballasted;
                 bool glazed = buffer.Length > 0;
+                bool anyDeck = false, anyTrack = false;
+                float bias = 0f;
                 for (int k = 0; k < buffer.Length; k++)
                 {
                     RoadSegment s = em.GetComponentData<RoadSegment>(buffer[k].Segment);
+                    anyDeck |= s.Vertical.Elevates();
                     bool atStart = s.Start == entities[i];
                     CrossSection section = SegmentCrossSection.Read(em, buffer[k].Segment);
                     OpenSquare.Core.Rail.TrackLook armLook = RoadMeshBuilder.TrackLookOf(section);
@@ -615,6 +650,8 @@ namespace OpenSquare.Presentation.Roads
                     glazed &= RoadMeshBuilder.GlazedOf(section);
                     float2 carriageway = section.CarriagewayEdges();
                     float half = section.HalfWidth;
+                    anyTrack |= section.Network != TrackNetwork.Road;
+                    bias = math.max(bias, SurfaceBias(section));
                     if (math.all(carriageway == float2.zero))
                     {
                         carriageway = new float2(-0.01f, 0.01f); // A footway: all pavement.
@@ -631,15 +668,22 @@ namespace OpenSquare.Presentation.Roads
                         Surface = RoadMeshBuilder.CarriagewaySurface(section),
                         // Seen from the junction, so a bend or a level crossing can carry its strips through (#1130, #1141).
                         Section = RoundaboutDesign.IsRing(section) ? null : atStart ? section : section.Reversed(),
+                        // The centre line from the node to the arm's end: the junction's surface follows it where the arm is cut back far (#1200).
+                        Stub = atStart ? s.Curve.Sub(0f, s.StartT) : s.Curve.Sub(s.EndT, 1f).Reversed(),
+                        HasStub = (atStart ? s.StartT : 1f - s.EndT) > 1e-4f,
                     });
                 }
 
                 m_Forks.NodeArms(em, entities[i], m_Arms); // a fork meets the junction as one wide arm (#1125)
 
                 m_Builder.Clear();
-                // Where elevated roads meet in the air, the junction is a deck at the node's height.
+                // The junction's surface at the highest road's rank, over any end of a lesser one (#1203); level with
+                // the track where track crosses, so the rails run on without a step.
+                m_Builder.SurfaceBias = anyTrack ? 0f : bias;
+                // Where elevated roads meet in the air, the junction is a deck at the node's height; where every road
+                // is drawn on the ground, so is the junction, wherever the ground has gone since (#1205).
                 float3 at = nodes[i].Position;
-                bool inTheAir = at.y - MapSession.GroundHeight(at.x, at.z) >= 2f;
+                bool inTheAir = OpenSquare.Core.Roads.RoadGroundContact.JunctionInTheAir(anyDeck, at.y, MapSession.GroundHeight(at.x, at.z));
                 // Where tunnels meet below ground, at the tunnels' depth, not on the ground over them (#1153).
                 inTheAir |= OpenSquare.Simulation.Underground.UndergroundTunnels.NodeBelowGround(em, entities[i], MapSession.GroundHeight(at.x, at.z));
                 m_Builder.AddJunction(at, m_Arms, deck: inTheAir);
@@ -655,6 +699,14 @@ namespace OpenSquare.Presentation.Roads
             }
 
             RemoveUnseen(m_Nodes);
+        }
+
+        /// <summary>How far a road's mesh is raised by its rank (<see cref="OpenSquare.Core.Roads.RoadSurfaceOrder"/>, #1203); track is not.</summary>
+        static float SurfaceBias(CrossSection section)
+        {
+            if (section == null || section.Network != TrackNetwork.Road) return 0f;
+            int lanes = section.Count(LaneType.Driving, LaneDirection.Forward) + section.Count(LaneType.Driving, LaneDirection.Backward);
+            return OpenSquare.Core.Roads.RoadSurfaceOrder.Bias(OpenSquare.Core.Roads.RoadSurfaceOrder.Rank(section.Class, lanes, section.Link)); // a slip road below its carriageway (#1244)
         }
 
         LaneNetwork m_LanesFor;
@@ -699,6 +751,20 @@ namespace OpenSquare.Presentation.Roads
                 anyRoad |= !m_LanesFor.Lanes[turn.From].Type.IsTrack() && m_LanesFor.Lanes[turn.From].Type.IsForMovingVehicles();
             }
 
+            // A maglev's switch is one beam that bends, not two beams lying over each other (#1178, RoadMeshBuilder.Maglev.cs).
+            if (!anyRoad && look == OpenSquare.Core.Rail.TrackLook.Guideway)
+            {
+                m_GuidewayTurns.Clear();
+                for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
+                {
+                    NetTurn turn = m_LanesFor.Turns[t];
+                    if (m_LanesFor.Lanes[turn.From].Type == LaneType.Rail && m_LanesFor.Lanes[turn.To].Type == LaneType.Rail) m_GuidewayTurns.Add((turn.Curve, turn.Diverging));
+                }
+
+                m_Builder.AddMaglevThrough(m_GuidewayTurns, deck);
+                return;
+            }
+
             // Railway track on ballast: its sleepers and switch timbers laid once for the whole junction, each track's rails once (#1176).
             m_SleeperTracks.Clear();
             m_SleeperTurns.Clear();
@@ -708,11 +774,12 @@ namespace OpenSquare.Presentation.Roads
                 NetTurn turn = m_LanesFor.Turns[t];
                 NetLane from = m_LanesFor.Lanes[turn.From];
                 if (from.Type != LaneType.Rail || m_LanesFor.Lanes[turn.To].Type != from.Type) continue;
+                if (OpenSquare.Core.Rail.CentralRail.Is(from.GaugeMm)) continue; // a guided tram's slab (#1283)
                 m_SleeperTracks.Add(new OpenSquare.Core.Rail.SleeperTrack
                 {
                     Path = SleeperPath(turn.Curve),
                     Diverging = turn.Diverging,
-                    GaugeMetres = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f,
+                    GaugeMetres = OpenSquare.Core.Rail.TrackGauges.OrStandard(from.GaugeMm) / 1000f,
                 });
                 m_SleeperTurns.Add(t);
             }
@@ -728,22 +795,48 @@ namespace OpenSquare.Presentation.Roads
             {
                 NetTurn turn = m_LanesFor.Turns[t];
                 NetLane from = m_LanesFor.Lanes[turn.From];
-                if (!from.Type.IsTrack() || m_LanesFor.Lanes[turn.To].Type != from.Type)
+                NetLane to = m_LanesFor.Lanes[turn.To];
+                if (!from.Type.IsTrack() || !to.Type.IsTrack())
                 {
                     continue;
                 }
 
+                // Where a tram leaves the street for its own track (#1111) the turn is drawn as the street's.
+                if (to.Type == LaneType.LightRail) from = from.Type == LaneType.LightRail ? from : to;
+
                 // A track drawn both ways (a lane each way) has its rails once.
                 if (m_SleeperTurns.Contains(t) && !m_SleeperDrawn.Contains(t)) continue;
 
-                float gauge = (from.GaugeMm > 0 ? from.GaugeMm : 1435) / 1000f;
+                float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(from.GaugeMm) / 1000f;
                 // A tram turn crosses the junction in its corridor's surface, under its rails (#1134).
-                if (from.Type == LaneType.LightRail) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
+                bool central = OpenSquare.Core.Rail.CentralRail.Is(from.GaugeMm);
+                // Guided tram track of its own (#1283) has its slab through the junction too.
+                if (from.Type == LaneType.LightRail || central) m_Builder.AddTramBand(turn.Curve, gauge, from.Surface, anyRoad, deck);
+                if (central)
+                {
+                    // Guided tram track (#1261): a switch's movable blade is drawn along the road it lies for (RailSwitchPresenter,
+                    // #1284), so every road's fixed rail starts beyond it.
+                    (float railFrom, float railTo) = CentralRailThrough(t, turn);
+                    m_Builder.AddCentralRailThrough(turn.Curve, from.Surface, deck, railFrom, railTo);
+                    continue;
+                }
+
                 m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
                     deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted, glazed);
             }
         }
 
+        /// <summary>
+        /// Where a central-rail tram turn's fixed rail runs (#1261, <see cref="OpenSquare.Core.Rail.CentralRail.FixedRail"/>):
+        /// all of it, less the blade at each end that is a switch's toe (<see cref="SwitchBlades.AtBlades"/>, #1284).
+        /// </summary>
+        (float from, float to) CentralRailThrough(int t, in NetTurn turn)
+        {
+            SwitchBlades.AtBlades(m_LanesFor, t, out bool atStart, out bool atEnd);
+            return OpenSquare.Core.Rail.CentralRail.FixedRail(turn.Curve.Length(), SwitchBlades.LengthOf(turn), atStart, atEnd, !atStart && !atEnd);
+        }
+
+        readonly List<(Bezier3 Curve, bool Diverging)> m_GuidewayTurns = new List<(Bezier3 Curve, bool Diverging)>();
         readonly List<OpenSquare.Core.Rail.SleeperTrack> m_SleeperTracks = new List<OpenSquare.Core.Rail.SleeperTrack>();
         readonly List<int> m_SleeperTurns = new List<int>();
         readonly HashSet<int> m_SleeperDrawn = new HashSet<int>();

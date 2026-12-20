@@ -44,6 +44,9 @@ namespace OpenSquare.Core.Traffic
 
         public float3 this[int index] => m_Points[index];
 
+        /// <summary>Metres along the line at one of its points.</summary>
+        public float DistanceOf(int index) => m_Distances[index];
+
         public float3 Start => m_Points[0];
 
         public float3 End => m_Points[m_Points.Length - 1];

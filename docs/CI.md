@@ -1,10 +1,10 @@
 # Continuous integration
 
-**Status: running** (issue #379, 28 November 2026). Every push and pull
-request runs the plain .NET tests on the shared Linux runner, twice (the
-second time under the pt-PT culture). Every push to this repository runs the
-Unity edit-mode tests on a Windows runner labelled `unity` (pegasus or
-frigg); pushes to `main` (and manual runs) also build the Windows player
+**Status: running** (issue #379, 28 November 2026). Every push, and every pull
+request from a fork, runs the plain .NET tests on the shared Linux runner, twice (the
+second time under the pt-PT culture). Every push to this repository runs
+Unity edit-mode tests on a Windows runner labelled `unity` (all of them, or
+the fast ones: [Test tiers](#test-tiers)); pushes to `main` (and manual runs) also build the Windows player
 there, in the same job. Pull requests don't run on those runners (see
 [Pull requests and the Unity runner](#pull-requests-and-the-unity-runner)).
 Pushing a version tag (`v0.1.0-alpha`) builds and publishes a release (see
@@ -17,13 +17,15 @@ tab.
 | --- | --- |
 | `DotNet/OpenSquare.Pure.sln` | Builds the Unity-free game code as plain .NET and runs its tests with NUnit, including the string and translation checks. No Unity, no license, about a minute. |
 | `Tools/ci/unity.sh`, `Tools/ci/unity.ps1` | Run Unity in batch mode: edit-mode tests, or a Linux, Windows or macOS player of the game (`build`) or of the asset editor (`asset-editor`). Same commands on every OS. |
-| `Tests/EditMode/*Benchmarks.cs` | Benchmark tests (category `Benchmark`) of the hot paths. They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. See [PERFORMANCE.md](PERFORMANCE.md). |
+| `Tests/EditMode/*Benchmarks.cs`, and benchmarks inside some test classes | Benchmark tests (category `Benchmark`) of the hot paths; the full list is in [PERFORMANCE.md](PERFORMANCE.md). They run with the rest and fail only 25 times over budget; `OPENSQUARE_BENCH_STRICT=1` makes the budget the limit on the reference machine. On pegasus, runs of `main` also write `bench.csv`, and `Tools/ci/bench_history.py` warns when a median is more than twice that of the last ten runs (issue #1040). |
+| `Tools/ci/check_pictures.py`, `check_audio.py`, `Tools/icon/draw_icon.py --check`, `Tools/people/tables.py --check` | What `check_generated.py` cannot run: the check `generated-extras` (issue #1036; [Generated files](#generated-files-outside-the-generators-check)). |
 | `Tools/ci/check-pure-sources.sh` | Lists Unity-free files that the .NET build does not cover yet. |
 | `Tools/assets/check_generated.py` | Runs every asset generator in a temporary copy and lists the package files that come out different from the repository's (issue #440; [ASSETS.md](ASSETS.md)). |
 | `Tools/ci/github_readme.py` | Writes `.github/README.md` from `README.md`; `--check` fails when it is out of date (issue #622; [The GitHub mirror](#the-github-mirror)). |
 | `Tools/ci/bitcoin_qr.py` | Writes `docs/images/donate-bitcoin*.svg`, the two theme variants of the Bitcoin QR code, from `Donations.BitcoinQr`; `--check` fails when either is out of date (issue #822; [UI.md](UI.md)). |
 | `DotNet/OpenSquare.Pure.Tests/TestCulture.cs` | Runs the .NET tests under the culture `OPENSQUARE_TEST_CULTURE` names (`pt-PT` in CI). |
 | `Assets/OpenSquare/Editor/PlayerBuild.cs`, `AssetEditorBuild.cs` | The build entry points the scripts and workflows call (game, asset editor). |
+| Tests with the category `Timing` | Tests that use real sockets or processes and so depend on real-time deadlines (the LAN browser, the TCP transport, the lockstep sessions over TCP, the process-killing test). Each also has `[Retry(2)]`, since a timing failure costs a long run on the slower runner; their deadlines are 15 s, and a passing run leaves as soon as it can. Give a new test of this kind both attributes (issue #1040). |
 | `.forgejo/workflows/dotnet-tests.yml` | Active: the plain .NET tests on the Linux runner (`ubuntu-latest`), in the invariant and the pt-PT culture, the asset generators' check, the mirror README's check, the workflows' check, the release and index tools' tests, the report relay's tests (.NET 10 serves both) and the static checks, all through `Tools/ci/check.sh`. |
 | `Tools/ci/check_workflows.py` | Fails when a job on a host runner lacks the guard that keeps it to pushes here, or a workflow a pull request can start has one (issue #1042; tests in `test_check_workflows.py`). |
 | `Tools/report-relay/ReportRelay.slnx` | The report relay and its tests (`dotnet test`, .NET 10), run by `dotnet-tests.yml` on every push (issues #1005, #1032). |
@@ -39,6 +41,9 @@ tab.
 | `.forgejo/workflows/renovate.yml`, `renovate.json` | Weekly dependency updates by a bot: pinned actions and images, NuGet packages ([Dependency updates](#dependency-updates), issue #1019). |
 | `.forgejo/workflows/vulnerable-packages.yml`, `Tools/ci/vulnerable_packages.py` | A daily check for NuGet packages with a known vulnerability (issue #1019). Tests: `test_vulnerable_packages.py`. |
 | `Tools/ci/third-party-binaries.json`, `check_third_party.py` | The precompiled libraries, their versions and SHA-256 ([Updating third-party binaries](#updating-third-party-binaries), issue #1019). |
+| `Tools/ci/test-summary.ps1` | The counts of a Unity test run in the job's log, with the name and message of each failed or inconclusive test; either fails the run. |
+| `Tools/ci/run-timing.ps1`, `ci_times.py` | The timing line at the end of each Unity run, and the medians over many runs ([How long CI takes](#how-long-ci-takes), issue #1301). Tests: `test_ci_times.py`. |
+| `.forgejo/workflows/unity-pr.yml`, `Tools/ci/test-tier.ps1`, `rerun_for_pull_request.py`, `slow_tests.py` | Which edit-mode tests a run plays ([Test tiers](#test-tiers), issue #1303). Tests: `test_slow_tests.py`. |
 | `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`, `runner-prune.ps1`, `player-smoke.ps1` | The Unity workflows' shared steps ([The runners](#the-runners); issue #1021). |
 
 All of it also works locally.
@@ -50,18 +55,38 @@ Tools/ci/check.sh            # Linux, macOS, Git Bash
 .\Tools\ci\check.ps1         # Windows (calls check.sh with Git's bash)
 Tools/ci/check.sh --list     # the checks' names
 Tools/ci/check.sh --only ruff,format
+Tools/ci/check.sh --jobs 4   # up to four checks at once
 ```
 
-It runs what the Unity-free job of `dotnet-tests.yml` runs, in order, each
+It runs what the Unity-free job of `dotnet-tests.yml` runs, each
 check even when an earlier one failed, and ends with a summary and a
-non-zero exit when any failed: the .NET tests (twice, the second time under
+non-zero exit when any failed: one build of the .NET solution, its tests
+(`tests`, and `strings` for the string tools; each twice, the second time under
 pt-PT), the translation template, the asset generators, the mirror's README,
 the workflows' guard, the release and health-check tools' tests, the Bitcoin
 QR code, the website, and the [static checks](#static-checks). A check whose
 tool this machine lacks is skipped with a line saying what to install
 ([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
 `--strict`, a missing tool fails it instead. It needs no Unity. The workflow
-calls the same script, so the two cannot drift. An optional `pre-push` hook
+calls the same script, so the two cannot drift.
+
+With `--jobs N` up to N checks run at once (CI: four): those that need the built solution start after it, `format` runs last,
+and each check's output is printed whole, in the usual order. Each test run
+writes a `.trx` of its own to `DotNet/TestResults`: `dotnet-results`,
+`dotnet-results-pt-PT`, `strings-results`, `strings-results-pt-PT`. The same
+tests therefore run in two processes at once. Each has a temporary folder of
+its own, but **a test that opens a port asks for any free one** (port 0), and
+one that writes anywhere else takes a name of its own.
+
+**Memory sets the number, not processors.** CI's container has 3 GB and no
+swap. Six at once went over it, and Linux then killed a process: a test run
+ended with "Test host process crashed", or a check that only warns lost its
+result without failing the job. With more than one job, .NET therefore leaves
+no compiler waiting after a build (about 1 GB). In a container the summary
+says how much memory was in use at most, and the job fails if any process was
+killed for memory.
+
+An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
 
 ## Running it locally
@@ -85,13 +110,14 @@ Tools/ci/unity.sh build linux|windows|macos  # player into Build/<target>/
 Tools/ci/unity.sh asset-editor linux|windows|macos  # asset editor into Build/AssetEditor<target>/
 
 .\Tools\ci\unity.ps1 test-editmode           # Windows
+.\Tools\ci\unity.ps1 test-editmode Logs\fast.xml '!Slow'   # the fast tier
 .\Tools\ci\unity.ps1 build windows
 .\Tools\ci\unity.ps1 asset-editor windows
 ```
 
 The scripts find the editor under the default Unity Hub folder; set
 `UNITY_EDITOR` to the editor executable to use another one. Unity's log goes
-to `Logs/ci-*.log` and test results to `Logs/editmode-results.xml` (both
+to `Logs/ci-*.log`, each line with its time (`-timestamps`), and test results to `Logs/editmode-results.xml` (both
 ignored by git). Exit codes: 0 passed, 2 tests failed, 3 the run could not
 start, 69 Unity not found.
 
@@ -183,6 +209,16 @@ Rules for keeping it working:
   `SimClock`), `SimRandom`, terrain and roads (`Unity.Mathematics`). Moving
   their maths off `Unity.Mathematics` would bring them in, but it isn't worth
   changing game code for that alone.
+- The lane network, the traffic network and the pathfinder are the exception
+  (#1242): `MathematicsShim.cs` stands in for the part of `Unity.Mathematics`
+  they use (`float2`, `float3`, `float4`, `math`, with the package's own
+  `normalizesafe` threshold and `hash` constants) and `EntitiesShim.cs` for the
+  few `Unity.Entities` names they carry (`Entity` as a plain value, buffer and
+  component markers; no `EntityManager`). So junction fixtures cut from OSM
+  (`Tools/osm/cut_clips.py`, `DotNet/OpenSquare.Pure.Tests/Fixtures/Osm`) are
+  imported, built into lanes and routed in plain .NET
+  (`DotNet/OpenSquare.Pure.Tests/JunctionFixtures`). Add to the shims only what
+  a linked file needs, with the package's results outside Burst.
 
 ## The runners
 
@@ -191,7 +227,7 @@ Rules for keeping it working:
 `node:22-bookworm` container, as Postulo's CI does, installs Git LFS, checks
 out with the LFS files, sets up .NET 10 and runs `Tools/ci/check.sh`
 ([Checking a change](#checking-a-change-as-ci-does)): `DotNet/OpenSquare.Pure.sln`,
-then again under pt-PT, and the other checks below. The test results (`.trx`, one per run) are an
+then again under pt-PT, and the other checks below, four at once. The test results (`.trx`, one per run) are an
 artifact of the run. Last, it runs `Tools/assets/check_generated.py`, which
 fails when an asset generator writes a package file other than the
 committed one (a generator that is not byte-stable across machines, or a
@@ -305,12 +341,12 @@ How the Unity jobs work, and why:
   is only for a pin the bot cannot read.
 - **Results:** the artifact `editmode-results` (the NUnit XML and Unity's
   log), also kept on the machine that ran the job in
-  `%USERPROFILE%\forgejo-ci\results\<run>\`; the 50 newest run folders stay and
+  `%USERPROFILE%\forgejo-ci\results\<run>\` with the run's timing line (`timing.txt`); the 50 newest run folders stay and
   `Tools/ci/runner-prune.ps1` removes the older ones when a run makes its own
   (issue #1021).
   The run's log prints the totals and every failed test with its message.
 - **Players:** the artifact `OpenSquare-windows` (a zip, kept 14 days; the
-  build log as `build-log-windows` when a build fails), also kept on the
+  build log, with a time on each line, as `build-log-windows`, passed or failed), also kept on the
   machine that built it in `%USERPROFILE%\forgejo-ci\builds\`, the ten
   newest there. The run's log names the machine.
 - **HUD screenshots:** the artifact `hud-screenshots` (PNGs at 1920x1080
@@ -338,7 +374,9 @@ How the Unity jobs work, and why:
   self-check ok` or `FAILED`; a failure is a `FAIL` step in the summary.
 - **Checks in a running game:** the same script, `Tools/hudrun/screens.ps1`, also plays
   the scripts in `Tools/hudrun/checks/` (Esc and the quit buttons, bus stops on decks,
-  disaster notices; see [UI.md](UI.md), "Checks in a running game"). They play once, at
+  disaster notices; see [UI.md](UI.md), "Checks in a running game"). Pictures and checks
+  play two players at once on a machine with four cores or more, one on frigg
+  (`-Parallel`, issue #1304). The checks play once, at
   the first size, **after all the pictures**, on a time of their own
   (`-CheckMinutes`, 15 a player, and `-CheckBudget`, 40 minutes in all; CI uses both),
   so they cannot starve the pictures of their 30 minutes; the step's limit is 100
@@ -371,7 +409,7 @@ How the Unity jobs work, and why:
   built against the player's `OpenSquare_Data\Managed` after the checks
   (issue #1014), so a change to the plugin API that breaks it turns the run
   red. It needs the .NET 10 SDK on the runner (`global.json` asks for it); on a runner without
-  one the step prints a warning and passes (both pegasus and frigg have it).
+  one the step prints a warning and passes (pegasus, frigg and okeanos all have it, checked 20 December 2026).
   Its packages are restored first, up to three times; when NuGet cannot be
   reached the step fails saying so, not that the plugin API changed.
 - **One job at a time:** each runner takes one job at a time, and a newer push
@@ -381,6 +419,75 @@ How the Unity jobs work, and why:
   workflow cross-builds the Linux player on the Unity runner (see "Releases");
   pegasus has no Mac build support, so there is no macOS player. Nor is the
   asset editor built (see below).
+
+## Test tiers
+
+A hundred or so of the nearly ten thousand edit-mode tests take three quarters
+of the time, so a run plays one of three sets (issue #1303):
+
+| Tier | Plays | When |
+| --- | --- | --- |
+| full | every test | `main`, a run started by hand, and a branch with an open pull request |
+| fast | all but the category `Slow`, about a quarter of the time | a push to any other branch |
+| text | only the category `Text` | a push to `weblate`, which changes only translation files |
+
+`Tools/ci/test-tier.ps1` chooses, asking the server for open pull requests;
+when it cannot ask, the run is full. The log says which tier and why (`Test
+tier: fast (no open pull request from ...)`), the test totals name it, and
+`tier.txt` in the run's results folder keeps it. The .NET job always plays all
+its tests, the slow ones too.
+
+**When a pull request opens**, `unity-pr.yml` restarts the Unity run of its
+head commit, which now finds the pull request and plays every test; the result
+replaces the fast one in the commit's `(push)` status. So before merging, read
+the status on the pull request, not an earlier one on the branch. Its job, "Ask
+for the full Unity run", is a short script on the Linux runner and plays no
+tests itself; it takes the script from `main`, so it also works for a pull
+request onto an older branch that doesn't have it. If it fails, restart
+the commit's Unity run by hand (Actions tab, "Re-run all jobs"). **To get a
+full run without a pull request,** start **Unity** from the Actions tab on the
+branch; that also builds the player, and Forgejo gives such a run no status on
+the commit.
+
+**Marking a test:** one that takes more than about 3 s on pegasus gets
+`[Category(TestCategories.Slow)]`, on the method, or on the class when the
+whole fixture is slow. One that reads the language files gets
+`[Category(TestCategories.Text)]` (both in `TestTimeouts.cs`). After each full
+run `Tools/ci/slow_tests.py` lists the tests over 5 s without the mark and
+those with it under 1 s: a warning in the log, never a failure.
+
+## How long CI takes
+
+Every Unity run ends with one line that says where its time went (issue
+#1301), in seconds; on a branch it stops after the tests:
+
+```
+Timing: checkout 45 s, tests 2080 s, playmode 74 s, build 1290 s, screenshots 1180 s, checks 810 s, rest 25 s, total 5504 s
+```
+
+Each part notes its start in `timing-marks.csv` in the run's results folder
+(`Tools/ci/run-timing.ps1`), and lasts until the next one starts; uploads count
+with the part before them. A part that is much longer than the times in Unity's
+own log is waiting for something: until issue #1304 the build counted 18
+minutes after Unity had finished, because `unity.ps1` also waited for a process
+that Unity left behind. It now waits for Unity only. `Tools/ci/check.sh` prints the machine's processor
+count first and each check's time last. For many runs at once:
+
+```
+python3 Tools/ci/ci_times.py --since 2026-12-09 --until 2026-12-19
+```
+
+prints, per workflow, kind of ref (a branch, `main`, a pull request, `weblate`)
+and runner: how many runs, how long they ran and waited (median and 90th
+percentile), the runner-hours, and the median of each part. It reads the
+Forgejo API and the public job logs, so it needs no token.
+
+**One Unity-free run per commit** (issue #1302): the job skips a pull request
+whose branch is in this repository, since the push of the same commit already
+ran it; the commit's `(push)` status is the one to read. Pull requests from a
+fork, and AGit ones, which push no branch, still run. Pushes to `weblate`
+change only translation files, so they run only `strings`, `strings-pt`, `i18n`
+and `secrets`.
 
 ## Pull requests and the Unity runner
 
@@ -428,8 +535,8 @@ request's code to pegasus or frigg. What stands in the way:
   so no pull request here can name them, or run the Unity jobs in a
   throwaway virtual machine as a user with no other rights.
 
-- **A branch in this repository** gets the Unity tests on every push, before
-  and after its pull request is opened.
+- **A branch in this repository** gets the fast Unity tests on every push, and
+  all of them once its pull request is open ([Test tiers](#test-tiers)).
 - **A pull request from a fork** gets the .NET tests (in a container on the
   shared runner) once a maintainer has read it and approved the run (see
   above). For the Unity tests, a maintainer reads the change,
@@ -539,7 +646,10 @@ items 3 and 4):
    check and 40-second smoke test as `unity.yml`, with `OPENSQUARE_VERSION` and
    `OPENSQUARE_RELEASE=1` set; the build log must say it built that version
    as a release build. It zips the player, without Unity's `*_DoNotShip`
-   debug folders, as `OpenSquare-<version>-windows-x64.zip`. The edit-mode tests
+   debug folders, as `OpenSquare-<version>-windows-x64.zip`. Then it runs the
+   traffic state-hash trace in the player for 3,000 ticks
+   (`Tools/ci/player-state-hash.ps1`) and keeps the file as the artifact
+   `state-hash-windows`. The edit-mode tests
    do not run again: the first job has already checked that the commit's
    `unity.yml` run is green.
 3. *Linux player (build)* (label `unity`, after the Windows job): the same
@@ -551,7 +661,13 @@ items 3 and 4):
    as an artifact.
 4. *Linux player (start it, pack it)* (Linux runner, a plain Debian
    container): starts the player with `-batchmode -nographics` for 40 seconds
-   and fails if it exits or logs a crash, then packs
+   and fails if it exits or logs a crash. Then it runs the same state-hash
+   trace in the Linux player and compares the file with the Windows player's
+   (`Tools/ci/state_hash_compare.py`, issue #981). The two must be
+   byte-identical, or Linux and Windows players would drift apart in a
+   multiplayer game; if not, the job fails and names the first tick that
+   differs, in each test grid, and the part of the traffic step that wrote
+   it. The Linux file and log are kept as `state-hash-linux`. Then it packs
    `OpenSquare-<version>-linux-x64.tar.gz` (one folder inside, the executable
    bit kept, which a zip made on Windows would lose). The player is started
    but not played: the first alpha names Linux as tried on one distribution.
@@ -597,6 +713,8 @@ are not release builds.
 4. Watch **Actions > Release**. If publishing fails (the mirror was late, a
    token expired), fix the cause and re-run the run's jobs; a manual run on the
    tag with "Dry run" unticked does the same.
+
+**A rehearsal that publishes nothing.** `python3 Tools/ci/release_publish.py --rehearse --tag v0.1.0-alpha --version 0.1.0-alpha --sha <commit> --prerelease true`, with `GH_RELEASE_TOKEN` and `FORGEJO_TOKEN` set, only reads from both servers: it checks that both tokens work, that the tag or its commit is on GitHub, and says whether a real run would make or update each release. Run it before tagging; it needs no zip or notes.
 
 **A rehearsal before the first public release** (issue #1005). The
 publishing half has run only against the fake servers of
@@ -657,8 +775,8 @@ of which runs them (issue #1035):
 
 | Check | What it reads | Settings |
 |---|---|---|
-| `ruff` | every Python file: syntax errors and undefined names (`E9`, `F63`, `F7`, `F82`) | `pyproject.toml`, `[tool.ruff]` |
-| `format` | the two tool projects, `OpenSquare.I18n` and `OpenSquare.Sign`, and the string tools' tests: `dotnet format --verify-no-changes` (whitespace, style, the `m_` and `s_` field names) | `.editorconfig`, `DotNet/.editorconfig` |
+| `ruff` | every Python file: syntax errors and every pyflakes rule (`E9`, `F`: undefined names, unused imports and variables, repeated keys) | `pyproject.toml`, `[tool.ruff]` |
+| `format` | the two tool projects, `OpenSquare.I18n` and `OpenSquare.Sign`, the string tools' tests and the report relay (`Tools/report-relay/ReportRelay.slnx`): `dotnet format --verify-no-changes` (whitespace, style, the `m_` and `s_` field names) | `.editorconfig`, `DotNet/.editorconfig` |
 | `actionlint` | the workflows of both folders | `.github/actionlint.yaml` (the label `unity`) |
 | `shellcheck` | every `Tools/**/*.sh` | |
 | `powershell` | every `Tools/**/*.ps1` (PSScriptAnalyzer) | `Tools/ci/PSScriptAnalyzerSettings.psd1` |
@@ -668,9 +786,25 @@ The two tool projects also treat compiler warnings as errors
 (`TreatWarningsAsErrors`); the game's code follows when it is clean. The
 rest of the C# is not checked by `dotnet format` yet: it holds hundreds of
 existing differences. Widen `check_format` in `check.sh` as folders are
-tidied. Ruff's rules also widen later: unused imports and variables (`F401`,
-`F841`, `F811`) show 40 findings, 33 of them in `Tools/assets`; add `"F"` to
-`select` in `pyproject.toml` once they are fixed.
+tidied. Ruff's rules are `E9` and all of `F`; the landmark generators are clean too. `E` and `W` style rules, and `B`, widen
+later.
+
+## Generated files outside the generators' check
+
+`check_generated.py` runs the generators that write into the packages. Four
+generated things cannot run in the Linux job, so each has a check that needs
+only Python and compares what the generator recorded (check `generated-extras`
+of `check.sh`; its tests are `Tools/ci/test_check_generated_extras.py`):
+
+| Generated | Why not run | The check |
+|---|---|---|
+| The HUD's pictures (`core.pictures`) | They need Blender, and a new Blender may shade a pixel differently. | `render_pictures.py` records, for each picture, the models it imported and the SHA-256 of each `model.glb` in `Tools/assets/pictures-sources.json`. `check_pictures.py` compares them with the models now in the repository and names the pictures to render again; it also fails on a missing PNG. A model that is a Git LFS pointer is hashed by the pointer's oid, so a checkout with or without LFS agrees. A change to the render script itself is not detected: render the pictures by hand. |
+| The sounds (`core.audio`) | They need numpy and ffmpeg, whose versions decide the bytes. | A full run of `synth.py` writes `Tools/audio/synth.sha256` (the script's hash and the number of `.ogg` files). `check_audio.py` fails when `synth.py` changed or a sound came or went since. |
+| The icon (`Branding/Icon/*.svg`) | Nothing: it is plain Python. | `Tools/icon/draw_icon.py --check` redraws and compares. The PNG, ICO and ICNS files (`export_icons.py`, which needs Pillow) are not checked. |
+| The demography tables in `Core/People/Demography.cs` | They are pasted by hand. | `Tools/people/tables.py --check` computes the three arrays and compares them with the C#. |
+
+`Tools/tides/build_tide_table.py` is left out: its input is a NetCDF file of
+tide data that is not in the repository.
 
 **In CI** the job installs the tools with `Tools/ci/install-linters.sh`: ruff
 and shellcheck from Python wheels pinned with hashes

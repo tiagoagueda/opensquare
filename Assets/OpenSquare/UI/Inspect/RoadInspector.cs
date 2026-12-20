@@ -289,6 +289,31 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
+        /// A railway's line speed and the restriction signed on it (#1002), with a
+        /// step slower and a step faster (<see cref="SetTrackRestrictionCommand"/>).
+        /// </summary>
+        static void TrackSpeedRow(CrossSection section, float3 at, InspectView view)
+        {
+            float line = TrackRestrictions.LineKmh(section);
+            float now = TrackRestrictions.OfKmh(section);
+            VisualElement row = view.Row(IconKind.Train, now > 0f
+                    // TRANSLATORS: Track inspector row. {0} is the speed restriction signed on this stretch of railway, {1} the speed its track and curves allow; both with their unit.
+                    ? Translations.T("Trains slow to {0} here; the line speed is {1}", DisplayUnits.Speed(now), DisplayUnits.Speed(line))
+                    // TRANSLATORS: Track inspector row. {0} is the speed this stretch of railway's track and curves allow, with its unit.
+                    : Translations.T("Line speed {0}", DisplayUnits.Speed(line)),
+                null, now > 0f ? FactTone.Warning : FactTone.Normal);
+            // In steps of the player's units: 10 km/h, or 5 mph (#1002).
+            UnitSystem units = DisplayUnits.System;
+            float slower = Core.Rail.RailSpeedLimits.Slower(line, now, units: units), faster = Core.Rail.RailSpeedLimits.Faster(line, now, units: units);
+            Button less = Ui.IconButton(IconKind.Minus, "Restrict the trains here a step more", () => CommandQueue.Enqueue(SetTrackRestrictionCommand.InUnits(at, slower, units)));
+            less.SetEnabled(slower > 0f && (now <= 0f || slower < now - 0.5f));
+            row.Add(less);
+            Button more = Ui.IconButton(IconKind.Plus, "Let the trains here run a step faster, up to the line speed", () => CommandQueue.Enqueue(SetTrackRestrictionCommand.InUnits(at, faster, units)));
+            more.SetEnabled(now > 0f);
+            row.Add(more);
+        }
+
+        /// <summary>
         /// What every piece of road or track says (issues #411, #435): who
         /// owns it, how it meets the ground, its lanes and parking, the wires
         /// over it and the walls beside it, the utilities under it and how
@@ -344,6 +369,8 @@ namespace OpenSquare.UI
             {
                 view.Row(IconKind.Electric, Translations.T("Not electrified"));
             }
+
+            if (track) TrackSpeedRow(section, data.Curve.Position(0.5f), view);
 
             if (section.NoiseWalls != NoiseWallSides.None) view.Row(IconKind.Sound, Translations.T("Noise walls beside it"));
 

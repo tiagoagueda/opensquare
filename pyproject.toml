@@ -37,7 +37,6 @@ line-length = 140
 extend-exclude = ["Library", "Temp", "Build", "Logs", "node_modules"]
 
 [tool.ruff.lint]
-# Syntax errors and undefined names first (issue #1035). Unused imports and
-# variables (F401, F841, F811, F541: 40 findings, 33 of them in Tools/assets,
-# which another change owns) come next: add "F" here once they are fixed.
-select = ["E9", "F63", "F7", "F82"]
+# Every pyflakes rule (issue #1035): syntax errors, undefined names, unused
+# imports and variables, redefinitions, repeated dictionary keys.
+select = ["E9", "F"]

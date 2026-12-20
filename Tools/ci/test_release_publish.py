@@ -49,6 +49,10 @@ class Fake:
                 return statuses.pop(0), {"message": "try again"}
         gh = "/gh/repos/tiagoagueda/opensquare"
         fj = "/fj/api/v1/repos/tiagoagueda/opensquare"
+        if method == "GET" and path == gh:
+            return 200, {"full_name": "tiagoagueda/opensquare", "permissions": {"push": True}}
+        if method == "GET" and path == fj:
+            return 200, {"full_name": "tiagoagueda/opensquare"}
         if method == "GET" and path == gh + "/git/ref/tags/" + TAG:
             return (200, {"ref": "refs/tags/" + TAG}) if self.tag_on_github else (404, {"message": "Not Found"})
         if method == "GET" and path == gh + "/commits/" + SHA:
@@ -248,6 +252,42 @@ class PublishTests(unittest.TestCase):
         with self.assertRaises(rp.ApiError) as error:
             self.publish()
         self.assertEqual(error.exception.status, 500)
+
+    def rehearse(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = rp.main(["--tag", TAG, "--version", VERSION, "--sha", SHA, "--prerelease", "true",
+                            "--rehearse", "--server", self.base + "/fj"])
+        text = out.getvalue()
+        self.assertNotIn(GH_TOKEN, text)
+        self.assertNotIn(FJ_TOKEN, text)
+        return code, text
+
+    def test_a_rehearsal_only_reads(self):
+        self.fake.releases.append({"id": 55, "tag_name": TAG, "draft": True, "assets": []})
+        code, text = self.rehearse()
+        self.assertEqual(code, 0)
+        self.assertIn("nothing was published", text)
+        self.assertIn("would update it", text)
+        self.assertEqual({m for m, _, _ in self.fake.calls}, {"GET"}, "no write of any kind")
+        self.assertEqual(len(self.fake.releases), 1)
+        self.assertIsNone(self.fake.forgejo_release)
+
+    def test_a_rehearsal_names_a_missing_mirror_tag(self):
+        self.fake.tag_on_github = self.fake.commit_on_github = False
+        code, text = self.rehearse()
+        self.assertEqual(code, 1)
+        self.assertIn("sync the push mirror", text)
+
+    def test_a_rehearsal_needs_both_tokens(self):
+        os.environ["FORGEJO_TOKEN"] = ""
+        code, text = self.rehearse()
+        self.assertEqual(code, 1)
+        self.assertIn("FORGEJO_TOKEN is empty", text)
+        os.environ["GH_RELEASE_TOKEN"] = ""
+        calls = len(self.fake.calls)
+        self.assertEqual(self.rehearse()[0], 1)
+        self.assertEqual(len(self.fake.calls), calls, "no call without the GitHub token")
 
     def test_refusals_before_any_call(self):
         code, _ = self.publish("--github-repo", "tiagoagueda/opensquare")

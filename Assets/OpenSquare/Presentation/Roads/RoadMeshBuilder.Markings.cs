@@ -69,9 +69,13 @@ namespace OpenSquare.Presentation.Roads
 
                 m_Strokes.Clear();
                 RoadLineRules.Between(style, section.Class, section.SpeedLimit, carriageway, m_Facts, k, m_Strokes, section.CentreLine);
+                FollowStrip(k, Follow.LeftEdge); // where a tram stop moves it (#1286, RoadMeshBuilder.Stops.cs)
+                m_LineOf = k;
                 AddStrokes(centre, length, edges[k].x, m_Strokes);
             }
 
+            m_LineOf = 0;
+            m_Follow = Follow.Nothing;
             if (lanes > 0)
             {
                 m_Strokes.Clear();
@@ -82,6 +86,9 @@ namespace OpenSquare.Presentation.Roads
                 AddStrokes(centre, length, edges[lanes - 1].y, m_Strokes);
             }
         }
+
+        /// <summary>The strip whose left edge the strokes being drawn lie on (0: none in particular).</summary>
+        int m_LineOf;
 
         /// <summary>Draws strokes along the curve, at their offsets from a line <paramref name="at"/> metres right of the centre: solid ones in pieces that follow the bend, dashed ones as dashes.</summary>
         void AddStrokes(in Bezier3 centre, float length, float at, List<MarkingStroke> strokes)
@@ -96,7 +103,7 @@ namespace OpenSquare.Presentation.Roads
                     for (int i = 0; i < steps; i++)
                     {
                         float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;
-                        if (InDeckGap(t0, t1)) continue;
+                        if (InDeckGap(t0, t1) || !LineShown(m_LineOf, (t0 + t1) * 0.5f)) continue;
                         AddPaint(centre, t0, t1, offset, subMesh);
                     }
 
@@ -107,7 +114,7 @@ namespace OpenSquare.Presentation.Roads
                 RoadLineRules.Dashes(length, stroke.Dash, stroke.Gap, m_Spans);
                 foreach ((float from, float to) in m_Spans)
                 {
-                    if (InDeckGap(from / length, to / length)) continue;
+                    if (InDeckGap(from / length, to / length) || !LineShown(m_LineOf, (from + to) * 0.5f / length)) continue;
                     AddPaint(centre, from / length, to / length, offset, subMesh);
                 }
             }
@@ -115,8 +122,8 @@ namespace OpenSquare.Presentation.Roads
 
         void AddPaint(in Bezier3 centre, float t0, float t1, float offset, int subMesh)
         {
-            float3 p0 = centre.Position(t0) + centre.Right(t0) * offset;
-            float3 p1 = centre.Position(t1) + centre.Right(t1) * offset;
+            float3 p0 = centre.Position(t0) + centre.Right(t0) * (offset + ShiftAt(t0));
+            float3 p1 = centre.Position(t1) + centre.Right(t1) * (offset + ShiftAt(t1));
             float3 r0 = centre.Right(t0) * MarkingHalfWidth;
             float3 r1 = centre.Right(t1) * MarkingHalfWidth;
             p0 = OnRoad(p0);
@@ -176,6 +183,7 @@ namespace OpenSquare.Presentation.Roads
                         : arm.Rule == ApproachRule.Yield ? MarkingApproach.Yield : MarkingApproach.Major;
                     ApproachLine line = JunctionMarkingRules.LineFor(control, rule);
                     if (levelCrossing && !m_ArmIsTrack[a - junction.ArmStart]) line = JunctionMarkingRules.LevelCrossingLine(style, line);
+                    if (!CrossingRules.StopBarAllowed(arm.Class, junction.InLine, control)) line = ApproachLine.None; // #1199: none on motorways and trunk roads, nor in line
                     bool crossing = HasCrossing(net, junction, arm.Segment);
                     float back = JunctionMarkingRules.LineBack(crossing, levelCrossing);
                     for (int i = net.SegmentLaneStart[arm.Segment]; i < net.SegmentLaneStart[arm.Segment + 1]; i++)

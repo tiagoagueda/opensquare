@@ -90,6 +90,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void RandomEditsBuildTheSameLanesAsBuildingFromNothing()
         {
             IReadOnlyList<string> presets = RoadPresets.Ids;

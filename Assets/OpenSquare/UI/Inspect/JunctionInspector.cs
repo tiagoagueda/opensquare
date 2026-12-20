@@ -118,7 +118,7 @@ namespace OpenSquare.UI
 
             if (arms.Count > 1) FillApproaches(em, node, at, view);
             if (arms.Count > 1) RoadInspector.FillTrace(view, Instance, target, junction: true);   // where its traffic comes from and goes, and how it turns (#666)
-            if (arms.Count > 2) FillTramTurns(em, node, view);
+            if (arms.Count > 1) FillTramTurns(em, node, at, view);   // a plain street corner too (#1292)
 
             view.Section(IconKind.Road, Translations.T("Roads"));
             var links = Ui.Box("os-row", "os-inspect-row");
@@ -138,17 +138,22 @@ namespace OpenSquare.UI
 
         // ---------- Tram turns (#1142) ----------
 
+        /// <summary>How far round a junction buildings are looked for in a tram's swept path, metres: past a corner's longest curve and a car's length.</summary>
+        const float FrontsAround = 60f;
+
         /// <summary>
         /// Where trams meet: each way from one tram arm into another, joined or left
         /// out, by the sides they lie on; why one is left out on mouse-over (too sharp
         /// a turn for a tram, or the tracks not joined that way).
         /// </summary>
-        static void FillTramTurns(EntityManager em, Entity node, InspectView view)
+        static void FillTramTurns(EntityManager em, Entity node, float3 at, InspectView view)
         {
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
             int index = lanes?.Nodes == null ? -1 : System.Array.IndexOf(lanes.Nodes, node);
             List<TramJunctionTurn> turns = TramJunctionTurns.At(lanes?.Network, index);
             if (turns.Count == 0) return;
+            // Again with the buildings round it, to warn of one in a tram's way (#1291).
+            turns = TramJunctionTurns.At(lanes.Network, index, Simulation.Zoning.StandingFronts.Near(em, new float4(at.xz - FrontsAround, at.xz + FrontsAround)));
 
             view.Section(IconKind.Tram, Translations.T("Tram turns"));
             foreach (TramJunctionTurn turn in turns)
@@ -163,8 +168,44 @@ namespace OpenSquare.UI
                         DisplayUnits.Angle(turn.Degrees), DisplayUnits.Angle(Core.Rail.RailBends.TramMaxTurnDegrees)),
                     _ => Translations.T("Left out: the tracks are not joined this way (lane connections or turn bans)."),
                 };
-                view.Row(IconKind.Tram, way, why, turn.Joined ? FactTone.Normal : FactTone.Warning);
+                if (turn.Joined && !float.IsInfinity(turn.Radius) && turn.Degrees >= Core.Rail.RailBends.SwitchDegrees)
+                {
+                    // Its curve, the trams that take it and the kerbs its swept path clears (#1258); the names on mouse-over.
+                    // TRANSLATORS: On a junction card. {0} is the way, such as "From the north to the east"; {1} a distance, such as "18 m".
+                    way = Translations.T("{0}: a curve of {1} radius", way, DisplayUnits.Length(turn.Radius));
+                    why = why + " " + TramsThatFit(turn.Radius);
+                    if (!turn.SweptPathClear)
+                    {
+                        // TRANSLATORS: On a junction card, a tram turn. {0} is a distance, such as "0.8 m". The kerb corner is the corner of the pavement inside the turn.
+                        why = why + " " + Translations.T("A tram's body sweeps within {0} of the kerb corner here.", DisplayUnits.Length(turn.Clearance));
+                    }
+                }
+
+                if (turn.FrontInPath)
+                {
+                    // TRANSLATORS: On a junction card, a tram turn: a tram's body swings out on the curve, and a building stands where it would pass.
+                    why = why + " " + Translations.T("A building stands in the way of a tram's body on this curve.");
+                }
+
+                view.Row(IconKind.Tram, way, why, !turn.Joined || !turn.SweptPathClear || turn.FrontInPath ? FactTone.Warning : FactTone.Normal);
             }
+        }
+
+        /// <summary>The trams that take a curve of <paramref name="radius"/> and those that do not (#1258, their <c>min_curve_radius_m</c>), in words.</summary>
+        static string TramsThatFit(float radius)
+        {
+            var fit = new List<string>();
+            var not = new List<string>();
+            foreach (Core.Transit.TransitVehicleType type in Core.Transit.TransitVehicleCatalog.Types)
+            {
+                if (!Core.Transit.TransitSystems.Of(type.Mode).StreetTrack || type.MinCurveRadiusMetres <= 0f) continue;
+                (Core.Rail.TramCurves.Fits(radius, type.MinCurveRadiusMetres) ? fit : not).Add(Translations.T(type.Name));
+            }
+
+            // TRANSLATORS: On a junction card. {0} is a list of tram names, such as "Low-floor tram, Hill tram".
+            string fits = fit.Count == 0 ? Translations.T("No tram that gives its tightest curve takes it.") : Translations.T("Trams that take it: {0}.", string.Join(", ", fit));
+            // TRANSLATORS: On a junction card, after the trams that take a tram turn. {0} is a list of tram names its curve is too tight for.
+            return not.Count == 0 ? fits : fits + " " + Translations.T("Too tight for: {0}.", string.Join(", ", not));
         }
 
         // ---------- Each road's wait (#411) ----------

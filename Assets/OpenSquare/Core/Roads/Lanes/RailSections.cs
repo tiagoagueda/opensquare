@@ -28,7 +28,33 @@ namespace OpenSquare.Core.Roads.Lanes
         /// only through one; other trains cannot pass. Unelectrified: trains
         /// coast through. Laid like any railway, a few dozen metres long.
         /// </summary>
-        public static CrossSection GaugeChanger() => new CrossSection(GaugeChangerId, Localization.Translations.Mark("Gauge changer"), RoadClass.Rural, GaugeChangerSpeed, new[]
+        public static CrossSection GaugeChanger() => GaugeChangerOf(GaugeChangerId, Localization.Translations.Mark("Gauge changer"), RailRules.StandardGaugeMm);
+
+        /// <summary>
+        /// A gauge changer between two gauges (#1151, <see cref="GaugeChangers"/>): Spain's between standard
+        /// and Iberian gauge, Poland's between standard and Russian gauge. Track of another gauge cannot run
+        /// into it. Null for gauges that are not a pair.
+        /// </summary>
+        public static CrossSection GaugeChanger(int firstMm, int secondMm)
+        {
+            string id = GaugeChangers.Id(firstMm, secondMm);
+            if (!GaugeChangers.TryParse(id, out int first, out _)) return null;
+            string name = Localization.Translations.Mark("Gauge changer") + " " +
+                          firstMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + secondMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + " mm";
+            return GaugeChangerOf(id, name, first);
+        }
+
+        /// <summary>The gauge changer a preset id names (plain or with a pair of gauges), or null for any other id.</summary>
+        public static CrossSection GaugeChangerById(string id)
+        {
+            if (id == GaugeChangerId) return GaugeChanger();
+            return GaugeChangers.TryParse(id, out int first, out int second) ? GaugeChanger(first, second) : null;
+        }
+
+        /// <summary>Whether a section is a gauge changer, plain or with a pair of gauges.</summary>
+        public static bool IsGaugeChanger(CrossSection section) => section != null && GaugeChangers.IsChanger(section.Id);
+
+        static CrossSection GaugeChangerOf(string id, string name, int trackGaugeMm) => new CrossSection(id, name, RoadClass.Rural, GaugeChangerSpeed, new[]
         {
             new LaneSpec(LaneType.Buffer, LaneDirection.Both, 2f, Surface.Concrete),
             new LaneSpec(LaneType.Rail, LaneDirection.Backward, 4.5f, Surface.Concrete),
@@ -36,7 +62,7 @@ namespace OpenSquare.Core.Roads.Lanes
             new LaneSpec(LaneType.Buffer, LaneDirection.Both, 2f, Surface.Concrete),
         })
         {
-            TrackGaugeMm = 1435,
+            TrackGaugeMm = trackGaugeMm,
         };
 
         /// <summary>
@@ -124,6 +150,21 @@ namespace OpenSquare.Core.Roads.Lanes
         public static RailCrossSection RailOf(CrossSection section) =>
             section == null || section.Network != TrackNetwork.Rail || string.IsNullOrEmpty(section.Id) ? null : RailPresets.Get(section.Id);
 
+        /// <summary>
+        /// Whether two sections have track of the same gauges (#1314): the main one and, on a dual-gauge railway,
+        /// the second. Two sections without track do; one with and one without do not.
+        /// </summary>
+        public static bool SameGauges(CrossSection a, CrossSection b)
+        {
+            if (a == null || b == null) return ReferenceEquals(a, b);
+            if (a.TrackGaugeMm != b.TrackGaugeMm) return false;
+            return a.Id == b.Id || (RailOf(a)?.SecondGaugeMm ?? 0) == (RailOf(b)?.SecondGaugeMm ?? 0);
+        }
+
+        /// <summary>Whether rebuilding one section as the other relays track at another gauge (#1314): both have track, of different gauges.</summary>
+        public static bool ChangesGauge(CrossSection from, CrossSection to) =>
+            from != null && to != null && TrackGauges.IsSet(from.TrackGaugeMm) && TrackGauges.IsSet(to.TrackGaugeMm) && !SameGauges(from, to);
+
         /// <summary>A section holding only another's pipes and cables (to price them apart from a railway's track).</summary>
         public static CrossSection WithModulesOf(this CrossSection empty, CrossSection from)
         {
@@ -183,6 +224,8 @@ namespace OpenSquare.Core.Roads.Lanes
             var lanes = new List<LaneSpec>();
             foreach (RailStrip strip in rail.Strips)
             {
+                // A guided tram's tyres run on a concrete slab, not on sleepers in ballast (#1283).
+                Surface bed = strip.IsTrack && CentralRail.Is(strip.GaugeMm) ? Surface.Concrete : Surface.Ballast;
                 lanes.Add(strip.IsTrack
                     ? new LaneSpec(LaneType.Rail, strip.Direction switch
                     {
@@ -190,7 +233,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         TrackDirection.Backward => LaneDirection.Backward,
                         // A single or reversible track: trains run it either way (one lane, a traffic lane each way).
                         _ => LaneDirection.Both,
-                    }, strip.Width, Surface.Ballast)
+                    }, strip.Width, bed)
                     : new LaneSpec(LaneType.Buffer, LaneDirection.Both, strip.Width, Surface.Ballast));
             }
 

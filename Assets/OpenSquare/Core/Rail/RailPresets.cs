@@ -298,6 +298,13 @@ namespace OpenSquare.Core.Rail
             kind == RailKind.Metro && e == Electrification.ThirdRail && secondGaugeMm == 0 && Allowed(kind, e, rules);
 
         /// <summary>
+        /// Whether a kind's track comes with a central guide rail instead of rails (#1283), for guided trams
+        /// off the street: light rail, with overhead wire or none (a conductor rail would be in the way of the tyres).
+        /// </summary>
+        public static bool CentralRailForm(RailKind kind, Electrification e, int secondGaugeMm = 0) =>
+            kind == RailKind.LightRail && e != Electrification.ThirdRail && secondGaugeMm == 0;
+
+        /// <summary>
         /// <paramref name="id"/> and <paramref name="tail"/> together when they fit
         /// <see cref="MaxIdBytes"/>; else the id cut, "~" and a hash of the whole,
         /// then the tail (see <see cref="IdOf"/>).
@@ -327,7 +334,7 @@ namespace OpenSquare.Core.Rail
         public static string GaugeWord(int gaugeMm, int secondGaugeMm, RailRules rules) =>
             secondGaugeMm > 0 ? "dual-" + rules.GaugeName(gaugeMm) + "-" + rules.GaugeName(secondGaugeMm) : rules.GaugeName(gaugeMm);
 
-        /// <summary>The gauges a kind's presets come in: its own first, then the others the rules name, then the dual pairs.</summary>
+        /// <summary>The gauges a kind's presets come in: its own first, then the others the rules name, then the dual pairs, then light rail's central guide rail (0, #1283).</summary>
         public static List<(int gauge, int second)> GaugeOptions(RailKind kind, RailRules rules)
         {
             List<int> gauges = rules.GaugesOf(kind);
@@ -344,6 +351,9 @@ namespace OpenSquare.Core.Rail
                     options.Add((first, second));
                 }
             }
+
+            // The central guide rail, last (#1283): no gauge of the rules, a form of the track.
+            if (CentralRailForm(kind, Electrification.Overhead)) options.Add((CentralRail.GaugeMm, 0));
 
             return options;
         }
@@ -371,6 +381,7 @@ namespace OpenSquare.Core.Rail
                         {
                             foreach ((int gauge, int second) in GaugeOptions(kind, rules))
                             {
+                                if (CentralRail.Is(gauge) && !CentralRailForm(kind, e, second)) continue;   // #1283
                                 if (kind == RailKind.Rack && rules.RackSystems.Count > 0)
                                 {
                                     // One preset per rack system (#427): Abt, Strub, Riggenbach, Locher.
@@ -431,10 +442,12 @@ namespace OpenSquare.Core.Rail
         /// interspace for masts between the pairs when wired. Overhead wire
         /// widens the cess for masts. <paramref name="rubberTyred"/> equips the
         /// tracks for rubber-tyred trains (#1189) where the rules offer it
-        /// (<see cref="OffersRubberTyred"/>); elsewhere it is ignored. <paramref name="glazed"/>
+        /// (<see cref="OffersRubberTyred"/>); elsewhere it is ignored. A gauge of 0 lays light rail with a
+        /// central guide rail (#1283), its tracks as close as the type's (<see cref="CentralRail.LaneMetres"/>);
+        /// a kind with no such form keeps its own gauge. <paramref name="glazed"/>
         /// makes a vacuum tube glass-topped (#1179, <see cref="OffersGlazed"/>); elsewhere it is ignored.
         /// </summary>
-        public static RailCrossSection Compose(RailKind kind, int tracks, Electrification e, RailRules rules, int gaugeMm = 0, int secondGaugeMm = 0, PowerSystem power = default,
+        public static RailCrossSection Compose(RailKind kind, int tracks, Electrification e, RailRules rules, int gaugeMm = TrackGauges.Unset, int secondGaugeMm = 0, PowerSystem power = default,
             RackSystemRules rack = null, bool rubberTyred = false, bool glazed = false)
         {
             rubberTyred = rubberTyred && OffersRubberTyred(kind, e, rules, secondGaugeMm);
@@ -460,8 +473,10 @@ namespace OpenSquare.Core.Rail
 
             RailKindRules k = rules.Kind(kind);
             float cess = k.CessWidth + (e == Electrification.Overhead ? k.MastWidth : 0f);
-            int gauge = gaugeMm > 0 ? gaugeMm : k.GaugeMm;
-            RailStrip Track(TrackDirection d, TrackRole r) => new RailStrip(RailStripType.Track, k.TrackSpacing, d, r, gauge, secondGaugeMm);
+            bool central = CentralRail.Is(gaugeMm) && CentralRailForm(kind, e, secondGaugeMm);
+            int gauge = gaugeMm > 0 || central ? gaugeMm : k.GaugeMm;
+            float spacing = central ? Math.Min(k.TrackSpacing, CentralRail.LaneMetres) : k.TrackSpacing;
+            RailStrip Track(TrackDirection d, TrackRole r) => new RailStrip(RailStripType.Track, spacing, d, r, gauge, secondGaugeMm);
 
             var strips = new List<RailStrip> { new RailStrip(RailStripType.Cess, cess) };
             switch (tracks)
@@ -503,7 +518,7 @@ namespace OpenSquare.Core.Rail
             {
                 speed = Math.Min(speed, rules.DualGaugeMaxSpeed);
             }
-            else if (gauge < RailRules.StandardGaugeMm)
+            else if (!central && gauge < RailRules.StandardGaugeMm)
             {
                 speed = Math.Min(speed, rules.NarrowGaugeMaxSpeed);
             }
@@ -522,6 +537,7 @@ namespace OpenSquare.Core.Rail
                 // #1150: the region's rules say; rubber-tyred track returns the current through its rails (#1189).
                 ReturnRail = e == Electrification.ThirdRail && k.ReturnRail && !rubberTyred,
                 RubberTyred = rubberTyred, // #1189
+                ThirdRailSide = k.ThirdRailSide, // #1177
                 Glazed = glazed, // #1179
             };
         }

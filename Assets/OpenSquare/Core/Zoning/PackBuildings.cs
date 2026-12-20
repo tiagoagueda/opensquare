@@ -21,6 +21,73 @@ namespace OpenSquare.Core.Zoning
         /// <summary>Smallest share of the floor area the zone allows on a plot that a model must use.</summary>
         public const float MinUseOfAllowedArea = 0.25f;
 
+        /// <summary>
+        /// A model is dense enough for its zone when it uses this share of the floor area the zone allows
+        /// on its plot (issue #1170). Where such models exist the others are not picked, so a zone made
+        /// for blocks does not grow one-home terraces; where none does (a zone for houses) every model that fits still grows.
+        /// </summary>
+        public const float DenseUseOfAllowedArea = 0.65f;
+
+        /// <summary>A plot cut to a model may be this many times the zone's widest frontage, so a block of flats wider than its usual plots can grow.</summary>
+        public const float WideModelFactor = 2f;
+
+        /// <summary>The floor area of a model of this footprint and storeys, and what the zone allows on a plot of this area.</summary>
+        public static bool IsDense(float floorArea, float allowedArea) =>
+            allowedArea > 0f && floorArea >= allowedArea * DenseUseOfAllowedArea - 0.01f && floorArea <= allowedArea + 0.01f;
+
+        /// <summary>
+        /// The widths of the models that can grow in a zone, by where they go in a row, so plots are cut to fit them
+        /// (see <see cref="PlotWidths"/>): models of the zone's group, no taller than it allows and shallow enough for its
+        /// deepest plot. Of the models for anywhere (and the middle of a row) only the dense ones (<see cref="IsDense"/>,
+        /// on a plot of the zone's middle depth) count when there are any.
+        /// </summary>
+        public static PlotWidths WidthsFor(ZoneRules zone, IReadOnlyList<CatalogAsset> growables)
+        {
+            var any = new SortedSet<float>();
+            var anyDense = new SortedSet<float>();
+            var endLeft = new SortedSet<float>();
+            var endRight = new SortedSet<float>();
+            var cornerLeft = new SortedSet<float>();
+            var cornerRight = new SortedSet<float>();
+            bool attached = zone.SideSetback < 0.5f;
+            float gaps = 2f * zone.SideSetback;
+            float typicalDepth = (zone.MinDepth + zone.MaxDepth) * 0.5f;
+            if (growables != null)
+            {
+                foreach (CatalogAsset a in growables)
+                {
+                    AssetDefinition d = a.Definition;
+                    if (!d.Zones.Contains(zone.Group) || d.HeightMetres > zone.MaxHeight + 0.01 ||
+                        d.DepthMetres > zone.MaxDepth - zone.FrontSetback - zone.RearSetback + 0.01 || d.WidthMetres <= 0)
+                    {
+                        continue;
+                    }
+
+                    float w = (float)System.Math.Round(d.WidthMetres, 2);
+                    float floor = w * (float)d.DepthMetres * System.Math.Max(1, d.Storeys);
+                    bool dense = IsDense(floor, zone.MaxFloorAreaRatio * (w + gaps) * typicalDepth);
+                    switch (d.Placement)
+                    {
+                        case "": any.Add(w); if (dense) anyDense.Add(w); break;
+                        case "middle": if (attached) { any.Add(w); if (dense) anyDense.Add(w); } break;
+                        case "end-left": if (attached) endLeft.Add(w); break;
+                        case "end-right": if (attached) endRight.Add(w); break;
+                        case "corner-left": if (attached) cornerLeft.Add(w); break;
+                        case "corner-right": if (attached) cornerRight.Add(w); break;
+                    }
+                }
+            }
+
+            return new PlotWidths
+            {
+                Any = new List<float>(anyDense.Count > 0 ? anyDense : any).ToArray(),
+                EndLeft = new List<float>(endLeft).ToArray(),
+                EndRight = new List<float>(endRight).ToArray(),
+                CornerLeft = new List<float>(cornerLeft).ToArray(),
+                CornerRight = new List<float>(cornerRight).ToArray(),
+            };
+        }
+
         /// <summary>The use a growable type puts its floor area into.</summary>
         public static BuildingUse UseOf(BuildingType type) => type switch
         {
@@ -67,6 +134,15 @@ namespace OpenSquare.Core.Zoning
 
             bool attached = zone.SideSetback < 0.5f;
             float buildable = plot.Frontage - 2f * zone.SideSetback;
+
+            // Dense zones grow dense models: where one that suits this plot uses most of the floor area allowed, the rest wait (#1170).
+            float allowed = zone.MaxFloorAreaRatio * plot.Area.Area;
+            bool anyDense = false;
+            foreach ((CatalogAsset asset, Building b) in fits)
+            {
+                if (Rank(asset.Definition.Placement, plot.Ends, attached) >= 0 && IsDense(b.FloorArea, allowed)) anyDense = true;
+            }
+
             int best = int.MaxValue;
             bool bestFills = false;
             var chosenFrom = new List<(CatalogAsset, Building)>();
@@ -74,6 +150,7 @@ namespace OpenSquare.Core.Zoning
             {
                 int rank = Rank(asset.Definition.Placement, plot.Ends, attached);
                 if (rank < 0) continue;
+                if (anyDense && !IsDense(b.FloorArea, allowed)) continue;
                 float width = (float)asset.Definition.WidthMetres;
                 bool fills = attached ? width >= buildable - 0.3f : width >= buildable * 0.75f;
                 if (rank < best || (rank == best && fills && !bestFills))

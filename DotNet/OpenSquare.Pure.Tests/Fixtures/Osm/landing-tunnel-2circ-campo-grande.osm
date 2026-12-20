@@ -1,0 +1,295 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- landing-tunnel-2circ-campo-grande: a sunk trunk tunnel that lands where the street before it is too short, crossed a metre before it meets the next tunnel (#1248: the landing left a 1 m piece). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 250 m of 38.72478, -9.15732 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7225342" minlon="-9.1601986" maxlat="38.7270258" maxlon="-9.1544414"/>
+  <node id="203967546" lat="38.7245021" lon="-9.1594596"/>
+  <node id="207268260" lat="38.7245038" lon="-9.1597335"/>
+  <node id="207268261" lat="38.7243332" lon="-9.1605592"/>
+  <node id="207273532" lat="38.7242712" lon="-9.1605390"/>
+  <node id="207273534" lat="38.7244401" lon="-9.1597113"/>
+  <node id="1106335469" lat="38.7248951" lon="-9.1561578"/>
+  <node id="1106335696" lat="38.7248554" lon="-9.1575182"/>
+  <node id="1106335975" lat="38.7246533" lon="-9.1589552"/>
+  <node id="1106335983" lat="38.7248225" lon="-9.1582078"/>
+  <node id="1106336271" lat="38.7245539" lon="-9.1594474"/>
+  <node id="1106336303" lat="38.7246780" lon="-9.1584626"/>
+  <node id="1106336489" lat="38.7248210" lon="-9.1570432"/>
+  <node id="1106336519" lat="38.7250676" lon="-9.1531496"/>
+  <node id="1106336563" lat="38.7248029" lon="-9.1575518"/>
+  <node id="1106336597" lat="38.7247513" lon="-9.1580286"/>
+  <node id="1106336607" lat="38.7246886" lon="-9.1584955"/>
+  <node id="1106336671" lat="38.7247143" lon="-9.1581948"/>
+  <node id="1106336728" lat="38.7248040" lon="-9.1580245"/>
+  <node id="1106336774" lat="38.7246885" lon="-9.1588508"/>
+  <node id="1106336938" lat="38.7249163" lon="-9.1574021"/>
+  <node id="1106336986" lat="38.7248930" lon="-9.1568816">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="1106337144" lat="38.7247475" lon="-9.1584429"/>
+  <node id="1106337190" lat="38.7250744" lon="-9.1537277"/>
+  <node id="3954508791" lat="38.7247581" lon="-9.1578276"/>
+  <node id="7058745972" lat="38.7243880" lon="-9.1599594">
+    <tag k="natural" v="tree"/>
+  </node>
+  <node id="8651357067" lat="38.7247271" lon="-9.1587146"/>
+  <node id="8651357068" lat="38.7247478" lon="-9.1586314"/>
+  <node id="8651357069" lat="38.7247697" lon="-9.1585411"/>
+  <node id="8651357070" lat="38.7247880" lon="-9.1584524"/>
+  <node id="8651357071" lat="38.7248046" lon="-9.1583456"/>
+  <node id="8651357076" lat="38.7249213" lon="-9.1573337"/>
+  <node id="8651357077" lat="38.7249223" lon="-9.1572629"/>
+  <node id="8651357078" lat="38.7249208" lon="-9.1571900"/>
+  <node id="8651357112" lat="38.7246511" lon="-9.1586314"/>
+  <node id="8651357113" lat="38.7247378" lon="-9.1580093"/>
+  <node id="8651357114" lat="38.7247768" lon="-9.1576297"/>
+  <node id="8651357115" lat="38.7247996" lon="-9.1574109"/>
+  <node id="8651357116" lat="38.7248038" lon="-9.1573070"/>
+  <node id="9802143815" lat="38.7249310" lon="-9.1555319">
+    <tag k="mapillary" v="150614473633013"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="10089444303" lat="38.7245295" lon="-9.1593848"/>
+  <node id="10089444304" lat="38.7247727" lon="-9.1572594"/>
+  <node id="11223504298" lat="38.7249749" lon="-9.1548215">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="note" v="F050387414"/>
+    <tag k="ref" v="PT_FIXO 50"/>
+  </node>
+  <node id="14455097036" lat="38.7249794" lon="-9.1547401"/>
+  <way id="19837196">
+    <nd ref="207268260"/>
+    <nd ref="207268261"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="hazmat" v="no"/>
+    <tag k="hgv" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="3.8"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Avenida Engenheiro Duarte Pacheco"/>
+    <tag k="name:etymology:wikidata" v="Q10268881"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="19837379">
+    <nd ref="207273532"/>
+    <nd ref="7058745972"/>
+    <nd ref="207273534"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="description" v="Toponímia: Autarca, Politico, Presidente da CML. Início: Rua Artilharia 1. Fim: Auto - Estrada."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="3.8"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Avenida Engenheiro Duarte Pacheco"/>
+    <tag k="name:etymology:wikidata" v="Q10268881"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3024"/>
+    <tag k="start_date" v="1948-06-25"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3024"/>
+  </way>
+  <way id="19837385">
+    <nd ref="207273534"/>
+    <nd ref="203967546"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="description" v="Toponímia: Autarca, Politico, Presidente da CML. Início: Rua Artilharia 1. Fim: Auto - Estrada."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="3.8"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Avenida Engenheiro Duarte Pacheco"/>
+    <tag k="name:etymology:wikidata" v="Q10268881"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3024"/>
+    <tag k="start_date" v="1948-06-25"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3024"/>
+  </way>
+  <way id="95408947">
+    <nd ref="8651357116"/>
+    <nd ref="1106336489"/>
+    <nd ref="1106335469"/>
+    <nd ref="9802143815"/>
+    <nd ref="11223504298"/>
+    <nd ref="14455097036"/>
+    <nd ref="1106336519"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="-2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Túnel do Marquês"/>
+    <tag k="name:etymology:wikidata" v="Q319511"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="95408957">
+    <nd ref="1106336986"/>
+    <nd ref="8651357078"/>
+    <nd ref="8651357077"/>
+    <nd ref="8651357076"/>
+    <nd ref="1106336938"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Campolide;Amoreiras"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="95408958">
+    <nd ref="1106336938"/>
+    <nd ref="1106335983"/>
+    <nd ref="8651357071"/>
+    <nd ref="8651357070"/>
+    <nd ref="8651357069"/>
+    <nd ref="8651357068"/>
+    <nd ref="8651357067"/>
+    <nd ref="1106336774"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Campolide;Amoreiras"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:left" v="no"/>
+    <tag k="sidewalk:right" v="separate"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95408999">
+    <nd ref="1106336271"/>
+    <nd ref="207268260"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="description" v="Toponímia: Autarca, Politico, Presidente da CML. Início: Rua Artilharia 1. Fim: Auto - Estrada."/>
+    <tag k="foot" v="no"/>
+    <tag k="hazmat" v="no"/>
+    <tag k="hgv" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="3.8"/>
+    <tag k="name" v="Avenida Engenheiro Duarte Pacheco"/>
+    <tag k="name:etymology:wikidata" v="Q10268881"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3024"/>
+    <tag k="start_date" v="1948-06-25"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3024"/>
+  </way>
+  <way id="95409013">
+    <nd ref="203967546"/>
+    <nd ref="8651357112"/>
+    <nd ref="1106336303"/>
+    <nd ref="1106336671"/>
+    <nd ref="8651357113"/>
+    <nd ref="3954508791"/>
+    <nd ref="8651357114"/>
+    <nd ref="8651357115"/>
+    <nd ref="8651357116"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="437891395">
+    <nd ref="1106337190"/>
+    <nd ref="1106336986"/>
+    <nd ref="1106335696"/>
+    <nd ref="1106336728"/>
+    <nd ref="1106337144"/>
+    <nd ref="1106335975"/>
+    <nd ref="1106336271"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="hazmat" v="no"/>
+    <tag k="hgv" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="3.8"/>
+    <tag k="name" v="Túnel do Marquês"/>
+    <tag k="name:etymology:wikidata" v="Q319511"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="1102578338">
+    <nd ref="203967546"/>
+    <nd ref="10089444303"/>
+    <nd ref="1106336607"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Campolide"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Túnel do Marquês"/>
+    <tag k="name:etymology:wikidata" v="Q319511"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="1102578339">
+    <nd ref="1106336607"/>
+    <nd ref="1106336597"/>
+    <nd ref="1106336563"/>
+    <nd ref="10089444304"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Campolide"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Túnel do Marquês"/>
+    <tag k="name:etymology:wikidata" v="Q319511"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

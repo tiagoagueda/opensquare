@@ -551,8 +551,8 @@ namespace OpenSquare.Tests
             TransitVehicleType hill = TransitVehicleCatalog.Type("tram.hill");
             Assert.That(modern.GaugeMm, Is.EqualTo(1435));
             Assert.That(hill.GaugeMm, Is.EqualTo(1000), "the hill tram is metre gauge");
-            Assert.That(Traction.GaugeFits(modern.GaugeMm, 0), Is.True, "a road with no gauge set has standard gauge");
-            Assert.That(Traction.GaugeFits(hill.GaugeMm, 0), Is.False);
+            Assert.That(Traction.GaugeFits(modern.GaugeMm, OpenSquare.Core.Rail.TrackGauges.Unset), Is.True, "a road with no gauge set has standard gauge");
+            Assert.That(Traction.GaugeFits(hill.GaugeMm, OpenSquare.Core.Rail.TrackGauges.Unset), Is.False);
             Assert.That(Traction.GaugeFits(hill.GaugeMm, 1000), Is.True);
             Assert.That(Traction.GaugeFits(modern.GaugeMm, 1000), Is.False);
 
@@ -561,7 +561,7 @@ namespace OpenSquare.Tests
             Assert.That(Traction.Climbs(modern, 100), Is.False);
             Assert.That(Traction.Climbs(modern, -80), Is.True, "8 % down is 8 %");
             Assert.That(TransitVehicleCatalog.Types.Where(t => t.Mode == TransitMode.Tram).All(t => t.UsesWire && t.NeedsWire), Is.True);
-            Assert.That(TransitVehicleCatalog.Type("bus.city").GaugeMm, Is.EqualTo(0), "road vehicles have no gauge");
+            Assert.That(TransitVehicleCatalog.Type("bus.city").GaugeMm, Is.EqualTo(OpenSquare.Core.Rail.TrackGauges.Unset), "road vehicles have no gauge");
         }
 
         [Test]

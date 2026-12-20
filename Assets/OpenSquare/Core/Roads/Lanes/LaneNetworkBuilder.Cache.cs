@@ -425,21 +425,21 @@ namespace OpenSquare.Core.Roads.Lanes
 
         static bool SameSpec(in LaneSpec a, in LaneSpec b) =>
             a.Type == b.Type && a.Direction == b.Direction && Same(a.Width, b.Width) && a.Surface == b.Surface && a.Turns == b.Turns &&
-            a.Change == b.Change && Same(a.SpeedLimit, b.SpeedLimit) && a.Vehicles == b.Vehicles;
+            a.Change == b.Change && Same(a.SpeedLimit, b.SpeedLimit) && a.Vehicles == b.Vehicles && a.TramForm == b.TramForm && a.Mapped == b.Mapped;
 
         /// <summary>The number of <see cref="NetLane"/> fields <see cref="SameLane"/> compares: a test checks it against the struct, so a new field is not forgotten.</summary>
-        public const int KeyedLaneFields = 36;
+        public const int KeyedLaneFields = 40;
 
         /// <summary>The number of <see cref="LaneSpec"/> fields <see cref="SameSpec"/> compares.</summary>
-        public const int KeyedSpecFields = 8;
+        public const int KeyedSpecFields = 10;
 
         static bool SameLane(in NetLane a, in NetLane b) =>
             a.Segment == b.Segment && a.Index == b.Index && a.Key == b.Key && a.Type == b.Type && a.Direction == b.Direction &&
             a.Surface == b.Surface && a.Allowed == b.Allowed && a.AccessOnly == b.AccessOnly && a.Vehicles == b.Vehicles &&
             a.Turns == b.Turns && a.Change == b.Change && a.Kerb.Equals(b.Kerb) && a.Overhead == b.Overhead && a.GaugeMm == b.GaugeMm &&
-            a.RailKind == b.RailKind && a.GaugeChanger == b.GaugeChanger && a.Power.Equals(b.Power) && a.RubberTyred == b.RubberTyred && a.Glazed == b.Glazed && a.WrongLine == b.WrongLine && Same(a.Curve, b.Curve) &&
+            a.RailKind == b.RailKind && a.GaugeChanger == b.GaugeChanger && a.ChangerSecondMm == b.ChangerSecondMm && a.Power.Equals(b.Power) && a.RubberTyred == b.RubberTyred && a.Glazed == b.Glazed && a.WrongLine == b.WrongLine && a.Gauntlet == b.Gauntlet && a.MappedTrack == b.MappedTrack && Same(a.Curve, b.Curve) &&
             Same(a.Length, b.Length) && Same(a.Width, b.Width) && Same(a.SpeedLimit, b.SpeedLimit) && Same(a.HeavySpeedLimit, b.HeavySpeedLimit) &&
-            Same(a.CurveSpeed, b.CurveSpeed) && a.Tunnel == b.Tunnel && a.Class == b.Class && a.DangerousGoods == b.DangerousGoods &&
+            Same(a.CurveSpeed, b.CurveSpeed) && a.Tunnel == b.Tunnel && a.OnSurface == b.OnSurface && a.Class == b.Class && a.DangerousGoods == b.DangerousGoods &&
             a.Pocket == b.Pocket && a.PocketParent == b.PocketParent && Same(a.PocketTaper, b.PocketTaper) &&
             a.FromJunction == b.FromJunction && a.ToJunction == b.ToJunction && a.TurnStart == b.TurnStart && a.TurnCount == b.TurnCount;
 
@@ -513,7 +513,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     for (int m = 0; m < a.StageMovements[s].Length; m++)
                     {
                         StageMovementInput x = a.StageMovements[s][m], y = b.StageMovements[s][m];
-                        if (x.FromSegment != y.FromSegment || x.ToSegment != y.ToSegment || x.Crossing != y.Crossing || x.Yield != y.Yield) return false;
+                        if (x.FromSegment != y.FromSegment || x.ToSegment != y.ToSegment || x.Crossing != y.Crossing || x.Yield != y.Yield || x.Traffic != y.Traffic) return false;
                     }
                 }
             }

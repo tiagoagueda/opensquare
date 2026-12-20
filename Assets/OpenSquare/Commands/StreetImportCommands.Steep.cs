@@ -107,6 +107,6 @@ namespace OpenSquare.Commands
         static float MaxGradeOf(CrossSection section) =>
             RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail)
-                : RoadEngineering.MaxGrade(section?.Class ?? RoadClass.Local);
+                : RoadEngineering.MaxGrade(section?.Class ?? RoadClass.Local, section?.Link ?? false); // a slip road its own (#1244)
     }
 }

@@ -147,6 +147,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     SpeedLimit = lane.SpeedLimitKmh / 3.6f, // its own limit (issue #923), 0 for the road's
                     Vehicles = lane.Vehicles, // who may use it (issue #926)
+                    TramForm = lane.Gauntlet ? TramStripForm.Gauntlet : TramStripForm.AsPreset, // #1280
                 });
             }
 

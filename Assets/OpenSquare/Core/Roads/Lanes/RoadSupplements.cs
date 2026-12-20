@@ -128,9 +128,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public static bool HasTramLines(CrossSection section) =>
             section != null && section.Network == TrackNetwork.Road && section.Has(LaneType.LightRail);
 
-        /// <summary>The gauge of a street's tram lines, millimetres (a section that names none is standard gauge, 1435).</summary>
+        /// <summary>The gauge of a street's tram lines, millimetres (standard gauge, 1435, where there is no track to have one; 0 for a central guide rail).</summary>
         public static int TramGaugeMm(CrossSection section) =>
-            section != null && section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435;
+            Rail.TrackGauges.OrStandard(section?.TrackGaugeMm ?? Rail.TrackGauges.Unset);
 
         /// <summary>The street with its tram lines in this gauge; a street without tram lines is returned as it is.</summary>
         public static CrossSection WithTramGauge(CrossSection section, int gaugeMm) =>

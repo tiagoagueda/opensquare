@@ -156,6 +156,7 @@ namespace OpenSquare.Commands
                 EndAlong = length,
                 StartControl = piece.StartControl,
                 EndControl = piece.EndControl,
+                Under = piece.Under,   // the streets still to come under it (#1246)
             };
 
             // At a deck's end the street stands at the deck's height: a viaduct up to a deck in the air, a tunnel to one under the ground.

@@ -70,7 +70,12 @@ replaces = ["tiago.old-stations"]     # packages whose assets it takes over in s
   replacing package. Each value is a package id; a package
   may not replace itself, and only the game's own packages may replace a
   `core.*` one. Per-asset aliases (#920) are meant to sit next to this
-  (`AssetCatalog.AddAlias`), checked before it.
+  (`AssetCatalog.AddAlias`), checked before it. To redraw one real
+  landmark of a package that holds others (the shipped pieces of a bridge
+  in `core.landmarks-portugal`), a located asset names what it stands in for
+  instead: `[location] stands_in_for` (#977, docs/ASSETS.md "Standing in
+  for a shipped landmark"), which changes what a real map places, not what
+  a save loads.
 - **Achievements**: packages carry no achievements flag. Each achievement
   declares which kinds of packages it allows; a resolved set reports the
   kinds loaded beyond the game's own (`ModResolution.ModdedKinds`, `None`
@@ -912,7 +917,7 @@ name = "Boulevard"                  # translated through the package's languages
 class = "arterial"                  # local, collector, arterial, rural, motorway, footway, trunk
 speed = 50                          # signed limit, km/h (a class's usual limit takes the ruleset's)
 lanes = [                           # left to right looking forward, right-hand traffic
-  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...]
+  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...] [gauntlet]
   "parking backward 4.8",
   "driving backward 3.5",
   "median both 2",
@@ -924,7 +929,7 @@ lanes = [                           # left to right looking forward, right-hand 
 supplements = ["water", "trees"]    # optional: road menu supplements switched on in order
 starter = ["water", "low-voltage"]  # optional: utility lines the road tool adds when a player picks the preset; not part of it
 overhead = ["trolleybus"]           # optional: trolleybus, tram, rail, third-rail
-gauge = 1000                        # optional: tram track gauge, mm (default standard)
+gauge = 1000                        # optional: tram track gauge, mm (left out: 1435, standard); 0 is a central guide rail (#1307)
 parking = "angled"                  # optional: bays of every parking strip: parallel (default), angled, perpendicular
 bays = ["disabled 2", "ev-charging 1"]  # optional: reserved bays per 100 m of kerb, 1 to 20 each
 charger = "dc-fast"                 # optional, with ev-charging bays: ac-slow (default), ac-fast, dc-fast, dc-high
@@ -951,6 +956,13 @@ Lane types: `driving`, `parking`, `sidewalk`, `shoulder`, `biking`, `bus`,
 `concrete`, `setts`, `calcada`, `gravel`, `dirt`, `pavers`, `grass`,
 `ballast`.
 
+*Tram gauge* (`gauge`): the width of the street's tram track in millimetres,
+standard gauge (1435) when left out. Since #1307, 0 is a single central guide
+rail, for guided trams of the Translohr type. The game has never written a 0
+for standard gauge, so files it made read as before; in a file written by hand,
+take a `gauge = 0` meant as standard gauge out. A `gauge = 1`, the guide rail
+of builds just before #1307, is read as 0.
+
 *Turn markings* (`turns=`, after the surface if there is one) are the
 arrows painted on a lane before the junction it leads into, like OSM's
 `turn:lanes`: `u-turn`, `left`, `slight-left`, `straight`, `slight-right`,
@@ -967,6 +979,10 @@ on), and `users=` names the road users it is for: `car`, `motorcycle`,
 `lorry`, `bus`, `taxi`, `bike`, joined by `+`, within those its kind carries
 (a bus lane never takes cars). Without them a lane keeps the road's limit and
 all its kind's users. A landmark deck's preset keeps them on the deck.
+
+*Gauntlet tram track* (#1280; the last word): `light-rail both 3.2 setts
+gauntlet` lays both tracks interlaced in the room of one, as a preset whose id
+starts with `tram-gauntlet` does. Only tram track that runs `both` ways takes it.
 
 *Kerb parking* (`parking`, `bays`, `charger`) is the kerb layout the road
 menu sets (`CrossSection.Kerb`, `KerbParking`), and applies to every parking

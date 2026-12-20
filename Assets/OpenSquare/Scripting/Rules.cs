@@ -98,13 +98,16 @@ namespace OpenSquare.Scripting
             Core.Transit.TransitRules.Current = ruleset?.Transit;
             Core.Zoning.ZoneCatalog.Set(ruleset?.Zones, ruleset?.Construction);
             Core.Roads.RoadEngineering.Set(ruleset == null ? null : RoadLimitsOf(ruleset));
+            Core.Roads.RoadEngineering.SetLinkGrades(ruleset == null ? null : LinkGradesOf(ruleset)); // issue #1244
             Core.Roads.RoadSpeedRules.Current = ruleset == null ? null : RoadSpeedRulesOf(ruleset);
             Core.Roads.LampRules.Current = ruleset == null ? null : LampRulesOf(ruleset); // issue #1146
             Core.Transport.BusStopRules.Current = ruleset == null ? null : BusStopRulesOf(ruleset); // issue #824
             Core.Traffic.LorryRules.Current = ruleset == null ? null : LorryRulesOf(ruleset);
             Core.Traffic.MotorcycleRules.Set(ruleset?.Traffic?.MotorcycleSharePermille ?? 0, ruleset?.Traffic?.MotorcycleSharesByCountry, ruleset?.Country); // issue #926
+            Core.Traffic.TramSignalRules.Set(ruleset?.Traffic?.TramSignals, ruleset?.Traffic?.TramSignalsByCountry, ruleset?.Country); // #1259
             Core.Transport.DeliveryWindows.RulesetDefault = ruleset?.Traffic?.LorryDeliveryWindow; // issue #182
             Core.Roads.RoadCurves.Set(ruleset == null ? null : RoadCurvesOf(ruleset));
+            Core.Roads.RoadCurves.SetLinks(ruleset == null ? null : LinkCurvesOf(ruleset)); // issue #1244
             Core.Roads.Bridges.BridgeRules.Current = ruleset?.Bridges;
             Core.Traffic.TrafficPriorityRules.Current = ruleset == null ? null : TrafficPriorityRulesOf(ruleset);
             Core.Disasters.DisasterRules.Current = ruleset?.Disasters; // issue #342; null is the defaults
@@ -149,6 +152,30 @@ namespace OpenSquare.Scripting
             string wanted = roadClass.ToString();
             RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
             return rule == null ? ((float, float)?)null : (rule.MaxGradeBp / 10_000f, rule.MinClearanceCm / 100f);
+        };
+
+        /// <summary>
+        /// The grade slip roads of each kind of road may climb (issue #1244), from the ruleset's road classes that
+        /// name a <c>game_class</c> and a <c>link_max_grade</c> (the first class naming a kind wins); null where none does.
+        /// </summary>
+        public static Func<Core.Roads.Lanes.RoadClass, float?> LinkGradesOf(Ruleset ruleset) => roadClass =>
+        {
+            string wanted = roadClass.ToString();
+            RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
+            return rule == null || rule.LinkMaxGradeBp <= 0 ? (float?)null : rule.LinkMaxGradeBp / 10_000f;
+        };
+
+        /// <summary>
+        /// The design speed (km/h) and least radius (metres, 0 for the standard one) of slip roads of each kind of road
+        /// (issue #1244), from the ruleset's road classes that name a <c>game_class</c> and a <c>link_design_speed</c>
+        /// (the first class naming a kind wins); null where none does.
+        /// </summary>
+        public static Func<Core.Roads.Lanes.RoadClass, (float designKmh, float radius)?> LinkCurvesOf(Ruleset ruleset) => roadClass =>
+        {
+            string wanted = roadClass.ToString();
+            RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
+            if (rule == null || rule.LinkDesignSpeedKmh <= 0) return null;
+            return ((float)rule.LinkDesignSpeedKmh, rule.LinkMinCurveRadiusCm / 100f);
         };
 
         /// <summary>
@@ -391,6 +418,7 @@ namespace OpenSquare.Scripting
             Core.Transport.BusStopRules.Current = null;
             Core.Traffic.LorryRules.Current = null;
             Core.Traffic.MotorcycleRules.Clear();
+            Core.Traffic.TramSignalRules.Reset(); // #1259
             Core.Transport.DeliveryWindows.RulesetDefault = null;
             Core.Traffic.TrafficPriorityRules.Current = null;
             Core.Disasters.EarthquakeRules.Current = null;

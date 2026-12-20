@@ -30,8 +30,31 @@ namespace OpenSquare.Presentation.Transport
 
         readonly List<(Vector3 position, float yaw, string type, float platformEdge)> m_Facilities = new();
 
-        /// <summary>Which of <see cref="m_Facilities"/> are stops beside tram track, drawn as <see cref="TramStopModel"/>.</summary>
-        readonly HashSet<int> m_TramStops = new();
+        /// <summary>
+        /// Which of <see cref="m_Facilities"/> are stops beside tram track, with their form and, for a cape, its
+        /// width across the street (#1262): drawn as <see cref="TramStopModel"/> or a model of their form.
+        /// </summary>
+        readonly Dictionary<int, (Core.Transit.TramStopForm form, float depth, float length, float lean)> m_TramStops = new();
+
+        /// <summary>
+        /// The other forms of tram stop (#1262, <see cref="Core.Transit.TramStops.Layout"/>): the kerbside stop's
+        /// shelter, totem and sign on the pavement; the boarding cape's raised slab, made <see cref="CapeModelDepth"/>
+        /// deep and drawn stretched across to the track, the kerbside stop's furniture on it; the central platform.
+        /// </summary>
+        public const string KerbsideStopModel = "core.europe-transit/tram-stop-kerbside", CapeModel = "core.europe-transit/tram-stop-cape",
+            CentralStopModel = "core.europe-transit/tram-stop-central";
+
+        /// <summary>How deep the cape's slab model is made, metres, and how high (its furniture stands on it).</summary>
+        const float CapeModelDepth = 1f, CapeHeight = 0.3f;
+
+        /// <summary>How far under a platform's model the paving that lengthens it lies, metres (#1322): enough for neither to flicker.</summary>
+        const float UnderModel = 0.01f;
+
+        /// <summary>How far in from the cape's pavement end the furniture on it stands, metres.</summary>
+        const float CapeFurnitureIn = 1.2f;
+
+        /// <summary>The road network the tram stops' forms were read on: a road edit can change them.</summary>
+        uint m_FormRoads = uint.MaxValue;
 
         /// <summary>
         /// The tram stop's platform with its shelter (#436), drawn for a stop
@@ -51,6 +74,14 @@ namespace OpenSquare.Presentation.Transport
         readonly List<Matrix4x4> m_Platforms = new(), m_Canopies = new();
         uint m_PlatformRoads = uint.MaxValue;
         TerrainMap m_PlatformMap;
+
+        static readonly List<(float x, float z)> s_PlatformMiddles = new();
+
+        /// <summary>The middle of every platform section laid now, on the ground plane: where trains open their doors (#1192, <c>ModelMotion.PlatformSideAt</c>).</summary>
+        public static IReadOnlyList<(float x, float z)> PlatformMiddles => s_PlatformMiddles;
+
+        /// <summary>Counts up each time the platforms are laid again, so a reader of <see cref="PlatformMiddles"/> knows its answers are stale.</summary>
+        public static int PlatformVersion { get; private set; }
 
         /// <summary>The car models parked cars are drawn as, for <see cref="m_CarsFor"/> and <see cref="m_CarsSide"/>.</summary>
         CatalogAsset[] m_CarModels = System.Array.Empty<CatalogAsset>();
@@ -74,11 +105,13 @@ namespace OpenSquare.Presentation.Transport
             uint version = TransportEditor.Version(em);
             uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
             bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap;
-            if (version != m_Version)
+            if (version != m_Version || roads != m_FormRoads)
             {
                 m_Version = version;
+                m_FormRoads = roads;
                 m_Facilities.Clear();
                 m_TramStops.Clear();
+                Dictionary<Entity, float> trams = null; // the longest at each stop (#1322)
                 foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
                 {
                     TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
@@ -97,10 +130,19 @@ namespace OpenSquare.Presentation.Transport
                     }
 
                     m_Facilities.Add((f.Position, math.degrees(f.Yaw), f.Type.ToString(), -1f));
-                    // A stop beside tram track is a tram stop: drawn as one (#436).
+                    // A stop beside tram track is a tram stop: drawn as one (#436), of its form (#1262).
                     if (type != null && type.Kind == TransportFacilityKind.BusStop && !type.OffStreet && TransportEditor.BesideTramTrack(em, e))
                     {
-                        m_TramStops.Add(m_Facilities.Count - 1);
+                        Core.Transit.TramStopLayout layout = TransportEditor.StopLayout(em, e, out Entity street, out float along);
+                        float length = Core.Transit.TramStops.PlatformMetres;
+                        if (layout != null && !Core.Transit.TramStops.BusesCall(layout.Form))
+                        {
+                            length = TransportEditor.PlatformLength(em, e, street, along, trams ??= TransportEditor.LongestTrams(em));
+                        }
+
+                        m_TramStops[m_Facilities.Count - 1] = layout != null
+                            ? (layout.Form, math.abs(layout.Far - layout.Near), length, Lean(em, street, along, f.Yaw, length))
+                            : (Core.Transit.TramStopForm.Pavement, 0f, length, 0f);
                     }
                 }
             }
@@ -118,11 +160,78 @@ namespace OpenSquare.Presentation.Transport
             for (int i = 0; i < m_Facilities.Count; i++)
             {
                 (Vector3 position, float yaw, string typeId, float _) = m_Facilities[i];
-                if (m_TramStops.Contains(i) && AssetModels.Draw(TramStopModel, position, yaw)) continue;
+                if (m_TramStops.TryGetValue(i, out var tram) && DrawTramStop(position, yaw, tram.form, tram.depth, tram.length, tram.lean)) continue;
                 DrawFacility(position, yaw, TransportCatalog.Type(typeId));
             }
 
             DrawParked(TransportSystem.Of(world), em);
+        }
+
+        /// <summary>
+        /// A tram stop of its form (#1262), its front (+Z) towards the track: false when its model has not
+        /// loaded, for the box to stand in. A form whose own model is missing is drawn as the island platform.
+        /// One longer than its model (#1322) has its raised paving stretched to <paramref name="length"/>:
+        /// a cape is that paving, an island or a central platform keeps its model in the middle of it.
+        /// </summary>
+        static bool DrawTramStop(Vector3 position, float yaw, Core.Transit.TramStopForm form, float depth, float length, float lean)
+        {
+            Quaternion turn = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, lean);
+            switch (form)
+            {
+                case Core.Transit.TramStopForm.Kerbside:
+                    return DrawLeaning(KerbsideStopModel, position, turn) || DrawLeaning(TramStopModel, position, turn);
+                case Core.Transit.TramStopForm.CentralPlatform:
+                    // A tactile strip along each track: two halves back to back.
+                    float half = math.min(depth, Core.Transit.TramStops.CentralPlatformMetres) * 0.5f;
+                    Vector3 aside = turn * Vector3.forward * (half * 0.5f - UnderModel);
+                    DrawLonger(position + aside, turn, half, length);
+                    DrawLonger(position - aside, turn * Quaternion.Euler(0f, 180f, 0f), half, length);
+                    return DrawLeaning(CentralStopModel, position, turn) || DrawLeaning(TramStopModel, position, turn);
+                case Core.Transit.TramStopForm.Cape:
+                    CatalogAsset slab = AssetCatalog.Current?.Find(CapeModel);
+                    if (slab == null || depth <= 0f)
+                    {
+                        return DrawLeaning(TramStopModel, position, turn);
+                    }
+
+                    if (!AssetModels.Draw(slab.Key, Matrix4x4.TRS(position, turn, new Vector3(length / Core.Transit.TramStops.PlatformMetres, 1f, depth / CapeModelDepth))))
+                    {
+                        return false;
+                    }
+
+                    // The shelter, totem and sign on the cape, near its pavement end.
+                    Vector3 back = position - turn * Vector3.forward * math.max(0f, depth * 0.5f - CapeFurnitureIn) + turn * Vector3.up * CapeHeight;
+                    DrawLeaning(KerbsideStopModel, back, turn);
+                    return true;
+                case Core.Transit.TramStopForm.Pavement:
+                    return AssetModels.Draw(TramStopModel, position, yaw);
+                default:
+                    DrawLonger(position, turn, depth, length);
+                    return DrawLeaning(TramStopModel, position, turn);
+            }
+        }
+
+        /// <summary>The raised paving of a platform longer than its model, under the model; nothing for one no longer.</summary>
+        static void DrawLonger(Vector3 position, Quaternion turn, float depth, float length)
+        {
+            if (length <= Core.Transit.TramStops.PlatformMetres + 0.01f || depth <= 0f) return;
+            CatalogAsset slab = AssetCatalog.Current?.Find(CapeModel);
+            if (slab == null) return;
+            AssetModels.Draw(slab.Key, Matrix4x4.TRS(position - turn * Vector3.up * UnderModel, turn,
+                new Vector3(length / Core.Transit.TramStops.PlatformMetres, 1f, (depth - 2f * UnderModel) / CapeModelDepth)));
+        }
+
+        /// <summary>How long a stop on the pavement is taken to be when its street's slope is measured, metres; a longer platform leans with all of it.</summary>
+        const float LeanOver = 20f;
+
+        /// <summary>How far a platform leans with its street, degrees about its front (#1328).</summary>
+        static float Lean(EntityManager em, Entity street, float along, float yaw, float length) =>
+            math.degrees(math.atan(TransportEditor.SlopeAlong(em, street, along, yaw, length > Core.Transit.TramStops.PlatformMetres ? length : LeanOver)));
+
+        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn)
+        {
+            CatalogAsset asset = AssetCatalog.Current?.Find(fullId);
+            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, Vector3.one));
         }
 
         /// <summary>
@@ -156,6 +265,20 @@ namespace OpenSquare.Presentation.Transport
                     LaySection(em, across, across, yaw, track, canopy, out _, out _);
                 }
             }
+
+            s_PlatformMiddles.Clear();
+            foreach (Matrix4x4 m in m_Platforms)
+            {
+                Vector4 middle = m.GetColumn(3);
+                s_PlatformMiddles.Add((middle.x, middle.z));
+            }
+
+            // Underground stations' platforms too (#1192): their boxes hold the platforms the trains stop at.
+            var underground = new List<Core.Underground.UndergroundVolume>();
+            Simulation.Underground.UndergroundStationEditor.AddPlatformVolumes(em, underground);
+            s_PlatformMiddles.AddRange(Core.Underground.UndergroundStations.PlatformSectionMiddles(underground));
+
+            PlatformVersion++;
         }
 
         /// <summary>

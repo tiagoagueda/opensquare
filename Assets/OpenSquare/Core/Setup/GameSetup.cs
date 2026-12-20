@@ -62,6 +62,29 @@ namespace OpenSquare.Core.Setup
         /// people are ordinary newcomers. See FillBuildingsCommand.
         /// </summary>
         FillBuildings = 1 << 7,
+
+        /// <summary>
+        /// Rule by decree (issue #894): whatever the player's side proposes that the mayor, the assembly or a
+        /// referendum would decide is enacted at once, without the state's assets passing to the player.
+        /// </summary>
+        RuleByDecree = 1 << 8,
+
+        /// <summary>
+        /// The state's favour (issue #894): the state grants every request the mayor lobbies for at once,
+        /// without its score or money checks. The player does not become the state.
+        /// </summary>
+        StateGrantsRequests = 1 << 9,
+
+        /// <summary>
+        /// Full demand (issue #894): developers build whatever the zones allow, whatever the demand says.
+        /// </summary>
+        FullDemand = 1 << 10,
+
+        /// <summary>
+        /// Everything unlocked (issue #894): the features and assets that achievements or the scenario keep
+        /// locked are open.
+        /// </summary>
+        UnlockEverything = 1 << 11,
     }
 
     /// <summary>Which side a mode drives or runs on.</summary>

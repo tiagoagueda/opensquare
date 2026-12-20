@@ -29,13 +29,16 @@ namespace OpenSquare.Simulation.Transport
     /// split's statistics of today and yesterday (<see cref="TransitStatsBook.Write"/>)
     /// and the service level the player was last told of (budget cuts,
     /// <see cref="ServiceCuts"/>); older saves read with none so far and the full
-    /// service told.
+    /// service told. Version 6 (#1311, #1332) adds, at the end of the lines' block,
+    /// when each vehicle's rest at its stop is over, the trip that brought it there and
+    /// the track its tail still stands on (<see cref="BusService"/>, BusService.Tails.cs);
+    /// older saves read with every rest over when the vehicle was due to leave.
     /// </summary>
     [SaveSection]
     public sealed class TransitRunsSaveSection : SaveSection
     {
         public override string Id => "transport.runs";
-        public override int Version => 5;
+        public override int Version => 6;
 
         /// <summary>After the traffic (520).</summary>
         public override int Order => 530;

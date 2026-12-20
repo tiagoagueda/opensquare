@@ -9,6 +9,10 @@
 # above its floor, a tower with its rope tower_height up at rope_gauge (its mast
 # carried on down to the ground), a cabin hanging from its grip, its line_livery
 # material in the line's colour.
+# max_tower_turn_degrees: most a tower's deflection sheaves turn the line (#1144);
+# max_angle_station_turn_degrees: most an angle station without passengers turns it
+# (0: none). An angle station costs three quarters of a station unless
+# angle_station_cents says, and half its upkeep unless angle_station_upkeep_year_cents does.
 # wind_hold_ms: above this gust (m/s, from the weather) the line stops and the city is
 # told (#426): a gondola holds at 20 m/s, a tricable, steadier on its track ropes, at 25.
 
@@ -30,6 +34,8 @@ station_width = 14.0
 station_rope_height = 6.0
 tower_height = 20.0
 max_tower_height = 60.0
+max_tower_turn_degrees = 4.0
+max_angle_station_turn_degrees = 90.0
 max_span_metres = 600.0
 min_clearance = 8.0
 max_gradient = 1.0
@@ -63,6 +69,9 @@ station_width = 20.0
 station_rope_height = 8.0
 tower_height = 40.0
 max_tower_height = 120.0
+# Its cabins run on fixed track ropes: towers carry them straight on; it turns only at an angle station.
+max_tower_turn_degrees = 0.0
+max_angle_station_turn_degrees = 60.0
 max_span_metres = 2500.0
 min_clearance = 10.0
 max_gradient = 1.0
@@ -110,6 +119,8 @@ station_width = 12.0
 station_rope_height = 3.6
 tower_height = 10.0
 max_tower_height = 25.0
+max_tower_turn_degrees = 3.0
+max_angle_station_turn_degrees = 45.0
 max_span_metres = 250.0
 min_clearance = 5.5
 max_gradient = 1.0
@@ -150,6 +161,8 @@ station_width = 12.0
 station_rope_height = 3.6
 tower_height = 10.0
 max_tower_height = 30.0
+max_tower_turn_degrees = 3.0
+max_angle_station_turn_degrees = 90.0
 max_span_metres = 350.0
 min_clearance = 6.0
 max_gradient = 1.0
@@ -188,6 +201,9 @@ station_width = 7.0
 station_rope_height = 4.5
 tower_height = 10.0
 max_tower_height = 15.0
+# Skiers are pulled along the ground: a drag lift runs straight from foot to top.
+max_tower_turn_degrees = 0.0
+max_angle_station_turn_degrees = 0.0
 max_span_metres = 120.0
 min_clearance = 4.5
 max_gradient = 0.7
@@ -226,6 +242,8 @@ station_width = 2.5
 station_rope_height = 0.4
 tower_height = 0.4
 max_tower_height = 1.5
+max_tower_turn_degrees = 0.0
+max_angle_station_turn_degrees = 0.0
 max_span_metres = 25.0
 min_clearance = 0.1
 max_gradient = 0.25

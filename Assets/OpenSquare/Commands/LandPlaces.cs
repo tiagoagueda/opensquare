@@ -42,6 +42,8 @@ namespace OpenSquare.Commands
                     return new[] { area.A, area.B, new float2(area.A.x, area.B.y), new float2(area.B.x, area.A.y), (area.A + area.B) * 0.5f };
                 case SetSpeedZoneCommand speedZone:
                     return CommandPermissions.Circle(speedZone.Centre, speedZone.Radius);
+                case SetTrackRestrictionCommand restriction:
+                    return restriction.Radius > 0f ? CommandPermissions.Circle(restriction.Point.xz, restriction.Radius) : new[] { restriction.Point.xz }; // #1002
                 case PlaceBuildingCommand building:
                     return new[] { building.Point };
                 case DemolishBuildingCommand demolish:
