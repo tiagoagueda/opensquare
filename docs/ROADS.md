@@ -2694,7 +2694,7 @@ under it, and a tunnel is left out. The strip is bounded by the road
 surfaces as drawn, 0.1 m inside each edge: from each point of a carriageway a
 line is cast square across, and the gap is what lies between the end of the
 surface it stands on and the next one (`Core/Roads/DrawnSurfaces.cs`, filled
-from `RoadMeshPresenter.Drawn`). So it follows tapers, forks and plates, and
+from `RoadMeshPresenter.TakeDrawn`). So it follows tapers, forks and plates, and
 never lies over a lane. The pieces of a carriageway are strung together
 through their nodes, so the strip runs on through a plain join, a lane gained
 or dropped, and a slip road on the outer side. Where the gap closes, the
@@ -2707,8 +2707,11 @@ motorway and trunk segments whoever built them, so a player's dual
 carriageway made of two one-way roads gets one too; a two-way road with a
 median strip of its own is not touched. The pairing and the outline are
 `Core/Roads/CentralReserve.cs`; the drawing is
-`Presentation/Roads/CentralReservePresenter.cs`, rebuilt when a road is drawn
-anew or the ground changes. Not yet: carriageways whose edges overlap (under 0.4 m
+`Presentation/Roads/CentralReservePresenter.cs`. An edit works out again only
+the pieces of carriageway within reach of what was drawn anew
+(`CentralReserve.Book`), for about 4 ms a frame (12 ms after a map is loaded
+or imported), and redraws only the 256 m squares that differ; during a city
+import it waits for the last batch. Not yet: carriageways whose edges overlap (under 0.4 m
 apart) are drawn as they are; the strip does not cut the ground under it.
 
 ## Construction and roadworks

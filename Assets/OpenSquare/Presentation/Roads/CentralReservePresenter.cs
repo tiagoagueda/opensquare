@@ -17,7 +17,9 @@ namespace OpenSquare.Presentation.Roads
     /// or a rail along each edge on it, and a slab under it on a bridge, so there is no grass sliver or
     /// hole between them. Which carriageways pair, and the strip's outline, is <see cref="CentralReserve"/>,
     /// which bounds it by the road meshes as <see cref="RoadMeshPresenter"/> drew them, so it never lies over one.
-    /// Display only: the network is read, never changed. Rebuilt when a road is drawn anew or the ground changes.
+    /// Display only: the network is read, never changed. A road drawn anew or ground that changes
+    /// brings up to date only what lies beside it (<see cref="CentralReserve.Book"/>), a few milliseconds a frame, and
+    /// only the squares of the map where the strips differ are drawn again; a city import's roads wait for its last batch.
     /// Players' two-way roads and any road that is not a one-way motorway or trunk carriageway are left alone.
     /// </summary>
     public sealed class CentralReservePresenter : MonoBehaviour
@@ -34,14 +36,40 @@ namespace OpenSquare.Presentation.Roads
         readonly List<Vector3>[] m_Normals = { new List<Vector3>(), new List<Vector3>(), new List<Vector3>(), new List<Vector3>() };
         readonly List<int>[] m_Triangles = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
         readonly Material[] m_Materials = new Material[Buckets];
-        readonly Mesh[] m_Meshes = new Mesh[Buckets];
-        RoadMeshPresenter m_Roads;
-        uint m_BuiltStamp;
-        bool m_Built;
 
-        /// <summary>The drawn roads' surfaces, by owner, kept while their mesh is the same one.</summary>
-        Dictionary<long, (Vector3[] Mesh, DrawnSurfaces.Piece Surface)> m_Surfaces = new Dictionary<long, (Vector3[] Mesh, DrawnSurfaces.Piece Surface)>();
-        readonly GroundWatch m_Ground = new GroundWatch();
+        /// <summary>The work a frame, milliseconds: for an edit, and while much is waiting (a map loaded or imported).</summary>
+        const double FrameMs = 4.0, BacklogFrameMs = 12.0;
+
+        /// <summary>With more pieces than this waiting, it is a backlog.</summary>
+        const int Backlog = 200;
+
+        /// <summary>A road as last read.</summary>
+        sealed class Known
+        {
+            public Entity Entity;
+            public uint Revision;
+            public int Seen;
+
+            /// <summary>Its carriageway; null for a road that is none (<see cref="Read"/>).</summary>
+            public CentralReserve.Carriageway Road;
+        }
+
+        RoadMeshPresenter m_Roads;
+        TerrainMap m_Map;
+        uint m_GroundRevision, m_Version, m_Names;
+        bool m_ReadRoads, m_Settled;
+        int m_Seen;
+        CentralReserve.Book m_Book = new CentralReserve.Book();
+        readonly Dictionary<int, Known> m_Known = new Dictionary<int, Known>();
+        readonly List<(Entity Entity, bool Segment, RoadMeshPiece Piece)> m_Drawn = new List<(Entity Entity, bool Segment, RoadMeshPiece Piece)>();
+        readonly List<ChangedArea> m_Changed = new List<ChangedArea>();
+        readonly List<int> m_Gone = new List<int>();
+        readonly System.Diagnostics.Stopwatch m_Clock = new System.Diagnostics.Stopwatch();
+
+        /// <summary>The squares of the map to draw again, and each one's meshes (by bucket, null for none).</summary>
+        readonly HashSet<(int X, int Z)> m_Dirty = new HashSet<(int X, int Z)>();
+        readonly List<(int X, int Z)> m_Done = new List<(int X, int Z)>();
+        readonly Dictionary<(int X, int Z), Mesh[]> m_Tiles = new Dictionary<(int X, int Z), Mesh[]>();
 
         void Awake()
         {
@@ -55,14 +83,24 @@ namespace OpenSquare.Presentation.Roads
             for (int i = 0; i < Buckets; i++)
             {
                 m_Materials[i] = CityMaterials.Lit(colours[i]);
-                m_Meshes[i] = new Mesh { name = "Central reserve " + i };
-                m_Meshes[i].MarkDynamic();
             }
         }
 
-        void OnDestroy()
+        void OnDestroy() => DropTiles();
+
+        void DropTiles()
         {
-            foreach (Mesh m in m_Meshes) Destroy(m);
+            foreach (Mesh[] meshes in m_Tiles.Values) Drop(meshes);
+            m_Tiles.Clear();
+            m_Dirty.Clear();
+        }
+
+        static void Drop(Mesh[] meshes)
+        {
+            foreach (Mesh m in meshes)
+            {
+                if (m != null) Destroy(m);
+            }
         }
 
         void LateUpdate()
@@ -76,22 +114,186 @@ namespace OpenSquare.Presentation.Roads
             EntityManager em = world.EntityManager;
             if (m_Roads == null) m_Roads = FindAnyObjectByType<RoadMeshPresenter>();
             if (m_Roads == null) return;
-            TerrainMap map = MapSession.Current;
-            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if ((!m_Built || m_Roads.DrawnStamp != m_BuiltStamp || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
-            {
-                m_Built = true;
-                m_BuiltStamp = m_Roads.DrawnStamp;
-                using (m_Ground.Watching(map)) Rebuild(em, map);
-            }
+            // Waits for a city import's last batch of streets (issue #1100): its roads are drawn over and over till then.
+            if (!OpenSquare.Simulation.Roads.RoadImport.Holding(em)) Follow(em, MapSession.Current);
 
-            for (int i = 0; i < Buckets; i++)
+            foreach (Mesh[] meshes in m_Tiles.Values)
             {
-                if (m_Meshes[i].vertexCount > 0) Graphics.RenderMesh(new RenderParams(m_Materials[i]), m_Meshes[i], 0, Matrix4x4.identity);
+                for (int i = 0; i < Buckets; i++)
+                {
+                    if (meshes[i] != null) Graphics.RenderMesh(new RenderParams(m_Materials[i]), meshes[i], 0, Matrix4x4.identity);
+                }
             }
         }
 
-        void Rebuild(EntityManager em, TerrainMap map)
+        /// <summary>Takes in what changed since the last frame, and does this frame's share of the work.</summary>
+        void Follow(EntityManager em, TerrainMap map)
+        {
+            m_Clock.Restart();
+            bool goesOn = m_Roads.TakeDrawn(m_Drawn);
+            if (!goesOn)
+            {
+                m_Book = new CentralReserve.Book();
+                m_Known.Clear();
+                DropTiles();
+                m_ReadRoads = false;
+                m_Settled = false;
+            }
+
+            // The ground: the strips on it are laid again, and which stretches are bridges and tunnels is read again.
+            bool ground = map != m_Map || map.DeltaRevision != m_GroundRevision, all = !m_ReadRoads || map != m_Map;
+            if (ground)
+            {
+                m_Changed.Clear();
+                all |= !map.Changes.Since(m_GroundRevision, map.DeltaRevision, m_Changed);
+                m_Map = map;
+                m_GroundRevision = map.DeltaRevision;
+                foreach ((int X, int Z) tile in m_Tiles.Keys)
+                {
+                    float x = tile.X * CentralReserve.Book.TileMetres, z = tile.Z * CentralReserve.Book.TileMetres;
+                    if (all || TerrainChanges.AnyMeets(m_Changed, x, z, x + CentralReserve.Book.TileMetres, z + CentralReserve.Book.TileMetres)) m_Dirty.Add(tile);
+                }
+            }
+
+            uint version = RoadNetworkEditor.GetVersion(em);
+            if (ground || !m_ReadRoads || version != m_Version || m_Names != StreetNameEditor.Changes)
+            {
+                ReadRoads(em, map, ground, all);
+                m_ReadRoads = true;
+                m_Version = version;
+                m_Names = StreetNameEditor.Changes;
+                m_Settled = false;
+            }
+
+            if (m_Drawn.Count > 0)
+            {
+                // First what is gone: an entity built since may have its number.
+                foreach ((Entity entity, bool segment, RoadMeshPiece mesh) in m_Drawn)
+                {
+                    if (mesh == null || mesh.Empty) m_Book.RemoveSurface(Owner(entity, segment));
+                }
+
+                foreach ((Entity entity, bool segment, RoadMeshPiece mesh) in m_Drawn)
+                {
+                    if (mesh != null && !mesh.Empty) m_Book.SetSurface(SurfaceOf(Owner(entity, segment), mesh));
+                }
+
+                m_Drawn.Clear();
+                m_Settled = false;
+            }
+
+            double budget = m_Book.Waiting > Backlog ? BacklogFrameMs : FrameMs;
+            bool GoOn() => m_Clock.Elapsed.TotalMilliseconds < budget;
+            if (!m_Settled)
+            {
+                // Until it is done the strips stay as drawn.
+                if (!m_Book.Work(GoOn)) return;
+                m_Settled = true;
+                m_Book.TakeChangedTiles(m_Dirty);
+            }
+
+            if (m_Dirty.Count == 0) return;
+            m_Done.Clear();
+            foreach ((int X, int Z) tile in m_Dirty)
+            {
+                DrawTile(tile, map);
+                m_Done.Add(tile);
+                if (!GoOn()) break;
+            }
+
+            foreach ((int X, int Z) tile in m_Done) m_Dirty.Remove(tile);
+        }
+
+        /// <summary>Hands the book the carriageways that are new, gone or otherwise than when last read.</summary>
+        void ReadRoads(EntityManager em, TerrainMap map, bool ground, bool all)
+        {
+            m_Seen++;
+            using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment), typeof(RoadCrossSectionInfo));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            for (int i = 0; i < entities.Length; i++)
+            {
+                Entity e = entities[i];
+                if (m_Known.TryGetValue(e.Index, out Known known) && known.Entity == e && known.Revision == segments[i].Revision)
+                {
+                    known.Seen = m_Seen;
+                    if (known.Road == null) continue;
+                    bool moved = ground && (all || OnChangedGround(known.Road));
+                    if (!moved && known.Road.Name == StreetNameEditor.Get(em, e)) continue;
+                }
+                else
+                {
+                    if (known == null) m_Known[e.Index] = known = new Known();
+                    known.Entity = e;
+                    known.Revision = segments[i].Revision;
+                    known.Seen = m_Seen;
+                }
+
+                CentralReserve.Carriageway road = Read(em, map, e);
+                if (road == null)
+                {
+                    if (known.Road != null) m_Book.RemoveRoad(e.Index);
+                }
+                else if (known.Road == null || !Same(road, known.Road))
+                {
+                    m_Book.SetRoad(road);
+                }
+                else
+                {
+                    continue;
+                }
+
+                known.Road = road;
+            }
+
+            m_Gone.Clear();
+            foreach (KeyValuePair<int, Known> pair in m_Known)
+            {
+                if (pair.Value.Seen != m_Seen) m_Gone.Add(pair.Key);
+            }
+
+            foreach (int index in m_Gone)
+            {
+                m_Known.Remove(index);
+                m_Book.RemoveRoad(index);
+            }
+        }
+
+        bool OnChangedGround(CentralReserve.Carriageway road)
+        {
+            foreach (System.Numerics.Vector3 p in road.Line)
+            {
+                if (TerrainChanges.AnyMeets(m_Changed, p.X - SampleMetres, p.Z - SampleMetres, p.X + SampleMetres, p.Z + SampleMetres)) return true;
+            }
+
+            return false;
+        }
+
+        static bool Same(CentralReserve.Carriageway a, CentralReserve.Carriageway b)
+        {
+            if (a.Name != b.Name || a.FromNode != b.FromNode || a.ToNode != b.ToNode || a.Link != b.Link || a.HalfWidth != b.HalfWidth || a.Line.Length != b.Line.Length) return false;
+            for (int k = 0; k < a.Line.Length; k++)
+            {
+                if (a.Line[k] != b.Line[k] || a.Deck[k] != b.Deck[k] || a.Hidden[k] != b.Hidden[k]) return false;
+            }
+
+            return true;
+        }
+
+        static long Owner(Entity entity, bool segment) => segment ? entity.Index : CentralReserve.NodeOwner(entity.Index);
+
+        /// <summary>A drawn road or junction as a surface seen from above (its mesh's arrays are never written again: drawn anew, it gets others).</summary>
+        static DrawnSurfaces.Piece SurfaceOf(long owner, RoadMeshPiece mesh)
+        {
+            Vector3[] vertices = mesh.Vertices, normals = mesh.Normals;
+            int[] parts = mesh.SubMeshes;
+            int[][] triangles = mesh.Triangles;
+            Bounds b = mesh.Bounds;
+            return new DrawnSurfaces.Piece(owner, b.min.x, b.min.z, b.max.x, b.max.z, into => Fill(into, vertices, normals, parts, triangles));
+        }
+
+        /// <summary>Draws one square of the map's strips anew.</summary>
+        void DrawTile((int X, int Z) tile, TerrainMap map)
         {
             for (int i = 0; i < Buckets; i++)
             {
@@ -100,56 +302,35 @@ namespace OpenSquare.Presentation.Roads
                 m_Triangles[i].Clear();
             }
 
-            var roads = new List<CentralReserve.Carriageway>();
-            using (EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment), typeof(RoadCrossSectionInfo)))
-            using (NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp))
-            {
-                for (int i = 0; i < entities.Length; i++)
-                {
-                    CentralReserve.Carriageway road = Read(em, map, entities[i]);
-                    if (road != null) roads.Add(road);
-                }
-            }
-
-            foreach (CentralReserve.Section section in CentralReserve.Find(roads, Surfaces())) Draw(section, map);
-
+            foreach (CentralReserve.Run run in m_Book.Tile(tile)) Draw(run, map);
+            bool any = false;
+            m_Tiles.TryGetValue(tile, out Mesh[] meshes);
             for (int i = 0; i < Buckets; i++)
             {
-                Mesh mesh = m_Meshes[i];
+                if (m_Vertices[i].Count == 0)
+                {
+                    if (meshes != null && meshes[i] != null)
+                    {
+                        Destroy(meshes[i]);
+                        meshes[i] = null;
+                    }
+
+                    continue;
+                }
+
+                any = true;
+                if (meshes == null) m_Tiles[tile] = meshes = new Mesh[Buckets];
+                if (meshes[i] == null) meshes[i] = new Mesh { name = "Central reserve " + i };
+                Mesh mesh = meshes[i];
                 mesh.Clear();
-                if (m_Vertices[i].Count == 0) continue;
                 mesh.indexFormat = m_Vertices[i].Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
                 mesh.SetVertices(m_Vertices[i]);
                 mesh.SetNormals(m_Normals[i]);
                 mesh.SetTriangles(m_Triangles[i], 0, calculateBounds: false);
                 mesh.RecalculateBounds();
             }
-        }
 
-        /// <summary>Every road and junction as drawn, as surfaces seen from above.</summary>
-        DrawnSurfaces Surfaces()
-        {
-            var surfaces = new DrawnSurfaces();
-            var kept = new Dictionary<long, (Vector3[] Mesh, DrawnSurfaces.Piece Surface)>(m_Surfaces.Count);
-            foreach ((Entity entity, bool isSegment, RoadMeshPiece mesh) in m_Roads.Drawn())
-            {
-                if (mesh.Empty) continue;
-                long owner = isSegment ? entity.Index : CentralReserve.NodeOwner(entity.Index);
-                if (!m_Surfaces.TryGetValue(owner, out (Vector3[] Mesh, DrawnSurfaces.Piece Surface) known) || known.Mesh != mesh.Vertices)
-                {
-                    Vector3[] vertices = mesh.Vertices, normals = mesh.Normals;
-                    int[] parts = mesh.SubMeshes;
-                    int[][] triangles = mesh.Triangles;
-                    Bounds b = mesh.Bounds;
-                    known = (vertices, new DrawnSurfaces.Piece(owner, b.min.x, b.min.z, b.max.x, b.max.z, into => Fill(into, vertices, normals, parts, triangles)));
-                }
-
-                kept[owner] = known;
-                surfaces.Add(known.Surface);
-            }
-
-            m_Surfaces = kept;
-            return surfaces;
+            if (!any) m_Tiles.Remove(tile);
         }
 
         /// <summary>A road mesh's upward triangles, its paint and rails left out (they lie on the surface under them).</summary>
@@ -212,9 +393,11 @@ namespace OpenSquare.Presentation.Roads
             };
         }
 
-        void Draw(CentralReserve.Section section, TerrainMap map)
+        /// <summary>One stretch of a section, its barriers closed only where the section itself ends.</summary>
+        void Draw(CentralReserve.Run run, TerrainMap map)
         {
-            List<CentralReserve.Sample> s = section.Samples;
+            CentralReserve.Section section = run.Section;
+            List<CentralReserve.Sample> s = section.Samples.GetRange(run.From, run.To - run.From + 1);
             int n = s.Count;
             System.Func<float, float, float> ground = null;
             if (!section.Deck) ground = (x, z) => map.HeightAt(new Unity.Mathematics.float2(x, z));
@@ -245,7 +428,7 @@ namespace OpenSquare.Presentation.Roads
                 }
             }
 
-            for (int b = 0; b < 2; b++) DrawBarrier(s, profiles, cross, b);
+            for (int b = 0; b < 2; b++) DrawBarrier(s, profiles, cross, b, run.From == 0, run.To == section.Samples.Count - 1);
         }
 
         static Vector3 Pt(in CentralReserve.Sample sample, (float Across, float Y) at)
@@ -254,8 +437,8 @@ namespace OpenSquare.Presentation.Roads
             return new Vector3(p.X, p.Y, p.Z);
         }
 
-        /// <summary>One barrier (the first or second of each sample's profile) along the whole section, a box from sample to sample, closed at both ends.</summary>
-        void DrawBarrier(List<CentralReserve.Sample> s, CentralReserve.Profile[] profiles, (float Across, float Y)[][] cross, int which)
+        /// <summary>One barrier (the first or second of each sample's profile) along a stretch of the section, a box from sample to sample, closed where the section starts and ends.</summary>
+        void DrawBarrier(List<CentralReserve.Sample> s, CentralReserve.Profile[] profiles, (float Across, float Y)[][] cross, int which, bool starts, bool ends)
         {
             int n = s.Count;
             var left = new Vector3[n];
@@ -283,8 +466,8 @@ namespace OpenSquare.Presentation.Roads
                 Quad(Bucket(profiles[k]), left[k] + up(k), right[k] + up(k), right[k + 1] + up(k + 1), left[k + 1] + up(k + 1), Vector3.up);
                 SideOf(profiles[k], left[k], left[k + 1], up(k), up(k + 1), true);
                 SideOf(profiles[k], right[k], right[k + 1], up(k), up(k + 1), false);
-                if (k == 0 || !have[k - 1]) Cap(profiles[k], left[k], right[k], up(k), true);
-                if (k + 2 == n || !have[k + 2]) Cap(profiles[k + 1], left[k + 1], right[k + 1], up(k + 1), false);
+                if (k == 0 ? starts : !have[k - 1]) Cap(profiles[k], left[k], right[k], up(k), true);
+                if (k + 2 == n ? ends : !have[k + 2]) Cap(profiles[k + 1], left[k + 1], right[k + 1], up(k + 1), false);
             }
         }
 

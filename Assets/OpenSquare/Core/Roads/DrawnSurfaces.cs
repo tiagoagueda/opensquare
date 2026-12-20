@@ -191,8 +191,25 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        /// <summary>Takes a piece out again.</summary>
+        public void Remove(Piece piece)
+        {
+            for (int x = Cell(piece.MinX); x <= Cell(piece.MaxX); x++)
+            {
+                for (int z = Cell(piece.MinZ); z <= Cell(piece.MaxZ); z++)
+                {
+                    if (!m_Grid.TryGetValue((x, z), out List<Piece> list)) continue;
+                    list.Remove(piece);
+                    if (list.Count == 0) m_Grid.Remove((x, z));
+                }
+            }
+        }
+
         /// <summary>A road's surface as a plain ribbon: its centre line and half width.</summary>
-        public void AddRibbon(long owner, IReadOnlyList<Vector3> line, float halfWidth)
+        public void AddRibbon(long owner, IReadOnlyList<Vector3> line, float halfWidth) => AddTriangles(owner, Ribbon(line, halfWidth));
+
+        /// <summary>The triangles of a plain ribbon along a centre line, three points each.</summary>
+        public static List<Vector3> Ribbon(IReadOnlyList<Vector3> line, float halfWidth)
         {
             var points = new List<Vector3>();
             Vector3 left = default, right = default;
@@ -208,13 +225,20 @@ namespace OpenSquare.Core.Roads
                 right = r;
             }
 
-            AddTriangles(owner, points);
+            return points;
         }
 
         /// <summary>Upward triangles, three points each.</summary>
         public void AddTriangles(long owner, IReadOnlyList<Vector3> points)
         {
-            if (points.Count < 3) return;
+            Piece piece = PieceOf(owner, points);
+            if (piece != null) Add(piece);
+        }
+
+        /// <summary>A piece of upward triangles, three points each; null for none.</summary>
+        public static Piece PieceOf(long owner, IReadOnlyList<Vector3> points)
+        {
+            if (points.Count < 3) return null;
             float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
             foreach (Vector3 p in points)
             {
@@ -224,10 +248,10 @@ namespace OpenSquare.Core.Roads
                 maxZ = Math.Max(maxZ, p.Z);
             }
 
-            Add(new Piece(owner, minX, minZ, maxX, maxZ, piece =>
+            return new Piece(owner, minX, minZ, maxX, maxZ, piece =>
             {
                 for (int i = 0; i + 2 < points.Count; i += 3) piece.Add(points[i], points[i + 1], points[i + 2]);
-            }));
+            });
         }
 
         /// <summary>Every surface the line from <paramref name="from"/> to <paramref name="to"/> (x east, z north) passes over, in no order.</summary>
