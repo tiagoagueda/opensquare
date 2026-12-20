@@ -183,6 +183,38 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
+        /// A tram stands along the platform, centred on its stop, as a train does (#1322): its front half its length past it,
+        /// so every door is at a platform built as long as it (<see cref="Core.Transit.TramStops.PlatformLength"/>); no
+        /// further than its lane goes. Once the sides are chosen, which is by the places beside the stop.
+        /// </summary>
+        static void CentreOnPlatforms(Line line, LaneLocator locator)
+        {
+            if (line.Travel != TravelMode.Tram) return;
+            float half = line.Profile.Length * 0.5f;
+            void Centre(List<(int lane, float along)> places)
+            {
+                for (int c = 0; places != null && c < places.Count; c++)
+                {
+                    (int lane, float along) = places[c];
+                    places[c] = (lane, math.max(along, math.min(along + half, locator.Network.Lanes[lane].Length - LaneEndRoom)));
+                }
+            }
+
+            for (int i = 0; i < line.Round.Count; i++)
+            {
+                Point stop = line.Round[i];
+                Centre(stop.Candidates);
+                if (stop.All != stop.Candidates) Centre(stop.All);
+                if (stop.Candidates == null || stop.Candidates.Count == 0) continue;
+                stop.Distance = stop.Candidates[0].along;
+                line.Round[i] = stop;
+            }
+        }
+
+        /// <summary>A tram stops this far short of its lane's end, clear of the junction's crossing, metres.</summary>
+        const float LaneEndRoom = 1f;
+
+        /// <summary>
         /// Where each place of a round is in the line's round now (#1321), when only which stop of a pair it calls at each
         /// way has changed (a stop was built or pulled down across the street, or a line saved before there were pairs);
         /// null when its stops have.

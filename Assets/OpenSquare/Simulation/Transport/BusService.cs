@@ -1247,6 +1247,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             KeepToSides(line, input, locator);
+            CentreOnPlatforms(line, locator); // trams (#1322): BusService.WayBack.cs
             float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
             {
