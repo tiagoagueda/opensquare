@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Terrain;
 using Unity.Entities;
@@ -117,7 +118,12 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            if (worst > 0.01f)
+            if (worst > ImportLimits.Rounding && s_ImportThrough && clearance - worst >= ImportLimits.LeastHeadroom)
+            {
+                LetThrough(plan, RoadPlan.Problem.CrossingHeight, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "clearance {0:0.##} m under a landmark's deck, {1:0.##} m asked", clearance - worst, clearance)); // #1238
+            }
+            else if (worst > (ImportsAsMapped ? ImportLimits.Rounding : 0.01f))
             {
                 plan.Issue = RoadPlan.Problem.CrossingHeight;
                 plan.ClearanceShort = worst;

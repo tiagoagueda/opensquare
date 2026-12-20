@@ -641,9 +641,11 @@ namespace OpenSquare.Simulation.Roads
                         if (plan.Valid && PierBlocks(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
                                 start.y, end.y, mode, section.HalfWidth))
                         {
-                            plan.Issue = RoadPlan.Problem.Pier;
+                            if (s_ImportThrough) LetThrough(plan, RoadPlan.Problem.Pier, "a pier of the bridge over it stands on it, as mapped"); // #1238
+                            else plan.Issue = RoadPlan.Problem.Pier;
                         }
 
+                        if (s_ImportThrough) NoteLowDeck(em, plan, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point, start.y, end.y, section, mode);
                         break;
                     case CrossingKind.NoLevelCrossing:
                         plan.Issue = RoadPlan.Problem.LevelCrossing;
@@ -655,6 +657,7 @@ namespace OpenSquare.Simulation.Roads
                         plan.Issue = RoadPlan.Problem.CrossingHeight;
                         plan.ClearanceShort = UnderDeckShort(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
                             start.y, end.y, section, mode);
+                        NoteShortCrossing(em, plan, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point, start.y, end.y, section, mode);
                         break;
                 }
             }
@@ -740,6 +743,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     if (!structure[k] && !tunnel[k] && map.IsWater(profile[k].xz))
                     {
+                        if (s_ImportThrough && mode.Elevates()) continue; // at a bridge's very end (#1238)
                         plan.Issue = plan.Valid ? RoadPlan.Problem.Water : plan.Issue;
                     }
                 }
@@ -779,7 +783,8 @@ namespace OpenSquare.Simulation.Roads
 
             if (plan.Valid && plan.Tunnel.Problem != null)
             {
-                plan.Issue = RoadPlan.Problem.Tunnel;
+                if (s_ImportThrough && TunnelsLetThrough(plan)) LetThrough(plan, RoadPlan.Problem.Tunnel, TunnelDetail(plan)); // #1238
+                else plan.Issue = RoadPlan.Problem.Tunnel;
             }
 
             // Constant slopes keep to the class's limit (a little slack for rounding). Track keeps to it
@@ -949,7 +954,7 @@ namespace OpenSquare.Simulation.Roads
             RoadClass below = em.HasComponent<RoadCrossSectionInfo>(segment)
                 ? em.GetComponentData<RoadCrossSectionInfo>(segment).Class
                 : RoadClass.Local;
-            if (mode.Elevates() && over >= RoadEngineering.MinClearance(below) + RoadEngineering.DeckDepth)
+            if (mode.Elevates() && over >= CrossingHeadroom(RoadEngineering.MinClearance(below)) + RoadEngineering.DeckDepth)
             {
                 return CrossingKind.Separate;
             }
@@ -968,7 +973,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             bool existingOnStructure = existing.OnStructureAt(tOnSegment, ground);
-            if (existingOnStructure && -over >= RoadEngineering.MinClearance(section.Class) + RoadEngineering.DeckDepth)
+            if (existingOnStructure && -over >= CrossingHeadroom(RoadEngineering.MinClearance(section.Class)) + RoadEngineering.DeckDepth)
             {
                 return CrossingKind.Separate;
             }
@@ -1059,11 +1064,12 @@ namespace OpenSquare.Simulation.Roads
                 case RoadPlan.Problem.TooTightCurve:
                     return string.Format(inv, "radius {0:0} m under {1:0} m", plan.Radius, plan.LeastRadius);
                 case RoadPlan.Problem.Bridge:
-                    return string.Format(inv, "bridge {0} at {1:0} m, short by {2:0.#} m over {3}", plan.BridgeIssue.Kind, plan.BridgeIssue.At, plan.BridgeIssue.Short, plan.BridgeIssue.Over);
+                    return BridgeDetail(plan.BridgeIssue);
                 case RoadPlan.Problem.Tunnel:
                     return "tunnel: " + (plan.Tunnel.Problem ?? "?");
                 case RoadPlan.Problem.CrossingHeight:
-                    return string.Format(inv, "crossing height, clearance short by {0:0.#} m", plan.ClearanceShort);
+                    return string.Format(inv, "crossing height, clearance short by {0:0.##} m{1}", math.max(plan.ClearanceShort, plan.CrossingShort),
+                        plan.CrossingShort > 0f ? " over a road" : string.Empty);
                 case RoadPlan.Problem.HeightLimit:
                     return string.Format(inv, "height limit {0}, over by {1:0.#} m", plan.HeightLimitSource, plan.HeightLimitShort);
                 case RoadPlan.Problem.SystemsApart:
