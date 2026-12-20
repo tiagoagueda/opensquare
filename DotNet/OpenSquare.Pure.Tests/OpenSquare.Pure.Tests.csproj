@@ -378,6 +378,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LandmarkMapFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LocatedStandInTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacementFrameTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LandmarkJoinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportHeightPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportStreetGroundTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DeckChoiceTests.cs" />

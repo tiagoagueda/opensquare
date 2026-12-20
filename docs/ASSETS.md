@@ -942,6 +942,18 @@ lower showed the step down and back up through a gap as a faint line
 across both carriageways (#979). A dash that crosses a join is drawn on
 both sides of it.
 
+The sleeves stay on purpose (issue #951, decided 20 December 2026): the frame
+removes the projection's stretch, but a model's heading is kept to a hundredth
+of a degree and a piece over 2 km long then misses its neighbour by up to 5 cm
+(about 1.6 cm at Central 2/3 on the Tejo map), so a join can still open and a
+sleeve is what fills it. Without sleeves a 5 cm gap would show the ground or
+the slab's underside. The placement-refusal footprint of a copy placed with a
+frame goes through it too (`PlacementFrame.Footprint`), and
+`LandmarkJoinTests` checks every pair of located assets in the catalogue whose
+decks meet (the Vasco da Gama, the Oresund, the Great Belt, the Rio-Niterói
+bridges, ...): the join is kept to 10 cm on maps centred 15 to 20 km away. Not
+yet: an asset moved or placed by hand stays rigid, whatever its place.
+
 **Standing in for a shipped landmark** (issue #977). A located asset may
 name, in `[location] stands_in_for`, the full ids of other located assets
 it replaces: a what-if rebuild of a real landmark, at the shipped one's
