@@ -74,6 +74,14 @@ namespace OpenSquare.Core.Roads.Audit
 
         public double RouteMetres;
 
+        /// <summary>
+        /// For a car still on the road at the end: where it is, how far along which lane or turn (a turn's lane is the one it goes
+        /// to), and that road segment's number as audit.tsv and segments.tsv have it (-1 for none).
+        /// </summary>
+        public bool OnRoad, OnTurn;
+        public float LastX, LastY, LastZ;
+        public int LastLane = -1, LastSegment = -1;
+
         /// <summary>The longest time it stood still on the road, in game seconds.</summary>
         public double StillSeconds;
 
@@ -259,7 +267,7 @@ namespace OpenSquare.Core.Roads.Audit
     /// <summary>drive.tsv: one row a car.</summary>
     public static class DriveTsv
     {
-        public const string Header = "car\torigin_lane\torigin_x\torigin_z\tdestination_lane\tdestination_x\tdestination_z\troute\toutcome\treason\tdepart_s\tseconds\tfree_flow_s\tdelay_ratio\troute_m\tstill_s\tbreak";
+        public const string Header = "car\torigin_lane\torigin_x\torigin_z\tdestination_lane\tdestination_x\tdestination_z\troute\toutcome\treason\tdepart_s\tseconds\tfree_flow_s\tdelay_ratio\troute_m\tstill_s\tbreak\tlast_x\tlast_y\tlast_z\tlast_on\tlast_lane\tlast_segment";
 
         public static string OutcomeName(DriveOutcome outcome) => outcome switch
         {
@@ -292,7 +300,13 @@ namespace OpenSquare.Core.Roads.Audit
                 .Append(arrived && car.FreeFlowSeconds > 0 ? car.DelayRatio.ToString("0.00", c) : "-").Append('\t')
                 .Append(car.RouteFound ? car.RouteMetres.ToString("0", c) : "-").Append('\t')
                 .Append(car.StillSeconds.ToString("0", c)).Append('\t')
-                .Append(car.BreakRank > 0 ? car.BreakRank.ToString(c) : "-");
+                .Append(car.BreakRank > 0 ? car.BreakRank.ToString(c) : "-").Append('\t')
+                .Append(car.OnRoad ? car.LastX.ToString("0.0", c) : "-").Append('\t')
+                .Append(car.OnRoad ? car.LastY.ToString("0.0", c) : "-").Append('\t')
+                .Append(car.OnRoad ? car.LastZ.ToString("0.0", c) : "-").Append('\t')
+                .Append(car.OnRoad ? car.OnTurn ? "turn" : "lane" : "-").Append('\t')
+                .Append(car.OnRoad && car.LastLane >= 0 ? car.LastLane.ToString(c) : "-").Append('\t')
+                .Append(car.OnRoad && car.LastSegment >= 0 ? car.LastSegment.ToString(c) : "-");
             return text.ToString();
         }
     }

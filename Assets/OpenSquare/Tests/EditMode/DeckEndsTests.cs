@@ -237,6 +237,16 @@ join = ""none""
         }
 
         [Test]
+        public void AnEndOsmDoesNotJoinToTheBridgeIsLeftWhereItIs()
+        {
+            var approach = new List<(double X, double Z)> { (2, -312), (0, -450), (0, -900) };
+            DeckEnds.Fit fit = DeckEnds.FitApproach(approach, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds(), joinStart: false);
+            Assert.That(fit.Changed, Is.False);
+            Assert.That(fit.StartEnd, Is.EqualTo(-1));
+            Assert.That(DeckEnds.FitApproach(approach, DeckNetwork.Road, elevated: false, RoadDeck(), RoadEnds(), joinEnd: false).StartEnd, Is.Zero, "the other end says nothing of this one");
+        }
+
+        [Test]
         public void TheImportTellsWhatItDidToEachStreet()
         {
             var bridge = new List<(double X, double Z)> { (1, -310), (1, 0), (-1, 310) };

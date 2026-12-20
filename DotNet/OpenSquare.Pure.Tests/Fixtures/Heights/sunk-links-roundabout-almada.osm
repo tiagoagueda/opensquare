@@ -1,0 +1,756 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- sunk-links-roundabout-almada: two sunk trunk links (OSM layer -1) pass 7 m under the roundabout east of the Almada interchange and the road off it (#1205: the wave 5b run refused way 438727666, which lay in the cutting dug for the link). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 150 m of 38.66657, -9.16719 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.6652225" minlon="-9.1689158" maxlat="38.6679175" maxlon="-9.1654642"/>
+  <node id="255015688" lat="38.6637775" lon="-9.1710813"/>
+  <node id="255015689" lat="38.6643245" lon="-9.1709150"/>
+  <node id="255015690" lat="38.6649734" lon="-9.1705035"/>
+  <node id="255015691" lat="38.6658794" lon="-9.1695682"/>
+  <node id="256624330" lat="38.6661801" lon="-9.1685403">
+    <tag k="maxspeed" v="50"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="256624331" lat="38.6663301" lon="-9.1673822"/>
+  <node id="256624332" lat="38.6663326" lon="-9.1671050"/>
+  <node id="256626707" lat="38.6669855" lon="-9.1645534"/>
+  <node id="495210225" lat="38.6655623" lon="-9.1699483"/>
+  <node id="1432111139" lat="38.6647497" lon="-9.1706781"/>
+  <node id="1432111188" lat="38.6656771" lon="-9.1698312"/>
+  <node id="1432111204" lat="38.6642187" lon="-9.1709559"/>
+  <node id="1528830794" lat="38.6668076" lon="-9.1649450"/>
+  <node id="1651065554" lat="38.6658178" lon="-9.1696588"/>
+  <node id="1651065609" lat="38.6659366" lon="-9.1694614"/>
+  <node id="1841997945" lat="38.6666241" lon="-9.1662401"/>
+  <node id="3489266990" lat="38.6639324" lon="-9.1710448"/>
+  <node id="3489266992" lat="38.6637053" lon="-9.1710958"/>
+  <node id="3489267017" lat="38.6640818" lon="-9.1710017"/>
+  <node id="3489272649" lat="38.6648524" lon="-9.1706041"/>
+  <node id="3489272650" lat="38.6644935" lon="-9.1708341"/>
+  <node id="3489272667" lat="38.6646951" lon="-9.1707127"/>
+  <node id="3489272679" lat="38.6651525" lon="-9.1703383"/>
+  <node id="3489657038" lat="38.6660828" lon="-9.1698702"/>
+  <node id="3489657085" lat="38.6660860" lon="-9.1665409"/>
+  <node id="3489657089" lat="38.6663345" lon="-9.1672695">
+    <tag k="highway" v="give_way"/>
+  </node>
+  <node id="3489657091" lat="38.6660769" lon="-9.1695559"/>
+  <node id="3489657394" lat="38.6661497" lon="-9.1688660"/>
+  <node id="3489657399" lat="38.6663318" lon="-9.1673071"/>
+  <node id="3489725423" lat="38.6666457" lon="-9.1660985"/>
+  <node id="3492365629" lat="38.6659099" lon="-9.1695135"/>
+  <node id="3492365633" lat="38.6657824" lon="-9.1697070"/>
+  <node id="3492365638" lat="38.6658475" lon="-9.1696161"/>
+  <node id="3492365639" lat="38.6657483" lon="-9.1697505"/>
+  <node id="3967159636" lat="38.6669421" lon="-9.1648947"/>
+  <node id="3967169055" lat="38.6669960" lon="-9.1642808"/>
+  <node id="3967169056" lat="38.6669943" lon="-9.1640334"/>
+  <node id="3967170632" lat="38.6665908" lon="-9.1657397"/>
+  <node id="3967170989" lat="38.6667342" lon="-9.1649257"/>
+  <node id="3967171049" lat="38.6668331" lon="-9.1644569"/>
+  <node id="3967171053" lat="38.6666561" lon="-9.1654868"/>
+  <node id="3967171215" lat="38.6668954" lon="-9.1647031"/>
+  <node id="3967171358" lat="38.6666303" lon="-9.1656294"/>
+  <node id="3976182765" lat="38.6664695" lon="-9.1659766"/>
+  <node id="3976182773" lat="38.6669863" lon="-9.1662132"/>
+  <node id="3976182779" lat="38.6668462" lon="-9.1656373"/>
+  <node id="3976182783" lat="38.6667816" lon="-9.1659431"/>
+  <node id="3976182788" lat="38.6672818" lon="-9.1668086"/>
+  <node id="3976182789" lat="38.6666348" lon="-9.1677130"/>
+  <node id="3976182795" lat="38.6671250" lon="-9.1665284"/>
+  <node id="3976182797" lat="38.6671051" lon="-9.1667670"/>
+  <node id="3976182800" lat="38.6665991" lon="-9.1677058"/>
+  <node id="3976182803" lat="38.6662643" lon="-9.1669859"/>
+  <node id="3976182810" lat="38.6668239" lon="-9.1671139"/>
+  <node id="3976182821" lat="38.6671310" lon="-9.1665824"/>
+  <node id="3976182823" lat="38.6668393" lon="-9.1659839"/>
+  <node id="3976182828" lat="38.6662340" lon="-9.1661877"/>
+  <node id="3976182839" lat="38.6665918" lon="-9.1672444"/>
+  <node id="3976182840" lat="38.6667455" lon="-9.1658137"/>
+  <node id="3976182842" lat="38.6661223" lon="-9.1663485"/>
+  <node id="3976182843" lat="38.6661397" lon="-9.1663113"/>
+  <node id="3976182851" lat="38.6668929" lon="-9.1660490"/>
+  <node id="3976182856" lat="38.6666865" lon="-9.1662485"/>
+  <node id="3976183057" lat="38.6661024" lon="-9.1666477"/>
+  <node id="3976183060" lat="38.6678736" lon="-9.1662507"/>
+  <node id="3976183063" lat="38.6665212" lon="-9.1672358"/>
+  <node id="3976183064" lat="38.6661076" lon="-9.1663933"/>
+  <node id="3976183069" lat="38.6671298" lon="-9.1666284"/>
+  <node id="3976183078" lat="38.6671171" lon="-9.1664883"/>
+  <node id="3976183082" lat="38.6667625" lon="-9.1673853"/>
+  <node id="3976183091" lat="38.6666724" lon="-9.1675838"/>
+  <node id="3976183102" lat="38.6662078" lon="-9.1662105"/>
+  <node id="3976183108" lat="38.6666721" lon="-9.1674370"/>
+  <node id="3976183110" lat="38.6661819" lon="-9.1662437"/>
+  <node id="3976183112" lat="38.6666257" lon="-9.1669087"/>
+  <node id="3976183114" lat="38.6663122" lon="-9.1670724"/>
+  <node id="3976183115" lat="38.6660925" lon="-9.1666030"/>
+  <node id="3976183117" lat="38.6661454" lon="-9.1667711"/>
+  <node id="3976183121" lat="38.6661269" lon="-9.1667304"/>
+  <node id="3976183126" lat="38.6660973" lon="-9.1664371"/>
+  <node id="3976183129" lat="38.6666570" lon="-9.1672319"/>
+  <node id="3976183130" lat="38.6668483" lon="-9.1657467"/>
+  <node id="3976183148" lat="38.6665246" lon="-9.1659421"/>
+  <node id="3976183158" lat="38.6670182" lon="-9.1669125"/>
+  <node id="3976183168" lat="38.6670644" lon="-9.1668526"/>
+  <node id="3976183189" lat="38.6665753" lon="-9.1679815"/>
+  <node id="3976183190" lat="38.6668717" lon="-9.1659015">
+    <tag k="highway" v="give_way"/>
+  </node>
+  <node id="3976183191" lat="38.6670872" lon="-9.1668128"/>
+  <node id="3976183196" lat="38.6667484" lon="-9.1671859"/>
+  <node id="3976183199" lat="38.6665991" lon="-9.1659201"/>
+  <node id="3976183200" lat="38.6661609" lon="-9.1662739"/>
+  <node id="3976183209" lat="38.6671061" lon="-9.1664424"/>
+  <node id="3976183221" lat="38.6664797" lon="-9.1675999"/>
+  <node id="3976183224" lat="38.6670422" lon="-9.1668846"/>
+  <node id="3976183242" lat="38.6665087" lon="-9.1675041"/>
+  <node id="3976183274" lat="38.6667143" lon="-9.1674792"/>
+  <node id="3976183280" lat="38.6663889" lon="-9.1671692"/>
+  <node id="3976183312" lat="38.6677527" lon="-9.1664078"/>
+  <node id="3976183327" lat="38.6661126" lon="-9.1666900"/>
+  <node id="3976183332" lat="38.6668295" lon="-9.1672887"/>
+  <node id="3976183333" lat="38.6674304" lon="-9.1666745"/>
+  <node id="3976183335" lat="38.6666284" lon="-9.1675543"/>
+  <node id="3976183341" lat="38.6664483" lon="-9.1688927"/>
+  <node id="3976183343" lat="38.6664558" lon="-9.1672132"/>
+  <node id="3976183346" lat="38.6669665" lon="-9.1647134"/>
+  <node id="3976183351" lat="38.6671263" lon="-9.1666768"/>
+  <node id="3976183357" lat="38.6671163" lon="-9.1667262"/>
+  <node id="3976183359" lat="38.6660898" lon="-9.1664840"/>
+  <node id="3976183362" lat="38.6670727" lon="-9.1663693"/>
+  <node id="3976183363" lat="38.6666836" lon="-9.1659085"/>
+  <node id="3976183372" lat="38.6667174" lon="-9.1659157"/>
+  <node id="3976183386" lat="38.6666536" lon="-9.1665900"/>
+  <node id="3976923221" lat="38.6661802" lon="-9.1692522">
+    <tag k="maxspeed" v="50"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="3976923227" lat="38.6665098" lon="-9.1668891"/>
+  <node id="3976924785" lat="38.6664514" lon="-9.1672686"/>
+  <node id="3976924997" lat="38.6666020" lon="-9.1671685"/>
+  <node id="3976925033" lat="38.6664791" lon="-9.1670744"/>
+  <node id="3976925195" lat="38.6663525" lon="-9.1690624"/>
+  <node id="3976925566" lat="38.6664328" lon="-9.1674058"/>
+  <node id="3976925706" lat="38.6665539" lon="-9.1676096"/>
+  <node id="3976925799" lat="38.6666853" lon="-9.1658003"/>
+  <node id="3976925819" lat="38.6665790" lon="-9.1673912"/>
+  <node id="3996486911" lat="38.6635120" lon="-9.1711135"/>
+  <node id="3996486946" lat="38.6636272" lon="-9.1711055"/>
+  <node id="3996487141" lat="38.6631334" lon="-9.1711292">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="3996487147" lat="38.6633416" lon="-9.1711111"/>
+  <node id="3996487411" lat="38.6634576" lon="-9.1711135"/>
+  <node id="3996487427" lat="38.6633947" lon="-9.1711135"/>
+  <node id="3996487515" lat="38.6635728" lon="-9.1711109"/>
+  <node id="3997366804" lat="38.6664630" lon="-9.1677073"/>
+  <node id="3997366833" lat="38.6662772" lon="-9.1690854"/>
+  <node id="4068421000" lat="38.6643834" lon="-9.1708904"/>
+  <node id="4068421006" lat="38.6660040" lon="-9.1692977"/>
+  <node id="4068421007" lat="38.6640043" lon="-9.1710248"/>
+  <node id="4068421008" lat="38.6649106" lon="-9.1705562"/>
+  <node id="4068421010" lat="38.6645492" lon="-9.1708025"/>
+  <node id="4068421011" lat="38.6644396" lon="-9.1708629"/>
+  <node id="4068421017" lat="38.6659586" lon="-9.1694131"/>
+  <node id="4068421023" lat="38.6641577" lon="-9.1709769"/>
+  <node id="4068421030" lat="38.6650297" lon="-9.1704531"/>
+  <node id="4068421035" lat="38.6656210" lon="-9.1698900"/>
+  <node id="4068421037" lat="38.6647980" lon="-9.1706434"/>
+  <node id="4068421038" lat="38.6645949" lon="-9.1707752"/>
+  <node id="4068421045" lat="38.6657143" lon="-9.1697909"/>
+  <node id="4068421059" lat="38.6659806" lon="-9.1693604"/>
+  <node id="4068421084" lat="38.6642781" lon="-9.1709335"/>
+  <node id="4068421292" lat="38.6638548" lon="-9.1710644"/>
+  <node id="4068421298" lat="38.6660224" lon="-9.1692440"/>
+  <node id="4364119979" lat="38.6667240" lon="-9.1673393"/>
+  <node id="4364218570" lat="38.6664191" lon="-9.1691946"/>
+  <node id="4364218571" lat="38.6664209" lon="-9.1694717"/>
+  <node id="11197441386" lat="38.6667374" lon="-9.1658730"/>
+  <node id="11197441390" lat="38.6668865" lon="-9.1653250"/>
+  <node id="11197441409" lat="38.6664895" lon="-9.1670118">
+    <tag k="highway" v="emergency_bay"/>
+    <tag k="level" v="-1"/>
+    <tag k="side" v="left"/>
+  </node>
+  <node id="11197441410" lat="38.6666151" lon="-9.1670253">
+    <tag k="highway" v="emergency_bay"/>
+    <tag k="level" v="-1"/>
+    <tag k="side" v="left"/>
+  </node>
+  <node id="11225259693" lat="38.6669120" lon="-9.1660825"/>
+  <way id="13412550">
+    <nd ref="3976925566"/>
+    <nd ref="3976924785"/>
+    <nd ref="3976925033"/>
+    <nd ref="11197441409"/>
+    <nd ref="3976923227"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Cacilhas;Corroios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="13412552">
+    <nd ref="3976182840"/>
+    <nd ref="11197441386"/>
+    <nd ref="3976182856"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Setúbal;Lisboa;Costa da Caparica"/>
+    <tag k="destination:ref" v="IC 20"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="13412564">
+    <nd ref="3976182810"/>
+    <nd ref="4364119979"/>
+    <nd ref="3976183108"/>
+    <nd ref="3976183335"/>
+    <nd ref="3976182800"/>
+    <nd ref="3976183189"/>
+    <tag k="bus" v="designated"/>
+    <tag k="destination" v="Lisboa"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorcar:conditional" v="no @ (06:00-10:00)"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="psv" v="designated"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="23700454">
+    <nd ref="3976925706"/>
+    <nd ref="3976925195"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="destination" v="Setúbal;Lisboa;Costa da Caparica"/>
+    <tag k="destination:ref" v="IC 20"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="through;right"/>
+  </way>
+  <way id="23700458">
+    <nd ref="3976923221"/>
+    <nd ref="3976925566"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="destination" v="Cacilhas;Corroios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="23700703">
+    <nd ref="3976182765"/>
+    <nd ref="3967170632"/>
+    <nd ref="3967171358"/>
+    <nd ref="3967171053"/>
+    <nd ref="3967170989"/>
+    <nd ref="3967171049"/>
+    <tag k="destination" v="Cova da Piedade;Cacilhas;Corroios;Lisboa"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="40748815">
+    <nd ref="256624330"/>
+    <nd ref="256624331"/>
+    <nd ref="3489657399"/>
+    <nd ref="3489657089"/>
+    <nd ref="256624332"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Via Rápida da Caparica"/>
+    <tag k="name:etymology" v="Costa da Caparica"/>
+    <tag k="name:etymology:wikidata" v="Q598662"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="139456063">
+    <nd ref="3489657038"/>
+    <nd ref="3489657091"/>
+    <nd ref="3489657394"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Almada"/>
+    <tag k="destination:symbol" v="centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Via Rápida da Caparica"/>
+    <tag k="name:etymology" v="Costa da Caparica"/>
+    <tag k="name:etymology:wikidata" v="Q598662"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="152285778">
+    <nd ref="3976183060"/>
+    <nd ref="3976183312"/>
+    <nd ref="3976183333"/>
+    <nd ref="3976182788"/>
+    <nd ref="3976183332"/>
+    <nd ref="3976183082"/>
+    <nd ref="3976183274"/>
+    <nd ref="3976183091"/>
+    <nd ref="3976182789"/>
+    <nd ref="3976183189"/>
+    <tag k="destination" v="Lisboa"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="173370801">
+    <nd ref="3976183112"/>
+    <nd ref="11197441410"/>
+    <nd ref="3976924997"/>
+    <nd ref="3976925819"/>
+    <nd ref="3976925706"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Setúbal;Lisboa;Costa da Caparica"/>
+    <tag k="destination:ref" v="IC 20"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="173370805">
+    <nd ref="3976923227"/>
+    <nd ref="1841997945"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="covered" v="yes"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="destination" v="Cacilhas;Corroios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="173370808">
+    <nd ref="1841997945"/>
+    <nd ref="3489725423"/>
+    <nd ref="3976925799"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Cacilhas;Corroios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="173370809">
+    <nd ref="3976182856"/>
+    <nd ref="3976183386"/>
+    <nd ref="3976183112"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="covered" v="yes"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="destination" v="Setúbal;Lisboa;Costa da Caparica"/>
+    <tag k="destination:ref" v="IC 20"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="241100357">
+    <nd ref="3976925799"/>
+    <nd ref="1528830794"/>
+    <nd ref="3967171049"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="destination" v="Cacilhas;Corroios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="393517660">
+    <nd ref="3967169056"/>
+    <nd ref="3967169055"/>
+    <nd ref="256626707"/>
+    <nd ref="3976183346"/>
+    <nd ref="3967159636"/>
+    <nd ref="11197441390"/>
+    <nd ref="3976182779"/>
+    <nd ref="3976183130"/>
+    <nd ref="3976183190"/>
+    <nd ref="3976182851"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="394641463">
+    <nd ref="256624332"/>
+    <nd ref="3976183114"/>
+    <nd ref="3976182803"/>
+    <nd ref="3976183117"/>
+    <nd ref="3976183121"/>
+    <nd ref="3976183327"/>
+    <nd ref="3976183057"/>
+    <nd ref="3976183115"/>
+    <nd ref="3489657085"/>
+    <nd ref="3976183359"/>
+    <nd ref="3976183126"/>
+    <nd ref="3976183064"/>
+    <nd ref="3976182842"/>
+    <nd ref="3976182843"/>
+    <nd ref="3976183200"/>
+    <nd ref="3976183110"/>
+    <nd ref="3976183102"/>
+    <nd ref="3976182828"/>
+    <nd ref="3976182765"/>
+    <nd ref="3976183148"/>
+    <nd ref="3976183199"/>
+    <nd ref="3976183363"/>
+    <nd ref="3976183372"/>
+    <nd ref="3976182783"/>
+    <nd ref="3976182823"/>
+    <nd ref="3976182851"/>
+    <tag k="alt_name" v="Largo 1.° de Maio (Centro-Sul);Largo 1° de Maio (Centro-Sul)"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Largo Primeiro de Maio (Centro-Sul)"/>
+    <tag k="name:etymology" v="Dia do Trabalhador"/>
+    <tag k="name:etymology:wikidata" v="Q47499"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="396807393">
+    <nd ref="3996487141"/>
+    <nd ref="3996487147"/>
+    <nd ref="3996487427"/>
+    <nd ref="3996487411"/>
+    <nd ref="3996486911"/>
+    <nd ref="3996487515"/>
+    <nd ref="3996486946"/>
+    <nd ref="3489266992"/>
+    <nd ref="255015688"/>
+    <nd ref="4068421292"/>
+    <nd ref="3489266990"/>
+    <nd ref="4068421007"/>
+    <nd ref="3489267017"/>
+    <nd ref="4068421023"/>
+    <nd ref="1432111204"/>
+    <nd ref="4068421084"/>
+    <nd ref="255015689"/>
+    <nd ref="4068421000"/>
+    <nd ref="4068421011"/>
+    <nd ref="3489272650"/>
+    <nd ref="4068421010"/>
+    <nd ref="4068421038"/>
+    <nd ref="3489272667"/>
+    <nd ref="1432111139"/>
+    <nd ref="4068421037"/>
+    <nd ref="3489272649"/>
+    <nd ref="4068421008"/>
+    <nd ref="255015690"/>
+    <nd ref="4068421030"/>
+    <nd ref="3489272679"/>
+    <nd ref="495210225"/>
+    <nd ref="4068421035"/>
+    <nd ref="1432111188"/>
+    <nd ref="4068421045"/>
+    <nd ref="3492365639"/>
+    <nd ref="3492365633"/>
+    <nd ref="1651065554"/>
+    <nd ref="3492365638"/>
+    <nd ref="255015691"/>
+    <nd ref="3492365629"/>
+    <nd ref="1651065609"/>
+    <nd ref="4068421017"/>
+    <nd ref="4068421059"/>
+    <nd ref="4068421006"/>
+    <nd ref="4068421298"/>
+    <nd ref="3489657394"/>
+    <tag k="destination" v="Almada"/>
+    <tag k="destination:ref" v="IC 20"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="428522353">
+    <nd ref="3967171215"/>
+    <nd ref="3976182840"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="cutting" v="yes"/>
+    <tag k="destination" v="Setúbal;Lisboa;Costa da Caparica"/>
+    <tag k="destination:ref" v="IC 20"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="438727666">
+    <nd ref="3976183129"/>
+    <nd ref="3976183242"/>
+    <nd ref="3976183221"/>
+    <nd ref="3997366804"/>
+    <nd ref="3997366833"/>
+    <tag k="destination" v="Caparica;Setúbal;Montijo"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Via Rápida da Caparica"/>
+    <tag k="name:etymology" v="Costa da Caparica"/>
+    <tag k="name:etymology:wikidata" v="Q598662"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="438727679">
+    <nd ref="3976183189"/>
+    <nd ref="3976183341"/>
+    <nd ref="4364218570"/>
+    <nd ref="4364218571"/>
+    <tag k="destination" v="Lisboa"/>
+    <tag k="destination:ref" v="A 2"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="yes"/>
+  </way>
+  <way id="683822124">
+    <nd ref="3976183129"/>
+    <nd ref="3976182839"/>
+    <nd ref="3976183063"/>
+    <nd ref="3976183343"/>
+    <nd ref="3976183280"/>
+    <nd ref="256624332"/>
+    <tag k="alt_name" v="Largo 1.° de Maio (Centro-Sul);Largo 1° de Maio (Centro-Sul)"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Largo Primeiro de Maio (Centro-Sul)"/>
+    <tag k="name:etymology" v="Dia do Trabalhador"/>
+    <tag k="name:etymology:wikidata" v="Q47499"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="683822125">
+    <nd ref="3976183168"/>
+    <nd ref="3976183224"/>
+    <nd ref="3976183158"/>
+    <nd ref="3976182810"/>
+    <tag k="alt_name" v="Largo 1.° de Maio (Centro-Sul);Largo 1° de Maio (Centro-Sul)"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Largo Primeiro de Maio (Centro-Sul)"/>
+    <tag k="name:etymology" v="Dia do Trabalhador"/>
+    <tag k="name:etymology:wikidata" v="Q47499"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="683822126">
+    <nd ref="3976183362"/>
+    <nd ref="3976183209"/>
+    <nd ref="3976183078"/>
+    <nd ref="3976182795"/>
+    <nd ref="3976182821"/>
+    <nd ref="3976183069"/>
+    <nd ref="3976183351"/>
+    <nd ref="3976183357"/>
+    <nd ref="3976182797"/>
+    <nd ref="3976183191"/>
+    <nd ref="3976183168"/>
+    <tag k="alt_name" v="Largo 1.° de Maio (Centro-Sul);Largo 1° de Maio (Centro-Sul)"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Largo Primeiro de Maio (Centro-Sul)"/>
+    <tag k="name:etymology" v="Dia do Trabalhador"/>
+    <tag k="name:etymology:wikidata" v="Q47499"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="793630421">
+    <nd ref="3976182810"/>
+    <nd ref="3976183196"/>
+    <nd ref="3976183129"/>
+    <tag k="alt_name" v="Largo 1.° de Maio (Centro-Sul);Largo 1° de Maio (Centro-Sul)"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Largo Primeiro de Maio (Centro-Sul)"/>
+    <tag k="name:etymology" v="Dia do Trabalhador"/>
+    <tag k="name:etymology:wikidata" v="Q47499"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="793630436">
+    <nd ref="3976182851"/>
+    <nd ref="11225259693"/>
+    <nd ref="3976182773"/>
+    <nd ref="3976183362"/>
+    <tag k="alt_name" v="Largo 1.° de Maio (Centro-Sul);Largo 1° de Maio (Centro-Sul)"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Largo Primeiro de Maio (Centro-Sul)"/>
+    <tag k="name:etymology" v="Dia do Trabalhador"/>
+    <tag k="name:etymology:wikidata" v="Q47499"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="793630437">
+    <nd ref="3489657394"/>
+    <nd ref="256624330"/>
+    <tag k="destination" v="Almada"/>
+    <tag k="destination:symbol" v="centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Via Rápida da Caparica"/>
+    <tag k="name:etymology" v="Costa da Caparica"/>
+    <tag k="name:etymology:wikidata" v="Q598662"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 20;A 38"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+</osm>

@@ -275,10 +275,13 @@ namespace OpenSquare.Core.Assets
         /// its place; and an end within <paramref name="joinRadius"/> of a deck end is
         /// moved onto it. Points is null when a deck carries the whole street.
         /// <paramref name="elevated"/>: the street is a bridge, a viaduct or lifted;
-        /// <paramref name="ground"/> gives the ground's height (null for 0).
+        /// <paramref name="ground"/> gives the ground's height (null for 0);
+        /// <paramref name="joinStart"/>, <paramref name="joinEnd"/>: whether an end no deck
+        /// carries is joined to one near it (<c>OsmDeckJoins</c> says which).
         /// </summary>
         public static Fit FitApproach(IReadOnlyList<(double X, double Z)> points, DeckNetwork network, bool elevated, IReadOnlyList<Line> decks,
-            IReadOnlyList<DeckEnd> ends, double joinRadius = ImportRadius, Func<double, double, double> ground = null)
+            IReadOnlyList<DeckEnd> ends, double joinRadius = ImportRadius, Func<double, double, double> ground = null,
+            bool joinStart = true, bool joinEnd = true)
         {
             var fit = new Fit();
             if (points == null || points.Count < 2)
@@ -314,9 +317,9 @@ namespace OpenSquare.Core.Assets
 
             // The start: the deck end the cut-off part ran onto, or a deck end the street ends near.
             double startReach = lead > 0 ? joinRadius + Distance(points[lead - 1], points[lead]) : joinRadius;
-            fit.StartEnd = Nearest(ends, network, kept[0], startReach, -1);
+            fit.StartEnd = joinStart || lead > 0 ? Nearest(ends, network, kept[0], startReach, -1) : -1;
             double endReach = tail > 0 ? joinRadius + Distance(points[n - tail], points[n - 1 - tail]) : joinRadius;
-            fit.EndEnd = Nearest(ends, network, kept[kept.Count - 1], endReach, fit.StartEnd);
+            fit.EndEnd = joinEnd || tail > 0 ? Nearest(ends, network, kept[kept.Count - 1], endReach, fit.StartEnd) : -1;
             if (fit.StartEnd >= 0)
             {
                 Place(kept, ends[fit.StartEnd], atFront: true, replace: lead == 0);

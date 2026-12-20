@@ -1073,7 +1073,12 @@ Core/Assets):
   left out, the part of a way running onto a deck is cut off where the deck
   takes over, and a way ending within 30 m of a deck end of its network is
   joined to it, at the deck's height (a viaduct up to a deck in the air)
-  and along its heading. A street on the ground passing under a high deck
+  and along its heading. In a city import only the streets OSM joins to the
+  bridge there, or that end short of it heading for it, are joined
+  (`OsmDeckJoins`, #1205): a road under the deck's end stays on its ground. A
+  deck is one road where OSM has a motorway bridge's two carriageways apart, so
+  the turn from one one-way road straight back into another is barred at its
+  end. A street on the ground passing under a high deck
   is not touched. The import's progress bar and its closing notification
   count the ways it left out, cut at a deck and joined to a deck's end,
   each way once (`DeckImportTally`).
@@ -2248,6 +2253,18 @@ planned. The order stays: built the other way round, a street on the
 ground would fix the height of the junction it shares with the bridge's
 approach, and the bridge would come down to it.
 
+An imported tunnel is sunk a level under the ground at its ends and runs on one
+even grade between them. Where the ground between lies a little lower it was
+not deep enough for a tunnel, and that part was built as an open cutting with a
+portal each side, once in the middle of a roundabout. Its ends are now sunk up to
+3 m deeper so that all of it is in the tunnel (`ImportSinks`, #1205); under a deeper dip
+it still comes out. Where a street on the ground does pass over an open
+cutting, a deck carries it from bank to bank at its own height
+(`StreetImportCommands.Cuts.cs`), and neither its bed nor its ends' mounds fill
+the cutting. Two streets on two levels with too little room between them are
+still built, not joined, with an `import-built-over-limit` warning; only where a
+real deck stands over lanes is a piece refused for its headroom.
+
 Two streets that cross on different OSM levels (`bridge`, `tunnel`,
 `layer`) with no node in common are never joined (#1205, #1206). The road
 editor tells a junction from a flyover by the heights, as it must for a
@@ -2550,7 +2567,10 @@ each piece carries its heights to the batch that builds it
 (`OsmStreetPiece.Heights`), so a road built long before its bridge already
 climbs to it. Lines that run side by side and touch (a slip road still beside its
 carriageway) stand at one height; where only their edges touch, the slip road
-keeps to the carriageway and not the other way round. A bridge built before its approach has the
+keeps to the carriageway and not the other way round. The road that leads up to a
+bridge and the road that passes under it are not held to one height where
+they run side by side (`ImportHeightPlan.Sides.cs`, #1205): each raised the
+other, and whole interchanges stood metres over their ground. A bridge built before its approach has the
 ground cut to its end where that lies under the ground.
 
 The cuttings and embankments of one such road leave the beds of the others alone
@@ -3175,7 +3195,11 @@ cars managing it.
 - **`drive.tsv`**, one row a car: the lanes and places, the route (`found` or
   `none`), the outcome, why a car was removed, when it left, the seconds it took,
   the pathfinder's free-flow estimate for its first route, their ratio, the
-  route's metres and the longest time it stood still.
+  route's metres and the longest time it stood still. For a car still on the
+  road at the end, stuck or moving, also where it is (`last_x`, `last_y`,
+  `last_z`), whether on a `lane` or a `turn`, the lane (a turn's is the lane it
+  goes to) and the road segment, numbered as in `audit.tsv`: sort by them to
+  find a jam.
 - **Outcomes.** `arrived`; `stuck`, still on the road at the end and not moving
   for 120 game seconds or more (a car that stood still that long and moved on
   again is not stuck, but its `still_s` shows it); `removed`, taken off by the

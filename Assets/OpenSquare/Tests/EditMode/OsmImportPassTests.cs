@@ -116,5 +116,45 @@ namespace OpenSquare.Tests
             Import(Under(new NVector2(0, 0), new NVector2(200, 0)));
             Assert.That(Em.GetBuffer<NodeSegment>(end).Length, Is.EqualTo(2), "its own road is joined");
         }
+
+        /// <summary>A trunk road on the ground along x that passes over what is sunk at x = 0.</summary>
+        static OsmStreetPiece OverASunkStreet()
+        {
+            OsmStreetPiece piece = Piece(Trunk(), new NVector2(-200, 0), new NVector2(200, 0));
+            piece.Passes = new[] { new OsmStreetPass { At = default, Along = NVector2.UnitX, Other = NVector2.UnitY, Over = true, OtherSunk = -1f, OtherHalfWidth = 5f } };
+            return piece;
+        }
+
+        [Test]
+        public void ARoadOverACuttingIsCarriedOverItAndTheCuttingStaysOpen()
+        {
+            // Almada's slip roads: a tunnel too short to be as deep as its level, built as an open cutting.
+            Built(0f, RoadVerticalMode.ConstantSlopeElevated, -7f);
+            float floor = MapSession.Current.HeightAt(new float2(0f, 0f));
+            Assume.That(floor, Is.LessThan(-5f), "an open cutting");
+            Import(OverASunkStreet());
+            Assert.That(RoadNetworkEditor.FindNode(Em, default, 2f), Is.EqualTo(Entity.Null), "no junction over the cutting");
+            Assert.That(MapSession.Current.HeightAt(new float2(0f, 0f)), Is.EqualTo(floor).Within(0.3f), "the cutting is not filled up");
+            float over = float.MinValue;
+            using Unity.Collections.NativeArray<RoadSegment> roads = Em.CreateEntityQuery(typeof(RoadSegment)).ToComponentDataArray<RoadSegment>(Unity.Collections.Allocator.Temp);
+            foreach (RoadSegment road in roads)
+            {
+                float3 at = road.Curve.Position(road.Curve.ClosestT(default));
+                if (math.length(at.xz) < 1f) over = math.max(over, at.y);
+            }
+
+            Assert.That(over, Is.EqualTo(0f).Within(1f), "the road stays at its own height");
+        }
+
+        [Test]
+        public void TwoRoadsTooNearEachOtherAreBothBuiltAndNotJoined()
+        {
+            // 3 m: too little for a deck over the cutting. A refusal would cut the road for nothing.
+            Built(0f, RoadVerticalMode.ConstantSlopeElevated, -3f);
+            Import(OverASunkStreet());
+            Assert.That(RoadNetworkEditor.FindNode(Em, default, 2f), Is.EqualTo(Entity.Null), "not joined");
+            Assert.That(RoadNetworkEditor.FindNode(Em, new float3(-200f, 0f, 0f), 1f), Is.Not.EqualTo(Entity.Null));
+            Assert.That(RoadNetworkEditor.FindNode(Em, new float3(200f, 0f, 0f), 1f), Is.Not.EqualTo(Entity.Null), "built to its end");
+        }
     }
 }

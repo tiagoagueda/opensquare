@@ -373,6 +373,30 @@ line = [[0.0, -20.0, -200.0], [0.0, -20.0, 200.0]]
         }
 
         [Test]
+        public void AnImportedCarriagewayDoesNotTurnBackIntoTheOtherAtADecksEnd()
+        {
+            RoadNetworkEditor.BuildLandmarkDecks(Em, 8, Definition(), float2.zero, 0f, 0f);
+            LandmarkDeckEnd north = EndAt(TrackNetwork.Road, -300f);
+            // OpenStreetMap's two carriageways, each on its own half of the bridge: they meet only on the deck, which is one road.
+            var positions = new Dictionary<long, NVector2>
+            {
+                [1] = new NVector2(-6f, -1000f), [2] = new NVector2(-6f, -310f), [3] = new NVector2(6f, -310f), [4] = new NVector2(6f, -1000f),
+            };
+            var ways = new List<(long, OsmStreetProfile, long[])>
+            {
+                (10L, Street("highway", "motorway", "oneway", "yes"), new long[] { 1, 2 }), (11L, Street("highway", "motorway", "oneway", "yes"), new long[] { 3, 4 }),
+            };
+            new ImportStreetsCommand(OsmStreetNetwork.FromWays(ways, positions, new NVector2(-1020f, -1020f), new NVector2(1020f, 1020f))).Apply(Em, 0);
+            Assume.That(SegmentsAt(north.Node), Is.EqualTo(3), "the deck and both carriageways");
+            var rules = new List<JunctionLaneRule>();
+            LaneConnectionEditor.GetRules(Em, north.Node, rules);
+            Assert.That(rules, Has.Count.EqualTo(1), "only the turn back is barred, not those to and from the deck");
+            Assert.That(rules[0].Kind, Is.EqualTo(LaneRuleKind.Disconnect));
+            Assert.That(rules[0].FromSegment, Is.Not.EqualTo(north.Segment));
+            Assert.That(rules[0].ToSegment, Is.Not.EqualTo(north.Segment));
+        }
+
+        [Test]
         public void AMapImportLeavesOutTheStreetTheDeckIsAndJoinsItsApproach()
         {
             RoadNetworkEditor.BuildLandmarkDecks(Em, 8, Definition(), float2.zero, 0f, 0f);

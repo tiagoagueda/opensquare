@@ -128,9 +128,12 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Passes.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Placement.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportPlacement.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmDeckJoins.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\ImportSinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.Clearances.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.Whole.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.Sides.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportCrossovers.cs" />
     <Compile Include="$(OsDir)Core\Networks\Parallel\**\*.cs" />
     <Compile Include="$(OsDir)Core\Utilities\**\*.cs" Exclude="$(OsDir)Core\Utilities\UtilityComponents.cs" />

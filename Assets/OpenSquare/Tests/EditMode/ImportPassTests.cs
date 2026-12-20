@@ -93,5 +93,44 @@ namespace OpenSquare.Tests
             Assert.That(dug[0], Is.EqualTo(5f).Within(1e-4f), "back on the ground");
             Assert.That(ImportPasses.Dug(along, ground, new[] { new ImportPasses.Deck(50f, 10f, 6f) }, 0.05f), Is.Null, "room enough");
         }
+
+        // ---------------------------------------------------------------- over an open cutting (#1205)
+
+        static OsmStreetPass Over(float sunk) => new OsmStreetPass { Along = Vector2.UnitX, Other = Vector2.UnitY, Over = true, OtherSunk = sunk, OtherHalfWidth = 5f };
+
+        [Test]
+        public void ASunkStreetComingUpIsInACuttingAndOneInItsTunnelIsNot()
+        {
+            Assert.That(ImportPasses.OverOpenCut(Over(-0.5f)), Is.True);
+            Assert.That(ImportPasses.OverOpenCut(Over(-1f)), Is.False, "under its own roof");
+            Assert.That(ImportPasses.OverOpenCut(Over(0f)), Is.False, "on the ground");
+            OsmStreetPass under = Over(-0.5f);
+            under.Over = false;
+            Assert.That(ImportPasses.OverOpenCut(under), Is.False, "the street in the cutting needs no deck");
+        }
+
+        [Test]
+        public void TheRoadOverACuttingHasADeckFromBankToBank()
+        {
+            // 100 m at a level 0, read every 2 m; the ground 6 m down for 40..60 and climbing to the level at 30 and 70.
+            var line = new float[51];
+            var ground = new float[51];
+            for (int k = 0; k <= 50; k++) ground[k] = -6f * System.Math.Min(1f, System.Math.Max(0f, (20f - System.Math.Abs(k * 2f - 50f)) / 10f));
+            List<(float From, float To)> decks = ImportPasses.Decked(ground, line, 2f, new[] { new ImportPasses.Cut(50f, 9f) }, 12f);
+            Assert.That(decks, Has.Count.EqualTo(1));
+            Assert.That(decks[0].From, Is.EqualTo(30f).Within(2.1f));
+            Assert.That(decks[0].To, Is.EqualTo(70f).Within(2.1f));
+        }
+
+        [Test]
+        public void AShortRestOfTheRoadBetweenCuttingsIsOnTheDeckToo()
+        {
+            var flat = new float[51];
+            var two = new[] { new ImportPasses.Cut(70f, 8f), new ImportPasses.Cut(45f, 8f) };
+            List<(float From, float To)> decks = ImportPasses.Decked(flat, flat, 2f, two, 12f);
+            Assert.That(decks, Has.Count.EqualTo(1), "9 m of ground between two decks");
+            Assert.That(ImportPasses.Decked(flat, flat, 2f, new[] { new ImportPasses.Cut(10f, 8f) }, 12f)[0].From, Is.Zero, "and none left before the first");
+            Assert.That(ImportPasses.Decked(flat, flat, 2f, new[] { new ImportPasses.Cut(20f, 4f), new ImportPasses.Cut(70f, 4f) }, 12f), Has.Count.EqualTo(2));
+        }
     }
 }

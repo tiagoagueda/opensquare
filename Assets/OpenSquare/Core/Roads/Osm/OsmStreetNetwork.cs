@@ -55,6 +55,9 @@ namespace OpenSquare.Core.Roads.Osm
         public int EdgeStartLevel, EdgeEndLevel;
         public float EdgeLength, StartAlong, EndAlong;
 
+        /// <summary>How much deeper than its level a tunnel's two ends are sunk, so all of it lies in the tunnel (<see cref="ImportSinks"/>, #1205), metres.</summary>
+        public float SinkStart, SinkEnd;
+
         public float ChordLength => Vector2.Distance(A, D);
 
         /// <summary>
@@ -91,6 +94,15 @@ namespace OpenSquare.Core.Roads.Osm
         /// nothing was planned ahead: the batch plans it.
         /// </summary>
         public float[] Heights;
+
+        /// <summary>A landmark's deck is this piece: it is not built (<see cref="OsmDeckJoins"/>).</summary>
+        public bool OnDeck;
+
+        /// <summary>The piece's start, its end, is not to be joined to a landmark's deck near it: OSM has no join there (<see cref="OsmDeckJoins"/>).</summary>
+        public bool StartOffDecks, EndOffDecks;
+
+        /// <summary>A copy that what the import does to this piece later (<see cref="OsmDeckJoins"/>) leaves as OSM has it.</summary>
+        public OsmStreetPiece Copy() => (OsmStreetPiece)MemberwiseClone();
     }
 
     /// <summary>

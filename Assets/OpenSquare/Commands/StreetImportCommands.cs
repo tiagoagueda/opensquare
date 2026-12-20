@@ -287,6 +287,8 @@ namespace OpenSquare.Commands
                 CheckGores(entityManager);
                 ImportPhases.Stop("batch: one-sided gores checked", gores);
 
+                if (decks != null) BarHairpins(entityManager);   // no turning round where a landmark's deck ends (#1205)
+
                 // The ground under the motorways and trunk roads where they are drawn beside their line, once all stand (#1205, #1207).
                 if (!MoreToCome)
                 {
@@ -294,7 +296,6 @@ namespace OpenSquare.Commands
                     RoadNetworkEditor.GradeDrawnBeds(entityManager);
                     ImportPhases.Stop("import: beds graded where the roads are drawn", drawn);
                 }
-
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();
                 foreach (OsmStreetPiece piece in Pieces)
@@ -407,17 +408,32 @@ namespace OpenSquare.Commands
             return depth + 0.5f;
         }
 
+        /// <summary>Sinks the ends of an import's tunnels as deep as all of each needs to be in its tunnel (#1205, <see cref="ImportSinks"/>), before its first batch.</summary>
+        public static void SinkTunnels(IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            var sections = new OsmStreetSections { RailSides = Core.Setup.GameSetup.Current.TrafficSides };
+            var depths = new Dictionary<OsmStreetProfile, float>();
+            TerrainMap map = MapSession.Current;
+            ImportSinks.Set(pieces, (x, z) => map.BaseHeightAt(new float2((float)x, (float)z)), p => Depth(p), p => Depth(p) - 0.5);   // SinkPerLevel's margin
+
+            float Depth(OsmStreetPiece p)
+            {
+                if (!depths.TryGetValue(p.Profile, out float depth)) depths[p.Profile] = depth = SinkPerLevel(sections.For(p.Profile));
+                return depth;
+            }
+        }
+
         static float Ground(NVector2 p) => MapSession.HasMap ? MapSession.Current.HeightAt(new float2(p.X, p.Y)) : 0f;
 
         static float3 At(NVector2 p) => new float3(p.X, 0f, p.Y);
 
         /// <summary>Height of a street end: the node already there, or the ground plus its level.</summary>
-        static float EndHeight(EntityManager em, NVector2 p, int level, CrossSection section = null)
+        static float EndHeight(EntityManager em, NVector2 p, int level, CrossSection section = null, float deeper = 0f)
         {
             Entity node = RoadNetworkEditor.FindNode(em, At(p), JoinRadius);
             if (node != Entity.Null) return em.GetComponentData<RoadNode>(node).Position.y;
             if (level >= 0 && ImportHeights.TryPlanned(p, out float planned)) return planned;   // #1101, #1104 (ImportHeights.cs)
-            float offset = level > 0 ? LiftPerLevel() * level : level < 0 ? SinkPerLevel(section) * level : 0f;
+            float offset = level > 0 ? LiftPerLevel() * level : level < 0 ? SinkPerLevel(section) * level - deeper : 0f;   // deeper: #1205, ImportSinks
             return Ground(p) + offset;
         }
 
@@ -469,16 +485,24 @@ namespace OpenSquare.Commands
             {
                 if (!edgeHeights.TryGetValue(piece.Edge, out heights))
                 {
-                    heights = new float2(EndHeight(em, piece.EdgeStart, piece.EdgeStartLevel, section), EndHeight(em, piece.EdgeEnd, piece.EdgeEndLevel, section));
+                    heights = new float2(EndHeight(em, piece.EdgeStart, piece.EdgeStartLevel, section, piece.SinkStart),
+                        EndHeight(em, piece.EdgeEnd, piece.EdgeEndLevel, section, piece.SinkEnd));
                     edgeHeights[piece.Edge] = heights;
                 }
             }
 
             var curve = new Bezier3(At(piece.A), At(piece.B), At(piece.C), At(piece.D));
             long phase = ImportPhases.Start();
-            int created = Build(em, curve, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
+            // Over a sunk street's open cutting a deck carries it (#1205, StreetImportCommands.Cuts.cs).
+            int created = mode == RoadVerticalMode.FollowTerrain ? BuildOverCuts(em, piece, section, curve) : 0;
+            if (created == 0) created = Build(em, curve, section, mode, piece, heights, piece.A, piece.StartAlong, piece.D, piece.EndAlong);
             ImportPhases.Stop("piece: first try, as mapped", phase);
-            if (created > 0) return created;
+            if (created > 0)
+            {
+                NoteBuiltOver(created);   // over or under a street too near it, not joined (#1205)
+                return created;
+            }
+
             phase = ImportPhases.Start();
             created = BuildAgain(em, piece, section, mode, heights, curve);
             ImportPhases.Stop("piece: tried again after a refusal", phase);
