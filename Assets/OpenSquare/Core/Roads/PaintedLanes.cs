@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Roads
     /// <item><b>A lane</b> is followed in the middle of its strip, tapers applied. Where it narrows to nothing a vehicle moves
     /// over into the lane beside it before its own is too narrow to drive in (<see cref="Drivable"/>).</item>
     /// <item><b>A turn</b> at a node with no plate follows the lane it comes from up to the node and the lane it leads into from
-    /// there; what the two lie apart at the node is made up over the next metres (<see cref="PoseAt"/>).</item>
+    /// there; what the two lie apart at the node is made up over the next metres, and where those are too few from before the node (<see cref="PoseAt"/>).</item>
     /// <item><b>Any other turn</b> follows its built line, moved at each end as the lane there is.</item>
     /// </list>
     /// Worked out for each lane and turn the first time something on it is drawn. Plain maths, no Unity.
@@ -50,9 +50,9 @@ namespace OpenSquare.Core.Roads
             public float[] Along;
             public float3[] At;
 
-            /// <summary>A turn at a node with no plate: how far the two lanes' painted lines are apart there, where along the turn the node is, and over how many metres it is made up.</summary>
+            /// <summary>A turn at a node with no plate: how far the two lanes' painted lines are apart there, where along the turn the node is, and over how many metres after and before it that is made up.</summary>
             public float2 Apart;
-            public float Node, Over;
+            public float Node, Over, Early;
 
             /// <summary>The last point on the lane it comes from.</summary>
             public int Last;
@@ -73,6 +73,9 @@ namespace OpenSquare.Core.Roads
                 float span = Along[lo + 1] - Along[lo];
                 return math.lerp(At[lo], At[lo + 1], span > 0f ? (d - Along[lo]) / span : 0f);
             }
+
+            /// <summary>How far beside its lane something is this many metres from the turn's start, or on past its end: beside the lane it comes from, or <paramref name="onward"/> from the node the one it leads into.</summary>
+            public float2 AsideAt(float d, bool onward) => Apart * (Ease((d - Node + Early) / (Over + Early)) - (onward ? 0f : 1f));
         }
 
         readonly TrafficNetwork m_Network;
@@ -119,9 +122,9 @@ namespace OpenSquare.Core.Roads
             float3 p = path != null ? path.PointAt(d) : m_Network.PathOf(traversable).PointAt(d);
             float2 aside = float2.zero;
             // A turn can count as a little longer than its line: not past the line's end, where the lane takes over.
-            if (path != null && path.Over > 0f && d > path.Node) aside = path.Apart * Ease((math.min(d, path.Along[path.Along.Length - 1]) - path.Node) / path.Over);
-            else if (path != null && path.Over > 0f) return p;
-            else if (before != null) aside = before.Apart * Ease((before.Along[before.Along.Length - 1] - before.Node + d) / before.Over);
+            // At the node itself PointAt has the second lane's place, but for a turn that starts there the first one's.
+            if (path != null && path.Over > 0f) aside = path.AsideAt(math.min(d, path.Along[path.Along.Length - 1]), d >= path.Node && d > 0f);
+            else if (before != null) aside = before.AsideAt(before.Along[before.Along.Length - 1] + d, true);
             p.xz += aside;
             return p;
         }
@@ -241,7 +244,9 @@ namespace OpenSquare.Core.Roads
             path.Apart = path.At[na].xz - path.At[na + 1].xz;
             float apart = math.length(path.Apart);
             if (apart < 0.01f) return path;
-            path.Over = math.max(0.1f, math.min(math.clamp(apart * JoinRatio, JoinLeast, JoinMost), length - path.Node + 0.9f * m_Network.LengthOf(turn.ToLane)));
+            float wanted = math.clamp(apart * JoinRatio, JoinLeast, JoinMost);
+            path.Over = math.max(0.1f, math.min(wanted, length - path.Node + 0.9f * m_Network.LengthOf(turn.ToLane)));
+            path.Early = math.min(path.Node, math.max(0f, wanted - path.Over));
             return path;
         }
     }

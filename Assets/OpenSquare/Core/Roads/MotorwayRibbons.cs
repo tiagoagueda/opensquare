@@ -623,37 +623,45 @@ namespace OpenSquare.Core.Roads
         {
             Ribbon r = Ribbons[piece];
             float s = math.saturate(t) * Pieces[piece].Length;
-            float2 e = EdgesOf(piece, strip, s);
-            float across = (e.x + e.y) * 0.5f, width = e.y - e.x;
-            if (width < PaintedLanes.Drivable && LaneTaper.Moving(Pieces[piece].Section.Lanes[strip].Type))
-            {
-                bool atStart = Reaches(r.StartTaper, s, r.StartTaperLength) && RunsOut(r.StartTaper, strip);
-                LaneTaper taper = atStart ? r.StartTaper : r.EndTaper;
-                int beside = taper != null && RunsOut(taper, strip) ? LaneBeside(Pieces[piece].Section, taper, strip) : -1;
-                if (beside >= 0)
-                {
-                    float2 b = EdgesOf(piece, beside, s);
-                    across = math.lerp(across, (b.x + b.y) * 0.5f, Ease(width / PaintedLanes.Drivable));
-                }
-            }
-
+            float across = DrivenAcross(piece, strip, s, false);
             float at = math.saturate(t) * (r.To.Length - 1);
             int k = math.min(r.To.Length - 2, (int)at);
             float u = at - k;
             return math.lerp(r.To[k], r.To[k + 1], u) + math.normalizesafe(math.lerp(r.ToRight[k], r.ToRight[k + 1], u)) * across;
         }
 
-        static bool RunsOut(LaneTaper taper, int strip) =>
-            taper.Target[strip].y - taper.Target[strip].x < 0.5f || taper.From != null && taper.From[strip].y - taper.From[strip].x < 0.5f;
+        /// <summary>How far across the road a lane is driven (<see cref="Driven"/>). <paramref name="beside"/>: asked for the lane beside one that runs out, itself no longer led to one that does.</summary>
+        float DrivenAcross(int piece, int strip, float s, bool beside)
+        {
+            CrossSection section = Pieces[piece].Section;
+            float2 e = EdgesOf(piece, strip, s);
+            float across = (e.x + e.y) * 0.5f, width = e.y - e.x;
+            if (width >= PaintedLanes.Drivable || !LaneTaper.Moving(section.Lanes[strip].Type)) return across;
+            Ribbon r = Ribbons[piece];
+            LaneTaper taper = Reaches(r.StartTaper, s, r.StartTaperLength) && RunsOut(r.StartTaper, strip) ? r.StartTaper : r.EndTaper;
+            int to = taper != null && RunsOut(taper, strip) ? LaneBeside(section, taper, strip, beside) : -1;
+            return to >= 0 ? math.lerp(across, DrivenAcross(piece, to, s, true), Ease(width / PaintedLanes.Drivable)) : across;
+        }
 
-        /// <summary>The driving lane that goes on nearest to one that runs out; -1 for none.</summary>
-        static int LaneBeside(CrossSection section, LaneTaper taper, int strip)
+        /// <summary>Whether a lane is on its way to nothing: too narrow to drive in at an end of the taper, which may be one piece's part of a longer one.</summary>
+        static bool RunsOut(LaneTaper taper, int strip) =>
+            Width(taper.Target, strip) < PaintedLanes.Drivable || taper.From != null && Width(taper.From, strip) < PaintedLanes.Drivable;
+
+        static float Width(float2[] edges, int strip) => edges[strip].y - edges[strip].x;
+
+        /// <summary>
+        /// The driving lane nearest to one that runs out; -1 for none. One wider than it at an end of the taper will do, as it
+        /// may itself open along the way; with <paramref name="whole"/> only one that goes on at both ends.
+        /// </summary>
+        static int LaneBeside(CrossSection section, LaneTaper taper, int strip, bool whole)
         {
             int best = -1;
-            float bestD = float.MaxValue, at = taper.Target[strip].x;
+            float bestD = float.MaxValue, at = (taper.Target[strip].x + taper.Target[strip].y) * 0.5f;
             for (int i = 0; i < section.Lanes.Count; i++)
             {
-                if (i == strip || !LaneTaper.Moving(section.Lanes[i].Type) || RunsOut(taper, i) || section.Lanes[i].Direction != section.Lanes[strip].Direction) continue;
+                if (i == strip || !LaneTaper.Moving(section.Lanes[i].Type) || section.Lanes[i].Direction != section.Lanes[strip].Direction) continue;
+                bool wider = Width(taper.Target, i) > Width(taper.Target, strip) + 0.5f || taper.From != null && Width(taper.From, i) > Width(taper.From, strip) + 0.5f;
+                if (whole ? RunsOut(taper, i) : !wider) continue;
                 float d = math.abs((taper.Target[i].x + taper.Target[i].y) * 0.5f - at) + 0.001f * math.abs(i - strip);
                 if (d >= bestD) continue;
                 bestD = d;

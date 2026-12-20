@@ -156,7 +156,7 @@ namespace OpenSquare.Tests.JunctionFixtures
         [Test]
         public void VehiclesRunOnThroughEveryNodeWithoutASidestep()
         {
-            float jump = 0f, aside = 0f, apart = 0f;
+            float jump = 0f, aside = 0f, apart = 0f, across = 0f;
             int turns = 0, joins = 0;
             var wrong = new List<string>();
             var sizes = new int[8];
@@ -189,6 +189,11 @@ namespace OpenSquare.Tests.JunctionFixtures
                             }
                             else if (any && open && math.distance(at, last) > 0.2f)
                             {
+                                // Nor within one: a metre on as built is at most a metre across the road, on the steepest way over to a far lane too.
+                                float2 built = math.normalizesafe(net.PathOf(on).DirectionAt(length * i / steps).xz), moved = at - last;
+                                float over = math.abs(moved.x * built.y - moved.y * built.x);
+                                across = math.max(across, over);
+                                if (over > 1.1f) wrong.Add($"{laid.Junction.Name} turn {turn.Id} on {(on == through ? "the turn" : "a lane")} at {at.x:0},{at.y:0}: {over:0.00} m across in one");
                                 float2 step = math.normalizesafe(at - last);
                                 float turned = math.abs(step.x * lastHeading.y - step.y * lastHeading.x);
                                 aside = math.max(aside, turned);
@@ -209,12 +214,25 @@ namespace OpenSquare.Tests.JunctionFixtures
                         apart = math.max(apart, d);
                         sizes[math.min(7, (int)(d * 2f))]++;
                         if (d > 0.5f) joins++;
+                        // A lane that was built to run straight on into this one is painted so too (#1250): no car shifts over at a joint.
+                        if (d > 0.1f && open && RunsOn(laid, turn)) wrong.Add($"{laid.Junction.Name} turn {turn.Id} at {a.x:0},{a.y:0}: runs straight on, but comes {d:0.00} m beside its lane");
                     }
                 }
             }
 
-            TestContext.WriteLine($"{turns} turns: jumps {jump:0.00} m, turns aside {aside:0.00} at most; {joins} come onto a lane over 0.5 m off its middle, {apart:0.00} m at most; by half metres {string.Join(" ", sizes)}");
+            TestContext.WriteLine($"{turns} turns: jumps {jump:0.00} m, turns aside {aside:0.00} at most; {joins} come onto a lane over 0.5 m off its middle, {apart:0.00} m at most, {across:0.00} m across in one metre; by half metres {string.Join(" ", sizes)}");
             Assert.That(wrong, Is.Empty, string.Join("\n", wrong.GetRange(0, math.min(40, wrong.Count))));
+        }
+
+        /// <summary>Whether a turn at a joint of two roads goes from a lane's end to the start of one built in line with it.</summary>
+        static bool RunsOn(Laid laid, Turn turn)
+        {
+            if (!laid.StripOf(turn.FromLane, out PaintedLanes.Strip from)) return false;
+            MotorwayRibbons.Piece p = laid.Ribbons.Pieces[from.Piece];
+            if (laid.Ribbons.Forks[from.To > from.From ? p.End : p.Start] != null) return false;
+            TrafficNetwork net = laid.Junction.Traffic;
+            float2 along = math.normalizesafe(net.PathOf(turn.ToLane).DirectionAt(0f).xz), over = turn.Path.End.xz - turn.Path.Start.xz;
+            return math.abs(along.x * over.y - along.y * over.x) < 0.5f;
         }
 
         [Test]

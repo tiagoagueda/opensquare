@@ -55,6 +55,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>The first of the strips that run out to nothing, and how many (next to each other).</summary>
         public int EndsFrom, EndsCount;
 
+        /// <summary>A second run that runs out, at the other side of the lanes that go on (<see cref="Meet"/> only).</summary>
+        public int OthersFrom, OthersCount;
+
         /// <summary>The furthest any edge moves across over the taper, metres.</summary>
         public float Shift;
 
@@ -62,7 +65,7 @@ namespace OpenSquare.Core.Roads
         public float Length;
 
         /// <summary>Whether strip <paramref name="k"/> of the wider piece runs out to nothing.</summary>
-        public bool Ends(int k) => k >= EndsFrom && k < EndsFrom + EndsCount;
+        public bool Ends(int k) => k >= EndsFrom && k < EndsFrom + EndsCount || k >= OthersFrom && k < OthersFrom + OthersCount;
 
         /// <summary>
         /// Whether the line between strips <paramref name="k"/> - 1 and <paramref name="k"/> stops where the taper
@@ -74,8 +77,8 @@ namespace OpenSquare.Core.Roads
             if (k <= 0 || EndsCount == 0) return false;
             bool a = Ends(k - 1), b = Ends(k);
             if (a && b) return true;
-            if (a) return k == EndsFrom + EndsCount && IsMoving(k);
-            if (b) return k == EndsFrom && IsMoving(k - 1);
+            if (a) return IsMoving(k);
+            if (b) return IsMoving(k - 1);
             return false;
         }
 
@@ -105,7 +108,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>The taper over one piece of a longer stretch: from <paramref name="target"/> at the node to <paramref name="from"/> at its other end.</summary>
         public LaneTaper Over(float2[] target, float2[] from, float length) =>
-            new LaneTaper { Target = target, From = from, EndsFrom = EndsFrom, EndsCount = EndsCount, m_Moving = m_Moving, Shift = Shift, Length = length };
+            new LaneTaper { Target = target, From = from, EndsFrom = EndsFrom, EndsCount = EndsCount, OthersFrom = OthersFrom, OthersCount = OthersCount, m_Moving = m_Moving, Shift = Shift, Length = length };
 
         /// <summary>The narrowest a lane is drawn with its own line beside it, metres.</summary>
         public const float LineLeast = 1.4f;
@@ -261,50 +264,88 @@ namespace OpenSquare.Core.Roads
             CrossSection wide = na >= nb ? a : b, narrow = na >= nb ? b : a;
             int w0 = na >= nb ? a0 : b0, n0 = na >= nb ? b0 : a0;
 
-            // The lanes that end: the run that leaves the others nearest the other piece's; on a tie the one at the kerb.
-            int ends = 0;
+            // The lanes that end: a run that leaves the others nearest the other piece's; on a tie the one at the kerb. Or some at
+            // each side of those that go on, where that is nearer still, as the lane network runs the lanes on (InLinePairs).
+            var onward = new int[shared];
             float best = float.MaxValue;
-            for (int r = 0; extra > 0 && r <= shared; r++)
+            for (int r = 0; r <= shared; r++)
             {
-                float cost = 0f;
-                for (int j = 0; j < shared; j++) cost += Math.Abs(Middle(wide.LaneEdges(w0 + (j < r ? j : j + extra))) - Middle(narrow.LaneEdges(n0 + j)));
-                bool better = cost < best - Tie || cost <= best + Tie && (KerbHigh(wide, side, w0 + Math.Min(r, shared)) ? r > ends : r < ends);
-                if (!better) continue;
+                var run = new int[shared];
+                for (int j = 0; j < shared; j++) run[j] = w0 + (j < r ? j : j + extra);
+                float cost = Apart(wide, narrow, run, n0);
+                if (r > 0 && extra == 0) break;
+                if (r > 0 && !(cost < best - Tie || cost <= best + Tie && KerbHigh(wide, side, w0 + r))) continue;
                 best = Math.Min(best, cost);
-                ends = r;
+                onward = run;
             }
 
-            var lines = new float[shared + 1];
-            for (int j = 0; j <= shared; j++)
+            for (int low = 1; low < extra; low++)
             {
-                lines[j] = 0.5f * (BoundaryOf(wide, w0, shared, ends, extra, j) + BoundaryOf(narrow, n0, shared, shared, 0, j));
+                var run = new int[shared];
+                for (int j = 0; j < shared; j++) run[j] = w0 + low + j;
+                float cost = Apart(wide, narrow, run, n0);
+                if (cost >= best - Tie) continue;
+                best = cost;
+                onward = run;
             }
 
-            float2[] ta = Targets(a, b, a0, a1, b0, b1, lines, na >= nb ? ends : shared, na >= nb ? extra : 0);
-            float2[] tb = Targets(b, a, b0, b1, a0, a1, lines, na >= nb ? shared : ends, na >= nb ? 0 : extra);
-            forA = Make(a, ta, na > nb ? a0 + ends : 0, na > nb ? extra : 0);
-            forB = Make(b, tb, nb > na ? b0 + ends : 0, nb > na ? extra : 0);
+            var all = new int[shared];
+            for (int j = 0; j < shared; j++) all[j] = n0 + j;
+            var lines = new float[shared + 1];
+            for (int j = 0; j <= shared; j++) lines[j] = 0.5f * (BoundaryOf(wide, onward, j) + BoundaryOf(narrow, all, j));
+
+            float2[] ta = Targets(a, b, a0, a1, b0, b1, lines, na >= nb ? onward : all);
+            float2[] tb = Targets(b, a, b0, b1, a0, a1, lines, na >= nb ? all : onward);
+            forA = Make(a, ta, 0, 0);
+            forB = Make(b, tb, 0, 0);
+            LaneTaper forWide = na > nb ? forA : nb > na ? forB : null;
+            if (forWide != null) forWide.EndAllBut(onward, w0, w0 + shared + extra - 1);
             return true;
         }
 
-        /// <summary>The line before shared lane <paramref name="j"/> (after the last for j = shared) in one piece, the mean of its two sides where the ending lanes lie between.</summary>
-        static float BoundaryOf(CrossSection s, int first, int shared, int ends, int extra, int j)
+        /// <summary>How far the lanes that go on are from the other piece's, all together.</summary>
+        static float Apart(CrossSection wide, CrossSection narrow, int[] onward, int n0)
         {
-            float before = j > 0 ? s.LaneEdges(first + (j - 1 < ends ? j - 1 : j - 1 + extra)).y : float.NaN;
-            float after = j < shared ? s.LaneEdges(first + (j < ends ? j : j + extra)).x : float.NaN;
+            float cost = 0f;
+            for (int j = 0; j < onward.Length; j++) cost += Math.Abs(Middle(wide.LaneEdges(onward[j])) - Middle(narrow.LaneEdges(n0 + j)));
+            return cost;
+        }
+
+        /// <summary>Marks the lanes from <paramref name="first"/> to <paramref name="last"/> that are not among those that go on: one run of them, or one at each side.</summary>
+        void EndAllBut(int[] onward, int first, int last)
+        {
+            EndsFrom = EndsCount = OthersFrom = OthersCount = 0;
+            for (int k = first; k <= last; k++)
+            {
+                if (Array.IndexOf(onward, k) >= 0) continue;
+                if (EndsCount == 0) EndsFrom = k;
+                if (k == EndsFrom + EndsCount)
+                {
+                    EndsCount++;
+                    continue;
+                }
+
+                if (OthersCount++ == 0) OthersFrom = k;
+            }
+        }
+
+        /// <summary>The line before lane <paramref name="j"/> of those that go on (after the last for j = their number) in one piece, the mean of its two sides where ending lanes lie between.</summary>
+        static float BoundaryOf(CrossSection s, int[] onward, int j)
+        {
+            float before = j > 0 ? s.LaneEdges(onward[j - 1]).y : float.NaN;
+            float after = j < onward.Length ? s.LaneEdges(onward[j]).x : float.NaN;
             return float.IsNaN(before) ? after : float.IsNaN(after) ? before : 0.5f * (before + after);
         }
 
         /// <summary>Where each strip of <paramref name="s"/> ends: its lanes on <paramref name="lines"/>, its outer strips as wide as the mean of the two where the other piece has them too, else nothing.</summary>
-        static float2[] Targets(CrossSection s, CrossSection other, int s0, int s1, int o0, int o1, float[] lines, int ends, int extra)
+        static float2[] Targets(CrossSection s, CrossSection other, int s0, int s1, int o0, int o1, float[] lines, int[] onward)
         {
             var target = new float2[s.Lanes.Count];
-            for (int i = s0; i <= s1; i++)
+            for (int i = s0, j = 0; i <= s1; i++)
             {
-                int k = i - s0;
-                if (k < ends) target[i] = new float2(lines[k], lines[k + 1]);
-                else if (k < ends + extra) target[i] = new float2(lines[ends], lines[ends]);
-                else target[i] = new float2(lines[k - extra], lines[k - extra + 1]);
+                bool goesOn = j < onward.Length && onward[j] == i;
+                target[i] = new float2(lines[j], lines[goesOn ? j + 1 : j]);
+                if (goesOn) j++;
             }
 
             float at = lines[0];
