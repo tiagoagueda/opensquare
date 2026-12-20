@@ -38,7 +38,8 @@ namespace OpenSquare.Tests
                 int[] counts = Count(map, out int n);
                 Assert.That(counts[(int)LandUse.Natural], Is.GreaterThan(n / 20), "woods, heath and wetland in the plan");
                 Assert.That(counts[(int)LandUse.Unplanned], Is.GreaterThan(n / 5), "open land left to plan");
-                Assert.That(counts[(int)LandUse.Natural] + counts[(int)LandUse.Unplanned], Is.EqualTo(n), "nothing else");
+                // Expectation changed with the reserves (#956): their natural land is planned Protected.
+                Assert.That(counts[(int)LandUse.Natural] + counts[(int)LandUse.Protected] + counts[(int)LandUse.Unplanned], Is.EqualTo(n), "nothing else");
             }
 
             using (TerrainMap old = NewMap(ProceduralSettings.Default(2026)))
@@ -57,7 +58,7 @@ namespace OpenSquare.Tests
             using TerrainMap a = NewMap(some), b = NewMap(some), c = NewMap(much);
             int[] ca = Count(a, out _), cb = Count(b, out _), cc = Count(c, out _);
             Assert.That(cb, Is.EqualTo(ca), "the same seed, the same plan");
-            Assert.That(cc[(int)LandUse.Natural], Is.GreaterThan(ca[(int)LandUse.Natural]));
+            Assert.That(cc[(int)LandUse.Natural] + cc[(int)LandUse.Protected], Is.GreaterThan(ca[(int)LandUse.Natural] + ca[(int)LandUse.Protected]));
         }
 
         [Test]
@@ -71,6 +72,72 @@ namespace OpenSquare.Tests
             plan.Paint(centre, 100f, (byte)LandUse.Residential);
             Assert.That(plan.Overrides, Is.Not.Empty);
             Assert.That(plan.At(centre), Is.EqualTo((byte)LandUse.Residential), "the starter area or a player's plan clears the woods");
+        }
+
+        // Big enough for reserves well away from the middle, where the town grows.
+        static TerrainMap NewBigMap(ProceduralSettings s) => ProceduralHeightSource.NewMap(MapDefinition.Create(12000f, 12000f, 16f), s);
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void AFewNatureReservesAreProtectedAsOnRealMaps()
+        {
+            ProceduralSettings fresh = ProceduralSettings.Fresh(2026);
+            Assert.That(fresh.Reserves, Is.EqualTo(ReserveAmount.AFew), "on by default");
+            using TerrainMap map = NewBigMap(fresh);
+            MapDefinition d = map.Definition;
+            float2 middle = (d.Min + d.Max) * 0.5f;
+            float clear = LandCover.ReserveClearance(d.Width, d.Length);
+            int reserve = 0, natural = 0;
+            float2 inReserve = float.NaN;
+            for (float z = d.Min.y + 40f; z < d.Max.y; z += 160f)
+            for (float x = d.Min.x + 40f; x < d.Max.x; x += 160f)
+            {
+                var p = new float2(x, z);
+                byte plan = map.LandUsePlan.At(p);
+                bool nature = (ProtectedAreas.At(map, p) & ProtectedKind.Nature) != 0;
+                Assert.That(nature, Is.EqualTo(plan == (byte)LandUse.Protected), $"the plan and the protected areas agree at {p}");
+                if (plan == (byte)LandUse.Natural) natural++;
+                if (plan != (byte)LandUse.Protected) continue;
+                reserve++;
+                Assert.That(math.distance(p, middle), Is.GreaterThanOrEqualTo(clear - 20f), "none where the town grows");
+                inReserve = p;
+            }
+
+            Assert.That(reserve, Is.GreaterThan(0), "a few reserves");
+            Assert.That(reserve, Is.LessThan(natural), "most natural land is not a reserve");
+            Assert.That(ProtectedAreas.ZoneRefusal(map, "residential", inReserve), Is.Not.Null, "no zoning in a reserve");
+            Assert.That(ProtectedAreas.BuildingRefusal(map, inReserve, ProtectedBuilding.PublicService, false), Is.Not.Null, "no service buildings");
+            Assert.That(map.ProtectedCells.Overrides, Is.Empty, "the reserves from the seed are not saved");
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ManyReservesProtectMoreAndNoneOrAMapMadeBeforeHasNone()
+        {
+            ProceduralSettings few = ProceduralSettings.Fresh(11), many = few, none = few, before = ProceduralSettings.Default(11);
+            many.Reserves = ReserveAmount.Many;
+            none.Reserves = ReserveAmount.None;
+            before.Woods = WoodsAmount.Some; // a map made before the reserves, with woods
+            int Reserves(ProceduralSettings s)
+            {
+                using TerrainMap map = NewBigMap(s);
+                MapDefinition d = map.Definition;
+                int n = 0;
+                for (float z = d.Min.y + 40f; z < d.Max.y; z += 160f)
+                for (float x = d.Min.x + 40f; x < d.Max.x; x += 160f)
+                {
+                    var p = new float2(x, z);
+                    if ((ProtectedAreas.At(map, p) & ProtectedKind.Nature) != 0) n++;
+                    if (map.LandUsePlan.At(p) == (byte)LandUse.Protected) n++;
+                }
+
+                return n;
+            }
+
+            int f = Reserves(few);
+            Assert.That(Reserves(many), Is.GreaterThan(f));
+            Assert.That(Reserves(none), Is.EqualTo(0));
+            Assert.That(Reserves(before), Is.EqualTo(0), "maps made before keep no reserves");
         }
     }
 }

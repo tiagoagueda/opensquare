@@ -183,12 +183,14 @@ namespace OpenSquare.Presentation.Terrain
 
             ProceduralSettings ground = ProceduralSettings.Fresh(seed); // worn by water, with rivers and lakes (#959)
             ground.Woods = WoodsAmount.Bare; // scripted maps stay bare unless the woods part asks (#956)
+            ground.Reserves = ReserveAmount.None; // and without reserves unless the reserves part asks
             string[] layout = spec?.Split(',');
             if (layout != null && layout.Length > 3 && !MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
                 ground = ProceduralSettings.Fresh(seed);
                 ground.Woods = WoodsAmount.Bare;
+                ground.Reserves = ReserveAmount.None;
             }
 
             MapDefinition definition = MapDefinition.Create(width, length);

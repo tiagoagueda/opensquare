@@ -70,7 +70,7 @@ namespace OpenSquare.UI
         Texture2D m_PreviewTexture;
 
         // The ground of a generated map (issue #892): water level, layout, hills and mountains; the seed is the setup's.
-        ProceduralSettings m_GenGround = ProceduralSettings.Default(0);
+        ProceduralSettings m_GenGround = ProceduralSettings.PageDefault(0);
 
         // What the screen reads from the installed packages, kept between visits until the package folders change (issue #813).
         static readonly PackageListingCache s_Listings = new PackageListingCache();
@@ -823,6 +823,23 @@ namespace OpenSquare.UI
             woods.name = "newgame.woods";
             // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
             body.Add(Ui.Field("Woods", woods));
+            // How much of the natural land is a nature reserve (issue #956): protected, as on real maps.
+            VisualElement reserves = Ui.Segmented(new List<(ReserveAmount, string)>
+            {
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: none at all.
+                (ReserveAmount.None, "None"),
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: a few, out of town.
+                (ReserveAmount.AFew, "A few"),
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: many.
+                (ReserveAmount.Many, "Many"),
+            }, () => m_GenGround.Reserves, v =>
+            {
+                m_GenGround.Reserves = v;
+                changed();
+            });
+            reserves.name = "newgame.reserves";
+            // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map's natural land is protected as nature reserves, where nothing may be built.
+            body.Add(Ui.Field("Nature reserves", reserves));
             Show();
         }
 
