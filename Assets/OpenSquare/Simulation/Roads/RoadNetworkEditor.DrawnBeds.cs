@@ -112,8 +112,6 @@ namespace OpenSquare.Simulation.Roads
             for (int b = 0; b < beds.Count; b++)
             {
                 KeptBeds.Strip strip = strips[b];
-                var line = new float3[strip.X.Length];
-                for (int k = 0; k < line.Length; k++) line[k] = new float3(strip.X[k], strip.Y[k], strip.Z[k]);
                 float4 box = BoxOf(strip, strip.HalfWidth);
                 found.Clear();
                 near.Clear();
@@ -124,10 +122,22 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 KeptBeds keep = KeptBeside(em, strip, near, segmentOf[beds[b].Piece], all: true);
-                RoadGrading.GradeProfile(map, line, null, strip.HalfWidth, TerraformContext.ScenarioEditor, apply: true, keep: keep);
+                GradeDrawnBed(map, strip, keep);
             }
 
             return beds.Count;
+        }
+
+        /// <summary>
+        /// Grades one such bed beside what <paramref name="keep"/> holds. A bridge's ends stand on the banks, so the bed's
+        /// slopes fall towards the water: they never fill it, nor the ground under the bridge.
+        /// </summary>
+        public static void GradeDrawnBed(TerrainMap map, KeptBeds.Strip strip, KeptBeds keep)
+        {
+            keep.Wet = (x, z) => map.IsWater(new float2(x, z));
+            var line = new float3[strip.X.Length];
+            for (int k = 0; k < line.Length; k++) line[k] = new float3(strip.X[k], strip.Y[k], strip.Z[k]);
+            RoadGrading.GradeProfile(map, line, null, strip.HalfWidth, TerraformContext.ScenarioEditor, apply: true, keep: keep);
         }
     }
 }

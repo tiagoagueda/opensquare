@@ -2593,7 +2593,8 @@ stands, the ground is graded again where a road on the ground is drawn more than
 0.3 m beyond its bed, and over the last 8 m before a bridge or tunnel
 (`MotorwayRibbons.DrawnBeds`, `RoadNetworkEditor.GradeDrawnBeds`), level with
 the road's own line. Every other road's and railway's bed stays as it is, and the
-new slopes end at theirs. Before, a slip road that joined just before a bridge
+new slopes end at theirs. Nothing is filled where water stands, nor further under a
+bridge than its abutment. Before, a slip road that joined just before a bridge
 hung down the abutment, by 8.6 m at Almada. Two roads so close that their beds
 overlap at different heights still share the ground between them.
 

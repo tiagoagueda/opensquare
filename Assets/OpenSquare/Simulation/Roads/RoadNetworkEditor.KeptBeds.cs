@@ -61,7 +61,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            return kept.Count > 0 ? kept : null;
+            return kept.Count > 0 || all ? kept : null;
         }
 
         static bool Apart(float4 a, float4 b, float reach) =>

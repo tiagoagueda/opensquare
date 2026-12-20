@@ -94,6 +94,9 @@ namespace OpenSquare.Core.Terrain
 
         public int Count => m_Strips.Count;
 
+        /// <summary>Whether water stands at a place (east, north): the ground there is never raised, so a road's bed is no dam (#1238). Null to look at none.</summary>
+        public Func<float, float, bool> Wet;
+
         public void Add(Strip strip)
         {
             if (strip?.X == null || strip.X.Length < 2) return;
@@ -123,6 +126,14 @@ namespace OpenSquare.Core.Terrain
         /// <see cref="Seam"/> past its ends, float.MaxValue further past them and on its structures).
         /// </summary>
         public float Height(float x, float z, float ground, float graded, float distance)
+        {
+            // A bed graded when all the roads stand leaves what lies past its ends alone: the next road's bed, or the ground under a bridge.
+            if (m_Slopes > 0f && distance == float.MaxValue) return ground;
+            graded = Beside(x, z, ground, graded, distance);
+            return graded > ground && Wet != null && Wet(x, z) ? ground : graded;
+        }
+
+        float Beside(float x, float z, float ground, float graded, float distance)
         {
             if (!m_Cells.TryGetValue((CellOf(x), CellOf(z)), out List<(int Strip, int Piece)> near)) return graded;
             // How far beyond its own kerb: negative on its own bed.

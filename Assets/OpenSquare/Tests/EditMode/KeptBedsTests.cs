@@ -76,6 +76,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABedGradedLastFillsNoWaterAndNothingPastItsEnds()
+        {
+            var keep = new KeptBeds(Road(0f, 5f), 45f) { Wet = (x, z) => x > 10f };
+            Assert.That(keep.Height(9f, 50f, 0f, 4f, 9f), Is.EqualTo(4f), "its slope on dry ground");
+            Assert.That(keep.Height(11f, 50f, 0f, 3f, 11f), Is.EqualTo(0f), "not into the water");
+            Assert.That(keep.Height(11f, 50f, 8f, 6f, 11f), Is.EqualTo(6f), "where it may still be cut");
+            Assert.That(keep.Height(0f, 110f, 0f, 3f, float.MaxValue), Is.EqualTo(0f), "nor under the bridge past its end");
+        }
+
+        [Test]
         public void TheGroundNeverRisesOverADeck()
         {
             KeptBeds keep = Beside(Road(20f, 15f), Road(0f, 10f, deck: true));
