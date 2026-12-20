@@ -395,5 +395,211 @@ namespace OpenSquare.Core.Modding
 
             return sb.ToString();
         }
+
+        // ---------- Blueprints (issue #688) ----------
+
+        /// <summary>The folder, inside the package, blueprints are saved in; the manifest lists it under <c>blueprints</c>.</summary>
+        public const string BlueprintsPath = "blueprints";
+
+        /// <summary>The manifest's line that lists the blueprints folder.</summary>
+        public const string BlueprintsLine = "blueprints = [\"" + BlueprintsPath + "\"]";
+
+        /// <summary>
+        /// Saves a blueprint into the package and commits it (issue #688): <c>blueprints/&lt;name&gt;.json</c>, with its
+        /// picture beside it as <c>&lt;name&gt;.png</c> when one is given; a number is added to the file name when another
+        /// blueprint of the package has it. The first save makes the package, as a road's does, and a manifest that does
+        /// not list the folder yet gets the line that does. Null, with the reasons in <paramref name="problems"/>, when
+        /// nothing could be saved; a blueprint saved but not committed says why in <see cref="SavedBlueprint.GitProblem"/>.
+        /// </summary>
+        public SavedBlueprint SaveBlueprint(Blueprints.Blueprint blueprint, byte[] picture, List<string> problems)
+        {
+            if (blueprint == null) throw new ArgumentNullException(nameof(blueprint));
+            if (problems == null) throw new ArgumentNullException(nameof(problems));
+            if (blueprint.IsEmpty)
+            {
+                problems.Add("the blueprint holds nothing");
+                return null;
+            }
+
+            var saved = new SavedBlueprint();
+            try
+            {
+                saved.Created = !File.Exists(ManifestPath);
+                Directory.CreateDirectory(Folder);
+                if (saved.Created)
+                {
+                    File.WriteAllText(ManifestPath, ManifestText(Id));
+                    File.WriteAllText(Path.Combine(m_Mods, MarkerFile), Id);
+                    if (!File.Exists(Path.Combine(Folder, ReadmePath))) File.WriteAllText(Path.Combine(Folder, ReadmePath), ReadmeText());
+                }
+
+                if (!ListBlueprints(problems)) return null;
+
+                string folder = Path.Combine(Folder, BlueprintsPath);
+                Directory.CreateDirectory(folder);
+                string stem = Blueprints.Blueprint.FileStem(blueprint.Name);
+                string unique = stem;
+                for (int n = 2; File.Exists(Path.Combine(folder, unique + Blueprints.Blueprint.Extension)); n++)
+                {
+                    unique = stem + "-" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                blueprint.Picture = picture != null && picture.Length > 0 ? unique + ".png" : string.Empty;
+                saved.Text = blueprint.ToJson();
+                var check = new List<string>();
+                if (Blueprints.Blueprint.Parse(saved.Text, check) == null)
+                {
+                    problems.Add($"{Id}: the blueprint does not read back: {string.Join("; ", check)}");
+                    return null;
+                }
+
+                saved.Path = BlueprintsPath + "/" + unique + Blueprints.Blueprint.Extension;
+                File.WriteAllText(Path.Combine(folder, unique + Blueprints.Blueprint.Extension), saved.Text);
+                if (blueprint.Picture.Length > 0) File.WriteAllBytes(Path.Combine(folder, blueprint.Picture), picture);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                problems.Add(e.Message);
+                return null;
+            }
+
+            (saved.Commit, saved.GitProblem) = CommitChanges((saved.Created ? "Start my content: " : "Add blueprint ") + blueprint.Name);
+            return saved;
+        }
+
+        /// <summary>
+        /// Deletes a blueprint of the package (its file and its picture) and commits that; false, with the reason in
+        /// <paramref name="problems"/>, when it is not one of the package's blueprints or cannot be deleted.
+        /// </summary>
+        public bool DeleteBlueprint(string path, List<string> problems)
+        {
+            if (problems == null) throw new ArgumentNullException(nameof(problems));
+            string p = (path ?? string.Empty).Replace('\\', '/');
+            string name = p.StartsWith(BlueprintsPath + "/", StringComparison.Ordinal) ? p.Substring(BlueprintsPath.Length + 1) : string.Empty;
+            if (!Blueprints.Blueprint.SafeFileName(name) || !name.EndsWith(Blueprints.Blueprint.Extension, StringComparison.Ordinal))
+            {
+                problems.Add($"{Id}: '{path}' is not one of its blueprints");
+                return false;
+            }
+
+            string file = Path.Combine(Folder, BlueprintsPath, name);
+            try
+            {
+                if (!File.Exists(file))
+                {
+                    problems.Add($"{Id}: '{path}' is not one of its blueprints");
+                    return false;
+                }
+
+                var read = new List<string>();
+                Blueprints.Blueprint old = Blueprints.Blueprint.Parse(File.ReadAllText(file), read);
+                File.Delete(file);
+                if (old != null && old.Picture.Length > 0)
+                {
+                    string picture = Path.Combine(Folder, BlueprintsPath, old.Picture);
+                    if (File.Exists(picture)) File.Delete(picture);
+                }
+
+                (string _, string gitProblem) = CommitChanges("Remove blueprint " + (old?.Name ?? name));
+                if (gitProblem != null) problems.Add(gitProblem);
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                problems.Add(e.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Makes the manifest list the blueprints folder: true when it does or now does. A manifest with no
+        /// <c>blueprints</c> key gets the line before its first table; one that lists other blueprints only is left
+        /// as the player wrote it, and false.
+        /// </summary>
+        bool ListBlueprints(List<string> problems)
+        {
+            string text = File.ReadAllText(ManifestPath);
+            ModManifest manifest;
+            try
+            {
+                manifest = ModManifest.Parse(text);
+            }
+            catch (ModException e)
+            {
+                problems.Add($"{Id}: {e.Message}");
+                return false;
+            }
+
+            foreach (string listed in manifest.Blueprints)
+            {
+                if (listed == BlueprintsPath) return true;
+            }
+
+            if (manifest.Blueprints.Count > 0)
+            {
+                problems.Add($"{Id}: its manifest lists other blueprints, not the {BlueprintsPath} folder");
+                return false;
+            }
+
+            File.WriteAllText(ManifestPath, WithBlueprintsLine(text));
+            return true;
+        }
+
+        /// <summary>The manifest's text with <see cref="BlueprintsLine"/> added before its first table (or at its end): a key after a table header would belong to the table.</summary>
+        public static string WithBlueprintsLine(string manifest)
+        {
+            string text = (manifest ?? string.Empty).Replace("\r\n", "\n");
+            string[] lines = text.Split('\n');
+            var sb = new StringBuilder();
+            bool added = false;
+            foreach (string line in lines)
+            {
+                if (!added && line.TrimStart().StartsWith("[", StringComparison.Ordinal))
+                {
+                    sb.Append(BlueprintsLine).Append('\n');
+                    added = true;
+                }
+
+                sb.Append(line).Append('\n');
+            }
+
+            string result = sb.ToString(0, sb.Length - 1); // the split's last piece had no newline after it
+            if (added) return result;
+            if (result.Length > 0 && !result.EndsWith("\n", StringComparison.Ordinal)) result += "\n";
+            return result + BlueprintsLine + "\n";
+        }
+
+        /// <summary>Makes the folder a repository when it is not one, then commits everything in it: the commit, or the reason it was not made.</summary>
+        (string commit, string problem) CommitChanges(string message)
+        {
+            if (m_Git == null) return (string.Empty, Translations.T("the git client shipped with the game could not start"));
+            if (!Directory.Exists(Path.Combine(Folder, ".git")))
+            {
+                GitResult init = m_Git.Init(Folder);
+                if (!init.Ok) return (string.Empty, init.Error);
+            }
+
+            GitResult commit = m_Git.CommitAll(Folder, message);
+            return commit.Ok ? (commit.Output, null) : (string.Empty, commit.Error);
+        }
+    }
+
+    /// <summary>What saving a blueprint into the player's own package did (issue #688).</summary>
+    public sealed class SavedBlueprint
+    {
+        /// <summary>The file inside the package (<c>blueprints/corner-cafe.json</c>).</summary>
+        public string Path = string.Empty;
+
+        /// <summary>The file's text, as written: what goes on the clipboard to share it.</summary>
+        public string Text = string.Empty;
+
+        /// <summary>The package was made by this save (its folder, manifest and repository).</summary>
+        public bool Created;
+
+        /// <summary>The commit made, or empty.</summary>
+        public string Commit = string.Empty;
+
+        /// <summary>Why the blueprint was saved but not committed, or null when it was.</summary>
+        public string GitProblem;
     }
 }

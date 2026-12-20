@@ -42,6 +42,8 @@
     <Compile Include="$(OsDir)Core\People\FillArea.cs" />
     <Compile Include="$(OsDir)Core\Assets\**\*.cs" />
     <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />
+    <!-- Blueprint files and the catalogue of them (issue #688). -->
+    <Compile Include="$(OsDir)Core\Blueprints\**\*.cs" />
     <Compile Include="$(OsDir)Core\Calendar\**\*.cs" />
     <Compile Include="$(OsDir)Core\Districts\**\*.cs" />
     <Compile Include="$(OsDir)Core\Disasters\**\*.cs" />
