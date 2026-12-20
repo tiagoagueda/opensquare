@@ -1323,7 +1323,8 @@ Players' roads are never among them.
   the taper, it runs on over the next ones. Lanes that open and close again
   within 100 m are not opened, so the road does not swell and pinch back.
 - **Bends**: two one-way pieces that meet at a corner (35 to 140 degrees) are
-  laid round one curve, up to 45 m along each, with no plate.
+  laid round one curve, up to 45 m along each, with no plate. Two slip-road
+  pieces get the curve at any sharper angle too.
 - **One-way roads into a two-way one**: where one or two end at a two-way slip
   road, each is led into the half with its own way over 28 m.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all

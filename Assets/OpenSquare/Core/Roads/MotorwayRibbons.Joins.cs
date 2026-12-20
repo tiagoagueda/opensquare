@@ -25,7 +25,7 @@ namespace OpenSquare.Core.Roads
         /// <summary>A bend reaches this far along each road at most, metres.</summary>
         const float BendReach = 45f;
 
-        /// <summary>Two roads that meet more sharply than this, degrees off straight on, are no bend: carriageways side by side that end together.</summary>
+        /// <summary>Two roads that meet more sharply than this, degrees off straight on, are no bend: carriageways side by side that end together. A slip road may turn back on itself.</summary>
         const float BendDegrees = 140f;
 
         /// <summary>One-way roads are led into a two-way road over this many metres.</summary>
@@ -289,7 +289,10 @@ namespace OpenSquare.Core.Roads
         {
             if (Open[n] && !m_Bends[n] || Nodes[n].Others > 0 || m_Arms[n].Count != 2) return false;
             (int piece, bool atStart) a = m_Arms[n][0], b = m_Arms[n][1];
-            return a.piece != b.piece && math.dot(Away(a.piece, a.atStart), Away(b.piece, b.atStart)) < -Cos(BendDegrees) && MotorwayForks.OneWayCarriageway(Seen(a.piece, a.atStart), out _, out bool la) &&
+            if (a.piece == b.piece) return false;
+            bool slip = Pieces[a.piece].Section.Link && Pieces[b.piece].Section.Link;
+            if (!slip && math.dot(Away(a.piece, a.atStart), Away(b.piece, b.atStart)) >= -Cos(BendDegrees)) return false;
+            return MotorwayForks.OneWayCarriageway(Seen(a.piece, a.atStart), out _, out bool la) &&
                 MotorwayForks.OneWayCarriageway(Seen(b.piece, b.atStart).Reversed(), out _, out bool lb) && la == lb;
         }
 

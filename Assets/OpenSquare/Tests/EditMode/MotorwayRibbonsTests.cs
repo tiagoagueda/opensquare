@@ -358,6 +358,20 @@ namespace OpenSquare.Tests
             Assert.That(math.distance(EndEdges(net.Ribbons, first, false).left, EndEdges(net.Ribbons, second, true).left), Is.LessThan(Same));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OnlyASlipRoadTurnsBackOnItselfRoundACurve(bool link)
+        {
+            // 160 degrees off straight on: a slip road that turns back, or two carriageways side by side that end together.
+            var net = new Net();
+            float turn = math.radians(20f);
+            int a = net.Node(0f, -80f), b = net.Node(0f, 0f), c = net.Node(80f * math.sin(turn), -80f * math.cos(turn));
+            net.Piece(a, b, Road(1, link: link));
+            net.Piece(b, c, Road(1, link: link));
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Open[b], Is.EqualTo(link));
+        }
+
         [Test]
         public void ATightLoopOfShortPiecesStaysWhereTheMapHasIt()
         {
