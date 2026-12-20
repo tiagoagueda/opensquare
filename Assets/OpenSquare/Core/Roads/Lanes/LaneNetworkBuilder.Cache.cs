@@ -431,7 +431,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public const int KeyedLaneFields = 38;
 
         /// <summary>The number of <see cref="LaneSpec"/> fields <see cref="SameSpec"/> compares.</summary>
-        public const int KeyedSpecFields = 9;
+        public const int KeyedSpecFields = 10;
 
         static bool SameLane(in NetLane a, in NetLane b) =>
             a.Segment == b.Segment && a.Index == b.Index && a.Key == b.Key && a.Type == b.Type && a.Direction == b.Direction &&
