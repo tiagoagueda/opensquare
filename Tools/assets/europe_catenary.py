@@ -572,13 +572,13 @@ def register_families():
              f"{look[0].upper()}{look[1:]} to each side, between two tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
              family_twin(style), 2.5),
             ("rail-portal-2-track", f"Railway portal over two tracks ({name})",
-             f"Two masts 10 m apart and the beam between them, spanning two tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
+             "Two masts 10 m apart and the beam between them, spanning two tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
              family_portal(style, 5.0, (-2.25, 2.25)), 2.5),
             ("rail-portal-4-track", f"Railway portal over four tracks ({name})",
-             f"Two masts 20 m apart and the beam between them, spanning four tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
+             "Two masts 20 m apart and the beam between them, spanning four tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
              family_portal(style, 10.0, (-6.75, -2.25, 2.25, 6.75)), 2.5),
             ("rail-tension-mast", f"Railway tension mast ({name})",
-             f"The mast where a wire section ends, the wires anchored at 5.5 m and 6.7 m through a wheel to a stack of balance weights.",
+             "The mast where a wire section ends, the wires anchored at 5.5 m and 6.7 m through a wheel to a stack of balance weights.",
              family_tension(style), 3.0),
         ]
         for stem, title, description, fn, depth in parts:
