@@ -2592,7 +2592,9 @@ line (see the ribbons, #1250), past the bed graded for them. So once the import'
 stands, the ground is graded again where a road on the ground is drawn more than
 0.3 m beyond its bed, and over the last 8 m before a bridge or tunnel
 (`MotorwayRibbons.DrawnBeds`, `RoadNetworkEditor.GradeDrawnBeds`), level with
-the road's own line. Every other road's and railway's bed stays as it is, and the
+the road's own line, and before a bridge at the height of the bridge's end: ground
+that stood above it lay over the bridge's first metres, a strip of grass across
+all lanes (#1238). Every other road's and railway's bed stays as it is, and the
 new slopes end at theirs. Nothing is filled where water stands, nor further under a
 bridge than its abutment. Before, a slip road that joined just before a bridge
 hung down the abutment, by 8.6 m at Almada. Two roads so close that their beds

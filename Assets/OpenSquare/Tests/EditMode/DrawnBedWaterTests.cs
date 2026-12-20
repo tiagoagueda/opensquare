@@ -67,5 +67,48 @@ namespace OpenSquare.Tests
             Assert.That(map.HeightAt(new float2(Bank + 6f, 0f)), Is.EqualTo(Up).Within(0.05f), "the bed on the bank is graded");
             Assert.That(map.HeightAt(new float2(-Bank - 6f, trunk.HalfWidth)), Is.EqualTo(Up).Within(0.05f), "out to its kerb");
         }
+
+        [TestCase(-2f, 0f)]
+        [TestCase(-2f, -0.08f)]
+        [TestCase(-0.4f, 0f)]
+        [TestCase(-0.4f, -0.08f)]
+        [TestCase(0.4f, 0f)]
+        [TestCase(0.4f, -0.08f)]
+        [TestCase(1.4f, 0f)]
+        [TestCase(1.4f, -0.08f)]
+        [TestCase(2.5f, 0f)]
+        [TestCase(2.5f, -0.08f)]
+        public void TheGroundMeetsABridgeAtItsEndAndNeverCoversIt(float ground, float grade)
+        {
+            const float deck = 10f;
+            var map = new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new FlatHeightSource(deck + ground));
+            var trunk = new OsmStreetSections().For(OsmStreetTags.Read(new Dictionary<string, string> { { "highway", "trunk" }, { "oneway", "yes" }, { "lanes", "4" } }));
+            var ribbons = new MotorwayRibbons();
+            ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = new float3(-200f, deck + ground, 0f) });
+            ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = new float3(0f, deck, 0f) });
+            ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = new float3(50f, deck + 50f * grade, 0f) });
+            for (int i = 0; i < 2; i++)
+            {
+                Bezier3 curve = Bezier3.Line(ribbons.Nodes[i].Position, ribbons.Nodes[i + 1].Position);
+                ribbons.Pieces.Add(new MotorwayRibbons.Piece { Start = i, End = i + 1, Curve = curve, Length = curve.Length(), Section = trunk, OffGround = i == 1, Deck = i == 1 });
+            }
+
+            ribbons.Solve();
+            foreach (MotorwayRibbons.DrawnBed bed in ribbons.DrawnBeds())
+            {
+                KeptBeds.Strip strip = bed.Strip((x, z) => map.HeightAt(new float2(x, z)), false);
+                RoadNetworkEditor.GradeDrawnBed(map, strip, new KeptBeds(strip, Terraformer.MaxEmbankmentWidth));
+            }
+
+            foreach (float side in new[] { -0.9f, 0f, 0.9f })
+            {
+                float z = side * trunk.HalfWidth;
+                Assert.That(map.HeightAt(new float2(-0.1f, z)), Is.EqualTo(deck).Within(0.1f), $"no step at the joint, {z} m across");
+                for (float x = 0f; x <= 4f; x += 0.5f)
+                {
+                    Assert.That(map.HeightAt(new float2(x, z)), Is.LessThan(deck + x * grade + 0.05f), $"grass over the bridge {x} m along, {z} m across");
+                }
+            }
+        }
     }
 }
