@@ -428,7 +428,7 @@ namespace OpenSquare.Core.Roads.Lanes
             a.Change == b.Change && Same(a.SpeedLimit, b.SpeedLimit) && a.Vehicles == b.Vehicles && a.TramForm == b.TramForm && a.Mapped == b.Mapped;
 
         /// <summary>The number of <see cref="NetLane"/> fields <see cref="SameLane"/> compares: a test checks it against the struct, so a new field is not forgotten.</summary>
-        public const int KeyedLaneFields = 39;
+        public const int KeyedLaneFields = 40;
 
         /// <summary>The number of <see cref="LaneSpec"/> fields <see cref="SameSpec"/> compares.</summary>
         public const int KeyedSpecFields = 10;
