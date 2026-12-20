@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
+using OpenSquare.Presentation.Traffic;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Traffic;
 using Unity.Entities;
@@ -212,7 +213,7 @@ namespace OpenSquare.Presentation.Audio
 
                     // Only vehicles whose lane comes within hearing are placed, each queue once a frame (#554).
                     if (!sim.MayBeNear(agent, at.xz, VehicleSoundRules.MaxRange)) continue;
-                    sim.GetDrawPose(agent, out float3 position, out _);
+                    PaintedTraffic.Pose(sim, agent, out float3 position, out _);
                     float3 offset = position - at;
                     float d2 = math.lengthsq(offset);
                     if (d2 >= reach) continue;

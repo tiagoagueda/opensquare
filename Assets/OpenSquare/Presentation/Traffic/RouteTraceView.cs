@@ -370,7 +370,7 @@ namespace OpenSquare.Presentation.Traffic
                 if (kv.Key < m_Network.Lanes.Count + m_Network.Turns.Count)
                 {
                     // The arrow's head: a disc where the turn comes out.
-                    builder.AddDisc(TurnBucket, m_Network.PathOf(kv.Key).End, half * 1.6f, TurnLift + 0.05f);
+                    builder.AddDisc(TurnBucket, PaintedTraffic.LineOf(m_Network, kv.Key).End, half * 1.6f, TurnLift + 0.05f);
                 }
             }
 
@@ -397,7 +397,7 @@ namespace OpenSquare.Presentation.Traffic
         void Ribbon(UtilityMeshBuilder builder, int bucket, int traversable, float half, float lift)
         {
             if (traversable < 0 || traversable >= m_Network.Lanes.Count + m_Network.Turns.Count) return;
-            Polyline path = m_Network.PathOf(traversable);
+            Polyline path = PaintedTraffic.LineOf(m_Network, traversable);
             for (int k = 0; k + 1 < path.PointCount; k++)
             {
                 float3 a = path[k], b = path[k + 1];

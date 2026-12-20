@@ -6,6 +6,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
+using OpenSquare.Presentation.Traffic;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
@@ -328,7 +329,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 TrafficAgent agent = sim.Agents[active[i]];
                 if (agent.Finished || agent.Mode != TravelMode.Tram) continue;
-                sim.GetDrawPose(agent, out float3 position, out _);
+                PaintedTraffic.Pose(sim, agent, out float3 position, out _);
                 m_Trams.Add(new System.Numerics.Vector2(position.x, position.z));
             }
 

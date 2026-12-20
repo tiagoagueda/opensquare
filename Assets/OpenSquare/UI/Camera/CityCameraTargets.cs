@@ -154,7 +154,7 @@ namespace OpenSquare.UI
                         continue;
                     }
 
-                    sim.GetDrawPose(agent, out float3 p, out _); // each queue worked out once a frame (#554)
+                    PaintedTraffic.Pose(sim, agent, out float3 p, out _); // each queue worked out once a frame (#554)
                     m_Ids.Add(id);
                     m_Distances.Add(math.distancesq(p.xz, near.xz));
                 }
@@ -213,7 +213,7 @@ namespace OpenSquare.UI
                         continue;
                     }
 
-                    sim.GetDrawPose(agent, out float3 p, out _); // each queue worked out once a frame (#554)
+                    PaintedTraffic.Pose(sim, agent, out float3 p, out _); // each queue worked out once a frame (#554)
                     float3 centre = VehicleInspector.OnGround(p) + new float3(0f, PersonCameraTarget.WalkerHeight * 0.5f, 0f);
                     float off = CameraTargets.DistanceToRay(centre, origin, direction, out float along);
                     if (along > 0f && InspectMaths.InFrontOfGround(along, ground) && along < distanceAlongRay
@@ -248,7 +248,7 @@ namespace OpenSquare.UI
                         continue;
                     }
 
-                    sim.GetDrawPose(agent, out float3 p, out _); // each queue worked out once a frame (#554)
+                    PaintedTraffic.Pose(sim, agent, out float3 p, out _); // each queue worked out once a frame (#554)
                     m_Ids.Add(id);
                     m_Distances.Add(math.distancesq(p.xz, near.xz));
                 }
@@ -436,7 +436,7 @@ namespace OpenSquare.UI
 
             if (m_OnFoot)
             {
-                sim.GetPose(agent, out float3 p, out float3 dir);
+                PaintedTraffic.Pose(sim, agent, out float3 p, out float3 dir);
                 m_Position = VehicleInspector.OnGround(p);
                 m_Forward = VehicleInspector.Level(dir);
                 m_Height = WalkerHeight;

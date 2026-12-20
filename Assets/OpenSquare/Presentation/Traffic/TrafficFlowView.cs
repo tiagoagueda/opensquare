@@ -58,6 +58,9 @@ namespace OpenSquare.Presentation.Traffic
         readonly List<Vector3> m_Normals = new List<Vector3>();
         readonly List<int>[] m_Triangles = new List<int>[s_Colours.Length];
 
+        /// <summary>The imported motorways' layout the ribbons were laid with (#1250).</summary>
+        int m_LaidOn;
+
         /// <summary>Per lane: its first vertex and how many quads its ribbon has (0 when not drawn).</summary>
         (int first, int quads)[] m_Ribbons = System.Array.Empty<(int, int)>();
 
@@ -135,7 +138,7 @@ namespace OpenSquare.Presentation.Traffic
 
             // The ribbons lie on the ground: laid again when disasters or terraforming move it (#838), where they read it (issue #1028).
             TerrainMap map = MapSession.Current;
-            if (m_Ground.Moved(map))
+            if (m_Ground.Moved(map) || m_LaidOn != Roads.MotorwayRibbonDrawing.Version)
             {
                 using (m_Ground.Watching(map)) LayRibbons(m_Network);
                 m_Sort = true;
@@ -296,6 +299,7 @@ namespace OpenSquare.Presentation.Traffic
             m_Vertices.Clear();
             m_Normals.Clear();
             m_Ribbons = new (int, int)[network.Lanes.Count];
+            m_LaidOn = Roads.MotorwayRibbonDrawing.Version;
             for (int lane = 0; lane < network.Lanes.Count; lane++)
             {
                 Lane l = network.Lanes[lane];
@@ -305,7 +309,7 @@ namespace OpenSquare.Presentation.Traffic
                 }
 
                 int first = m_Vertices.Count;
-                Polyline path = l.Path;
+                Polyline path = PaintedTraffic.LineOf(network, lane);
                 for (int p = 1; p < path.PointCount; p++)
                 {
                     float3 a = path[p - 1], b = path[p];

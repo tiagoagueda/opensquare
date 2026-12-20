@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Services;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
+using OpenSquare.Presentation.Traffic;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Traffic;
@@ -205,7 +206,7 @@ namespace OpenSquare.Presentation.Audio
                 if (v.Agent < 0 || v.Agent >= sim.Agents.Count || !dispatcher.IsEmergency(v.Agent)) continue;
                 TrafficAgent agent = sim.Agents[v.Agent];
                 if (agent.Finished || !sim.MayBeNear(agent, at.xz, AlertSoundRules.SirenRange)) continue;
-                sim.GetDrawPose(agent, out float3 position, out _);
+                PaintedTraffic.Pose(sim, agent, out float3 position, out _);
                 if (!Hear(v.Id, position, at, right, AlertSoundRules.SirenLoudness, AlertSoundRules.SirenNear, AlertSoundRules.SirenRange,
                         out HeardVehicle heard))
                 {
@@ -348,7 +349,7 @@ namespace OpenSquare.Presentation.Audio
 
                 (int standing, WaitReason first) queue = QueueAt(sim, agent.CurrentStep.Traversable);
                 if (!JamHorns.Impatient(stood, queue.standing, queue.first == WaitReason.Signal, queue.first == WaitReason.Barrier)) continue;
-                sim.GetDrawPose(agent, out float3 position, out _);
+                PaintedTraffic.Pose(sim, agent, out float3 position, out _);
                 if (!Hear(agent.Id, position, at, right, AlertSoundRules.HornLoudness, AlertSoundRules.HornNear, AlertSoundRules.HornRange,
                         out HeardVehicle heard))
                 {

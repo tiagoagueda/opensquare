@@ -160,7 +160,7 @@ namespace OpenSquare.Presentation.Traffic
                     continue;
                 }
 
-                sim.GetDrawPose(agent, out float3 position, out float3 direction); // a queue's distances worked out once a frame (#554)
+                PaintedTraffic.Pose(sim, agent, out float3 position, out float3 direction); // a queue's distances worked out once a frame (#554)
                 // On the ground, follow it; up on a viaduct or down in a tunnel, the lane's own height.
                 position = OnGround(position);
                 if (agent.IsVehicle && sim.IsStoppedByIncident(agent)) direction = Wrecked(sim, agent, position, direction); // TrafficPresenter.Wrecks.cs (#580)
@@ -405,12 +405,13 @@ namespace OpenSquare.Presentation.Traffic
                     Polyline path = lanes[run.Lane].Path;
                     // In its bay in a row of them, or queuing behind for one (#194).
                     float d = math.clamp(run.Distance - buses.StandBack(line, run), 0f, path.Length);
-                    float3 front = OnGround(path.PointAt(d));
+                    PaintedTraffic.At(sim.Network, run.Lane, d, out float3 standing, out float3 heading);
+                    float3 front = OnGround(standing);
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
                     // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
                     AgentProfile profile = line.ProfileFor(run);
-                    sbyte side = DoorSide(sim.Network, line, run, front, path.DirectionAt(d), profile.Length);
+                    sbyte side = DoorSide(sim.Network, line, run, front, heading, profile.Length);
                     // A freight train's wagons emptied and filled one by one while it is worked (#939).
                     float[] loads = CarLoads(buses, line, i, profile.Cars, true, sim.Tick);
                     // A passenger train's vehicles driven off and on its carriers through the stop (#1196); waiting short of it, they stay aboard.
@@ -440,7 +441,7 @@ namespace OpenSquare.Presentation.Traffic
                         pose = pose.WithPantographs(single, plusZ, minusZ);
                     }
 
-                    DrawModel(profile, line.Number * 1000 + i, front, path.DirectionAt(d), pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
+                    DrawModel(profile, line.Number * 1000 + i, front, heading, pose.WithLamps(LampEnd.Head, LampEnd.Tail), out _, out _);
                 }
             }
         }
