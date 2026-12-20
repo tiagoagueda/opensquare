@@ -425,13 +425,13 @@ namespace OpenSquare.Core.Roads.Lanes
 
         static bool SameSpec(in LaneSpec a, in LaneSpec b) =>
             a.Type == b.Type && a.Direction == b.Direction && Same(a.Width, b.Width) && a.Surface == b.Surface && a.Turns == b.Turns &&
-            a.Change == b.Change && Same(a.SpeedLimit, b.SpeedLimit) && a.Vehicles == b.Vehicles && a.TramForm == b.TramForm;
+            a.Change == b.Change && Same(a.SpeedLimit, b.SpeedLimit) && a.Vehicles == b.Vehicles && a.TramForm == b.TramForm && a.Mapped == b.Mapped;
 
         /// <summary>The number of <see cref="NetLane"/> fields <see cref="SameLane"/> compares: a test checks it against the struct, so a new field is not forgotten.</summary>
         public const int KeyedLaneFields = 39;
 
         /// <summary>The number of <see cref="LaneSpec"/> fields <see cref="SameSpec"/> compares.</summary>
-        public const int KeyedSpecFields = 9;
+        public const int KeyedSpecFields = 10;
 
         static bool SameLane(in NetLane a, in NetLane b) =>
             a.Segment == b.Segment && a.Index == b.Index && a.Key == b.Key && a.Type == b.Type && a.Direction == b.Direction &&

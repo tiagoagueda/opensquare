@@ -102,6 +102,85 @@ namespace OpenSquare.Tests
             Assert.That(command.DepotsPlaced, Is.EqualTo(1), "one on its own track");
         }
 
+        /// <summary>Builds a tram line's two tracks as the city import does from OpenStreetMap: two one-way tram ways 3 m apart, no street beside them (#1327).</summary>
+        void TramWays(string extraTags)
+        {
+            var osm = new System.Text.StringBuilder("<osm version=\"0.6\">");
+            for (int track = 0; track < 2; track++)
+            {
+                string lat = track == 0 ? "0" : "0.000027";
+                osm.Append($"<node id=\"{track * 2 + 1}\" lat=\"{lat}\" lon=\"-0.0045\"/><node id=\"{track * 2 + 2}\" lat=\"{lat}\" lon=\"0.0045\"/>");
+                (int from, int to) = track == 0 ? (1, 2) : (4, 3); // eastwards on the south track
+                osm.Append($"<way id=\"{track + 1}\"><nd ref=\"{from}\"/><nd ref=\"{to}\"/><tag k=\"railway\" v=\"tram\"/><tag k=\"oneway\" v=\"yes\"/><tag k=\"electrified\" v=\"contact_line\"/>{extraTags}</way>");
+            }
+
+            osm.Append("</osm>");
+            var network = Core.Roads.Osm.OsmStreetNetwork.Read(new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(osm.ToString())), 0, 0,
+                new System.Numerics.Vector2(-1000, -1000), new System.Numerics.Vector2(1000, 1000), false);
+            var build = new ImportStreetsCommand(network);
+            build.Apply(Em, 0);
+            RoadWorksSystem.FinishAll(Em);
+            Assert.That(build.Refused, Is.Zero);
+            Assert.That(build.Segments, Is.GreaterThan(0));
+        }
+
+        [TestCase("", "steel", TestName = "ATramLineOnItsOwnTrackRuns")]
+        [TestCase("<tag k=\"guide_rail\" v=\"centre\"/>", "guided", TestName = "AGuidedTramLineOnItsOwnTrackRuns")]
+        public void ATramLineOnItsOwnTrackRuns(string tags, string what)
+        {
+            TramWays(tags);
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-300f, 1.5f), (0f, 1.5f), (300f, 1.5f)));
+            Assert.That(command.Opened, Is.EqualTo(1), what + ": " + Why(command));
+            Assert.That(command.Shortened, Is.Zero, what);
+            Assert.That(command.StopsPlaced, Is.EqualTo(3), what);
+            Assert.That(command.LeftOut, Is.Empty, what);
+        }
+
+        [TestCase(TransitMode.Bus, RoadPresets.LocalStreet, TestName = "ABusLineCallsAtItsOwnStopsEachWay")]
+        [TestCase(TransitMode.Tram, RoadPresets.TramStreet, TestName = "ATramLineCallsAtItsOwnStopsEachWay")]
+        public void ALineCallsAtItsOwnStopsEachWay(TransitMode mode, string street)
+        {
+            Street(street, -400f, 400f, 0f);
+            RealLine line = Line(mode, (-250f, -5f), (0f, -5f), (250f, -5f));
+            line.Back.AddRange(Line(mode, (250f, 5f), (0f, 5f), (-250f, 5f)).Stops);
+            ImportTransitLinesCommand command = Import(line);
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+            Assert.That(command.StopsPlaced, Is.EqualTo(6), "three each way");
+            Assert.That(Stops().FindAll(s => s.z > 0f).Count, Is.EqualTo(3), "none of the way back's was taken for unused (#1318)");
+            int lines = 0;
+            foreach ((Entity e, BusLine _) in TransportEditor.Lines(Em))
+            {
+                lines++;
+                Assert.That(Em.HasBuffer<BusLineReturnStop>(e), Is.True);
+                DynamicBuffer<BusLineReturnStop> back = Em.GetBuffer<BusLineReturnStop>(e);
+                Assert.That(back.Length, Is.EqualTo(3));
+                foreach (BusLineReturnStop s in back) Assert.That(Em.GetComponentData<TransportFacility>(s.Stop).Position.z, Is.GreaterThan(0f));
+                Assert.That(Em.GetComponentData<TransportFacility>(back[0].Stop).Position.x, Is.GreaterThan(200f), "from the far end");
+            }
+
+            Assert.That(lines, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ATramStopGoesToItsTrackAndNotToANearerStreet()
+        {
+            Street(RoadPresets.TramTrack, -400f, 400f, 0f);
+            Street(RoadPresets.LocalStreet, -400f, 400f, 20f);
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-250f, 12f), (250f, 12f)));
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+        }
+
+        [Test]
+        public void ALineWithNoTrackOnTheMapIsNamedWithTheReason()
+        {
+            Street(RoadPresets.LocalStreet, -400f, 400f, 0f);
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-250f, 0f), (250f, 0f)));
+            Assert.That(command.Opened, Is.Zero);
+            Assert.That(command.Refused, Is.EqualTo(1));
+            Assert.That(command.LeftOut.Count, Is.EqualTo(1));
+            Assert.That(command.LeftOut[0].Reason, Is.EqualTo("There is no tram track near its stops on the map."));
+        }
+
         [Test]
         public void ARealStopStandsOnARoadDrawnWithoutAPavement()
         {
@@ -119,6 +198,31 @@ namespace OpenSquare.Tests
             ImportTransitLinesCommand command = Import(Line(TransitMode.Bus, (-600f, 5f), (-300f, 5f), (0f, 5f), (0f, 605f)));
             Assert.That(command.Opened, Is.EqualTo(1), Why(command));
             Assert.That(command.Shortened, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AShortenedLineLeavesNoStopsItDoesNotCallAt()
+        {
+            Street(RoadPresets.LocalStreet, -800f, 200f, 0f);
+            Street(RoadPresets.LocalStreet, -800f, 200f, 600f); // not joined to the first
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Bus, (-600f, 5f), (-300f, 5f), (0f, 5f), (0f, 605f)));
+            Assert.That(command.Shortened, Is.EqualTo(1), Why(command));
+            Assert.That(Stops().Count, Is.EqualTo(3), "not the one across the gap (#1318)");
+            Assert.That(command.StopsPlaced, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ARefusedLineLeavesNoStopsButThoseThereBefore()
+        {
+            // Two streets that do not join, a stop on each: no part of the line has two stops.
+            Street(RoadPresets.LocalStreet, -400f, 400f, 0f);
+            Street(RoadPresets.LocalStreet, -400f, 400f, 600f);
+            Assert.That(TransportEditor.Place(Em, TransportCatalog.Type("bus.stop"), new float3(0f, 0f, 5f), 0f, 0, true, out _, out _), Is.Not.EqualTo(Entity.Null));
+            List<float3> before = Stops();
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Bus, (0f, 5f), (0f, 605f)));
+            Assert.That(command.Opened, Is.Zero);
+            Assert.That(command.StopsPlaced, Is.Zero);
+            Assert.That(Stops(), Is.EqualTo(before), "the stop that was there, which the line would have used, stays (#1318)");
         }
 
         [TestCase(TrafficSide.Right, -1)]

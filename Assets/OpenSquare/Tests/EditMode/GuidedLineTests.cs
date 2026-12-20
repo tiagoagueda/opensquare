@@ -128,8 +128,10 @@ namespace OpenSquare.Tests
             Assert.That(rail.TrackCount, Is.EqualTo(2), "folded into one line, its central rail kept");
             Assert.That(rail.Electrification, Is.EqualTo(Electrification.Overhead));
             Assert.That(RailPresets.Get(rail.Id), Is.Not.Null, "a preset the save finds again");
-            CrossSection laid = OsmStreetSections.MakeRail(rail, OpenSquare.Core.Setup.TrafficSides.Default);
+            CrossSection laid = new OsmStreetSections().For(piece.Profile);
+            Assert.That(laid.Network, Is.EqualTo(TrackNetwork.Tram), "tram track, where guided trams run and tram stops stand (#1327)");
             Assert.That(laid.TrackGaugeMm, Is.EqualTo(CentralRail.GaugeMm));
+            Assert.That(laid.Lanes.Count(l => l.Type == LaneType.LightRail && l.Surface == Surface.Concrete), Is.EqualTo(2), "its surface tag");
             Assert.That(laid.Validate(), Is.Empty);
 
             // A steel line beside a guided one stays a line of its own.

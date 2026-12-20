@@ -1221,7 +1221,7 @@ mode) say what is there and what the city import makes of it today:
   could be built then. It is now the figure for tram track under 1000 mm (#1276).
 - The two tram ways (one a direction) do not keep within 4 m of one street,
   so they are not folded into the streets: they are laid as 900 mm, 600 V
-  light rail of their own (#1120), over the streets, and the streets get no
+  tram track of their own (#1120, #1327), over the streets, and the streets get no
   tram option.
 - The corner is a crossroads. Both tram ways pass through the streets' node,
   so one node joins four street arms and four track arms.
@@ -2987,7 +2987,7 @@ the Translohr type only: no tram that leaves its rail and runs as a bus
   Venice-Mestre are, with `rollway=roadway`; `center`, `central` and
   `rubber_tires=yes` are read too, `CentralRail.IsGuidedWay`) gives the
   street it runs in, or the street it is, central-rail track, and a way laid
-  as track of its own (#1120) light rail with a central rail (#1283). A
+  as track of its own (#1120) tram track with a central rail (#1283, #1327). A
   street drawn as two carriageways has it when either is tagged.
 - **Lines OSM does not tag** (#1282). Paris T5 and T6, Clermont-Ferrand and
   Medellín carry no such tag (checked on 19 Dec 2026: their ways have
@@ -5087,7 +5087,7 @@ On a map of a real place the city's real lines and stops can be opened
 relations that `RealMapBuilder` downloads with the streets (one Overpass
 query for the map's rectangle: the `type=route` relations of bus,
 trolleybus, coach, tram, light rail, subway, train and ferry, their
-`route_master`s and their member nodes; cached in `Cache/osm/transit_*.osm`
+`route_master`s, their member nodes and, since #1320, the platforms drawn as lines and areas; cached in `Cache/osm/transit2_*.osm`
 and stored as `transit.osm` in the map's folder). A line in both keeps the
 feed's (same mode and number); the rest come from OSM.
 
@@ -5109,7 +5109,7 @@ Reading is pure (`Core/Transit/GtfsFeed.cs`, `OsmTransitRoutes.cs`,
   minutes). The shape's length is kept (`PathMetres`).
 - **OpenStreetMap.** Each route relation of a known `route` (the systems'
   `osm_routes`, with `service` and `highspeed` telling trains apart) gives a line: the member
-  nodes with a stop role in order, else its platforms, else (old-style
+  nodes with a stop role in order, else its platforms (the middle of one drawn as a line or an area), else (old-style
   routes) member nodes tagged as stops; `ref`, `name`, `colour` and
   `interval` from the route or its master; a loop when it is a
   `roundtrip` or ends where it began. OSM draws one relation per
@@ -5154,7 +5154,7 @@ a kerbside stop where both call (`RealLines.Plan`, tested in
 
 **The side a stop is on (#1288).** An OSM `stop_position` is a point of the
 street's centre line and has no side. `RealStopSides.Side` takes it from the
-route's nearest platform member (within 40 m; OSM platforms drawn as points),
+route's nearest platform member (within 40 m; one drawn as a line or an area counts where it is nearest the stop, #1320),
 else from the stop itself when it is over 1 m off the centre line, else from the
 way the line runs past it (`TravelAt`: between the stops before and after) and
 the map's traffic side: the right-hand kerb in right-hand traffic, the left-hand
@@ -5180,15 +5180,55 @@ three tram lines and five bus lines were refused. What holds now, on any map:
   the widest arc the mapped streets leave room for), not by the tight curve a
   short piece of street is drawn with: 10 m trams were banned from corners they
   turn every day.
-- Track of a street imported from OpenStreetMap is climbed whatever its slope
-  (`Traction.ClimbsTrack`): trams do run there, and surface heights with roofs in
-  them give a hill 60 % where it has 13 %. Streets the player draws keep the limit.
+- Track that came with a city import is climbed whatever its slope
+  (`Traction.ClimbsTrack`): trams do run there, and surface heights are coarse.
+  Only that track (#1319): each strip knows whether the import laid it
+  (`LaneSpec.Mapped`, saved by core.roads since version 11), and track the player
+  adds to an imported street, or copies from one, keeps the limit like any other.
+  In older saves all track of imported streets counts as imported.
 - A street shorter than its two junctions keeps its lanes joined, and one whose
   tram way cuts the corner at its end keeps its track.
 
+**Lines on track of their own, and lines left out (#1327).** Paris T5 and T6 were
+left out without a word: their track is off the street, was laid as a light railway,
+and a tram stop stands only beside tram track. Tram ways off the street are now
+tram track (ROADS.md, "Tram tracks"), so such lines, guided or not, open as those in streets do. Also:
+
+- A tram's stop goes to the nearest tram track within 60 m, also where a street without
+  any runs nearer to it.
+- A map may call a line a tram and its track light rail, or the other way round. Such a line
+  opens as whichever of the two has track at more of its stops (`RealLines.FitMode`).
+- Every line with two stops or more on the map that does not open is named with its
+  reason in the notice (the city import's and `transit import`'s, at most twelve names a reason), in the log and in the
+  network audit's summary: no tram track, railway or street near its stops, a kind of line the game does not run, or
+  what the line tool says. Lines really outside the map are not named, nor repeats of one.
+
+**Stops no line uses (#1318).** When its lines are in, an import takes away the stops and stations it placed that no
+line calls at: a refused line's, and those outside the part a shortened line runs. Stops that were there before stay.
+
+**Tram track that leaves the map (#1323).** A real line's two tracks are often two one-way tracks, and where the map
+cuts them nothing could come back: such a line was shortened. Where a one-way tram track leads out within 40 m of the
+map's edge and another of the same gauge leads in within 60 m of it, the two are joined by a turning loop beyond the
+edge (`TramEdgeLinks`, the lane `Lane.EdgeLoop`), as if the line had its loop out there. It is there for imported track
+and a player's alike, only in the traffic: nothing is built, drawn or paid for, and no stop or depot is found on it. Double track
+and tracks joined on the map have a way back of their own; trams on single track worked both ways change ends at a
+stop. A line with no room for a depot near its first or last stop now gets one beside any other of its stops. Not yet:
+a depot beyond the map, for a line with no room for one anywhere.
+
+**A real line's own stops each way (#1321).** OpenStreetMap has a route relation for each direction. The second one of a
+line is no longer dropped as a repeat: where it starts nearer the first's end than its start, and the other way round, its
+stops are the line's way back (`RealLine.Back`). They are snapped and placed like the others, but neither way takes a stop that is
+nearer one of the other way's, so two stops facing each other 12 m apart stay two; a platform between the
+tracks serves both. The line is given them last (`TransportEditor.SetLineReturnStops`); a shortened line gets those beside the part
+that runs. Where a source gives one direction (GTFS, for now), or the stops cannot be placed, the line finds the stops across the
+street as a player's does.
+
+A tram does not yet call at a station on light-rail (railway) track: a tram line partly on such track
+runs over it and calls only at its stops beside tram track.
+
 **Not yet.** A line keeps the game's number, not its real `ref` (lines have
-no label of their own yet); the return direction is the outbound one
-reversed, not the real one across the street; GTFS calendars are not read
+no label of their own yet); a GTFS line's way back is the stops found across the
+street, not the feed's own; GTFS calendars are not read
 (the busiest service stands for a weekday), nor frequencies.txt, nor
 weekend timetables; one representative pattern per route (branches and
 short workings are dropped); stops keep no names; GTFS shapes and OSM ways

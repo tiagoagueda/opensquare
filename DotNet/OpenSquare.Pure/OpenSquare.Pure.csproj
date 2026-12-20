@@ -114,6 +114,8 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Apart.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Joins.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Under.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Onward.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\ImportStreetGround.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportHeightPlan.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportCrossovers.cs" />
     <Compile Include="$(OsDir)Core\Networks\Parallel\**\*.cs" />
@@ -405,6 +407,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\RailSections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrafficNetworkAdapter*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackSwitches.cs" />

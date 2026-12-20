@@ -77,6 +77,12 @@ namespace OpenSquare.Core.Roads.Osm
         /// <c>OsmStreetNetwork.Under.cs</c>): its bridge keeps its piers off them. Null for none.
         /// </summary>
         public OsmStreetUnder[] Under;
+
+        /// <summary>
+        /// On an ordinary street's piece on the ground, the line the street takes on past its start and past its end
+        /// (issue #1319, <c>OsmStreetNetwork.Onward.cs</c>), from the end itself outwards; null where it runs on no further.
+        /// </summary>
+        public Vector2[] Before, After;
     }
 
     /// <summary>
@@ -814,6 +820,8 @@ namespace OpenSquare.Core.Roads.Osm
             Lap("order");
             MarkStreetsUnder();   // the streets still to come under each bridge, for its piers (#1246, OsmStreetNetwork.Under.cs)
             Lap("streets under bridges");
+            MarkOnward();   // each street's line on past its pieces' ends, to tell roofs from hills (#1319, OsmStreetNetwork.Onward.cs)
+            Lap("streets run on");
         }
 
         static int Rank(OsmStreetPiece p)

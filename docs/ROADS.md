@@ -2406,6 +2406,27 @@ where the viaduct lands, not over the valley under it. Nodes already
 built keep their height. Not yet: a railway mapped steeper than its kind
 may climb is cut into the hill rather than refused with its reason.
 
+Ordinary streets on the ground follow it, and a city's steep streets are real,
+so they are not planned within a grade: only the roofs go (#1319,
+`ImportStreetGround`). The ground is read every 4 m along each street and 120 m
+on past the ends of its piece (`OsmStreetPiece.Before`, `After`, so it does not
+matter which batch the next piece comes in). A hump is a rise and fall at most
+110 m long and at least 1 m high whose two sides are both 12 percentage points
+steeper than the street before it and after it (the middle slope over 40 m).
+Under it the street runs on as it does on either side, whichever is lower, and
+never under the straight line between its feet: a steep street, a hilltop, a
+valley and a step keep their heights. A junction takes the height the streets
+running on through it have there, and a street that ends at it comes down to it;
+a junction with a bridge, a tunnel, a railway or a trunk road, a node already
+built, and a junction whose lowering would leave a short street beside it steeper
+than it was keep theirs. The ground is graded to the street's width before
+anything else is planned. Over the Copernicus heights of the middle of Lisbon
+(3 km square, 3252 pieces) that takes a hump out of one piece in ten. Streets
+with tram track steeper than 30 % over 12 m go from 18 to 11, and none becomes
+steeper; what is left is mostly a house on one side only of a slope, which is
+not told from a hill, so imported tram track stays free of the tram grade limit
+([TRANSIT.md](TRANSIT.md)).
+
 Motorways and trunk roads on the ground, and their slip roads, are planned
 the same way (#1254), so a row of trees or a roof no longer lifts the end of
 a piece and leaves the next one too steep. Their ground is read every 8 m
@@ -2471,7 +2492,14 @@ there, with its signals, or a crossing over one of its two arms.
 **Tram tracks** in the street: a street tagged `railway=tram` or
 `embedded_rails=tram`, or one a `railway=tram` way runs along (most of the
 street's nodes within 4 m of it), is built with the street's tram option
-(`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as overhead light-rail track of its own (#1120).
+(`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as tram track of its own (#1120), since #1327 as the tram track presets lay it rather than as a light railway
+(`OsmStreetSections.MakeTramTrack`): tram stops stand beside it, guided trams run on it, and where its track meets a street
+there are tram signals, not a railway's barriers, lights and crossing slabs (as stood in the middle of Melbourne's tram
+junctions). Two tracks side by side are one double line; one track runs the way OSM gives it (`oneway`, else
+`railway:preferred_direction`), or both ways. It lies in the way's `surface` (grass, ballast, concrete, asphalt, setts),
+else a guided line in concrete, a line faster than 50 km/h on ballast and the rest on grass. It is built as mapped over its
+grade and curve limits as streets are, its heights planned within its trams' grade. Ways tagged `railway=light_rail` stay
+railways, with stations and level crossings: light rail trains call there, and trams and tram-trains run on onto them.
 
 **Dual carriageways** (`OsmStreetNetwork.MergeDualCarriageways`): two
 one-way ways of the same class, level and name, running opposite ways at

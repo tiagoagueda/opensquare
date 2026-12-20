@@ -246,11 +246,14 @@ namespace OpenSquare.Core.Traffic
         public int GaugeMm { get; internal set; } = Rail.TrackGauges.Unset;
 
         /// <summary>
-        /// Tram track in a street from OpenStreetMap (#1272): the real trams climb it, whatever slope its ground has here.
+        /// Tram track that came with a city import (#1272, #1319): the real trams climb it, whatever slope its ground has here.
         /// A mapped city's heights are a surface 30 m coarse with its roofs in it, so a street between houses comes out
         /// two or three times as steep as it is.
         /// </summary>
         public bool MappedTrack { get; internal set; }
+
+        /// <summary>A tram's turning loop beyond the map's edge (#1323, <see cref="Roads.Lanes.TramEdgeLinks"/>): run through, never stopped on.</summary>
+        public bool EdgeLoop { get; internal set; }
 
         /// <summary>Railway track: the kind of line it is (<see cref="Rail.RailKind"/> + 1), 0 for anything else.</summary>
         public byte RailKind { get; internal set; }
@@ -1271,6 +1274,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].PocketChangeFrom = math.max(0f, changeFrom);
         }
 
+        /// <summary>Marks a lane as a tram's turning loop beyond the map's edge (<see cref="Lane.EdgeLoop"/>, #1323).</summary>
+        public void SetEdgeLoop(int lane) => m_Network.LaneList[lane].EdgeLoop = true;
+
         /// <summary>Sets the lower limit heavy goods vehicles and buses keep to on a lane, m/s (0: the lane's own).</summary>
         public void SetHeavySpeedLimit(int lane, float speedLimit) => m_Network.LaneList[lane].HeavySpeedLimit = math.max(0f, speedLimit);
 
@@ -1329,7 +1335,7 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);
 
-        /// <summary>Marks a lane as under a live wire, its track gauge (none given: standard) and whether it is tram track of a mapped street (<see cref="Lane.MappedTrack"/>).</summary>
+        /// <summary>Marks a lane as under a live wire, its track gauge (none given: standard) and whether it is tram track that came with a city import (<see cref="Lane.MappedTrack"/>).</summary>
         public void SetTraction(int lane, bool wired, int gaugeMm = Rail.TrackGauges.Unset, bool mapped = false)
         {
             Lane l = m_Network.LaneList[lane];
