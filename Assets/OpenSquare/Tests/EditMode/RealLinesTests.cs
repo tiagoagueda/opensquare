@@ -294,6 +294,49 @@ namespace OpenSquare.Tests
             Assert.That(ReadOsm().First(l => l.Id == "20").Stops.Any(s => s.HasPlatform), Is.False, "a stop read from a platform is where passengers wait already");
         }
 
+        /// <summary>Two stops on a north-south street, the first with a platform given as <paramref name="member"/> and <paramref name="shape"/>.</summary>
+        static List<RealStop> StopsWithPlatform(string member, string shape, string stopRole = "stop")
+        {
+            string osm = $@"<osm><relation id='7'>
+<member type='node' ref='1' role='{stopRole}'/>{member}
+<member type='node' ref='2' role='{stopRole}'/>
+<tag k='type' v='route'/><tag k='route' v='tram'/><tag k='ref' v='3'/></relation>{shape}
+<node id='1' lat='38.7000' lon='-9.1400'/><node id='2' lat='38.7100' lon='-9.1400'/></osm>";
+            List<RealLine> lines = ReadOsm(osm);
+            RealLines.Project(lines, 38.705, -9.14);
+            return lines.Single().Stops;
+        }
+
+        // A platform 60 m long, its near edge 4.3 m east of the stop's street and its far edge 8.7 m (#1320).
+        const string Line4 = "<nd lat='38.69973' lon='-9.13995'/><nd lat='38.70027' lon='-9.13995'/>";
+        const string Area4 = "<nd lat='38.69973' lon='-9.13995'/><nd lat='38.70027' lon='-9.13995'/><nd lat='38.70027' lon='-9.1399'/><nd lat='38.69973' lon='-9.1399'/><nd lat='38.69973' lon='-9.13995'/>";
+
+        [TestCase("node", "<node id='11' lat='38.7' lon='-9.13995'/>", TestName = "APlatformDrawnAsAPointIsUsed")]
+        [TestCase("way", "<way id='11'>" + Line4 + "</way>", TestName = "APlatformDrawnAsALineIsUsed")]
+        [TestCase("way", "<way id='11'>" + Area4 + "</way>", TestName = "APlatformDrawnAsAnAreaIsUsedAtItsNearEdge")]
+        [TestCase("way", "<way id='11'><nd ref='21'/><nd ref='22'/></way><node id='21' lat='38.69973' lon='-9.13995'/><node id='22' lat='38.70027' lon='-9.13995'/>",
+            TestName = "APlatformDrawnAsAWayOfNodesIsUsed")]
+        [TestCase("way", "<way id='11'><center lat='38.7' lon='-9.13995'/></way>", TestName = "APlatformGivenByItsCentreIsUsed")]
+        [TestCase("relation", "<relation id='11'><member type='way' ref='31' role='outer'>" + Area4 + "</member><tag k='type' v='multipolygon'/></relation>",
+            TestName = "APlatformDrawnAsAMultipolygonIsUsed")]
+        public void APlatformIsUsedHoweverItIsDrawn(string type, string shape)
+        {
+            List<RealStop> stops = StopsWithPlatform($"<member type='{type}' ref='11' role='platform'/>", shape);
+            Assert.That(stops.Select(s => s.HasPlatform), Is.EqualTo(new[] { true, false }));
+            Assert.That(stops[0].Platform.X - stops[0].Position.X, Is.EqualTo(4.3f).Within(0.3f), "its near edge");
+            Assert.That(stops[0].Platform.Y - stops[0].Position.Y, Is.Zero.Within(0.2f), "beside the stop, not at the platform's end");
+        }
+
+        [Test]
+        public void ARouteWithPlatformsOnlyStopsAtTheMiddleOfThoseDrawnAsAreas()
+        {
+            List<RealStop> stops = StopsWithPlatform("<member type='way' ref='11' role='platform'/>", "<way id='11'>" + Area4 + "</way>", "platform");
+            Assert.That(stops.Select(s => s.Id), Is.EqualTo(new[] { "1", "w11", "2" }));
+            Assert.That(stops[1].Position.X - stops[0].Position.X, Is.EqualTo(6.5f).Within(0.3f));
+            Assert.That(stops[1].Position.Y - stops[0].Position.Y, Is.Zero.Within(0.2f));
+            Assert.That(stops.Any(s => s.HasPlatform), Is.False, "each is where passengers wait already");
+        }
+
         [Test]
         public void AStopOnTheCentreLineGoesToTheKerbItsLineRunsBeside()
         {
@@ -365,6 +408,8 @@ namespace OpenSquare.Tests
             StringAssert.Contains("(38.7,-9.2,38.8,-9.1)", q);
             StringAssert.Contains("route_master", q);
             StringAssert.Contains("node(r.r)", q);
+            StringAssert.Contains("way(r.r:\"platform\")", q); // #1320
+            StringAssert.DoesNotContain("way(r.r);", q); // not the streets and tracks of every route
         }
 
         // ---------------------------------------------------------------- planning

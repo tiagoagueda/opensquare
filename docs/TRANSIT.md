@@ -4905,7 +4905,7 @@ On a map of a real place the city's real lines and stops can be opened
 relations that `RealMapBuilder` downloads with the streets (one Overpass
 query for the map's rectangle: the `type=route` relations of bus,
 trolleybus, coach, tram, light rail, subway, train and ferry, their
-`route_master`s and their member nodes; cached in `Cache/osm/transit_*.osm`
+`route_master`s, their member nodes and, since #1320, the platforms drawn as lines and areas; cached in `Cache/osm/transit2_*.osm`
 and stored as `transit.osm` in the map's folder). A line in both keeps the
 feed's (same mode and number); the rest come from OSM.
 
@@ -4927,7 +4927,7 @@ Reading is pure (`Core/Transit/GtfsFeed.cs`, `OsmTransitRoutes.cs`,
   minutes). The shape's length is kept (`PathMetres`).
 - **OpenStreetMap.** Each route relation of a known `route` (the systems'
   `osm_routes`, with `service` and `highspeed` telling trains apart) gives a line: the member
-  nodes with a stop role in order, else its platforms, else (old-style
+  nodes with a stop role in order, else its platforms (the middle of one drawn as a line or an area), else (old-style
   routes) member nodes tagged as stops; `ref`, `name`, `colour` and
   `interval` from the route or its master; a loop when it is a
   `roundtrip` or ends where it began. OSM draws one relation per
@@ -4972,7 +4972,7 @@ a kerbside stop where both call (`RealLines.Plan`, tested in
 
 **The side a stop is on (#1288).** An OSM `stop_position` is a point of the
 street's centre line and has no side. `RealStopSides.Side` takes it from the
-route's nearest platform member (within 40 m; OSM platforms drawn as points),
+route's nearest platform member (within 40 m; one drawn as a line or an area counts where it is nearest the stop, #1320),
 else from the stop itself when it is over 1 m off the centre line, else from the
 way the line runs past it (`TravelAt`: between the stops before and after) and
 the map's traffic side: the right-hand kerb in right-hand traffic, the left-hand
