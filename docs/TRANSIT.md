@@ -2001,6 +2001,15 @@ at its end in its running time, so timetables and running times follow
 either way (`TrainBrakingRunTests`). A few dozen route steps a train a
 tick; nothing for other vehicles.
 
+**Until the last car is clear** (#1002). A train keeps to a lower speed
+until its last car has left it, not only until its front has: a
+restriction, a switch or slower track that any of its length is still on
+holds it down, and it speeds up once its tail is off
+(`TrafficSim.FindTrainTail`, the trams' `SpeedStretches` of #1308). A
+coupled train is held for its whole length. A train moved by events runs
+the lane after it at the one speed that takes as long, its first train
+length at the restriction's speed counted in (`TrainBrakingRunTests`).
+
 **On a stretch of track.** The track inspector shows the line speed and
 any restriction, with a step slower and a step faster
 (`SetTrackRestrictionCommand`, addressed by position; the roads office
