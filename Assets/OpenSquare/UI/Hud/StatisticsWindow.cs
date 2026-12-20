@@ -42,6 +42,7 @@ namespace OpenSquare.UI
             Utilities,
             Services,
             Compare,
+            Growth,
         }
 
         static readonly (Area, string)[] s_Tabs =
@@ -52,6 +53,7 @@ namespace OpenSquare.UI
             (Area.Traffic, Translations.Mark("Traffic")),
             (Area.Utilities, Translations.Mark("Utilities")),
             (Area.Services, Translations.Mark("Services")),
+            (Area.Growth, Translations.Mark("Growth")),
             (Area.Compare, Translations.Mark("Before and after")),
         };
 
@@ -174,7 +176,7 @@ namespace OpenSquare.UI
         {
             if (m_Page == null || !m_Open) return;
             string now = Signature(m_Area);
-            if (m_Area != Area.Compare) now += "/" + ChronicleSession.Current.Revision;
+            if (m_Area != Area.Compare && m_Area != Area.Growth) now += "/" + ChronicleSession.Current.Revision;
             if (!force && now == m_Shown) return;
             m_Shown = now;
 
@@ -195,6 +197,7 @@ namespace OpenSquare.UI
                 case Area.Traffic: FillTraffic(body); break;
                 case Area.Services: FillServices(body); break;
                 case Area.Compare: FillCompare(body); break;
+                case Area.Growth: FillGrowth(body); break;
                 default: FillUtilities(body); break;
             }
         }
@@ -232,9 +235,19 @@ namespace OpenSquare.UI
                 case Area.Compare:
                     return CompareSignature();
 
+                case Area.Growth:
+                    return "growth";   // the timelapse draws itself (GrowthMap)
+
                 default:
                     return UtilityStatus.Revision + "/" + NetworkHistorySession.Current.Utilities.Count;
             }
+        }
+
+        /// <summary>The timelapse of the city (#712): the map of its growth, month by month.</summary>
+        static void FillGrowth(VisualElement body)
+        {
+            Heading(body, IconKind.Building, "The city's growth, month by month");
+            body.Add(new GrowthMap().Root);
         }
 
         // ---------- Pieces ----------
