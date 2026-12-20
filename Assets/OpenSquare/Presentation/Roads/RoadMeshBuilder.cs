@@ -524,37 +524,7 @@ namespace OpenSquare.Presentation.Roads
         /// What a road's carriageway is mostly laid in: the surface covering the
         /// most width of its traffic lanes (not track). Asphalt when it has none.
         /// </summary>
-        public static Surface CarriagewaySurface(CrossSection section)
-        {
-            Surface best = Surface.Asphalt;
-            float bestWidth = 0f;
-            for (int k = 0; k < section.Lanes.Count; k++)
-            {
-                LaneSpec lane = section.Lanes[k];
-                if (!lane.Type.IsForMovingVehicles() || lane.Type.IsTrack())
-                {
-                    continue;
-                }
-
-                float width = 0f;
-                for (int m = 0; m < section.Lanes.Count; m++)
-                {
-                    if (section.Lanes[m].Surface == lane.Surface && section.Lanes[m].Type.IsForMovingVehicles() && !section.Lanes[m].Type.IsTrack())
-                    {
-                        float2 edge = section.LaneEdges(m);
-                        width += edge.y - edge.x;
-                    }
-                }
-
-                if (width > bestWidth)
-                {
-                    best = lane.Surface;
-                    bestWidth = width;
-                }
-            }
-
-            return best;
-        }
+        public static Surface CarriagewaySurface(CrossSection section) => RoadSurfaceOrder.CarriagewaySurface(section);
 
         /// <summary>
         /// The surface of a junction's plate where roads of different surfaces meet:

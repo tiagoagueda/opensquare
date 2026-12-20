@@ -1262,6 +1262,9 @@ where the lanes lie a little way out, else the kerb side, so left-hand traffic i
 
 The control stays as it was (#1243). `MotorwayForks.Events` says how a node of four or more such roads would split into forks a
 few metres apart (joins first, nearest first; then exits, furthest out first); those nodes keep every turn for now.
+The import takes the plainest of them apart itself (#1238, `OsmStreetNetwork.Weaves.cs`): where one slip road joins a one-way
+carriageway on the node the next one leaves from, as between the loops of a cloverleaf, the exit is moved 20 m on, so
+the two are drawn and driven as two forks.
 
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
@@ -1317,7 +1320,9 @@ Players' roads are never among them.
   carriageway's edge at the node and only ever goes outwards from there. What
   would lie over the carriageway is cut away at the carriageway's edge, over
   as many pieces as it takes. Its hard shoulder starts as wide as the
-  carriageway's.
+  carriageway's. Until it has parted it is laid in the carriageway's surface, so an
+  asphalt slip road changes from concrete on one line across it. One that
+  turns off sharply swings out in a curve, with no notch at the node.
 - **The paint between them**: a dashed lane line while they run side by side,
   then a paved gore with chevrons until it is 2 m wide. On a viaduct the gore
   has a deck under it.
@@ -1335,7 +1340,8 @@ Players' roads are never among them.
 - **One-way roads into a two-way one**: where one or two end at a two-way slip
   road, each is led into the half with its own way over 28 m.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
-  on the ground, are one plain surface, with no islands or scraps of road.
+  on the ground, are one plain surface, with no islands or scraps of road. Its outline covers the short pieces within it and is rounded on the
+  outside of a bend.
 
 These nodes have no plate and no junction paint. A node keeps its plate where
 another kind of road meets, where four or more roads meet, where the slip
@@ -2703,7 +2709,7 @@ their lanes and pavements around those lines, surface over surface. Where a
 street runs along a more important one (or a railway, or, between equals,
 a wider one, then a lower way id) within 20° and closer than their two
 half-widths and 0.5 m, its points move square to the other until the edges
-are 0.5 m apart, by at most 10 m, eased in and out along the street (no
+are 0.5 m apart (both measured where they will be laid, by their `placement`, #1238), by at most 10 m, eased in and out along the street (no
 more than 1 m aside per 4 m along), with points added every 10 m along a
 long straight stretch. A motorway moves only off another motorway's
 carriageway beside it (#1201: the narrower, or the higher way id). Off the
@@ -2850,7 +2856,8 @@ through their nodes, so the strip runs on through a plain join, a lane gained
 or dropped, and a slip road on the outer side. Where the gap closes, the
 carriageways part, or another road lies in the gap at road level (a slip road,
 a third carriageway, a crossing), it stops square across. It is made narrow
-or wide for at least 40 m at a time, and lies on the ground where that
+or wide for at least 40 m at a time, has no loose piece under 40 m where the two
+carriageways are over 3 m apart in height all along (a wall stands there), and lies on the ground where that
 stands higher than the roads.
 Drawing only: it changes no road and no traffic. It takes the one-way
 motorway and trunk segments whoever built them, so a player's dual

@@ -52,6 +52,8 @@ namespace OpenSquare.Core.Roads.Osm
         /// a point pushed opposite ways by streets on both sides. Every move is found from the lines as
         /// OSM drew them and made at the end, in the order of the ways, so the result depends only on the
         /// data.
+        /// Streets are measured where they will be laid (<see cref="PlaceLines"/>), not on OSM's lines: the two carriageways of
+        /// Lisbon's 2a Circular, drawn 12 m apart but 20 m apart by their <c>placement</c>, were pushed 6 m further, over a slip road (#1238).
         /// It runs before <see cref="FollowMovedJunctions"/>, so a slip road follows a gore it pushed as it follows
         /// one the merge moved, rather than kinking where it leaves (issue #1247).
         /// </summary>
@@ -94,7 +96,7 @@ namespace OpenSquare.Core.Roads.Osm
                 if (!ground && (p.Rail != null || !KeptAsCarriageways(p.Class) || IsLink(p))) continue;
                 float half = (p.Rail != null ? p.Rail.TotalWidth : p.TotalWidth) * 0.5f;
                 if (half <= 0f) continue;
-                Vector2[] line = Points(way, positions).ToArray();
+                Vector2[] line = AsLaid(Points(way, positions).ToArray(), p.PlacementOffset);
                 Box(line, out Vector2 min, out Vector2 max);
                 if ((max.X - min.X) * (max.Y - min.Y) > 4096f * 200f * 200f) continue;   // kilometres across: left alone
                 grid.Add(lines.Count, min.X, min.Y, max.X, max.Y);
@@ -114,6 +116,7 @@ namespace OpenSquare.Core.Roads.Osm
             for (int i = 0; i < lines.Count; i++)
             {
                 (Way minor, Vector2[] line, float half, int rank) = lines[i];
+                List<Vector2> drawn = Points(minor, positions);   // what moves: OSM's line, by as much as the laid one must
                 if (minor.Profile.Rail != null || IsLink(minor.Profile)) continue;
                 bool motorway = rank < ApartFromRank;   // moved only off another motorway (issue #1201)
                 bool carriageway = OneWay(minor.Profile, out bool onward);
@@ -259,7 +262,7 @@ namespace OpenSquare.Core.Roads.Osm
                         {
                             Vector2 at = Vector2.Lerp(a, b, s / (float)steps);
                             bool ok = Push(at, dir, 0, out Vector2 push);
-                            run.Add((0, k - 1, at, walked + length * s / steps, ok ? push : Vector2.Zero, !ok));
+                            run.Add((0, k - 1, Vector2.Lerp(drawn[k - 1], drawn[k], s / (float)steps), walked + length * s / steps, ok ? push : Vector2.Zero, !ok));
                         }
 
                         walked += length;
@@ -270,7 +273,7 @@ namespace OpenSquare.Core.Roads.Osm
                     bool moves = !railNodes.Contains(m) && along.LengthSquared() >= 1e-6f;
                     Vector2 nodePush = Vector2.Zero;
                     bool stuck = moves && !Push(line[k], Vector2.Normalize(along), m, out nodePush);
-                    run.Add((m, k, line[k], walked, stuck ? Vector2.Zero : nodePush, stuck || !moves));
+                    run.Add((m, k, drawn[k], walked, stuck ? Vector2.Zero : nodePush, stuck || !moves));
                 }
 
                 // Eased in and out: a point moves no further than ApartSlope times its distance along the street from
@@ -324,6 +327,10 @@ namespace OpenSquare.Core.Roads.Osm
                 PushedApart++;
             }
         }
+
+        /// <summary>A line moved to where its street will be laid, <paramref name="offset"/> metres to its right, point for point.</summary>
+        static Vector2[] AsLaid(Vector2[] line, float offset) => line.Length < 2 ? line : ImportPlacement.Lay(line, offset,
+            ImportPlacement.Right(UnitOf(line[1] - line[0])) * offset, ImportPlacement.Right(UnitOf(line[line.Length - 1] - line[line.Length - 2])) * offset);
 
         /// <summary>A street moved aside turns off its line by at most this many metres per metre along it (about 14°).</summary>
         public const float ApartSlope = 0.25f;

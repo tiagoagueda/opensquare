@@ -124,6 +124,15 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        /// <summary>A stretch of a slip road laid in its carriageway's surface instead of its own: as far as it lies over that carriageway's shoulder.</summary>
+        public struct Patch
+        {
+            public Surface Own, As;
+
+            /// <summary>The stretch, in points of the piece and parts of the way between them, from its Start (<see cref="Ribbon.PointOf"/>).</summary>
+            public float From, To;
+        }
+
         /// <summary>How one piece is drawn.</summary>
         public sealed class Ribbon
         {
@@ -139,6 +148,9 @@ namespace OpenSquare.Core.Roads
 
             /// <summary>The whole surface is cut at the first, the raised strips (pavements, verges) at the second.</summary>
             public readonly List<Cut> Cuts = new List<Cut>(), RaisedCuts = new List<Cut>();
+
+            /// <summary>Stretches laid in another road's surface (<see cref="Patch"/>).</summary>
+            public readonly List<Patch> Patches = new List<Patch>();
 
             /// <summary>How far the surface is raised so that the right road lies on top, metres; negative to leave it to the road's rank.</summary>
             public float Lift = -1f;
@@ -163,8 +175,31 @@ namespace OpenSquare.Core.Roads
             public float2 Lay(float2 p)
             {
                 if (!Moved && Band == null) return p;
-                int best = -1;
-                float u = 0f;
+                Find(p, out int best, out float u);
+                float2 right = math.normalizesafe(math.lerp(FromRight[best], FromRight[best + 1], u));
+                float2 rest = p - math.lerp(From[best], From[best + 1], u);
+                float across = math.dot(rest, right);
+                float2 along = rest - right * across;
+                if (Band != null)
+                {
+                    float past = (across - BandAt) * BandSign;
+                    if (past > 0f) across += BandSign * past * (math.lerp(Band[best], Band[best + 1], u) - 1f);
+                }
+
+                return math.lerp(To[best], To[best + 1], u) + math.normalizesafe(math.lerp(ToRight[best], ToRight[best + 1], u)) * across + along;
+            }
+
+            /// <summary>Which line across the piece goes through a place of its mesh, before it is laid: the point and the part of the way to the next.</summary>
+            public float PointOf(float2 p)
+            {
+                Find(p, out int best, out float u);
+                return best + u;
+            }
+
+            void Find(float2 p, out int best, out float u)
+            {
+                best = -1;
+                u = 0f;
                 for (int i = math.max(0, m_Near - 2); best < 0 && i <= m_Near + 2 && i + 1 < From.Length; i++)
                 {
                     if (Through(i, p, out float k) && math.distancesq(p, math.lerp(From[i], From[i + 1], k)) < 400f)
@@ -204,18 +239,6 @@ namespace OpenSquare.Core.Roads
 
                     m_Near = best;
                 }
-
-                float2 right = math.normalizesafe(math.lerp(FromRight[best], FromRight[best + 1], u));
-                float2 rest = p - math.lerp(From[best], From[best + 1], u);
-                float across = math.dot(rest, right);
-                float2 along = rest - right * across;
-                if (Band != null)
-                {
-                    float past = (across - BandAt) * BandSign;
-                    if (past > 0f) across += BandSign * past * (math.lerp(Band[best], Band[best + 1], u) - 1f);
-                }
-
-                return math.lerp(To[best], To[best + 1], u) + math.normalizesafe(math.lerp(ToRight[best], ToRight[best + 1], u)) * across + along;
             }
 
             /// <summary>How far past the line across at point <paramref name="i"/> a place is, metres along the piece.</summary>
@@ -251,6 +274,9 @@ namespace OpenSquare.Core.Roads
 
             /// <summary>Unit direction across, towards the slip road.</summary>
             public float2 Out;
+
+            /// <summary>What the carriageway is laid in there, and so the paving up to the slip road.</summary>
+            public Surface Surface;
 
             /// <summary>Metres from the edge to the slip road's near and far driving edges, and to where the carriageway's own surface ends (its hard shoulder).</summary>
             public float Near, Far, Shoulder;
@@ -426,6 +452,67 @@ namespace OpenSquare.Core.Roads
                 if (group.Count < 2 || group.Count > CrossroadsNodes || most < 3) continue;
                 foreach (int g in group) Crossroads[g] = n;
             }
+        }
+
+        /// <summary>How far a road's edge is run on into a crossroads to meet the next one's, metres.</summary>
+        const float OutlineReach = 40f;
+
+        /// <summary>
+        /// The outline of a crossroads' surface, counter-clockwise: round the ends of the roads that lead into it and the short
+        /// pieces within it, where traffic drives. Where the next road round turns off by more than half a turn (the outside of a
+        /// bend) the edge swings from the one to the other, in line with both; a straight cut there chopped the corner off (#1238).
+        /// </summary>
+        public List<System.Numerics.Vector2> CrossroadsOutline(int group)
+        {
+            var points = new List<System.Numerics.Vector2>();
+            var inwards = new Dictionary<System.Numerics.Vector2, float2>();
+            var inner = new HashSet<System.Numerics.Vector2>();
+            for (int i = 0; i < Pieces.Count; i++)
+            {
+                Piece p = Pieces[i];
+                bool within = Within(i);
+                if (within ? Crossroads[p.Start] != group : Crossroads[p.Start] != group && Crossroads[p.End] != group) continue;
+                for (int end = 0; end < 2; end++)
+                {
+                    bool atStart = end == 0;
+                    if (Crossroads[atStart ? p.Start : p.End] != group) continue;
+                    // A little way under the road's end, so no crack shows between the two.
+                    float t = math.saturate(((atStart ? p.StartTrim : p.EndTrim) + (within ? 0f : 0.5f)) / math.max(0.1f, p.Length));
+                    if (!atStart) t = 1f - t;
+                    float3 at = p.Curve.Position(t), right = p.Curve.Right(t);
+                    float2 across = math.normalizesafe(right.xz), forward = new float2(-across.y, across.x);
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        float2 corner = at.xz + across * (side * p.Section.HalfWidth);
+                        var point = new System.Numerics.Vector2(corner.x, corner.y);
+                        points.Add(point);
+                        inwards[point] = atStart ? -forward : forward;
+                        if (within) inner.Add(point);
+                    }
+                }
+            }
+
+            List<System.Numerics.Vector2> ring = Underground.TunnelJunctions.ConvexHull(points);
+            for (int i = 0; i < ring.Count; i++)
+            {
+                System.Numerics.Vector2 p = ring[i], q = ring[(i + 1) % ring.Count];
+                float2 a = new float2(p.X, p.Y), b = new float2(q.X, q.Y), da = inwards[p], db = inwards[q], ab = b - a;
+                float cross = da.x * db.y - da.y * db.x;
+                if (math.abs(cross) < 0.05f) continue;
+                float s = (ab.x * db.y - ab.y * db.x) / cross, u = (ab.x * da.y - ab.y * da.x) / cross;
+                if (s < 0.5f || u < 0.5f || s > OutlineReach || u > OutlineReach) continue;
+                // Between two short pieces traffic cuts the corner, so the edge does too, rather than stand out as a square block.
+                float2 meet = a + da * s;
+                if (inner.Contains(p) && inner.Contains(q)) meet = math.lerp((a + b) * 0.5f, meet, 0.4f);
+                for (int k = 1; k < 8; k++)
+                {
+                    float f = k / 8f;
+                    float2 at = math.lerp(math.lerp(a, meet, f), math.lerp(meet, b, f), f);
+                    points.Add(new System.Numerics.Vector2(at.x, at.y));
+                }
+            }
+
+            return Underground.TunnelJunctions.ConvexHull(points);
         }
 
         /// <summary>Whether a node keeps a plate of its own where only these roads meet, all on the ground.</summary>
@@ -1132,6 +1219,9 @@ namespace OpenSquare.Core.Roads
             int ahead = NodeAhead(last);
             bool carries = whole && Forks[ahead] != null && !IsLinkArm(ahead, last);
 
+            float turn = TurnsOff(main, points, fork.Side, out float swing);
+            swing = math.min(swing, end * 0.7f);
+            float rounding = math.clamp(turn * 6f, 0.6f, 2.4f);
             var pushes = new float2[count];
             int hint = 0, parted = count - 1;
             float excess = 0f, letGo = -1f;
@@ -1140,7 +1230,13 @@ namespace OpenSquare.Core.Roads
             {
                 Beside b = BesideOf(main, points[j], fork.Side, ref hint);
                 float s = points[j].S;
-                if (j == 0) excess = math.max(0f, b.Far - carried);
+                if (j == 0)
+                {
+                    excess = math.max(0f, b.Far - carried);
+                    // Further in, it comes out from the edge later on, and is rounded off there.
+                    if (b.Far < carried - 0.5f) swing = 0f;
+                }
+
                 if (letGo < 0f && j > 0 && (!b.Level || hint >= main.Count - 2))
                 {
                     // Over or under the carriageway, or past its end: what push is left fades out from here.
@@ -1159,7 +1255,9 @@ namespace OpenSquare.Core.Roads
                 }
 
                 float own = b.Far - excess * Ease(s / math.max(FadeLeast, excess * FadeRatio));
-                float push = SmoothMax(carried, own, math.min(0.6f, s * 0.04f)) - b.Far;
+                // One that turns off sharply swings out to its own line in a curve: the edge had a notch at the node.
+                if (s < swing) own -= turn * s * (1f - s / swing) * (1f - s / swing);
+                float push = SmoothMax(carried, own, math.min(rounding, s * (swing > 0f ? 0.04f : rounding / 15f))) - b.Far;
                 pushes[j] = b.Out * (push * gone);
                 if (parted == count - 1 && b.Near + push > NoseWidth + 1f) parted = j;
             }
@@ -1176,8 +1274,43 @@ namespace OpenSquare.Core.Roads
 
             if (carries) SpreadToOthers(last, new Way(-1, true), pushes[count - 1], 2);
             CutSurfaces(fork, main, points, parted, carries && parted == count - 1 ? ahead : -1);
+            LayLike(main, points, parted);
+            if (carries && parted == count - 1)
+            {
+                // It forks again beside the carriageway: both its arms likewise, as far as they lie beside it.
+                for (int i = 0; i < m_Arms[ahead].Count; i++)
+                {
+                    if (m_Arms[ahead][i].piece == last.Piece) continue;
+                    List<Point> arm = Walk(ArmWay(ahead, i), 60f, true, out _);
+                    int until = 0, near = 0;
+                    while (until < arm.Count - 1 && BesideOf(main, arm[until], fork.Side, ref near) is Beside b && b.Level && b.Near <= NoseWidth + 1f) until++;
+                    if (until > 0) LayLike(main, arm, until);
+                }
+            }
+
             StretchShoulder(fork, link, points[0], stem);
             state[n] = 2;
+        }
+
+        /// <summary>A slip road that moves aside by more than this per metre along the carriageway, right from the node, is eased out (about 6°).</summary>
+        const float SharpTurn = 0.1f;
+
+        /// <summary>
+        /// How fast a slip road moves away from its carriageway at the node, metres aside per metre along, and over how many
+        /// metres it swings out to its own line (<paramref name="swing"/>); both 0 for one that leaves gently.
+        /// </summary>
+        static float TurnsOff(List<Point> main, List<Point> points, int side, out float swing)
+        {
+            swing = 0f;
+            int hint = 0, at = 0;
+            while (at < points.Count - 1 && points[at].S < 10f) at++;
+            if (points[at].S < 5f) return 0f;
+            float first = BesideOf(main, points[0], side, ref hint).Far;
+            float turn = (BesideOf(main, points[at], side, ref hint).Far - first) / points[at].S;
+            if (turn <= SharpTurn) return 0f;
+            turn = math.min(turn, 0.6f);
+            swing = turn * 120f;
+            return turn;
         }
 
         /// <summary>The node a walk passed from one piece on to another, leaving the first at its point <paramref name="index"/>.</summary>
@@ -1286,6 +1419,42 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        /// <summary>
+        /// Lays a slip road in its carriageway's surface as far as it has not parted from it (point <paramref name="until"/>):
+        /// there it lies over the carriageway's shoulder, and asphalt on concrete showed as a black strip with a square end,
+        /// torn where the paving between the two runs over it. Its own surface begins on one line across it.
+        /// </summary>
+        void LayLike(List<Point> main, List<Point> points, int until)
+        {
+            Surface surface = LaidIn(main[0].Piece, main[0].Index);
+            for (int j = 0; j <= until;)
+            {
+                int piece = points[j].Piece, first = points[j].Index, end = j;
+                while (end < until && points[end + 1].Piece == piece) end++;
+                int last = m_From[piece].Length - 1;
+                bool forward = first <= last / 2, through = end < until || end == points.Count - 1;
+                float to = through ? (forward ? last : 0) : points[end].Index;
+                Surface own = RoadSurfaceOrder.CarriagewaySurface(Pieces[piece].Section);
+                if (own != surface && math.abs(to - (forward ? 0 : last)) > 0.01f)
+                {
+                    m_Work[piece].Patches.Add(new Patch { Own = own, As = surface, From = forward ? 0f : to, To = forward ? to : last });
+                }
+
+                j = end + 1;
+            }
+        }
+
+        /// <summary>The surface a piece's carriageway is laid in at one of its points.</summary>
+        Surface LaidIn(int piece, int index)
+        {
+            foreach (Patch patch in m_Work[piece].Patches)
+            {
+                if (index >= patch.From && index <= patch.To) return patch.As;
+            }
+
+            return RoadSurfaceOrder.CarriagewaySurface(Pieces[piece].Section);
+        }
+
         static bool IsRaised(LaneType t) => t == LaneType.Sidewalk || t == LaneType.Planting || t == LaneType.Median || t == LaneType.Buffer;
 
         static bool HasRaised(CrossSection s)
@@ -1362,6 +1531,7 @@ namespace OpenSquare.Core.Roads
             }
 
             for (int k = 0; r.Band != null && k < count; k++) Mix(r.Band[k]);
+            foreach (Patch patch in r.Patches) Mix((int)patch.As * 1000f + patch.From * 31f + patch.To);
             Mix(r.Lift);
             Mix(r.StartTaperLength);
             Mix(r.EndTaperLength);
@@ -1375,7 +1545,7 @@ namespace OpenSquare.Core.Roads
             }
 
             r.Stamp = stamp == 0 ? 1 : stamp;
-            if (r.Moved || r.Band != null || r.Cuts.Count > 0 || r.RaisedCuts.Count > 0 || r.StartOpen || r.EndOpen) Ribbons[i] = r;
+            if (r.Moved || r.Band != null || r.Cuts.Count > 0 || r.RaisedCuts.Count > 0 || r.Patches.Count > 0 || r.StartOpen || r.EndOpen) Ribbons[i] = r;
         }
 
         /// <summary>The cross-sections of a fork as everything is laid in the end, for the paint between the two roads.</summary>
@@ -1408,13 +1578,13 @@ namespace OpenSquare.Core.Roads
                 float2 at = m.At + m.Right * (fork.Side > 0 ? m.DrivingRight : m.DrivingLeft);
                 var station = new Station
                 {
-                    Edge = new float3(at.x, m.Height, at.y), Out = m.Right * fork.Side, Piece = m.Piece,
+                    Edge = new float3(at.x, m.Height, at.y), Out = m.Right * fork.Side, Piece = m.Piece, Surface = LaidIn(m.Piece, m.Index),
                     Near = math.lerp(a.Near, b.Near, u), Far = math.lerp(a.Far, b.Far, u),
                     Shoulder = fork.Side > 0 ? m.OuterRight - m.DrivingRight : m.DrivingLeft - m.OuterLeft,
                 };
                 fork.Stations.Add(station);
                 stamp = unchecked(stamp * 31 + (int)math.floor((at.x + station.Near) * 100f));
-                stamp = unchecked(stamp * 31 + (int)math.floor((at.y + station.Far) * 100f));
+                stamp = unchecked(stamp * 31 + (int)math.floor((at.y + station.Far) * 100f) + (int)station.Surface * 7919);
                 if (station.Near >= NoseWidth) break;
             }
 

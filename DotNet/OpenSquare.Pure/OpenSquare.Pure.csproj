@@ -124,6 +124,7 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Apart.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Surfaces.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Joins.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Weaves.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Under.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Passes.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Placement.cs" />

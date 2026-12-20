@@ -499,6 +499,76 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void CarriagewaysClearByTheirPlacementAreNotPushedOverASlipRoad()
+        {
+            // Lisbon's 2a Circular at the Eixo Norte-Sul (#1238): 4 and 5 lanes the opposite ways, OSM's lines 12.5 m apart, each the
+            // middle of its second lane, so the roads are 1 m clear of each other. Measured on OSM's lines they were pushed
+            // 6 m further apart, and the westbound one went over its own exit on the right, which then left it on the left.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(400, 0), [2] = new Vector2(200, 0), [3] = new Vector2(-400, 0),
+                [4] = new Vector2(100, 5), [5] = new Vector2(0, 12), [6] = new Vector2(-150, 50),
+                [7] = new Vector2(-400, -14), [8] = new Vector2(400, -14),
+            };
+            OsmStreetProfile west = Street("highway", "trunk", "oneway", "yes", "lanes", "4", "placement", "middle_of:2");
+            OsmStreetProfile east = Street("highway", "trunk", "oneway", "yes", "lanes", "5", "placement", "middle_of:2");
+            OsmStreetNetwork n = Network(positions,
+                (60L, Street("highway", "trunk", "oneway", "yes", "lanes", "3"), new long[] { 1, 2 }),
+                (61L, west, new long[] { 2, 3 }),
+                (62L, Street("highway", "trunk_link", "oneway", "yes", "lanes", "2"), new long[] { 2, 4, 5, 6 }),
+                (63L, east, new long[] { 7, 8 }));
+            Assert.That(14f + west.PlacementOffset + east.PlacementOffset, Is.GreaterThan((west.TotalWidth + east.TotalWidth) * 0.5f + OsmStreetNetwork.ApartGap), "clear as they are laid");
+            Assert.That(n.PushedApart, Is.EqualTo(0));
+            foreach (OsmStreetPiece p in n.Pieces.Where(p => p.WayId == 61))
+            {
+                for (int k = 0; k <= 10; k++)
+                {
+                    Vector2 at = OsmStreetNetwork.Bezier(p.A, p.B, p.C, p.D, k / 10f);
+                    Assert.That(at.Y, Is.LessThan(west.PlacementOffset + 0.5f), $"on its own line at {at.X:0}");
+                }
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ASlipRoadJoiningWhereTheNextOneLeavesMakesTwoForks(bool drawnAgainstTraffic)
+        {
+            // Between two loops of a cloverleaf OSM maps the join and the exit on one node (#1238).
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-300, 0), [2] = new Vector2(0, 0), [3] = new Vector2(300, 0),
+                [4] = new Vector2(-150, -60), [5] = new Vector2(30, -3), [6] = new Vector2(60, -10), [7] = new Vector2(150, -60),
+            };
+            OsmStreetProfile main = Street("highway", "trunk", "oneway", drawnAgainstTraffic ? "-1" : "yes", "lanes", "4");
+            OsmStreetProfile link = Street("highway", "trunk_link", "oneway", drawnAgainstTraffic ? "-1" : "yes", "lanes", "1");
+            (long, OsmStreetProfile, long[]) Way(long id, OsmStreetProfile p, params long[] nodes) => (id, p, drawnAgainstTraffic ? nodes.Reverse().ToArray() : nodes);
+            OsmStreetNetwork n = Network(positions, Way(70, main, 1, 2), Way(71, main, 2, 3), Way(72, link, 4, 2), Way(73, link, 2, 5, 6, 7));
+            Assert.That(n.WeavesSplit, Is.EqualTo(1));
+
+            var nodes = new List<(Vector2 At, List<long> Ways)>();
+            foreach (OsmStreetPiece p in n.Pieces)
+            {
+                foreach (Vector2 end in new[] { p.A, p.D })
+                {
+                    int k = nodes.FindIndex(o => Vector2.Distance(o.At, end) < 0.01f);
+                    if (k < 0) nodes.Add((end, new List<long> { p.WayId }));
+                    else nodes[k].Ways.Add(p.WayId);
+                }
+            }
+
+            (Vector2 At, List<long> Ways) join = nodes.Single(o => o.Ways.Contains(72) && o.Ways.Distinct().Count() > 1), exit = nodes.Single(o => o.Ways.Contains(73) && o.Ways.Distinct().Count() > 1);
+            Assert.That(join.Ways, Is.EquivalentTo(new[] { 70L, 71L, 72L }), "first the one joins");
+            Assert.That(exit.Ways, Is.EquivalentTo(new[] { 71L, 71L, 73L }), "then the other leaves");
+            Assert.That(exit.At.X - join.At.X, Is.EqualTo(OsmStreetNetwork.WeaveApart).Within(0.5f));
+            foreach (Vector2 fork in new[] { join.At, exit.At })
+            {
+                (int lanesIn, int lanesOut) = InOut(n, fork);
+                Assert.That(Math.Max(lanesIn, lanesOut), Is.EqualTo(5));
+                Assert.That(Math.Min(lanesIn, lanesOut), Is.EqualTo(4));
+            }
+        }
+
+        [Test]
         public void MotorwayCarriagewaysOnTwinViaductsAreKeptApart()
         {
             // Two carriageways on viaducts of their own, 13 m apart (#1201): kept apart as on the ground. A street

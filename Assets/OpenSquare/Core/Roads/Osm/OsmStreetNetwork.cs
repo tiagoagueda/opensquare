@@ -781,6 +781,7 @@ namespace OpenSquare.Core.Roads.Osm
                 final.Add(edge);
             }
 
+            SplitWeaves(final, merged, ref nextSynthetic);   // a slip road joining where the next one leaves (#1238, OsmStreetNetwork.Weaves.cs)
             var onNodes = new List<Vector2[]>(final.Count);
             foreach (Edge edge in final)
             {

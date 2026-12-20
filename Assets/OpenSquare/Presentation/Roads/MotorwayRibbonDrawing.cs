@@ -145,8 +145,6 @@ namespace OpenSquare.Presentation.Roads
             return ribbons.Crossroads[n] < 0 ? 0 : 2 + ribbons.Generation;
         }
 
-        readonly List<System.Numerics.Vector2> m_Corners = new List<System.Numerics.Vector2>();
-
         /// <summary>
         /// For a node of a crossroads: at its first node, one surface from the ends of all the roads that lead into the
         /// group; nothing at the others. False for any other node.
@@ -156,26 +154,17 @@ namespace OpenSquare.Presentation.Roads
             int group = CrossroadsOf(node, out MotorwayRibbons ribbons, out int own);
             if (group < 0) return false;
             if (group != own) return true;
-            m_Corners.Clear();
             int surface = RoadMeshBuilder.AsphaltSubMesh;
             for (int i = 0; i < ribbons.Pieces.Count; i++)
             {
                 MotorwayRibbons.Piece piece = ribbons.Pieces[i];
-                if (ribbons.Crossroads[piece.Start] != group && ribbons.Crossroads[piece.End] != group || ribbons.Within(i)) continue;
-                foreach (bool atStart in new[] { true, false })
+                if ((ribbons.Crossroads[piece.Start] == group || ribbons.Crossroads[piece.End] == group) && !ribbons.Within(i))
                 {
-                    if (ribbons.Crossroads[atStart ? piece.Start : piece.End] != group) continue;
-                    // A little way under the road's end, so no crack shows between the two.
-                    float t = math.saturate(((atStart ? piece.StartTrim : piece.EndTrim) + 0.5f) / piece.Length);
-                    if (!atStart) t = 1f - t;
-                    float3 at = piece.Curve.Position(t), across = piece.Curve.Right(t) * piece.Section.HalfWidth;
-                    m_Corners.Add(new System.Numerics.Vector2(at.x - across.x, at.z - across.z));
-                    m_Corners.Add(new System.Numerics.Vector2(at.x + across.x, at.z + across.z));
                     surface = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(piece.Section));
                 }
             }
 
-            builder.AddSurface(OpenSquare.Core.Underground.TunnelJunctions.ConvexHull(m_Corners), surface);
+            builder.AddSurface(ribbons.CrossroadsOutline(group), surface);
             return true;
         }
 
@@ -223,7 +212,7 @@ namespace OpenSquare.Presentation.Roads
             if (fork == null) return;
             m_StationDecks.Clear();
             foreach (MotorwayRibbons.Station station in fork.Stations) m_StationDecks.Add(ribbons.Pieces[station.Piece].Deck);
-            builder.AddMotorwayFork(fork, m_StationDecks, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(ribbons.Pieces[fork.MainPiece].Section)));
+            builder.AddMotorwayFork(fork, m_StationDecks);
         }
     }
 }
