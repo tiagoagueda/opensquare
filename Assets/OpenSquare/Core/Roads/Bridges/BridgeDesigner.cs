@@ -654,7 +654,7 @@ namespace OpenSquare.Core.Roads.Bridges
 
                 if (!float.IsNaN(at))
                 {
-                    design.Issues.Add(new BridgeIssue { Kind = BridgeIssueKind.LowClearance, At = at, Short = worst, Over = o.Kind });
+                    design.Issues.Add(new BridgeIssue { Kind = BridgeIssueKind.LowClearance, At = at, Short = worst, Over = o.Kind, Headroom = o.Clearance > 0f ? o.Clearance - worst : float.NaN });
                 }
             }
         }

@@ -113,8 +113,12 @@ namespace OpenSquare.Core.Roads.Bridges
         public ObstacleKind Kind;
         public bool NoPiers;
 
-        public BridgeObstacle(ObstacleKind kind, float from, float to, float top, bool noPiers)
+        /// <summary>A road's: the clear height it asks under the deck, metres, which <see cref="Top"/> holds over its surface; 0 when not given.</summary>
+        public float Clearance;
+
+        public BridgeObstacle(ObstacleKind kind, float from, float to, float top, bool noPiers, float clearance = 0f)
         {
+            Clearance = clearance;
             Kind = kind;
             From = from < to ? from : to;
             To = from < to ? to : from;
@@ -247,6 +251,9 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>LowClearance: what it is too low over (<see cref="ObstacleKind.Support"/>: what it runs into).</summary>
         public ObstacleKind Over;
+
+        /// <summary>LowClearance over a road: the headroom left over its surface, metres; NaN when not known.</summary>
+        public float Headroom;
 
         /// <summary>Span issues: the type that fell short.</summary>
         public BridgeType Type;

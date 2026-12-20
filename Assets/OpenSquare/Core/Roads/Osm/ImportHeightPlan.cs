@@ -41,7 +41,7 @@ namespace OpenSquare.Core.Roads.Osm
     /// Nodes already built (an earlier batch, a landmark's deck) keep their height. Free of Unity:
     /// the ground and the nodes come in as functions, and every machine works out the same heights.
     /// </summary>
-    public sealed class ImportHeightPlan
+    public sealed partial class ImportHeightPlan
     {
         /// <summary>What the plan reads from the map and the network.</summary>
         public sealed class Rules
@@ -57,6 +57,15 @@ namespace OpenSquare.Core.Roads.Osm
 
             /// <summary>How far over the ground a lifted piece stands per level where it crosses what is below, metres.</summary>
             public Func<OsmStreetPiece, double> LiftPerLevel;
+
+            /// <summary>The water's surface at (x, z), metres, at its highest tide, or null where there is none (#1238); null for a map without water.</summary>
+            public Func<double, double, double?> Water;
+
+            /// <summary>The clear height a street asks under a deck over it, metres (#1238); null to plan no bridge over another.</summary>
+            public Func<OsmStreetPiece, double> Clearance;
+
+            /// <summary>The decks already built over a motorway or trunk road on the ground (#1238, an earlier batch's); null for none.</summary>
+            public Func<OsmStreetPiece, IReadOnlyList<Overhead>> Overheads;
 
             /// <summary>The share of a piece's grade limit the plan uses: the rest is room for its curve being longer than its line.</summary>
             public double GradeShare = 0.85;
@@ -149,6 +158,12 @@ namespace OpenSquare.Core.Roads.Osm
             /// <summary>The least it may stand at (a lifted piece clearing what it crosses), NaN for no limit.</summary>
             public double Least = double.NaN;
 
+            /// <summary>The most it may stand at (a road under a deck already built, #1238), NaN for no limit.</summary>
+            public double Most = double.NaN;
+
+            /// <summary>On a road on the ground, in water (#1238): the ground there is never graded.</summary>
+            public bool Wet;
+
             public double Height = double.NaN;
             public readonly List<(int To, double Cost)> Links = new List<(int, double)>();
 
@@ -232,6 +247,8 @@ namespace OpenSquare.Core.Roads.Osm
             plan.Solve();
             // A bridge or lifted street over a motorway planned higher than the surface model put it clears it (#1254).
             if (plan.RaiseOverRoads(rules)) plan.Solve();
+            // Motorway and trunk bridges over water and each other (#1238, ImportHeightPlan.Clearances.cs); their approaches may rise under others.
+            if (plan.RaiseBridges(rules) && plan.RaiseOverRoads(rules)) plan.Solve();
             plan.MakePads(pieces, rules);
             plan.MakeBeds();
             return plan;
@@ -433,6 +450,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             m_RoadPieces.Add((p, own));
+            KeepUnderDecks(p, own, rules);   // #1238, ImportHeightPlan.Clearances.cs
         }
 
         /// <summary>Marks a vertex as on a road on the ground, its ground read once.</summary>
@@ -443,6 +461,7 @@ namespace OpenSquare.Core.Roads.Osm
             v.Road = true;
             v.RoadLinks = new List<(int, double)>();
             v.Raw = masks != null && masks.Covers(v.X, v.Z) ? double.NaN : rules.Ground(v.X, v.Z);
+            StandOverWater(i, rules);   // #1238, ImportHeightPlan.Clearances.cs
             m_RoadVertices.Add(i);
             return i;
         }
@@ -767,6 +786,24 @@ namespace OpenSquare.Core.Roads.Osm
             /// <summary>Its ends' vertices.</summary>
             public int A = -1, B = -1;
 
+            (Vector2 Min, Vector2 Max)? m_Box;
+
+            /// <summary>The bounds of its line (#1238), read once all its pieces are in.</summary>
+            public (Vector2 Min, Vector2 Max) Box()
+            {
+                if (m_Box.HasValue) return m_Box.Value;
+                var min = new Vector2(float.MaxValue, float.MaxValue);
+                var max = new Vector2(float.MinValue, float.MinValue);
+                foreach (Vector2 p in Where)
+                {
+                    min = Vector2.Min(min, p);
+                    max = Vector2.Max(max, p);
+                }
+
+                m_Box = (min, max);
+                return m_Box.Value;
+            }
+
             public void Sample(OsmStreetPiece p, Rules rules)
             {
                 List<Vector2> line = Line(p);
@@ -963,6 +1000,7 @@ namespace OpenSquare.Core.Roads.Osm
             double[] upper = Spread(targets, highest: true), lower = Spread(targets, highest: false);
             double[] floor = Spread(pinned, highest: true), ceiling = Spread(pinned, highest: false);
             double[] raised = Spread(least, highest: true);
+            double[] decks = UnderDecks();   // #1238, ImportHeightPlan.Clearances.cs
             for (int i = 0; i < n; i++)
             {
                 Vertex v = m_Vertices[i];
@@ -987,6 +1025,13 @@ namespace OpenSquare.Core.Roads.Osm
                     h = floor[i] <= ceiling[i]
                         ? (double.IsNaN(h) ? (floor[i] + ceiling[i]) * 0.5 : Math.Max(floor[i], Math.Min(ceiling[i], h)))
                         : (floor[i] + ceiling[i]) * 0.5;
+                }
+
+                if (decks != null && !double.IsNaN(decks[i]))
+                {
+                    // Under a deck already built (#1238), as far down as the nodes already built let its grade go.
+                    h = double.IsNaN(h) ? decks[i] : Math.Min(h, decks[i]);
+                    if (!double.IsNaN(floor[i])) h = Math.Max(h, Math.Min(floor[i], double.IsNaN(ceiling[i]) ? floor[i] : ceiling[i]));
                 }
 
                 if (!double.IsNaN(raised[i])) h = double.IsNaN(h) ? raised[i] : Math.Max(h, raised[i]);
@@ -1099,7 +1144,7 @@ namespace OpenSquare.Core.Roads.Osm
             (long, long) key = Key(end.X, end.Y);
             if (!seen.Add(key) || !m_ByPlace.TryGetValue(key, out int i)) return;
             Vertex v = m_Vertices[i];
-            if (!double.IsNaN(v.Pinned) || double.IsNaN(v.Height)) return;
+            if (!double.IsNaN(v.Pinned) || double.IsNaN(v.Height) || v.Wet) return;   // no mound in the water (#1238)
             double off = Math.Abs(v.Height - rules.Ground(end.X, end.Y));
             if (off <= (road ? rules.RoadPadTolerance : rules.PadTolerance) || off > (road ? rules.RoadMostPad : rules.MostPad)) return;
             Vector2 d = inward - end;
@@ -1142,7 +1187,8 @@ namespace OpenSquare.Core.Roads.Osm
             int n = bed?.Count ?? 0;
             if (n < 2 || rules?.Ground == null) return runs;
             var off = new double[n];
-            for (int k = 0; k < n; k++) off[k] = Math.Abs(bed.Height[k] - rules.Ground(bed.X[k], bed.Z[k]));
+            // In water it is never graded (#1238): the road goes over it on a bridge, not on a dam.
+            for (int k = 0; k < n; k++) off[k] = IsWet(rules, bed.X[k], bed.Z[k]) ? double.PositiveInfinity : Math.Abs(bed.Height[k] - rules.Ground(bed.X[k], bed.Z[k]));
             int start = -1, last = -1;
             for (int k = 0; k <= n; k++)
             {

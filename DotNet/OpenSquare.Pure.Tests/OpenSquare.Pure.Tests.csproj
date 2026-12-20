@@ -380,6 +380,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LocatedStandInTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacementFrameTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportHeightPlanTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\ImportLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\DeckChoiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TractionVoltageTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SoilFertilityTests.cs" />
