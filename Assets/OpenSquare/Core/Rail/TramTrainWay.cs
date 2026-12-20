@@ -106,5 +106,32 @@ namespace OpenSquare.Core.Rail
 
             return wait;
         }
+
+        /// <summary>
+        /// The turn a tram now on step <paramref name="at"/> waits before when its way ends at a stop inside a
+        /// single-track tram section that leads on to the railway (#1310): the turn into that section, so it does
+        /// not stand in it waiting for a railway whose tram can only come out that way. -1 when its way ends
+        /// where trams pass or on the railway, or it is in that section (or on the turn into it) already.
+        /// </summary>
+        public int WaitBeforeEndSection(int at)
+        {
+            int last = m_Steps.Count - 1;
+            while (last >= 0 && m_Steps[last] == Turn) last--;
+            if (last < 0 || m_Steps[last] != Street || m_Sections[last] < 0) return -1;
+            int wait = -1;
+            for (int i = last; i > at; i--)
+            {
+                if (m_Steps[i] == Turn) continue;
+                if (m_Steps[i] != Street) return -1; // it comes off the railway: nothing to wait for before it
+                if (m_Sections[i] < 0) return wait; // trams pass here: wait at the turn after it
+                wait = i - 1 > at && m_Steps[i - 1] == Turn ? i - 1 : -1;
+            }
+
+            // Single track all the way from where it is: it is in it already, unless it stands just before it.
+            return at >= 0 && at < m_Steps.Count && m_Steps[at] == Street && m_Sections[at] < 0 ? wait : -1;
+        }
+
+        /// <summary>The single-track tram section step <paramref name="step"/> is in, -1 for none.</summary>
+        public int SectionOf(int step) => step >= 0 && step < m_Sections.Count ? m_Sections[step] : -1;
     }
 }
