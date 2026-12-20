@@ -58,7 +58,12 @@ namespace OpenSquare.Core.Roads.Osm
             // A slip road keeps being one (issue #1244): its own grade limit, design speed and surface rank.
             section.Link = profile.Link;
             // Tram tracks in the street (issue #566): the street's own tram option, as the road tool adds it.
-            return profile.Tram && profile.Class != RoadClass.Motorway && profile.Class != RoadClass.Footway ? section.WithTramTracks(true) : section;
+            if (!profile.Tram || profile.Class == RoadClass.Motorway || profile.Class == RoadClass.Footway) return section;
+            section = section.WithTramTracks(true);
+            // Guided trams (#1261): the tram track has a central rail, kept as its gauge.
+            if (profile.TramCentralRail) return section.WithTrackGauge(CentralRail.GaugeMm);
+            // The gauge of the tram way folded into the street (issue #1260); none known: standard gauge.
+            return profile.TramGaugeMm > 0 ? section.WithTrackGauge(profile.TramGaugeMm) : section;
         }
     }
 }

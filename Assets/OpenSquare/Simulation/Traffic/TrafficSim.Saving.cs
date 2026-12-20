@@ -826,7 +826,7 @@ namespace OpenSquare.Simulation.Traffic
                 if (places[i].shared && Map(places[i].laneKey, places[i].along, places[i].length, out int startLane, out float startDist) &&
                     Map(places[i].endKey, saved.EndLane >= 0 ? saved.EndDistance : 0f, places[i].endLength, out int endLane, out float endDist))
                 {
-                    route = sim.m_Pathfinder.Find(saved.Mode, saved.Profile.MaxSpeed, startLane, startDist, endLane, endDist, null, saved.Profile.LaneFilter,
+                    route = sim.m_Pathfinder.Find(saved.Mode, saved.Profile.MaxSpeed, startLane, startDist, endLane, endDist, saved.Profile.BannedTurns, saved.Profile.LaneFilter,
                         saved.Profile.ClassFor(saved.Mode), saved.Profile.RoadClassCost);
                     agent.EndLane = endLane;
                     agent.EndDistance = endDist;

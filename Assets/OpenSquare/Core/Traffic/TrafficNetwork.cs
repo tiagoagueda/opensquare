@@ -396,6 +396,13 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public VehicleClasses ClosedTo { get; internal set; }
 
+        /// <summary>
+        /// A track turn's curve radius, metres (#1258): a tram or train whose tightest curve is wider
+        /// (its asset's <c>min_curve_radius_m</c>) cannot take it. Infinite for straight track and
+        /// anything but track.
+        /// </summary>
+        public float TrackRadius { get; internal set; } = float.PositiveInfinity;
+
         /// <summary>Turns at the same intersection that may not be used at the same time as this one.</summary>
         public IReadOnlyCollection<int> Conflicts => ConflictSet;
 
@@ -480,6 +487,12 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>The turn that keeps to the kerb, which turning on red allows: right where traffic keeps right, left where it keeps left.</summary>
         public TurnKind NearSideTurn { get; internal set; } = TurnKind.Right;
+
+        /// <summary>
+        /// The single-track sections of its tram track by lane (#1263), the blocks tram signals hold trams
+        /// apart with (#1259); set by the lane network's adapter, <see cref="TramBlockMap.None"/> otherwise.
+        /// </summary>
+        public TramBlockMap TramBlocks { get; set; } = TramBlockMap.None;
 
         /// <summary>Whether a vehicle facing red at a signalled <paramref name="intersection"/> may make <paramref name="turn"/> after stopping.</summary>
         public bool MayTurnOnRed(Intersection intersection, Turn turn)
@@ -977,9 +990,13 @@ namespace OpenSquare.Core.Traffic
         public static bool Allows(Lane lane, TravelMode mode) =>
             (Allows(lane.Kind, mode) || TramOnLightRail(lane, mode)) && !(mode == TravelMode.Bike && lane.NoBikes);
 
-        /// <summary>Trams run on from their street track onto light-rail track (#1111): railway lanes of that kind take them too.</summary>
+        /// <summary>
+        /// Trams run on from their street track onto light-rail track (#1111), and tram-trains onto
+        /// commuter and main-line track (#1263): railway lanes of those kinds take them too. Which
+        /// tram may run where is its line's lane filter's (<see cref="Transit.TramTrains.MayRun"/>).
+        /// </summary>
         static bool TramOnLightRail(Lane lane, TravelMode mode) =>
-            mode == TravelMode.Tram && lane.Kind == LaneKind.Rail && lane.RailKind == (byte)(Rail.RailKind.LightRail + 1);
+            mode == TravelMode.Tram && lane.Kind == LaneKind.Rail && lane.RailKind > 0 && Transit.TramTrains.TakesTrams((Rail.RailKind)(lane.RailKind - 1));
 
         /// <summary>
         /// Whether a vehicle of <paramref name="mode"/> and <paramref name="vehicle"/> class may
@@ -1225,6 +1242,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.TurnList[turn].ClosedTo = closedTo;
             m_Network.ClosedClasses |= closedTo;
         }
+
+        /// <summary>Sets a track turn's curve radius (<see cref="Turn.TrackRadius"/>, #1258), metres.</summary>
+        public void SetTurnTrackRadius(int turn, float radius) => m_Network.TurnList[turn].TrackRadius = radius > 0f ? radius : float.PositiveInfinity;
 
         /// <summary>Keeps some road vehicles off a lane (<see cref="Lane.ClosedTo"/>, issue #166).</summary>
         public void SetLaneClosedTo(int lane, VehicleClasses closedTo)

@@ -213,9 +213,14 @@ namespace OpenSquare.Tests
             Assert.That(traffic.Turns.Any(t => traffic.Lanes[t.FromLane].Kind == LaneKind.Tram && traffic.Lanes[t.ToLane].Kind == LaneKind.Rail &&
                                               traffic.Allows(t, Core.Traffic.TravelMode.Tram)), Is.True, "a tram's way on");
 
-            // A commuter line never joins tram track.
-            LaneNetwork apart = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, Commuter)));
+            // A commuter line joins tram track only where the tram track ends at it, for tram-trains (#1263):
+            // where a tram line crosses it, the two keep apart.
+            LaneNetwork apart = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, RoadPresets.TramTrack), (90f, Commuter), (270f, Commuter)));
             Assert.That(apart.Turns.Any(t => t.Junction == 0 && apart.Lanes[t.From].Type.IsTrack() && apart.Lanes[t.From].Type != apart.Lanes[t.To].Type), Is.False);
+            LaneNetwork runOn = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramTrack), (0f, Commuter)));
+            List<NetTurn> mainLine = runOn.Turns.Where(t => t.Junction == 0 && runOn.Lanes[t.From].Type.IsTrack() && runOn.Lanes[t.From].Type != runOn.Lanes[t.To].Type).ToList();
+            Assert.That(mainLine, Is.Not.Empty, "the tram track ends at the commuter line: a tram-train runs on");
+            Assert.That(mainLine.All(t => t.Allowed == VehicleMask.Tram), Is.True, "for trams (the tram-trains' lane filter keeps plain trams off)");
         }
 
         [Test]
@@ -249,6 +254,57 @@ namespace OpenSquare.Tests
             LaneNetwork corner = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramStreet), (0f, RoadPresets.TramStreet), (90f, RoadPresets.TramStreet)));
             Assert.That(Turns(corner, 180f, 90f, LaneType.LightRail), Is.Not.Empty, "a 90° corner");
             Assert.That(Turns(corner, 0f, 90f, LaneType.LightRail), Is.Not.Empty);
+        }
+
+        [Test]
+        public void ATramCornerIsOneCurveSizedByRadiusItsArmsCutBack()
+        {
+            // #1258: a street corner of tram street. The #1257 grid measured 7.6 m here (the junction's room): now the
+            // curve is as large as the kerb corner allows, never below the track's tightest street curve.
+            LaneNetwork n = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramStreet), (90f, RoadPresets.TramStreet)));
+            List<NetTurn> corner = Turns(n, 180f, 90f, LaneType.LightRail).Concat(Turns(n, 90f, 180f, LaneType.LightRail)).ToList();
+            Assert.That(corner, Is.Not.Empty, "trams turn the corner");
+            int gauge = n.Lanes[corner[0].From].GaugeMm;
+            float least = corner.Min(t => RailSections.MinRadius(t.Curve, 16));
+            Assert.That(least, Is.GreaterThanOrEqualTo(TramCurves.MinRadius(gauge) * 0.97f), "no tighter than the track's tightest street curve");
+            Assert.That(least, Is.LessThanOrEqualTo(TramCurves.MaxCornerRadius * 1.05f));
+            Assert.That(corner.All(t => t.SpeedLimit > 0f && t.SpeedLimit < RoadPresets.Get(RoadPresets.TramStreet).SpeedLimit), Is.True,
+                "taken at its curve's speed, below the street's");
+
+            // The arms are cut back to where the curve begins: the cars' lanes stop that far back too.
+            float tangent = RailBends.TangentLength(90f, TramCurves.MinRadius(gauge)) * 0.9f;
+            foreach (NetLane lane in n.Lanes.Where(l => l.Type == LaneType.Driving))
+            {
+                float3 end = lane.ToJunction == 0 ? lane.Curve.D : lane.Curve.A;
+                Assert.That(math.length(end.xz), Is.GreaterThan(tangent), "a car's stop line stands back from the tram's curve");
+            }
+
+            // The junction card lists the turn with its curve.
+            Assert.That(TramJunctionTurns.At(LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramStreet), (0f, RoadPresets.TramStreet), (90f, RoadPresets.TramStreet))), 0)
+                .Where(t => t.Joined && t.Degrees > 45f).All(t => t.Radius >= TramCurves.MinRadius(gauge) * 0.97f && !float.IsInfinity(t.Radius)), Is.True);
+        }
+
+        [Test]
+        public void TramStreetsMeetingLaySwitchesFlatCrossingsAndAWye()
+        {
+            // #1258: a T of tram streets is a wye: every way between the three arms is laid, each tram lane that splits
+            // passes a switch on its arm. A crossroads of two tram streets: the tracks cross on the flat.
+            LaneNetwork wye = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramStreet), (0f, RoadPresets.TramStreet), (90f, RoadPresets.TramStreet)));
+            foreach ((float a, float b) in new[] { (180f, 0f), (0f, 180f), (180f, 90f), (90f, 180f), (0f, 90f), (90f, 0f) })
+            {
+                Assert.That(Turns(wye, a, b, LaneType.LightRail), Is.Not.Empty, $"{a} to {b}");
+            }
+
+            Assert.That(wye.Turns.Any(t => t.Junction == 0 && wye.Lanes[t.From].Type == LaneType.LightRail && t.SwitchSize > 0), Is.True, "switches");
+            Assert.That(wye.Turns.Any(t => t.Junction == 0 && wye.Lanes[t.From].Type == LaneType.LightRail && t.Diverging), Is.True, "the turn by the diverging road");
+
+            LaneNetwork cross = LaneNetworkBuilder.Build(Node(200f, (180f, RoadPresets.TramStreet), (0f, RoadPresets.TramStreet), (90f, RoadPresets.TramStreet), (270f, RoadPresets.TramStreet)));
+            List<NetTurn> eastWest = Turns(cross, 180f, 0f, LaneType.LightRail), northSouth = Turns(cross, 90f, 270f, LaneType.LightRail);
+            Assert.That(eastWest, Is.Not.Empty);
+            Assert.That(northSouth, Is.Not.Empty);
+            int ew = System.Array.FindIndex(cross.Turns, t => t.Key == eastWest[0].Key && t.Junction == 0);
+            var northSouthKeys = new HashSet<ulong>(northSouth.Select(t => t.Key));
+            Assert.That(cross.ConflictsOf(ew).Any(k => northSouthKeys.Contains(cross.Turns[k].Key)), Is.True, "the tracks cross: a flat crossing");
         }
 
         [Test]

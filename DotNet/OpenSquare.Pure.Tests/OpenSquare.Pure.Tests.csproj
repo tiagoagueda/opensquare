@@ -36,6 +36,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\LitWindowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrainRoutesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RubberTyredMetroTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GuidedTramTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GuidedTramPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ParisMetroTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PowerStopsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IntercityLocomotiveTests.cs" />
@@ -439,6 +441,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\RailGaugeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadPresetFileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SingleTrackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramBlockRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MovingBlockTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransportModelTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransportContentTests.cs" />
@@ -610,6 +613,13 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportLevelJoinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportJoinRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsUnderBridgesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramCornerFixtureTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramGaugeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramCurvesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramFormsTests.cs" />
+    <!-- Tram assets: tram-train, heritage trams, wall rosettes and curve pull-offs (#1264). -->
+    <Compile Include="$(OsDir)Tests\EditMode\TramAssetsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramSignalsTests.cs" />
     <!-- Reversible lanes and roads taken in turns (#926). -->
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
@@ -618,6 +628,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\StreetNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RealLinesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramStopLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityImportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmBuildingsTests.cs" />

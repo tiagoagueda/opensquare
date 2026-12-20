@@ -43,6 +43,7 @@ gross_mass_t = 36.5
 axles = 6
 turning_radius_m = 18.0
 max_gradient_pct = 8.0
+min_curve_radius_m = 18.0
 
 [vehicle_energy]
 primary = "overhead_wire"

@@ -227,6 +227,13 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
                 Surface surface = section.Lanes[k].Surface;
+                if (type == LaneType.LightRail && OpenSquare.Core.Rail.CentralRail.Is(section.TrackGaugeMm))
+                {
+                    // Guided tram track (#1261): one rail in the slab between two tyre paths, no sleepers.
+                    AddCentralRail(centre, length, middle, surface, 0f, 1f);
+                    continue;
+                }
+
                 TramRailBed bed = type == LaneType.Rail ? TramRailBed.Sleepers : RailBedOf(surface);
                 if (bed == TramRailBed.Sleepers)
                 {
@@ -245,9 +252,13 @@ namespace OpenSquare.Presentation.Roads
                 float railTop = type == LaneType.Rail
                     ? AsphaltY + (surface == Surface.Asphalt || surface == Surface.Setts ? 0.01f : RailHeight)
                     : AsphaltY + RailTopOver(bed);
-                foreach (float side in new[] { -0.5f, 0.5f })
+                // Gauntlet tram track (#1263) has four rails, each way's pair interlaced with the other's.
+                OpenSquare.Core.Rail.TramTrackForm form = type == LaneType.LightRail
+                    ? OpenSquare.Core.Rail.TramForms.FormOf(section.Lanes[k].Direction == LaneDirection.Both, section.Id)
+                    : OpenSquare.Core.Rail.TramTrackForm.Double;
+                foreach (float across in OpenSquare.Core.Rail.TramForms.RailOffsets(gauge, form))
                 {
-                    AddOffsetStrip(centre, 0f, 1f, middle + side * gauge, RailHalfWidth, railTop, RailSubMesh, length);
+                    AddOffsetStrip(centre, 0f, 1f, middle + across, RailHalfWidth, railTop, RailSubMesh, length);
                 }
             }
         }
@@ -343,8 +354,53 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        /// <summary>Half the width of a tram track's bed through a junction, metres: about half its strip's 3.2 m at standard gauge.</summary>
-        public static float TramBandHalfWidth(float gaugeMetres) => gaugeMetres * 0.5f + 0.85f;
+        /// <summary>Half the width of a tram track's bed through a junction, metres: about half its strip's 3.2 m at standard gauge; a central rail's tyre paths and a margin (#1261).</summary>
+        public static float TramBandHalfWidth(float gaugeMetres) =>
+            OpenSquare.Core.Rail.CentralRail.IsMetres(gaugeMetres) ? OpenSquare.Core.Rail.CentralRail.BandHalfWidth : gaugeMetres * 0.5f + 0.85f;
+
+        /// <summary>
+        /// Tram track with a central guide rail (#1261) along part of a curve, <paramref name="offset"/> metres to its
+        /// right: the tyre paths each side in concrete where the corridor is not asphalt or concrete
+        /// (<see cref="OpenSquare.Core.Rail.CentralRail.TyrePathSurface"/>), along the whole curve, and the rail
+        /// in the middle from <paramref name="railFrom"/> to <paramref name="railTo"/> (shares of the curve: a
+        /// switch's road the blade is not set for has none over the blade, <see cref="OpenSquare.Core.Rail.CentralRail.FixedRail"/>).
+        /// </summary>
+        void AddCentralRail(in Bezier3 curve, float length, float offset, Surface corridor, float railFrom, float railTo)
+        {
+            if (OpenSquare.Core.Rail.CentralRail.TyrePathSurface(corridor) is Surface paths)
+            {
+                int subMesh = SurfaceSubMesh(paths);
+                float half = OpenSquare.Core.Rail.CentralRail.TyrePathWidth * 0.5f;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    AddOffsetStrip(curve, 0f, 1f, offset + side * OpenSquare.Core.Rail.CentralRail.TyrePathOffset, half, AsphaltY + 0.012f, subMesh, length);
+                }
+            }
+
+            if (railTo > railFrom)
+            {
+                AddOffsetStrip(curve, railFrom, railTo, offset, OpenSquare.Core.Rail.CentralRail.RailHalfWidth, AsphaltY + 0.03f, RailSubMesh, length);
+            }
+        }
+
+        /// <summary>
+        /// A tram turn with a central guide rail through a junction (#1261): its tyre paths and its rail, the rail
+        /// only from <paramref name="railFrom"/> to <paramref name="railTo"/> (see <see cref="AddCentralRail"/>).
+        /// With <paramref name="deck"/> at the curve's own heights.
+        /// </summary>
+        public void AddCentralRailThrough(in Bezier3 curve, Surface corridor, bool deck, float railFrom, float railTo)
+        {
+            bool onDeck = m_OnDeck;
+            m_OnDeck = deck;
+            try
+            {
+                AddCentralRail(curve, math.max(0.1f, curve.Length()), 0f, corridor, railFrom, railTo);
+            }
+            finally
+            {
+                m_OnDeck = onDeck;
+            }
+        }
 
         /// <summary>
         /// The sleepers and switch timbers through a railway junction
@@ -377,6 +433,12 @@ namespace OpenSquare.Presentation.Roads
 
         void AddRailsThrough(in Bezier3 curve, float length, float gaugeMetres, bool onBallast, bool crossing)
         {
+            if (OpenSquare.Core.Rail.CentralRail.IsMetres(gaugeMetres))
+            {
+                AddCentralRail(curve, length, 0f, Surface.Asphalt, 0f, 1f); // a central guide rail (#1261): one rail, no crossing panels
+                return;
+            }
+
             if (crossing && !onBallast)
             {
                 // A little proud of the junction's plate: it is draped at its corners only, so it can rise between them.

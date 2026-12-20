@@ -683,7 +683,7 @@ rail = {
   narrow_gauge_min_radius = 60,  -- metres: narrow gauge may curve tighter than the kind's min_radius
   heavy = {
     gauge = "iberian",           -- a gauge name or millimetres: the kind's own gauge
-    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail also 900 mm, Lisbon's trams)
+    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail the tram gauges: 900, 1000, 1067, 1445, 1495, 1520, 1524, 1588 and 1668 mm, #1260)
     overhead = { "25kV 50Hz", "3kV DC" },   -- systems offered as presets, the kind's own first
     third_rail = { "750V DC" },
     design_speed = 160,          -- km/h
@@ -748,7 +748,10 @@ gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
 the track menu; a line the map import finds in another named gauge is still
 built to it. Trains run on track of their gauge or of its family in
 `gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
-and 1445 mm); 1676 mm is its own. `regions`: a game takes the region of its
+and 1445 mm, and the tram gauges 1581 and 1588 mm); 1676 mm is its own. Light rail is
+offered the tram gauges by default (#1260, TRANSIT.md "Tram gauges and what they allow"):
+narrow-gauge tram track (under 1432 mm) may curve tighter and climb steeper than
+the kind's `min_radius` and `max_grade`, by gauge. `regions`: a game takes the region of its
 ruleset's `country`, else of its map's country, when it starts, and keeps it
 in its save (a save from before has none). There each kind the region names
 is built to its gauge, still offered in the gauge it had and in the region's
@@ -833,6 +836,7 @@ traffic = {
   emergency_signal_preemption = true,  -- emergency vehicles turn signals green for their approach (default true)
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
+  tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, car_heads, or regions by country
   min_driving_age = 18,
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
@@ -864,7 +868,17 @@ an approaching tram, or a bus on a bus lane, or ends a conflicting green
 early once it has had its shortest green, within limits (trams before
 buses); `tram_priority` (default true) gives trams right of way at stop and
 give-way signs, roundabouts and junctions without control (design/TRAFFIC.md,
-"Transit priority"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+"Transit priority"). `tram_signals` (#1259) is the style of the tram signal
+heads: `"bars"` (white bars on black, most of Europe), `"bars_north_america"`
+(MUTCD bars, the upright one flashing before a stop), `"arrows"` (Japan's
+yellow arrows under the car signal), `"four_lights"` (four white lights as a
+T, Russian rules 6.8) or `"car_heads"` (no tram heads: trams obey the car
+signals); or a table, `{ default = "bars", japan = { style = "arrows",
+countries = { "JP" } } }`, taken for the ruleset's country, else the map's,
+as `motorcycle_share` is (a country in two regions is an error). Left out,
+the game's built-in regions choose: Japan's arrows, the United States' and
+Canada's bars, the four lights from Russia to Central Asia and the Baltic
+states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes

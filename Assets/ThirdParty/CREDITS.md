@@ -84,6 +84,8 @@ which CI checks; how to replace one is in docs/CI.md, "Updating third-party bina
   (https://creativecommons.org/licenses/by/4.0/). Each imported map records
   the grids it used in its `map.json`.
 - **Water, coastlines and land use**: (c) OpenStreetMap contributors, ODbL 1.0.
+- **Test fixtures** (`Assets/OpenSquare/Tests/EditMode/Fixtures/*.osm`, #1257):
+  cuts of OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.
 - **Plots** (land parcels, docs/MAPS.md "Plots"): (c) OpenStreetMap
   contributors, ODbL 1.0; in France the cadastre (plan cadastral informatisé),
   (c) DGFiP, Licence Ouverte / Etalab 2.0, through IGN's API Carto; in

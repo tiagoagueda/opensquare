@@ -452,7 +452,7 @@ namespace OpenSquare.Simulation.Traffic
             m_Pathfinder.StayOnStartLane = true;
             try
             {
-                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, distance, agent.EndLane, agent.EndDistance, null,
+                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, distance, agent.EndLane, agent.EndDistance, agent.Profile.BannedTurns,
                     agent.Profile.LaneFilter, agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             }
             finally

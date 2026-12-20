@@ -266,5 +266,58 @@ namespace OpenSquare.Core.Roads.Audit
 
             return (built, refused);
         }
+
+        // ---------- Tram corners (#1257) ----------
+
+        /// <summary>A tram turn through a node counts as a corner from this many degrees; below it the track runs on.</summary>
+        public const float TramCornerDegrees = 10f;
+
+        /// <summary>The kinds <c>tramcorners</c> stands for (#1257): every street and track with tram track, and the tram street in Lisbon's 900 mm gauge.</summary>
+        public static readonly string[] TramCornerKinds =
+        {
+            "core.tram-street", "core.tram-street+gauge:900", "core.tram-avenue", "core.tram-track", "core.tram-track-ballast",
+            "core.local-street+TramTracks:Setts",
+        };
+
+        /// <summary>
+        /// A kind's <c>gauge:&lt;mm&gt;</c> part (#1257), as in <c>core.tram-street+gauge:900</c>: the gauge its tram
+        /// track is laid to. False when the part is not a gauge; <paramref name="why"/> says what is wrong with one that
+        /// is (not a number, or not between 500 and 2000 mm).
+        /// </summary>
+        public static bool TryParseGauge(string part, out int gaugeMm, out string why)
+        {
+            gaugeMm = 0;
+            why = null;
+            const string mark = "gauge:";
+            if (part == null || !part.StartsWith(mark, StringComparison.Ordinal)) return false;
+            if (!int.TryParse(part.Substring(mark.Length), NumberStyles.None, CultureInfo.InvariantCulture, out gaugeMm) || gaugeMm < 500 || gaugeMm > 2000)
+            {
+                why = "a gauge is millimetres from 500 to 2000: " + part;
+                gaugeMm = 0;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// A tram kind's corners over its cells (#1257): the least radius of a tram turn in any cell (infinity when no
+        /// cell has one), how many cells have a tram turn, and how many of those turn tighter than
+        /// <paramref name="allowed"/> metres, the least radius the rules allow the track. A cell's radius is
+        /// infinity when its tram does not turn there.
+        /// </summary>
+        public static (float least, int cornered, int tighter) TramCorners(IEnumerable<float> cellRadii, float allowed)
+        {
+            float least = float.PositiveInfinity;
+            int cornered = 0, tighter = 0;
+            foreach (float r in cellRadii)
+            {
+                if (float.IsInfinity(r) || float.IsNaN(r)) continue;
+                cornered++;
+                least = Math.Min(least, r);
+                if (r < allowed) tighter++;
+            }
+
+            return (least, cornered, tighter);
+        }
     }
 }

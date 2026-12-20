@@ -71,6 +71,12 @@ namespace OpenSquare.Core.Assets
         Steel,
         /// <summary>Rubber tyres on rolling tracks, with steel safety wheels for the rails at points and if a tyre fails.</summary>
         RubberTyred,
+        /// <summary>
+        /// Rubber tyres on the road, steered by a single central guide rail that pairs of steel guide
+        /// wheels clamp (#1261, Translohr type): a guided tram that runs only on tram track with a
+        /// central rail (Rail.CentralRail), which nothing on steel wheels uses. Key "central_rail".
+        /// </summary>
+        CentralRail,
     }
 
     /// <summary>How a vehicle loses value with age.</summary>
@@ -206,8 +212,20 @@ namespace OpenSquare.Core.Assets
         /// Rail only: what it runs on, key <c>running_gear</c> (issue #1189):
         /// "steel" (the default) or "rubber_tyred". A rubber-tyred train runs
         /// only on track equipped for rubber tyres (TrainRoutes.CanRun).
+        /// "central_rail" (#1261): a guided tram on rubber tyres that runs only on
+        /// tram track with a central guide rail (Traction.TramTrackFits).
         /// </summary>
         public RunningGear RunningGear;
+
+        /// <summary>
+        /// Rail only: a tram-train, key <c>tram_train</c> (#1263): a tram that also runs
+        /// on main-line railway, from the street track onto commuter and main-line track
+        /// of its gauge and back (Karlsruhe, Kassel, Mulhouse, the Cádiz Bay). Under a
+        /// main line's wire it needs that line's power system among its
+        /// <see cref="PowerSystems"/> (or a source of its own); plain trams keep to
+        /// street and light-rail track (Transit.TramTrains).
+        /// </summary>
+        public bool TramTrain;
 
         /// <summary>
         /// Rail only: the road vehicles a car-shuttle wagon carries (#1197), key
@@ -261,6 +279,11 @@ namespace OpenSquare.Core.Assets
         public double TurningRadiusMetres;
         /// <summary>Steepest gradient it can start on at full load, percent. 0 if not applicable (hauled, ships, aircraft).</summary>
         public double MaxGradientPercent;
+        /// <summary>
+        /// Rail vehicles: the tightest curve it takes, metres, track centre (#1258, <c>min_curve_radius_m</c>):
+        /// a tram line through a corner tighter than this is refused. 0 when the file does not say (no check).
+        /// </summary>
+        public double MinCurveRadiusMetres;
 
         // ---- [vehicle_energy] ----
 
@@ -575,6 +598,11 @@ namespace OpenSquare.Core.Assets
                 s.PushPull = pushPull as bool? ?? throw new ModException($"{id}: \"push_pull\" must be true or false");
             }
 
+            if (vehicle.TryGetValue("tram_train", out object tramTrain))
+            {
+                s.TramTrain = tramTrain as bool? ?? throw new ModException($"{id}: \"tram_train\" must be true or false");
+            }
+
             string runningGear = str(vehicle, "running_gear");
             if (runningGear != null)
             {
@@ -633,6 +661,7 @@ namespace OpenSquare.Core.Assets
             s.Axles = (int)num(id, performance, "axles", s.Axles);
             s.TurningRadiusMetres = num(id, performance, "turning_radius_m", s.TurningRadiusMetres);
             s.MaxGradientPercent = num(id, performance, "max_gradient_pct", s.MaxGradientPercent);
+            s.MinCurveRadiusMetres = num(id, performance, "min_curve_radius_m", s.MinCurveRadiusMetres); // #1258
 
             string primary = str(energy, "primary");
             if (primary != null)
@@ -712,6 +741,7 @@ namespace OpenSquare.Core.Assets
             if (PushPull) w.Set("push_pull", true);
             if (Articulated) w.Set("articulated", true);
             if (RunningGear != RunningGear.Steel) w.Set("running_gear", RunningGearName(RunningGear));
+            if (TramTrain) w.Set("tram_train", true);
             if (CarriesVehicles.Length > 0) w.Set("carries_vehicles", CarriesVehicles);
 
             w.Table("vehicle_performance");
@@ -724,6 +754,7 @@ namespace OpenSquare.Core.Assets
             w.Set("axles", Axles);
             w.Set("turning_radius_m", TurningRadiusMetres);
             w.Set("max_gradient_pct", MaxGradientPercent);
+            if (MinCurveRadiusMetres > 0) w.Set("min_curve_radius_m", MinCurveRadiusMetres); // #1258
 
             w.Table("vehicle_energy");
             w.Set("primary", SourceName(Primary));

@@ -543,17 +543,22 @@ msgid "The other gauge of a variable-gauge train, in millimetres; 0 for one gaug
 msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
-msgid "What it runs on: steel wheels on rails, or rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it)"
+msgid "What it runs on: steel wheels on rails, rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it), or rubber tyres guided by a central rail (a guided tram keeps to tram track with a central rail)"
 msgstr ""
 
-#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
+#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros), "Central rail" is a tram on rubber tyres guided by one rail in the middle (#1261). Three buttons of one switch.
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Steel"
 msgstr ""
 
-#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros). Two buttons of one switch.
+#. Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros), "Central rail" is a tram on rubber tyres guided by one rail in the middle (#1261). Three buttons of one switch.
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
 msgid "Rubber tyres"
+msgstr ""
+
+#. Tracks and Roads menus, the gauge row of tram track: the button for track with one guide rail in the middle and no gauge (guided trams on rubber tyres, as Paris T5 and T6). Keep it short.
+#: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Central rail"
 msgstr ""
 
 #: Assets/OpenSquare/AssetEditor/AssetEditorApp.cs
@@ -3326,6 +3331,20 @@ msgstr ""
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
 #, csharp-format
 msgid "Only rail vehicles have a second gauge, power systems, a line kind or a train formation; a second gauge is another gauge between {0} and {1} mm."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "Only rail vehicles have a tightest curve (min_curve_radius_m); road vehicles give their turning radius."
+msgstr ""
+
+#. An asset check. min_curve_radius_m is a file key: keep it as it is. {0} and {1} are metres.
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+#, csharp-format
+msgid "A rail vehicle's tightest curve (min_curve_radius_m) should be between {0} and {1} m: a Lisbon tram takes about 10 m, a modern tram 18 to 25 m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Assets/AssetChecks.cs
+msgid "A tram should give its tightest curve (min_curve_radius_m), so its lines keep off street corners it cannot take."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Assets/AssetChecks.cs
@@ -11150,6 +11169,14 @@ msgstr ""
 msgid "Tram track on ballast"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
+msgid "Single tram track on grass"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs
+msgid "Narrow street with gauntlet tram track"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Roads/Lanes/RoadPresets.cs Assets/OpenSquare/UI/Hud/TrafficHud.cs
 msgid "Trunk road"
 msgstr ""
@@ -18208,6 +18235,10 @@ msgid "A tram stops only beside tram track."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+msgid "Only trams call at a boarding cape: it stands where buses would drive."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Only trams call at a stop on an island in the street."
 msgstr ""
 
@@ -18321,6 +18352,12 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.Batteries.cs
 #, csharp-format
 msgid "Bus {0} ran low on charge and went back to the depot; a spare takes its runs if the line has one. A fast charger at a terminus keeps battery buses on the road."
+msgstr ""
+
+#. Why a tram line is stopped. {0} is what the system calls its vehicles, such as "trams"; {1} and {4} are distances such as "12 m"; {2} and {3} are places, such as "stop 2" or "the depot".
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+#, csharp-format
+msgid "Suspended: its {0} cannot take a corner of {1} radius between {2} and {3}; they need curves of {4} or more."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
@@ -31506,6 +31543,10 @@ msgstr ""
 msgid "Steel rails only: rubber-tyred trains cannot run here"
 msgstr ""
 
+#: Assets/OpenSquare/UI/Hud/RailPickerOptions.cs
+msgid "Central guide rail: one rail between two tyre paths, for guided trams on rubber tyres; trams on steel rails cannot run here"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/RepairsHud.Locks.cs
 #, csharp-format
 msgid "Canal locks: {0}"
@@ -36236,6 +36277,35 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 msgid "Left out: the tracks are not joined this way (lane connections or turn bans)."
+msgstr ""
+
+#. On a junction card. {0} is the way, such as "From the north to the east"; {1} a distance, such as "18 m".
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "{0}: a curve of {1} radius"
+msgstr ""
+
+#. On a junction card, a tram turn. {0} is a distance, such as "0.8 m". The kerb corner is the corner of the pavement inside the turn.
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "A tram's body sweeps within {0} of the kerb corner here."
+msgstr ""
+
+#. On a junction card. {0} is a list of tram names, such as "Low-floor tram, Hill tram".
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+msgid "No tram that gives its tightest curve takes it."
+msgstr ""
+
+#. On a junction card. {0} is a list of tram names, such as "Low-floor tram, Hill tram".
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "Trams that take it: {0}."
+msgstr ""
+
+#. On a junction card, after the trams that take a tram turn. {0} is a list of tram names its curve is too tight for.
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+#, csharp-format
+msgid "Too tight for: {0}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
@@ -43299,6 +43369,16 @@ msgstr ""
 msgid "A tapered steel pole between two tram tracks with twin bracket arms: contact wires at 6.0 m, 1.6 m either side of the pole."
 msgstr ""
 
+#. name of the asset core.europe-catenary/tram-curve-pull-off.
+#: Assets/StreamingAssets/Packages/core.europe-catenary/assets/tram-curve-pull-off/asset.toml
+msgid "Tram curve pull-off"
+msgstr ""
+
+#. description of the asset core.europe-catenary/tram-curve-pull-off.
+#: Assets/StreamingAssets/Packages/core.europe-catenary/assets/tram-curve-pull-off/asset.toml
+msgid "The fitting where a pull-off wire holds a tram's contact wire round a curve: a clamp on the wire, a short registration arm and a rod insulator towards the span wire or the wall it is pulled to."
+msgstr ""
+
 #. name of the asset core.europe-catenary/tram-side-pole.
 #: Assets/StreamingAssets/Packages/core.europe-catenary/assets/tram-side-pole/asset.toml
 msgid "Tram side pole"
@@ -43307,6 +43387,16 @@ msgstr ""
 #. description of the asset core.europe-catenary/tram-side-pole.
 #: Assets/StreamingAssets/Packages/core.europe-catenary/assets/tram-side-pole/asset.toml
 msgid "A tapered steel pole at the kerb with a bracket arm reaching 4 m over the tram track: contact wire at 6.0 m."
+msgstr ""
+
+#. name of the asset core.europe-catenary/tram-wall-rosette.
+#: Assets/StreamingAssets/Packages/core.europe-catenary/assets/tram-wall-rosette/asset.toml
+msgid "Wall rosette for a span wire"
+msgstr ""
+
+#. description of the asset core.europe-catenary/tram-wall-rosette.
+#: Assets/StreamingAssets/Packages/core.europe-catenary/assets/tram-wall-rosette/asset.toml
+msgid "A cast-iron rosette bolted to a building's front, with a rod insulator and a turnbuckle, that holds a span wire where the pavement is too narrow for a pole, as round Lisbon's tight tram corners."
 msgstr ""
 
 #. name of the asset core.europe-catenary/trolleybus-bracket-pole.
@@ -44858,6 +44948,56 @@ msgstr ""
 #. description of the asset core.europe-railways/train-depot.
 #: Assets/StreamingAssets/Packages/core.europe-railways/assets/train-depot/asset.toml
 msgid "A three-road maintenance shed 120 m long for multiple units and locomotives: inspection pits between the rails, roof lights along the ridge and open ends where the trains run in."
+msgstr ""
+
+#. name of the asset core.europe-railways/tram-points-indicator.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-points-indicator/asset.toml
+msgid "Tram points indicator"
+msgstr ""
+
+#. description of the asset core.europe-railways/tram-points-indicator.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-points-indicator/asset.toml
+msgid "A small lamp beside tram track before facing points: its white bar shows which way the points lie."
+msgstr ""
+
+#. name of the asset core.europe-railways/tram-signal-arrows.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-arrows/asset.toml
+msgid "Tram arrows (Japan)"
+msgstr ""
+
+#. description of the asset core.europe-railways/tram-signal-arrows.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-arrows/asset.toml
+msgid "A row of three yellow arrows for trams, hung under a car signal: a tram goes the way a lit arrow points."
+msgstr ""
+
+#. name of the asset core.europe-railways/tram-signal-bars.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-bars/asset.toml
+msgid "Tram signal (white bars)"
+msgstr ""
+
+#. description of the asset core.europe-railways/tram-signal-bars.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-bars/asset.toml
+msgid "A tram signal head of most of Europe: white bars on black, a stop lamp on top, the lamp of the ways to go, the dot that warns of a stop and the call lamp."
+msgstr ""
+
+#. name of the asset core.europe-railways/tram-signal-bars-north-america.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-bars-north-america/asset.toml
+msgid "Light rail signal (North America)"
+msgstr ""
+
+#. description of the asset core.europe-railways/tram-signal-bars-north-america.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-bars-north-america/asset.toml
+msgid "A North American light rail signal: lunar white bars in a black case, the stop lamp over the go lamp."
+msgstr ""
+
+#. name of the asset core.europe-railways/tram-signal-four-lights.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-four-lights/asset.toml
+msgid "Tram signal (four lights)"
+msgstr ""
+
+#. description of the asset core.europe-railways/tram-signal-four-lights.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-four-lights/asset.toml
+msgid "A tram signal of Russia and its neighbours: four white lights set as a T; a tram goes while the bottom light and the top light of its way are lit."
 msgstr ""
 
 #. name of the asset core.europe-services/ambulance-station.
@@ -46711,6 +46851,36 @@ msgstr ""
 #. description of the asset core.europe-transit/tram-stop.
 #: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop/asset.toml
 msgid "A low platform for low-floor trams, 30 m long with ramps at both ends, a glass shelter, a ticket machine, a departure screen and the stop's totem."
+msgstr ""
+
+#. name of the asset core.europe-transit/tram-stop-cape.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
+msgid "Boarding cape"
+msgstr ""
+
+#. description of the asset core.europe-transit/tram-stop-cape.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
+msgid "The pavement raised to the tram's floor and brought out across the lane to the track, with ramps at both ends, a stone kerb and a tactile strip along the track. Made 1 m deep: the game stretches it across to the track."
+msgstr ""
+
+#. name of the asset core.europe-transit/tram-stop-central.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-central/asset.toml
+msgid "Central tram platform"
+msgstr ""
+
+#. description of the asset core.europe-transit/tram-stop-central.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-central/asset.toml
+msgid "A platform between the two tracks that both directions use, 30 m long and 3 m wide with ramps at both ends: kerbs and tactile strips along both edges, a glass shelter open to both sides, back-to-back departure screens and a totem at each end."
+msgstr ""
+
+#. name of the asset core.europe-transit/tram-stop-kerbside.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-kerbside/asset.toml
+msgid "Kerbside tram stop"
+msgstr ""
+
+#. description of the asset core.europe-transit/tram-stop-kerbside.
+#: Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-kerbside/asset.toml
+msgid "Where the tram stops at its track in the street and people cross the lane to it: a glass shelter, the stop's totem, a tactile strip and the yellow kerb line, and at both ends a sign telling the traffic to wait behind a tram while its doors are open."
 msgstr ""
 
 #. name of the asset core.europe-transit/tricable-cabin.
@@ -53195,6 +53365,36 @@ msgstr ""
 msgid "One 16 m car of a six-car U-Bahn train, 750 V from a third rail."
 msgstr ""
 
+#. name of the asset core.vehicles-guided-trams/translohr-ste3.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste3/asset.toml
+msgid "Guided tram STE3, 25 m"
+msgstr ""
+
+#. description of the asset core.vehicles-guided-trams/translohr-ste3.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste3/asset.toml
+msgid "A 25 m Translohr-type tram on rubber tyres, guided by one central rail, as on Paris T5 and in Padua: 2.20 m wide, curves of 10.5 m, grades of 13 %."
+msgstr ""
+
+#. name of the asset core.vehicles-guided-trams/translohr-ste4.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste4/asset.toml
+msgid "Guided tram STE4, 32 m"
+msgstr ""
+
+#. description of the asset core.vehicles-guided-trams/translohr-ste4.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste4/asset.toml
+msgid "A 32 m Translohr-type tram on rubber tyres, guided by one central rail, as in Clermont-Ferrand and Venice-Mestre: 2.20 m wide, curves of 10.5 m, grades of 13 %."
+msgstr ""
+
+#. name of the asset core.vehicles-guided-trams/translohr-ste6.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste6/asset.toml
+msgid "Guided tram STE6, 46 m"
+msgstr ""
+
+#. description of the asset core.vehicles-guided-trams/translohr-ste6.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste6/asset.toml
+msgid "A 46 m Translohr-type tram on rubber tyres, guided by one central rail, as on Paris T6: 2.20 m wide, curves of 10.5 m, grades of 13 %."
+msgstr ""
+
 #. name of the asset core.vehicles-italy/it-container-flat.
 #: Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-container-flat/asset.toml
 msgid "Container flat wagon, 60 ft, Italy"
@@ -54107,6 +54307,36 @@ msgstr ""
 #. description of the asset core.vehicles-switzerland/ch-tram.
 #: Assets/StreamingAssets/Packages/core.vehicles-switzerland/assets/ch-tram/asset.toml
 msgid "A 42 m low-floor tram for metre-gauge city networks, 600 V."
+msgstr ""
+
+#. name of the asset core.vehicles-trams/au-w-class-tram.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/au-w-class-tram/asset.toml
+msgid "W-class tram, Melbourne"
+msgstr ""
+
+#. description of the asset core.vehicles-trams/au-w-class-tram.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/au-w-class-tram/asset.toml
+msgid "A 14.6 m drop-centre tram on two bogies, green with cream bands, as Melbourne ran from the 1920s and runs on its City Circle today: standard gauge, 600 V, sliding doors to a low centre each side."
+msgstr ""
+
+#. name of the asset core.vehicles-trams/hk-double-deck-tram.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/hk-double-deck-tram/asset.toml
+msgid "Double-deck tram, Hong Kong"
+msgstr ""
+
+#. description of the asset core.vehicles-trams/hk-double-deck-tram.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/hk-double-deck-tram/asset.toml
+msgid "A two-axle double-deck tram in dark green and cream, as on Hong Kong Island's tramway since the 1920s: 1067 mm track, 550 V wire and a trolley pole, its doors on the left only, so it turns on loops."
+msgstr ""
+
+#. name of the asset core.vehicles-trams/tram-train.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/tram-train/asset.toml
+msgid "Dual-system tram-train"
+msgstr ""
+
+#. description of the asset core.vehicles-trams/tram-train.
+#: Assets/StreamingAssets/Packages/core.vehicles-trams/assets/tram-train/asset.toml
+msgid "A 37 m three-section tram-train for 750 V DC street wire and 15 kV AC main lines, after the Karlsruhe-type units: it runs through the city streets as a tram and on out along the railway, 100 km/h, standard gauge."
 msgstr ""
 
 #. name of the asset core.vehicles-united-kingdom/uk-box-wagon.

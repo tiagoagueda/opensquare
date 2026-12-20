@@ -60,6 +60,7 @@ namespace OpenSquare.Core.Roads.Osm
             tags.TryGetValue("service", out string service);
             if (service == "crossover" && tram) return null;
             if (tags.TryGetValue("area", out string area) && area == "yes") return null;
+            bool guided = tram && CentralRail.IsGuidedWay(tags); // #1261, read before the tram's tags become light rail's
             if (tram) tags = TramAsLightRail(tags);
             RailRules rules = options?.RailRules ?? RailRules.Current;
             RailCrossSection rail = OsmRail.Section(tags, rules);
@@ -83,6 +84,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Rail = rail,
                 ServiceTrack = serviceTrack,
                 Crossover = service == "crossover",
+                TramCentralRail = guided, // #1261: a guided tram way
             };
             if (tags.TryGetValue("layer", out string layerText) &&
                 int.TryParse(layerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
@@ -749,6 +751,12 @@ namespace OpenSquare.Core.Roads.Osm
         public int TramTracks;
 
         /// <summary>
+        /// The node lists of tram ways with a central guide rail (#1261), as they are handed to
+        /// <see cref="MarkTrams"/>: a street a guided tram way runs along gets central-rail track.
+        /// </summary>
+        readonly HashSet<List<long>> m_GuidedTramLines = new HashSet<List<long>>();
+
+        /// <summary>
         /// A tram way within <see cref="TramReach"/> of a street for most of its
         /// length runs in that street: it is dropped and the street carries its
         /// tram track (<see cref="MarkTrams"/>), as before. A tram way anywhere
@@ -778,6 +786,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             var along = new List<List<long>>();
+            var alongGauges = new List<int>();   // each folded way's gauge, for its street (#1260)
             var folded = new HashSet<Way>();
             var nearby = new List<int>();
             foreach (Way tram in trams)
@@ -802,7 +811,10 @@ namespace OpenSquare.Core.Roads.Osm
 
                 if (near < total * 0.6f) continue;
                 folded.Add(tram);
-                along.Add(new List<long>(tram.Nodes));
+                var nodes = new List<long>(tram.Nodes);
+                along.Add(nodes);
+                alongGauges.Add(tram.Profile.Rail.GaugeMm);
+                if (tram.Profile.TramCentralRail) m_GuidedTramLines.Add(nodes); // #1261: the street's track gets its central rail
             }
 
             if (folded.Count == 0)
@@ -813,7 +825,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             ways.RemoveAll(w => folded.Contains(w));
             TramTracks += trams.Count - folded.Count;
-            MarkTrams(ways, along, positions);
+            MarkTrams(ways, along, positions, alongGauges);
         }
 
         static bool UsedElsewhere(List<Way> users, HashSet<Way> dropped)

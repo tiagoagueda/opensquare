@@ -245,6 +245,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             var lines = new List<BusLineInput>();
+            var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
@@ -290,6 +291,7 @@ namespace OpenSquare.Simulation.Transport
                         if (TransportCatalog.Type(stop.Type.ToString())?.Kind == TransportFacilityKind.BusStop)
                         {
                             input.Levels[stopKey] = (stop.Position.y, TransportEditor.StopOffGround(stop.Position)); // issue #824
+                            if (TransitSystems.Of(line.Mode).StreetTrack) tramStops.Add(s.Stop);
                         }
                     }
                 }
@@ -338,6 +340,16 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Buses.SetBerths(berths);
+
+            // Kerbside stops and capes trams call at (#1262): the middle of each lane whose traffic waits while a tram's doors are open there.
+            var kerbside = new Dictionary<long, float2[]>();
+            foreach (Entity stop in tramStops)
+            {
+                float2[] waiting = keys.TryGetValue(stop, out long key) ? TransportEditor.WaitingLanes(em, stop) : null;
+                if (waiting != null) kerbside[key] = waiting;
+            }
+
+            Buses.SetKerbsideStops(kerbside);
             FindChargers(keys);
             // The stair heads of underground stations, for the walk down to their platforms (issue #203).
             Buses.StopAccess.Clear();
@@ -635,7 +647,12 @@ namespace OpenSquare.Simulation.Transport
                 bool power = !running.CutPower.IsNone;
                 running.CutReason = power
                     ? PowerStops.Reason(vehicles, running.CutPower)
-                    : Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
+                    : running.CutCornerRadius > 0f // a corner too tight for its trams (#1258)
+                        // TRANSLATORS: Why a tram line is stopped. {0} is what the system calls its vehicles, such as "trams"; {1} and {4} are distances such as "12 m"; {2} and {3} are places, such as "stop 2" or "the depot".
+                        ? Translations.T("Suspended: its {0} cannot take a corner of {1} radius between {2} and {3}; they need curves of {4} or more.",
+                            vehicles, OpenSquare.Core.Setup.DisplayUnits.Length(running.CutCornerRadius), Name(from), Name(to),
+                            OpenSquare.Core.Setup.DisplayUnits.Length(running.CurveNeed))
+                        : Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
                 cutNow.Add(line.Number);
                 if (power && m_AfterLoad) m_PowerStopped.Add(line.Number);
                 else if (!m_Cut.Contains(line.Number)) m_NewlyCut.Add((line.Number, running.CutReason));

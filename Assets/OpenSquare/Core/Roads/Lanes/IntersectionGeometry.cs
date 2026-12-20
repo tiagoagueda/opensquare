@@ -19,7 +19,7 @@ namespace OpenSquare.Core.Roads.Lanes
     /// back to that point, and the junction polygon joins the trimmed road ends
     /// and the corners where their kerbs meet.
     /// </summary>
-    public static class IntersectionGeometry
+    public static partial class IntersectionGeometry
     {
         /// <summary>One road leaving the junction.</summary>
         public struct Arm
@@ -39,6 +39,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
             /// <summary>How far a crossover's diagonal through the node needs the arm cut back, metres (#1116, <see cref="TrackJunctionRoom.Raise"/>); 0 for none.</summary>
             public float CrossoverRoom;
+
+            /// <summary>Tram track on the arm (#1258): the tightest curve its gauge is laid to in a street, metres (<see cref="WithTram"/>); 0 for none.</summary>
+            public float TramRadius;
+
+            /// <summary>Where the arm's tram tracks lie across it (#1258): the leftmost and the rightmost, metres right of its centre line looking away from the junction.</summary>
+            public float2 TramTracks;
 
             public readonly float Angle
             {
@@ -134,6 +140,7 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             TrackJunctionRoom.Raise(arms, result.Trims); // railway curves (#1154)
+            RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
 
             // Polygon: for each arm counter-clockwise, its right then left corner at the trimmed end, then the kerb corner.
             for (int k = 0; k < count; k++)

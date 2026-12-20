@@ -92,15 +92,18 @@ namespace OpenSquare.Presentation.Traffic
             TrafficNetwork network = sim.Network;
             bool driveOnLeft = Core.Setup.GameSetup.Current.TrafficSides.Road == Core.Setup.TrafficSide.Left;
             TerrainMap map = MapSession.Current;
-            if (network != m_SignalsFor || network.ControlRevision != m_SignalsControl || driveOnLeft != m_SignalsLeft || m_SignalGround.Moved(map))
+            TramSignalStyle tramStyle = CurrentTramStyle(); // #1259
+            if (network != m_SignalsFor || network.ControlRevision != m_SignalsControl || driveOnLeft != m_SignalsLeft || m_SignalGround.Moved(map) ||
+                tramStyle != m_TramStyle)
             {
                 m_SignalsFor = network;
                 m_SignalsControl = network.ControlRevision;
                 m_SignalsLeft = driveOnLeft;
-                using (m_SignalGround.Watching(map)) LayOutSignals(network, driveOnLeft);
+                m_TramStyle = tramStyle;
+                using (m_SignalGround.Watching(map)) LayOutSignals(sim, network, driveOnLeft);
             }
 
-            if (m_SignalApproaches.Count == 0) return;
+            if (m_SignalApproaches.Count == 0 && m_TramHeads.Count == 0 && m_PointsIndicators.Count == 0 && m_BlockHeads.Count == 0) return;
             Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));
             m_SignalSteel.Draw(new RenderParams(steel) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true }, m_Cube, 0, SignalReach);
 
@@ -116,6 +119,7 @@ namespace OpenSquare.Presentation.Traffic
             Draw(m_Green, CityMaterials.Unlit(new Color(0.1f, 0.9f, 0.2f)));
             Draw(m_Amber, CityMaterials.Unlit(new Color(1f, 0.7f, 0.1f)));
             Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));
+            DrawTramSignals(sim, network); // #1259: TrafficPresenter.TramSignals.cs
         }
 
         /// <summary>One approach this frame: its lamp lit by its junction's phase, its posts' models.</summary>
@@ -156,8 +160,10 @@ namespace OpenSquare.Presentation.Traffic
         /// Where every signalled approach's posts, arm and heads stand (#1132), worked out once: the lanes
         /// into and out of each signalled junction found in one pass over the lanes, not two per approach.
         /// </summary>
-        void LayOutSignals(TrafficNetwork network, bool driveOnLeft)
+        void LayOutSignals(TrafficSim sim, TrafficNetwork network, bool driveOnLeft)
         {
+            m_TramHeads.Clear();
+            m_TramHeadTurns.Clear();
             m_SignalApproaches.Clear();
             m_SignalTurns.Clear();
             m_SignalPosts.Clear();
@@ -192,6 +198,7 @@ namespace OpenSquare.Presentation.Traffic
                 Intersection node = network.Intersections[n];
                 if (node.Control != IntersectionControl.Signal) continue;
                 LayOutJunction(network, n, node, driveOnLeft);
+                LayOutTramHeads(network, node, n, driveOnLeft); // #1259
             }
 
             m_SignalChunks.Group(m_SignalX, m_SignalZ, m_SignalApproaches.Count);
@@ -214,6 +221,8 @@ namespace OpenSquare.Presentation.Traffic
                 m_SignalChunkBounds.Add(bounds);
             }
 
+            LayOutPointsIndicators(sim, driveOnLeft); // #1259
+            LayOutBlockHeads(sim, driveOnLeft); // single-track signals, #1259 with #1263
             m_SignalSteel.Set(m_Cube, m_Steel);
             m_Steel.Clear();
         }
@@ -240,6 +249,7 @@ namespace OpenSquare.Presentation.Traffic
             foreach (int laneId in m_Incoming[node.Id])
             {
                 Lane lane = network.Lanes[laneId];
+                if (HasOwnTramHead(lane)) continue; // tram track has a head of its own (#1259)
                 float2 h = math.normalizesafe(lane.Path.EndHeading, new float2(0f, 1f));
                 m_ApproachLanes.Add(new ApproachLane(lane.Path.End.x, lane.Path.End.z, h.x, h.y));
                 m_ApproachIds.Add(laneId);

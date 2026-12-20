@@ -117,6 +117,14 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public bool RubberTyred => Spec != null && Spec.RunningGear == RunningGear.RubberTyred;
 
+        /// <summary>
+        /// Trams: whether it is a guided tram on a central rail (its spec's <c>running_gear =
+        /// "central_rail"</c>, issue #1261): its <see cref="GaugeMm"/> is then <see cref="OpenSquare.Core.Rail.CentralRail.GaugeMm"/>,
+        /// so it keeps to tram track with a central rail and nothing on steel wheels runs there
+        /// (<see cref="Traction.TramTrackFits"/>).
+        /// </summary>
+        public bool CentralRail => Spec != null && Spec.RunningGear == RunningGear.CentralRail;
+
         /// <summary>Trains: cars coupled together; <see cref="LengthMetres"/> is the whole train's, <see cref="CarMetres"/> one car's.</summary>
         public int Cars = 1;
 
@@ -164,6 +172,12 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Steepest slope it climbs, rise per thousand (the spec's percent times ten); 0 when not given.</summary>
         public int MaxGradientPermille;
+
+        /// <summary>
+        /// Rail vehicles: the tightest curve it takes, metres (its spec's <c>min_curve_radius_m</c>, #1258);
+        /// 0 when not given, and then no corner is too tight for it.
+        /// </summary>
+        public float MinCurveRadiusMetres => Spec != null && Spec.MinCurveRadiusMetres > 0 ? (float)Spec.MinCurveRadiusMetres : 0f;
 
         /// <summary>Trains: drawn by a rack-only locomotive (#427), so it keeps to rack track (<see cref="TrainRoutes.CanRun"/>).</summary>
         public bool RackOnly;
@@ -280,10 +294,10 @@ namespace OpenSquare.Core.Transit
             Base("coach.standard", Translations.Mark("Coach"), "coach", "coach", 13.01, 100, Grade(Spec(53, 0, 1, 4.0, 1.0, 350_000, 15, 0.2, 4_000, EnergySource.Diesel, 0.3, 1_500, 790), 18)),
             // Coaches are seated only: 80 seats on two decks is their ceiling, below a high-capacity bus (#431).
             Base("coach.doubledeck", Translations.Mark("Double-deck coach"), "coach", "double-deck-coach", 13.81, 100, Grade(Spec(80, 0, 2, 4.0, 0.9, 480_000, 15, 0.26, 5_000, EnergySource.Diesel, 0.34, 1_400, 900), 16)),
-            Base("tram.lowfloor", Translations.Mark("Low-floor tram"), "tram", "tram", 30.0, 70, Rail(Spec(60, 140, 5, 1.5, 1.3, 3_200_000, 30, 1.2, 25_000, EnergySource.OverheadWire, 3.5, 0, 0), 1435, 8)),
-            Base("tram.heritage", Translations.Mark("Heritage tram"), "tram", "heritage-tram", 9.3, 40, Rail(Spec(22, 28, 2, 3.5, 1.0, 900_000, 60, 2.0, 30_000, EnergySource.OverheadWire, 1.5, 0, 0), 1435, 9)),
-            Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), "tram", "hill-tram", 8.7, 35, Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5)),
-            Base("tram.streetcar", Translations.Mark("Heritage streetcar"), "tram", "heritage-streetcar", 14.5, 50, Rail(Spec(52, 40, 2, 3.0, 1.0, 1_500_000, 60, 2.5, 40_000, EnergySource.OverheadWire, 2.2, 0, 0), 1435, 7)),
+            Base("tram.lowfloor", Translations.Mark("Low-floor tram"), "tram", "tram", 30.0, 70, Curve(Rail(Spec(60, 140, 5, 1.5, 1.3, 3_200_000, 30, 1.2, 25_000, EnergySource.OverheadWire, 3.5, 0, 0), 1435, 8), 18)),
+            Base("tram.heritage", Translations.Mark("Heritage tram"), "tram", "heritage-tram", 9.3, 40, Curve(Rail(Spec(22, 28, 2, 3.5, 1.0, 900_000, 60, 2.0, 30_000, EnergySource.OverheadWire, 1.5, 0, 0), 1435, 9), 15)),
+            Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), "tram", "hill-tram", 8.7, 35, Curve(Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5), 11)),
+            Base("tram.streetcar", Translations.Mark("Heritage streetcar"), "tram", "heritage-streetcar", 14.5, 50, Curve(Rail(Spec(52, 40, 2, 3.0, 1.0, 1_500_000, 60, 2.5, 40_000, EnergySource.OverheadWire, 2.2, 0, 0), 1435, 7), 15)),
             // Trains: a whole consist; gauge 0 runs on the rules' gauge for the kind of line.
             Train("metro.4car", Translations.Mark("Metro train, 4 cars"), "metro", "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 4.0, 200_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
             Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 5.0, 250_000, EnergySource.OverheadWire, 14, 0, 0), 0, 3.5)),
@@ -480,6 +494,7 @@ namespace OpenSquare.Core.Transit
         static bool Regauged(TransitVehicleType type, int gaugeMm, RailRules rules)
         {
             if (type.SecondGaugeMm > 0) return false;
+            if (type.CentralRail || OpenSquare.Core.Rail.CentralRail.Is(type.GaugeMm)) return false; // a guided tram has no bogies to change (#1261)
             double width = 0, height = 0;
             foreach (string assetId in new[] { type.AssetId, type.MiddleAssetId })
             {
@@ -945,6 +960,13 @@ namespace OpenSquare.Core.Transit
             return spec;
         }
 
+        /// <summary>A rail vehicle's tightest curve, metres (#1258).</summary>
+        static VehicleSpec Curve(VehicleSpec spec, double minCurveRadiusMetres)
+        {
+            spec.MinCurveRadiusMetres = minCurveRadiusMetres;
+            return spec;
+        }
+
         static VehicleSpec Rail(VehicleSpec spec, int gaugeMm, double gradientPercent)
         {
             spec.GaugeMm = gaugeMm;
@@ -994,7 +1016,8 @@ namespace OpenSquare.Core.Transit
                 Energy = spec.Primary,
                 RangeKm = (float)spec.PrimaryRangeKm,
                 Co2GramsPerKm = (float)spec.Co2GramsPerKm,
-                GaugeMm = rail ? (spec.GaugeMm > 0 ? spec.GaugeMm : Traction.StandardGaugeMm) : 0,
+                // A guided tram on a central rail (#1261) has no gauge: the central rail's stands for it.
+                GaugeMm = rail ? (spec.RunningGear == RunningGear.CentralRail ? OpenSquare.Core.Rail.CentralRail.GaugeMm : spec.GaugeMm > 0 ? spec.GaugeMm : Traction.StandardGaugeMm) : 0,
                 SecondGaugeMm = rail ? spec.SecondGaugeMm : 0,
                 SecondEnergy = rail && spec.Powertrain == PowertrainKind.DualMode ? spec.Secondary : EnergySource.None,
                 DoubleEnded = rail && spec.Cabs != 1,

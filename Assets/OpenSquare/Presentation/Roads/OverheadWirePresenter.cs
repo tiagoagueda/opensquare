@@ -144,6 +144,21 @@ namespace OpenSquare.Presentation.Roads
         const string BracketPoleModel = "core.europe-catenary/trolleybus-bracket-pole";
         const float BracketReach = 4.5f, BracketPoleBehindOrigin = 2.275f, BracketStretchMin = 0.6f, BracketStretchMax = 1.6f;
 
+        /// <summary>
+        /// Lisbon-style fixings (#1264; attachment points in Tools/assets/europe_catenary.py).
+        /// Where a street with tram wires has a pavement too narrow for a pole
+        /// (<see cref="OpenSquare.Core.Rail.TramWireAnchors"/>), its span wires and
+        /// pull-off wires are fixed to the building's front by a rosette at span-wire
+        /// height, its wall face <see cref="RosetteWallBehindOrigin"/> behind the
+        /// model's origin and its eye <see cref="RosetteEyeBeforeOrigin"/> in front,
+        /// +Z out to the street. Where a pull-off wire holds a tram's contact wire
+        /// round a curve, a pull-off fitting clamps the wire, its clamp
+        /// <see cref="PullOffClampBehindOrigin"/> behind the origin, pulled along +Z.
+        /// Both are drawn about their fixing, not the ground.
+        /// </summary>
+        const string WallRosetteModel = "core.europe-catenary/tram-wall-rosette", CurvePullOffModel = "core.europe-catenary/tram-curve-pull-off";
+        const float RosetteWallBehindOrigin = 0.29f, RosetteEyeBeforeOrigin = 0.31f, PullOffClampBehindOrigin = 0.367f;
+
         const int Wire = 0, Mast = 1, Buckets = 2;
         const int WirePieces = 4;
         const int MaxAddedMasts = 16;
@@ -159,6 +174,7 @@ namespace OpenSquare.Presentation.Roads
         uint m_RailMastKey;
         uint m_TramSideKey, m_TramCentreKey;
         uint m_TwinKey, m_Portal2Key, m_Portal4Key, m_TensionKey, m_BracketKey;
+        uint m_RosetteKey, m_PullOffKey;
         readonly List<(uint key, Matrix4x4 world)> m_TramPoles = new List<(uint, Matrix4x4)>();
         readonly List<(Vector3 position, float yaw)> m_Masts = new List<(Vector3, float)>();
         readonly List<(Vector3 position, float yaw)> m_RailMasts = new List<(Vector3, float)>();
@@ -189,6 +205,9 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>The streets and paths over each level crossing (<see cref="m_LevelCrossings"/>), their whole width: the railway's masts stand clear of them.</summary>
         readonly Dictionary<Entity, List<ContactWireLine.Road>> m_CrossingRoads = new Dictionary<Entity, List<ContactWireLine.Road>>();
+
+        /// <summary>Corners of a node on a pavement too narrow for a pole, by node and corner (#1264): the corner is on the building's front and takes a wall rosette.</summary>
+        readonly HashSet<(Entity node, int corner)> m_WallCorners = new HashSet<(Entity, int)>();
 
         /// <summary>Corner poles put up so far, by node and corner, with the eye their pull-off wires start from.</summary>
         readonly Dictionary<(Entity node, int corner), float3> m_CornerPoles = new Dictionary<(Entity, int), float3>();
@@ -249,6 +268,7 @@ namespace OpenSquare.Presentation.Roads
             m_Placed.Clear();
             m_Corners.Clear();
             m_CornerPoles.Clear();
+            m_WallCorners.Clear();
             m_LevelCrossings.Clear();
             m_Feet.Clear();
             AssetCatalog catalog = AssetCatalog.Current;
@@ -262,6 +282,8 @@ namespace OpenSquare.Presentation.Roads
             m_Portal4Key = catalog?.Find(Portal4Model)?.Key ?? 0;
             m_TensionKey = catalog?.Find(TensionMastModel)?.Key ?? 0;
             m_BracketKey = catalog?.Find(BracketPoleModel)?.Key ?? 0;
+            m_RosetteKey = catalog?.Find(WallRosetteModel)?.Key ?? 0;
+            m_PullOffKey = catalog?.Find(CurvePullOffModel)?.Key ?? 0;
             using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment));
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
@@ -1052,7 +1074,9 @@ namespace OpenSquare.Presentation.Roads
             float yaw = math.atan2(across.z, -across.x);
             bool deck = mount == Mount.Deck;
             float footLeft = deck ? -section.HalfWidth + MastFromDeckEdge : left, footRight = deck ? section.HalfWidth - MastFromDeckEdge : right;
-            if (tramPoles && AddTramPoles(centre, across, section, footLeft, footRight))
+            // A side whose pavement is too narrow for a pole has its span wire fixed to the building's front (#1264).
+            bool wallLeft = WallAnchored(section, mount, -1f), wallRight = WallAnchored(section, mount, 1f);
+            if (tramPoles && !wallLeft && !wallRight && AddTramPoles(centre, across, section, footLeft, footRight))
             {
                 return;
             }
@@ -1064,10 +1088,29 @@ namespace OpenSquare.Presentation.Roads
 
             float3 a = centre + across * footLeft;
             float3 b = centre + across * footRight;
-            AddMast(a, across, centre.y, yaw);
-            AddMast(b, -across, centre.y, yaw);
-            float3 eyeA = a + across * (m_MastKey != 0 ? EyeBeforeMast : 0f), eyeB = b - across * (m_MastKey != 0 ? EyeBeforeMast : 0f);
-            m_Builder.AddSpan(Wire, eyeA + new float3(0f, SpanWireHeight, 0f), eyeB + new float3(0f, SpanWireHeight, 0f), 0.02f, true);
+            var up = new float3(0f, SpanWireHeight, 0f);
+            float3 eyeA, eyeB;
+            if (wallLeft)
+            {
+                eyeA = AddRosette(centre - across * section.HalfWidth, across, centre.y);
+            }
+            else
+            {
+                AddMast(a, across, centre.y, yaw);
+                eyeA = a + across * (m_MastKey != 0 ? EyeBeforeMast : 0f) + up;
+            }
+
+            if (wallRight)
+            {
+                eyeB = AddRosette(centre + across * section.HalfWidth, -across, centre.y);
+            }
+            else
+            {
+                AddMast(b, -across, centre.y, yaw);
+                eyeB = b - across * (m_MastKey != 0 ? EyeBeforeMast : 0f) + up;
+            }
+
+            m_Builder.AddSpan(Wire, eyeA, eyeB, 0.02f, true);
         }
 
         /// <summary>
@@ -1374,8 +1417,44 @@ namespace OpenSquare.Presentation.Roads
             Mount mount = MountAt(segment, tunnelFrom, mouth);
             if (mount == Mount.Tunnel || !Reach(section, mount, out float2 reach)) return;
             if (!m_Corners.TryGetValue(node, out List<float3> corners)) m_Corners[node] = corners = new List<float3>();
-            corners.Add(mouth + right * reach.x);
-            corners.Add(mouth + right * reach.y);
+            // On a pavement too narrow for a pole the corner is on the building's front, for a wall rosette (#1264).
+            bool wallLeft = WallAnchored(section, mount, -1f), wallRight = WallAnchored(section, mount, 1f);
+            if (wallLeft) m_WallCorners.Add((node, corners.Count));
+            corners.Add(mouth + right * (wallLeft ? -section.HalfWidth : reach.x));
+            if (wallRight) m_WallCorners.Add((node, corners.Count));
+            corners.Add(mouth + right * (wallRight ? section.HalfWidth : reach.y));
+        }
+
+        /// <summary>
+        /// Whether a span or pull-off wire on one side of a street (<paramref name="side"/>
+        /// -1 its left, +1 its right, in its own direction) is fixed to the building's
+        /// front rather than a pole (#1264): a street with tram wires, on the ground,
+        /// whose pavement on that side is too narrow for a pole
+        /// (<see cref="OpenSquare.Core.Rail.TramWireAnchors.OnWall"/>). Never without the rosette model.
+        /// </summary>
+        bool WallAnchored(CrossSection section, Mount mount, float side)
+        {
+            if (m_RosetteKey == 0 || mount != Mount.Ground || section.Network == TrackNetwork.Rail || section.Lanes.Count == 0) return false;
+            if ((section.Overhead & OverheadWires.TramCatenary) == 0) return false;
+            float2 kerbs = section.CarriagewayEdges();
+            if (math.all(kerbs == float2.zero)) return false;
+            LaneType outer = side < 0f ? section.Lanes[0].Type : section.Lanes[section.Lanes.Count - 1].Type;
+            float pavement = OpenSquare.Core.Rail.TramWireAnchors.Pavement(section.HalfWidth, side < 0f ? kerbs.x : kerbs.y);
+            return OpenSquare.Core.Rail.TramWireAnchors.OnWall(pavement, outer == LaneType.Sidewalk);
+        }
+
+        /// <summary>
+        /// A wall rosette on the building's front at <paramref name="wall"/> (the
+        /// street's edge, at street level <paramref name="baseY"/>), facing the street
+        /// along <paramref name="towardStreet"/>, at span-wire height (#1264). Returns
+        /// the eye its span or pull-off wire starts from.
+        /// </summary>
+        float3 AddRosette(float3 wall, float3 towardStreet, float baseY)
+        {
+            towardStreet = math.normalizesafe(new float3(towardStreet.x, 0f, towardStreet.z), new float3(0f, 0f, 1f));
+            float3 origin = new float3(wall.x, baseY + SpanWireHeight, wall.z) + towardStreet * RosetteWallBehindOrigin;
+            m_Placed.Add((m_RosetteKey, Matrix4x4.TRS(origin, Quaternion.Euler(0f, AssetModels.YawOf(towardStreet.xz), 0f), Vector3.one)));
+            return origin + towardStreet * RosetteEyeBeforeOrigin;
         }
 
         /// <summary>
@@ -1433,9 +1512,20 @@ namespace OpenSquare.Presentation.Roads
             // The section's left and right in the line's own direction.
             if (reversed) reach = -reach.yx;
             float side = math.dot(outside, lineRight) >= 0f ? 1f : -1f;
+            bool rail = section.Network == TrackNetwork.Rail;
+            // A tram's contact wire round a curve gets a pull-off fitting where the wire pulls it (#1264).
+            bool fittings = !rail && (section.Overhead & OverheadWires.TramCatenary) != 0 && (section.Overhead & OverheadWires.Trolleybus) == 0;
+            // The section's own side is the line's other one where the line runs it backward.
+            if (WallAnchored(section, mount, reversed ? -side : side))
+            {
+                float3 wall = centre + lineRight * (side * section.HalfWidth);
+                HangFrom(AddRosette(wall, -lineRight * side, centre.y), points, fittings);
+                return;
+            }
+
             float3 foot = centre + lineRight * (side > 0f ? reach.y : reach.x);
             foot.y = centre.y;
-            HangFrom(Pole(foot, -lineRight * side, section.Network == TrackNetwork.Rail), points);
+            HangFrom(Pole(foot, -lineRight * side, rail), points, fittings);
         }
 
         /// <summary>
@@ -1465,11 +1555,22 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>
         /// A pull-off wire from a pole's eye out over the wires at one support,
-        /// and a dropper from it down to each wire.
+        /// and a dropper from it down to each wire; with <paramref name="fittings"/>
+        /// (a tram's contact wire, #1264) a pull-off fitting clamped on each wire,
+        /// pulled towards the eye.
         /// </summary>
-        void HangFrom(float3 eye, List<float3> points)
+        void HangFrom(float3 eye, List<float3> points, bool fittings = false)
         {
             if (points.Count == 0) return;
+            if (fittings && m_PullOffKey != 0)
+            {
+                foreach (float3 p in points)
+                {
+                    float3 pull = math.normalizesafe(new float3(eye.x - p.x, 0f, eye.z - p.z), new float3(0f, 0f, 1f));
+                    m_Placed.Add((m_PullOffKey, Matrix4x4.TRS(p + pull * PullOffClampBehindOrigin, Quaternion.Euler(0f, AssetModels.YawOf(pull.xz), 0f), Vector3.one)));
+                }
+            }
+
             float3 far = points[0];
             foreach (float3 p in points)
             {
@@ -1503,11 +1604,14 @@ namespace OpenSquare.Presentation.Roads
                 float3 centre = float3.zero;
                 foreach (float3 c in corners) centre += c;
                 centre /= corners.Count;
-                eye = Pole(corners[nearest], centre - corners[nearest], rail);
+                // A corner on the building's front takes a wall rosette (#1264), any other a pole.
+                eye = !rail && m_WallCorners.Contains((node, nearest))
+                    ? AddRosette(corners[nearest], centre - corners[nearest], corners[nearest].y)
+                    : Pole(corners[nearest], centre - corners[nearest], rail);
                 m_CornerPoles[(node, nearest)] = eye;
             }
 
-            HangFrom(eye, points);
+            HangFrom(eye, points, !rail);
         }
 
         /// <summary>

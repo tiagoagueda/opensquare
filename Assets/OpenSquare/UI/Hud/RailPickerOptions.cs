@@ -143,6 +143,32 @@ namespace OpenSquare.UI
                 });
             }
 
+            // Tram track with a central guide rail (#1261): no gauge, the last button of both gauge rows.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "track.tram-gauge." + CentralRail.Word, Group = Group, Row = "tram-gauge", Order = 199,
+                Name = CentralRailName, LucideIcon = "ruler",
+                Label = () => Translations.T(CentralRailLabel),
+                Shown = TramInHand,
+                IsSelected = () => TramInHand() && CentralRail.Is(Gauge(RoadTool.Section)),
+                Select = () =>
+                {
+                    if (TramInHand()) RoadTool.Section = RoadTool.Section.WithTrackGauge(CentralRail.GaugeMm);
+                },
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "road.tram-gauge." + CentralRail.Word, Group = "Roads", Row = "tram-gauge", Order = 449,
+                Name = CentralRailName, LucideIcon = "ruler",
+                Label = () => Translations.T(CentralRailLabel),
+                Shown = StreetTramInHand,
+                IsSelected = () => StreetTramInHand() && CentralRail.Is(Gauge(RoadTool.Section)),
+                Select = () =>
+                {
+                    if (StreetTramInHand()) RoadTool.Section = RoadTool.Section.WithTrackGauge(CentralRail.GaugeMm);
+                },
+            });
+
             // The presets packages add (their own formations), by name, among the Tracks menu's own presets:
             // custom content keeps the normal row, with the custom mark (M13 w2 B3).
             int at = 0;
@@ -167,6 +193,14 @@ namespace OpenSquare.UI
         }
 
         static int Gauge(CrossSection section) => section.TrackGaugeMm > 0 ? section.TrackGaugeMm : RailRules.StandardGaugeMm;
+
+        /// <summary>The central-rail button's label (#1261).</summary>
+        // TRANSLATORS: Tracks and Roads menus, the gauge row of tram track: the button for track with one guide rail in the middle and no gauge (guided trams on rubber tyres, as Paris T5 and T6). Keep it short.
+        public static readonly string CentralRailLabel = Translations.Mark("Central rail");
+
+        /// <summary>The central-rail button's name, on mouse-over (#1261).</summary>
+        public static readonly string CentralRailName =
+            Translations.Mark("Central guide rail: one rail between two tyre paths, for guided trams on rubber tyres; trams on steel rails cannot run here");
 
         /// <summary>One choice of one axis: shown when the rules offer the railway in hand that, and picking the preset which has it.</summary>
         static void Axis(string id, string row, int order, [Localised] string name, string icon, Func<string> label, Func<RailCrossSection, string> target,

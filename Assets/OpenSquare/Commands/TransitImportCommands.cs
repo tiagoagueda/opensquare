@@ -135,6 +135,8 @@ namespace OpenSquare.Commands
         /// Where a stop of a mode can go for a real stop at p: a few metres from
         /// the nearest road (with tram track, for trams) or railway, on p's
         /// side, so the stop tool puts it beside it; null when there is none near.
+        /// A bus's stop on a street with tram track goes on the pavement on p's
+        /// side, never where the stop tool would put a tram's island (#1271).
         /// </summary>
         static NVector2? Snap(EntityManager em, NVector2 p, TransitMode mode)
         {
@@ -151,7 +153,18 @@ namespace OpenSquare.Commands
             float2 away = point.xz - on.xz;
             float d = math.length(away);
             float2 side = d > 0.01f ? away / d : new float2(0f, 1f);
-            float2 xz = on.xz + side * math.min(math.max(d, 1f), rail ? 20f : 8f);
+            float reach = math.min(math.max(d, 1f), rail ? 20f : 8f);
+            if (!rail && !TransitSystems.Of(mode).StreetTrack && TransportEditor.HasTramTrack(em, segment))
+            {
+                // On the pavement (#1271): straight out from the street's centre line to beyond its kerb.
+                float3 tangent = em.GetComponentData<RoadSegment>(segment).Curve.Direction(t);
+                float2 along = math.normalizesafe(tangent.xz, new float2(1f, 0f));
+                float2 right = new float2(along.y, -along.x);
+                side = math.dot(away, right) >= 0f ? right : -right;
+                reach = SegmentCrossSection.HalfWidth(em, segment) + TransportEditor.StopSetback;
+            }
+
+            float2 xz = on.xz + side * reach;
             return new NVector2(xz.x, xz.y);
         }
 
@@ -175,8 +188,22 @@ namespace OpenSquare.Commands
                 // A station its trains do not fit is passed over (#209): a longer one goes beside it.
                 Entity stop = TransportEditor.FindFacility(em, At(p), share, t => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)));
                 if (stop != Entity.Null && TransitSystems.Of(mode).StreetTrack && !TransportEditor.BesideTramTrack(em, stop)) stop = Entity.Null;
-                if (stop == Entity.Null) stop = PlaceStop(em, p, rail, mode);
+                if (stop != Entity.Null && !rail && !TransitSystems.Of(mode).StreetTrack && !TransportEditor.BusesCallAt(em, stop))
+                {
+                    // A tram's island or cape is no stop for buses (#1271): the nearest one they call at, else a new one on the pavement.
+                    stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && TransportEditor.BusesCallAt(em, e));
+                }
+                bool placedNow = stop == Entity.Null;
+                if (placedNow) stop = PlaceStop(em, p, rail, mode);
                 if (stop == Entity.Null) continue;
+                if (!rail && !TransitSystems.Of(mode).StreetTrack && !TransportEditor.BusesCallAt(em, stop))
+                {
+                    // The stop tool made it a tram's island (#1271: a crossing street's track was nearer than the pavement):
+                    // the bus line goes without this stop rather than not at all.
+                    if (placedNow && TransportEditor.Remove(em, stop) != null) StopsPlaced--;
+                    continue;
+                }
+
                 float3 at = em.GetComponentData<TransportFacility>(stop).Position;
                 if (stops.Count == 0 || math.distance(stops[stops.Count - 1], at) > 0.5f) stops.Add(at);
             }

@@ -147,6 +147,13 @@ namespace OpenSquare.Core.Roads.Lanes
                 return;
             }
 
+            // Light rail meeting streets at the node: its trams turn the corners, sized by radius (#1258, IntersectionGeometry.Trams.cs).
+            bool street = false;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                street |= arms[i].TrackRadius <= 0f;
+            }
+
             var raise = new float[arms.Count];
             for (int i = 0; i < arms.Count; i++)
             {
@@ -154,6 +161,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 for (int j = i + 1; j < arms.Count; j++)
                 {
                     if (arms[j].TrackRadius <= 0f) continue;
+                    if (street && arms[i].TramRadius > 0f && arms[j].TramRadius > 0f) continue;
                     float turn = TurnDegrees(arms[i].Direction, arms[j].Direction);
                     if (turn < RailBends.StraightDegrees || turn > 179f)
                     {

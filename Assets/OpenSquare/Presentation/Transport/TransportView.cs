@@ -30,8 +30,28 @@ namespace OpenSquare.Presentation.Transport
 
         readonly List<(Vector3 position, float yaw, string type, float platformEdge)> m_Facilities = new();
 
-        /// <summary>Which of <see cref="m_Facilities"/> are stops beside tram track, drawn as <see cref="TramStopModel"/>.</summary>
-        readonly HashSet<int> m_TramStops = new();
+        /// <summary>
+        /// Which of <see cref="m_Facilities"/> are stops beside tram track, with their form and, for a cape, its
+        /// width across the street (#1262): drawn as <see cref="TramStopModel"/> or a model of their form.
+        /// </summary>
+        readonly Dictionary<int, (Core.Transit.TramStopForm form, float depth)> m_TramStops = new();
+
+        /// <summary>
+        /// The other forms of tram stop (#1262, <see cref="Core.Transit.TramStops.Layout"/>): the kerbside stop's
+        /// shelter, totem and sign on the pavement; the boarding cape's raised slab, made <see cref="CapeModelDepth"/>
+        /// deep and drawn stretched across to the track, the kerbside stop's furniture on it; the central platform.
+        /// </summary>
+        public const string KerbsideStopModel = "core.europe-transit/tram-stop-kerbside", CapeModel = "core.europe-transit/tram-stop-cape",
+            CentralStopModel = "core.europe-transit/tram-stop-central";
+
+        /// <summary>How deep the cape's slab model is made, metres, and how high (its furniture stands on it).</summary>
+        const float CapeModelDepth = 1f, CapeHeight = 0.3f;
+
+        /// <summary>How far in from the cape's pavement end the furniture on it stands, metres.</summary>
+        const float CapeFurnitureIn = 1.2f;
+
+        /// <summary>The road network the tram stops' forms were read on: a road edit can change them.</summary>
+        uint m_FormRoads = uint.MaxValue;
 
         /// <summary>
         /// The tram stop's platform with its shelter (#436), drawn for a stop
@@ -82,9 +102,10 @@ namespace OpenSquare.Presentation.Transport
             uint version = TransportEditor.Version(em);
             uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
             bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap;
-            if (version != m_Version)
+            if (version != m_Version || roads != m_FormRoads)
             {
                 m_Version = version;
+                m_FormRoads = roads;
                 m_Facilities.Clear();
                 m_TramStops.Clear();
                 foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
@@ -105,10 +126,13 @@ namespace OpenSquare.Presentation.Transport
                     }
 
                     m_Facilities.Add((f.Position, math.degrees(f.Yaw), f.Type.ToString(), -1f));
-                    // A stop beside tram track is a tram stop: drawn as one (#436).
+                    // A stop beside tram track is a tram stop: drawn as one (#436), of its form (#1262).
                     if (type != null && type.Kind == TransportFacilityKind.BusStop && !type.OffStreet && TransportEditor.BesideTramTrack(em, e))
                     {
-                        m_TramStops.Add(m_Facilities.Count - 1);
+                        Core.Transit.TramStopLayout layout = TransportEditor.StopLayout(em, e, out _, out _);
+                        m_TramStops[m_Facilities.Count - 1] = layout != null
+                            ? (layout.Form, math.abs(layout.Far - layout.Near))
+                            : (Core.Transit.TramStopForm.Pavement, 0f);
                     }
                 }
             }
@@ -125,11 +149,45 @@ namespace OpenSquare.Presentation.Transport
             for (int i = 0; i < m_Facilities.Count; i++)
             {
                 (Vector3 position, float yaw, string typeId, float _) = m_Facilities[i];
-                if (m_TramStops.Contains(i) && AssetModels.Draw(TramStopModel, position, yaw)) continue;
+                if (m_TramStops.TryGetValue(i, out var tram) && DrawTramStop(position, yaw, tram.form, tram.depth)) continue;
                 DrawFacility(position, yaw, TransportCatalog.Type(typeId));
             }
 
             DrawParked(TransportSystem.Of(world), em);
+        }
+
+        /// <summary>
+        /// A tram stop of its form (#1262), its front (+Z) towards the track: false when its model has not
+        /// loaded, for the box to stand in. A form whose own model is missing is drawn as the island platform.
+        /// </summary>
+        static bool DrawTramStop(Vector3 position, float yaw, Core.Transit.TramStopForm form, float depth)
+        {
+            switch (form)
+            {
+                case Core.Transit.TramStopForm.Kerbside:
+                    return AssetModels.Draw(KerbsideStopModel, position, yaw) || AssetModels.Draw(TramStopModel, position, yaw);
+                case Core.Transit.TramStopForm.CentralPlatform:
+                    return AssetModels.Draw(CentralStopModel, position, yaw) || AssetModels.Draw(TramStopModel, position, yaw);
+                case Core.Transit.TramStopForm.Cape:
+                    CatalogAsset slab = AssetCatalog.Current?.Find(CapeModel);
+                    if (slab == null || depth <= 0f)
+                    {
+                        return AssetModels.Draw(TramStopModel, position, yaw);
+                    }
+
+                    Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                    if (!AssetModels.Draw(slab.Key, Matrix4x4.TRS(position, turn, new Vector3(1f, 1f, depth / CapeModelDepth))))
+                    {
+                        return false;
+                    }
+
+                    // The shelter, totem and sign on the cape, near its pavement end.
+                    Vector3 back = position - turn * Vector3.forward * math.max(0f, depth * 0.5f - CapeFurnitureIn) + Vector3.up * CapeHeight;
+                    AssetModels.Draw(KerbsideStopModel, back, yaw);
+                    return true;
+                default:
+                    return AssetModels.Draw(TramStopModel, position, yaw);
+            }
         }
 
         /// <summary>

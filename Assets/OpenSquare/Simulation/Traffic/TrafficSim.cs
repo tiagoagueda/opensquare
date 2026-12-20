@@ -485,7 +485,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             Stats.TripsAdded++;
             profile ??= AgentProfile.For(mode);
-            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, null, profile.LaneFilter,
+            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, profile.BannedTurns, profile.LaneFilter,
                 profile.ClassFor(mode), profile.RoadClassCost);
             if (route == null)
             {
@@ -597,6 +597,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            FollowTramBlocks(); // trams held apart on single track (#1259, #1263): TrafficSim.TramBlocks.cs
             EndPart(TrafficStepPart.Requests);
             AdmitAll();
             EndPart(TrafficStepPart.Admission);
@@ -853,7 +854,7 @@ namespace OpenSquare.Simulation.Traffic
                     }
                     else
                     {
-                        route = sim.m_Pathfinder.Find(previous.Mode, previous.Profile.MaxSpeed, startLane, startDist, endLane, endDist, null, previous.Profile.LaneFilter,
+                        route = sim.m_Pathfinder.Find(previous.Mode, previous.Profile.MaxSpeed, startLane, startDist, endLane, endDist, previous.Profile.BannedTurns, previous.Profile.LaneFilter,
                             previous.Profile.ClassFor(previous.Mode), previous.Profile.RoadClassCost);
                         sim.m_EditSearched.Add(previous.Id);
                     }
@@ -894,6 +895,7 @@ namespace OpenSquare.Simulation.Traffic
             sim.QueueFinishedKept();
             sim.m_Active.RemoveAll(id => !sim.m_Agents[id].Spawned); // put back on a lane beyond the municipality: handed over
             sim.CarryIncidentsFrom(old); // vehicles stopped by incidents stay stopped (TrafficSim.Incidents.cs, #580)
+            sim.CarryParkedTramsFrom(old, byKey); // trams standing at stops on single track keep it (TrafficSim.TramBlocks.cs, #1259)
             return sim;
         }
 
@@ -1435,6 +1437,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             agent.Finished = true;
             agent.EventGeneration++;
+            TramTripEnded(agent); // its single-track holds (#1259): TrafficSim.TramBlocks.cs
             NoteFinished(agent); // forgotten an hour on: TrafficSim.Agents.cs
             TripEnded?.Invoke(agent);
         }
@@ -1797,7 +1800,24 @@ namespace OpenSquare.Simulation.Traffic
         float VehicleAccel(TrafficAgent agent, int place) => IdmMath.Accel(IdmInputAt(agent, place));
 
         /// <summary>Bumper gap to the next obstacle (vehicle or stop line) within two steps, its speed, and whether it is a vehicle.</summary>
+        // A place held behind a tram at its stop counts too, when it is nearer (#1262, TrafficSim.StopHolds.cs).
         (float gap, float speed, bool vehicle) GapAhead(TrafficAgent agent, int trav)
+        {
+            (float gap, float speed, bool vehicle) found = GapAheadOf(agent, trav);
+            if (m_StopHolds.Count > 0)
+            {
+                float held = StopHoldGap(agent, trav);
+                if (held < found.gap)
+                {
+                    return (held, 0f, false);
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary><see cref="GapAhead"/> without the stop holds: vehicles and stop lines.</summary>
+        (float gap, float speed, bool vehicle) GapAheadOf(TrafficAgent agent, int trav)
         {
             List<int> queue = m_Queues[trav];
             int index = QueueIndexOf(agent, trav);
@@ -2108,6 +2128,12 @@ namespace OpenSquare.Simulation.Traffic
 
             // A railway route held at danger by the train service (#1148, TrafficSim.RouteHolds.cs).
             if (m_HeldTurns.Count > 0 && m_HeldTurns.Contains(turn.Id))
+            {
+                return WaitReason.Barrier;
+            }
+
+            // A tram at the signal before single track another tram holds (#1259, #1263; TrafficSim.TramBlocks.cs).
+            if (HeldAtTramBlock(agent, turn))
             {
                 return WaitReason.Barrier;
             }
@@ -2768,7 +2794,7 @@ namespace OpenSquare.Simulation.Traffic
             if (GridlockLog.MayRetry(agent.GridlockRetries))
             {
                 OnLane(agent, out int lane, out float along);
-                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, null, agent.Profile.LaneFilter,
+                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, agent.Profile.BannedTurns, agent.Profile.LaneFilter,
                     agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             }
 

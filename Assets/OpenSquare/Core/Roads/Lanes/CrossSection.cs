@@ -581,8 +581,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 bool directed = lane.Type.IsForMovingVehicles() || lane.Type == LaneType.Parking;
-                // A railway track may be worked both ways (a single or reversible track).
-                if (directed && lane.Direction == LaneDirection.Both && lane.Type != LaneType.Rail)
+                // A railway track may be worked both ways (a single or reversible track), and a tram track (single or gauntlet track, #1263).
+                if (directed && lane.Direction == LaneDirection.Both && !lane.Type.MayRunBothWays())
                 {
                     problems.Add($"lane {i} ({lane.Type}) needs a direction");
                 }

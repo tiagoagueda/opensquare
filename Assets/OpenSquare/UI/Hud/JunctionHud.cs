@@ -1174,9 +1174,9 @@ namespace OpenSquare.UI
                 for (int m = 0; m < count; m++)
                 {
                     NetMovement movement = network.Movements[junction.MovementStart + m];
-                    if (movement.FromArm != a)
+                    if (movement.FromArm != a || HasCarTwin(network, junction, count, movement))
                     {
-                        continue;
+                        continue; // a tram's movement beside the cars' going the same way: one chip for both (#1259)
                     }
 
                     any = true;
@@ -1275,6 +1275,11 @@ namespace OpenSquare.UI
                         continue;
                     }
 
+                    if (HasCarTwin(lanes.Network, junction, count, lanes.Network.Movements[junction.MovementStart + m]))
+                    {
+                        continue; // named once, by the cars' movement (#1259)
+                    }
+
                     SignalMovementEdit movement = MovementEdit(em, node, lanes, junction, lanes.Network.Movements[junction.MovementStart + m], at);
                     movement.Yield = (stage.ProtectedMask & bit) == 0;
                     edit.Movements.Add(movement);
@@ -1284,6 +1289,29 @@ namespace OpenSquare.UI
             }
 
             return plan;
+        }
+
+        /// <summary>
+        /// Whether a tram's movement has a cars' movement with the same roads and turn (#1259): a player's
+        /// stage names roads, so the two are shown and named as one.
+        /// </summary>
+        static bool HasCarTwin(LaneNetwork network, NetJunction junction, int count, NetMovement movement)
+        {
+            if (!movement.Tram)
+            {
+                return false;
+            }
+
+            for (int k = 0; k < count; k++)
+            {
+                NetMovement other = network.Movements[junction.MovementStart + k];
+                if (!other.Tram && other.FromArm == movement.FromArm && other.ToArm == movement.ToArm && other.Type == movement.Type)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>A movement as the command names it: points along the roads it comes from and goes to.</summary>

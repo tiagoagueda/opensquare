@@ -1160,6 +1160,22 @@ The outline joins the trimmed ends and the kerb corners, counter-clockwise.
 The road editor stores the trims on `RoadSegment` and the outline in the node's
 `JunctionOutline` buffer.
 
+**Tram corners (#1258).** Each arm with tram track (tram track in a street,
+or light-rail track meeting streets) carries its gauge's tightest street
+curve and where its tracks lie across it (`IntersectionGeometry.WithTram`).
+For each two such arms a tram turns between (10° to 120°; 30° or more at a
+two-road bend), the inner track's curve is made as large as the kerb
+corners inside the turn allow, keeping 1.6 m from them
+(`TramCurves.CornerRadius`), never below the track's tightest street curve
+(the rules' light-rail curve off the open line, by gauge: #1260) and never
+above 25 m; both arms are cut back to where that curve begins
+(`IntersectionGeometry.Trams.cs`). So the curve may cross the opposite
+lanes, the junction box grows round it, and the cars' stop lines on those
+arms stand back behind it. Light-rail track that meets streets no longer
+takes the railway room of 25 m there, and the lane network joins its
+corners as trams', down to that gauge's street curve. A tram takes a corner
+at its curve's speed laid level (at least 10 km/h), not the junction's.
+
 Where only two segments meet, one road or track runs on (#837): there is no
 margin, so a bend is cut back only as far as its inner kerbs cross and a curve
 running through its node not at all; the outline and the drawn plate reach out
@@ -1532,6 +1548,23 @@ NativeArrays or blobs for jobs.
   crossing needs time to walk across at 1.2 m/s), amber 3 s, all-red 2 s, in
   integer milliseconds of movement time; `StageAt(junction, ms)` gives the
   current stage. Each junction has an offset so they do not switch together.
+
+### Single and gauntlet tram track (#1263)
+
+A tram strip may run both ways (`LaneDirection.Both`, `LaneType.MayRunBothWays`),
+as a railway track may: single tram track. It is one `NetLane` that comes
+into and leaves a node by either end (`LaneNetworkBuilder.IsTwoWayTrack`), and
+two traffic lanes, one each way, keyed apart by `TrafficNetworkAdapter.ReverseKeyBit`,
+both with the tram wire. `TrafficNetworkAdapter.Result.RoadLane` now has an
+entry for both of them (before #1263 the second way of a two-way railway track
+had none, so the entries after it were one out). Where it meets double track
+each way runs into the track of its own way: no switch is marked, since a
+tram has nothing to choose. `NetLane.Gauntlet` marks such a strip in a road
+built from a gauntlet preset (`TramForms.IsGauntlet`, the preset id), drawn with
+four interlaced rails (`RoadMeshBuilder`, `TramForms.RailOffsets`). The
+presets are `core.tram-single-track` (track menu) and `core.tram-gauntlet-street`
+(road menu); docs/TRANSIT.md, "Single track, gauntlet track and tram-trains",
+has the rest.
 
 ### Turn pockets
 
@@ -3020,6 +3053,13 @@ state road is not refused for want of permission.
   roads, the default), `rail` (every rail preset), `lines` (every utility
   line type), `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
+- `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
+  500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's). `tramcorners`
+  stands for every kind with tram track: the tram street (also at 900 mm),
+  the tram avenue, tram track on grass and on ballast, and a local street
+  with tram tracks in setts. With 2 arms and a small step it gives tram
+  corners of every angle; with `-osjunctiontilt` on steep ground too
+  (TRANSIT.md, "Tram figures and the Lisbon corner fixture").
 - `switch:<main>[,<branch>][#<size>]`: a railway switch (#1147). The main
   line runs straight through the centre as one piece, and the branch (the
   main line's kind when not given) leaves it from the centre at every angle
@@ -3131,7 +3171,10 @@ whether it was built, the segments made, the arms at the centre node (road
 nodes, utility points and oil pipeline ends), the nodes near it, how many
 lane ends at the centre have no turn out of them (`unjoined`: built but not
 joined, counted and logged as a failure like a refused arm), `parts`,
-`fall`, `network` and why any arm was refused.
+`fall`, `network`, why any arm was refused, `road_m`, `lit_m`, and for
+trams (#1257) `tram_turns`, how many tram turns through the centre node
+turn by 10° or more, and `tram_r`, the least radius of those turns' curves
+in metres (`-` for none).
 
 The network check (#1129), for utility lines, oil pipelines and road
 supplements that are utility lines (water, gas, sewer, storm drain,
@@ -3163,7 +3206,10 @@ each grade: the least angle between two arms of a cell built whole (no arm
 refused, no lane end unjoined), the greatest angle of a cell with an arm
 refused or unjoined, and the rules' least curve radius for the line's speed
 (`RailRules.MinCurveRadius`): where the turnouts and curves stop being
-refused. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
+refused. And a `tram:` line for each kind with tram track at each grade
+(#1257): its gauge, how many cells turn a tram at the centre, the tightest
+such turn, and how many are tighter than the least radius the rules allow
+light rail of that gauge on the open line and on depot track. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
 buried line or a tunnel `xray` (the underground view), and for each tunnel

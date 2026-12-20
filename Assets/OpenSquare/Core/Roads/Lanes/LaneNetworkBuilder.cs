@@ -133,6 +133,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
                         RubberTyred = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railGear && railGear.RubberTyred, // #1189
                         WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
+                        Gauntlet = spec.Type == LaneType.LightRail && spec.Direction == LaneDirection.Both && Rail.TramForms.IsGauntlet(seg.Section.Id), // #1263
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),
                         Width = spec.Width,
@@ -263,7 +264,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     }
                 }
 
-                MakeMovements(n, armList, turns, firstTurn, conflictLists, movements);
+                MakeMovements(n, armList, lanes, turns, firstTurn, conflictLists, movements);
                 junction.MovementCount = movements.Count - junction.MovementStart;
 
                 ChooseControl(ref junction, armList, arms, movements, settings);
@@ -282,6 +283,10 @@ namespace OpenSquare.Core.Roads.Lanes
 
                     junction.StageCount = stages.Count - junction.StageStart;
                     junction.SignalMode = settings != null ? settings.Settings.Mode : default;
+                    if (junction.SignalMode == Core.Traffic.SignalMode.FixedTime && !junction.PlayerControl && IsTramExit(armList))
+                    {
+                        junction.SignalMode = Core.Traffic.SignalMode.Actuated; // a tram's own signal: cars rest on green until a tram calls (#1259)
+                    }
                     junction.SignalOffsetMs = settings != null && settings.Settings.OffsetMs >= 0
                         ? settings.Settings.OffsetMs
                         : OffsetOfNode(n);
@@ -390,14 +395,14 @@ namespace OpenSquare.Core.Roads.Lanes
             foreach (ArmInfo a in armList)
             {
                 NetworkInput.Segment seg = input.Segments[a.Segment];
-                geometryArms.Add(new IntersectionGeometry.Arm
+                geometryArms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                 {
                     Centre = IntersectionGeometry.Sample(seg.Curve, !a.AtStart),
                     LeftHalfWidth = a.LeftHalf,
                     RightHalfWidth = a.RightHalf,
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                     SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(seg.Section), // #1147
-                });
+                }, a.Section)); // tram corners (#1258)
             }
 
             return IntersectionGeometry.Compute(geometryArms).Polygon;
@@ -447,10 +452,13 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>
         /// A single or reversible railway track, or one trains may run against its way beyond a crossover
-        /// (<see cref="NetLane.WrongLine"/>, #1116): one lane that trains run either way (the traffic gets a lane each way).
+        /// (<see cref="NetLane.WrongLine"/>, #1116), or a single or gauntlet tram track (#1263): one lane that trains or trams
+        /// run either way (the traffic gets a lane each way).
         /// </summary>
         public static bool IsTwoWayTrack(in NetLane lane) =>
-            lane.Type == LaneType.Rail && (lane.Direction == LaneDirection.Both || lane.WrongLine) && lane.FromJunction != lane.ToJunction;
+            (lane.Type == LaneType.Rail && (lane.Direction == LaneDirection.Both || lane.WrongLine) ||
+             lane.Type == LaneType.LightRail && lane.Direction == LaneDirection.Both) && // single and gauntlet tram track (#1263)
+            lane.FromJunction != lane.ToJunction;
 
         /// <summary>Whether a lane comes into the node, and its curve as driven that way (a two-way track comes in from either end).</summary>
         static bool Arrives(in NetLane lane, int node, out Bezier3 curve)
@@ -542,8 +550,9 @@ namespace OpenSquare.Core.Roads.Lanes
                             }
 
                             // Track joins only track of its own kind, but tram track runs on into light-rail
-                            // track of its gauge, for trams (#1111).
-                            bool tramJoin = TramJoinsLightRail(from, to);
+                            // track of its gauge, for trams (#1111), and where it ends here into commuter and
+                            // main-line track of its gauge, for tram-trains (#1263).
+                            bool tramJoin = TramJoinsLightRail(from, to, tramArms == 1);
                             if ((from.Type.IsTrack() || to.Type.IsTrack()) && from.Type != to.Type && !tramJoin)
                             {
                                 continue;
@@ -578,7 +587,7 @@ namespace OpenSquare.Core.Roads.Lanes
                                 // Railway track turns through a switch or round an eased bend, a tram
                                 // round a street corner, never round a hairpin (#1147, #1154, #1142).
                                 curve = TrackTurn(fromCurve, toCurve, out float radius, out float turned);
-                                if (!LaysTrackTurn(from, to, railArms, turned, radius))
+                                if (!LaysTrackTurn(from, to, railArms, turned, radius, drivingArms > 0))
                                 {
                                     continue;
                                 }
@@ -1217,11 +1226,11 @@ namespace OpenSquare.Core.Roads.Lanes
             return false;
         }
 
-        static void MakeMovements(int node, List<ArmInfo> armList, List<NetTurn> turns, int firstTurn,
+        static void MakeMovements(int node, List<ArmInfo> armList, List<NetLane> lanes, List<NetTurn> turns, int firstTurn,
             List<List<int>> conflictLists, List<NetMovement> movements)
         {
             int start = movements.Count;
-            var index = new Dictionary<(int, int, TurnType, bool), int>();
+            var index = new Dictionary<(int, int, TurnType, bool, bool), int>();
             for (int t = firstTurn; t < turns.Count; t++)
             {
                 NetTurn turn = turns[t];
@@ -1235,12 +1244,13 @@ namespace OpenSquare.Core.Roads.Lanes
                 int fromArm = ArmOfLane(armList, turn.From);
                 int toArm = ArmOfLane(armList, turn.To);
                 bool crossing = turn.Type.IsCrossing();
-                var key = crossing ? (fromArm, fromArm, turn.Type, true) : (fromArm, toArm, turn.Type, false);
+                bool tram = !crossing && turn.From >= 0 && turn.From < lanes.Count && lanes[turn.From].Type == LaneType.LightRail; // #1259
+                var key = crossing ? (fromArm, fromArm, turn.Type, true, false) : (fromArm, toArm, turn.Type, false, tram);
                 if (!index.TryGetValue(key, out int m))
                 {
                     m = movements.Count;
                     index[key] = m;
-                    movements.Add(new NetMovement { Junction = node, FromArm = key.Item1, ToArm = key.Item2, Type = turn.Type });
+                    movements.Add(new NetMovement { Junction = node, FromArm = key.Item1, ToArm = key.Item2, Type = turn.Type, Tram = tram });
                 }
 
                 turn.Movement = m;
@@ -1319,6 +1329,11 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 PlayerControl(ref junction, armList, arms, settings);
                 return;
+            }
+
+            if (TramLeavesStreet(ref junction, armList, arms, movements))
+            {
+                return; // #1259
             }
 
             if (LevelCrossing(ref junction, armList, arms))
@@ -1766,6 +1781,60 @@ namespace OpenSquare.Core.Roads.Lanes
             return true;
         }
 
+        /// <summary>
+        /// Where tram track leaves the street onto a way of its own (#1259): a junction of a road carrying
+        /// tram track and track of its own, where a tram's way crosses the cars'. It gets signals, with a
+        /// tram stage on call (<see cref="Core.Traffic.TramSignals.PlanStages"/>) and actuated timing
+        /// (<see cref="IsTramExit"/>), so the cars keep green until a tram comes. Elsewhere such a junction
+        /// stays a level crossing.
+        /// </summary>
+        static bool TramLeavesStreet(ref NetJunction junction, List<ArmInfo> armList, List<NetArm> arms, List<NetMovement> movements)
+        {
+            if (!IsTramExit(armList))
+            {
+                return false;
+            }
+
+            int count = math.min(junction.MovementCount, 64);
+            ulong cars = 0;
+            for (int m = 0; m < count; m++)
+            {
+                NetMovement movement = movements[junction.MovementStart + m];
+                if (!movement.Tram && !movement.Type.IsPedestrian()) cars |= 1ul << m;
+            }
+
+            bool crosses = false;
+            for (int m = 0; m < count && !crosses; m++)
+            {
+                NetMovement movement = movements[junction.MovementStart + m];
+                crosses = movement.Tram && (movement.ConflictMask & cars) != 0;
+            }
+
+            if (!crosses)
+            {
+                return false;
+            }
+
+            junction.Control = IntersectionControl.Signal;
+            SetAllRules(junction, armList, arms, ApproachRule.Major);
+            return true;
+        }
+
+        /// <summary>Whether a junction joins a road with tram track in it (and lanes for cars) to tram track of its own (#1259).</summary>
+        static bool IsTramExit(List<ArmInfo> armList)
+        {
+            bool ownTrack = false, tramStreet = false;
+            foreach (ArmInfo a in armList)
+            {
+                if (a.Section == null) continue;
+                bool hasTram = a.Section.Has(LaneType.LightRail);
+                if (a.Section.Network == TrackNetwork.Tram && hasTram) ownTrack = true;
+                else if (a.Section.Network == TrackNetwork.Road && hasTram && HasVehicleLanes(a.Section)) tramStreet = true;
+            }
+
+            return ownTrack && tramStreet;
+        }
+
         static void SetRule(List<NetArm> arms, int index, ApproachRule rule)
         {
             NetArm arm = arms[index];
@@ -1788,49 +1857,22 @@ namespace OpenSquare.Core.Roads.Lanes
                 return;
             }
 
-            var remaining = new List<int>();
+            // Every other movement's stages first, then tram stages on call for the tram movements that
+            // fit none (#1259; with no tram movement this is the greedy assignment as before).
+            var conflicts = new ulong[count];
+            var tram = new bool[count];
             for (int m = 0; m < count; m++)
             {
-                remaining.Add(m);
+                NetMovement movement = movements[junction.MovementStart + m];
+                conflicts[m] = movement.ConflictMask;
+                tram[m] = movement.Tram;
             }
 
-            var masks = new List<ulong>();
-            ulong current = 0;
-            while (true)
+            foreach ((ulong mask, bool onCall) in Core.Traffic.TramSignals.PlanStages(count, conflicts, tram))
             {
-                int add = remaining.FindIndex(m => CouldBeProtected(current, m, junction, movements));
-                if (add >= 0)
-                {
-                    current |= 1ul << remaining[add];
-                    remaining.RemoveAt(add);
-                    continue;
-                }
-
-                if (current == 0)
-                {
-                    break; // A movement conflicting with itself cannot happen; guard anyway.
-                }
-
-                masks.Add(current);
-                current = 0;
-                if (remaining.Count == 0)
-                {
-                    break;
-                }
-            }
-
-            for (int s = 0; s < masks.Count; s++)
-            {
-                ulong mask = masks[s];
-                for (int m = 0; m < count; m++)
-                {
-                    if ((mask & (1ul << m)) == 0 && CouldBeProtected(mask, m, junction, movements))
-                    {
-                        mask |= 1ul << m;
-                    }
-                }
-
-                stages.Add(Stage(junction, turns, movements, mask, 0, greenMs > 0 ? greenMs : DefaultGreenMs));
+                SignalStage stage = Stage(junction, turns, movements, mask, 0, greenMs > 0 ? greenMs : DefaultGreenMs);
+                stage.OnCall = onCall;
+                stages.Add(stage);
             }
         }
 
@@ -1887,15 +1929,20 @@ namespace OpenSquare.Core.Roads.Lanes
                         continue;
                     }
 
-                    ulong bit = 1ul << m;
-                    if (!movement.Yield && CouldBeProtected(mask, m, junction, movements))
+                    // The tram movement the same way goes with it (#1259): a player's stage names roads, not lanes.
+                    int twin = TramTwin(junction, movements, count, m);
+                    foreach (int each in twin >= 0 ? new[] { m, twin } : new[] { m })
                     {
-                        mask |= bit;
-                        yield &= ~bit;
-                    }
-                    else if ((mask & bit) == 0)
-                    {
-                        yield |= bit;
+                        ulong bit = 1ul << each;
+                        if (!movement.Yield && CouldBeProtected(mask, each, junction, movements))
+                        {
+                            mask |= bit;
+                            yield &= ~bit;
+                        }
+                        else if ((mask & bit) == 0)
+                        {
+                            yield |= bit;
+                        }
                     }
                 }
 
@@ -1908,8 +1955,61 @@ namespace OpenSquare.Core.Roads.Lanes
                 made.Add(Stage(junction, turns, movements, mask, yield, green));
             }
 
+            MarkTramStages(junction, movements, made); // #1259
             stages.AddRange(made);
             return made.Count > 0;
+        }
+
+        /// <summary>The tram movement with the same arms and turn as movement <paramref name="m"/> (a car's), or -1 (#1259).</summary>
+        static int TramTwin(NetJunction junction, List<NetMovement> movements, int count, int m)
+        {
+            NetMovement of = movements[junction.MovementStart + m];
+            if (of.Tram || of.Type.IsCrossing())
+            {
+                return -1;
+            }
+
+            for (int k = 0; k < count; k++)
+            {
+                NetMovement other = movements[junction.MovementStart + k];
+                if (k != m && other.Tram && other.FromArm == of.FromArm && other.ToArm == of.ToArm && other.Type == of.Type)
+                {
+                    return k;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// A player's stage that lets only trams go is a tram stage on call (#1259), as the game's are,
+        /// unless every stage is one (then they are the cycle).
+        /// </summary>
+        static void MarkTramStages(NetJunction junction, List<NetMovement> movements, List<SignalStage> made)
+        {
+            int count = math.min(junction.MovementCount, 64);
+            var tram = new bool[count];
+            var crossing = new bool[count];
+            for (int m = 0; m < count; m++)
+            {
+                tram[m] = movements[junction.MovementStart + m].Tram;
+                crossing[m] = movements[junction.MovementStart + m].Type.IsCrossing();
+            }
+
+            bool anyOther = false;
+            var isTram = new bool[made.Count];
+            for (int s = 0; s < made.Count; s++)
+            {
+                isTram[s] = Core.Traffic.TramSignals.IsTramStage(made[s].ProtectedMask, made[s].YieldMask, count, tram, crossing);
+                anyOther |= !isTram[s];
+            }
+
+            for (int s = 0; s < made.Count && anyOther; s++)
+            {
+                SignalStage stage = made[s];
+                stage.OnCall = isTram[s];
+                made[s] = stage;
+            }
         }
 
         /// <summary>The junction's movement (index from its first) a player's stage names, or -1.</summary>
@@ -1927,16 +2027,22 @@ namespace OpenSquare.Core.Roads.Lanes
                 return -1;
             }
 
+            int tramOnly = -1;
             for (int m = 0; m < count; m++)
             {
                 NetMovement movement = movements[junction.MovementStart + m];
                 if (movement.FromArm == from && movement.ToArm == to && movement.Type.IsCrossing() == wanted.Crossing)
                 {
-                    return m;
+                    if (!movement.Tram)
+                    {
+                        return m;
+                    }
+
+                    if (tramOnly < 0) tramOnly = m; // the cars' first; a tram's where only trams go that way (#1259)
                 }
             }
 
-            return -1;
+            return tramOnly;
         }
 
         static bool CouldBeProtected(ulong stage, int m, NetJunction junction, List<NetMovement> movements) =>

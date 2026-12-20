@@ -95,8 +95,18 @@ namespace OpenSquare.Core.Roads.Lanes
                     // A single or reversible track: a traffic lane each way on the same rails (the other way keyed apart).
                     reverseLane[i] = builder.AddLane(kind, lane.ToJunction, lane.FromJunction, ToPolyline(lane.Curve.Reversed(), lane.Length),
                         speed, (long)(lane.Key | ReverseKeyBit));
-                    builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.RailCatenary) != 0, lane.GaugeMm);
-                    builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
+                    if (kind == LaneKind.Tram)
+                    {
+                        // A single or gauntlet tram track (#1263): the tram's own wire and gauge, no railway of its own.
+                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.TramCatenary) != 0, lane.GaugeMm);
+                    }
+                    else
+                    {
+                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.RailCatenary) != 0, lane.GaugeMm);
+                        builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
+                    }
+
+                    roadLane.Add(i); // the traffic lane the other way is this lane's too (#1263: RoadLane keeps step with the traffic lanes)
                 }
 
                 // Sidewalks run Start to End; vehicle lanes run in their travel direction. Both match From and To.
@@ -242,6 +252,13 @@ namespace OpenSquare.Core.Roads.Lanes
                     }
                 }
 
+                // A track turn's curve, for trams and trains that need a wider one (#1258). Not a U-turn: at the end of
+                // the track it stands for the turning loop or crossover the vehicle turns on, not a curve to measure.
+                if (!turn.Type.IsPedestrian() && turn.Type != TurnType.UTurn && lanes.Lanes[turn.From].Type.IsTrack() && lanes.Lanes[turn.To].Type.IsTrack())
+                {
+                    builder.SetTurnTrackRadius(trafficTurn[t], RailSections.MinRadius(turn.Curve, 16));
+                }
+
                 // No way into a turn pocket from the junction before (#563): vehicles come in by the lane it
                 // widens out of and change into it over its taper (TrafficNetworkBuilder links them).
             }
@@ -257,6 +274,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 network.SetTransitPriority(j, lanes.Junctions[j].TransitPriority); // #430
             }
 
+            // Single and gauntlet tram track: the sections tram signals hold trams apart on (#1263, #1259).
+            network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
         }
 
@@ -339,6 +358,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         var trafficStage = new TrafficSignalStage
                         {
                             GreenTicks = Ticks(stage.GreenMs), MinGreenTicks = Ticks(stage.MinGreenMs), MaxGreenTicks = Ticks(stage.MaxGreenMs),
+                            OnCall = stage.OnCall, // #1259
                         };
                         for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
                         {

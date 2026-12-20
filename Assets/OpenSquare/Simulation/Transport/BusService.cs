@@ -346,6 +346,19 @@ namespace OpenSquare.Simulation.Transport
             /// <summary>The cut leg in words, for the line's panel and the news (set by the transport system, which knows the stops' names).</summary>
             public string CutReason;
 
+            /// <summary>
+            /// The tightest curve the line's trams take, metres (#1258: the strictest of its vehicles'
+            /// <c>min_curve_radius_m</c>); 0 for none given. Its vehicles keep off track corners tighter
+            /// (<see cref="AgentProfile.BannedTurns"/>).
+            /// </summary>
+            public float CurveNeed;
+
+            /// <summary>
+            /// Set with <see cref="CutLeg"/> when only a corner too tight for its trams cuts the line (#1258):
+            /// the radius of that corner, metres; 0 when something else does.
+            /// </summary>
+            public float CutCornerRadius;
+
             /// <summary>Tick a bus last left each terminus.</summary>
             public readonly Dictionary<int, ulong> LastDeparture = new Dictionary<int, ulong>();
 
@@ -634,6 +647,7 @@ namespace OpenSquare.Simulation.Transport
                     {
                         line.CutLeg = (cutFrom, cutTo);
                         line.CutPower = BlockingPower(sim, input, cutFrom, cutTo);
+                        line.CutCornerRadius = BlockingCorner(sim, input, cutFrom, cutTo); // #1258
                     }
                     old.TryGetValue(input.Number, out Line before);
                     bool same = before != null && SameRound(before, line);
@@ -918,6 +932,88 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
+        /// A tram line's vehicles keep off track corners tighter than the tightest curve any of them takes
+        /// (#1258, <c>min_curve_radius_m</c>): those turns are banned to its routes (<see cref="AgentProfile.BannedTurns"/>).
+        /// </summary>
+        static void KeepOffTightCorners(Line line, BusLineInput input, TrafficNetwork network)
+        {
+            if (line.Travel != TravelMode.Tram || line.Profile == null || network == null) return;
+            float need = line.Type?.MinCurveRadiusMetres ?? 0f;
+            foreach (string id in input.VehicleTypes)
+            {
+                TransitVehicleType other = TransitVehicleCatalog.Type(id);
+                if (other != null) need = math.max(need, other.MinCurveRadiusMetres);
+            }
+
+            if (input.Mix != null)
+            {
+                foreach (FleetShare share in input.Mix)
+                {
+                    TransitVehicleType other = TransitVehicleCatalog.Type(share.TypeId);
+                    if (other != null) need = math.max(need, other.MinCurveRadiusMetres);
+                }
+            }
+
+            line.CurveNeed = need;
+            HashSet<int> tight = TightTurns(network, need);
+            if (tight != null) line.Profile.BannedTurns = tight;
+        }
+
+        /// <summary>The track turns of a network tighter than <paramref name="need"/> metres (#1258), or null for none.</summary>
+        public static HashSet<int> TightTurns(TrafficNetwork network, float need)
+        {
+            if (network == null || need <= 0f) return null;
+            HashSet<int> tight = null;
+            for (int t = 0; t < network.Turns.Count; t++)
+            {
+                if (!OpenSquare.Core.Rail.TramCurves.Fits(network.Turns[t].TrackRadius, need)) (tight ??= new HashSet<int>()).Add(t);
+            }
+
+            return tight;
+        }
+
+        /// <summary>
+        /// For a tram line cut at a leg (<see cref="Reachable"/>): the radius of the corner too tight for its
+        /// trams that cuts it, metres, or 0 when something else does. The leg is routed again with tight corners
+        /// allowed; when that works, the tightest corner on the way its trams cannot take is the reason.
+        /// </summary>
+        public static float BlockingCorner(TrafficSim sim, BusLineInput input, long fromKey, long toKey)
+        {
+            if (sim == null) return 0f;
+            Line line = Build(new LaneLocator(sim.Network), input);
+            if (line.Travel != TravelMode.Tram || line.CurveNeed <= 0f || line.Profile == null) return 0f;
+            List<long> keys = line.Def.RoundStops();
+            Point? Place(long key)
+            {
+                if (key == input.Depot.key) return line.Depot;
+                int i = keys.IndexOf(key);
+                return i >= 0 && i < line.Round.Count ? line.Round[i] : (Point?)null;
+            }
+
+            Point? from = Place(fromKey), to = Place(toKey);
+            if (from == null || to == null || from.Value.Candidates == null || to.Value.Candidates == null) return 0f;
+            foreach ((int lane, float along) s in from.Value.Candidates)
+            {
+                foreach ((int lane, float along) q in to.Value.Candidates)
+                {
+                    Route route = sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, s.lane, s.along, q.lane, q.along, null, line.Profile.LaneFilter);
+                    if (route == null) continue;
+                    float tightest = float.PositiveInfinity;
+                    foreach (RouteStep step in route.Steps)
+                    {
+                        if (!sim.Network.IsTurnTraversable(step.Traversable)) continue;
+                        float r = sim.Network.Turns[step.Traversable - sim.Network.Lanes.Count].TrackRadius;
+                        if (!OpenSquare.Core.Rail.TramCurves.Fits(r, line.CurveNeed)) tightest = math.min(tightest, r);
+                    }
+
+                    return float.IsInfinity(tightest) ? 0f : tightest;
+                }
+            }
+
+            return 0f;
+        }
+
+        /// <summary>
         /// Whether the line's vehicles may change ends at a place of its round
         /// (<paramref name="index"/>, -1 the depot) and leave on the track the
         /// other way: trains anywhere (double-ended, or a locomotive running
@@ -930,7 +1026,7 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Whether a vehicle of the line can get from one place to another: on its own profile, or a trolleybus on its battery.</summary>
         static bool Routes(TrafficSim sim, Line line, int fromLane, float fromAlong, int toLane, float toAlong) =>
-            sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromAlong, toLane, toAlong, null, line.Profile.LaneFilter) != null ||
+            sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromAlong, toLane, toAlong, line.Profile.BannedTurns, line.Profile.LaneFilter) != null ||
             (line.OffWire != null && sim.Pathfinder.Find(line.Travel, line.OffWire.MaxSpeed, fromLane, fromAlong, toLane, toAlong, null, line.OffWire.LaneFilter) != null);
 
         /// <summary>
@@ -996,7 +1092,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 foreach ((int lane, float along) q in to.Candidates)
                 {
-                    Route r = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, s.lane, s.along, q.lane, q.along, null, line.Profile.LaneFilter, VehicleClasses.None, line.Profile.RoadClassCost);
+                    Route r = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, s.lane, s.along, q.lane, q.along, line.Profile.BannedTurns, line.Profile.LaneFilter, VehicleClasses.None, line.Profile.RoadClassCost);
                     if (r == null && line.OffWire != null)
                     {
                         r = m_Sim.Pathfinder.Find(line.Travel, line.OffWire.MaxSpeed, s.lane, s.along, q.lane, q.along, null, line.OffWire.LaneFilter);
@@ -1069,6 +1165,7 @@ namespace OpenSquare.Simulation.Transport
                 TopSpeedKmh = input.TopSpeedKmh,
             };
             MakeProfiles(line);
+            KeepOffTightCorners(line, input, locator.Network); // #1258
             line.Depot = Locate(locator, line, input.Depot.key, input.Depot.gate, DepotReach);
 
             List<long> round = def.RoundStops();
@@ -1198,7 +1295,10 @@ namespace OpenSquare.Simulation.Transport
 
             if (system.StreetTrack)
             {
-                profile.LaneFilter = lane => lane.Wired && Traction.GaugeFits(type.GaugeMm, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille);
+                // Running gear and gauge (#1261); light-rail track too; commuter and main lines for a tram-train, under a wire of a system it takes (#1263).
+                bool tramTrain = type.Spec != null && type.Spec.TramTrain;
+                profile.LaneFilter = lane => lane.Wired && Traction.TramTrackFits(type, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille) &&
+                                             TramTrains.MayRun(tramTrain, lane.Kind == LaneKind.Rail ? lane.RailKind : (byte)0, type.PowerSystems, lane.Power);
             }
             else if (type.UsesWire)
             {
@@ -1744,7 +1844,7 @@ namespace OpenSquare.Simulation.Transport
             if (holdLane >= 0)
             {
                 float holdAt = math.max(0f, m_Sim.Network.Lanes[holdLane].Length - HoldShortMetres);
-                Route part = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromDistance, holdLane, holdAt, null, line.Profile.LaneFilter);
+                Route part = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromDistance, holdLane, holdAt, line.Profile.BannedTurns, line.Profile.LaneFilter);
                 if (part != null)
                 {
                     List<long> partWay = BlocksOn(part);
@@ -1760,7 +1860,7 @@ namespace OpenSquare.Simulation.Transport
             // Moving blocks (#205): up behind the train standing at the platform ahead, to wait there until it leaves.
             if (run.MovingBlock && WaitBehind(run, plain, way, fromLane, fromDistance, out int behindLane, out float behindAt))
             {
-                Route part = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromDistance, behindLane, behindAt, null, line.Profile.LaneFilter);
+                Route part = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromDistance, behindLane, behindAt, line.Profile.BannedTurns, line.Profile.LaneFilter);
                 if (part != null)
                 {
                     List<long> partWay = BlocksOn(part);
@@ -1949,7 +2049,7 @@ namespace OpenSquare.Simulation.Transport
             Route best = null;
             foreach ((int lane, float along) in to.Candidates)
             {
-                Route route = m_Sim.Pathfinder.Find(travel, profile.MaxSpeed, fromLane, fromDistance, lane, along, null, profile.LaneFilter, VehicleClasses.None, profile.RoadClassCost);
+                Route route = m_Sim.Pathfinder.Find(travel, profile.MaxSpeed, fromLane, fromDistance, lane, along, profile.BannedTurns, profile.LaneFilter, VehicleClasses.None, profile.RoadClassCost);
                 if (route != null && (best == null || route.Seconds < best.Seconds))
                 {
                     best = route;
@@ -2100,6 +2200,7 @@ namespace OpenSquare.Simulation.Transport
 
             KeepCrossings();
             KeepRoutes();
+            KeepKerbsideHolds(tick); // traffic waits behind trams at kerbside stops and capes (#1262): BusService.Kerbside.cs
 
             if (tick % (ulong)SimConstants.TicksPerSecond == 0)
             {

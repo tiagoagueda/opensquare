@@ -36,6 +36,21 @@ namespace OpenSquare.Core.Transit
         public static bool GaugeFits(int vehicleGaugeMm, int trackGaugeMm) =>
             Rail.RailRules.Current.GaugesWork(TrackGauge(vehicleGaugeMm), TrackGauge(trackGaugeMm));
 
+        /// <summary>
+        /// Whether a tram runs on a street's tram track of <paramref name="trackGaugeMm"/> (0: standard), by its running
+        /// gear and gauge (#1261, built on #1189's rule): a guided tram on a central rail
+        /// (<see cref="TransitVehicleType.CentralRail"/>) only on track with a central rail
+        /// (<see cref="Rail.CentralRail"/>), a tram on steel wheels never there, and otherwise
+        /// by gauge (<see cref="GaugeFits"/>).
+        /// </summary>
+        public static bool TramTrackFits(TransitVehicleType type, int trackGaugeMm)
+        {
+            if (type == null) return false;
+            bool guided = type.CentralRail || Rail.CentralRail.Is(type.GaugeMm);
+            if (guided != Rail.CentralRail.Is(trackGaugeMm)) return false;
+            return guided || GaugeFits(type.GaugeMm, trackGaugeMm);
+        }
+
         /// <summary>Whether a vehicle climbs a slope of <paramref name="gradePermille"/> (rise per thousand, either way).</summary>
         public static bool Climbs(TransitVehicleType type, int gradePermille)
         {

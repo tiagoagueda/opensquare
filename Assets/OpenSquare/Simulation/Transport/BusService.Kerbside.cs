@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using OpenSquare.Core;
+using OpenSquare.Core.Traffic;
+using OpenSquare.Simulation.Traffic;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Transport
+{
+    /// <summary>
+    /// Traffic waiting behind a tram at a kerbside stop or a boarding cape (#1262,
+    /// <see cref="Core.Transit.TramStops.TrafficWaits"/>): while a tram stands there with its
+    /// doors open, the traffic lanes between the pavement and its track (or that the cape takes)
+    /// are held in the traffic a little behind its tail (<see cref="TrafficSim.SetStopHold"/>), and
+    /// let go when its doors shut. Worked out again each tick from the trams standing at stops,
+    /// in the same order everywhere: nothing is saved.
+    /// </summary>
+    public sealed partial class BusService
+    {
+        /// <summary>How far from the middle of a lane that waits its point may be and still find it, metres.</summary>
+        const float KerbsideLaneReach = 1.5f;
+
+        /// <summary>How far behind the tram's tail the traffic stops, metres.</summary>
+        public const float KerbsideHoldBack = 2f;
+
+        /// <summary>The stops where traffic waits, by key: the middle of each lane that waits, beside the stop, on the ground plane.</summary>
+        readonly Dictionary<long, float2[]> m_KerbsideStops = new Dictionary<long, float2[]>();
+
+        /// <summary>Those lanes on the traffic <see cref="m_KerbsideSim"/>, by stop key, found once for it.</summary>
+        readonly Dictionary<long, List<int>> m_KerbsideLanes = new Dictionary<long, List<int>>();
+        TrafficSim m_KerbsideSim;
+
+        /// <summary>Lanes held now and where, and those to hold this tick.</summary>
+        readonly Dictionary<int, float> m_KerbsideHeld = new Dictionary<int, float>(), m_KerbsideNext = new Dictionary<int, float>();
+        readonly List<int> m_KerbsideRelease = new List<int>();
+
+        /// <summary>The traffic <see cref="m_KerbsideHeld"/> was held on.</summary>
+        TrafficSim m_KerbsideHeldOn;
+
+        /// <summary>The stops where traffic waits behind a tram, by key: the middle of each lane that waits, beside the stop. Set before <see cref="Rebuild"/>.</summary>
+        public void SetKerbsideStops(IEnumerable<KeyValuePair<long, float2[]>> stops)
+        {
+            m_KerbsideStops.Clear();
+            m_KerbsideSim = null; // found again on the next tick
+            if (stops == null)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<long, float2[]> s in stops)
+            {
+                if (s.Value != null && s.Value.Length > 0) m_KerbsideStops[s.Key] = s.Value;
+            }
+        }
+
+        /// <summary>The lanes that wait at a stop on the traffic now (empty when none), for tests and the inspector.</summary>
+        public IReadOnlyList<int> KerbsideLanesOf(long stop) =>
+            m_KerbsideSim == m_Sim && m_KerbsideLanes.TryGetValue(stop, out List<int> lanes) ? lanes : (IReadOnlyList<int>)System.Array.Empty<int>();
+
+        void FindKerbsideLanes(TrafficSim sim)
+        {
+            m_KerbsideSim = sim;
+            m_KerbsideLanes.Clear();
+            if (m_KerbsideStops.Count == 0)
+            {
+                return;
+            }
+
+            var locator = new LaneLocator(sim.Network);
+            foreach (KeyValuePair<long, float2[]> stop in m_KerbsideStops)
+            {
+                var lanes = new List<int>();
+                foreach (float2 p in stop.Value)
+                {
+                    foreach (TravelMode mode in new[] { TravelMode.Car, TravelMode.Bus })
+                    {
+                        foreach (var (lane, _, _) in locator.Nearby(p, mode, KerbsideLaneReach))
+                        {
+                            if (!lanes.Contains(lane)) lanes.Add(lane);
+                        }
+                    }
+                }
+
+                if (lanes.Count > 0) m_KerbsideLanes[stop.Key] = lanes;
+            }
+        }
+
+        /// <summary>Holds the lanes beside each tram standing with its doors open at a stop where traffic waits, and lets go the rest (from <see cref="Update"/>).</summary>
+        void KeepKerbsideHolds(ulong tick)
+        {
+            TrafficSim sim = m_Sim;
+            if (sim == null)
+            {
+                return;
+            }
+
+            if (m_KerbsideHeldOn != sim)
+            {
+                m_KerbsideHeld.Clear(); // a new traffic holds nothing yet
+                m_KerbsideHeldOn = sim;
+            }
+
+            if (m_KerbsideSim != sim)
+            {
+                FindKerbsideLanes(sim);
+            }
+
+            m_KerbsideNext.Clear();
+            if (m_KerbsideLanes.Count > 0)
+            {
+                foreach (Line line in m_Lines)
+                {
+                    if (line.Travel == TravelMode.Bus)
+                    {
+                        continue; // a bus stands in the kerb lane itself: those behind it wait anyway
+                    }
+
+                    foreach (Run run in line.Runs)
+                    {
+                        if (run.Agent >= 0 || run.At < 0 || run.At >= line.Round.Count || run.Lane < 0 || run.Lane >= sim.Network.Lanes.Count)
+                        {
+                            continue;
+                        }
+
+                        ulong shut = run.ArrivedTick + (ulong)math.ceil(run.DwellSeconds * SimConstants.TicksPerSecond);
+                        if (tick < run.ArrivedTick || tick >= shut || !m_KerbsideLanes.TryGetValue(line.Round[run.At].Key, out List<int> lanes))
+                        {
+                            continue;
+                        }
+
+                        Polyline track = sim.Network.Lanes[run.Lane].Path;
+                        float length = line.ProfileFor(run)?.Length ?? 0f;
+                        float2 front = track.PointAt(math.clamp(run.Distance, 0f, track.Length)).xz;
+                        float2 tail = track.PointAt(math.clamp(run.Distance - length, 0f, track.Length)).xz;
+                        foreach (int lane in lanes)
+                        {
+                            Polyline path = sim.Network.Lanes[lane].Path;
+                            LaneLocator.Project(path, front, out float a);
+                            LaneLocator.Project(path, tail, out float b);
+                            float at = math.max(0f, math.min(a, b) - KerbsideHoldBack);
+                            m_KerbsideNext[lane] = m_KerbsideNext.TryGetValue(lane, out float other) ? math.min(other, at) : at;
+                        }
+                    }
+                }
+            }
+
+            m_KerbsideRelease.Clear();
+            foreach (int lane in m_KerbsideHeld.Keys)
+            {
+                if (!m_KerbsideNext.ContainsKey(lane)) m_KerbsideRelease.Add(lane);
+            }
+
+            foreach (int lane in m_KerbsideRelease)
+            {
+                sim.ReleaseStopHold(lane);
+                m_KerbsideHeld.Remove(lane);
+            }
+
+            foreach (KeyValuePair<int, float> hold in m_KerbsideNext)
+            {
+                if (!m_KerbsideHeld.TryGetValue(hold.Key, out float was) || was != hold.Value)
+                {
+                    sim.SetStopHold(hold.Key, hold.Value);
+                    m_KerbsideHeld[hold.Key] = hold.Value;
+                }
+            }
+        }
+    }
+}

@@ -273,7 +273,8 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
-# running_gear = "rubber_tyred"  # rail only: "steel" (default) or "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189)
+# running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), or "central_rail": a guided tram keeps to tram track with a central rail (#1261)
+# tram_train = true              # rail only: a tram-train, also running from the street onto commuter and main-line track of its gauge (#1263)
 # carries_vehicles = ["car", "coach", "car"]  # rail only: a car-shuttle wagon's places for road vehicles, front to back ("car", "coach", "lorry"; a coach's place also takes a car), one for each load part it shows (#1197)
 
 [vehicle_performance]
@@ -286,6 +287,7 @@ gross_mass_t = 19.0
 axles = 2                    # on the ground; 0 for ships and aircraft
 turning_radius_m = 11.0      # see below
 max_gradient_pct = 15.0      # steepest start at full load; 0 if not applicable
+min_curve_radius_m = 0.0     # rail only: tightest curve, track centre (#1258); 0 or left out for no check
 
 [vehicle_energy]
 primary = "diesel"           # see the sources below
@@ -339,7 +341,13 @@ The same keys serve every mode:
   train (a locomotive with its train, a power car with its trainset); hauled
   coaches and wagons have `power_kw = 0`, no acceleration and
   `primary = "none"`, but brakes of their own. `turning_radius_m` is the
-  tightest curve it can take; `max_units` how many run coupled;
+  tightest curve it can take; `min_curve_radius_m` (#1258) the same for
+  the curve check: a tram line through a street corner tighter than any of
+  its vehicles' is refused, with the reason on its card, and its trams keep
+  off such corners where another way leads on (5 to 2000 m; a rail vehicle
+  without it is not checked; a tram without it gets a note from the asset
+  checks; road vehicles may not have it). Every shipped tram has it: the
+  Lisbon two-axle car 10 m, the others their turning radius; `max_units` how many run coupled;
   `gauge_mm` the track gauge (a metre-gauge tram only runs on metre-gauge
   track, see the rail presets; a train with none runs on the rules' gauge
   for its kind and is built to the other gauges that kind's track is laid
@@ -368,8 +376,15 @@ The same keys serve every mode:
   Montreal, Mexico City, Santiago and Lausanne metros' trains); a
   rubber-tyred train runs only on metro track equipped for rubber tyres,
   pistes and guide bars beside the rails, while steel-wheeled trains run on
-  that track too (docs/TRANSIT.md, "Rubber-tyred metro"). Another word is
-  refused. Only rail vehicles take these keys; a second gauge must differ from the first.
+  that track too (docs/TRANSIT.md, "Rubber-tyred metro"). `central_rail`
+  (#1261) is a guided tram on rubber tyres steered by one central rail, of
+  the Translohr type: it runs only on tram track with a central rail, and
+  no tram on steel wheels runs there; its `gauge_mm` is left out, as that
+  track has none (docs/TRANSIT.md, "Guided trams on a central rail").
+  Another word is refused. A tram with `tram_train = true` (#1263) also runs from street
+  track onto commuter and main-line track of its gauge, under a wire of one
+  of its `power_systems` (docs/TRANSIT.md, "Single track, gauntlet track and
+  tram-trains"). Only rail vehicles take these keys; a second gauge must differ from the first.
 - **Water.** Acceleration and braking are tiny (a ferry's crash stop is
   about 0.1 m/s²); `turning_radius_m` is the turning circle; no axles.
 - **Air.** Acceleration is on the take-off run and braking on the landing
@@ -1392,7 +1407,7 @@ already.
 | `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate; animals in a later wave |
 | `core.people` | europe-people | As is |
 | `core.signs` | europe-signs | The Vienna Convention set, with its `-lh` variants |
-| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry |
+| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry, tram signal heads by region and the tram points indicator (#1259) |
 | `core.catenary` | europe-catenary | Generic AC and DC masts, tram and trolleybus poles; later one family per power system |
 | `core.transit` | europe-transit (neutral parts) | Stops, BRT, depots, metro entrances, cable cars, monorail, maglev, tube, platforms |
 | `core.ports`, `core.airports` | europe-ports, europe-airports | Renamed only |
@@ -1674,6 +1689,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |
 | `core.vehicles-china` | 350 km/h high-speed trainset (3.36 m wide), suburban unit, six-axle locomotive and long-distance coaches | Wide-bodied metro, tram |
 | `core.vehicles-japan` | 1067 mm commuter units (current and 1963-1984), limited express unit, diesel car; 16-car standard-gauge Shinkansen | Subway, tram |
+| `core.vehicles-guided-trams` | none | Guided trams on a central rail of the Translohr type (#1261, below): STE3 25 m, STE4 32 m, STE6 46 m |
 | `core.vehicles-channel-tunnel` | The Channel Tunnel's shuttles for cars, coaches and lorries, Eurostar's Class 373 and 374, the Class 92, through-freight wagons, diesel rescue locomotives (#1196, below) | none |
 
 Every rail vehicle has a `line_kind`, its gauge (and `second_gauge_mm`
@@ -2134,6 +2150,85 @@ ones and about 800 m for the third generation. The North of London set is
 variants, the ICE 3 and other trains tested in the tunnel, the construction
 locomotives.
 
+### Guided trams on a central rail (#1261)
+
+`core.vehicles-guided-trams`, made by `Tools/assets/guided_trams.py`, holds
+trams of the Translohr type: rubber tyres on the road, steered by one
+central guide rail that pairs of steel guide wheels clamp on every axle
+(`running_gear = "central_rail"`, docs/TRANSIT.md, "Guided trams on a
+central rail"). They run only on tram track with a central rail. No gauge
+is written: that track has none.
+
+| Asset | Length | Axles | Places | In service from | Runs in |
+| --- | --- | --- | --- | --- | --- |
+| `translohr-ste3` | 25 m | 4 | 34 seats, 93 standing | 2007 | Paris T5, Padua |
+| `translohr-ste4` | 32 m | 5 | 44 seats, 126 standing | 2006 | Clermont-Ferrand, Venice-Mestre |
+| `translohr-ste6` | 46 m | 7 | 64 seats, 190 standing | 2014 | Paris T6 |
+
+Sourced (#1257: the NTL 2013 comparison and an Alstom Translohr brochure):
+the lengths, 2.20 m wide, 2.9 m to the roof, the tightest curve of 10.5 m
+(`min_curve_radius_m` and `turning_radius_m`), the steepest grade of 13 %,
+at most 9 t an axle, 750 V DC overhead with one pantograph. The years are
+each length's first line (Wikipedia, "Translohr"). Estimates: 70 km/h
+(French Wikipedia only), places (about 5 standing a square metre), masses
+(0.95 t a metre, which keeps every axle under 9 t), power, energy and
+prices. The STE5 (39 m, Medellín) is left out.
+
+The models are stylised and the same on both sides: a cab module at each
+end with a sloped nose and a deep windscreen in a black mask, headlights
+and tail lights named for their end (`headlight+z`, `taillight-z`, ...),
+passenger modules with glazing and a double sliding door each side
+(`door+z`, `door-z`), short axle modules between them with the gangway's
+dark bellows, twin tyres on each axle 1.7 m apart over the tyre paths, the
+guide wheels in a V over the rail, and the pantograph on the middle
+passenger module. White with a dark glazing band and grey skirts, as the
+Paris trams run; no operator's logo or name. How many modules each length
+has is a drawing choice, not the maker's.
+
+## Trams of the world (#1264)
+
+`core.vehicles-trams` (`Tools/assets/world_trams.py`) holds trams the
+country packs and `core.europe-vehicles` do not cover, each after a real
+type in its real colours, without logos. They are drawn from the country
+packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
+`taillight±z`) and their `asset.toml` is written by
+`country_vehicles.vehicle_toml`, so they read like the rest of the stock.
+
+| Id | After | Size | Gauge, power | Tightest curve |
+|---|---|---|---|---|
+| `tram-train` | the Karlsruhe-type dual-system tram-trains (GT8-100D/2S-M, Stadler CITYLINK VDV TramTrain) | 37.2 × 2.65 m, three sections, 4 doors a side, 100 km/h | 1435 mm; 750 V DC and 15 kV 16.7 Hz | 22 m |
+| `hk-double-deck-tram` | Hong Kong Island's double-deck trams | 8.84 × 1.9 m, two decks (4.25 m roof), one two-axle truck, a trolley pole | 1067 mm; 550 V DC (600 V too) | 11.0 m |
+| `au-w-class-tram` | Melbourne's W-class (W5/W6) | 14.6 × 2.74 m, drop centre, two bogies, a pantograph | 1435 mm; 600 V DC | 15 m (estimate) |
+
+- Every one sets `min_curve_radius_m` in `[vehicle_performance]`, the tightest curve
+  it takes (#1258 reads it and refuses a corner tighter than the vehicle).
+  Sources: Stadler's CITYLINK VDV TramTrain data sheet (2025, "smallest
+  traversable curve radius" 22 m, for the Karlsruhe, Saarbrücken and
+  Heilbronn networks; 37.2 m, 2.65 m, 750 V DC + 15 kV AC, 100 km/h); a
+  1967 Hong Kong Government report as quoted on railforums.co.uk (cars
+  "29 feet long, 14 feet 9 inches in height ... designed for ... 36 foot
+  radius curves"), with the University of Hong Kong's record of the
+  fifth-generation car (8.8 × 1.9 m); for the W class no figure was found:
+  Melbourne's old street corners are tighter than the 25 m that Yarra
+  Trams' standard CE-019-ST-0006 sets for new track, and 15 m is an
+  estimate for a 14.6 m bogie car. W-class size: Tramway Museum Society of
+  Victoria (48 ft, 52 seated and 93 standing) and railtram.com.au (the W5's
+  2.74 m body against the W2's 2.29 m).
+- The tram-train is a tram (`role = "tram"`, `line_kind = "tram"`) marked
+  `tram_train = true`, the key the tram-train rule (#1263) reads; its
+  `power_systems` take the main line's 15 kV 16.7 Hz as well as the
+  street's 750 V DC, as it runs onto main-line track only under a wire it
+  takes.
+- The Hong Kong car has its doors on its left only (+x in glTF, which the
+  game mirrors: the right of a vehicle facing +Z is -x), so it is
+  single-ended (`cabs = 1`) and turns on loops, as Hong Kong's do.
+- The other figures (power, masses, costs, energy) are estimates in the
+  manner of the country packs.
+
+`TramAssetsTests` checks the pack (the checks pass without warnings, the
+gauges, sizes, power systems and tightest curves), and the wall fittings
+below.
+
 ## The base game's city assets
 
 `core.europe-city` widens the choice for every zone, so streets do not
@@ -2354,6 +2449,23 @@ sizes, the `.osmod` reads back).
   bridges; a family's models are `<family>-rail-...` and any missing one falls back to the
   original set. Only the original set is drawn so far; the other families' models and the
   presenter's choice of family are still to do.
+  Round tight tram corners, as in Lisbon (#1264), two fittings that hang
+  where the wires need them, type `prop` (drawn by the wires, not bought)
+  and drawn about their fixing rather than the ground: `tram-wall-rosette`,
+  a cast rosette bolted to a building's front with a rod insulator and a
+  turnbuckle (wall face 0.29 m behind its origin, eye 0.31 m in front, +Z
+  out to the street), and `tram-curve-pull-off`, the clamp, registration
+  arm and insulator where a pull-off wire holds a tram's contact wire on a
+  curve (clamp 0.367 m behind its origin, pulled along +Z). On a street
+  with tram wires whose pavement on one side is narrower than 2.1 m (a pole
+  0.6 m from the kerb, the pole and 1.2 m to walk past it:
+  `TramWireAnchors`), the presenter fixes that side's span wires, and the
+  pull-off wires at its junction corners and curves, to a rosette on the
+  building's front at the street's edge, 7 m up, instead of a pole; a
+  street with a rosette on either side hangs its tram wires from span wires,
+  not tram poles. Every pull-off wire over a tram's contact wire (not a
+  railway's, nor one shared with trolleybus wires) clamps it with a
+  pull-off fitting.
   On streets with tram wires only it stands a centre pole between two
   tracks on a reservation (a median, planting or buffer between them, or
   tram track of its own), otherwise a side pole at the kerb for each track;
@@ -2519,6 +2631,13 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   and work as port facilities when placed on the shore (issue #213, see
   "Ports and piers" above); the airport and railway pieces are not in
   play yet.
+  `core.europe-railways` also carries the tram signal heads of #1259, from
+  `tram_signals.py` (which europe_railways.py imports): `tram-signal-bars`,
+  `tram-signal-bars-north-america`, `tram-signal-arrows`,
+  `tram-signal-four-lights` and `tram-points-indicator`, only the head (back
+  at z = 0, facing +Z, the game stands it on a post), its lenses dark: the
+  game lights them itself where Core's `TramSignals.ShapeOf` puts the lamps
+  (docs/design/TRAFFIC.md, "Tram signals").
 - **`core.europe-landmarks`** (`europe_landmarks.py`): fourteen original,
   generic landmarks for any map, placed by hand: gothic cathedral,
   romanesque church, ruined abbey, hilltop castle, town walls and gate,

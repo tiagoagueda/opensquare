@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Traffic;
 
 namespace OpenSquare.Simulation.Traffic
@@ -35,6 +36,13 @@ namespace OpenSquare.Simulation.Traffic
         /// the wires. Every route the agent takes, first or rerouted, obeys it.
         /// </summary>
         public Func<Lane, bool> LaneFilter;
+
+        /// <summary>
+        /// Turns it may not take, or null for none (#1258): a tram's line keeps off track corners
+        /// tighter than its vehicles' tightest curve (<see cref="Turn.TrackRadius"/>). Every route
+        /// the agent takes obeys it, as <see cref="LaneFilter"/>; not saved either.
+        /// </summary>
+        public ICollection<int> BannedTurns;
 
         /// <summary>
         /// How much longer it counts a second on a road of each class (<see cref="Lane.RoadClass"/>,
