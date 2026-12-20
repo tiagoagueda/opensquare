@@ -1,10 +1,13 @@
 # Runs Unity in batch mode for CI and local checks. Windows (PowerShell 5.1
 # or 7); on Linux and macOS use unity.sh, which takes the same commands.
 #
-#   Tools\ci\unity.ps1 test-editmode [results.xml]
+#   Tools\ci\unity.ps1 test-editmode [results.xml] [categories]
 #   Tools\ci\unity.ps1 test-playmode [results.xml]
 #   Tools\ci\unity.ps1 build <linux|windows|macos> [output path]
 #   Tools\ci\unity.ps1 asset-editor <linux|windows|macos> [output path]
+#
+# [categories] plays only those tests: Text, or all but one with "!Slow"
+# (docs\CI.md, "Test tiers").
 #
 # "build" makes the game's player (Build\<target>\), "asset-editor" the
 # asset editor's (Build\AssetEditor<target>\, docs\ASSETS.md "Builds").
@@ -24,7 +27,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 
 function Show-Usage {
-    Write-Host 'Tools\ci\unity.ps1 test-editmode [results.xml]'
+    Write-Host 'Tools\ci\unity.ps1 test-editmode [results.xml] [categories]'
     Write-Host 'Tools\ci\unity.ps1 test-playmode [results.xml]'
     Write-Host 'Tools\ci\unity.ps1 build <linux|windows|macos> [output path]'
     Write-Host 'Tools\ci\unity.ps1 asset-editor <linux|windows|macos> [output path]'
@@ -59,7 +62,9 @@ switch ($Command) {
     'test-editmode' {
         $results = if ($Arg1) { $Arg1 } else { Join-Path $root 'Logs\editmode-results.xml' }
         # No -quit with -runTests. Exit code 2 means tests failed, 3 means the run could not start.
-        $code = Invoke-Unity 'Logs\ci-editmode.log' @('-runTests', '-testPlatform', 'EditMode', '-testResults', $results)
+        $testArgs = @('-runTests', '-testPlatform', 'EditMode', '-testResults', $results)
+        if ($Arg2) { $testArgs += @('-testCategory', $Arg2) }
+        $code = Invoke-Unity 'Logs\ci-editmode.log' $testArgs
         Write-Host "Results: $results"
         exit $code
     }

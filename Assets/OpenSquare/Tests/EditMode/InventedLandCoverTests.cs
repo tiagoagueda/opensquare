@@ -49,6 +49,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void MuchWoodsMakesMoreNaturalLandAndTheSameSeedTheSamePlan()
         {
             ProceduralSettings some = ProceduralSettings.Fresh(7), much = some;

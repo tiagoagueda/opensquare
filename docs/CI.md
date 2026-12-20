@@ -2,9 +2,9 @@
 
 **Status: running** (issue #379, 28 November 2026). Every push, and every pull
 request from a fork, runs the plain .NET tests on the shared Linux runner, twice (the
-second time under the pt-PT culture). Every push to this repository runs the
-Unity edit-mode tests on a Windows runner labelled `unity` (pegasus or
-frigg); pushes to `main` (and manual runs) also build the Windows player
+second time under the pt-PT culture). Every push to this repository runs
+Unity edit-mode tests on a Windows runner labelled `unity` (all of them, or
+the fast ones: [Test tiers](#test-tiers)); pushes to `main` (and manual runs) also build the Windows player
 there, in the same job. Pull requests don't run on those runners (see
 [Pull requests and the Unity runner](#pull-requests-and-the-unity-runner)).
 Pushing a version tag (`v0.1.0-alpha`) builds and publishes a release (see
@@ -42,6 +42,7 @@ tab.
 | `.forgejo/workflows/vulnerable-packages.yml`, `Tools/ci/vulnerable_packages.py` | A daily check for NuGet packages with a known vulnerability (issue #1019). Tests: `test_vulnerable_packages.py`. |
 | `Tools/ci/third-party-binaries.json`, `check_third_party.py` | The precompiled libraries, their versions and SHA-256 ([Updating third-party binaries](#updating-third-party-binaries), issue #1019). |
 | `Tools/ci/run-timing.ps1`, `ci_times.py` | The timing line at the end of each Unity run, and the medians over many runs ([How long CI takes](#how-long-ci-takes), issue #1301). Tests: `test_ci_times.py`. |
+| `.forgejo/workflows/unity-pr.yml`, `Tools/ci/test-tier.ps1`, `rerun_for_pull_request.py`, `slow_tests.py` | Which edit-mode tests a run plays ([Test tiers](#test-tiers), issue #1303). Tests: `test_slow_tests.py`. |
 | `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`, `runner-prune.ps1`, `player-smoke.ps1` | The Unity workflows' shared steps ([The runners](#the-runners); issue #1021). |
 
 All of it also works locally.
@@ -101,6 +102,7 @@ Tools/ci/unity.sh build linux|windows|macos  # player into Build/<target>/
 Tools/ci/unity.sh asset-editor linux|windows|macos  # asset editor into Build/AssetEditor<target>/
 
 .\Tools\ci\unity.ps1 test-editmode           # Windows
+.\Tools\ci\unity.ps1 test-editmode Logs\fast.xml '!Slow'   # the fast tier
 .\Tools\ci\unity.ps1 build windows
 .\Tools\ci\unity.ps1 asset-editor windows
 ```
@@ -408,6 +410,40 @@ How the Unity jobs work, and why:
   pegasus has no Mac build support, so there is no macOS player. Nor is the
   asset editor built (see below).
 
+## Test tiers
+
+A hundred or so of the nearly ten thousand edit-mode tests take three quarters
+of the time, so a run plays one of three sets (issue #1303):
+
+| Tier | Plays | When |
+| --- | --- | --- |
+| full | every test | `main`, a run started by hand, and a branch with an open pull request |
+| fast | all but the category `Slow`, about a quarter of the time | a push to any other branch |
+| text | only the category `Text` | a push to `weblate`, which changes only translation files |
+
+`Tools/ci/test-tier.ps1` chooses, asking the server for open pull requests;
+when it cannot ask, the run is full. The log says which tier and why (`Test
+tier: fast (no open pull request from ...)`), the test totals name it, and
+`tier.txt` in the run's results folder keeps it. The .NET job always plays all
+its tests, the slow ones too.
+
+**When a pull request opens**, `unity-pr.yml` restarts the Unity run of its
+head commit, which now finds the pull request and plays every test; the result
+replaces the fast one in the commit's `(push)` status. So before merging, read
+the status on the pull request, not an earlier one on the branch. The workflow
+is a short container job and never reaches a Unity runner. If it fails, restart
+the commit's Unity run by hand (Actions tab, "Re-run all jobs"). **To get a
+full run without a pull request,** start **Unity** from the Actions tab on the
+branch; that also builds the player, and Forgejo gives such a run no status on
+the commit.
+
+**Marking a test:** one that takes more than about 3 s on pegasus gets
+`[Category(TestCategories.Slow)]`, on the method, or on the class when the
+whole fixture is slow. One that reads the language files gets
+`[Category(TestCategories.Text)]` (both in `TestTimeouts.cs`). After each full
+run `Tools/ci/slow_tests.py` lists the tests over 5 s without the mark and
+those with it under 1 s: a warning in the log, never a failure.
+
 ## How long CI takes
 
 Every Unity run ends with one line that says where its time went (issue
@@ -484,8 +520,8 @@ request's code to pegasus or frigg. What stands in the way:
   so no pull request here can name them, or run the Unity jobs in a
   throwaway virtual machine as a user with no other rights.
 
-- **A branch in this repository** gets the Unity tests on every push, before
-  and after its pull request is opened.
+- **A branch in this repository** gets the fast Unity tests on every push, and
+  all of them once its pull request is open ([Test tiers](#test-tiers)).
 - **A pull request from a fork** gets the .NET tests (in a container on the
   shared runner) once a maintainer has read it and approved the run (see
   above). For the Unity tests, a maintainer reads the change,

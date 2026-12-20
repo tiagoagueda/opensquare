@@ -16,6 +16,7 @@ namespace OpenSquare.Tests
     /// car table and its one job (gap search and formula, TrafficSim.Cars.cs); the <c>RoundFive</c>
     /// tests run that job's code as plain C#, so they need no Burst and run with the others.
     /// </summary>
+    [Category(TestCategories.Slow)]
     public class TrafficBurstTests
     {
         static TrafficSim Traffic(GridNetwork.Options options, int trips, uint seed, bool burst, bool halfCoarse, bool reuse = true, bool motorcycles = false)
@@ -616,6 +617,7 @@ namespace OpenSquare.Tests
 
     /// <summary>The traffic step with car following managed and in Burst (#565), on the benchmark's busy grid.</summary>
     [Category(Benchmark.Category)]
+    [Category(TestCategories.Slow)]
     public class TrafficBurstBenchmarks
     {
         static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true, bool gather = false, bool admission = false)

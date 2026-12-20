@@ -375,6 +375,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SilentStrangersAreCappedAndAJoinerGetsInAfterThem()
         {
             Node s = Server();
