@@ -295,6 +295,10 @@ namespace OpenSquare.Commands
                     long drawn = ImportPhases.Start();
                     RoadNetworkEditor.GradeDrawnBeds(entityManager);
                     ImportPhases.Stop("import: beds graded where the roads are drawn", drawn);
+                    // And the walls where two of the roads lie side by side at different heights (#1205, RoadNetworkEditor.SideWalls.cs).
+                    long walls = ImportPhases.Start();
+                    RoadNetworkEditor.BuildSideWalls(entityManager);
+                    ImportPhases.Stop("import: walls between roads at different heights", walls);
                 }
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();

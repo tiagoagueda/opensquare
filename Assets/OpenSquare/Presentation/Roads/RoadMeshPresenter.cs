@@ -376,6 +376,21 @@ namespace OpenSquare.Presentation.Roads
             return material;
         }
 
+        /// <summary>The roads' retaining walls in this update, read when the first road is drawn again.</summary>
+        Dictionary<ulong, List<WaterWall>> m_WallsByRoad;
+        int m_WallsRead = -1;
+
+        void AddShelf(EntityManager em, Entity segment, in RoadSegment s)
+        {
+            if (m_WallsRead != Time.frameCount)
+            {
+                m_WallsRead = Time.frameCount;
+                m_WallsByRoad = RoadNetworkEditor.WallsByRoad();
+            }
+
+            RoadNetworkEditor.AddShelf(em, segment, s.Curve, m_WallsByRoad, m_Builder.Shelf);
+        }
+
         void SyncSegments(EntityManager em, bool holding)
         {
             using NativeArray<Entity> entities = m_SegmentQuery.ToEntityArray(Allocator.Temp);
@@ -452,6 +467,7 @@ namespace OpenSquare.Presentation.Roads
                 // Where pieces still overlap at a node, the main road lies on top (#1203).
                 m_Builder.SurfaceBias = ribbon != null && ribbon.Lift >= 0f ? ribbon.Lift : SurfaceBias(section);
                 m_Builder.Ribbon = ribbon;
+                if (!elevated) AddShelf(em, entities[i], s); // its edge held by a wall over the road beside it (#1205)
                 if (!elevated && RoundaboutDesign.IsRing(section))
                 {
                     // A roundabout's ring: its wedge of the island, and spiral markings where a road leaves at its end.
@@ -687,6 +703,7 @@ namespace OpenSquare.Presentation.Roads
                 {
                     // The roads' own meshes meet here (#1250, #1251): a fork's lane line and gore, and no plate nor junction paint.
                     m_Builder.Clear();
+                    foreach (NodeSegment arm in buffer) AddShelf(em, arm.Segment, em.GetComponentData<RoadSegment>(arm.Segment));
                     m_Ribbons.AddNode(entities[i], m_Builder);
                     Apply(view);
                     view.Revision = math.max(1u, nodes[i].Revision);

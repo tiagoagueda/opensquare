@@ -1539,7 +1539,7 @@ namespace OpenSquare.Simulation.Roads
             bool walled = IsWalled(em, segment);
             if (newHalfWidth > oldHalfWidth + 0.01f)
             {
-                if (walled && apply) OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);
+                if (apply) OpenSquare.Simulation.Utilities.WaterworksSession.Current?.RemoveRoadWalls(RoadId(em, segment), forget: false);   // an import's side walls too (#1205)
                 GradeSegment(em, segment, newHalfWidth, (newHalfWidth - oldHalfWidth) * 2f, context, ref grading, ref structures, walls: walled, apply: apply);
             }
             else if (walled && newHalfWidth < oldHalfWidth - 0.01f)

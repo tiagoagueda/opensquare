@@ -2595,8 +2595,25 @@ stands, the ground is graded again where a road on the ground is drawn more than
 the road's own line. Every other road's and railway's bed stays as it is, and the
 new slopes end at theirs. Nothing is filled where water stands, nor further under a
 bridge than its abutment. Before, a slip road that joined just before a bridge
-hung down the abutment, by 8.6 m at Almada. Two roads so close that their beds
-overlap at different heights still share the ground between them.
+hung down the abutment, by 8.6 m at Almada.
+
+**Walls between roads at different heights** (`SideWalls`,
+`RoadNetworkEditor.BuildSideWalls`, #1205). Two roads side by side with no room
+for a 1:1.5 slope between them, such as a slip road going down into a cutting a metre from
+its carriageway, meet in a step. Roads are laid on the ground, and the ground has
+a grid (2 m beside a road), so where the step ran aslant to it both roads' edges
+climbed up and down it: a white sawtooth up to 7.5 m high at Almada. Now, last of all, a
+retaining wall is built along the upper road's edge as drawn wherever the step
+is 0.75 m or more, going on while it is 0.3 m or more and up to 10 m. Where
+there is room for part of a slope, the slope goes up to the wall's foot. The ground is
+the lower road's as far as 0.75 m behind the wall, under the upper road, at 0.5 m
+detail, so its step is hidden and no ground stands above either road; the upper
+road's surface keeps its level out to its edge (`RoadShelf`), and a central reserve
+there lies at the wall's foot. Where the two surfaces are drawn over each other, by up to
+1.7 m, the wall stands under the upper one. The walls are ordinary
+retaining walls kept under the upper road's segment (`WaterWall.RoadId`, see
+[MAPS.md](MAPS.md)): saved, split and removed with it, and free. The player's roads
+get them only with the walls switch above.
 
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it
