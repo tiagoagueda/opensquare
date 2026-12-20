@@ -216,7 +216,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>Whether a piece's height comes from the plan: a railway, a road bridge or lifted street, or a motorway or trunk road (#1254), not sunk.</summary>
         public static bool Planned(OsmStreetPiece p)
         {
-            if (p?.Profile == null || p.Tunnel) return false;
+            if (p?.Profile == null || p.Tunnel || p.OnDeck) return false;
             if (p.StartLevel < 0 || p.EndLevel < 0 || p.EdgeStartLevel < 0 || p.EdgeEndLevel < 0) return false;
             if (p.Lifted && p.Profile.Level < 0) return false;
             return p.Profile.Rail != null || Structure(p) || GroundRoad(p);
@@ -224,7 +224,7 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>A motorway or trunk road, or one of their slip roads, on the ground (#1254): its heights come from a filtered ground.</summary>
         public static bool GroundRoad(OsmStreetPiece p) =>
-            p?.Profile != null && p.Profile.Rail == null && !p.Bridge && !p.Tunnel && !p.Lifted &&
+            p?.Profile != null && !p.OnDeck && p.Profile.Rail == null && !p.Bridge && !p.Tunnel && !p.Lifted &&
             (p.Profile.Class == RoadClass.Motorway || p.Profile.Class == RoadClass.Trunk);
 
         /// <summary>Whether a piece stands off the ground: what the surface model shows over it or under it is not the ground of a road beside it.</summary>
@@ -298,7 +298,7 @@ namespace OpenSquare.Core.Roads.Osm
             var landings = new HashSet<(long, long)>();
             foreach (OsmStreetPiece p in pieces)
             {
-                if (p?.Profile == null || Planned(p)) continue;
+                if (p?.Profile == null || p.OnDeck || Planned(p)) continue;
                 landings.Add(Key(p.A.X, p.A.Y));
                 landings.Add(Key(p.D.X, p.D.Y));
             }

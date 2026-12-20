@@ -43,6 +43,7 @@ namespace OpenSquare.Commands
         {
             if (!MapSession.HasMap || pieces == null || pieces.Count == 0) return;
             TerrainMap map = MapSession.Current;
+            ImportStreetsCommand.JoinToDecks(em, pieces);   // #925, #1205
             ImportStreetsCommand.SinkTunnels(pieces);   // #1205
             long phase = ImportPhases.Start();
             ImportHeightPlan.PlanWhole(pieces, RulesFor(em, map, new OsmStreetSections { RailSides = Core.Setup.GameSetup.Current.TrafficSides },

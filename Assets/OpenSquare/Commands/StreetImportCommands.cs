@@ -287,6 +287,8 @@ namespace OpenSquare.Commands
                 CheckGores(entityManager);
                 ImportPhases.Stop("batch: one-sided gores checked", gores);
 
+                if (decks != null) BarHairpins(entityManager);   // no turning round where a landmark's deck ends (#1205)
+
                 // Signals and crossings where OSM has them (issue #566), once the batch's streets stand.
                 long controls = ImportPhases.Start();
                 foreach (OsmStreetPiece piece in Pieces)

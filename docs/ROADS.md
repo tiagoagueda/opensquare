@@ -1073,7 +1073,12 @@ Core/Assets):
   left out, the part of a way running onto a deck is cut off where the deck
   takes over, and a way ending within 30 m of a deck end of its network is
   joined to it, at the deck's height (a viaduct up to a deck in the air)
-  and along its heading. A street on the ground passing under a high deck
+  and along its heading. In a city import only the streets OSM joins to the
+  bridge there, or that end short of it heading for it, are joined
+  (`OsmDeckJoins`, #1205): a road under the deck's end stays on its ground. A
+  deck is one road where OSM has a motorway bridge's two carriageways apart, so
+  the turn from one one-way road straight back into another is barred at its
+  end. A street on the ground passing under a high deck
   is not touched. The import's progress bar and its closing notification
   count the ways it left out, cut at a deck and joined to a deck's end,
   each way once (`DeckImportTally`).

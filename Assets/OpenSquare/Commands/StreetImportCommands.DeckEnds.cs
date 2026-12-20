@@ -76,6 +76,70 @@ namespace OpenSquare.Commands
             return join;
         }
 
+        /// <summary>
+        /// Settles, over all the pieces of an import before its first batch, which join a landmark's deck and which the deck is
+        /// (<see cref="OsmDeckJoins"/>). Before the heights are planned, so a street joined to a deck is planned to its height.
+        /// </summary>
+        public static void JoinToDecks(EntityManager em, IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            DeckJoin decks = ReadDecks(em);
+            if (decks == null) return;
+            var sections = new OsmStreetSections { RailSides = Core.Setup.GameSetup.Current.TrafficSides };
+            OsmDeckJoins.Mark(pieces, decks.Lines, decks.Ends, piece => NetworkOf(sections.For(piece.Profile)), GroundAt);
+        }
+
+        /// <summary>
+        /// Bars the turns from one one-way road at a landmark's deck end straight back into another (#1205). OSM has a motorway bridge's two
+        /// carriageways apart; the landmark's deck is one road with one node at its end, where both meet, and routes turned round there
+        /// across the motorway: every stuck car of the Sacavem test run was on one. Again after each batch, as a road cut by a later
+        /// crossing is a new one there.
+        /// </summary>
+        static void BarHairpins(EntityManager em)
+        {
+            var rules = new List<JunctionLaneRule>();
+            var entering = new List<(Entity Road, float2 Away)>();
+            var leaving = new List<(Entity Road, float2 Away)>();
+            foreach (LandmarkDeckEnd end in RoadNetworkEditor.LandmarkDeckEnds(em))
+            {
+                if (end.Free || end.DeckNetwork != DeckNetwork.Road) continue;
+                entering.Clear();
+                leaving.Clear();
+                foreach (NodeSegment arm in em.GetBuffer<NodeSegment>(end.Node, isReadOnly: true))
+                {
+                    Entity road = arm.Segment;
+                    if (road == end.Segment || !em.Exists(road) || em.HasComponent<LandmarkDeck>(road)) continue;
+                    CrossSection section = SegmentCrossSection.Read(em, road);
+                    if (!section.IsOneWay) continue;
+                    RoadSegment data = em.GetComponentData<RoadSegment>(road);
+                    bool fromHere = data.Start == end.Node;
+                    float3 away = fromHere ? data.Curve.Direction(0f) : -data.Curve.Direction(1f);
+                    bool leaves = fromHere == section.Count(LaneType.Driving, LaneDirection.Forward) > 0;
+                    (leaves ? leaving : entering).Add((road, math.normalizesafe(away.xz)));
+                }
+
+                if (entering.Count == 0 || leaving.Count == 0) continue;
+                LaneConnectionEditor.GetRules(em, end.Node, rules);
+                int had = rules.Count;
+                foreach ((Entity from, float2 back) in entering)
+                {
+                    foreach ((Entity to, float2 on) in leaving)
+                    {
+                        if (math.dot(back, on) < HairpinCos || rules.Exists(r => r.FromSegment == from && r.ToSegment == to)) continue;
+                        rules.Add(new JunctionLaneRule
+                        {
+                            FromSegment = from, FromLane = JunctionLaneRule.AnyLane, ToSegment = to, ToLane = JunctionLaneRule.AnyLane,
+                            Kind = LaneRuleKind.Disconnect, Vehicles = VehicleMask.None,
+                        });
+                    }
+                }
+
+                if (rules.Count > had) LaneConnectionEditor.SetRules(em, end.Node, rules);
+            }
+        }
+
+        /// <summary>The cosine of the widest angle between two roads out of a node whose turn from one to the other is a turn back: 60 degrees.</summary>
+        const float HairpinCos = 0.5f;
+
         /// <summary>A section's network as a deck's: railway, path (no lane for vehicles) or road.</summary>
         static DeckNetwork NetworkOf(CrossSection section) =>
             section.Network == TrackNetwork.Rail ? DeckNetwork.Rail
@@ -92,6 +156,13 @@ namespace OpenSquare.Commands
         OsmStreetPiece FitToDecks(EntityManager em, OsmStreetPiece piece, CrossSection section, DeckJoin decks, Dictionary<int, float2> edgeHeights)
         {
             if (decks == null || piece == null || section == null) return piece;
+            if (piece.OnDeck)
+            {
+                Count(piece.WayId, DeckEnds.ImportChange.Dropped);
+                Carried++;
+                return null;
+            }
+
             var points = new List<(double X, double Z)>();
             if (piece.Points != null && piece.Points.Length >= 2)
             {
@@ -104,7 +175,8 @@ namespace OpenSquare.Commands
             }
 
             bool elevated = piece.Bridge || (piece.Lifted && (piece.StartLevel > 0 || piece.EndLevel > 0));
-            DeckEnds.Fit fit = DeckEnds.FitApproach(points, NetworkOf(section), elevated, decks.Lines, decks.Ends, DeckEnds.ImportRadius, GroundAt);
+            DeckEnds.Fit fit = DeckEnds.FitApproach(points, NetworkOf(section), elevated, decks.Lines, decks.Ends, DeckEnds.ImportRadius, GroundAt,
+                joinStart: !piece.StartOffDecks, joinEnd: !piece.EndOffDecks);
             if (!fit.Changed) return piece;
             Count(piece.WayId, fit.Change);
             if (fit.Points == null)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Osm;
 using OpenSquare.Tests.JunctionFixtures;
@@ -18,7 +19,7 @@ namespace OpenSquare.Tests.HeightFixtures
     [TestFixture]
     public class TwoLevelRoomTests
     {
-        const string Almada = "sunk-links-roundabout-almada", Lumiar = "viaduct-turns-eixo-ns-lumiar";
+        const string Almada = "sunk-links-roundabout-almada", Lumiar = "viaduct-turns-eixo-ns-lumiar", Sacavem = "landmark-deck-end-a1-sacavem";
 
         static IEnumerable<string> Clips() =>
             Directory.GetFiles(ImportedJunction.Folder, "*.ground").Concat(Directory.GetFiles(HeightFixture.Folder, "*.ground")).Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal);
@@ -169,6 +170,64 @@ namespace OpenSquare.Tests.HeightFixtures
             double ground = fixture.Ground(pass.At.X, pass.At.Y);
             Assert.That(Height(fixture, under, pass.At), Is.EqualTo(ground).Within(2.0));
             Assert.That(Height(fixture, deck, pass.At), Is.LessThan(ground + 8.5));
+        }
+
+        // ---------------------------------------------------------------- the streets at a landmark's deck (Sacavem)
+
+        static readonly DeckEnd s_End = new DeckEnd(0, true, DeckNetwork.Road, 0.3, 40, -0.4, -0.9932, -0.116, 0);
+
+        static HeightFixture AtTheDeck()
+        {
+            var fixture = new HeightFixture(Sacavem, ImportedJunction.Folder);
+            var line = new DeckEnds.Line { Network = DeckNetwork.Road, Reach = 21 };
+            line.Points.Add((0.3, 40, -0.4));
+            line.Points.Add((480, 41, 56));
+            OsmDeckJoins.Mark(fixture.Streets.Pieces, new[] { line }, new List<DeckEnd> { s_End }, _ => DeckNetwork.Road, fixture.Ground);
+            return fixture;
+        }
+
+        static bool OnTheEnd(NVector2 p) => NVector2.Distance(p, new NVector2((float)s_End.X, (float)s_End.Z)) < 0.1f;
+
+        /// <summary>The trunk road 10 m under the deck's end was joined to it by distance alone, with whatever else ended within 30 m.</summary>
+        [Test]
+        public void OnlyWhatOsmJoinsToTheBridgeIsJoinedToALandmarksDeck()
+        {
+            HeightFixture fixture = AtTheDeck();
+            List<OsmStreetPiece> pieces = fixture.Streets.Pieces;
+            long[] joined = pieces.Where(p => !p.OnDeck && (OnTheEnd(p.A) || OnTheEnd(p.D))).Select(p => p.WayId).Distinct().OrderBy(id => id).ToArray();
+            Assert.That(joined, Is.EqualTo(new long[] { 4319262, 22935272, 22935457, 344100529, 405372526 }));
+            foreach (OsmStreetPiece p in pieces.Where(p => p.WayId == 95119678 || p.WayId == 22935166))
+            {
+                Assert.That(p.OnDeck, Is.False);
+                Assert.That(OnTheEnd(p.A) || OnTheEnd(p.D), Is.False, p.WayId + " passes under the deck");
+                if (NVector2.Distance(p.A, default) < DeckEnds.ImportRadius) Assert.That(p.StartOffDecks, Is.True, p.WayId + " is left where it starts");
+                if (NVector2.Distance(p.D, default) < DeckEnds.ImportRadius) Assert.That(p.EndOffDecks, Is.True, p.WayId + " is left where it ends");
+            }
+
+            Assert.That(pieces.Where(p => p.WayId == 8136818).All(p => p.OnDeck), Is.True, "the bridge in the map is the landmark's");
+        }
+
+        [Test]
+        public void TheRoadsToALandmarksDeckClimbToItWithinTheirGrade()
+        {
+            HeightFixture fixture = AtTheDeck();
+            fixture.Rules.Existing = (x, z) => OnTheEnd(new NVector2((float)x, (float)z)) ? s_End.Y : (double?)null;
+            ImportHeightPlan.PlanWhole(fixture.Streets.Pieces, fixture.Rules);
+            int climbing = 0;
+            foreach (OsmStreetPiece p in fixture.Streets.Pieces)
+            {
+                if (p.OnDeck || p.Heights == null || (!OnTheEnd(p.A) && !OnTheEnd(p.D))) continue;
+                climbing++;
+                float[] h = p.Heights;
+                Assert.That(OnTheEnd(p.A) ? h[0] : h[h.Length - 1], Is.EqualTo(s_End.Y).Within(0.01), p.WayId + " meets the deck");
+                double step = (p.EndAlong - p.StartAlong) / (h.Length - 1);
+                for (int k = 1; k < h.Length; k++)
+                {
+                    Assert.That(Math.Abs(h[k] - h[k - 1]) / step, Is.LessThan(0.12), $"{p.WayId} climbs to the deck evenly, step {k} of {string.Join(" ", h)}");
+                }
+            }
+
+            Assert.That(climbing, Is.EqualTo(5));
         }
     }
 }

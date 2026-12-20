@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
@@ -130,6 +131,7 @@ namespace OpenSquare.UI
         /// <summary>Real lines per batch: each places stops and depots and finds paths, so a few at a time.</summary>
         public const int LineBatch = 10;
         IReadOnlyList<OsmStreetPiece> m_Pieces = Array.Empty<OsmStreetPiece>();
+        IReadOnlyList<OsmStreetPiece> m_ToPlan;   // all of them, until their heights are planned
         List<OsmBuilding> m_Buildings = new List<OsmBuilding>();
         int m_Next;
         int m_StreetBatch = FirstStreetBatch, m_BuildingBatch = FirstBuildingBatch;
@@ -256,14 +258,13 @@ namespace OpenSquare.UI
                 Last.Ways = streets.Ways;
                 Last.SkippedWays = streets.SkippedWays;
                 Last.MergedJunctions = streets.MergedJunctions;
-                if (KeepForAudit) Last.OsmPieces = m_Pieces;
+                if (KeepForAudit) Last.OsmPieces = m_Pieces.Select(p => p.Copy()).ToList();   // as OSM has them: the landmarks' decks move some (OsmDeckJoins)
             }
 
             if (buildingsError != null) m_Problems.Add(Translations.T("Could not read the map's buildings: {0}", buildingsError));
             else if (m_Buildings.Count == 0 && m_ResumeStage <= 2) m_Problems.Add(Translations.T("This map has no buildings: it was made before they were downloaded. Build the place again to import them."));
 
-            World planWorld = World.DefaultGameObjectInjectionWorld;
-            if (planWorld != null && planWorld.IsCreated) ImportHeights.PlanWhole(planWorld.EntityManager, m_Pieces); // every road's heights at once, before the batches (#1207)
+            m_ToPlan = m_Pieces;
             ApplyResumePlan(); // finishing an interrupted import (#1089): only what is left (CityImport.Resume.cs)
             Progress.Plan(CityImportProgress.Stage.Streets, m_Pieces.Count, CityImportProgress.StreetPieceWeight);
             Progress.Plan(CityImportProgress.Stage.Buildings, m_Buildings.Count, CityImportProgress.BuildingWeight);
@@ -353,6 +354,14 @@ namespace OpenSquare.UI
 
         void NextStreets()
         {
+            if (m_ToPlan != null)
+            {
+                // Every road's heights at once, before the batches (#1207), and once the landmarks stand: a road joined to a landmark's deck is planned to it.
+                World world = World.DefaultGameObjectInjectionWorld;
+                if (world != null && world.IsCreated) ImportHeights.PlanWhole(world.EntityManager, m_ToPlan);
+                m_ToPlan = null;
+            }
+
             int count = OsmStreetNetwork.NextBatch(m_Pieces, m_Next, m_StreetBatch);
             if (count == 0)
             {
