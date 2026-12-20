@@ -922,6 +922,34 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>
+        /// Adds <paramref name="by"/> (world east and north) to every sample of the blocks at some places, each block once: for
+        /// a change of layer 1 the ground must not show (#1238). It must be straight along the blocks' edges between their
+        /// samples, and 0 where they meet a block not given.
+        /// </summary>
+        internal void Shift(List<Unity.Mathematics.float2> places, Func<float, float, float> by)
+        {
+            var done = new HashSet<DetailBlock>();
+            foreach (Unity.Mathematics.float2 place in places)
+            {
+                DetailBlock block = BlockAt(place.x, place.y);
+                if (block == null || !done.Add(block)) continue;
+                int n = block.SamplesPerSide;
+                for (int z = 0; z < n; z++)
+                {
+                    for (int x = 0; x < n; x++)
+                    {
+                        float shift = by(MinX + (block.X + x * block.Spacing) * 0.5f, MinZ + (block.Z + z * block.Spacing) * 0.5f);
+                        if (shift != 0f) block.Set(x, z, block[x, z] + shift);
+                    }
+                }
+
+                int tx = block.X / TileHalves, tz = block.Z / TileHalves;
+                m_Touched.Add(Key(tx, tz));
+                GetTile(tx, tz).Changed();
+            }
+        }
+
+        /// <summary>
         /// Where blocks of different spacings meet along a line through a
         /// sample just written (half-metres from the map's corner), the finer
         /// block's samples on that line next to it follow the coarser block's

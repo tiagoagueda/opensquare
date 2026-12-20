@@ -67,6 +67,45 @@ namespace OpenSquare.Core.Terrain
                 return (near ? 2 : 0) + (Link ? 0 : 1);
             }
 
+            /// <summary>The same road without the points that lie within <paramref name="off"/> metres, sideways and in height, of the straight line between those kept.</summary>
+            public Strip Thinned(float off = 0.01f)
+            {
+                var keep = new List<int> { 0 };
+                for (int from = 0, last = X.Length - 1; from < last;)
+                {
+                    int to = from + 1;
+                    while (to < last && Straight(from, to + 1, off)) to++;
+                    keep.Add(to);
+                    from = to;
+                }
+
+                if (keep.Count >= X.Length) return this;
+                var thin = new Strip
+                {
+                    X = new float[keep.Count], Y = new float[keep.Count], Z = new float[keep.Count],
+                    HalfWidth = HalfWidth, Deck = Deck, Link = Link, StructureAtStart = StructureAtStart, StructureAtEnd = StructureAtEnd,
+                };
+                for (int k = 0; k < keep.Count; k++)
+                {
+                    thin.X[k] = X[keep[k]];
+                    thin.Y[k] = Y[keep[k]];
+                    thin.Z[k] = Z[keep[k]];
+                }
+
+                return thin;
+            }
+
+            bool Straight(int from, int to, float off)
+            {
+                for (int k = from + 1; k < to; k++)
+                {
+                    float away = CorridorShape.Locate(X[k], Z[k], X[from], Z[from], X[to], Z[to], false, false, out float t, out float _, out float _);
+                    if (away > off || Math.Abs(Y[from] + (Y[to] - Y[from]) * t - Y[k]) > off) return false;
+                }
+
+                return true;
+            }
+
             bool Near(float x, float z, int i)
             {
                 float dx = X[i] - x, dz = Z[i] - z;
@@ -76,7 +115,15 @@ namespace OpenSquare.Core.Terrain
 
         readonly Strip m_Own;
         readonly List<Strip> m_Strips = new List<Strip>();
-        readonly Dictionary<(int, int), List<(int Strip, int Piece)>> m_Cells = new Dictionary<(int, int), List<(int, int)>>();
+        readonly Dictionary<long, List<(int Strip, int Piece)>> m_Cells = new Dictionary<long, List<(int, int)>>();
+
+        /// <summary>The pieces whose side slopes may reach a cell, for a bed graded last.</summary>
+        readonly Dictionary<long, List<(int Strip, int Piece)>> m_SlopeCells = new Dictionary<long, List<(int, int)>>();
+
+        // The lists of the cell looked up last.
+        long m_LookedUp;
+        bool m_Looked;
+        List<(int Strip, int Piece)> m_Near, m_NearSlopes;
 
         /// <summary>How far beyond the other beds the slopes beside them hold too, metres; 0 for the beds alone.</summary>
         readonly float m_Slopes;
@@ -94,6 +141,9 @@ namespace OpenSquare.Core.Terrain
 
         public int Count => m_Strips.Count;
 
+        /// <summary>The roads added, in order.</summary>
+        public IReadOnlyList<Strip> Strips => m_Strips;
+
         /// <summary>Whether water stands at a place (east, north): the ground there is never raised, so a road's bed is no dam (#1238). Null to look at none.</summary>
         public Func<float, float, bool> Wet;
 
@@ -101,22 +151,32 @@ namespace OpenSquare.Core.Terrain
         {
             if (strip?.X == null || strip.X.Length < 2) return;
             int index = m_Strips.Count;
+            m_Looked = false;
             m_Strips.Add(strip);
-            float reach = strip.HalfWidth + Margin + (strip.Deck ? 0f : m_Slopes);
+            float reach = strip.HalfWidth + Margin;
             for (int k = 1; k < strip.X.Length; k++)
             {
-                int x0 = CellOf(Math.Min(strip.X[k - 1], strip.X[k]) - reach), x1 = CellOf(Math.Max(strip.X[k - 1], strip.X[k]) + reach);
-                int z0 = CellOf(Math.Min(strip.Z[k - 1], strip.Z[k]) - reach), z1 = CellOf(Math.Max(strip.Z[k - 1], strip.Z[k]) + reach);
-                for (int i = x0; i <= x1; i++)
+                Put(m_Cells, strip, index, k, reach);
+                if (m_Slopes > 0f && !strip.Deck) Put(m_SlopeCells, strip, index, k, reach + m_Slopes);
+            }
+        }
+
+        static void Put(Dictionary<long, List<(int, int)>> cells, Strip strip, int index, int k, float reach)
+        {
+            int x0 = CellOf(Math.Min(strip.X[k - 1], strip.X[k]) - reach), x1 = CellOf(Math.Max(strip.X[k - 1], strip.X[k]) + reach);
+            int z0 = CellOf(Math.Min(strip.Z[k - 1], strip.Z[k]) - reach), z1 = CellOf(Math.Max(strip.Z[k - 1], strip.Z[k]) + reach);
+            for (int i = x0; i <= x1; i++)
+            {
+                for (int j = z0; j <= z1; j++)
                 {
-                    for (int j = z0; j <= z1; j++)
-                    {
-                        if (!m_Cells.TryGetValue((i, j), out List<(int, int)> list)) m_Cells[(i, j)] = list = new List<(int, int)>();
-                        list.Add((index, k));
-                    }
+                    long key = KeyOf(i, j);
+                    if (!cells.TryGetValue(key, out List<(int, int)> list)) cells[key] = list = new List<(int, int)>();
+                    list.Add((index, k));
                 }
             }
         }
+
+        static long KeyOf(int i, int j) => ((long)i << 32) | (uint)j;
 
         static int CellOf(float v) => (int)Math.Floor(v / Cell);
 
@@ -135,27 +195,35 @@ namespace OpenSquare.Core.Terrain
 
         float Beside(float x, float z, float ground, float graded, float distance)
         {
-            if (!m_Cells.TryGetValue((CellOf(x), CellOf(z)), out List<(int Strip, int Piece)> near)) return graded;
             // How far beyond its own kerb: negative on its own bed.
             float own = m_Own == null || distance == float.MaxValue ? float.MaxValue : distance - m_Own.HalfWidth;
+            long cell = KeyOf(CellOf(x), CellOf(z));
+            if (cell != m_LookedUp || !m_Looked)
+            {
+                // The next point asked of is mostly beside the last.
+                m_Looked = true;
+                m_LookedUp = cell;
+                m_Near = m_Cells.TryGetValue(cell, out List<(int, int)> near) ? near : null;
+                m_NearSlopes = m_SlopeCells.TryGetValue(cell, out List<(int, int)> slopes) ? slopes : null;
+            }
+
+            if (m_Near != null && !OnBeds(m_Near, x, z, ground, own, ref graded)) return ground;
+            // Clear of its own bed no further up or down than the other roads' slopes, and never past the ground as it is.
+            if (own > Margin + Sample && m_NearSlopes != null) graded = ToSlopes(m_NearSlopes, x, z, ground, graded);
+            return graded;
+        }
+
+        /// <summary>False where the ground is another road's; lowers <paramref name="graded"/> to the decks over it.</summary>
+        bool OnBeds(List<(int Strip, int Piece)> near, float x, float z, float ground, float own, ref float graded)
+        {
             int ownRank = -1;
-            float least = float.MinValue, most = float.MaxValue;
             foreach ((int index, int k) in near)
             {
                 Strip s = m_Strips[index];
                 float from = CorridorShape.Locate(x, z, s.X[k - 1], s.Z[k - 1], s.X[k], s.Z[k], k == 1, k == s.X.Length - 1, out float t, out float past, out float across);
                 if (past > 0f && (s.Deck || past > Shelf || !(t <= 0f ? s.StructureAtStart : s.StructureAtEnd))) continue;
                 if (past > 0f) from = across;
-                float beyond = from - s.HalfWidth - Margin;
-                if (beyond > 0f)
-                {
-                    if (beyond >= m_Slopes || s.Deck || past > 0f) continue;
-                    float level = s.Y[k - 1] + (s.Y[k] - s.Y[k - 1]) * t, slope = beyond * CorridorShape.EmbankmentSlope;
-                    most = Math.Min(most, level + slope);
-                    least = Math.Max(least, level - slope);
-                    continue;
-                }
-
+                if (from > s.HalfWidth + Margin) continue;
                 if (!s.Deck)
                 {
                     // On both beds the higher rank has it; otherwise the road whose bed the point lies further inside, or is
@@ -167,12 +235,12 @@ namespace OpenSquare.Core.Terrain
                         int rank = s.RankAt(x, z);
                         if (ownRank != rank)
                         {
-                            if (ownRank < rank) return ground;
+                            if (ownRank < rank) return false;
                             continue;
                         }
                     }
 
-                    if (other < own - Tie) return ground;
+                    if (other < own - Tie) return false;
                     continue;
                 }
 
@@ -180,11 +248,27 @@ namespace OpenSquare.Core.Terrain
                 if (graded > deck && ground < deck + DeckUnder) graded = deck;
             }
 
-            // Clear of its own bed no further up or down than the other roads' slopes, and never past the ground as it is.
-            if (own > Margin + Sample)
+            return true;
+        }
+
+        /// <summary>The graded height held to the slopes beside the other roads.</summary>
+        float ToSlopes(List<(int Strip, int Piece)> slopes, float x, float z, float ground, float graded)
+        {
+            bool fill = graded > ground;
+            foreach ((int index, int k) in slopes)
             {
-                if (graded > ground) graded = Math.Max(ground, Math.Min(graded, most));
-                else if (graded < ground) graded = Math.Min(ground, Math.Max(graded, least));
+                if (graded == ground) return ground;
+                Strip s = m_Strips[index];
+                // Only a road lower than the fill, or higher than the cutting, can hold it back: by the piece's box, then exactly.
+                float off = Math.Max(Math.Max(Math.Min(s.X[k - 1], s.X[k]) - x, x - Math.Max(s.X[k - 1], s.X[k])),
+                    Math.Max(Math.Min(s.Z[k - 1], s.Z[k]) - z, z - Math.Max(s.Z[k - 1], s.Z[k]))) - s.HalfWidth - Margin;
+                float rise = Math.Max(0f, off) * CorridorShape.EmbankmentSlope;
+                if (fill ? Math.Min(s.Y[k - 1], s.Y[k]) + rise > graded + 0.01f : Math.Max(s.Y[k - 1], s.Y[k]) - rise < graded - 0.01f) continue;
+                float from = CorridorShape.Locate(x, z, s.X[k - 1], s.Z[k - 1], s.X[k], s.Z[k], k == 1, k == s.X.Length - 1, out float t, out float past, out float _);
+                float beyond = from - s.HalfWidth - Margin;
+                if (past > 0f || beyond <= 0f || beyond >= m_Slopes) continue;
+                float level = s.Y[k - 1] + (s.Y[k] - s.Y[k - 1]) * t, slope = beyond * CorridorShape.EmbankmentSlope;
+                graded = fill ? Math.Max(ground, Math.Min(graded, level + slope)) : Math.Min(ground, Math.Max(graded, level - slope));
             }
 
             return graded;

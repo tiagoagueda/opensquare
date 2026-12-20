@@ -78,7 +78,7 @@ namespace OpenSquare.Core.Terrain
     /// changes the delta, so the original terrain can always be restored and
     /// saves only carry what players changed.
     /// </summary>
-    public static class Terraformer
+    public static partial class Terraformer
     {
         /// <summary>
         /// Price of moving one cubic metre of earth during a game. Real earthworks
@@ -655,43 +655,48 @@ namespace OpenSquare.Core.Terrain
         /// tiles over it; none of those corners is in <paramref name="coarseChanged"/>, so the ground under it does not
         /// move (a sample whose target is its ground is written only then, pinned); and the cell
         /// is far enough from the path that <see cref="CorridorHeight"/> gives back the ground itself, whatever the
-        /// path's level and whichever of its pieces is nearest. Such a sample's target is its ground, so it moves no earth
+        /// path's level and whichever of its pieces is nearest (those are put in <paramref name="nearest"/>). Such a sample's target is its ground, so it moves no earth
         /// and is not written: leaving it out changes nothing. Every bound is taken with a margin far above rounding.
         /// </summary>
         static bool QuietCell(TerrainMap map, int i, int j, float3[] path, bool anyStructure, float structureDepth,
-            float flatHalfWidth, float reach, float pathLow, float pathHigh, bool walls, HashSet<long> coarseChanged)
+            float flatHalfWidth, float reach, bool walls, HashSet<long> coarseChanged, float[] away, List<int> nearest)
         {
             const float margin = 0.02f;
+            nearest.Clear();
             MapDefinition d = map.Definition;
             float cell = d.CellSize;
             int lastX = d.SamplesX - 1, lastZ = d.SamplesZ - 1;
             int i0 = math.clamp(i, 0, lastX), i1 = math.clamp(i + 1, 0, lastX), j0 = math.clamp(j, 0, lastZ), j1 = math.clamp(j + 1, 0, lastZ);
-            if (coarseChanged != null &&
-                (coarseChanged.Contains(CellKey(i0, j0)) || coarseChanged.Contains(CellKey(i1, j0)) ||
-                 coarseChanged.Contains(CellKey(i0, j1)) || coarseChanged.Contains(CellKey(i1, j1))))
-            {
-                return false;
-            }
-
             float2 low = d.Min + new float2(i, j) * cell, high = low + cell;
 
-            // The nearest any point of the cell comes to the path.
+            // The nearest any point of the cell comes to the path, and the pieces that can be the nearest to one of them.
             float2 centre = (low + high) * 0.5f;
-            float nearest = float.MaxValue;
+            float closest = float.MaxValue;
             for (int k = 1; k < path.Length; k++)
             {
                 float2 a = path[k - 1].xz, ab = path[k].xz - a;
                 float t = math.saturate(math.dot(centre - a, ab) / math.max(math.dot(ab, ab), 1e-6f));
-                nearest = math.min(nearest, math.distance(centre, a + ab * t));
+                away[k - 1] = math.distance(centre, a + ab * t);
+                closest = math.min(closest, away[k - 1]);
             }
 
-            nearest -= cell * 0.70711f + margin;
-            if (nearest > reach)
+            float within = closest + cell * 1.41422f + 2f * margin, pathLow = float.MaxValue, pathHigh = float.MinValue;
+            for (int k = 0; k + 1 < path.Length; k++)
+            {
+                if (away[k] > within) continue;
+                nearest.Add(k);
+                pathLow = math.min(pathLow, math.min(path[k].y, path[k + 1].y));
+                pathHigh = math.max(pathHigh, math.max(path[k].y, path[k + 1].y));
+            }
+
+            if (Moved(coarseChanged, i0, j0, i1, j1)) return false;
+            closest -= cell * 0.70711f + margin;
+            if (closest > reach)
             {
                 return true;
             }
 
-            if (walls && nearest <= flatHalfWidth)
+            if (walls && closest <= flatHalfWidth)
             {
                 return false;
             }
@@ -701,13 +706,32 @@ namespace OpenSquare.Core.Terrain
             map.Detail.ResidualRangeIn(low.x - 0.5f, low.y - 0.5f, high.x + 0.5f, high.y + 0.5f, out float residualLow, out float residualHigh);
             float groundLow = math.min(math.min(h00, h10), math.min(h01, h11)) + residualLow - margin;
             float groundHigh = math.max(math.max(h00, h10), math.max(h01, h11)) + residualHigh + margin;
-            float slack = math.max(0f, nearest - flatHalfWidth) * EmbankmentSlope;
+            float slack = math.max(0f, closest - flatHalfWidth) * EmbankmentSlope;
             if (groundLow < pathHigh - slack || groundHigh > pathLow + slack)
             {
                 return false;
             }
 
             return !anyStructure || groundHigh <= pathLow - structureDepth + slack;
+        }
+
+        /// <summary>Whether a grading moves one of the corners of a cell of the map.</summary>
+        static bool Moved(HashSet<long> coarseChanged, int i0, int j0, int i1, int j1) =>
+            coarseChanged != null &&
+            (coarseChanged.Contains(CellKey(i0, j0)) || coarseChanged.Contains(CellKey(i1, j0)) ||
+             coarseChanged.Contains(CellKey(i0, j1)) || coarseChanged.Contains(CellKey(i1, j1)));
+
+        /// <summary>What a grading does in one cell of the map.</summary>
+        sealed class GradedCell
+        {
+            /// <summary>Nothing (<see cref="QuietCell"/>).</summary>
+            public bool Quiet;
+
+            /// <summary>The coarse ground under it moves, so its samples are written even where they stay.</summary>
+            public bool Moved;
+
+            /// <summary>The pieces of the path that can be the nearest to a point in it, in order.</summary>
+            public List<int> Pieces;
         }
 
         /// <summary>
@@ -754,6 +778,7 @@ namespace OpenSquare.Core.Terrain
             var targets = new List<DetailTarget>();
             float cellMetres = TerrainDetail.Metres(TerrainDetail.CellHalves);
             var pieceSpans = new List<(int first, int last)>();
+            var active = new List<(int first, int last)>();
             void Rows(int cj, List<(int first, int last)> spans)
             {
                 float z0 = detail.MinZ + cj * cellMetres, z1 = z0 + cellMetres;
@@ -777,54 +802,100 @@ namespace OpenSquare.Core.Terrain
                         spans.Add((first, last));
                     }
                 }
+
+                // Of those, only the cells where the grading may change a sample (#1238): on ground that is right already, few.
+                if (!QuietCells) return;
+                active.Clear();
+                foreach ((int first, int last) in spans)
+                {
+                    for (int ci = first; ci <= last; ci++)
+                    {
+                        if (!Active(ci, z0, z1)) continue;
+                        if (active.Count > 0 && active[active.Count - 1].last == ci - 1) active[active.Count - 1] = (active[active.Count - 1].first, ci);
+                        else active.Add((ci, ci));
+                    }
+                }
+
+                spans.Clear();
+                spans.AddRange(active);
+            }
+
+            // Whole cells of the map whose samples the corridor leaves as they are (issue #1100, QuietCell), asked once each.
+            MapDefinition d = map.Definition;
+            var cells = new Dictionary<long, GradedCell>();
+            bool anyStructure = false;
+            for (int k = 0; k < path.Length; k++) anyStructure |= onStructure != null && onStructure[k];
+            var away = new float[pieces];
+            var nearest = new List<int>();
+            GradedCell CellAt(int ci, int cj)
+            {
+                long key = CellKey(ci, cj);
+                if (cells.TryGetValue(key, out GradedCell cell)) return cell;
+                bool quiet = QuietCell(map, ci, cj, path, anyStructure, structureDepth, flatHalfWidth, reach, walls, coarseChanged, away, nearest);
+                int lastX = d.SamplesX - 1, lastZ = d.SamplesZ - 1;
+                cells[key] = cell = new GradedCell
+                {
+                    Quiet = quiet, Pieces = quiet ? null : new List<int>(nearest),
+                    Moved = Moved(coarseChanged, math.clamp(ci, 0, lastX), math.clamp(cj, 0, lastZ), math.clamp(ci + 1, 0, lastX), math.clamp(cj + 1, 0, lastZ)),
+                };
+                return cell;
+            }
+
+            // Whether a cell of the plan holds part of a cell of the map that is not quiet. The samples on its far edges are the next cell's, but at the map's end.
+            bool Active(int ci, float z0, float z1)
+            {
+                float2 low = new float2(detail.MinX + ci * cellMetres, z0), high = new float2(low.x + cellMetres, z1);
+                if (math.any(low < d.Min) || math.any(high > d.Max)) return true;
+                int2 from = (int2)math.floor((low - d.Min) / d.CellSize);
+                int2 to = (int2)math.ceil((high - d.Min) / d.CellSize) - math.select(new int2(1), new int2(0), high >= d.Max);
+                for (int j = from.y; j <= to.y; j++)
+                {
+                    for (int i = from.x; i <= to.x; i++)
+                    {
+                        if (!CellAt(i, j).Quiet) return true;
+                    }
+                }
+
+                return false;
             }
 
             Func<float, float, int> finer = null;
             if (kerb > 0f) finer = (x, z) => KerbCell(map, path, onStructure, kerb, new float2(x, z) + cellMetres * 0.5f, cellMetres) ? TerrainDetail.HalfMetre : 0;
             var points = new List<DetailPoint>();
             detail.Plan(min.x, min.y, max.x, max.y, spacing, points.Add, finer, Rows);
-
-            // Whole cells of the map whose samples the corridor leaves as they are (issue #1100, QuietCell), asked once each.
-            MapDefinition d = map.Definition;
-            var quiet = new Dictionary<long, bool>();
-            bool anyStructure = false;
-            float pathLow = float.MaxValue, pathHigh = float.MinValue;
-            for (int k = 0; k < path.Length; k++)
-            {
-                anyStructure |= onStructure != null && onStructure[k];
-                pathLow = math.min(pathLow, path[k].y);
-                pathHigh = math.max(pathHigh, path[k].y);
-            }
-
-            var near = new List<int>();
+            var inBoxes = new List<int>();
             foreach (DetailPoint point in points)
             {
                 float2 p = map.DetailSamplePosition(point.Grid, point.Sx, point.Sz);
+                List<int> near = null;
+                bool moved = true;
                 if (QuietCells && math.all(p >= d.Min) && math.all(p <= d.Max))
                 {
                     // As TerrainMap.CoarseHeightAt finds the cell under the sample.
                     float2 g = (d.Clamp(p) - d.Min) / d.CellSize;
                     int ci = (int)math.floor(g.x), cj = (int)math.floor(g.y);
-                    long key = CellKey(ci, cj);
-                    if (!quiet.TryGetValue(key, out bool still))
+                    GradedCell cell = CellAt(ci, cj);
+                    if (cell.Quiet) continue;
+                    near = cell.Pieces;
+                    moved = cell.Moved;
+                }
+
+                if (near == null)
+                {
+                    near = inBoxes;
+                    near.Clear();
+                    for (int k = 0; k < pieces; k++)
                     {
-                        still = QuietCell(map, ci, cj, path, anyStructure, structureDepth, flatHalfWidth, reach, pathLow, pathHigh, walls, coarseChanged);
-                        quiet.Add(key, still);
+                        if (p.x >= boxMin[k].x && p.x <= boxMax[k].x && p.y >= boxMin[k].y && p.y <= boxMax[k].y) near.Add(k);
                     }
 
-                    if (still) continue;
+                    if (near.Count == 0) continue; // beyond every piece's pin: left as it is
                 }
 
-                near.Clear();
-                for (int k = 0; k < pieces; k++)
-                {
-                    if (p.x >= boxMin[k].x && p.x <= boxMax[k].x && p.y >= boxMin[k].y && p.y <= boxMax[k].y) near.Add(k);
-                }
-
-                if (near.Count == 0) continue; // beyond every piece's pin: left as it is
                 float coarse = map.CoarseHeightAt(p);
                 float before = map.HeightOver(p, coarse); // map.HeightAt(p), the coarse ground read once
                 float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near, ends, keep);
+                if (!moved && !(math.abs(target - before) >= 0.001f)) continue; // neither measured nor written
                 targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse, CellX = point.CellX, CellZ = point.CellZ });
             }
 
@@ -837,7 +908,7 @@ namespace OpenSquare.Core.Terrain
         /// or near it, off a viaduct, and the ground just beyond the kerb stands
         /// at least <see cref="EdgeStep"/> above or below the road there.
         /// </summary>
-        static bool KerbCell(TerrainMap map, float3[] path, bool[] onStructure, float kerb, float2 centre, float side)
+        static bool KerbCell(TerrainMap map, float3[] path, bool[] onStructure, float kerb, float2 centre, float side, Func<float2, float> groundAt = null)
         {
             float best = float.MaxValue, level = 0f;
             float2 foot = centre;
@@ -862,7 +933,7 @@ namespace OpenSquare.Core.Terrain
             // The cell reaches half its side along the road's normal, more when the road runs diagonally across it.
             if (math.abs(best - kerb) > (math.abs(across.x) + math.abs(across.y)) * side * 0.5f + EdgeBand) return false;
             float2 beyond = foot + across * (kerb + EdgeBand);
-            return math.abs(map.HeightAt(beyond) - level) >= EdgeStep;
+            return math.abs((groundAt != null ? groundAt(beyond) : map.HeightAt(beyond)) - level) >= EdgeStep;
         }
 
         /// <summary>Earth a detail grading moves (|change| x the ground each sample stands for), and how much of it is fill.</summary>
