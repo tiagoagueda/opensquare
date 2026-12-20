@@ -30,8 +30,8 @@ namespace OpenSquare.Core.Transit
     /// <summary>
     /// A real public transport line read from GTFS (<see cref="GtfsFeed"/>) or
     /// from an OpenStreetMap route relation (<see cref="OsmTransitRoutes"/>):
-    /// its stops in one direction (the game runs the other direction back
-    /// through them), its mode, number, colour and how often it runs. Plain
+    /// its stops in one direction (and its own for the way back, where the source
+    /// has them, #1321), its mode, number, colour and how often it runs. Plain
     /// data; <see cref="RealLines.Plan"/> fits it to a map.
     /// </summary>
     public sealed class RealLine
@@ -60,6 +60,9 @@ namespace OpenSquare.Core.Transit
 
         public readonly List<RealStop> Stops = new List<RealStop>();
 
+        /// <summary>Its stops on the way back, in the order it calls at them from the far end (#1321: OSM has a route relation for each way); empty when the source gives one way only.</summary>
+        public readonly List<RealStop> Back = new List<RealStop>();
+
         public override string ToString() => $"{Mode} {Label}: {Stops.Count} stops";
     }
 
@@ -70,6 +73,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Its stops on the map, snapped to a road or track, shared with the other lines that call there.</summary>
         public readonly List<Vector2> Stops = new List<Vector2>();
+
+        /// <summary>Its own stops for the way back (#1321), from the far end; empty when it has none, or fewer than two on the map.</summary>
+        public readonly List<Vector2> Back = new List<Vector2>();
 
         public int Vehicles;
 
@@ -297,17 +303,43 @@ namespace OpenSquare.Core.Transit
             return lines;
         }
 
-        /// <summary>The lines with the first of each mode and label (lines without a label all kept), in order.</summary>
+        /// <summary>
+        /// The lines with the first of each mode and label (lines without a label all kept), in order. Where a later one of
+        /// the same source runs the other way, its stops become the first's way back (#1321).
+        /// </summary>
         public static List<RealLine> Distinct(IEnumerable<RealLine> lines)
         {
-            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var seen = new Dictionary<string, RealLine>(StringComparer.Ordinal);
             var list = new List<RealLine>();
             foreach (RealLine line in lines)
             {
-                if (string.IsNullOrEmpty(line.Label) || seen.Add(line.Mode + "|" + line.Label)) list.Add(line);
+                string key = line.Mode + "|" + line.Label;
+                if (!string.IsNullOrEmpty(line.Label) && seen.TryGetValue(key, out RealLine first))
+                {
+                    if (first.Back.Count == 0 && IsWayBack(first, line)) first.Back.AddRange(line.Stops);
+                    continue;
+                }
+
+                if (!string.IsNullOrEmpty(line.Label)) seen.Add(key, line);
+                list.Add(line);
             }
 
             return list;
+        }
+
+        /// <summary>Whether a line is another's other direction (#1321): of the same source, neither a round, and each starts nearer the other's end than its start.</summary>
+        static bool IsWayBack(RealLine line, RealLine other)
+        {
+            if (line.Source != other.Source || line.Shape == LineShape.Loop || other.Shape == LineShape.Loop || line.Stops.Count < 2 || other.Stops.Count < 2) return false;
+            RealStop from = line.Stops[0], to = line.Stops[line.Stops.Count - 1], back = other.Stops[0], home = other.Stops[other.Stops.Count - 1];
+            return Apart(back, to) < Apart(back, from) && Apart(home, from) < Apart(home, to);
+        }
+
+        /// <summary>How far apart two stops are by latitude and longitude, squared, in degrees of latitude: to compare distances only.</summary>
+        static double Apart(RealStop a, RealStop b)
+        {
+            double north = a.Latitude - b.Latitude, east = (a.Longitude - b.Longitude) * Math.Cos(a.Latitude * Math.PI / 180.0);
+            return north * north + east * east;
         }
 
         /// <summary>Gives each stop its place on a map centred on a latitude and longitude, projected as the map's streets are.</summary>
@@ -315,12 +347,15 @@ namespace OpenSquare.Core.Transit
         {
             foreach (RealLine line in lines)
             {
-                foreach (RealStop s in line.Stops)
-                {
-                    s.Position = OsmStreetNetwork.Project(centreLatitude, centreLongitude, s.Longitude, s.Latitude);
-                    if (s.HasPlatform) s.Platform = OsmStreetNetwork.Project(centreLatitude, centreLongitude, s.PlatformLongitude, s.PlatformLatitude);
-                }
+                foreach (RealStop s in line.Stops) Project(s, centreLatitude, centreLongitude);
+                foreach (RealStop s in line.Back) Project(s, centreLatitude, centreLongitude);
             }
+        }
+
+        static void Project(RealStop s, double centreLatitude, double centreLongitude)
+        {
+            s.Position = OsmStreetNetwork.Project(centreLatitude, centreLongitude, s.Longitude, s.Latitude);
+            if (s.HasPlatform) s.Platform = OsmStreetNetwork.Project(centreLatitude, centreLongitude, s.PlatformLongitude, s.PlatformLatitude);
         }
 
         /// <summary>
@@ -339,6 +374,8 @@ namespace OpenSquare.Core.Transit
         /// both a bus line and a tram line (the same stop id: OSM <c>bus=yes</c>
         /// with <c>tram=yes</c>, a GTFS stop on both) is snapped as the bus's, to
         /// the pavement, and both lines share it there.
+        /// A line with stops of its own for the way back (#1321) keeps the two ways apart: neither takes
+        /// a stop that is nearer one of the other way's (<see cref="IsOtherWays"/>).
         /// </summary>
         public static RealLinePlan Plan(IReadOnlyList<RealLine> lines, Vector2 min, Vector2 max, Func<Vector2, TransitMode, Vector2?> snap) =>
             PlanPlaces(lines, min, max, snap == null ? (Func<RealStopPlace, TransitMode, Vector2?>)null : (place, mode) => snap(place.Position, mode));
@@ -360,6 +397,11 @@ namespace OpenSquare.Core.Transit
                 if (!anyBus) busMode = line.Mode;
                 anyBus = true;
                 foreach (RealStop stop in line.Stops)
+                {
+                    if (!string.IsNullOrEmpty(stop.Id)) busStops.Add(line.Source + "|" + stop.Id);
+                }
+
+                foreach (RealStop stop in line.Back)
                 {
                     if (!string.IsNullOrEmpty(stop.Id)) busStops.Add(line.Source + "|" + stop.Id);
                 }
@@ -389,10 +431,11 @@ namespace OpenSquare.Core.Transit
                 bool tram = TransitSystems.Of(line.Mode).StreetTrack;
                 float radius = ShareRadius(line.Mode);
                 int placed = 0;
-                foreach (RealStop stop in run)
+
+                Vector2? Snapped(RealStop stop, List<RealStop> way, out bool withBuses)
                 {
-                    RealStopPlace place = PlaceOf(line, stop);
-                    bool withBuses = tram && !string.IsNullOrEmpty(stop.Id) && busStops.Contains(line.Source + "|" + stop.Id);
+                    RealStopPlace place = PlaceOf(line, stop, way);
+                    withBuses = tram && !string.IsNullOrEmpty(stop.Id) && busStops.Contains(line.Source + "|" + stop.Id);
                     Vector2? snapped = snap != null ? snap(place, withBuses ? busMode : line.Mode) : stop.Position;
                     if (snapped == null && withBuses)
                     {
@@ -400,6 +443,25 @@ namespace OpenSquare.Core.Transit
                         snapped = snap(place, line.Mode);
                     }
 
+                    return snapped;
+                }
+
+                // Where its stops on the way back go, before any is shared (#1321): the way out leaves those to them.
+                var back = new List<(Vector2 at, bool withBuses)>();
+                if (!rail && line.Shape == LineShape.TwoWay)
+                {
+                    foreach (RealStop stop in LongestRunInside(line.Back, min, max))
+                    {
+                        if (Snapped(stop, line.Back, out bool withBuses) is Vector2 at) back.Add((at, withBuses));
+                    }
+                }
+
+                if (back.Count < 2) back.Clear();
+                List<Vector2> backPoints = back.ConvertAll(b => b.at);
+                var outPoints = new List<Vector2>();
+                foreach (RealStop stop in run)
+                {
+                    Vector2? snapped = Snapped(stop, line.Stops, out bool withBuses);
                     if (snapped == null)
                     {
                         planned.DroppedStops++;
@@ -407,7 +469,8 @@ namespace OpenSquare.Core.Transit
                     }
 
                     placed++;
-                    Vector2 at = Share(shared, snapped.Value, rail, tram, !rail && (!tram || withBuses), radius);
+                    outPoints.Add(snapped.Value);
+                    Vector2 at = Share(shared, snapped.Value, rail, tram, !rail && (!tram || withBuses), radius, backPoints);
                     if (planned.Stops.Count > 0 && Vector2.Distance(planned.Stops[planned.Stops.Count - 1], at) < MinStopSpacing)
                     {
                         planned.DroppedStops++;
@@ -439,6 +502,17 @@ namespace OpenSquare.Core.Transit
                     continue;
                 }
 
+                if (line.Shape == LineShape.TwoWay)
+                {
+                    foreach ((Vector2 p, bool withBuses) in back)
+                    {
+                        Vector2 at = Share(shared, p, rail, tram, !tram || withBuses, radius, outPoints);
+                        if (planned.Back.Count == 0 || Vector2.Distance(planned.Back[planned.Back.Count - 1], at) >= MinStopSpacing) planned.Back.Add(at);
+                    }
+
+                    if (planned.Back.Count < 2) planned.Back.Clear();
+                }
+
                 if (!string.IsNullOrEmpty(line.Label)) seen.Add(key);
                 planned.Vehicles = Vehicles(line, planned.Stops);
                 plan.Lines.Add(planned);
@@ -447,10 +521,46 @@ namespace OpenSquare.Core.Transit
             return plan;
         }
 
-        static RealStopPlace PlaceOf(RealLine line, RealStop stop) => new RealStopPlace
+        /// <summary>
+        /// Whether a stop standing at <paramref name="at"/> belongs to a line's other way rather than to its stop at
+        /// <paramref name="p"/> (#1321): it is nearer one of the <paramref name="otherWay"/>'s, across the street.
+        /// </summary>
+        public static bool IsOtherWays(Vector2 p, Vector2 at, IReadOnlyList<Vector2> otherWay)
+        {
+            float own = Vector2.Distance(p, at);
+            for (int i = 0; i < otherWay.Count; i++)
+            {
+                if (Vector2.Distance(otherWay[i], at) < own) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The stops of a line's way back that go with a part of its way out (#1321: a line something cuts runs a part only):
+        /// those whose nearest stop on the way out is one of the <paramref name="count"/> from <paramref name="first"/>.
+        /// </summary>
+        public static List<Vector2> BackOfPart(IReadOnlyList<Vector2> back, IReadOnlyList<Vector2> stops, int first, int count)
+        {
+            var kept = new List<Vector2>();
+            foreach (Vector2 p in back)
+            {
+                int nearest = 0;
+                for (int i = 1; i < stops.Count; i++)
+                {
+                    if (Vector2.Distance(stops[i], p) < Vector2.Distance(stops[nearest], p)) nearest = i;
+                }
+
+                if (nearest >= first && nearest < first + count) kept.Add(p);
+            }
+
+            return kept;
+        }
+
+        static RealStopPlace PlaceOf(RealLine line, RealStop stop, List<RealStop> way) => new RealStopPlace
         {
             Position = stop.Position, HasPlatform = stop.HasPlatform, Platform = stop.Platform,
-            Travel = RealStopSides.TravelAt(line.Stops, line.Stops.IndexOf(stop), line.Shape == LineShape.Loop),
+            Travel = RealStopSides.TravelAt(way, way.IndexOf(stop), line.Shape == LineShape.Loop),
         };
 
         /// <summary>Lays a tram line as light rail, or a light rail line as a tram (#1327), when more of its stops on the map stand beside the other's track.</summary>
@@ -460,7 +570,7 @@ namespace OpenSquare.Core.Transit
             int own = 0, others = 0;
             foreach (RealStop stop in LongestRunInside(line.Stops, min, max))
             {
-                RealStopPlace place = PlaceOf(line, stop);
+                RealStopPlace place = PlaceOf(line, stop, line.Stops);
                 if (snap(place, line.Mode) != null) own++;
                 if (snap(place, other) != null) others++;
             }
@@ -481,9 +591,9 @@ namespace OpenSquare.Core.Transit
         /// for trains. A tram calls at trams' stops; a bus at buses' stops (on the
         /// pavement), never at a tram's own, which may stand on an island in the
         /// street (#1271); a stop both call at in the source goes to buses' stops,
-        /// and trams call there too.
+        /// and trams call there too. Not one of the line's own <paramref name="otherWay"/> (#1321).
         /// </summary>
-        static Vector2 Share(List<SharedStop> shared, Vector2 p, bool rail, bool tram, bool bus, float radius)
+        static Vector2 Share(List<SharedStop> shared, Vector2 p, bool rail, bool tram, bool bus, float radius, IReadOnlyList<Vector2> otherWay)
         {
             int best = -1;
             float bestDistance = radius;
@@ -492,7 +602,7 @@ namespace OpenSquare.Core.Transit
                 SharedStop s = shared[i];
                 if (s.Rail != rail || (bus && !s.Bus) || (tram && !bus && !s.Tram)) continue;
                 float d = Vector2.Distance(s.At, p);
-                if (d <= bestDistance)
+                if (d <= bestDistance && !IsOtherWays(p, s.At, otherWay))
                 {
                     best = i;
                     bestDistance = d;

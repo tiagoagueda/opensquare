@@ -5110,12 +5110,20 @@ and tracks joined on the map have a way back of their own; trams on single track
 stop. A line with no room for a depot near its first or last stop now gets one beside any other of its stops. Not yet:
 a depot beyond the map, for a line with no room for one anywhere.
 
+**A real line's own stops each way (#1321).** OpenStreetMap has a route relation for each direction. The second one of a
+line is no longer dropped as a repeat: where it starts nearer the first's end than its start, and the other way round, its
+stops are the line's way back (`RealLine.Back`). They are snapped and placed like the others, but neither way takes a stop that is
+nearer one of the other way's, so two stops facing each other 12 m apart stay two; a platform between the
+tracks serves both. The line is given them last (`TransportEditor.SetLineReturnStops`); a shortened line gets those beside the part
+that runs. Where a source gives one direction (GTFS, for now), or the stops cannot be placed, the line finds the stops across the
+street as a player's does.
+
 A tram does not yet call at a station on light-rail (railway) track: a tram line partly on such track
 runs over it and calls only at its stops beside tram track.
 
 **Not yet.** A line keeps the game's number, not its real `ref` (lines have
-no label of their own yet); the return direction is the outbound one
-reversed, not the real one across the street; GTFS calendars are not read
+no label of their own yet); a GTFS line's way back is the stops found across the
+street, not the feed's own; GTFS calendars are not read
 (the busiest service stands for a weekday), nor frequencies.txt, nor
 weekend timetables; one representative pattern per route (branches and
 short workings are dropped); stops keep no names; GTFS shapes and OSM ways

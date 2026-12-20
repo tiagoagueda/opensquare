@@ -242,6 +242,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheOtherDirectionOfAnOsmRouteIsItsWayBack()
+        {
+            RealLine tram = RealLines.Distinct(ReadOsm()).Single(l => l.Label == "28");
+            Assert.That(tram.Back.Select(s => s.Id), Is.EqualTo(new[] { "3", "1" }), "from the far end (#1321)");
+            RealLines.Project(new[] { tram }, 38.7, -9.14);
+            Assert.That(tram.Back[0].Position.Y, Is.GreaterThan(100f), "projected too");
+
+            // A short working the same way is no way back, nor the other direction in another source.
+            RealLine Route(string source, params double[] latitudes)
+            {
+                var line = new RealLine { Source = source, Mode = TransitMode.Bus, Label = "7" };
+                foreach (double latitude in latitudes) line.Stops.Add(new RealStop { Latitude = latitude });
+                return line;
+            }
+
+            RealLine there = Route("osm", 10.0, 10.1, 10.2);
+            List<RealLine> one = RealLines.Distinct(new[] { there, Route("osm", 10.0, 10.1), Route("gtfs", 10.2, 10.0) });
+            Assert.That(one, Is.EqualTo(new[] { there }));
+            Assert.That(there.Back, Is.Empty);
+            RealLines.Distinct(new[] { there, Route("osm", 10.2, 10.05) });
+            Assert.That(there.Back.Count, Is.EqualTo(2));
+        }
+
+        [Test]
         public void OsmRoutesWithoutStopsUsePlatformsThenTaggedNodes()
         {
             List<RealLine> lines = ReadOsm();
@@ -422,6 +446,36 @@ namespace OpenSquare.Tests
         }
 
         static readonly Vector2 Min = new Vector2(-1000, -1000), Max = new Vector2(1000, 1000);
+
+        [Test]
+        public void EachWayOfALineKeepsItsOwnSideOfTheStreet()
+        {
+            // Stops 12 m apart across the street, closer than lines share stops at (#1321).
+            RealLine line = Line(TransitMode.Bus, "1", (0, -6), (300, -6), (600, -6));
+            line.Back.AddRange(Line(TransitMode.Bus, "b", (600, 6), (300, 6), (0, 6)).Stops);
+            RealLine second = Line(TransitMode.Bus, "2", (310, 6), (10, 6));
+            RealLinePlan plan = RealLines.Plan(new[] { line, second }, Min, Max, null);
+            Assert.That(plan.Lines[0].Stops, Is.EqualTo(new[] { new Vector2(0, -6), new Vector2(300, -6), new Vector2(600, -6) }));
+            Assert.That(plan.Lines[0].Back, Is.EqualTo(new[] { new Vector2(600, 6), new Vector2(300, 6), new Vector2(0, 6) }));
+            Assert.That(plan.Lines[1].Stops, Is.EqualTo(new[] { new Vector2(300, 6), new Vector2(0, 6) }), "a later line shares the stops of its own side");
+            Assert.That(plan.Lines[1].Back, Is.Empty);
+
+            // The other way round: the first line's stops are on the second's way back.
+            RealLine other = Line(TransitMode.Bus, "3", (0, 6), (300, 6));
+            other.Back.AddRange(Line(TransitMode.Bus, "c", (300, -6), (0, -6)).Stops);
+            plan = RealLines.Plan(new[] { Line(TransitMode.Bus, "1", (0, -6), (300, -6), (600, -6)), other }, Min, Max, null);
+            Assert.That(plan.Lines[1].Stops, Is.EqualTo(new[] { new Vector2(0, 6), new Vector2(300, 6) }));
+            Assert.That(plan.Lines[1].Back, Is.EqualTo(new[] { new Vector2(300, -6), new Vector2(0, -6) }));
+        }
+
+        [Test]
+        public void APartOfALineKeepsTheStopsBackBesideIt()
+        {
+            var stops = new[] { new Vector2(0, -6), new Vector2(300, -6), new Vector2(600, -6) };
+            var back = new[] { new Vector2(620, 6), new Vector2(320, 6), new Vector2(20, 6) };
+            Assert.That(RealLines.BackOfPart(back, stops, 0, 3), Is.EqualTo(back));
+            Assert.That(RealLines.BackOfPart(back, stops, 1, 2), Is.EqualTo(new[] { back[0], back[1] }));
+        }
 
         [Test]
         public void PlanningClipsToTheMapAndKeepsTheLongestRun()

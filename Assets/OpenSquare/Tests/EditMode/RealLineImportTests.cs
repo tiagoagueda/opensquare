@@ -136,6 +136,31 @@ namespace OpenSquare.Tests
             Assert.That(command.LeftOut, Is.Empty, what);
         }
 
+        [TestCase(TransitMode.Bus, RoadPresets.LocalStreet, TestName = "ABusLineCallsAtItsOwnStopsEachWay")]
+        [TestCase(TransitMode.Tram, RoadPresets.TramStreet, TestName = "ATramLineCallsAtItsOwnStopsEachWay")]
+        public void ALineCallsAtItsOwnStopsEachWay(TransitMode mode, string street)
+        {
+            Street(street, -400f, 400f, 0f);
+            RealLine line = Line(mode, (-250f, -5f), (0f, -5f), (250f, -5f));
+            line.Back.AddRange(Line(mode, (250f, 5f), (0f, 5f), (-250f, 5f)).Stops);
+            ImportTransitLinesCommand command = Import(line);
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+            Assert.That(command.StopsPlaced, Is.EqualTo(6), "three each way");
+            Assert.That(Stops().FindAll(s => s.z > 0f).Count, Is.EqualTo(3), "none of the way back's was taken for unused (#1318)");
+            int lines = 0;
+            foreach ((Entity e, BusLine _) in TransportEditor.Lines(Em))
+            {
+                lines++;
+                Assert.That(Em.HasBuffer<BusLineReturnStop>(e), Is.True);
+                DynamicBuffer<BusLineReturnStop> back = Em.GetBuffer<BusLineReturnStop>(e);
+                Assert.That(back.Length, Is.EqualTo(3));
+                foreach (BusLineReturnStop s in back) Assert.That(Em.GetComponentData<TransportFacility>(s.Stop).Position.z, Is.GreaterThan(0f));
+                Assert.That(Em.GetComponentData<TransportFacility>(back[0].Stop).Position.x, Is.GreaterThan(200f), "from the far end");
+            }
+
+            Assert.That(lines, Is.EqualTo(1));
+        }
+
         [Test]
         public void ATramStopGoesToItsTrackAndNotToANearerStreet()
         {
