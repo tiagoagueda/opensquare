@@ -2238,6 +2238,28 @@ planned. The order stays: built the other way round, a street on the
 ground would fix the height of the junction it shares with the bridge's
 approach, and the bridge would come down to it.
 
+Two streets that cross on different OSM levels (`bridge`, `tunnel`,
+`layer`) with no node in common are never joined (#1205, #1206). The road
+editor tells a junction from a flyover by the heights, as it must for a
+road the player draws. In an import the heights can mislead: the ground
+beside a bridge is raised for its approaches, so the road under it may
+find the ground a few metres under the deck, and it was then joined to
+the bridge, climbing to it. A piece that ended right under a deck, where
+its OSM line has a node, was joined to it too, as ends join by their place on the
+map alone. Now each piece carries the crossings of its line with streets of
+another level (`OsmStreetPiece.Passes`, `OsmStreetNetwork.Passes.cs`),
+whichever is built first, and neither its crossings nor its ends are
+joined to them (`RoadNetworkEditor.WithPasses`). A crossing within 8 m
+of a node that joins the two streets is that junction, at a bridge's end
+for instance, and is left to join. Two streets on the same level that
+cross with no node are still told by their heights. Just before a street
+on the ground is built, the ground along it is dug where a deck already built
+over it leaves too little room, and comes up again at the
+grade its class allows (`ImportPasses.Dug`,
+`StreetImportCommands.Passes.cs`). Where there is still too little room
+the street is adjusted or refused as under any other deck, not joined.
+The player's roads keep their rules.
+
 **Building** (`ImportStreetsCommand`). Each piece goes through
 `RoadNetworkEditor.BuildRoad` in the scenario-editor context (the city is
 already there: nothing is paid), with ends joining existing nodes only
@@ -2942,8 +2964,11 @@ What it checks:
   60), dead ends (at the map's edge; where OSM joins two or more pieces and
   the game has one: `dead-end-lost-join`; where the piece that goes on was
   refused by the import, whose `import-refused-*` warning says why:
-  `dead-end-refused`, #1211), railways of gauges that cannot
-  run on, changes of electrification, power or kind, and level crossings a
+  `dead-end-refused`, #1211), a junction OSM does not have, where the
+  import's streets cross on two levels and the game has a node with arms
+  along both (`joined-not-in-osm`, a warning with the OSM way on top; no
+  route check sees it, as it joins too much, #1205, #1206), railways of
+  gauges that cannot run on, changes of electrification, power or kind, and level crossings a
   railway's kind forbids.
 - Pairs: two segments between the same nodes, and two centre lines that
   cross with no node: on the level (an error; a footpath, a warning) or too
