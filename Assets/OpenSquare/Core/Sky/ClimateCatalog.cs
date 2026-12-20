@@ -180,18 +180,25 @@ namespace OpenSquare.Core.Sky
         /// <summary>The climate types an invented map may have, in the order the new-game page offers them.</summary>
         public static IReadOnlyList<ClimateType> Types => s_Types ??= new[]
         {
+            // TRANSLATORS: A name or label in the climate catalog. Short text: keep the translation short too
             new ClimateType { Id = "temperate", Name = Translations.Mark("Temperate"), Normals = StationNamed("Porto"),
                 Description = Translations.Mark("Mild all year; rain in every season, most of it in winter.") },
+            // TRANSLATORS: A name or label in the climate catalog. Short text: keep the translation short too
             new ClimateType { Id = "mediterranean", Name = Translations.Mark("Mediterranean"), Normals = StationNamed("Lisboa"),
                 Description = Translations.Mark("Mild, wet winters; warm, dry summers.") },
+            // TRANSLATORS: A name or label in the climate catalog. Short text: keep the translation short too
             new ClimateType { Id = "subtropical", Name = Translations.Mark("Subtropical"), Normals = StationNamed("Funchal"),
                 Description = Translations.Mark("Warm all year, the seasons hardly differ; dry summers.") },
+            // TRANSLATORS: A name or label in the climate catalog. Short text: keep the translation short too
             new ClimateType { Id = "continental", Name = Translations.Mark("Continental"), Normals = s_Continental,
                 Description = Translations.Mark("Cold, snowy winters; warm summers with thunderstorms.") },
+            // TRANSLATORS: A name or label in the climate catalog. Short text: keep the translation short too
             new ClimateType { Id = "subarctic", Name = Translations.Mark("Subarctic"), Normals = s_Subarctic,
                 Description = Translations.Mark("Long, freezing winters with snow; short, mild summers.") },
+            // TRANSLATORS: A name or label in the climate catalog. Short text: keep the translation short too
             new ClimateType { Id = "tropical", Name = Translations.Mark("Tropical"), Normals = s_Tropical,
                 Description = Translations.Mark("Hot all year; a long rainy season and a dry one.") },
+            // TRANSLATORS: A name or label in the climate catalog. Short text: keep the translation short too
             new ClimateType { Id = "desert", Name = Translations.Mark("Desert"), Normals = s_Desert,
                 Description = Translations.Mark("Hot and almost rainless; mild winters.") },
         };

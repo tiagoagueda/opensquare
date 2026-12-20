@@ -97,23 +97,34 @@ namespace OpenSquare.UI
 
         public static string AreaName(NotificationArea area) => area switch
         {
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.General => Translations.T("General"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Finance => Translations.T("Finance"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Planning => Translations.T("Planning"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Transport => Translations.T("Transport"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Utilities => Translations.T("Utilities"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Services => Translations.T("Services"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Politics => Translations.T("Politics"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Environment => Translations.T("Environment"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             NotificationArea.Citizens => Translations.T("Citizens"),
             _ => area.ToString(),
         };
 
         public static string ImportanceName(Importance importance) => importance switch
         {
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             Importance.Info => Translations.T("Everything"),
             Importance.Notable => Translations.T("Notable and up"),
             Importance.Warning => Translations.T("Warnings and up"),
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             _ => Translations.T("Critical only"),
         };
 
@@ -122,6 +133,7 @@ namespace OpenSquare.UI
         public static VisualElement Build(Action languageChanged, Tab? tab = null)
         {
             var page = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the settings page (element os-h2). Short text: keep the translation short too
             page.Add(Ui.Text("Settings", "os-h2"));
             page.Add(Ui.TabView(new List<(Tab, string)>(Tabs),
                 tab ?? s_LastTab,

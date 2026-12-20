@@ -66,11 +66,13 @@ namespace OpenSquare.UI
             IntersectionControl control = ControlInForce(em, node, settings);
             if (arms.Count == 1)
             {
+                // TRANSLATORS: A heading in the junction inspector, beside the road icon. {0} is the names
                 view.Title(IconKind.Road, names.Count > 0 ? Translations.T("End of {0}", names[0]) : Translations.T("A road's end"));
             }
             else
             {
                 view.Title(control == IntersectionControl.Roundabout ? IconKind.Roundabout : IconKind.Junction,
+                    // TRANSLATORS: A heading in the junction inspector, beside the roundabout icon. Short text: keep the translation short too
                     names.Count > 0 ? string.Join(" / ", names) : Translations.T("Junction"),
                     ControlName(control));
             }
@@ -82,6 +84,7 @@ namespace OpenSquare.UI
 
             if (arms.Count > 1)
             {
+                // TRANSLATORS: A row in a panel in the junction inspector, beside the junction icon. {0} is the count
                 view.Row(IconKind.Junction, Translations.T("{0} roads meet here", arms.Count));
                 view.Row(IconKind.Traffic, ControlName(control),
                     settings.Override ? Translations.T("Set by you, with the junction tool.") : Translations.T("The game chose it from the roads that meet."));
@@ -90,12 +93,14 @@ namespace OpenSquare.UI
             if (control == IntersectionControl.Signal)
             {
                 view.Row(IconKind.Clock, settings.GreenMs > 0
+                    // TRANSLATORS: A row in a panel in the junction inspector, beside the clock icon. {0} is a number
                     ? Translations.T("Green for {0} s at each stage", DisplayUnits.Number(settings.GreenMs / 1000.0, "0"))
                     : Translations.T("Green as long as the game times it"));
             }
 
             if (settings.IsToll)
             {
+                // TRANSLATORS: A row in a panel in the junction inspector, beside the money icon. {0} is an amount of money
                 view.Row(IconKind.Money, Translations.T("Toll: {0} a vehicle", DisplayUnits.Money(settings.TollCents / 100.0, "#,0.00")));
             }
 
@@ -104,7 +109,9 @@ namespace OpenSquare.UI
             // How long it holds the traffic up (#411): the mean wait since the roads last changed.
             if (arms.Count > 1 && MeanWait(em, node, out float wait, out int vehicles) && vehicles > 0)
             {
+                // TRANSLATORS: A row in a panel in the junction inspector, beside the clock icon. {0} is a number
                 view.Row(IconKind.Clock, Translations.T("Vehicles wait {0} s here on average", DisplayUnits.Number(wait, "0")),
+                    // TRANSLATORS: A row in a panel in the junction inspector, beside the clock icon. {0} is the vehicles
                     Translations.T("Over the {0} vehicles through since the roads last changed", vehicles),
                     wait >= 60f ? FactTone.Bad : wait >= 30f ? FactTone.Warning : FactTone.Normal);
             }
@@ -120,6 +127,7 @@ namespace OpenSquare.UI
             if (arms.Count > 1) RoadInspector.FillTrace(view, Instance, target, junction: true);   // where its traffic comes from and goes, and how it turns (#666)
             if (arms.Count > 1) FillTramTurns(em, node, at, view);   // a plain street corner too (#1292)
 
+            // TRANSLATORS: A text in the junction inspector, beside the road icon. Short text: keep the translation short too
             view.Section(IconKind.Road, Translations.T("Roads"));
             var links = Ui.Box("os-row", "os-inspect-row");
             links.style.flexWrap = UnityEngine.UIElements.Wrap.Wrap;
@@ -155,15 +163,19 @@ namespace OpenSquare.UI
             // Again with the buildings round it, to warn of one in a tram's way (#1291).
             turns = TramJunctionTurns.At(lanes.Network, index, Simulation.Zoning.StandingFronts.Near(em, new float4(at.xz - FrontsAround, at.xz + FrontsAround)));
 
+            // TRANSLATORS: A text in the junction inspector, beside the tram icon. Short text: keep the translation short too
             view.Section(IconKind.Tram, Translations.T("Tram turns"));
             foreach (TramJunctionTurn turn in turns)
             {
                 string from = RoadInspector.Towards(turn.FromDirection.x, turn.FromDirection.y);
                 string to = RoadInspector.Towards(turn.ToDirection.x, turn.ToDirection.y);
+                // TRANSLATORS: A text in the junction inspector. {0} is the from; {1} is a value
                 string way = Translations.T("From the {0} to the {1}", from, to);
                 string why = turn.Gap switch
                 {
+                    // TRANSLATORS: A text in the junction inspector. {0} is the angle
                     TramTurnGap.None => Translations.T("Trams turn this way: {0}.", DisplayUnits.Angle(turn.Degrees)),
+                    // TRANSLATORS: A text in the junction inspector. {0} is the angle; {1} is the angle
                     TramTurnGap.TooSharp => Translations.T("Left out: a {0} turn is too sharp for a tram, at most {1} at a junction. Trams come round on a turning loop where the track ends.",
                         DisplayUnits.Angle(turn.Degrees), DisplayUnits.Angle(Core.Rail.RailBends.TramMaxTurnDegrees)),
                     _ => Translations.T("Left out: the tracks are not joined this way (lane connections or turn bans)."),
@@ -293,19 +305,25 @@ namespace OpenSquare.UI
             {
                 var (_, side, name, count, wait, _) = approaches[i];
                 labels[i] = side;
+                // TRANSLATORS: "{0}, from the {1}": A text in the junction inspector. {0} is a name; {1} is the side | "From the {0}": A text in the junction inspector. {0} is the side
                 string road = name.Length > 0 ? Translations.T("{0}, from the {1}", name, side) : Translations.T("From the {0}", side);
                 titles[i] = count > 0
+                    // TRANSLATORS: A text in the junction inspector. {0} is the road; {1} is a number; {2} is the count
                     ? Translations.T("{0}: {1} s on average, {2} vehicles through", road, DisplayUnits.Number(wait, "0"), count)
+                    // TRANSLATORS: A text in the junction inspector. {0} is the road
                     : Translations.T("{0}: no vehicles through yet", road);
                 seconds[i] = count > 0 ? wait : double.NaN;
             }
 
             float worstWait = approaches[worst].wait;
             string worstFrom = approaches[worst].side;
+            // TRANSLATORS: A row in a panel in the junction inspector, beside the traffic icon. {0} is the worst from; {1} is a number
             view.Row(IconKind.Traffic, Translations.T("Longest wait from the {0}: {1} s", worstFrom, DisplayUnits.Number(worstWait, "0")),
+                // TRANSLATORS: A row in a panel in the junction inspector, beside the traffic icon. {0} is the through
                 Translations.T("{0} vehicles through since the roads last changed", through),
                 worstWait >= 60f ? FactTone.Bad : worstWait >= 30f ? FactTone.Warning : FactTone.Normal);
             var chart = new Chart { Format = v => DisplayUnits.Number(v, "0") };
+            // TRANSLATORS: A text in the junction inspector. Short text: keep the translation short too
             chart.SetData(ChartKind.Bar, labels, titles, new ChartSeries("Seconds waited", seconds));
             view.Add(chart);
             WaitsOverTime(em, node, approaches, view);
@@ -344,10 +362,14 @@ namespace OpenSquare.UI
                 int hourOfDay = (int)(hour - FloorDiv(hour, 24) * 24);
                 string clock = hourOfDay.ToString("00", System.Globalization.CultureInfo.InvariantCulture) + ":00";
                 long daysAgo = today - FloorDiv(hour, 24);
+                // TRANSLATORS: A text in the junction inspector. {0} is the clock
                 string when = daysAgo == 0 ? Translations.T("Today, {0}", clock)
+                    // TRANSLATORS: A text in the junction inspector. {0} is the clock
                     : daysAgo == 1 ? Translations.T("Yesterday, {0}", clock)
+                    // TRANSLATORS: A text in the junction inspector. {0} is the days ago; {1} is the clock
                     : Translations.T("{0} days ago, {1}", daysAgo, clock);
                 labels[i] = clock;
+                // TRANSLATORS: A text in the junction inspector. {0} is the when; {1} is the through
                 titles[i] = Translations.T("{0}: {1} vehicles through", when, through[i]);
             }
 
@@ -401,12 +423,16 @@ namespace OpenSquare.UI
         /// <summary>The name of a control, translated.</summary>
         internal static string ControlName(IntersectionControl control) => control switch
         {
+            // TRANSLATORS: A text in the junction inspector. Short text: keep the translation short too
             IntersectionControl.Uncontrolled => Translations.T("No signs"),
             IntersectionControl.Priority => Translations.T("Priority road"),
             IntersectionControl.AllWayStop => Translations.T("Stop on every road"),
+            // TRANSLATORS: A text in the junction inspector. Short text: keep the translation short too
             IntersectionControl.Signal => Translations.T("Traffic lights"),
             IntersectionControl.Roundabout => Translations.T("Roundabout"),
+            // TRANSLATORS: A text in the junction inspector. Short text: keep the translation short too
             IntersectionControl.TollBarrier => Translations.T("Toll barrier"),
+            // TRANSLATORS: A text in the junction inspector. Short text: keep the translation short too
             IntersectionControl.TollGantry => Translations.T("Electronic toll"),
             _ => Translations.T("No crossing traffic"),
         };

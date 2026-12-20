@@ -122,6 +122,7 @@ namespace OpenSquare.Presentation.Tools
             }
 
             m_Drawn++;
+            // TRANSLATORS: A text in the protected view tool. {0} is the drawn
             Last = new ProtectViewCommand(Translations.T("Protected view {0}", MapSession.Current.HeightLimits.Views.Count + m_Drawn),
                 Eye.xz, hit.xz, TargetHeight, TargetHalfWidth);
             CommandQueue.Enqueue(Last);

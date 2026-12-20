@@ -106,6 +106,7 @@ namespace OpenSquare.Core.Disasters
         public static SurgeClimate Climate => World?.Climate ?? SurgeClimate.Atlantic;
 
         public override string Id => KindId;
+        // TRANSLATORS: A name or label in the coastal flood kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Coastal flood");
         public override DisasterHazard Hazards => DisasterHazard.Water;
 

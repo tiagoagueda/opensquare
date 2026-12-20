@@ -272,15 +272,19 @@ namespace OpenSquare.Simulation.People
             {
                 (float x, float zz) = z.Centre;
                 var where = new float3(x, 0f, zz);
+                // TRANSLATORS: A text in the evacuation system. Short text: keep the translation short too
                 string why = string.IsNullOrEmpty(z.Reason) ? Translations.T("Evacuation") : Translations.T(z.Reason);
                 if (!z.Announced)
                 {
                     z.Announced = true;
                     string body = z.Households == 0
+                        // TRANSLATORS: A text in the evacuation system. {0} is the why
                         ? Translations.T("{0}: nobody lives in the area ordered evacuated.", why)
+                        // TRANSLATORS: A text in the evacuation system. {0} is the why; {1} is a number; {2} is a number; {3} is a number; {4} is a number; {5} is a number
                         : Translations.T("{0}: {1} households ({2} people) told to leave. {3} are going to shelters, {4} to family or out of town; {5} stayed at home.", why,
                             Core.Setup.DisplayUnits.Count(z.Households), Core.Setup.DisplayUnits.Count(z.People), Core.Setup.DisplayUnits.Count(z.Sheltered),
                             Core.Setup.DisplayUnits.Count(z.Elsewhere), Core.Setup.DisplayUnits.Count(z.Stayed));
+                    // TRANSLATORS: A text in the evacuation system. Short text: keep the translation short too
                     NotificationFeed.Post(nowMs, NotificationArea.Citizens, Importance.Critical, Translations.T("Evacuation ordered"), body, where);
                     ReportToll(z, nowMs);
                 }
@@ -288,7 +292,9 @@ namespace OpenSquare.Simulation.People
                 if (!z.InForce && !z.LiftAnnounced)
                 {
                     z.LiftAnnounced = true;
+                    // TRANSLATORS: A text in the evacuation system. Short text: keep the translation short too
                     NotificationFeed.Post(nowMs, NotificationArea.Citizens, Importance.Notable, Translations.T("Evacuation lifted"),
+                        // TRANSLATORS: A text in the evacuation system. {0} is the why
                         Translations.T("{0}: the evacuation order is lifted and people are going home.", why), where);
                 }
             }

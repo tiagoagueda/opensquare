@@ -46,11 +46,17 @@ namespace OpenSquare.UI
 
         static readonly (Area, string)[] s_Tabs =
         {
+            // TRANSLATORS: A name or label in the statistics window. Short text: keep the translation short too
             (Area.Population, Translations.Mark("Population")),
+            // TRANSLATORS: A name or label in the statistics window. Short text: keep the translation short too
             (Area.Budget, Translations.Mark("Budget")),
+            // TRANSLATORS: A name or label in the statistics window. Short text: keep the translation short too
             (Area.Economy, Translations.Mark("Economy")),
+            // TRANSLATORS: A name or label in the statistics window. Short text: keep the translation short too
             (Area.Traffic, Translations.Mark("Traffic")),
+            // TRANSLATORS: A name or label in the statistics window. Short text: keep the translation short too
             (Area.Utilities, Translations.Mark("Utilities")),
+            // TRANSLATORS: A name or label in the statistics window. Short text: keep the translation short too
             (Area.Services, Translations.Mark("Services")),
             (Area.Compare, Translations.Mark("Before and after")),
         };
@@ -92,6 +98,7 @@ namespace OpenSquare.UI
         void Start()
         {
             m_Root = Ui.CreateDocument(gameObject, HudLayers.Windows);
+            // TRANSLATORS: A text in the statistics window, beside the statistics icon. Short text: keep the translation short too
             // A frame in the Manage slot (#456, #457): the frame has the header, the pin and close; the tabs keep their own scrolling pages.
             m_Frame = new PanelFrame("statistics", HudSlot.Manage, IconKind.Statistics, "Statistics", scroll: false);
             m_Frame.SetHelp();
@@ -130,6 +137,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the statistics window, beside the statistics icon. Short text: keep the translation short too
                 Id = "statistics", Group = "City", Order = 95, Name = "Statistics", Icon = IconKind.Statistics,
                 IsActive = () => m_Open, Toggle = () => SetOpen(!m_Open),
             });
@@ -291,6 +299,7 @@ namespace OpenSquare.UI
                 if (events == null) continue;
                 var lines = new List<string>();
                 for (int k = 0; k < events.Count && k < MaxMarkLines; k++) lines.Add(events[k].Describe());
+                // TRANSLATORS: A text in the statistics window. {0} is the count
                 if (events.Count > MaxMarkLines) lines.Add(Translations.N(events.Count - MaxMarkLines, "and {0} more event", "and {0} more events"));
                 notes[i] = string.Join("\n", lines);
             }
@@ -324,7 +333,9 @@ namespace OpenSquare.UI
             double a = Math.Abs(value);
             // TRANSLATORS: short forms of numbers on a chart's axis: thousands, millions, billions.
             if (a >= 1e9) return Translations.T("{0} bn", DisplayUnits.Number(value / 1e9, "0.#"));
+            // TRANSLATORS: A text in the statistics window. {0} is a number
             if (a >= 1e6) return Translations.T("{0} M", DisplayUnits.Number(value / 1e6, "0.#"));
+            // TRANSLATORS: A text in the statistics window. {0} is a number
             if (a >= 1e4) return Translations.T("{0} k", DisplayUnits.Number(value / 1e3, "0.#"));
             return DisplayUnits.Number(value, "#,0.##");
         }
@@ -344,8 +355,11 @@ namespace OpenSquare.UI
             }
 
             VisualElement top = Stats(body);
+            // TRANSLATORS: A text in the statistics window, beside the residents icon. Short text: keep the translation short too
             StatTile(top, IconKind.Residents, DisplayUnits.Count(stats.Residents), "Residents");
+            // TRANSLATORS: A text in the statistics window, beside the home icon. Short text: keep the translation short too
             StatTile(top, IconKind.Home, DisplayUnits.Count(stats.Households), "Households");
+            // TRANSLATORS: A text in the statistics window, beside the job seeking icon. Short text: keep the translation short too
             StatTile(top, IconKind.JobSeeking, DisplayUnits.Permille(stats.UnemploymentPermille), "Unemployment");
             if (history.Length == 0) Note(body, "No month has ended yet: the charts fill in as months go by.");
             if (ChronicleSession.Current.LastReview != null)
@@ -372,7 +386,9 @@ namespace OpenSquare.UI
             }
 
             at[n - 1] = (int)GameCalendar.MonthNumber(stats.Day * GameCalendar.MsPerDay);
+            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
             labels[n - 1] = Translations.T("Now");
+            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
             titles[n - 1] = Translations.T("Now");
             residents[n - 1] = stats.Residents;
             households[n - 1] = stats.Households;
@@ -381,10 +397,12 @@ namespace OpenSquare.UI
 
             Heading(body, IconKind.Residents, "Residents and households");
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, v => DisplayUnits.Count((long)v), Short,
+                // TRANSLATORS: "Residents": A text in the statistics window. Short text: keep the translation short too | "Households": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Residents", residents), new ChartSeries("Households", households)), at);
 
             Heading(body, IconKind.Work, "Workers and job seekers");
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, v => DisplayUnits.Count((long)v), Short,
+                // TRANSLATORS: "Workers": A text in the statistics window. Short text: keep the translation short too | "Job seekers": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Workers", workers), new ChartSeries("Job seekers", seekers)), at);
 
             // Births, deaths and migration: closed months only, the last two years.
@@ -405,7 +423,9 @@ namespace OpenSquare.UI
                 Heading(body, IconKind.Arrivals, "Births, deaths and moves, by month");
                 MarkEvents(AddChart(body, ChartKind.Bar, labels.Skip(from).Take(months).ToArray(), titles.Skip(from).Take(months).ToArray(),
                     v => DisplayUnits.Count((long)v), Short,
+                    // TRANSLATORS: "Births": A text in the statistics window. Short text: keep the translation short too | "Deaths": A text in the statistics window. Short text: keep the translation short too
                     new ChartSeries("Births", births), new ChartSeries("Deaths", deaths),
+                    // TRANSLATORS: "Moved in": A text in the statistics window. Short text: keep the translation short too | "Moved away": A text in the statistics window. Short text: keep the translation short too
                     new ChartSeries("Moved in", arrivals), new ChartSeries("Moved away", departures)), at.Skip(from).Take(months).ToArray());
             }
 
@@ -421,7 +441,9 @@ namespace OpenSquare.UI
                     int age = i * AgePyramidBand.Years;
                     bandLabels[i] = DisplayUnits.Count(age);
                     bandTitles[i] = i == bands - 1
+                        // TRANSLATORS: A heading in the statistics window. {0} is the age
                         ? Translations.T("Aged {0} and over", age)
+                        // TRANSLATORS: A heading in the statistics window. {0} is the age; {1} is the years
                         : Translations.T("Aged {0} to {1}", age, age + AgePyramidBand.Years - 1);
                     men[i] = pyramid[i].Male;
                     women[i] = pyramid[i].Female;
@@ -429,6 +451,7 @@ namespace OpenSquare.UI
 
                 Heading(body, IconKind.Calendar, "Residents by age");
                 AddChart(body, ChartKind.Bar, bandLabels, bandTitles, v => DisplayUnits.Count((long)v), Short,
+                    // TRANSLATORS: "Men": A heading in the statistics window. Short text: keep the translation short too | "Women": A heading in the statistics window. Short text: keep the translation short too
                     new ChartSeries("Men", men), new ChartSeries("Women", women));
             }
         }
@@ -445,7 +468,9 @@ namespace OpenSquare.UI
             }
 
             VisualElement top = Stats(body);
+            // TRANSLATORS: A text in the statistics window, beside the money icon. Short text: keep the translation short too
             StatTile(top, IconKind.Money, b.UnlimitedMoney ? "∞" : Money(b.BalanceCents), "Balance");
+            // TRANSLATORS: A text in the statistics window, beside the loan icon. Short text: keep the translation short too
             StatTile(top, IconKind.Loan, Money(b.DebtCents), "Debt");
 
             IReadOnlyList<BudgetMonth> history = b.History;
@@ -475,6 +500,7 @@ namespace OpenSquare.UI
 
             Heading(body, IconKind.Income, "Income and spending, by month");
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, Money, ShortMoney,
+                // TRANSLATORS: "Income": A text in the statistics window. Short text: keep the translation short too | "Spending": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Income", income), new ChartSeries("Spending", spending)), at);
 
             Heading(body, IconKind.Finance, "Surplus or deficit, by month");
@@ -483,6 +509,7 @@ namespace OpenSquare.UI
             if (!b.UnlimitedMoney)
             {
                 Heading(body, IconKind.Money, "Balance at the end of each month");
+                // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 MarkEvents(AddChart(body, ChartKind.Line, labels, titles, Money, ShortMoney, new ChartSeries("Balance", balance)), at);
             }
         }
@@ -499,7 +526,9 @@ namespace OpenSquare.UI
             }
 
             VisualElement top = Stats(body);
+            // TRANSLATORS: A text in the statistics window, beside the building icon. Short text: keep the translation short too
             StatTile(top, IconKind.Building, DisplayUnits.Count(world.ActiveFirms.Count()), "Firms");
+            // TRANSLATORS: A text in the statistics window, beside the jobs icon. Short text: keep the translation short too
             StatTile(top, IconKind.Jobs, DisplayUnits.Count(world.Labour.Sum(l => l.Employed + l.InCommuters)), "Jobs filled");
             StatTile(top, IconKind.Residents, DisplayUnits.Count(world.Labour.Sum(l => l.Seekers)), "People looking for work");
 
@@ -529,15 +558,20 @@ namespace OpenSquare.UI
                 imports[i] = m.ImportValueCents;
             }
 
+            // TRANSLATORS: A heading in the statistics window, beside the building icon. Short text: keep the translation short too
             Heading(body, IconKind.Building, "Firms");
+            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, v => DisplayUnits.Count((long)v), Short, new ChartSeries("Firms", firms)), at);
 
             Heading(body, IconKind.Jobs, "Jobs, by month");
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, v => DisplayUnits.Count((long)v), Short,
+                // TRANSLATORS: "Residents working": A text in the statistics window. Short text: keep the translation short too | "Commuting in": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Residents working", employed), new ChartSeries("Commuting in", commuters),
+                // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Jobs open", vacancies), new ChartSeries("Looking for work", seekers)), at);
 
             Heading(body, IconKind.Freight, "Imports, by month");
+            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
             MarkEvents(AddChart(body, ChartKind.Bar, labels, titles, Money, ShortMoney, new ChartSeries("Imports", imports)), at);
         }
 
@@ -560,9 +594,12 @@ namespace OpenSquare.UI
 
             TrafficStats st = sim.Stats;
             VisualElement top = Stats(body);
+            // TRANSLATORS: A text in the statistics window, beside the traffic icon. Short text: keep the translation short too
             StatTile(top, IconKind.Traffic, DisplayUnits.Count(sim.ActiveCount), "Moving now");
             StatTile(top, IconKind.Calendar, DisplayUnits.Count(sim.PendingCount), "Waiting to leave");
+            // TRANSLATORS: "Average trip": A text in the statistics window, beside the clock icon. Short text: keep the translation short too | "{0} min": A text in the statistics window, beside the clock icon. {0} is a number
             StatTile(top, IconKind.Clock, st.Arrived > 0 ? Translations.T("{0} min", DisplayUnits.Number(st.TripSeconds / st.Arrived / 60.0, "0.#")) : "-", "Average trip");
+            // TRANSLATORS: A text in the statistics window, beside the money icon. Short text: keep the translation short too
             if (st.TollsPaid > 0) StatTile(top, IconKind.Money, Money(st.TollCents), "Tolls collected");
 
             FillTrafficHistory(body);
@@ -570,6 +607,7 @@ namespace OpenSquare.UI
             Heading(body, IconKind.Traffic, "How trips ended, since the game began");
             string[] names = s_TripOutcomes.Select(s => Translations.TC("trips", s)).ToArray();
             AddChart(body, ChartKind.Bar, names, null, v => DisplayUnits.Count((long)v), Short,
+                // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Trips", new double[] { st.Arrived, st.NoRoute, st.GridlockRemovals, st.StuckRemovals, st.FloodRemovals, st.EditRemovals }));
         }
 
@@ -607,11 +645,14 @@ namespace OpenSquare.UI
 
             Heading(body, IconKind.Traffic, "Trips by mode, by month");
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, v => DisplayUnits.Count((long)v), Short,
+                // TRANSLATORS: "By bike": A text in the statistics window. Short text: keep the translation short too | "On foot": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("By road vehicle", driven), new ChartSeries("By bike", bikes), new ChartSeries("On foot", walks),
                 new ChartSeries("By public transport", riders)), at);
 
             Heading(body, IconKind.Clock, "Average trip, by month");
+            // TRANSLATORS: A text in the statistics window. {0} is a number
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, v => Translations.T("{0} min", DisplayUnits.Number(v, "0.#")), v => DisplayUnits.Number(v, "0.#"),
+                // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Average trip", minutes)), at);
 
             // #590: how fast road vehicles go against their lanes' limits; months from before it was kept are gaps.
@@ -623,6 +664,7 @@ namespace OpenSquare.UI
 
             Heading(body, IconKind.Warning, "Trips given up and gridlocks, by month");
             MarkEvents(AddChart(body, ChartKind.Bar, labels, titles, v => DisplayUnits.Count((long)v), Short,
+                // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Trips given up", givenUp), new ChartSeries("Gridlocks", gridlocks)), at);
         }
 
@@ -664,6 +706,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
             AddChart(body, ChartKind.Bar, names, null, Percent, Percent, new ChartSeries("Demand met", shares));
 
             VisualElement problems = Stats(body);
@@ -709,7 +752,9 @@ namespace OpenSquare.UI
             var series = new List<ChartSeries>();
             foreach (ChartSeries each in new[]
             {
+                // TRANSLATORS: "Power": A text in the statistics window. Short text: keep the translation short too | "Water": A text in the statistics window. Short text: keep the translation short too | "Sewers": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Power", met[0]), new ChartSeries("Water", met[1]), new ChartSeries("Sewers", met[2]),
+                // TRANSLATORS: "Gas": A text in the statistics window. Short text: keep the translation short too | "Heat": A text in the statistics window. Short text: keep the translation short too | "Fibre": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Gas", met[3]), new ChartSeries("Heat", met[4]), new ChartSeries("Fibre", met[5]),
             })
             {
@@ -724,6 +769,7 @@ namespace OpenSquare.UI
 
             Heading(body, IconKind.Warning, "Outages at their worst, by month");
             MarkEvents(AddChart(body, ChartKind.Bar, labels, titles, v => DisplayUnits.Count((long)v), Short,
+                // TRANSLATORS: "Lines tripped": A text in the statistics window. Short text: keep the translation short too | "Loads shed": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Lines tripped", tripped), new ChartSeries("Loads shed", shed),
                 new ChartSeries("Buildings without water", dry), new ChartSeries("Buildings with a supply problem", problems)), at);
         }

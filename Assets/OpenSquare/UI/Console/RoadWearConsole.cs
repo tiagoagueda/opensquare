@@ -33,6 +33,7 @@ namespace OpenSquare.UI
                 if (c.Wear > worst) worst = c.Wear;
             }
 
+            // TRANSLATORS: Console output in the road wear console. {0} is the worn; {1} is a number; {2} is the slowed; {3} is the due; {4} is the repairing; {5} is the waiting for money; {6} is an amount of money
             return Translations.T("Roads: {0} worn, worst at {1} condition · {2} slow their traffic · {3} due for repair, {4} being repaired, {5} waiting for money · resurfacing paid so far {6}",
                 worn, DisplayUnits.Number((1f - worst) * 100f, "0") + " %", slowed, due, repairing, RoadWearSession.WaitingForMoney,
                 DisplayUnits.Money(RoadWearSession.RepairsPaidCents / 100.0));

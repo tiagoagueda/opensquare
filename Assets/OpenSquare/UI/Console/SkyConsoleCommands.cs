@@ -120,43 +120,62 @@ namespace OpenSquare.UI
             long? set = Astronomy.NextSunCrossing(fromUtc, SkySession.Latitude, SkySession.Longitude, rising: false);
             string riseText = rise.HasValue ? GameDates.Time(TimeZones.ToLocal(zone, rise.Value)) : "-";
             string setText = set.HasValue ? GameDates.Time(TimeZones.ToLocal(zone, set.Value)) : "-";
+            // TRANSLATORS: Console output in the sky console commands. {0} is the day; {1} is a time; {2} is a number; {3} is the rise text; {4} is the set text; {5} is a number; {6} is the waxing; {7} is the season name
             return Translations.T("{0} {1} · sun {2}° · sunrise {3}, sunset {4} · moon {5}% lit, {6} · {7}",
                 GameDates.Day(calendarMs), GameDates.Time(calendarMs), DisplayUnits.Number(sky.Sun.ElevationDegrees), riseText, setText,
+                // TRANSLATORS: "waxing": Console output in the sky console commands. Short text: keep the translation short too | "waning": Console output in the sky console commands. Short text: keep the translation short too
                 DisplayUnits.Number(sky.Moon.Illumination * 100.0), sky.Moon.Waxing ? Translations.T("waxing") : Translations.T("waning"),
                 SeasonName(sky.Season));
         }
 
         public static string SeasonName(Season season) => season switch
         {
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             Season.Spring => Translations.T("spring"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             Season.Summer => Translations.T("summer"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             Season.Autumn => Translations.T("autumn"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             _ => Translations.T("winter"),
         };
 
         public static string ConditionName(WeatherCondition condition) => condition switch
         {
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Clear => Translations.T("Clear"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.PartlyCloudy => Translations.T("Partly cloudy"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Overcast => Translations.T("Overcast"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Fog => Translations.T("Fog"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Drizzle => Translations.T("Drizzle"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Rain => Translations.T("Rain"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.HeavyRain => Translations.T("Heavy rain"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Sleet => Translations.T("Sleet"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Snow => Translations.T("Snow"),
+            // TRANSLATORS: Console output in the sky console commands. Short text: keep the translation short too
             WeatherCondition.Thunderstorm => Translations.T("Thunderstorm"),
             _ => condition.ToString(),
         };
 
         public static string DescribeWeather(in WeatherState w)
         {
+            // TRANSLATORS: Console output in the sky console commands. {0} is a length
             string visibility = w.Visibility >= 10000f ? Translations.T("over {0}", DisplayUnits.Length(10000)) : DisplayUnits.Length(w.Visibility);
+            // TRANSLATORS: Console output in the sky console commands. {0} is the condition name; {1} is a temperature; {2} is a number; {3} is a speed; {4} is a number; {5} is a speed; {6} is the visibility
             string text = Translations.T("{0}, {1}, cloud {2}%, wind {3} from {4}° (gusts {5}), visibility {6}",
                 ConditionName(w.Condition), DisplayUnits.Temperature(w.Temperature), DisplayUnits.Number(w.CloudCover * 100f),
                 DisplayUnits.Speed(w.WindSpeed * 3.6f), DisplayUnits.Number(w.WindFrom), DisplayUnits.Speed(w.WindGust * 3.6f), visibility);
             if (w.PrecipitationRate > 0.05f)
             {
+                // TRANSLATORS: Console output in the sky console commands. {0} is a number
                 text += Translations.T(", {0} mm an hour", DisplayUnits.Number(w.PrecipitationRate, "0.0"));
             }
 
@@ -168,6 +187,7 @@ namespace OpenSquare.UI
 
             if (w.Override != WeatherOverride.None)
             {
+                // TRANSLATORS: Console output in the sky console commands. {0} is the count
                 text += Translations.N((int)(w.OverrideUntilHour - w.HourNumber), " · forced for {0} more hour", " · forced for {0} more hours");
             }
 
@@ -205,6 +225,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(advance);
+                    // TRANSLATORS: Console output in the sky console commands. {0} is the day; {1} is a time
                     return Translations.T("Moving on to {0} {1}.", GameDates.Day(target), GameDates.Time(target));
                 },
             });
@@ -222,6 +243,7 @@ namespace OpenSquare.UI
 
                     if (!TryParseKind(args[0], out WeatherOverride kind))
                     {
+                        // TRANSLATORS: Console output in the sky console commands. {0} is the kind words
                         return Translations.T("Use: weather {0} [hours]", KindWords);
                     }
 
@@ -234,6 +256,7 @@ namespace OpenSquare.UI
                     CommandQueue.Enqueue(new SetWeatherCommand(kind, hours));
                     return kind == WeatherOverride.None
                         ? Translations.T("The weather follows the climate again.")
+                        // TRANSLATORS: Console output in the sky console commands. {0} is the to lower invariant; {1} is the hours
                         : Translations.T("Weather forced to {0} for {1} hours.", args[0].ToLowerInvariant(), hours);
                 },
             });
@@ -245,11 +268,13 @@ namespace OpenSquare.UI
                 {
                     Climate c = SkySession.Climate;
                     int month = TryGetClock(out SimClock clock) ? clock.Date.Month - 1 : 0;
+                    // TRANSLATORS: Console output in the sky console commands. {0} is a name; {1} is a number; {2} is a number; {3} is the month name; {4} is a temperature; {5} is a number; {6} is a number; {7} is a speed; {8} is a number; {9} is the climate change
                     return Translations.T("{0} ({1}, {2}) · {3}: mean {4}, {5} mm over {6} wet days, wind {7} · year {8} mm · climate change {9}",
                         c.Name, DisplayUnits.Number(SkySession.Latitude, "0.00"), DisplayUnits.Number(SkySession.Longitude, "0.00"),
                         GameDates.MonthName(month + 1), DisplayUnits.Temperature(c.MeanTemperature[month]),
                         DisplayUnits.Number(c.Precipitation[month]), DisplayUnits.Number(c.WetDays[month]),
                         DisplayUnits.Speed(c.WindSpeed[month] * 3.6f), DisplayUnits.Number(c.AnnualPrecipitation),
+                        // TRANSLATORS: "on": Console output in the sky console commands. Short text: keep the translation short too | "off": Console output in the sky console commands. Short text: keep the translation short too
                         GameSetup.Current.ClimateChange ? Translations.T("on") : Translations.T("off"));
                 },
             });
@@ -271,6 +296,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new SetWinterServiceCommand(level));
+                    // TRANSLATORS: Console output in the sky console commands. {0} is the trucks; {1} is an amount of money
                     return Translations.T("Winter service: {0} trucks, {1} a month.",
                         RoadSnow.Trucks(level), DisplayUnits.Money(RoadSnow.FleetMonthlyCents(level) / 100.0));
                 },
@@ -289,6 +315,7 @@ namespace OpenSquare.UI
 
             foreach (Entity _ in OpenSquare.Simulation.Traffic.RoadSnowSession.LossKeys) slowed++;
             WinterWork work = OpenSquare.Simulation.Traffic.RoadSnowSession.LastWork;
+            // TRANSLATORS: Console output in the sky console commands. {0} is the to string; {1} is the trucks; {2} is the snowy; {3} is the slowed; {4} is the ploughed; {5} is the gritted
             return Translations.T("Winter service {0}: {1} trucks · {2} roads with snow, {3} slowed by snow or ice · last hour {4} ploughed, {5} gritted",
                 level.ToString().ToLowerInvariant(), RoadSnow.Trucks(level), snowy, slowed, work.Ploughed, work.Gritted);
         }

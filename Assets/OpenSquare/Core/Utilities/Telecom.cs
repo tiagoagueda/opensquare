@@ -327,22 +327,35 @@ namespace OpenSquare.Core.Utilities
 
         public static readonly IReadOnlyList<TelecomTechnologySpec> Specs = new List<TelecomTechnologySpec>
         {
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Telephone, TelecomMedium.Copper, Translations.Mark("Telephone"), "telephone", 1880, 0, 0, 0, 0),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.DialUp, TelecomMedium.Copper, Translations.Mark("Dial-up modem"), "dial_up", 1991, 0, 56, 0, 0),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Adsl, TelecomMedium.Copper, Translations.Mark("ADSL"), "adsl", 1999, 0, 8_000, 0, 5_500),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Adsl2, TelecomMedium.Copper, Translations.Mark("ADSL2+"), "adsl2", 2004, 0, 24_000, 0, 5_500),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Vdsl, TelecomMedium.Copper, Translations.Mark("VDSL"), "vdsl", 2008, 0, 100_000, 0, 1_500),
             Spec(TelecomTechnology.Fibre, TelecomMedium.Fibre, Translations.Mark("Fibre to the home"), "fibre", 2007, 0, 1_000_000, 0, 20_000),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.AnalogTv, TelecomMedium.Air, Translations.Mark("Analogue television"), "analog_tv", 1936, 2012, 0, 0, 60_000, tv: true),
             Spec(TelecomTechnology.DigitalTv, TelecomMedium.Air, Translations.Mark("Digital terrestrial television (DVB-T)"), "dvb_t", 2009, 0, 0, 0, 40_000, tv: true),
             Spec(TelecomTechnology.Iptv, TelecomMedium.Fibre, Translations.Mark("Television over broadband"), "iptv", 2006, 0, 0, 0, 0, tv: true),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Gsm, TelecomMedium.Air, Translations.Mark("2G (GSM)"), "gsm", 1991, 2030, 40, 200, 8_000),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Umts, TelecomMedium.Air, Translations.Mark("3G (UMTS)"), "umts", 2001, 2025, 7_000, 21_000, 3_000),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Lte, TelecomMedium.Air, Translations.Mark("4G (LTE)"), "lte", 2009, 0, 75_000, 300_000, 2_000),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.Nr, TelecomMedium.Air, Translations.Mark("5G (NR)"), "nr", 2019, 0, 1_000_000, 3_000_000, 800),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.CableTv, TelecomMedium.Coax, Translations.Mark("Cable television"), "cable_tv", 1980, 0, 0, 0, 0, tv: true),
             Spec(TelecomTechnology.Docsis, TelecomMedium.Coax, Translations.Mark("Cable broadband (DOCSIS)"), "docsis", 1998, 0, 1_000_000, 0, 0),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.SatelliteTv, TelecomMedium.Satellite, Translations.Mark("Satellite television"), "satellite_tv", 1989, 0, 0, 0, 0, tv: true),
+            // TRANSLATORS: A name or label in the telecom. Short text: keep the translation short too
             Spec(TelecomTechnology.SatelliteBroadband, TelecomMedium.Satellite, Translations.Mark("Satellite broadband"), "satellite_broadband", 2011, 0, 20_000, 300_000, SatelliteCellM),
             Spec(TelecomTechnology.LeoBroadband, TelecomMedium.Satellite, Translations.Mark("Low-orbit satellite broadband"), "leo_broadband", 2021, 0, 200_000, 2_000_000, SatelliteCellM),
         };

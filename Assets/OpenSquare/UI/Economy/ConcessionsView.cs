@@ -118,8 +118,11 @@ namespace OpenSquare.UI.Economy
             if (c.IsProject) what.Add(new Icon(IconKind.Briefcase).Classes("os-icon-sm"));
             what.tooltip = c.IsProject
                 ? c.Bidder > 0
+                    // TRANSLATORS: A tooltip in the concessions view. {0} is a name; {1} is an amount of money; {2} is the t
                     ? Translations.T("{0}: built and run by {2} for {1}.", name, Money(c.BuiltCents), Translations.T(ConcessionBids.BidderName(c.Bidder)))
+                    // TRANSLATORS: A tooltip in the concessions view. {0} is a name; {1} is an amount of money
                     : Translations.T("{0}: built and run by a concessionaire for {1}.", name, Money(c.BuiltCents))
+                // TRANSLATORS: A tooltip in the concessions view. {0} is a name; {1} is the month and year
                 : Translations.T("{0}: run by a concessionaire since {1}.", name, MonthAndYear(c.SignedMonth));
             row.Add(what);
 
@@ -127,28 +130,37 @@ namespace OpenSquare.UI.Economy
             long left = UtilityConcessions.MonthsLeft(c, now);
             string ends = MonthAndYear(c.EndsMonth);
             string end = c.IsProject
+                // TRANSLATORS: A text in the concessions view. {0} is the ends
                 ? Translations.T("It is the city's from {0}.", ends)
                 : UtilityConcessions.WillRenew(c)
+                    // TRANSLATORS: A text in the concessions view. {0} is the ends; {1} is the term years
                     ? Translations.T("Renewed in {0} for another {1} years.", ends, c.TermYears)
+                    // TRANSLATORS: A text in the concessions view. {0} is the ends
                     : Translations.T("Lapses in {0}: the city takes the service back.", ends);
+            // TRANSLATORS: "{0} year": A text in the concessions view, beside the calendar icon. {0} is the count | "{0} month": A text in the concessions view, beside the calendar icon. {0} is the count
             row.Add(Chip(IconKind.Calendar, left >= 12 ? Translations.N(left / 12, "{0} year", "{0} years") : Translations.N(left, "{0} month", "{0} months"), end, left <= 12 && !UtilityConcessions.WillRenew(c)));
 
             // A month of it: a network's rent in, a project's fee out.
             if (c.IsProject)
             {
                 row.Add(Chip(IconKind.Expense, Money(c.FeeCents),
+                    // TRANSLATORS: A text in the concessions view, beside the expense icon. {0} is an amount of money; {1} is an amount of money
                     Translations.T("The city pays {0} a month; {1} paid so far.", Money(c.FeeCents), Money(c.FeesPaidCents))));
             }
             else
             {
+                // TRANSLATORS: A text in the concessions view. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money
                 string rent = Translations.T("Rent {0} last month; {1} rent and {2} penalties paid since it was signed.",
                     Money(UtilityConcessions.LastRentCents(c)), Money(c.RentPaidCents), Money(c.PenaltiesPaidCents));
                 row.Add(Chip(IconKind.Income, Money(UtilityConcessions.LastRentCents(c)), rent));
                 if (c.BreachMonths > 0)
                 {
+                    // TRANSLATORS: A text in the concessions view, beside the warning icon. {0} is the count
                     row.Add(Chip(IconKind.Warning, Translations.N(c.BreachMonths, "{0} month", "{0} months"),
                         c.InDefault
+                            // TRANSLATORS: A text in the concessions view, beside the warning icon. {0} is the breach months
                             ? Translations.T("In default: below its service standard for {0} months. The city may take it back for nothing.", c.BreachMonths)
+                            // TRANSLATORS: A text in the concessions view, beside the warning icon. {0} is the breach months
                             : Translations.T("Below its service standard for {0} months in a row.", c.BreachMonths), bad: true));
                 }
             }
@@ -173,7 +185,9 @@ namespace OpenSquare.UI.Economy
                 else
                 {
                     renew.tooltip = renews
+                        // TRANSLATORS: A tooltip in the concessions view. {0} is the ends
                         ? Translations.T("Renewed at the end. Click to let it lapse: the city takes the service back in {0}.", ends)
+                        // TRANSLATORS: A tooltip in the concessions view. {0} is the ends; {1} is the term years
                         : Translations.T("Click to renew it at the end, in {0}, for another {1} years.", ends, c.TermYears);
                 }
 
@@ -191,11 +205,13 @@ namespace OpenSquare.UI.Economy
             buy.name = row.name + ".buy-back";
             buy.SetEnabled(canPay && !pending && GovernanceSession.LocalMay(Permissions.UtilitiesOperator));
             buy.tooltip = !canPay
+                // TRANSLATORS: A tooltip in the concessions view. {0} is an amount of money
                 ? Translations.T("Buying it back costs {0}: the city cannot afford it.", Money(price))
                 : pending
                     ? Translations.T("Sent. Waiting for the session to confirm.")
                     : price <= 0
                         ? Translations.T("Take it back now, for nothing.")
+                        // TRANSLATORS: A tooltip in the concessions view. {0} is an amount of money
                         : Translations.T("Buy it back now for {0}.", Money(price));
             row.Add(buy);
             return row;

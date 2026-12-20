@@ -259,10 +259,14 @@ namespace OpenSquare.Core.Politics
         {
             switch (kind)
             {
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 case AgreementKind.WasteDisposal: return Translations.Mark("waste disposal");
                 case AgreementKind.SharedTransit: return Translations.Mark("shared public transport");
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 case AgreementKind.EmergencyCover: return Translations.Mark("emergency cover");
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 case AgreementKind.CostSharing: return Translations.Mark("cost sharing");
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 default: return Translations.Mark("regional co-funding");
             }
         }
@@ -296,15 +300,21 @@ namespace OpenSquare.Core.Politics
             {
                 case AgreementKind.WasteDisposal:
                     return t.Side == AgreementSide.CityProvides
+                        // TRANSLATORS: A text in the agreements. {0} is a mass; {1} is the price per mass; {2} is the months
                         ? Translations.T("the city takes {0} of the partner's waste a month at {1}, for {2} months", Setup.DisplayUnits.Mass(t.Quantity), Setup.DisplayUnits.PricePerMass(t.PriceCents / 100.0), t.Months)
+                        // TRANSLATORS: A text in the agreements. {0} is a mass; {1} is the price per mass; {2} is the months
                         : Translations.T("the partner takes {0} of the city's waste a month at {1}, for {2} months", Setup.DisplayUnits.Mass(t.Quantity), Setup.DisplayUnits.PricePerMass(t.PriceCents / 100.0), t.Months);
                 case AgreementKind.SharedTransit:
+                    // TRANSLATORS: A text in the agreements. {0} is the share; {1} is the months
                     return Translations.T("the city's public transport serves the partner, which pays {0} % of its running costs, for {1} months", share, t.Months);
                 case AgreementKind.EmergencyCover:
                     return t.Side == AgreementSide.CityProvides
+                        // TRANSLATORS: A text in the agreements. {0} is an amount of money; {1} is the months
                         ? Translations.T("the city's fire engines and ambulances cover the partner for {0} a month, for {1} months", MunicipalBudget.Money(t.PriceCents), t.Months)
+                        // TRANSLATORS: A text in the agreements. {0} is an amount of money; {1} is the months
                         : Translations.T("the partner's fire engines and ambulances cover the city for {0} a month, for {1} months", MunicipalBudget.Money(t.PriceCents), t.Months);
                 default:
+                    // TRANSLATORS: A text in the agreements. {0} is the share; {1} is the t; {2} is an amount of money; {3} is the months
                     return Translations.T("the partner pays {0} % of the city's {1} construction, up to {2}, for {3} months",
                         share, Translations.T(TagName(t.Tag)), MunicipalBudget.Money(t.Quantity), t.Months);
             }
@@ -315,9 +325,13 @@ namespace OpenSquare.Core.Politics
         {
             switch (tag)
             {
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 case "roads": return Translations.Mark("road");
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 case "transport": return Translations.Mark("transport");
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 case "utilities": return Translations.Mark("utility");
+                // TRANSLATORS: A name or label in the agreements. Short text: keep the translation short too
                 case "services": return Translations.Mark("public service");
                 default: return tag ?? string.Empty;
             }
@@ -369,11 +383,13 @@ namespace OpenSquare.Core.Politics
             if (terms.Kind == AgreementKind.WasteDisposal && terms.Side == AgreementSide.CityProvides) city[(int)Topic.Pollution] = -300;
             if (terms.Kind == AgreementKind.SharedTransit) city[(int)Topic.Commute] = 200;
             object partner = string.IsNullOrEmpty(partnerName)
+                // TRANSLATORS: "the region": A text in the agreements. Short text: keep the translation short too | "neighbouring municipality {0}": A text in the agreements. {0} is a value
                 ? (object)(terms.Partner == AgreementBook.Region ? new LocalText("the region") : new LocalText("neighbouring municipality {0}", terms.Partner))
                 : partnerName;
             return new ProposalRequest
             {
                 Kind = Decisions.Agreement,
+                // TRANSLATORS: A heading in the agreements. {0} is a value; {1} is a value
                 Title = "Agreement with {0}: {1}",
                 TitleArgs = new object[] { partner, new LocalText(KindName(terms.Kind)) },
                 CostCents = ValueCents(terms),

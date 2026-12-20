@@ -330,26 +330,31 @@ namespace OpenSquare.Presentation.Tools
         {
             CatalogAsset asset = Asset;
             string name = asset != null ? NameUnits.Shown(asset.Definition.Name) : Translations.T("No props in the loaded packages");
+            // TRANSLATORS: "grid {0}": A text in the prop tool. {0} is a length | "no grid": A text in the prop tool. Short text: keep the translation short too
             string grid = Grid > 0f ? Translations.T("grid {0}", DisplayUnits.Length(Grid)) : Translations.T("no grid");
             string at = HasHover ? $"x {DisplayUnits.StripWidth(Hover.x)}, z {DisplayUnits.StripWidth(Hover.y)}" : string.Empty;
             string heading = Yaw.ToString("0.#", CultureInfo.InvariantCulture) + "°";
             switch (CurrentMode)
             {
                 case Mode.Single:
+                    // TRANSLATORS: A text in the prop tool. {0} is a name
                     return Translations.T("{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid.", name) +
                            $"\n{at}, {heading}, {grid}" + PortHint(asset);
                 case Mode.Line:
                     // How many and how long are on the card by the cursor (#463, #598); a fence or hedge goes end to end (#703).
                     // TRANSLATORS: Part of the prop tool hint, about props placed along a line. {0} is a length with its unit: how long each piece is.
                     string every = RunPiece(asset) is float piece ? Translations.T("end to end, pieces of {0}", DisplayUnits.Length(piece))
+                        // TRANSLATORS: A text in the prop tool. {0} is a length
                         : Translations.T("every {0}", DisplayUnits.Length(Spacing));
                     string row = LineStart.HasValue ? every : Translations.T("click where the row starts") + ", " + every;
                     if (LineStart.HasValue && SkippedCount > 0) row += ", " + SkippedText();
+                    // TRANSLATORS: A text in the prop tool. {0} is a name
                     return Translations.T("{0}: click the start and the end of a row. [ and ] change the spacing, R turns them, G changes the grid.", name) +
                            $"\n{row}, {heading}, {grid}";
                 case Mode.Move:
                     if (MovingId != 0)
                     {
+                        // TRANSLATORS: A text in the prop tool. {0} is the shown
                         return Translations.T("{0}: click where it goes. R turns 15°, Shift+R 1°, G changes the grid; right-click leaves it where it was.",
                                    NameUnits.Shown(m_Moving.Definition.Name)) + $"\n{at}, {heading}, {grid}" + PortHint(m_Moving);
                     }
@@ -378,6 +383,7 @@ namespace OpenSquare.Presentation.Tools
                     // TRANSLATORS: Added to the prop tool hint in copy mode when the click found nothing to copy.
                     return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: real landmarks and their decks stay where they are.") : copy;
                 case Mode.Remove:
+                    // TRANSLATORS: A text in the prop tool. {0} is a length
                     // Why something here may not be removed is on the card by the cursor (#463).
                     return Translations.T("Click to remove the props and trees within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
                 default:
@@ -500,6 +506,7 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        // TRANSLATORS: A text in the prop tool. {0} is the count
         /// <summary>How many points of the row are skipped, as the player reads it (issue #841).</summary>
         string SkippedText() => Translations.N(SkippedCount, "{0} skipped: something is in the way", "{0} skipped: something is in the way", SkippedCount);
 
@@ -577,6 +584,7 @@ namespace OpenSquare.Presentation.Tools
                 {
                     // The points that fall on a road are left out and the rest keep their spacing: the card counts both (#841).
                     int kept = m_Points.Count - SkippedCount;
+                    // TRANSLATORS: A text in the prop tool. {0} is the count
                     string note = Translations.N(kept, "{0} in the row", "{0} in the row", kept);
                     if (SkippedCount > 0) note += "\n" + SkippedText();
                     CostPreview.Show(new CostQuote { Note = note, Refusal = kept == 0 && SkippedCount > 0 ? Translations.T(PropSiting.First(m_Refused)) : null }, Time.frameCount);

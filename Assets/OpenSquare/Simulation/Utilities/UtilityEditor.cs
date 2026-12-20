@@ -734,6 +734,7 @@ namespace OpenSquare.Simulation.Utilities
 
             if (math.distance(a.xz, b.xz) < MinLineLength)
             {
+                // TRANSLATORS: A name or label in the utility editor. Short text: keep the translation short too
                 return Translations.Mark("Too short.");
             }
 

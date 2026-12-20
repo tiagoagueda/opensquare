@@ -95,7 +95,9 @@ namespace OpenSquare.Core.Zoning
             {
                 Kind = Decisions.Expropriation,
                 Title = demolish
+                    // TRANSLATORS: A heading in the expropriation. {0} is a value; {1} is a value; {2} is a value
                     ? "Expropriate and pull down a building with {0} homes and {1} jobs, for {2}"
+                    // TRANSLATORS: A heading in the expropriation. {0} is a value; {1} is a value; {2} is a value
                     : "Expropriate a building with {0} homes and {1} jobs, for {2}",
                 TitleArgs = new object[] { Math.Max(0, homes), Math.Max(0, jobs), LocalText.Money(compensationCents) },
                 CostCents = Math.Max(0, compensationCents),
@@ -158,6 +160,7 @@ namespace OpenSquare.Core.Zoning
             return new ProposalRequest
             {
                 Kind = Decisions.HeritageDemolition,
+                // TRANSLATORS: A heading in the heritage demolition. {0} is a value
                 Title = builtYear > 0 ? "Pull down a protected building of {0}" : "Pull down a protected historic building",
                 TitleArgs = builtYear > 0 ? new object[] { builtYear.ToString(System.Globalization.CultureInfo.InvariantCulture) } : Array.Empty<object>(),
                 CostCents = Math.Max(0, costCents),

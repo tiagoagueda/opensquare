@@ -15,6 +15,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A name or label in the dam hud. Short text: keep the translation short too
             // The same group as the water mains and sources (UtilityHud).
             string group = Translations.Mark("Water");
             HudRegistry.Register(new HudTool

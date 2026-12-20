@@ -26,7 +26,9 @@ namespace OpenSquare.UI
         public static void Item(InspectView view, string text, bool met, Action pick, string why = null)
         {
             VisualElement row = view.Row(met ? IconKind.Check : IconKind.Warning, text,
+                // TRANSLATORS: "In place.": An asset check message in the needs checklist, beside the check icon. Short text: keep the translation short too | "Missing.": An asset check message in the needs checklist, beside the check icon. Short text: keep the translation short too
                 met ? Translations.T("In place.") : why ?? Translations.T("Missing."), met ? FactTone.Good : FactTone.Warning);
+            // TRANSLATORS: An asset check message in the needs checklist. Short text: keep the translation short too
             if (!met && pick != null) row.Add(Ui.Button("Pick tool", pick));
         }
 

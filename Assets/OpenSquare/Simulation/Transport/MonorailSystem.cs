@@ -308,6 +308,7 @@ namespace OpenSquare.Simulation.Transport
 
             m_Budget = budget;
             m_Upkeep = MonorailEditor.MonthlyUpkeepCents(EntityManager);
+            // TRANSLATORS: A name or label in the monorail system. Short text: keep the translation short too
             budget.SetRecurring(UpkeepId, Translations.Mark("Monorails"), m_Upkeep);
         }
 

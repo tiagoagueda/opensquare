@@ -399,6 +399,7 @@ namespace OpenSquare.Core.Transit
                 HudGroup = "transport", HudSubgroup = "buses", Icon = "transport", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
                 Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
                 VehicleRole = "bus", LineGroup = "bus",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 RoleVehicles = true, VehiclesName = Translations.Mark("buses"),
                 DepotRefusal = Translations.Mark("A bus, trolleybus or coach line runs from a bus depot."), GtfsRouteTypes = new[] { "3", "700-799" },
                 OsmRoutes = new[] { "bus" }, ImportHeadwayMinutes = 15, ImportSpeedMs = 4.5f,
@@ -410,6 +411,7 @@ namespace OpenSquare.Core.Transit
                 HudGroup = "transport", HudSubgroup = "trams", Icon = "electric", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 1_200,
                 Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "bus",
                 VehicleRole = "trolleybus", LineGroup = "bus",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 RoleVehicles = true, TrafficRole = "trolleybus", VehiclesName = Translations.Mark("buses"),
                 DepotRefusal = Translations.Mark("A bus, trolleybus or coach line runs from a bus depot."), GtfsRouteTypes = new[] { "11", "800" },
                 OsmRoutes = new[] { "trolleybus" }, ImportHeadwayMinutes = 15, ImportSpeedMs = 4.5f,
@@ -421,6 +423,7 @@ namespace OpenSquare.Core.Transit
                 HudGroup = "transport", HudSubgroup = "buses", Icon = "coach", WalkReachMetres = 800f, MinLayoverSeconds = 600, LayoverShareBp = 1_200,
                 Timetable = "intercity", Priority = "bus", Feature = "transport.bus", RulesetNetwork = "transit", RulesetPart = "coach", LeavesMap = true,
                 VehicleRole = "coach", LineGroup = "bus",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 RoleVehicles = true, VehiclesName = Translations.Mark("coaches"), TwoWay = true, CoachStops = true,
                 DepotRefusal = Translations.Mark("A bus, trolleybus or coach line runs from a bus depot."), GtfsRouteTypes = new[] { "200-299" },
                 OsmRoutes = new[] { "coach" }, ImportSpeedMs = 10.0f,
@@ -432,6 +435,7 @@ namespace OpenSquare.Core.Transit
                 HudGroup = "transport", HudSubgroup = "trams", Icon = "tram", WalkReachMetres = 500f, MinLayoverSeconds = 180, LayoverShareBp = 800,
                 Priority = "tram", Feature = "transport.tram", RulesetNetwork = "rail", RulesetPart = "tram", BikeRackSpaces = 20,
                 VehicleRole = "tram", LineGroup = "tram",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 RoleVehicles = true, TrafficRole = "tram", VehiclesName = Translations.Mark("trams"), StreetTrack = true,
                 DepotRefusal = Translations.Mark("A tram line runs from a tram depot."), GtfsRouteTypes = new[] { "0", "5", "900-999" },
                 OsmRoutes = new[] { "tram" }, ImportHeadwayMinutes = 10, ImportSpeedMs = 5.0f,
@@ -440,9 +444,11 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "light_rail", Mode = TransitMode.LightRail, Name = Translations.Mark("Light rail line"), Guideway = Guideway.Rail, TrackKind = "light_rail",
                 Power = new[] { "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 5, Aliases = new[] { "lightrail", "lrt" },
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "tram", LineLetter = Translations.Mark("LR"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
                 LayoverShareBp = 800, Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "light_rail", BikeRackSpaces = 20,
                 VehicleRole = "tram", LineGroup = "tram",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), DepotRefusal = Translations.Mark("A train line runs from a train depot."),
                 YardRefusal = Translations.Mark("A light rail line runs from a light rail depot."), GtfsRouteTypes = new[] { "403", "405" },
                 OsmRoutes = new[] { "light_rail" }, ImportHeadwayMinutes = 6, ImportSpeedMs = 7.0f,
@@ -451,9 +457,11 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "metro", Mode = TransitMode.Metro, Name = Translations.Mark("Metro line"), Guideway = Guideway.Rail, TrackKind = "metro",
                 Power = new[] { "third-rail", "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 2, Aliases = new[] { "subway", "underground" },
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "metro-and-light-rail", Icon = "train", LineLetter = Translations.Mark("M"), WalkReachMetres = 900f, MinLayoverSeconds = 120,
                 LayoverShareBp = 800, Timetable = "frequent", Feature = "transport.metro", RulesetNetwork = "rail", RulesetPart = "metro", MovingBlock = true, BikeRackSpaces = 40,
                 VehicleRole = "metro", LineGroup = "metro",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 RoleVehicles = true, VehiclesName = Translations.Mark("trains"), DepotRefusal = Translations.Mark("A train line runs from a train depot."),
                 YardRefusal = Translations.Mark("A metro line runs from a metro depot."), GtfsRouteTypes = new[] { "1", "400-499" },
                 OsmRoutes = new[] { "subway" }, ImportHeadwayMinutes = 6, ImportSpeedMs = 9.0f,
@@ -463,10 +471,12 @@ namespace OpenSquare.Core.Transit
                 Id = "commuter", Mode = TransitMode.CommuterRail, Name = Translations.Mark("Commuter rail line"), Guideway = Guideway.Rail, TrackKind = "commuter",
                 Power = new[] { "overhead-wire", "third-rail", "diesel", "battery" }, Depots = new[] { "rail-depot" }, DefaultAt = new[] { "rail-depot" }, Yard = true, LineTool = true,
                 AutomaticRank = 1, Aliases = new[] { "commuter_rail", "suburban", "regional" },
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("C"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "suburban", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "commuter", LeavesMap = true, BikeRackSpaces = 80,
                 VehicleRole = "train", LineGroup = "rail", OutsideByRail = true, OutsideKmh = 60, OutsideLayoverSeconds = 10 * 60, OutsideDistanceKm = 30,
                 OutsideMaxDistanceKm = 150, OutsideFareBaseCents = 150, OutsideFareCentsPerKm = 8, OutsidePeakPermille = 850, OutsideCounterPeakPermille = 250,
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), DepotRefusal = Translations.Mark("A train line runs from a train depot."),
                 GtfsRouteTypes = new[] { "2", "100-199" }, OsmRoutes = new[] { "train", "railway" }, ImportHeadwayMinutes = 20, ImportSpeedMs = 12.0f,
             },
@@ -475,10 +485,12 @@ namespace OpenSquare.Core.Transit
                 Id = "intercity", Mode = TransitMode.HeavyRail, Name = Translations.Mark("Intercity line"), Guideway = Guideway.Rail, TrackKind = "heavy",
                 Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 3,
                 Aliases = new[] { "heavy", "main_line", "mainline", "ic" },
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("IC"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "intercity", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "heavy", LeavesMap = true, BikeRackSpaces = 80,
                 VehicleRole = "train", LineGroup = "rail", OutsideByRail = true, OutsideKmh = 110, OutsideLayoverSeconds = 30 * 60, OutsideDistanceKm = 150,
                 OutsideMaxDistanceKm = 1500, OutsideFareBaseCents = 300, OutsideFareCentsPerKm = 9,
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), DepotRefusal = Translations.Mark("A train line runs from a train depot."),
                 GtfsRouteTypes = new[] { "102-105" },
                 OsmRoutes = new[] { "train service=long_distance", "train service=night", "railway service=long_distance", "railway service=night" },
@@ -487,10 +499,12 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "high_speed", Mode = TransitMode.HighSpeedRail, Name = Translations.Mark("High-speed line"), Guideway = Guideway.Rail, TrackKind = "high_speed",
                 Power = new[] { "overhead-wire" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 4, Aliases = new[] { "highspeed", "hs", "hsr" },
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("HS"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "high_speed", LeavesMap = true, BikeRackSpaces = 80,
                 VehicleRole = "train", LineGroup = "rail", OutsideByRail = true, OutsideKmh = 220, OutsideLayoverSeconds = 30 * 60, OutsideDistanceKm = 300,
                 OutsideMaxDistanceKm = 1500, OutsideFareBaseCents = 500, OutsideFareCentsPerKm = 13,
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), DepotRefusal = Translations.Mark("A train line runs from a train depot."),
                 ImportStation = "rail.station.highspeed", GtfsRouteTypes = new[] { "101" },
                 OsmRoutes = new[] { "train highspeed=yes", "train service=high_speed", "railway highspeed=yes", "railway service=high_speed" },
@@ -524,6 +538,7 @@ namespace OpenSquare.Core.Transit
                 HudGroup = "transport", HudSubgroup = "rail", Icon = "freight", WalkReachMetres = 1200f, MinLayoverSeconds = 300, LayoverShareBp = 800,
                 Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "heavy",
                 VehicleRole = "train", OutsideByRail = true, OutsideKmh = 70, OutsideLayoverSeconds = 30 * 60, OutsideMaxDistanceKm = 1500, // freight trains wait in loops for the passenger trains (#207)
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), Freight = true, DepotRefusal = Translations.Mark("A train line runs from a train depot."),
             },
             new TransitSystem
@@ -538,18 +553,22 @@ namespace OpenSquare.Core.Transit
                 Id = "rack", Mode = TransitMode.RackRailway, Name = Translations.Mark("Rack railway line"), Guideway = Guideway.Rail, TrackKind = "rack",
                 Power = new[] { "overhead-wire", "diesel" }, Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 6,
                 Aliases = new[] { "cog", "rack_railway", "cog_railway" },
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "funiculars", Icon = "train", LineLetter = Translations.Mark("R"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "suburban", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "rack",
                 VehicleRole = "train",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), CarriesSkiers = true, DepotRefusal = Translations.Mark("A train line runs from a train depot."),
             },
             new TransitSystem
             {
                 Id = "maglev", Mode = TransitMode.Maglev, Name = Translations.Mark("Maglev line"), Guideway = Guideway.Rail, TrackKind = "maglev",
                 Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 7, // powered by its guideway
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("MG"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "maglev",
                 VehicleRole = "train",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), DepotRefusal = Translations.Mark("A train line runs from a train depot."),
                 YardRefusal = Translations.Mark("A maglev line runs from a maglev depot."),
             },
@@ -557,9 +576,11 @@ namespace OpenSquare.Core.Transit
             {
                 Id = "vacuum_tube", Mode = TransitMode.VacuumTube, Name = Translations.Mark("Vacuum tube line"), Guideway = Guideway.Rail, TrackKind = "vacuum_tube",
                 Depots = new[] { "rail-depot" }, Yard = true, LineTool = true, AutomaticRank = 8, Aliases = new[] { "vacuumtube", "hyperloop" }, // powered by its tube
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 HudGroup = "transport", HudSubgroup = "rail", Icon = "train", LineLetter = Translations.Mark("VT"), WalkReachMetres = 1200f, MinLayoverSeconds = 300,
                 LayoverShareBp = 800, Timetable = "high-speed", Feature = "transport.rail", RulesetNetwork = "rail", RulesetPart = "vacuum_tube",
                 VehicleRole = "train",
+                // TRANSLATORS: A name or label in the transit systems. Short text: keep the translation short too
                 VehiclesName = Translations.Mark("trains"), DepotRefusal = Translations.Mark("A train line runs from a train depot."),
                 YardRefusal = Translations.Mark("A vacuum tube line runs from a vacuum tube depot."),
             },

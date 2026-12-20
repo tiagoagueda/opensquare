@@ -294,6 +294,7 @@ namespace OpenSquare.Core.Transit
             Base("coach.standard", Translations.Mark("Coach"), "coach", "coach", 13.01, 100, Grade(Spec(53, 0, 1, 4.0, 1.0, 350_000, 15, 0.2, 4_000, EnergySource.Diesel, 0.3, 1_500, 790), 18)),
             // Coaches are seated only: 80 seats on two decks is their ceiling, below a high-capacity bus (#431).
             Base("coach.doubledeck", Translations.Mark("Double-deck coach"), "coach", "double-deck-coach", 13.81, 100, Grade(Spec(80, 0, 2, 4.0, 0.9, 480_000, 15, 0.26, 5_000, EnergySource.Diesel, 0.34, 1_400, 900), 16)),
+            // TRANSLATORS: A name or label in the transit vehicle catalog. Short text: keep the translation short too
             Base("tram.lowfloor", Translations.Mark("Low-floor tram"), "tram", "tram", 30.0, 70, Curve(Rail(Spec(60, 140, 5, 1.5, 1.3, 3_200_000, 30, 1.2, 25_000, EnergySource.OverheadWire, 3.5, 0, 0), 1435, 8), 18)),
             Base("tram.heritage", Translations.Mark("Heritage tram"), "tram", "heritage-tram", 9.3, 40, Curve(Rail(Spec(22, 28, 2, 3.5, 1.0, 900_000, 60, 2.0, 30_000, EnergySource.OverheadWire, 1.5, 0, 0), 1435, 9), 15)),
             Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), "tram", "hill-tram", 8.7, 35, Curve(Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5), 11)),

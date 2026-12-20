@@ -50,6 +50,7 @@ namespace OpenSquare.Commands
                 Error = result.Reason;
                 if (Issuer == GovernanceSession.LocalPlayer)
                 {
+                    // TRANSLATORS: A text in the governance command. Short text: keep the translation short too
                     NotificationFeed.Post(now, NotificationArea.Politics, Importance.Info, Translations.T("Not done"), Translations.T(result.Reason), null, "politics");
                 }
             }
@@ -64,6 +65,7 @@ namespace OpenSquare.Commands
             var request = new ProposalRequest
             {
                 Kind = kind,
+                // TRANSLATORS: "Remove the holder of {0}": A heading in the governance command. {0} is a value | "Fill the office of {0}": A heading in the governance command. {0} is a value
                 Title = kind == GovernanceDecisions.Dismissal ? "Remove the holder of {0}" : "Fill the office of {0}",
                 TitleArgs = new object[] { state.Definition.Office(OfficeId)?.Name ?? OfficeId },
                 SponsorParty = w?.PlayerPartyId ?? -1,
@@ -325,6 +327,7 @@ namespace OpenSquare.Commands
                 Error = result.Reason;
                 if (Issuer == GovernanceSession.LocalPlayer)
                 {
+                    // TRANSLATORS: A text in the team politics command. Short text: keep the translation short too
                     NotificationFeed.Post(now, NotificationArea.Politics, Importance.Info, Translations.T("Not done"), Translations.T(result.Reason), null, "politics");
                 }
             }

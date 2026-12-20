@@ -69,6 +69,7 @@ namespace OpenSquare.UI
                     }
                 }
 
+                // TRANSLATORS: A text in the scenario debrief page. {0} is a value
                 input.Unlocks.Add(new DebriefUnlock { Text = message ?? Translations.T("Unlocked: {0}", id), CalendarMs = u.CalendarMs });
             }
 
@@ -106,12 +107,14 @@ namespace OpenSquare.UI
         public static VisualElement Build(EntityManager em, Action back)
         {
             var panel = Ui.Box("os-panel", "os-modal", "os-col", "os-modal-wide");
+            // TRANSLATORS: A label in the scenario debrief page, beside the statistics icon. Short text: keep the translation short too
             panel.Add(Ui.Box("os-row").With(new Icon(IconKind.Statistics).Classes("os-lead-lg"), Ui.Text("Debrief", "os-h2")));
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.AddToClassList("os-grow");
             panel.Add(scroll);
             DebriefInput input = Read(em);
             if (input != null) Fill(scroll.contentContainer, ScenarioDebrief.Build(input), new Places());
+            // TRANSLATORS: A button label in the scenario debrief page (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", back, "os-primary")));
             return panel;
         }
@@ -162,12 +165,15 @@ namespace OpenSquare.UI
         {
             body.Add(Ui.Text("What went well", "os-h3"));
             Lines(body, debrief.WentWell, IconKind.CheckCircle);
+            // TRANSLATORS: A label in the scenario debrief page (element os-h3). Short text: keep the translation short too
             body.Add(Ui.Text("What failed", "os-h3"));
             Lines(body, debrief.Failed, IconKind.Warning);
 
+            // TRANSLATORS: A label in the scenario debrief page (element os-h3). Short text: keep the translation short too
             body.Add(Ui.Text("Key moments", "os-h3"));
             AddReplay(body, debrief.Moments, places);
             foreach (DebriefMoment m in debrief.Moments) body.Add(MomentRow(m, places));
+            // TRANSLATORS: A text in the scenario debrief page (element os-note). {0} is the count
             if (debrief.Omitted > 0) body.Add(Ui.Raw(Translations.N(debrief.Omitted, "and {0} more event", "and {0} more events"), "os-note"));
         }
 
@@ -180,6 +186,7 @@ namespace OpenSquare.UI
             }
         }
 
+        // TRANSLATORS: A text in the scenario debrief page. {0} is the day; {1} is the text
         static string Line(in DebriefMoment m) => Translations.T("{0}: {1}", GameDates.Day(m.CalendarMs), m.Text);
 
         /// <summary>A moment in the list; one with a place is a button that moves the camera there.</summary>
@@ -211,8 +218,10 @@ namespace OpenSquare.UI
                 at = index;
                 DebriefMoment m = moments[at];
                 box.SetShown(true);
+                // TRANSLATORS: A label in the scenario debrief page. {0} is a value; {1} is the count; {2} is the line
                 text.text = Translations.T("{0} of {1} · {2}", at + 1, moments.Count, Line(m));
                 if (places.TryGet(m, out float3 spot)) LookAt(spot);
+                // TRANSLATORS: A label in the scenario debrief page. {0} is the count
                 figures.text = m.Residents < 0 ? string.Empty : Translations.N(m.Residents, "{0} resident that month", "{0} residents that month");
             }
 
@@ -230,6 +239,7 @@ namespace OpenSquare.UI
             }
 
             var buttons = Ui.Box("os-row", "os-wrap-items");
+            // TRANSLATORS: A button label in the scenario debrief page (element os-primary). Short text: keep the translation short too
             buttons.Add(Ui.Button("Replay", () =>
             {
                 Stop();
@@ -238,7 +248,9 @@ namespace OpenSquare.UI
                 // The panel's clock runs while the game is paused behind the dialog.
                 timer = box.schedule.Execute(Step).StartingIn(StepMs).Every(StepMs);
             }, "os-primary"));
+            // TRANSLATORS: A button label in the scenario debrief page. Short text: keep the translation short too
             buttons.Add(Ui.Button("Previous moment", () => { Stop(); Show(Math.Max(0, at - 1)); }));
+            // TRANSLATORS: A button label in the scenario debrief page. Short text: keep the translation short too
             buttons.Add(Ui.Button("Next moment", () => { Stop(); Show(Math.Min(moments.Count - 1, at + 1)); }));
             body.Add(buttons);
             body.Add(box);

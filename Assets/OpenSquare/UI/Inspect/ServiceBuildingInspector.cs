@@ -72,7 +72,9 @@ namespace OpenSquare.UI
             VisualElement statusRow = view.Row(b.Open ? IconKind.CheckCircle : IconKind.Ban, status);
             bool open = b.Open;
             statusRow.Add(open
+                // TRANSLATORS: A button label in the service building inspector. Short text: keep the translation short too
                 ? Ui.Button("Close", () => CommandQueue.Enqueue(new SetServiceBuildingOpenCommand(id, false)))
+                // TRANSLATORS: A button label in the service building inspector. Short text: keep the translation short too
                 : Ui.Button("Open", () => CommandQueue.Enqueue(new SetServiceBuildingOpenCommand(id, true))));
 
             if (type == null)
@@ -87,6 +89,7 @@ namespace OpenSquare.UI
                     view.Row(IconKind.Residents, Translations.T(ServiceFacts.ClientsLine(type.Demand),
                             type.Demand == ServiceDemand.Waste ? DisplayUnits.Mass(b.Load, "#,0") : DisplayUnits.Number(b.Load),
                             type.Demand == ServiceDemand.Waste ? DisplayUnits.Mass(room, "#,0") : DisplayUnits.Number(room)),
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is a number
                         Translations.T("Clients taken at the start of the month; the room is its capacity, {0}, times its staff at work.", DisplayUnits.Number(grown.Capacity)),
                         ServiceFacts.ClientsTone(b.Load, room, b.Open));
                 if (type.Demand == ServiceDemand.Students && b.Open)
@@ -94,6 +97,7 @@ namespace OpenSquare.UI
                     // Higher education (#293): the room the city's students leave goes to students from outside.
                     int applicants = HigherEducation.OutsideApplicants(HigherEducation.NeighboursPopulation(Core.People.CityMarkets.Neighbours));
                     int outside = HigherEducation.OutsideStudentsAt(ServiceBuildings.Coverage(em), applicants, id);
+                    // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is a number
                     view.Row(IconKind.Residents, Translations.T("{0} students from neighbouring towns and beyond", DisplayUnits.Number(outside)),
                         Translations.T("The room the city's own students leave is taken by students from outside, who come in each day."));
                 }
@@ -102,10 +106,13 @@ namespace OpenSquare.UI
                 {
                     // Courts and prisons (#286): city-wide, the justice system's state.
                     JusticeLedger justice = JusticeStore.Of(em);
+                    // TRANSLATORS: A row in a panel in the service building inspector, beside the clock icon. {0} is a number; {1} is a number
                     view.Row(IconKind.Clock, Translations.T("{0} cases waiting, {1} months of hearings", DisplayUnits.Number(justice.Backlog), DisplayUnits.Number(justice.BacklogMonthsTenths / 10.0, "0.0")),
                         Translations.T("Cases filed by the police and the rest of the justice system wait to be heard by the city's courts."));
+                    // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is the occupancy percent
                     view.Row(IconKind.Residents, Translations.T("Prisons {0}% full", justice.OccupancyPercent),
                         Translations.T("Prison sentences fill the prisons' places; when they are full, sentences are suspended."));
+                    // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is the deterrence
                     view.Row(IconKind.Check, Translations.T("Deterrence: {0} of 100", justice.Deterrence),
                         Translations.T("A long backlog, overcrowded prisons and suspended sentences make crime pay; deterrence keeps it down."));
                 }
@@ -125,11 +132,13 @@ namespace OpenSquare.UI
                     {
                         long held = waste.Filled(id) / 1_000_000;
                         int percent = type.Capacity > 0 ? (int)System.Math.Min(100, held * 100 / type.Capacity) : 100;
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is the percent
                         view.Row(IconKind.Check, Translations.T("{0}% full", percent),
                             Translations.T("A landfill fills up for good with the waste no recycling, composting or incineration takes; a full one takes no more."));
                     }
                     else if (waste != null)
                     {
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is a mass
                         view.Row(IconKind.Check, Translations.T("{0} taken today", DisplayUnits.Mass(waste.Today(id) / 1_000_000.0)),
                             Translations.T("It takes its share of every refuse truck's load up to its tonnes a day, times its staff at work."));
                     }
@@ -141,6 +150,7 @@ namespace OpenSquare.UI
                     PostalLedger post = PostalStore.Of(em);
                     if (type.Demand == ServiceDemand.Mail)
                     {
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is the sorted share bp
                         view.Row(IconKind.Check, Translations.T("{0}% of the city's mail sorted in the city", post.SortedShareBp / 100),
                             Translations.T("Mail the city's sorting centres have no room for is sorted out of town, and often arrives a day late."));
                     }
@@ -152,9 +162,11 @@ namespace OpenSquare.UI
                             if (r.Office == id) rounds++;
                         }
 
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the clock icon. {0} is the rounds; {1} is a number; {2} is a number
                         view.Row(IconKind.Clock, Translations.T("{0} delivery rounds a day; {1} of {2} items delivered this month", rounds,
                                 DisplayUnits.Number(post.DeliveredThisMonth(id)), DisplayUnits.Number(post.DueThisMonth(id))),
                             Translations.T("Each round is a van's day: it drives out, parks while the round is walked, and comes back. Rounds are planned at the start of each month."));
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is the reliability bp
                         view.Row(IconKind.Check, Translations.T("Delivered on the day last month: {0}%", post.ReliabilityBp(id) / 100),
                             Translations.T("Mail delivered on the day, of all that was due; mail sorted out of town is often late. It decides how much the post adds to the homes' quality of life."));
                     }
@@ -166,12 +178,14 @@ namespace OpenSquare.UI
                     // Emergency shelters (#358): a shelter's own places, or a school's or sports hall's opened as one.
                     Core.People.EvacuationLedger evacuation = Simulation.People.EvacuationSystem.Of(em.World);
                     int sheltered = evacuation?.PeopleIn(id) ?? 0;
+                    // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is a number; {1} is a number
                     view.Row(IconKind.Residents, Translations.T("Shelter: {0} of {1} places taken by evacuees", DisplayUnits.Number(sheltered), DisplayUnits.Number(shelterPlaces)),
                         Translations.T("When an area is evacuated, its households go to the nearest open shelter with room outside the danger; those it has no room for go to family or out of town."));
                 }
 
                 if (type.Warning != null)
                 {
+                    // TRANSLATORS: A text in the service building inspector, beside the bell icon. Short text: keep the translation short too
                     // Warning systems (#357): what it detects and the lead it gives, its sirens, a centre's alerts.
                     view.Section(IconKind.Bell, Translations.T("Warnings"));
                     bool working = b.Open && b.StaffingBp >= WarningNetwork.WorkingStaffingBp;
@@ -184,11 +198,15 @@ namespace OpenSquare.UI
                     }
                 }
 
+                // TRANSLATORS: A row in a panel in the service building inspector, beside the jobs icon. {0} is a number; {1} is a number
                 view.Row(IconKind.Jobs, Translations.T("{0} of {1} staff at work", DisplayUnits.Number(b.Staffed), DisplayUnits.Number(grown.Staff)),
                     Translations.T("The services budget pays its staff; a cut budget leaves posts empty, and the building serves fewer."));
+                // TRANSLATORS: A row in a panel in the service building inspector, beside the expense icon. {0} is an amount of money
                 view.Row(IconKind.Expense, Translations.T("{0} a month to run", DisplayUnits.Money(b.Open ? Difficulty.Upkeep(grown.UpkeepCentsPerMonth) / 100.0 : 0)),
                     Translations.T("Booked to the services department each month while it is open."));
+                // TRANSLATORS: A row in a panel in the service building inspector, beside the ruler icon. {0} is a length
                 view.Row(IconKind.Ruler, Translations.T("Serves homes within {0}", DisplayUnits.Length(type.RangeMetres)),
+                    // TRANSLATORS: A row in a panel in the service building inspector, beside the ruler icon. {0} is a length
                     Translations.T("Full strength up to {0}, fading to half at the edge.", DisplayUnits.Length(ServicePlacement.FullStrengthRadius(type))));
 
                 if (type.Effects.Count > 0)
@@ -196,6 +214,7 @@ namespace OpenSquare.UI
                     view.Section(IconKind.Home, Translations.T("For the homes it serves"));
                     foreach (ServiceEffect e in type.Effects)
                     {
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the check icon. {0} is the t; {1} is the points
                         view.Row(IconKind.Check, Translations.T("{0}: {1} points", Translations.T(ServiceFacts.EffectName(e.Key)), e.Points));
                     }
                 }
@@ -209,6 +228,7 @@ namespace OpenSquare.UI
 
             NeedsChecklist.Fill(new Unity.Mathematics.float3(b.Position.x, 0f, b.Position.y), 40f, view);
             VisualElement remove = view.Row(IconKind.Bulldoze, Translations.T("Pull it down"));
+            // TRANSLATORS: A button label in the service building inspector. Short text: keep the translation short too
             remove.Add(Ui.Button("Pull down", () => CommandQueue.Enqueue(new RemoveServiceBuildingCommand(id))));
         }
 
@@ -268,16 +288,21 @@ namespace OpenSquare.UI
         /// <summary>An attraction's hours and ticket, and the visitors it has had (issue #752).</summary>
         static void FillVisitors(EntityManager em, int id, AttractionSpec sight, InspectView view)
         {
+            // TRANSLATORS: A text in the service building inspector, beside the ticket icon. Short text: keep the translation short too
             view.Section(IconKind.Ticket, Translations.T("Visitors"));
+            // TRANSLATORS: A row in a panel in the service building inspector, beside the clock icon. {0} is the to string
             view.Row(IconKind.Clock, Translations.T("Open {0}", sight.Hours.ToString()));
+            // TRANSLATORS: A row in a panel in the service building inspector, beside the ticket icon. {0} is an amount of money
             if (sight.TicketCents > 0) view.Row(IconKind.Ticket, Translations.T("Ticket {0}", DisplayUnits.Money(sight.TicketCents / 100.0)));
             Core.People.AttractionTotals totals = Simulation.People.TourismSystem.Log(em).Of(id);
+            // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is a number; {1} is an amount of money
             view.Row(IconKind.Residents, Translations.T("{0} visitors so far, {1} in tickets", DisplayUnits.Number(totals.Visitors), DisplayUnits.Money(totals.TicketCents / 100.0)));
         }
 
         /// <summary>A sports venue's events (issue #295): the next of each kind, the last one held and the totals.</summary>
         static void FillEvents(EntityManager em, in ServiceBuilding b, ServiceType type, InspectView view)
         {
+            // TRANSLATORS: A text in the service building inspector, beside the trophy icon. Short text: keep the translation short too
             view.Section(IconKind.Trophy, Translations.T("Events"));
             int today = 0;
             using (EntityQuery q = em.CreateEntityQuery(typeof(Core.SimClock)))
@@ -290,8 +315,11 @@ namespace OpenSquare.UI
                 int next = b.Open ? SportsEvents.NextDay(spec, b.Id, b.BuiltDay, today) : -1;
                 long at = (long)next * Core.Calendar.GameCalendar.MsPerDay + spec.StartMinute * (long)Core.Calendar.GameCalendar.MsPerMinute;
                 view.Row(IconKind.Calendar, next < 0
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the calendar icon. {0} is the t
                         ? Translations.T("{0}: none coming", Translations.T(spec.Name))
+                        // TRANSLATORS: A row in a panel in the service building inspector, beside the calendar icon. {0} is the t; {1} is the day; {2} is a time
                         : Translations.T("{0}: next on {1} at {2}", Translations.T(spec.Name), GameDates.Day(at), GameDates.Time(at)),
+                    // TRANSLATORS: A row in a panel in the service building inspector, beside the calendar icon. {0} is a number; {1} is an amount of money; {2} is an amount of money
                     Translations.T("Up to {0} spectators; tickets {1}, each event costs the city {2}.",
                         DisplayUnits.Number(spec.Seats), DisplayUnits.Money(spec.TicketCents / 100.0), DisplayUnits.Money(spec.CostCents / 100.0)));
             }
@@ -299,6 +327,7 @@ namespace OpenSquare.UI
             SportsEventLog log = SportsEventSystem.Log(em);
             if (log.TryLast(b.Id, out SportsEventRecord last))
             {
+                // TRANSLATORS: A row in a panel in the service building inspector, beside the residents icon. {0} is the t; {1} is the day; {2} is a number; {3} is a number
                 view.Row(IconKind.Residents, Translations.T("Last: {0} on {1}, {2} came ({3} from outside)", Translations.T(last.Name),
                         GameDates.Day((long)last.Day * Core.Calendar.GameCalendar.MsPerDay), DisplayUnits.Number(last.Attendance), DisplayUnits.Number(last.Visitors)),
                     Translations.T("People of the city travel to it before the start and home after the end, by car, bike, on foot or by public transport."));
@@ -307,6 +336,7 @@ namespace OpenSquare.UI
             SportsVenueTotals totals = log.Of(b.Id);
             if (totals.Events > 0)
             {
+                // TRANSLATORS: A row in a panel in the service building inspector, beside the money icon. {0} is a number; {1} is a number; {2} is an amount of money; {3} is an amount of money
                 view.Row(IconKind.Money, Translations.T("{0} events, {1} spectators; tickets {2}, costs {3}", DisplayUnits.Number(totals.Events),
                     DisplayUnits.Number(totals.Attendance), DisplayUnits.Money(totals.TicketCents / 100.0), DisplayUnits.Money(totals.CostCents / 100.0)));
             }

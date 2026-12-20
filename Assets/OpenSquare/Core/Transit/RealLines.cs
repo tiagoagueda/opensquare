@@ -163,6 +163,7 @@ namespace OpenSquare.Core.Transit
             }
 
             if (names.Count <= MostNamed) return string.Join(", ", names);
+            // TRANSLATORS: A text in the real lines. {0} is a list of names, joined with commas; {1} is the most named
             return Translations.T("{0} and {1} more", string.Join(", ", names.GetRange(0, MostNamed)), names.Count - MostNamed);
         }
 
@@ -187,6 +188,7 @@ namespace OpenSquare.Core.Transit
                     if (l.Reason == reason) of.Add(l.Line);
                 }
 
+                // TRANSLATORS: A text in the real lines. {0} is the names of; {1} is the t
                 parts.Add(Translations.T("{0}: {1}", NamesOf(of), Translations.T(reason)));
             }
 

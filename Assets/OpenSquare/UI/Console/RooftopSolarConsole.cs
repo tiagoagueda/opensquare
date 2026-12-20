@@ -54,7 +54,9 @@ namespace OpenSquare.UI
 
             CommandQueue.Enqueue(new SetRooftopSolarSubsidyCommand((int)System.Math.Round(percent * 100), (long)System.Math.Round(capEuros * 100)));
             return percent <= 0 ? Translations.T("Ending the rooftop solar subsidy.")
+                // TRANSLATORS: Console output in the rooftop solar console. {0} is a percentage; {1} is the cap euros
                 : Translations.T("The city will pay {0} of rooftop solar for medium- and low-income households, up to {1} a year.",
+                    // TRANSLATORS: Console output in the rooftop solar console. Short text: keep the translation short too
                     DisplayUnits.Permille((int)System.Math.Round(percent * 10)), capEuros > 0 ? MunicipalBudget.Money((long)System.Math.Round(capEuros * 100)) : Translations.T("no cap"));
         }
 
@@ -64,15 +66,20 @@ namespace OpenSquare.UI
             RooftopSolarRules rules = RooftopSolarRules.Current;
             RooftopSolarSubsidy s = RooftopSolarOps.Subsidy(em);
             RooftopSolarTotals t = UtilityStatus.Rooftop;
+            // TRANSLATORS: Console output in the rooftop solar console. {0} is the homes; {1} is the buildings; {2} is the watts; {3} is the from year
             string text = Translations.T("Rooftop solar: {0} homes in {1} buildings, {2} of panels. Households put them up from {3}.",
                 t.Homes, t.Buildings, UtilityHud.Watts(t.PeakWatts), rules.FromYear);
+            // TRANSLATORS: Console output in the rooftop solar console. {0} is an amount of money; {1} is an amount of money
             text += "\n" + Translations.T("A home's panels and heat pump cost {0} this year ({1} of panels).",
                 MunicipalBudget.Money(RooftopSolar.InstallCostCents(year, RooftopSolar.MaxPanelsPerHome)), MunicipalBudget.Money(RooftopSolar.InstallCostCents(year, RooftopSolar.MaxPanelsPerHome) - RooftopSolar.HeatingKitCents(year)));
             int state = rules.StateShareBp(year);
+            // TRANSLATORS: Console output in the rooftop solar console. {0} is a percentage
             text += "\n" + (state > 0 ? Translations.T("The state pays {0} of the cost for medium- and low-income households.", DisplayUnits.Permille(state / 10))
                 : Translations.T("The state pays no subsidy."));
             text += "\n" + (s.On
+                // TRANSLATORS: Console output in the rooftop solar console. {0} is a percentage; {1} is the yearly cap cents; {2} is an amount of money; {3} is the year
                 ? Translations.T("The city pays {0}, up to {1} a year; this year {2} for {3} homes.", DisplayUnits.Permille(s.ShareBp / 10),
+                    // TRANSLATORS: Console output in the rooftop solar console. Short text: keep the translation short too
                     s.YearlyCapCents > 0 ? MunicipalBudget.Money(s.YearlyCapCents) : Translations.T("no cap"),
                     MunicipalBudget.Money(s.Year == year ? s.SpentThisYearCents : 0), s.Year == year ? s.HomesThisYear : 0)
                 : Translations.T("The city pays no subsidy."));

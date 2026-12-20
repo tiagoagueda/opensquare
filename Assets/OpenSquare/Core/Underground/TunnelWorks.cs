@@ -86,8 +86,10 @@ namespace OpenSquare.Core.Underground
         public static string Name(TunnelWorkKind kind) => kind switch
         {
             TunnelWorkKind.VentilationShaft => Translations.Mark("Tunnel ventilation shaft"),
+            // TRANSLATORS: A name or label in the tunnel works. Short text: keep the translation short too
             TunnelWorkKind.CrossPassage => Translations.Mark("Tunnel cross-passage"),
             TunnelWorkKind.ExitShaft => Translations.Mark("Tunnel emergency exit shaft"),
+            // TRANSLATORS: A name or label in the tunnel works. Short text: keep the translation short too
             _ => Translations.Mark("Tunnel lay-by"),
         };
 

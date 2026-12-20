@@ -49,7 +49,9 @@ namespace OpenSquare.UI
                     var sb = new StringBuilder();
                     foreach (HeliPad p in pads.Values.OrderBy(p => p.Id))
                     {
+                        // TRANSLATORS: Console output in the heli console commands. {0} is a value; {1} is a value; {2} is a value; {3} is the airport; {4} is the passengers
                         sb.Append(Translations.T("Pad {0} at {1}, {2}{3}{4}", p.Id, ((int)p.X).ToString(CultureInfo.InvariantCulture), ((int)p.Z).ToString(CultureInfo.InvariantCulture),
+                            // TRANSLATORS: Console output in the heli console commands. Short text: keep the translation short too
                             p.Airport ? Translations.T(" (the airport)") : string.Empty, p.Passengers ? string.Empty : Translations.T(" (emergency services only)"))).Append('\n');
                     }
 
@@ -66,6 +68,7 @@ namespace OpenSquare.UI
 
                     string type = args.Length > 3 ? args[3] : TransportContent.Current.Helicopters.All.FirstOrDefault()?.Id;
                     CommandQueue.Enqueue(new AddHeliLineCommand(type, from, to));
+                    // TRANSLATORS: Console output in the heli console commands. {0} is the from; {1} is a value
                     return Translations.T("Opening a helicopter shuttle between pads {0} and {1}.", from, to);
                 }
 
@@ -76,6 +79,7 @@ namespace OpenSquare.UI
                     var sb = new StringBuilder();
                     foreach (KeyValuePair<int, List<(float x, float z)>> c in system.Lines.Corridors.All)
                     {
+                        // TRANSLATORS: Console output in the heli console commands. {0} is the key; {1} is the count; {2} is a value; {3} is a value
                         sb.Append(Translations.T("Corridor {0}: {1} points from {2}, {3}", c.Key, c.Value.Count,
                             ((int)c.Value[0].x).ToString(CultureInfo.InvariantCulture), ((int)c.Value[0].z).ToString(CultureInfo.InvariantCulture))).Append('\n');
                     }
@@ -90,6 +94,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new RemoveHeliLineCommand(number));
+                    // TRANSLATORS: Console output in the heli console commands. {0} is the number
                     return Translations.T("Closing helicopter line {0}.", number);
 
                 default:
@@ -100,12 +105,15 @@ namespace OpenSquare.UI
                     {
                         HelicopterServiceType t = TransportContent.Current.Helicopters.Find(l.TypeId);
                         HeliShuttleDay d = l.Stats.LastDay;
+                        // TRANSLATORS: Console output in the heli console commands. {0} is the number; {1} is the null; {2} is the from pad; {3} is the to pad; {4} is the flying; {5} is the departures; {6} is the passengers; {7} is the airport passengers; {8} is an amount of money; {9} is an amount of money
                         sb.Append(Translations.T("Line {0}: {1}, pads {2} to {3}{4} · last day {5} flights, {6} passengers ({7} to or from planes), {8} in fares, {9} in costs",
+                            // TRANSLATORS: Console output in the heli console commands. Short text: keep the translation short too
                             l.Number, t != null ? Translations.T(t.Name) : l.TypeId, l.FromPad, l.ToPad, l.Flying ? string.Empty : Translations.T(" (not flying)"),
                             d.Departures, d.Passengers, d.AirportPassengers, MunicipalBudget.Money(d.FareCents), MunicipalBudget.Money(d.CostCents)));
                         // Its way over the town (#425).
                         HeliRoute r = l.Route;
                         if (r != null && r.Ok && r.ViaCorridor) sb.Append(Translations.T(" · round the dense town by a corridor"));
+                        // TRANSLATORS: Console output in the heli console commands. {0} is a value
                         else if (r != null && r.Ok && r.High) sb.Append(Translations.T(" · over the dense town at {0} m", (int)r.CruiseM));
                         else if (r != null && !r.Ok) sb.Append(Translations.T(" · no corridor round the dense town"));
                         sb.Append('\n');

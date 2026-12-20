@@ -59,6 +59,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the river flow overlay, beside the water icon. Short text: keep the translation short too
                 Id = Id, Name = "River flow", Icon = IconKind.Water,
                 IsShown = () => s_Shown,
                 Show = Show,
@@ -66,6 +67,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the river flow overlay, beside the water icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Water, "River flow", () => Show(false), lens: Id);
                 s_Legend.SetEntries(Entries());
                 s_Legend.Root.schedule.Execute(Refresh).Every(1000);
@@ -106,6 +108,7 @@ namespace OpenSquare.UI
                     else if (band == RiverFlowBand.Flood) flood++;
                 }
 
+                // TRANSLATORS: A text in the river flow overlay. {0} is a number; {1} is a number; {2} is a number
                 note = Translations.T("Width shows the water flowing now. {0} stretches: {1} very low, {2} in flood.",
                     DisplayUnits.Count(flow.Count), DisplayUnits.Count(low), DisplayUnits.Count(flood));
             }
@@ -122,6 +125,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry { Colour = Colours[1], Name = Translations.T("Low: under half its mean") };
             yield return new MapLegend.Entry { Colour = Colours[0], Name = Translations.T("Very low: under a quarter of its mean") };
             yield return new MapLegend.Entry { Colour = Colours[ThroughBucket], Name = Translations.T("Through a reservoir") };
+            // TRANSLATORS: A map lens title in the river flow overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Colours[DamBucket], Name = Translations.T("Dam") };
         }
 

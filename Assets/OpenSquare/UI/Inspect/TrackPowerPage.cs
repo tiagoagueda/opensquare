@@ -83,6 +83,7 @@ namespace OpenSquare.UI
             foreach ((Electrification to, Button button) in s_Buttons)
             {
                 long cents = editor ? 0 : Price(em, pieces, to);
+                // TRANSLATORS: A tooltip in the track power page. {0} is the what of; {1} is an amount of money
                 button.tooltip = Translations.T("{0}; costs {1}", WhatOf(to), DisplayUnits.Money(cents / 100.0));
             }
 
@@ -125,8 +126,11 @@ namespace OpenSquare.UI
 
         static string NameOf(Electrification e) => e switch
         {
+            // TRANSLATORS: A text in the track power page. Short text: keep the translation short too
             Electrification.Overhead => Translations.T("Overhead wires"),
+            // TRANSLATORS: A text in the track power page. Short text: keep the translation short too
             Electrification.ThirdRail => Translations.T("Third rail"),
+            // TRANSLATORS: A text in the track power page. Short text: keep the translation short too
             _ => Translations.T("No power"),
         };
 

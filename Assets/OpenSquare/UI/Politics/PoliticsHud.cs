@@ -41,13 +41,20 @@ namespace OpenSquare.UI
 
         static readonly (Tab, string)[] s_Tabs =
         {
+            // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Assembly, Translations.Mark("Assembly")),
+            // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Parties, Translations.Mark("Parties")),
+            // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Opinion, Translations.Mark("Public opinion")),
+            // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Proposals, Translations.Mark("Proposals")),
             (Tab.Campaign, Translations.Mark("Campaign and promises")),
+            // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.State, Translations.Mark("The state")),
+            // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Policies, Translations.Mark("Policies")),
+            // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Agreements, Translations.Mark("Agreements")),
             (Tab.Permits, Translations.Mark("Permits and heritage")),
         };
@@ -82,6 +89,7 @@ namespace OpenSquare.UI
 
         void Start()
         {
+            // TRANSLATORS: A text in the politics hud, beside the politics icon. Short text: keep the translation short too
             // A frame in the Manage slot (#456, #457): the frame has the header, the pin, close and the tabs.
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Politics, "Politics");
             m_Frame.SetHelp();
@@ -110,6 +118,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = "politics", Root = m_Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the politics hud, beside the politics icon. Short text: keep the translation short too
                 Id = PanelId, Group = "Politics", Order = 60, Name = "Politics", Icon = IconKind.Politics, Key = "P",
                 IsActive = () => m_Open,
                 Toggle = () => SetOpen(!m_Open),
@@ -358,15 +367,21 @@ namespace OpenSquare.UI
                 Label name = Ui.Raw(p.ShortName, "os-politics-name");
                 name.tooltip = p.Name;
                 row.Add(name);
+                // TRANSLATORS: A tooltip in the politics hud, beside the check icon. Short text: keep the translation short too
                 if (p.IsPlayer) row.Add(new Icon(IconKind.Check) { tooltip = Translations.T("Your party") });
                 if (p.Id == w.MayorPartyId) row.Add(new Icon(IconKind.Mayor) { tooltip = Translations.T("The mayor's party") });
+                // TRANSLATORS: A tooltip in the politics hud, beside the handshake icon. Short text: keep the translation short too
                 else if (w.InCoalition(p.Id)) row.Add(new Icon(IconKind.Handshake) { tooltip = Translations.T("In government") });
                 row.Add(Ui.Box("os-grow"));
+                // TRANSLATORS: "Seats": A row in a panel in the politics hud, beside the seat icon. Short text: keep the translation short too
                 row.Add(Stat(IconKind.Seat, (p.Id < seats.Count ? seats[p.Id] : 0).ToString(), "Seats"));
+                // TRANSLATORS: "Polls": A row in a panel in the politics hud, beside the vote icon. Short text: keep the translation short too
                 row.Add(Stat(IconKind.Vote, Percent(w.PollBp(p.Id)), "Polls"));
+                // TRANSLATORS: "Trust": A row in a panel in the politics hud, beside the trust icon. Short text: keep the translation short too
                 row.Add(Stat(IconKind.Trust, Percent(p.TrustBp), "Trust"));
                 if (p.IsPlayer)
                 {
+                    // TRANSLATORS: "Party funds": A row in a panel in the politics hud, beside the money icon. Short text: keep the translation short too
                     row.Add(Stat(IconKind.Money, DisplayUnits.Money(p.FundsCents / 100.0), "Party funds"));
                 }
                 else if (w.PlayerIsMayor && !w.InCoalition(p.Id))
@@ -421,6 +436,7 @@ namespace OpenSquare.UI
         {
             var top = Ui.Box("os-row");
             top.Add(Stat(IconKind.Opinion, Percent(w.ApprovalBp), "Residents who approve of the mayor"));
+            // TRANSLATORS: "Electors": A row in a panel in the politics hud, beside the residents icon. Short text: keep the translation short too
             top.Add(Stat(IconKind.Residents, DisplayUnits.Number(w.Electorate.Electors), "Electors"));
             into.Add(top);
             foreach ((Topic topic, IconKind icon) in s_Topics)
@@ -429,6 +445,7 @@ namespace OpenSquare.UI
                 var row = Ui.Box("os-row", "os-politics-topic");
                 row.Add(new Icon(icon).Classes("os-lead-lg"));
                 row.Add(Bar(s, s >= 5_500 ? "os-politics-good" : s <= 4_000 ? "os-politics-bad" : "os-politics-mid",
+                    // TRANSLATORS: A text in the politics hud (element os-politics-good). {0} is the t; {1} is a percentage
                     Translations.T("{0}: {1} satisfied", Translations.T(Topics.Name(topic)), Percent(s))));
                 into.Add(row);
             }
@@ -478,6 +495,7 @@ namespace OpenSquare.UI
 
         static void NewsList(VisualElement into, PoliticsWorld w, int count)
         {
+            // TRANSLATORS: A label in the politics hud (element os-h3). Short text: keep the translation short too
             into.Add(Ui.Text("News", "os-h3"));
             foreach (NewsItem n in w.News.Items.Reverse().Where(n => n.Importance >= 0).Take(count))
             {
@@ -512,16 +530,20 @@ namespace OpenSquare.UI
         {
             switch (s)
             {
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 case ProposalStage.Consultation: return Translations.T("Public consultation");
                 case ProposalStage.StateOpinion: return Translations.T("Waiting for the state's opinion");
                 case ProposalStage.AwaitingVote: return Translations.T("On the assembly's agenda");
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 case ProposalStage.Referendum: return Translations.T("Referendum");
                 case ProposalStage.AwaitingDecision: return Translations.T("Waiting for a decision");
                 case ProposalStage.ChallengeWindow: return Translations.T("Approved; may still be challenged in court");
                 case ProposalStage.InCourt: return Translations.T("Before a court");
                 case ProposalStage.Enacted: return Translations.T("Approved and in force");
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 case ProposalStage.Rejected: return Translations.T("Rejected");
                 case ProposalStage.StruckDown: return Translations.T("Annulled by a court");
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 default: return Translations.T("Withdrawn");
             }
         }
@@ -554,6 +576,7 @@ namespace OpenSquare.UI
             row.Add(Ui.Raw(p.Title.ToString(), "os-grow", "os-small"));
             if (p.IsOpen && p.StageEndsDay > w.Day)
             {
+                // TRANSLATORS: A text in the politics hud (element os-tiny). {0} is the count
                 var days = Ui.Raw(Translations.N(p.StageEndsDay - w.Day, "{0} day", "{0} days"), "os-tiny", "os-dim");
                 days.tooltip = Date(p.StageEndsDay);
                 row.Add(days);
@@ -566,6 +589,7 @@ namespace OpenSquare.UI
             {
                 var support = Ui.Box("os-row");
                 support.Add(new Icon(IconKind.Residents).Classes("os-icon-sm", "os-lead"));
+                // TRANSLATORS: A text in the politics hud (element os-politics-good). {0} is a percentage; {1} is a percentage
                 support.Add(Bar(p.CityFor * 10_000 / counted, "os-politics-good", Translations.T("For {0}, against {1}", Percent(p.CityFor * 10_000 / counted), Percent(p.CityAgainst * 10_000 / counted))));
                 card.Add(support);
             }
@@ -581,10 +605,12 @@ namespace OpenSquare.UI
                 if (p.Petition != null)
                 {
                     VisualElement pet = Stat(IconKind.Petition, DisplayUnits.Number(p.Petition.Signatures) + " / " + DisplayUnits.Number(p.Petition.Needed),
+                        // TRANSLATORS: A row in a panel in the politics hud, beside the petition icon. Short text: keep the translation short too
                         p.Petition.Delivered ? "Petition delivered" : "Petition: signatures and the number needed");
                     local.Add(pet);
                     if (p.Petition.Protests > 0)
                     {
+                        // TRANSLATORS: "Protests": A row in a panel in the politics hud, beside the megaphone icon. Short text: keep the translation short too
                         local.Add(Stat(IconKind.Megaphone, p.Petition.Protests.ToString(), "Protests"));
                     }
                 }
@@ -596,8 +622,11 @@ namespace OpenSquare.UI
             {
                 var result = Ui.Box("os-row");
                 result.Add(new Icon(p.Vote.Referendum ? IconKind.Vote : IconKind.Seat).Classes("os-icon-sm", "os-lead"));
+                // TRANSLATORS: "For": A row in a panel in the politics hud, beside the thumbs up icon. Short text: keep the translation short too
                 result.Add(Stat(IconKind.ThumbsUp, DisplayUnits.Number(p.Vote.For), "For"));
+                // TRANSLATORS: "Against": A row in a panel in the politics hud, beside the thumbs down icon. Short text: keep the translation short too
                 result.Add(Stat(IconKind.ThumbsDown, DisplayUnits.Number(p.Vote.Against), "Against"));
+                // TRANSLATORS: A row in a panel in the politics hud, beside the minus icon. Short text: keep the translation short too
                 result.Add(Stat(IconKind.Minus, DisplayUnits.Number(p.Vote.Abstain), p.Vote.Referendum ? "Did not vote" : "Abstained"));
                 if (!p.Vote.Referendum && p.Vote.ByParty.Length > 0)
                 {
@@ -661,7 +690,9 @@ namespace OpenSquare.UI
 
             if (w.PlayerIsMayor && p.Stage == ProposalStage.AwaitingDecision && p.Rule.By == Approver.Mayor)
             {
+                // TRANSLATORS: A button label in the politics hud, beside the check icon. Short text: keep the translation short too
                 actions.Add(Ui.IconButton(IconKind.Check, "Approve", () => Act(new DecideProposalCommand(id, true))));
+                // TRANSLATORS: A button label in the politics hud, beside the close icon. Short text: keep the translation short too
                 actions.Add(Ui.IconButton(IconKind.Close, "Reject", () => Act(new DecideProposalCommand(id, false))));
             }
 
@@ -682,6 +713,7 @@ namespace OpenSquare.UI
             if (p.SponsorParty == w.PlayerPartyId && p.Stage < ProposalStage.ChallengeWindow)
             {
                 actions.Add(Ui.Box("os-grow"));
+                // TRANSLATORS: A button label in the politics hud, beside the restore icon. Short text: keep the translation short too
                 actions.Add(Ui.IconButton(IconKind.Restore, "Withdraw it", () => Act(new WithdrawProposalCommand(id)), "os-quiet"));
             }
 
@@ -698,6 +730,7 @@ namespace OpenSquare.UI
 
         static IconKind VoteIcon(Vote v) => v == Vote.For ? IconKind.ThumbsUp : v == Vote.Against ? IconKind.ThumbsDown : IconKind.Minus;
 
+        // TRANSLATORS: "For": A text in the politics hud. Short text: keep the translation short too | "Against": A text in the politics hud. Short text: keep the translation short too | "Abstained": A text in the politics hud. Short text: keep the translation short too
         static string VoteName(Vote v) => v == Vote.For ? Translations.T("For") : v == Vote.Against ? Translations.T("Against") : Translations.T("Abstained");
 
         /// <summary>Who voted how and why (issue #763): the parties with seats, the biggest first.</summary>
@@ -726,11 +759,13 @@ namespace OpenSquare.UI
                 if (explained)
                 {
                     PartyBallot ballot = vote.Ballots[party.Id];
+                    // TRANSLATORS: "Seats": A row in a panel in the politics hud, beside the seat icon. Short text: keep the translation short too
                     row.Add(Stat(IconKind.Seat, DisplayUnits.Number(ballot.Seats), "Seats"));
                     card.Add(row);
                     Label reason = Ui.Raw(VoteExplanation.Why(ballot, v), "os-tiny", "os-dim", "os-politics-why");
                     if (ballot.Basis == VoteBasis.Weighed)
                     {
+                        // TRANSLATORS: A tooltip in the politics hud. {0} is the programme; {1} is the voters; {2} is the neighbours; {3} is the government; {4} is the score
                         reason.tooltip = Translations.T("Programme {0}, residents {1}, neighbours {2}, government or opposition {3}: {4} in all. Above 30 is a vote for, below -30 against.",
                             ballot.Programme, ballot.Voters, ballot.Neighbours, ballot.Government, ballot.Score);
                     }
@@ -748,6 +783,7 @@ namespace OpenSquare.UI
         {
             var top = Ui.Box("os-row");
             top.Add(Stat(IconKind.Vote, Date(w.NextElectionDay), "Next local election"));
+            // TRANSLATORS: "Party funds": A row in a panel in the politics hud, beside the money icon. Short text: keep the translation short too
             top.Add(Stat(IconKind.Money, DisplayUnits.Money(w.PlayerParty.FundsCents / 100.0), "Party funds"));
             top.Add(Stat(IconKind.Trust, Percent(w.PlayerParty.TrustBp), "Trust in your party"));
             into.Add(top);
@@ -755,6 +791,7 @@ namespace OpenSquare.UI
             if (w.InCampaign)
             {
                 int made = w.CampaignPromisesMade(w.PlayerPartyId);
+                // TRANSLATORS: A text in the politics hud (element os-h3). {0} is the made; {1} is the max campaign promises
                 into.Add(Ui.Raw(Translations.T("Promises: {0} of {1}", made, PoliticsWorld.MaxCampaignPromises), "os-h3"));
                 foreach (PromiseSpec option in w.PromiseOptions())
                 {
@@ -762,6 +799,7 @@ namespace OpenSquare.UI
                     row.Add(new Icon(TopicIcon(option.Topic)).Classes("os-icon-sm", "os-lead"));
                     row.Add(Ui.Raw(option.Describe(), "os-grow", "os-small"));
                     PromiseSpec chosen = option;
+                    // TRANSLATORS: A button label in the politics hud, beside the plus icon. Short text: keep the translation short too
                     Button add = Ui.IconButton(IconKind.Plus, "Promise it", () => Act(new MakePromiseCommand(chosen.Kind, chosen.Target, chosen.Topic)));
                     add.SetEnabled(made < PoliticsWorld.MaxCampaignPromises);
                     row.Add(add);
@@ -781,9 +819,11 @@ namespace OpenSquare.UI
             }
             else
             {
+                // TRANSLATORS: A text in the politics hud (element os-dim). {0} is a date
                 into.Add(Ui.Raw(Translations.T("The campaign opens on {0}.", Date(w.CampaignStartDay)), "os-dim", "os-small"));
             }
 
+            // TRANSLATORS: A label in the politics hud (element os-h3). Short text: keep the translation short too
             into.Add(Ui.Text("Your promises", "os-h3"));
             foreach (Promise pr in w.Promises.Where(x => x.PartyId == w.PlayerPartyId).OrderByDescending(x => x.MadeDay))
             {

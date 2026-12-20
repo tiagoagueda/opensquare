@@ -48,6 +48,7 @@ namespace OpenSquare.UI
 
                 case "use":
                     if (args.Length < 2) return Translations.T("Usage: parallel use <id>");
+                    // TRANSLATORS: Console output in the parallel console commands. {0} is the args
                     return ParallelTool.Use(args[1]) ? Describe() : Translations.T("No template '{0}'. Type parallel templates for the list.", args[1]);
 
                 case "add":
@@ -99,16 +100,19 @@ namespace OpenSquare.UI
                 case "save":
                 {
                     string id = ParallelTool.Save(args.Length > 1 ? string.Join(" ", args.Skip(1)) : null, out string problem);
+                    // TRANSLATORS: "Saved as {0} in {1}.": Console output in the parallel console commands. {0} is a value; {1} is the folder | "Not saved: {0}": Console output in the parallel console commands. {0} is the problem
                     return id != null ? Translations.T("Saved as {0} in {1}.", id, ParallelTemplateFiles.Folder) : Translations.T("Not saved: {0}", problem);
                 }
 
                 case "delete":
                     if (args.Length < 2) return Translations.T("Usage: parallel delete <id>");
+                    // TRANSLATORS: "Deleted {0}.": Console output in the parallel console commands. {0} is the args | "{0} is not a template of yours": Console output in the parallel console commands. {0} is the args
                     return ParallelTemplateFiles.Delete(args[1]) ? Translations.T("Deleted {0}.", args[1]) : Translations.T("{0} is not a template of yours.", args[1]);
 
                 case "reload":
                     ParallelTemplateFiles.LoadAll(force: true);
                     return ParallelTemplateFiles.Problems.Count == 0
+                        // TRANSLATORS: Console output in the parallel console commands. {0} is the count
                         ? Translations.T("{0} templates.", ParallelTemplates.Ids.Count)
                         : string.Join("\n", ParallelTemplateFiles.Problems);
 
@@ -129,12 +133,15 @@ namespace OpenSquare.UI
                     PlanarCubic guide = n.Count == 6 ? PlanarCubic.FromQuadratic(a0, new PlanarPoint(n[4], n[5]), d0) : PlanarCubic.Line(a0, d0);
                     List<StrandPlan> plans = ParallelLayout.Plan(new[] { guide }, t, Core.Networks.ParallelStrandCatalog.Instance, BuildParallelCommand.LeftTraffic);
                     StrandPlan bad = plans.FirstOrDefault(p => !p.Ok);
+                    // TRANSLATORS: Console output in the parallel console commands. {0} is the index; {1} is the problem
                     if (bad != null) return Translations.T("Strand {0}: {1}", bad.Index + 1, bad.Problem);
                     CommandQueue.Enqueue(new BuildParallelCommand(new[] { guide }, t, RoadTool.Vertical, false, RoadTool.Dig, RoadTool.Layout, RoadTool.Shape));
+                    // TRANSLATORS: Console output in the parallel console commands. {0} is the t; {1} is a length
                     return Translations.T("Laying {0} along {1} queued.", Translations.T(t.Name), DisplayUnits.Length((float)guide.Length()));
                 }
 
                 default:
+                    // TRANSLATORS: Console output in the parallel console commands. {0} is the args
                     return Translations.T("Unknown option '{0}'. Type help parallel.", args[0]);
             }
         }
@@ -153,7 +160,9 @@ namespace OpenSquare.UI
                               $"{s.Offset.ToString("0.00", CultureInfo.InvariantCulture)} m, {p.Footprint.Width.ToString("0.##", CultureInfo.InvariantCulture)} m wide";
                 if (s.Kind == StrandKind.PropRow) line += $", every {s.Spacing.ToString("0.##", CultureInfo.InvariantCulture)} m from {s.Phase.ToString("0.##", CultureInfo.InvariantCulture)} m";
                 if (s.Turn != 0.0) line += $", turned {s.Turn.ToString("0.#", CultureInfo.InvariantCulture)}°";
+                // TRANSLATORS: Console output in the parallel console commands. Short text: keep the translation short too
                 if (s.Reversed) line += ", " + Translations.T("reversed");
+                // TRANSLATORS: Console output in the parallel console commands. {0} is the to string
                 if (p.GapRight is double gap) line += ", " + Translations.T("gap {0} m", gap.ToString("0.00", CultureInfo.InvariantCulture));
                 if (!p.Ok) line += " ✗ " + p.Problem;
                 lines.Add(line);

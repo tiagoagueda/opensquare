@@ -262,12 +262,15 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
+            // TRANSLATORS: A text in the traffic system. {0} is the count
             string title = Translations.N(report.TakenOff, "Gridlock: {0} vehicle taken off the road", "Gridlock: {0} vehicles taken off the road", report.TakenOff);
             string where = report.Places == 1
                 ? Translations.T("All at the junction shown.")
+                // TRANSLATORS: A text in the traffic system. {0} is the places; {1} is the at worst
                 : Translations.T("At {0} places; {1} at the junction shown.", report.Places, report.AtWorst);
             string after = report.GivenUp == 0
                 ? Translations.T("They will try again in a few minutes.")
+                // TRANSLATORS: A text in the traffic system. {0} is the given up
                 : Translations.T("Trips given up after too many tries: {0}. The others will try again in a few minutes.", report.GivenUp);
             NotificationFeed.Post(calendarMs, NotificationArea.Transport, Importance.Warning, title, where + " " + after,
                 new Unity.Mathematics.float3(report.Worst.X, report.Worst.Y, report.Worst.Z), "transport");

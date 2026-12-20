@@ -30,6 +30,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the air pollution overlay, beside the pollution icon. Short text: keep the translation short too
                 Id = "pollution", Name = "Air pollution", Icon = IconKind.Pollution,
                 IsShown = () => Shown,
                 Show = Show,
@@ -37,6 +38,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the air pollution overlay, beside the pollution icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Pollution, "Air pollution", () => Show(false), lens: "pollution");
                 s_Legend.Root.schedule.Execute(Refresh).Every(500);
                 s_Legend.Root.SetShown(false);
@@ -52,6 +54,7 @@ namespace OpenSquare.UI
                 NumberLayer layer = AirPollutionSession.Layer;
                 if (layer == null) return;
                 TerrainRenderer.ShowNumbers(layer, s_Ramp);
+                // TRANSLATORS: "{0} µg/m³": A text in the air pollution overlay. {0} is the round to int | "Clean air": A text in the air pollution overlay. Short text: keep the translation short too
                 // Worded on each showing, so a change of language is followed.
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, v => Translations.T("{0} µg/m³", Mathf.RoundToInt(v)), rows: 5, hiddenName: Translations.T("Clean air")));
             }
@@ -84,6 +87,7 @@ namespace OpenSquare.UI
             AirWeather w = AirPollutionSession.LastWeather;
             string wind = w.WindSpeed < 0.5f
                 ? Translations.T("Calm air: pollution stays where it is made.")
+                // TRANSLATORS: A text in the air pollution overlay. {0} is a speed; {1} is the direction
                 : Translations.T("Wind {0} from the {1}.", DisplayUnits.Speed(w.WindSpeed * 3.6), Direction(w.WindFrom));
 
             float[] g = AirPollutionSession.LastGrams;
@@ -92,9 +96,11 @@ namespace OpenSquare.UI
             if (!(total > 0f)) return wind + "\n" + Translations.T("Nothing was emitted last hour.");
 
             int Share(AirSourceKind k) => (int)k < g.Length ? Mathf.RoundToInt(100f * g[(int)k] / total) : 0;
+            // TRANSLATORS: A text in the air pollution overlay. {0} is the share; {1} is the share; {2} is the share; {3} is the share
             string shares = Translations.T("Last hour: traffic {0} %, industry {1} %, power {2} %, heating {3} %.",
                 Share(AirSourceKind.Traffic), Share(AirSourceKind.Industry), Share(AirSourceKind.Power), Share(AirSourceKind.Heating));
 
+            // TRANSLATORS: A text in the air pollution overlay. {0} is the share
             // Wildfire smoke (issue #580), only while something burns.
             if (Share(AirSourceKind.Fire) > 0) shares += " " + Translations.T("Wildfire smoke {0} %.", Share(AirSourceKind.Fire));
             return wind + "\n" + shares;
@@ -105,13 +111,21 @@ namespace OpenSquare.UI
         {
             switch (AirPollution.CompassPoint(degrees) / 2 % 8)
             {
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 case 0: return Translations.T("north");
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 case 1: return Translations.T("north-east");
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 case 2: return Translations.T("east");
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 case 3: return Translations.T("south-east");
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 case 4: return Translations.T("south");
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 case 5: return Translations.T("south-west");
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 case 6: return Translations.T("west");
+                // TRANSLATORS: A text in the air pollution overlay. Short text: keep the translation short too
                 default: return Translations.T("north-west");
             }
         }

@@ -51,16 +51,22 @@ namespace OpenSquare.UI
 
         public static string Name(VehicleKind kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             VehicleKind.ElectricCar => Translations.Mark("Electric car"),
             VehicleKind.Bicycle => Translations.Mark("Bicycle"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             VehicleKind.Van => Translations.Mark("Delivery van"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             VehicleKind.Lorry => Translations.Mark("Lorry"),
             VehicleKind.ArticulatedLorry => Translations.Mark("Articulated lorry"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             VehicleKind.Bus => Translations.Mark("Bus"),
             VehicleKind.Trolleybus => Translations.Mark("Trolleybus"),
             VehicleKind.Coach => Translations.Mark("Coach"),
             VehicleKind.Tram => Translations.Mark("Tram"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             VehicleKind.Train => Translations.Mark("Train"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             _ => Translations.Mark("Car"),
         };
 
@@ -105,6 +111,7 @@ namespace OpenSquare.UI
         public static string Waiting(int reason) => reason switch
         {
             1 => Translations.Mark("Waiting at a red light"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             2 => Translations.Mark("Giving way"),
             3 => Translations.Mark("Stopped at a stop sign"),
             4 => Translations.Mark("Waiting for crossing traffic"),
@@ -128,12 +135,19 @@ namespace OpenSquare.UI
         /// <summary>The kind of load, when the goods themselves are not known.</summary>
         public static string Cargo(CargoClass cargo) => cargo switch
         {
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.Bulk => Translations.Mark("Bulk goods"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.Liquid => Translations.Mark("Liquids"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.Gas => Translations.Mark("Gas"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.Refrigerated => Translations.Mark("Chilled goods"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.Vehicles => Translations.Mark("Vehicles"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.Timber => Translations.Mark("Timber"),
+            // TRANSLATORS: A name or label in the vehicle facts. Short text: keep the translation short too
             CargoClass.None => Translations.Mark("Nothing"),
             _ => Translations.Mark("Pallets and parcels"),
         };

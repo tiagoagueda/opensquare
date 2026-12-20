@@ -71,11 +71,15 @@ namespace OpenSquare.UI
 
             float share = HarvestLens.StockShare(g);
             int permille = (int)Math.Round(share * 1000f);
+            // TRANSLATORS: A text in the fish ground inspector, beside the water icon. Short text: keep the translation short too
             view.Section(IconKind.Water, Translations.T("Stock"));
+            // TRANSLATORS: A row in a panel in the fish ground inspector, beside the water icon. {0} is a mass; {1} is a mass
             view.Row(IconKind.Water, Translations.T("{0} of {1}", DisplayUnits.Mass(g.StockTonnes, "#,0"), DisplayUnits.Mass(g.CapacityTonnes, "#,0")),
                 Translations.T("Fish in this water now, and the most it holds. Stock grows back each week while it is not fished too hard."),
                 g.Reserve || share >= HarvestLens.HealthyShare ? FactTone.Good : share >= HarvestLens.CollapsingShare ? FactTone.Warning : FactTone.Bad);
+            // TRANSLATORS: A text in the fish ground inspector. {0} is a percentage
             view.Add(HarvestCards.Bar(permille, Translations.T("Stock against what the water holds: {0}", DisplayUnits.Permille(permille))));
+            // TRANSLATORS: A row in a panel in the fish ground inspector, beside the ruler icon. {0} is a length
             view.Row(IconKind.Ruler, Translations.T("{0} deep", DisplayUnits.Length(g.DepthMetres)), Translations.T("The mean depth of the water in this cell."));
 
             if (g.Reserve) view.Note(Translations.T("A marine reserve: nobody fishes here, so the stock can recover and spread."));
@@ -88,9 +92,13 @@ namespace OpenSquare.UI
         {
             switch (HarvestLens.ClassOf(g))
             {
+                // TRANSLATORS: A text in the fish ground inspector. Short text: keep the translation short too
                 case HarvestLens.FishClass.Reserve: return Translations.T("Marine reserve");
+                // TRANSLATORS: A text in the fish ground inspector. Short text: keep the translation short too
                 case HarvestLens.FishClass.Healthy: return Translations.T("Healthy stock");
+                // TRANSLATORS: A text in the fish ground inspector. Short text: keep the translation short too
                 case HarvestLens.FishClass.FishedHard: return Translations.T("Fished hard");
+                // TRANSLATORS: A text in the fish ground inspector. Short text: keep the translation short too
                 default: return Translations.T("Collapsing");
             }
         }
@@ -107,10 +115,12 @@ namespace OpenSquare.UI
                 if (firm.Industry == null || firm.Industry.Resource != FishingGrounds.Resource) continue;
                 if (!HarvestLens.FleetReaches(firm.Position.X, firm.Position.Z, x, z)) continue;
                 count++;
+                // TRANSLATORS: A row in a panel in the fish ground inspector, beside the shop icon. {0} is the count
                 if (count <= 4) view.Row(IconKind.Shop, Translations.T(firm.Industry.Name), Translations.N(firm.Workers, "{0} worker", "{0} workers"));
             }
 
             if (count == 0) view.Note(Translations.T("No fleet reaches it: a fishing firm must land its catch within a day's sailing."));
+            // TRANSLATORS: A text in the fish ground inspector. {0} is the count
             else if (count > 4) view.Note(Translations.N(count - 4, "and {0} more fleet", "and {0} more fleets"));
         }
     }

@@ -184,10 +184,15 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>English name, marked for translation.</summary>
         public static string Name(RoundaboutSize size) => size switch
         {
+            // TRANSLATORS: A name or label in the roundabout design. Short text: keep the translation short too
             RoundaboutSize.SingleLane => Translations.Mark("Single-lane roundabout"),
+            // TRANSLATORS: A name or label in the roundabout design. Short text: keep the translation short too
             RoundaboutSize.TwoLane => Translations.Mark("Two-lane roundabout"),
+            // TRANSLATORS: A name or label in the roundabout design. Short text: keep the translation short too
             RoundaboutSize.Turbo => Translations.Mark("Turbo roundabout"),
+            // TRANSLATORS: A name or label in the roundabout design. Short text: keep the translation short too
             RoundaboutSize.Signalised => Translations.Mark("Signalised roundabout"),
+            // TRANSLATORS: A name or label in the roundabout design. Short text: keep the translation short too
             _ => Translations.Mark("Compact roundabout"),
         };
 

@@ -56,21 +56,25 @@ namespace OpenSquare.Core.Modding
 
             if (!root.TryGetValue("packages", out object value))
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name
                 throw new ModException(Translations.T("{0} needs a list of package folders: packages = [\"packages/someone.bridges\"]", FileName));
             }
 
             if (!(value is List<object> list) || list.Any(item => !(item is string)))
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name
                 throw new ModException(Translations.T("{0}: \"packages\" must be a list of folder names.", FileName));
             }
 
             if (list.Count == 0)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name
                 throw new ModException(Translations.T("{0} lists no packages.", FileName));
             }
 
             if (list.Count > MaxPackages)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the count; {2} is the max packages
                 throw new ModException(Translations.T("{0} lists {1} packages; at most {2} are allowed.", FileName, list.Count, MaxPackages));
             }
 
@@ -81,12 +85,14 @@ namespace OpenSquare.Core.Modding
                 string same = folders.FirstOrDefault(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase));
                 if (same != null)
                 {
+                    // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the folder
                     throw new ModException(Translations.T("{0} lists {1} twice.", FileName, folder));
                 }
 
                 string nested = folders.FirstOrDefault(f => folder.StartsWith(f + "/", StringComparison.OrdinalIgnoreCase) || f.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase));
                 if (nested != null)
                 {
+                    // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the nested; {2} is the folder
                     throw new ModException(Translations.T("{0}: {1} and {2} are one inside the other; a package cannot hold another.", FileName, nested, folder));
                 }
 
@@ -104,27 +110,32 @@ namespace OpenSquare.Core.Modding
             p = p.TrimEnd('/');
             if (p.Length == 0)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name
                 throw new ModException(Translations.T("{0}: a listed folder is empty; list the package folders, not the repository's root.", FileName));
             }
 
             if (p.IndexOf('\\') >= 0)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the raw
                 throw new ModException(Translations.T("{0}: '{1}' must use forward slashes.", FileName, raw));
             }
 
             if (p.StartsWith("/", StringComparison.Ordinal) || p.IndexOf(':') >= 0)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the raw
                 throw new ModException(Translations.T("{0}: '{1}' must be a folder inside the repository, not an absolute path.", FileName, raw));
             }
 
             string[] segments = p.Split('/');
             if (segments.Any(s => s == ".."))
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the raw
                 throw new ModException(Translations.T("{0}: '{1}' leaves the repository (..).", FileName, raw));
             }
 
             if (segments.Length > MaxDepth || segments.Any(s => !s_Segment.IsMatch(s)))
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the raw; {2} is the max depth
                 throw new ModException(Translations.T("{0}: '{1}' is not a plain folder path (letters, digits, '.', '_' and '-', not hidden, at most {2} folders deep).", FileName, raw, MaxDepth));
             }
 
@@ -144,11 +155,13 @@ namespace OpenSquare.Core.Modding
             bool manifest = File.Exists(Path.Combine(repository, ModManifest.FileName));
             if (list && manifest)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the file name
                 return Translations.T("The repository has both a {0} and a {1} at its root; keep one: {0} when it is one package, {1} to list several.", ModManifest.FileName, FileName);
             }
 
             if (!list && !manifest)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the file name
                 return Translations.T("The repository has no {0} or {1} at its root, so it is not a package.", ModManifest.FileName, FileName);
             }
 
@@ -169,6 +182,7 @@ namespace OpenSquare.Core.Modding
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
+                // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the message
                 return Translations.T("{0} could not be read: {1}", FileName, e.Message);
             }
 
@@ -177,11 +191,13 @@ namespace OpenSquare.Core.Modding
                 string full = FullPath(repository, folder);
                 if (!Directory.Exists(full))
                 {
+                    // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the folder
                     return Translations.T("{0} lists {1}, which is not a folder in the repository.", FileName, folder);
                 }
 
                 if (!File.Exists(Path.Combine(full, ModManifest.FileName)))
                 {
+                    // TRANSLATORS: A text in the git package layout. {0} is the file name; {1} is the folder; {2} is the file name
                     return Translations.T("{0} lists {1}, which has no {2}.", FileName, folder, ModManifest.FileName);
                 }
             }

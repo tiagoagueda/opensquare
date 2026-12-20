@@ -32,6 +32,7 @@ namespace OpenSquare.UI
         /// </summary>
         static void BuildGraphicsWindow(VisualElement scroll)
         {
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("SCREEN", "os-h3"));
             var box = new VisualElement();
             scroll.Add(box);
@@ -109,6 +110,7 @@ namespace OpenSquare.UI
                 ApplyScreen();
                 if (mode == WindowMode.Exclusive) rebuild();
             });
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             box.Add(Ui.Field("Resolution", resolution));
 
             if (mode != WindowMode.Exclusive) return;

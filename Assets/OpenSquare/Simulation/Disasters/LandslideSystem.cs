@@ -361,7 +361,9 @@ namespace OpenSquare.Simulation.Disasters
             if (!WatchOn && weakest >= 0 && fs < LandslideTriggers.WatchFs)
             {
                 WatchOn = true;
+                // TRANSLATORS: A text in the landslide session. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Warning, Translations.T("Landslide watch"),
+                    // TRANSLATORS: A text in the landslide session. {0} is the millimetres
                     Translations.T("The rain of the last days ({0}) has soaked the hillsides, and the steepest are close to giving way. Keep away from steep slopes and the ground below them; see the landslide risk map.",
                         DisplayUnits.Millimetres(System.Math.Round(SoilWaterMm))),
                     Where(hazard, weakest), DisasterIds.Landslide);
@@ -425,6 +427,7 @@ namespace OpenSquare.Simulation.Disasters
             LandslideKind.Next = null;
             if (d != null && d.Phase == DisasterPhase.Warning)
             {
+                // TRANSLATORS: A text in the landslide session. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Critical, Translations.T("Landslide threat"),
                     Translations.T("Cracks are opening on a soaked hillside and the ground has begun to move: it may give way within the hour. Keep people away from the slope and the ground below it."),
                     new float3(preview.X, 0f, preview.Z), DisasterIds.Landslide, AlertKind.DisasterWarning);
@@ -470,15 +473,19 @@ namespace OpenSquare.Simulation.Disasters
                 LandslideTrigger.Earthquake => Translations.T("Shaken by the earthquake, a hillside has given way."),
                 _ => Translations.T("A hillside has given way."),
             };
+            // TRANSLATORS: A text in the landslide session. {0} is a volume; {1} is a length
             string body = cause + " " + Translations.T("{0} of earth slid {1} down the slope.", DisplayUnits.Volume(plan.VolumeM3), DisplayUnits.Length(plan.RunoutM));
             if (plan.IntoWater) body += " " + Translations.T("The debris ran into the water.");
             if (losses.Toll.Destroyed > 0 || losses.Toll.Damaged > 0)
+                // TRANSLATORS: A text in the landslide session. {0} is the destroyed; {1} is the damaged
                 body += " " + Translations.T("Buildings destroyed: {0}; damaged: {1}.", losses.Toll.Destroyed, losses.Toll.Damaged);
+            // TRANSLATORS: A text in the landslide session. {0} is the roads
             if (losses.Roads > 0) body += " " + Translations.T("Roads buried or cut: {0}, closed until they are cleared and repaired.", losses.Roads);
             if (rec != null && rec.Trigger == LandslideTrigger.Rain)
                 body += " " + (warned
                     ? Translations.T("The slope was watched: people below had been warned to leave.")
                     : Translations.T("Nobody was warned: a landslide sensor on the slope would have given an hour's warning."));
+            // TRANSLATORS: A text in the landslide session. Short text: keep the translation short too
             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Critical, Translations.T("Landslide"), body,
                 new float3(d != null ? d.Place.X : plan.X, 0f, d != null ? d.Place.Z : plan.Z), DisasterIds.Landslide, warned ? AlertKind.None : AlertKind.DisasterWarning);
         }

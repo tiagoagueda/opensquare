@@ -469,9 +469,13 @@ namespace OpenSquare.Core.Terrain.Layers
         /// <summary>English names of the classes, for <c>Translations.T</c>.</summary>
         public static string Label(FertilityClass c) => c switch
         {
+            // TRANSLATORS: A name or label in the soil fertility. Short text: keep the translation short too
             FertilityClass.Prime => Translations.Mark("Prime farmland"),
+            // TRANSLATORS: A name or label in the soil fertility. Short text: keep the translation short too
             FertilityClass.Good => Translations.Mark("Good soil"),
+            // TRANSLATORS: A name or label in the soil fertility. Short text: keep the translation short too
             FertilityClass.Moderate => Translations.Mark("Moderate soil"),
+            // TRANSLATORS: A name or label in the soil fertility. Short text: keep the translation short too
             FertilityClass.Poor => Translations.Mark("Poor soil"),
             _ => Translations.Mark("No soil to farm"),
         };

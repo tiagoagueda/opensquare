@@ -51,22 +51,29 @@ namespace OpenSquare.UI
             m_PauseMenu = Ui.Box("os-modal-backdrop");
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-narrow");
+            // TRANSLATORS: A label in the hud (element os-h2). Short text: keep the translation short too
             panel.Add(Ui.Text("Paused", "os-h2"));
             panel.name = "pause.menu"; // the names are for scripted checks (-osuiscript, #597)
+            // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             Button resume = Ui.Button("Resume", () => SetPauseMenu(false), "os-menu-item", "os-primary");
             resume.name = "pause.resume";
             panel.Add(resume);
+            // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             panel.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
+            // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             panel.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
+            // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             panel.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
             if (!GameSession.IsScenarioEditor)
             {
+                // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
                 // Tutorials and lessons played in this city (#642, #643).
                 Button tutorials = Ui.Button("Tutorials", ShowTutorials, "os-menu-item");
                 tutorials.name = "pause.tutorials";
                 panel.Add(tutorials);
             }
 
+            // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
             // The game guide's contents and search (#673; GuideHud is the guide's).
             Button guide = Ui.Button("Guide", () =>
             {
@@ -78,6 +85,7 @@ namespace OpenSquare.UI
 
             if (GameSession.IsScenarioEditor)
             {
+                // TRANSLATORS: A button label in the hud (element os-menu-item). Short text: keep the translation short too
                 panel.Add(Ui.Button("Export scenario", ShowExportScenario, "os-menu-item"));
             }
 
@@ -104,11 +112,15 @@ namespace OpenSquare.UI
         /// <summary>The pause menu's construction speed (#714): sent as a command; the host's office only in a shared game.</summary>
         void AddConstructionSpeed(VisualElement panel)
         {
+            // TRANSLATORS: A label in the hud (element os-h3). Short text: keep the translation short too
             panel.Add(Ui.Text("Construction speed", "os-h3"));
             VisualElement choice = Ui.Segmented(new List<(ConstructionSpeed, string)>
                 {
+                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                     (ConstructionSpeed.Realistic, "Realistic"),
+                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                     (ConstructionSpeed.Brisk, "Brisk"),
+                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                     (ConstructionSpeed.Fast, "Fast"),
                 },
                 () =>
@@ -186,6 +198,7 @@ namespace OpenSquare.UI
             // The HUD keeps itself on a language change (#817); only this page is written again, after the
             // dropdown has closed, for its lists of names (languages, units) made when it was built.
             panel.Add(SettingsPage.Build(() => m_PauseMenu?.schedule.Execute(() => ShowSettings())));
+            // TRANSLATORS: A button label in the hud (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", () =>
             {
                 m_PauseMenu.RemoveFromHierarchy();
@@ -211,11 +224,14 @@ namespace OpenSquare.UI
             m_PauseMenu.Clear();
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-medium");
+            // TRANSLATORS: A label in the hud (element os-h2). Short text: keep the translation short too
             panel.Add(Ui.Text("Save", "os-h2"));
             var name = new TextField { value = SaveGames.DefaultTitle() };
+            // TRANSLATORS: A text in the hud. Short text: keep the translation short too
             panel.Add(Ui.Field("Name", name));
             var error = Ui.Raw(string.Empty, "os-error");
             Button save = null;
+            // TRANSLATORS: A button label in the hud (element os-danger). Short text: keep the translation short too
             save = Ui.Button("Save", () =>
             {
                 string title = string.IsNullOrWhiteSpace(name.value) ? SaveGames.DefaultTitle() : name.value.Trim();
@@ -223,6 +239,7 @@ namespace OpenSquare.UI
                 {
                     // Two presses to replace an existing save.
                     save.AddToClassList("os-danger");
+                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                     Ui.Localise(save, "Replace it?");
                     return;
                 }
@@ -234,6 +251,7 @@ namespace OpenSquare.UI
                     return;
                 }
 
+                // TRANSLATORS: A text in the hud. {0} is the title
                 NotificationFeed.Post(CalendarNow(), NotificationArea.General, Importance.Info, Translations.T("Saved {0}", title));
                 if (then != null)
                 {
@@ -247,9 +265,11 @@ namespace OpenSquare.UI
             name.RegisterValueChangedCallback(_ =>
             {
                 save.RemoveFromClassList("os-danger");
+                // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                 Ui.Localise(save, "Save");
             });
             panel.Add(error);
+            // TRANSLATORS: A button label in the hud (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu), Ui.Box("os-grow"), save));
             m_PauseMenu.Add(panel);
         }
@@ -272,14 +292,18 @@ namespace OpenSquare.UI
             m_PauseMenu.Clear();
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-narrow");
+            // TRANSLATORS: A label in the hud, beside the save icon. Short text: keep the translation short too
             panel.Add(Ui.Box("os-row").With(new Icon(IconKind.Save).Classes("os-lead-lg"), Ui.Text("Save first?", "os-h2")));
             panel.name = "pause.save-first"; // the names are for scripted checks (-osuiscript, #597)
+            // TRANSLATORS: A button label in the hud, beside the save icon. Short text: keep the translation short too
             Button saveFirst = ChoiceButton(IconKind.Save, "Save", () => ShowSave(leave), "os-primary");
             saveFirst.name = "prompt.save";
             panel.Add(saveFirst);
+            // TRANSLATORS: A button label in the hud, beside the ban icon. Short text: keep the translation short too
             Button dontSave = ChoiceButton(IconKind.Ban, "Don't save", () => LeaveAfterPrompt(leave), "os-danger");
             dontSave.name = "prompt.dont-save";
             panel.Add(dontSave);
+            // TRANSLATORS: A button label in the hud, beside the restore icon. Short text: keep the translation short too
             Button cancelPrompt = ChoiceButton(IconKind.Restore, "Cancel", () =>
             {
                 if (fromMenu) BackToPauseMenu();
@@ -339,23 +363,29 @@ namespace OpenSquare.UI
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-narrow");
             panel.Add(Ui.Box("os-row").With(new Icon(won ? IconKind.Trophy : IconKind.Warning).Classes("os-lead-lg"),
+                // TRANSLATORS: "Scenario complete": A label in the hud, beside the trophy icon. Short text: keep the translation short too | "Scenario lost": A label in the hud, beside the trophy icon. Short text: keep the translation short too
                 Ui.Text(won ? "Scenario complete" : "Scenario lost", "os-h2")));
             string summary = won
+                // TRANSLATORS: A text in the hud. {0} is a name
                 ? (name != null ? Translations.T("You met the objectives of {0}.", name) : Translations.T("You met the scenario's objectives."))
+                // TRANSLATORS: A text in the hud. {0} is a name
                 : (name != null ? Translations.T("An objective of {0} was missed.", name) : Translations.T("An objective of the scenario was missed."));
             string next = toSandbox
                 ? Translations.T("If you keep playing, the city becomes a sandbox: everything is unlocked.")
                 : Translations.T("If you keep playing, the scenario's rules stay: locked features still unlock as the city grows.");
             panel.Add(Ui.Raw(summary, "os-wrap"));
             panel.Add(Ui.Raw(next, "os-note"));
+            // TRANSLATORS: A button label in the hud, beside the play icon. Short text: keep the translation short too
             panel.Add(ChoiceButton(IconKind.Play, "Keep playing", () =>
             {
                 m_PlayOnSent = true;
                 GameFlow.PlayOnAfterScenario(state.Outcome, state.Mode);
                 SetPauseMenu(false);
             }, "os-primary"));
+            // TRANSLATORS: A button label in the hud, beside the statistics icon. Short text: keep the translation short too
             // What went well, what failed and the key moments (#661); Back returns to this question.
             panel.Add(ChoiceButton(IconKind.Statistics, "Debrief", () => ShowScenarioDebrief(state), "os-quiet"));
+            // TRANSLATORS: A button label in the hud, beside the home icon. Short text: keep the translation short too
             panel.Add(ChoiceButton(IconKind.Home, "Main menu", GameFlow.StopAfterScenario, "os-quiet"));
             m_PauseMenu.Add(panel);
         }
@@ -392,6 +422,7 @@ namespace OpenSquare.UI
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-wide");
             panel.Add(LoadPage.Build());
+            // TRANSLATORS: A button label in the hud (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu, "os-primary")));
             m_PauseMenu.Add(panel);
         }
@@ -416,6 +447,7 @@ namespace OpenSquare.UI
                 if (tutorial != null) TutorialSession.StartHere(tutorial);
                 SetPauseMenu(false);
             }, inCity: true));
+            // TRANSLATORS: A button label in the hud (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu, "os-primary")));
             m_PauseMenu.Add(panel);
         }

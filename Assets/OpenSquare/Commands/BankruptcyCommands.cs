@@ -39,6 +39,7 @@ namespace OpenSquare.Commands
             Error = world == null ? Translations.T("The economy has not started yet.") : world.Budget.DeclareBankruptcy(world.NowMs, ByPolitics);
             if (Error != null)
             {
+                // TRANSLATORS: A text in the declare bankruptcy command. Short text: keep the translation short too
                 NotificationFeed.Post(world?.NowMs ?? 0, NotificationArea.Finance, Importance.Warning, Translations.T("Not done"), Error, null, "finance");
                 return;
             }

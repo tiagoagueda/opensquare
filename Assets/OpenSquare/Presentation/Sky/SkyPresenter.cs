@@ -251,7 +251,9 @@ namespace OpenSquare.Presentation.Sky
             });
             PhotoModeControls.Register(new PhotoChoice
             {
+                // TRANSLATORS: A text in the sky presenter. Short text: keep the translation short too
                 Id = "weather", Name = "Weather", Icon = "cloud-sun", Order = 100,
+                // TRANSLATORS: "Clear": A text in the sky presenter. Short text: keep the translation short too | "Cloudy": A text in the sky presenter. Short text: keep the translation short too | "Rain": A text in the sky presenter. Short text: keep the translation short too | "Snow": A text in the sky presenter. Short text: keep the translation short too | "Fog": A text in the sky presenter. Short text: keep the translation short too
                 Options = new[] { "As it is", "Clear", "Cloudy", "Rain", "Snow", "Fog" },
                 Get = () => m_PreviewWeather, Set = i => m_PreviewWeather = Mathf.Clamp(i, 0, PhotoWeathers.Length - 1),
             });

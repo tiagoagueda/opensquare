@@ -33,17 +33,27 @@ namespace OpenSquare.Core.Keys
         {
             switch (context)
             {
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Global: return Localization.Translations.Mark("Everywhere");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Dock: return Localization.Translations.Mark("The dock");
                 case Tool: return Localization.Translations.Mark("Any tool in hand");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Road: return Localization.Translations.Mark("Road tools");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Terrain: return Localization.Translations.Mark("Terrain tools");
                 case Utility: return Localization.Translations.Mark("Pipes and cables");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Transport: return Localization.Translations.Mark("Transport tools");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Service: return Localization.Translations.Mark("Service buildings");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Props: return Localization.Translations.Mark("Props");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Dam: return Localization.Translations.Mark("Dams");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Parallel: return Localization.Translations.Mark("Parallel strands");
+                // TRANSLATORS: A name or label in the key contexts. Short text: keep the translation short too
                 case Photo: return Localization.Translations.Mark("Photo mode");
                 default: return context ?? string.Empty;
             }

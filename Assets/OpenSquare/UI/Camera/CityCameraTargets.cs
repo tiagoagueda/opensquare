@@ -265,6 +265,7 @@ namespace OpenSquare.UI
             PersonCameraTarget Get(World world, TrafficSim sim, int id) => m_Cache.Get(world, id, () =>
             {
                 bool resident = HouseholdTrafficSystem.Of(world)?.IsHouseholdTrip(id) ?? false;
+                // TRANSLATORS: "Resident": A name or label in the people source. Short text: keep the translation short too | "Pedestrian": A name or label in the people source. Short text: keep the translation short too
                 string name = resident ? Translations.Mark("Resident") : Translations.Mark("Pedestrian");
                 return new PersonCameraTarget(id, name, !sim.Agents[id].IsVehicle);
             });
@@ -329,6 +330,7 @@ namespace OpenSquare.UI
                 }
 
                 ZoneRules zone = ZoneCatalog.FromValue(em.GetComponentData<Building>(entity).Zone);
+                // TRANSLATORS: A name or label in the building source. Short text: keep the translation short too
                 return new BuildingCameraTarget(world, entity, zone != null ? zone.Name : Translations.Mark("Building"));
             });
         }

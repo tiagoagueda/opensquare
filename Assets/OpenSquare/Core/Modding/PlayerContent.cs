@@ -121,6 +121,7 @@ namespace OpenSquare.Core.Modding
         /// <summary>The start of a road id a player made (<c>RoadPresetExport.IdPrefix</c>).</summary>
         const string OwnPrefix = "player.";
 
+        // TRANSLATORS: A name or label in the player content. Short text: keep the translation short too
         /// <summary>The package's name as the manifest gives it, translated when shown.</summary>
         public static readonly string EnglishName = Translations.Mark("My content");
 

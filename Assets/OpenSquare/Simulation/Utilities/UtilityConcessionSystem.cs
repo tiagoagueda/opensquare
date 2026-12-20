@@ -352,12 +352,17 @@ namespace OpenSquare.Simulation.Utilities
 
             LocalText title = month.Expired
                 ? c.IsProject
+                    // TRANSLATORS: A text in the utility concession system. {0} is a value
                     ? new LocalText("The concession for {0} has ended: it is the city's now.", what)
+                    // TRANSLATORS: A text in the utility concession system. {0} is a value
                     : new LocalText("The concession for {0} has ended: the city runs it again.", what)
                 : month.Renewed
+                    // TRANSLATORS: A text in the utility concession system. {0} is a value
                     ? new LocalText("The concession for {0} was renewed.", what)
                     : c.IsProject
+                        // TRANSLATORS: A text in the utility concession system. {0} is a value
                         ? new LocalText("The concession for {0} ends in a year: then it is the city's.", what)
+                        // TRANSLATORS: A text in the utility concession system. {0} is a value
                         : new LocalText("The concession for {0} ends in a year: renew it, or the city takes it back.", what);
             NotificationFeed.Post(nowMs, NotificationArea.Utilities, month.YearLeft ? Importance.Notable : Importance.Info, title, location: where, source: "concessions");
         }

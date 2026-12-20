@@ -78,8 +78,11 @@ namespace OpenSquare.Core.Economy
         /// <summary>In a fixed order: shares are given in this order.</summary>
         public static readonly IReadOnlyList<Department> All = new[]
         {
+            // TRANSLATORS: A name or label in the departments. Short text: keep the translation short too
             new Department(Roads, Translations.Mark("Roads"), OverrunRule.DeferMaintenance),
+            // TRANSLATORS: A name or label in the departments. Short text: keep the translation short too
             new Department(Transport, Translations.Mark("Transport"), OverrunRule.CutService),
+            // TRANSLATORS: A name or label in the departments. Short text: keep the translation short too
             new Department(Utilities, Translations.Mark("Utilities"), OverrunRule.Overspend),
             new Department(Services, Translations.Mark("Services and administration"), OverrunRule.Overspend),
         };
@@ -116,6 +119,7 @@ namespace OpenSquare.Core.Economy
         /// <summary>Null when <paramref name="shares"/> are one per department, each 0 to 100 %, together at most 100 %; else why not (translated).</summary>
         public static string Check(IReadOnlyList<int> shares)
         {
+            // TRANSLATORS: A text in the departments. {0} is the count
             if (shares == null || shares.Count != All.Count) return Translations.N(All.Count, "Give a share for the {0} department.", "Give a share for each of the {0} departments.");
             long sum = 0;
             foreach (int s in shares)
@@ -350,14 +354,17 @@ namespace OpenSquare.Core.Economy
             switch (dep.Rule)
             {
                 case OverrunRule.DeferMaintenance:
+                    // TRANSLATORS: "{0}: maintenance put off": A message to the player in the municipal budget. {0} is a value | "Its share is {1} a month and i": A message to the player in the municipal budget. {1} is a value; {2} is a value; {3} is a value
                     Notify(2, Translations.Mark("{0}: maintenance put off"), Translations.Mark("Its share is {1} a month and its upkeep {2}. The rest waits: {3} of work is now behind."),
                         new object[] { dep.Name, Money(s.AllocationCents), Money(s.NeedCents), Money(s.BacklogCents) });
                     break;
                 case OverrunRule.CutService:
+                    // TRANSLATORS: "{0}: service cut": A message to the player in the municipal budget. {0} is a value | "Its share is {1} a month again": A message to the player in the municipal budget. {1} is a value; {2} is a value; {3} is a value
                     Notify(2, Translations.Mark("{0}: service cut"), Translations.Mark("Its share is {1} a month against costs of {2}; it runs {3} of its service."),
                         new object[] { dep.Name, Money(s.AllocationCents), Money(s.NeedCents), Percent(s.ServiceLevelBp) });
                     break;
                 default:
+                    // TRANSLATORS: "{0}: over its budget share": A message to the player in the municipal budget. {0} is a value | "It spent {2} against a share o": A message to the player in the municipal budget. {1} is a value; {2} is a value
                     Notify(2, Translations.Mark("{0}: over its budget share"), Translations.Mark("It spent {2} against a share of {1} a month. It overspends rather than stop: raise its share or cut its costs."),
                         new object[] { dep.Name, Money(s.AllocationCents), Money(s.NeedCents) });
                     break;

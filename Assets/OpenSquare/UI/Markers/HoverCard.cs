@@ -128,15 +128,21 @@ namespace OpenSquare.UI
         {
             Building b = em.GetComponentData<Building>(e);
             ZoneRules zone = ZoneCatalog.FromValue(b.Zone);
+            // TRANSLATORS: A heading in the hover card, beside the building icon. Short text: keep the translation short too
             Heading(IconKind.Building, zone != null ? Translations.T(zone.Name) : Translations.T("Building"));
+            // TRANSLATORS: A text in the hover card (element os-dim). {0} is the t; {1} is the n
             Line(Translations.T("{0} · {1}", Translations.T(BuildingFacts.Use((int)b.MainUse)),
+                // TRANSLATORS: A text in the hover card (element os-dim). {0} is the count
                 Translations.N(b.Floors, "{0} storey", "{0} storeys")), "os-dim");
+            // TRANSLATORS: A text in the hover card. {0} is the count
             if (b.Homes > 0) Line(Translations.N(b.Homes, "{0} home", "{0} homes"));
+            // TRANSLATORS: A text in the hover card. {0} is the count
             if (b.Jobs > 0) Line(Translations.N(b.Jobs, "{0} job", "{0} jobs"));
 
             if (em.HasComponent<UnderDemolition>(e))
             {
                 UnderDemolition site = em.GetComponentData<UnderDemolition>(e);
+                // TRANSLATORS: A text in the hover card (element os-lines-warn). Short text: keep the translation short too
                 Line(Translations.T("Being demolished"), "os-lines-warn");
                 DaysLeft(site.EndMs, nowMs);
                 return;
@@ -156,6 +162,7 @@ namespace OpenSquare.UI
             BuildingProblem problems = ProblemFacts.Detect(input);
             Show(ProblemFacts.Describe(ProblemFacts.Top(problems), input));
             int more = ProblemFacts.Count(problems) - 1;
+            // TRANSLATORS: A text in the hover card (element os-dim). {0} is the count
             if (more > 0) Line(Translations.N(more, "and {0} more problem", "and {0} more problems"), "os-dim");
         }
 
@@ -164,12 +171,15 @@ namespace OpenSquare.UI
             string name = StreetNameEditor.Get(em, segment);
             CrossSection section = SegmentCrossSection.Read(em, segment);
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+            // TRANSLATORS: A heading in the hover card, beside the road icon. Short text: keep the translation short too
             Heading(IconKind.Road, name.Length > 0 ? name : Translations.T("Unnamed road"));
             if (section != null)
             {
+                // TRANSLATORS: A text in the hover card (element os-dim). {0} is the t; {1} is a speed
                 Line(Translations.T("{0}, {1}", Translations.T(section.Name ?? "Road"), DisplayUnits.Speed(section.SpeedLimit * 3.6f)), "os-dim");
             }
 
+            // TRANSLATORS: A text in the hover card. {0} is a length
             Line(Translations.T("{0} long", DisplayUnits.Length(data.Length)));
 
             RoadTunnel tunnel = em.HasComponent<RoadTunnel>(segment) ? em.GetComponentData<RoadTunnel>(segment) : default;
@@ -195,6 +205,7 @@ namespace OpenSquare.UI
             }
             else
             {
+                // TRANSLATORS: A text in the hover card (element os-econ-good). Short text: keep the translation short too
                 Line(Translations.T("No problems"), "os-econ-good");
             }
         }
@@ -222,6 +233,7 @@ namespace OpenSquare.UI
             _ => null,
         });
 
+        // TRANSLATORS: A text in the hover card (element os-dim). {0} is the count
         void DaysLeft(long endMs, long nowMs) => Line(Translations.N(SiteProgress.DaysLeft(endMs, nowMs), "{0} day left", "{0} days left"), "os-dim");
 
         /// <summary>Beside the pointer, kept on screen.</summary>

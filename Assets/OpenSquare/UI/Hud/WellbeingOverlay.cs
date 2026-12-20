@@ -41,6 +41,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the wellbeing overlay, beside the health icon. Short text: keep the translation short too
                 Id = "wellbeing", Name = "Wellbeing", Icon = IconKind.Health,
                 IsShown = () => Shown,
                 Show = Show,
@@ -49,6 +50,7 @@ namespace OpenSquare.UI
             s_Ramp ??= Wellbeing.Ramp();
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the wellbeing overlay, beside the health icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Health, "Wellbeing", () => Show(false), lens: "wellbeing");
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, Label, rows: 5, hiddenName: Translations.T("Nobody lives here, and no building land")));
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
@@ -108,6 +110,7 @@ namespace OpenSquare.UI
         }
 
         static string Label(float index) =>
+            // TRANSLATORS: A label in the wellbeing overlay. {0} is the round to int; {1} is the t
             Translations.T("{0} of 100: {1}", Mathf.RoundToInt(index), Translations.T(Wellbeing.IndexLabel(index)));
 
         static string Note(Wellbeing map)
@@ -127,6 +130,7 @@ namespace OpenSquare.UI
             else
             {
                 WellbeingBreakdown b = map.At(at.x, at.y);
+                // TRANSLATORS: A label in the wellbeing overlay. {0} is the round to int; {1} is the t
                 text.Append(Translations.T("Where the camera looks: {0} of 100, {1}.", Mathf.RoundToInt(b.Index), Translations.T(Wellbeing.IndexLabel(b.Index))));
                 for (int p = 0; p < Wellbeing.PartCount; p++)
                 {
@@ -140,6 +144,7 @@ namespace OpenSquare.UI
             if (mean > 0f)
             {
                 text.Append('\n');
+                // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                 text.Append(Translations.T("Across the city's homes: {0} of 100.", Mathf.RoundToInt(mean)));
             }
 
@@ -150,9 +155,11 @@ namespace OpenSquare.UI
         public static string PartLine(WellbeingPart part, WellbeingBreakdown b)
         {
             string name = Translations.T(Wellbeing.PartLabel(part));
+            // TRANSLATORS: A text in the wellbeing overlay. {0} is a name
             if (!b.Has(part)) return Translations.T("{0}: no data yet", name);
             string grade = Translations.T(Wellbeing.GradeLabel(b.Grade(part)));
             string detail = Detail(part, b);
+            // TRANSLATORS: "{0}: {1}": A text in the wellbeing overlay. {0} is a name; {1} is the grade | "{0}: {1} ({2})": A text in the wellbeing overlay. {0} is a name; {1} is the grade; {2} is the detail
             return detail == null ? Translations.T("{0}: {1}", name, grade) : Translations.T("{0}: {1} ({2})", name, grade, detail);
         }
 
@@ -163,26 +170,35 @@ namespace OpenSquare.UI
                 case WellbeingPart.Environment:
                     if (!float.IsNaN(b.NoiseDb) && !float.IsNaN(b.AirMicrograms))
                     {
+                        // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int; {1} is a number
                         return Translations.T("{0} dB(A), {1} µg/m³ of fine particles", Mathf.RoundToInt(b.NoiseDb), DisplayUnits.Number(b.AirMicrograms, "0.#"));
                     }
 
+                    // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                     if (!float.IsNaN(b.NoiseDb)) return Translations.T("{0} dB(A)", Mathf.RoundToInt(b.NoiseDb));
+                    // TRANSLATORS: A text in the wellbeing overlay. {0} is a number
                     if (!float.IsNaN(b.AirMicrograms)) return Translations.T("{0} µg/m³ of fine particles", DisplayUnits.Number(b.AirMicrograms, "0.#"));
                     return null;
                 case WellbeingPart.Access:
+                    // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                     return Translations.T("{0} % of everyday needs within a 15-minute walk", Mathf.RoundToInt(b.Walkability * 100f));
                 case WellbeingPart.Services:
+                    // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                     return Translations.T("{0} points of 100", Mathf.RoundToInt(b.ServicePoints));
                 case WellbeingPart.Safety:
+                    // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                     return Translations.T("crime index {0}", Mathf.RoundToInt(b.CrimeIndex));
                 case WellbeingPart.Green:
                     if (float.IsNaN(b.GreenShare)) return b.NatureNear ? Translations.T("a nature reserve near") : null;
                     return b.NatureNear
+                        // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                         ? Translations.T("{0} % green around, a nature reserve near", Mathf.RoundToInt(b.GreenShare * 100f))
+                        // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                         : Translations.T("{0} % green around", Mathf.RoundToInt(b.GreenShare * 100f));
                 case WellbeingPart.Heat:
                     return DisplayUnits.TemperatureRise(b.HeatDegrees);
                 case WellbeingPart.Households:
+                    // TRANSLATORS: A text in the wellbeing overlay. {0} is the round to int
                     return Translations.T("satisfaction {0} of 100", Mathf.RoundToInt(b.Satisfaction));
                 case WellbeingPart.Signal:
                     return b.SignalBand >= TelecomCoverage.NoSignal && b.SignalBand <= TelecomCoverage.Bands

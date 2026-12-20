@@ -1092,6 +1092,7 @@ namespace OpenSquare.Core.Disasters
 
         public override string Id => DisasterIds.Volcano;
 
+        // TRANSLATORS: A name or label in the volcano kind. Short text: keep the translation short too
         public override string Name => Localization.Translations.Mark("Volcanic eruption");
 
         public override DisasterHazard Hazards => DisasterHazard.Ground | DisasterHazard.Ash | DisasterHazard.Fire;

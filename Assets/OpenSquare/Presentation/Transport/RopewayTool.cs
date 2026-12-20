@@ -251,6 +251,7 @@ namespace OpenSquare.Presentation.Transport
             {
                 float metres = m_Layout.RopeMetres;
                 int minutes = (int)math.ceil((metres / type.LineSpeed + (m_Layout.Stations - 1) * type.StationSeconds) / 60f);
+                // TRANSLATORS: A text in the ropeway tool. {0} is a length; {1} is the towers; {2} is the minutes
                 quote.Note = Translations.T("{0} in all, {1} towers, {2} min end to end", DisplayUnits.Length(metres), m_Layout.Towers, minutes);
                 if (!GameSession.IsScenarioEditor) quote.CostCents = m_Layout.BuildCents(type);
             }
@@ -290,10 +291,12 @@ namespace OpenSquare.Presentation.Transport
                 case AddCableCarLineCommand add when add.Line != Entity.Null || add.Reason != null:
                     LastMessage = add.Reason != null
                         ? Translations.T(add.Reason)
+                        // TRANSLATORS: A text in the ropeway tool. {0} is the number
                         : Translations.T("Cable car {0} is open.", add.Number) + (add.CostCents > 0 ? " " + DisplayUnits.Money(add.CostCents / 100.0) : "");
                     m_Pending = null;
                     break;
                 case RemoveCableCarLineCommand remove when remove.Removed:
+                    // TRANSLATORS: A text in the ropeway tool. {0} is the number
                     LastMessage = Translations.T("Cable car {0} was taken down.", remove.Number);
                     m_Pending = null;
                     break;
@@ -427,6 +430,7 @@ namespace OpenSquare.Presentation.Transport
                     // TRANSLATORS: the cable car tool's hint; {0} the number of points clicked so far. A bend becomes a tower that turns the line, or an angle station where passengers cannot get on.
                     what = Translations.N(m_Stations.Count, "Click the stations in order ({0} so far); Ctrl-click for a bend. Enter builds the line. Right click takes a point back.",
                         "Click the stations in order ({0} so far); Ctrl-click for a bend. Enter builds the line. Right click takes a point back.", m_Stations.Count);
+                    // TRANSLATORS: A text in the ropeway tool. {0} is the capacity per hour
                     what += " " + Translations.T(type.Name) + " " + Translations.T("{0} people an hour each way.", type.CapacityPerHour);
                     // The rope's length, towers, time and price are on the card by the cursor (#463).
                     break;

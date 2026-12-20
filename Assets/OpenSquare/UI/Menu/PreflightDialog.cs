@@ -54,6 +54,7 @@ namespace OpenSquare.UI
 
             // The recommended fix, first.
             var recommended = Ui.Box("os-col", "os-card");
+            // TRANSLATORS: A label in the preflight dialog (element os-h3). Short text: keep the translation short too
             recommended.Add(Ui.Text("Recommended", "os-h3"));
             var progress = Ui.Raw(string.Empty, "os-note");
             // A background job (getting a package, checking out a commit); when it ends well, check again and go on.
@@ -97,6 +98,7 @@ namespace OpenSquare.UI
             {
                 string get = id;
                 VersionRange range = result.GetRanges.TryGetValue(id, out VersionRange r) ? r : VersionRange.Any;
+                // TRANSLATORS: "Get {0}": A text in the preflight dialog. {0} is a value | "Getting {0}...": A text in the preflight dialog. {0} is a value
                 AddJob(result.GetReason(id), Translations.T("Get {0}", id), Translations.T("Getting {0}...", id),
                     () => RepositoryPanel.CanGet(get, range) ? RepositoryPanel.GetForPreflight(get, range) : GitContentPanel.UpdateForPreflight(get));
             }
@@ -106,7 +108,9 @@ namespace OpenSquare.UI
             {
                 string package = id;
                 string at = commit;
+                // TRANSLATORS: A text in the preflight dialog. {0} is the short; {1} is a value
                 AddJob(Translations.T("Check out commit {0} of {1}, the one this city was made with; it stays pinned there until you update it.", GitAddress.Short(commit), id),
+                    // TRANSLATORS: "Check out {0}": A text in the preflight dialog. {0} is the short | "Checking out {0}...": A text in the preflight dialog. {0} is the short
                     Translations.T("Check out {0}", GitAddress.Short(commit)), Translations.T("Checking out {0}...", GitAddress.Short(commit)),
                     () => GitContentPanel.CheckOutForPreflight(package, at));
             }
@@ -127,6 +131,7 @@ namespace OpenSquare.UI
             {
                 recommended.Add(Wrapped(result.TurnsOff.Count == 0
                     ? Translations.T("Nothing needs to be turned off.")
+                    // TRANSLATORS: A text in the preflight dialog. {0} is a list of names, joined with commas
                     : Translations.T("Turn off {0}. Everything else stays on.", string.Join(", ", result.TurnsOff))));
             }
             else
@@ -160,6 +165,7 @@ namespace OpenSquare.UI
                             {
                                 UnityEngine.Object.Destroy(host);
                                 actions.ChooseWinner(winner);
+                            // TRANSLATORS: A button label in the preflight dialog. {0} is the winner
                             }) { text = Translations.T("{0} wins", winner) }));
                         }
 
@@ -170,6 +176,7 @@ namespace OpenSquare.UI
                     List<ModFix> alternatives = problem.Fixes.Where(f => f.Kind != ModFixKind.GetDependency || !result.CanGet.Contains(f.PackageId)).ToList();
                     if (alternatives.Count > 0)
                     {
+                        // TRANSLATORS: A text in the preflight dialog (element os-tiny). {0} is a list of names, joined with commas
                         Label other = Ui.Raw(Translations.T("Other fixes: {0}", string.Join("; ", alternatives.Select(f => f.Text))), "os-tiny", "os-faint");
                         other.style.whiteSpace = WhiteSpace.Normal;
                         scroll.Add(other);
@@ -194,6 +201,7 @@ namespace OpenSquare.UI
                 }));
             }
 
+            // TRANSLATORS: A button label in the preflight dialog. Short text: keep the translation short too
             footer.Add(Ui.Button("Cancel", () =>
             {
                 Close();
@@ -201,6 +209,7 @@ namespace OpenSquare.UI
             }));
             if (anyway != null)
             {
+                // TRANSLATORS: A button label in the preflight dialog. Short text: keep the translation short too
                 Button go = Ui.Button("Continue anyway", () =>
                 {
                     Close();
@@ -233,6 +242,7 @@ namespace OpenSquare.UI
             panel.Add(Ui.Text("Could not start", "os-h2"));
             foreach (string e in errors.Take(50)) panel.Add(Wrapped("• " + e));
             var footer = Ui.Box("os-footer");
+            // TRANSLATORS: A button label in the preflight dialog (element os-primary). Short text: keep the translation short too
             footer.Add(Ui.Button("Close", () => UnityEngine.Object.Destroy(host), "os-primary"));
             panel.Add(footer);
             backdrop.Add(panel);

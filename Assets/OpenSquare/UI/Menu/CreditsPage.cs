@@ -53,8 +53,10 @@ namespace OpenSquare.UI
         {
             List<LicenceFiles.Entry> files = Files();
             var page = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the credits page (element os-h2). Short text: keep the translation short too
             page.Add(Ui.Text("Credits", "os-h2"));
             var project = Ui.Box("os-row", "os-mt-s", "os-project-links");
+            // TRANSLATORS: A text in the credits page. Short text: keep the translation short too
             project.Add(ProjectLink("source-code", "Source code", SourceCodeUrl));
             Button report = Ui.Button("Report an issue", () => ShowReport(page));
             report.name = "report-issue";
@@ -63,8 +65,11 @@ namespace OpenSquare.UI
             page.Add(project);
             page.Add(Ui.TabView(new List<(Tab, string)>
                 {
+                    // TRANSLATORS: A text in the credits page. Short text: keep the translation short too
                     (Tab.Licence, "Licence"),
+                    // TRANSLATORS: A text in the credits page. Short text: keep the translation short too
                     (Tab.Credits, "Credits"),
+                    // TRANSLATORS: A text in the credits page. Short text: keep the translation short too
                     (Tab.ThirdParty, "Third-party notices"),
                     (Tab.Support, "Support the project"),
                 },
@@ -177,6 +182,7 @@ namespace OpenSquare.UI
 
             Label copied = Ui.Raw("", "os-note");
             var row = Ui.Box("os-row", "os-mt-s");
+            // TRANSLATORS: A button label in the credits page. Short text: keep the translation short too
             row.Add(Ui.Button("Copy address", () =>
             {
                 GUIUtility.systemCopyBuffer = Donations.BitcoinAddress;

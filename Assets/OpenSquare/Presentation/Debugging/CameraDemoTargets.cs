@@ -90,6 +90,7 @@ namespace OpenSquare.Presentation.Debugging
             Color[] paint = { new Color(0.75f, 0.12f, 0.1f), new Color(0.1f, 0.3f, 0.7f), new Color(0.9f, 0.85f, 0.8f) };
             for (int i = 0; i < 3; i++)
             {
+                // TRANSLATORS: A name or label in the camera demo targets. Short text: keep the translation short too
                 AddMover(Translations.Mark("Demo car"), CameraTargetKind.Vehicle, ring, 11f + i * 2f, i * 480f,
                     new Vector3(1.8f, 1.5f, 4.4f), paint[i], height: 1.5f, eyes: 1.2f);
             }
@@ -99,6 +100,7 @@ namespace OpenSquare.Presentation.Debugging
             Color[] clothes = { new Color(0.85f, 0.55f, 0.2f), new Color(0.3f, 0.6f, 0.35f), new Color(0.55f, 0.35f, 0.6f), new Color(0.2f, 0.2f, 0.25f) };
             for (int i = 0; i < 4; i++)
             {
+                // TRANSLATORS: A name or label in the camera demo targets. Short text: keep the translation short too
                 AddMover(Translations.Mark("Demo resident"), CameraTargetKind.Citizen, pavement, 1.3f + 0.1f * i, i * 130f,
                     new Vector3(0.5f, 1.75f, 0.35f), clothes[i], height: 1.75f, eyes: 1.65f);
             }
@@ -111,6 +113,7 @@ namespace OpenSquare.Presentation.Debugging
             tower.transform.SetPositionAndRotation(lot + new float3(0f, 18f, 0f), Quaternion.identity);
             tower.transform.localScale = new Vector3(30f, 36f, 30f);
             Paint(tower, new Color(0.7f, 0.68f, 0.62f));
+            // TRANSLATORS: A name or label in the camera demo targets. Short text: keep the translation short too
             m_Targets.Add(new FixedCameraTarget { Name = Translations.Mark("Tower block"), Kind = CameraTargetKind.Building, Position = lot, Height = 36f });
         }
 

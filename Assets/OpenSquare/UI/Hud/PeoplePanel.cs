@@ -50,6 +50,7 @@ namespace OpenSquare.UI
 
         public PeoplePanel()
         {
+            // TRANSLATORS: A text in the people panel, beside the residents icon. Short text: keep the translation short too
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Residents, "Residents");
             m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-people");
@@ -60,12 +61,14 @@ namespace OpenSquare.UI
             var residents = Ui.Box("os-row");
             m_Residents = Ui.Raw("0", "os-people-big");
             residents.Add(m_Residents);
+            // TRANSLATORS: A tooltip in the people panel. Short text: keep the translation short too
             Ui.LocaliseTooltip(residents, "Residents");
             header.Add(residents);
             var households = Ui.Box("os-row", "os-people-households");
             households.Add(new Icon(IconKind.Home).Classes("os-lead-sm"));
             m_Households = Ui.Raw("0", "os-stat-value");
             households.Add(m_Households);
+            // TRANSLATORS: A tooltip in the people panel. Short text: keep the translation short too
             Ui.LocaliseTooltip(households, "Households");
             header.Add(households);
             body.Add(header);
@@ -138,24 +141,38 @@ namespace OpenSquare.UI
 
             m_Tile = 0;
             Tile(IconKind.Infant, stats.Infants, "Under school age");
+            // TRANSLATORS: A text in the people panel, beside the pupil icon. Short text: keep the translation short too
             Tile(IconKind.Pupil, stats.Pupils, "Pupils");
+            // TRANSLATORS: A text in the people panel, beside the graduate icon. Short text: keep the translation short too
             Tile(IconKind.Graduate, stats.Students, "University students");
+            // TRANSLATORS: A text in the people panel, beside the work icon. Short text: keep the translation short too
             Tile(IconKind.Work, stats.Workers, "Workers");
+            // TRANSLATORS: A text in the people panel, beside the job seeking icon. Short text: keep the translation short too
             Tile(IconKind.JobSeeking, stats.JobSeekers, "Job seekers", DisplayUnits.Permille(stats.UnemploymentPermille));
+            // TRANSLATORS: A text in the people panel, beside the retired icon. Short text: keep the translation short too
             Tile(IconKind.Retired, stats.Retired, "Retired");
+            // TRANSLATORS: A text in the people panel, beside the baby icon. {0} is a value
             Tile(IconKind.Baby, stats.BirthsThisMonth, "Births this month", null, stats.BirthsThisYear, "This year: {0}");
+            // TRANSLATORS: A text in the people panel, beside the died icon. {0} is a value
             Tile(IconKind.Died, stats.DeathsThisMonth, "Deaths this month", null, stats.DeathsThisYear, "This year: {0}");
+            // TRANSLATORS: A text in the people panel, beside the arrivals icon. {0} is a value
             Tile(IconKind.Arrivals, stats.ArrivalsThisMonth, "Moved in this month", null, stats.ArrivalsThisYear, "This year: {0}");
+            // TRANSLATORS: A text in the people panel, beside the departures icon. {0} is a value
             Tile(IconKind.Departures, stats.DeparturesThisMonth, "Moved away this month", null, stats.DeparturesThisYear, "This year: {0}");
             TileText(IconKind.Health, stats.AverageHealth.ToString(), "Average health (0 to 100)");
+            // TRANSLATORS: A text in the people panel, beside the religious icon. Short text: keep the translation short too
             TileText(IconKind.Religious, Percent(stats.Religious, stats.Residents), "Religious residents");
             TileText(IconKind.Money, DisplayUnits.Money(stats.MedianHouseholdIncomeCents / 100.0), "Median household income per month");
             TileText(IconKind.Opinion, stats.AverageSatisfaction.ToString(), "How happy households are here (0 to 100)");
+            // TRANSLATORS: "Average commute": A text in the people panel, beside the traffic icon. Short text: keep the translation short too | "{0} min": A text in the people panel, beside the traffic icon. {0} is the average commute minutes
             TileText(IconKind.Traffic, stats.AverageCommuteMinutes > 0 ? Translations.T("{0} min", stats.AverageCommuteMinutes) : "-", "Average commute");
+            // TRANSLATORS: "Households without a car: {0}": A text in the people panel, beside the traffic icon. {0} is a value | "{0} electric": A text in the people panel, beside the traffic icon. {0} is a percentage
             Tile(IconKind.Traffic, stats.Cars, "Cars households own", stats.Cars > 0 ? Translations.T("{0} electric", Percent(stats.ElectricCars, stats.Cars)) : null, stats.CarFreeHouseholds, "Households without a car: {0}");
+            // TRANSLATORS: A text in the people panel, beside the calendar icon. Short text: keep the translation short too
             TileText(IconKind.Calendar, DisplayUnits.Number(stats.AverageAgeTenths / 10.0, "0.0"), "Average age");
 
             Bar(m_Education, new[] { stats.EducationNone, stats.EducationBasic, stats.EducationSecondary, stats.EducationTertiary },
+                // TRANSLATORS: "No schooling": A name or label in the people panel. Short text: keep the translation short too | "Basic school": A name or label in the people panel. Short text: keep the translation short too | "University": A name or label in the people panel. Short text: keep the translation short too
                 new[] { Translations.Mark("No schooling"), Translations.Mark("Basic school"), Translations.Mark("Secondary school"), Translations.Mark("University") });
             Bar(m_Skills, new[] { stats.SkillBasic, stats.SkillSkilled, stats.SkillProfessional, stats.SkillExpert },
                 new[] { Translations.Mark("skill", "Basic"), Translations.Mark("skill", "Skilled"), Translations.Mark("skill", "Professional"), Translations.Mark("skill", "Expert") }, "skill");
@@ -198,6 +215,7 @@ namespace OpenSquare.UI
 
         void Tile(IconKind icon, int value, [Localised] string tooltip, string extra = null, int year = -1, [Localised] string yearFormat = null)
         {
+            // TRANSLATORS: A text in the people panel. {0} is a number; {1} is the extra
             string text = extra == null ? DisplayUnits.Count(value) : Translations.T("{0} · {1}", DisplayUnits.Count(value), extra);
             string tip = Translations.T(tooltip);
             if (year >= 0)
@@ -240,6 +258,7 @@ namespace OpenSquare.UI
                 if (values[i] == 0) continue;
                 if (segment.style.flexGrow.value != values[i]) segment.style.flexGrow = values[i];
                 string name = context == null ? Translations.T(names[i]) : Translations.TC(context, names[i]);
+                // TRANSLATORS: A tooltip in the people panel. {0} is a name; {1} is a number; {2} is a percentage
                 SetTooltip(segment, Translations.T("{0}: {1} ({2})", name, DisplayUnits.Count(values[i]), Percent(values[i], total)));
             }
 
@@ -273,7 +292,9 @@ namespace OpenSquare.UI
                 SetWidth(row[1][0], 100f * b.Female / max);
                 int from = i * AgePyramidBand.Years;
                 SetTooltip(row, i == bands.Length - 1
+                    // TRANSLATORS: A tooltip in the people panel. {0} is the from; {1} is a number; {2} is a number
                     ? Translations.T("Aged {0} and over: men {1}, women {2}", from, DisplayUnits.Count(b.Male), DisplayUnits.Count(b.Female))
+                    // TRANSLATORS: A tooltip in the people panel. {0} is the from; {1} is the years; {2} is a number; {3} is a number
                     : Translations.T("Aged {0} to {1}: men {2}, women {3}", from, from + AgePyramidBand.Years - 1, DisplayUnits.Count(b.Male), DisplayUnits.Count(b.Female)));
             }
 
@@ -299,10 +320,12 @@ namespace OpenSquare.UI
             for (int i = start; i < history.Length; i++)
             {
                 PopulationMonth m = history[i];
+                // TRANSLATORS: A text in the people panel. {0} is the month name; {1} is the month; {2} is a number; {3} is the births; {4} is the deaths; {5} is the arrivals; {6} is the departures
                 Spark(m.Residents, max, Translations.T("{0} {1}: residents {2}, births {3}, deaths {4}, moved in {5}, moved away {6}",
                     GameDates.MonthName(m.Month % 12 + 1), 1970 + m.Month / 12, DisplayUnits.Count(m.Residents), m.Births, m.Deaths, m.Arrivals, m.Departures));
             }
 
+            // TRANSLATORS: A text in the people panel. {0} is a number
             Spark(now, max, Translations.T("Now: residents {0}", DisplayUnits.Count(now)));
             Trim(m_History, m_Spark);
         }

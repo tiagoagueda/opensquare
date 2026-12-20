@@ -322,7 +322,9 @@ namespace OpenSquare.UI
 
             m_Frame = new PanelFrame("inspect", HudSlot.Selected, IconKind.Info);
             m_Frame.Root.AddToClassList("os-inspect");
+            // TRANSLATORS: A button label in the inspect panel, beside the earlier icon. Short text: keep the translation short too
             m_Back = Ui.IconButton(IconKind.Earlier, "Back", GoBack, "os-frame-button");
+            // TRANSLATORS: A button label in the inspect panel, beside the later icon. Short text: keep the translation short too
             m_Forward = Ui.IconButton(IconKind.Later, "Forward", GoForward, "os-frame-button");
             m_Frame.Tools.Add(m_Back);
             m_Frame.Tools.Add(m_Forward);
@@ -524,18 +526,22 @@ namespace OpenSquare.UI
             {
                 ICameraTarget target = m_View.FollowTarget;
                 m_Actions.Add(m_View.Following
+                    // TRANSLATORS: A text in the inspect panel, beside the follow icon. Short text: keep the translation short too
                     ? CardAction(IconKind.Follow, "Stop following", camera.StopFollowing, true)
+                    // TRANSLATORS: A text in the inspect panel, beside the follow icon. Short text: keep the translation short too
                     : CardAction(IconKind.Follow, "Follow", () => camera.Follow(target)));
             }
 
             if (m_View.GoToPoint is float3 point && camera != null)
             {
+                // TRANSLATORS: A text in the inspect panel, beside the focus icon. Short text: keep the translation short too
                 m_Actions.Add(CardAction(IconKind.Focus, "Go to", () => camera.JumpTo(point)));
             }
 
             if (m_View.LensId != null && HudRegistry.Overlays.FirstOrDefault(o => o.Id == m_View.LensId) is HudOverlay lens && lens.Available)
             {
                 bool shown = lens.IsShown();
+                // TRANSLATORS: A text in the inspect panel, beside the layers icon. Short text: keep the translation short too
                 m_Actions.Add(CardAction(IconKind.Layers, "Lens", () => ShowLens(lens), shown));
             }
 
@@ -543,6 +549,7 @@ namespace OpenSquare.UI
             {
                 bool may = Core.Politics.GovernanceSession.LocalMay(Core.Politics.ToolPermissions.For(tool.Id));
                 System.Action open = m_View.EditOpen;
+                // TRANSLATORS: A text in the inspect panel, beside the construction icon. Short text: keep the translation short too
                 Button edit = CardAction(IconKind.Construction, "Edit", () =>
                 {
                     if (open != null) open();
@@ -607,6 +614,7 @@ namespace OpenSquare.UI
                 int index = trail[k];
                 Selection entry = m_History[index];
                 if (k > 0) under.Add(Ui.Raw("›", "os-dim", "os-frame-trail-sep"));
+                // TRANSLATORS: A heading in the inspect panel. Short text: keep the translation short too
                 string title = string.IsNullOrEmpty(entry.Title) ? Translations.T("Earlier") : entry.Title;
                 if (index == m_History.Index)
                 {

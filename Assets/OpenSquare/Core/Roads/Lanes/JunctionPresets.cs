@@ -62,6 +62,7 @@ namespace OpenSquare.Core.Roads.Lanes
             new JunctionPreset
             {
                 Kind = JunctionPresetKind.TrafficLights,
+                // TRANSLATORS: A name or label in the junction presets. Short text: keep the translation short too
                 Name = Translations.Mark("Traffic lights"),
                 Gain = Translations.Mark("Traffic lights that sense the traffic, and a crossing on every road: best where busy roads cross."),
                 Icon = "ellipsis-vertical",
@@ -72,6 +73,7 @@ namespace OpenSquare.Core.Roads.Lanes
             new JunctionPreset
             {
                 Kind = JunctionPresetKind.PriorityJunction,
+                // TRANSLATORS: A name or label in the junction presets. Short text: keep the translation short too
                 Name = Translations.Mark("Priority junction"),
                 Gain = Translations.Mark("The main road goes on without stopping, the others give way; a zebra crossing on every road. Best where a quiet street meets a busy one."),
                 Icon = "diamond",
@@ -81,6 +83,7 @@ namespace OpenSquare.Core.Roads.Lanes
             new JunctionPreset
             {
                 Kind = JunctionPresetKind.MiniRoundabout,
+                // TRANSLATORS: A name or label in the junction presets. Short text: keep the translation short too
                 Name = Translations.Mark("Mini roundabout"),
                 Gain = Translations.Mark("A compact roundabout: traffic keeps moving, slowly and safely. Best where roads of the same size meet."),
                 Icon = "circle-dot",

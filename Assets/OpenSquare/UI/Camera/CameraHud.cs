@@ -117,6 +117,7 @@ namespace OpenSquare.UI
             PhotoMode photo = m_PhotoMode;
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the camera hud, beside the camera icon. Short text: keep the translation short too
                 Id = "camera.photo", Group = "Camera", Order = 90, Name = "Photo mode", Icon = IconKind.Camera, Key = "F11",
                 IsActive = () => photo != null && photo.IsOpen,
                 Toggle = () => photo.Toggle(),
@@ -191,14 +192,17 @@ namespace OpenSquare.UI
             }
         }
 
+        // TRANSLATORS: A message to the player in the camera hud. {0} is the t
         void OnTargetLost(string name) => Toast(Translations.T("{0} is gone.", Translations.T(name ?? "?")));
 
+        // TRANSLATORS: A message to the player in the camera hud. {0} is the file name
         void OnScreenshotSaved(string path) => Toast(Translations.T("Screenshot saved: {0}", System.IO.Path.GetFileName(path)));
 
         void OnBookmarkUsed(int slot, bool saved)
         {
             if (saved)
             {
+                // TRANSLATORS: A message to the player in the camera hud. {0} is the slot
                 Toast(Translations.T("View {0} saved. Alt+{0} comes back to it.", slot));
             }
         }
@@ -296,6 +300,7 @@ namespace OpenSquare.UI
                     }
 
                     camera.SetFollowView(view);
+                    // TRANSLATORS: Console output in the camera commands. {0} is the to string
                     return Translations.T("View: {0}.", camera.View.ToString().ToLowerInvariant());
                 },
             });
@@ -304,6 +309,7 @@ namespace OpenSquare.UI
                 Name = "citizencam", Usage = string.Empty,
                 Help = "Looks through the eyes of a resident near the view; again for another one.",
                 Run = _ => Camera != null && Camera.CitizenCam()
+                    // TRANSLATORS: Console output in the camera commands. {0} is the t
                     ? Translations.T("Riding along with {0}.", Translations.T(Camera.Target.Name))
                     : Translations.T("No residents to ride along with yet."),
             });
@@ -349,6 +355,7 @@ namespace OpenSquare.UI
             if (args.Length == 0)
             {
                 return camera.IsFollowing
+                    // TRANSLATORS: Console output in the camera commands. {0} is the t; {1} is the to string
                     ? Translations.T("Following {0} ({1}).", Translations.T(camera.Target.Name), camera.View.ToString().ToLowerInvariant())
                     : Translations.T("The camera follows nothing.");
             }
@@ -356,6 +363,7 @@ namespace OpenSquare.UI
             if (args[0].Equals("stop", System.StringComparison.OrdinalIgnoreCase))
             {
                 camera.StopFollowing();
+                // TRANSLATORS: Console output in the camera commands. Short text: keep the translation short too
                 return Translations.T("Stopped following.");
             }
 
@@ -371,6 +379,7 @@ namespace OpenSquare.UI
             }
 
             camera.Follow(target);
+            // TRANSLATORS: Console output in the camera commands. {0} is the t
             return Translations.T("Following {0}.", Translations.T(target.Name));
         }
 
@@ -407,6 +416,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            // TRANSLATORS: Console output in the camera commands. {0} is the folder
             return started ? Translations.T("Screenshot going to {0}", Screenshots.Folder) : Translations.T("A screenshot is already being taken.");
         }
 
@@ -438,14 +448,18 @@ namespace OpenSquare.UI
                 case "save":
                     if (camera == null) return Translations.T("The camera works in a city.");
                     CameraBookmarks.Save(n, camera.CurrentView, string.Join(" ", args.Skip(2)));
+                    // TRANSLATORS: Console output in the camera commands. {0} is a value
                     return Translations.T("View {0} saved.", n);
                 case "go":
                     if (camera == null) return Translations.T("The camera works in a city.");
+                    // TRANSLATORS: Console output in the camera commands. {0} is a value
                     if (!CameraBookmarks.TryGet(n, out CameraView view)) return Translations.T("View {0} is empty.", n);
                     camera.GoTo(view);
+                    // TRANSLATORS: Console output in the camera commands. {0} is a value
                     return Translations.T("Going to view {0}.", n);
                 case "clear":
                     CameraBookmarks.Clear(n);
+                    // TRANSLATORS: Console output in the camera commands. {0} is a value
                     return Translations.T("View {0} cleared.", n);
                 default:
                     return Translations.T("Usage: bookmark save|go|clear <1-9> [name]");

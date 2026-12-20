@@ -37,6 +37,7 @@ namespace OpenSquare.UI
                 new List<(int, string)>
                 {
                     (GraphicsQuality.FilteringOff, Translations.Mark("Off")),
+                    // TRANSLATORS: A name or label in the settings page. Short text: keep the translation short too
                     (GraphicsQuality.FilteringOn, Translations.Mark("On")),
                     // TRANSLATORS: a choice of 'Texture filtering' on the Graphics tab, after 'Off' and 'On': the game turns smooth filtering on at its highest level whatever the pictures ask for. A short segment button.
                     (GraphicsQuality.FilteringForced, Translations.Mark("Forced")),
@@ -45,9 +46,12 @@ namespace OpenSquare.UI
             var shadow = Ui.Segmented(
                 new List<(int, string)>
                 {
+                    // TRANSLATORS: A name or label in the settings page. Short text: keep the translation short too
                     (GraphicsQuality.ShadowLow, Translations.Mark("Low")),
                     (GraphicsQuality.ShadowMedium, Translations.Mark("Medium")),
+                    // TRANSLATORS: A name or label in the settings page. Short text: keep the translation short too
                     (GraphicsQuality.ShadowHigh, Translations.Mark("High")),
+                    // TRANSLATORS: A name or label in the settings page. Short text: keep the translation short too
                     (GraphicsQuality.ShadowVeryHigh, Translations.Mark("Very high")),
                 },
                 () => GraphicsQualityOptions.ShownShadow(s), v => { s.ShadowQuality = v; Changed(); });

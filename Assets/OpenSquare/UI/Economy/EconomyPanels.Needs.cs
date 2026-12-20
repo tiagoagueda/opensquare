@@ -64,6 +64,7 @@ namespace OpenSquare.UI.Economy
                 VisualElement row = Line(new Icon(IconKind.Building), tip,
                     Cell(name, "os-econ-right"),
                     Cell(NeedText(n), "os-dim"),
+                    // TRANSLATORS: "Go to": A text in the economy panels, beside the building icon. Short text: keep the translation short too
                     Small(IconKind.Focus, "Go to", () => UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(point)));
                 row.name = "need-" + n.Kind + "-" + n.Firm.Id + "-" + (int)n.Skill;
                 m_Body.Add(row);

@@ -108,6 +108,7 @@ namespace OpenSquare.Scripting
             if (Stats != null) parts.Add(UnlockHints.Conditions(Stats.AnyOf));
             if (FromCalendarMs != long.MinValue)
             {
+                // TRANSLATORS: A text in the scenario condition. {0} is a value
                 parts.Add(Core.Localization.Translations.T("from {0}", ScenarioDay.FromMilliseconds(FromCalendarMs).ToString()));
             }
 

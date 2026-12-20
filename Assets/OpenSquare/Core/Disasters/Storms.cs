@@ -573,6 +573,7 @@ namespace OpenSquare.Core.Disasters
     {
         public override string Id => DisasterIds.Storm;
 
+        // TRANSLATORS: A name or label in the storm kind. Short text: keep the translation short too
         public override string Name => Localization.Translations.Mark("Storm");
 
         public override DisasterHazard Hazards => DisasterHazard.Wind | DisasterHazard.Water | DisasterHazard.Fire;

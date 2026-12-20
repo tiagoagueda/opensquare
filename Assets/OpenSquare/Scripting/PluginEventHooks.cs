@@ -287,6 +287,7 @@ namespace OpenSquare.Scripting
                 UnityEngine.Debug.LogError(e.Message);
                 ModRuntimeErrors.Record(plugin.PackageId, "plugins", e.Message);
                 NotificationFeed.Post(now, NotificationArea.General, Importance.Warning,
+                    // TRANSLATORS: A text in the plugin event system. {0} is a name (of the plugin)
                     Translations.T("Plugin {0} failed", plugin.Name), e.Message, source: "plugins");
             });
         }

@@ -20,6 +20,7 @@ namespace OpenSquare.UI
                     var errors = new List<string>();
                     string title = args.Length > 0 ? string.Join(" ", args) : null;
                     string path = SaveGames.Save(title, errors);
+                    // TRANSLATORS: Console output in the save console commands. {0} is the path
                     return path != null ? Translations.T("Saved to {0}", path) : string.Join(" ", errors);
                 },
             });
@@ -32,8 +33,10 @@ namespace OpenSquare.UI
                     if (args.Length == 0) return Translations.T("Which save? Type saves for the list.");
                     string name = string.Join(" ", args);
                     string path = SaveGames.Find(name);
+                    // TRANSLATORS: Console output in the save console commands. {0} is a name
                     if (path == null) return Translations.T("No save called '{0}'.", name);
                     var errors = new List<string>();
+                    // TRANSLATORS: Console output in the save console commands. {0} is a name
                     return GameFlow.AskThenLoadGame(path, name, errors) ? Translations.T("Opening {0}", name) : string.Join(" ", errors);
                 },
             });
@@ -58,6 +61,7 @@ namespace OpenSquare.UI
 
                     var errors = new List<string>();
                     string folder = ScenarioExporter.Export(export, !noCity, replace: true, errors);
+                    // TRANSLATORS: Console output in the save console commands. {0} is the folder
                     return folder != null ? Translations.T("Exported to {0}", folder) : string.Join(" ", errors);
                 },
             });
@@ -80,6 +84,7 @@ namespace OpenSquare.UI
 
                     var errors = new List<string>();
                     string folder = ScenarioExporter.ExportMap(export, replace: true, errors);
+                    // TRANSLATORS: Console output in the save console commands. {0} is the folder
                     return folder != null ? Translations.T("Exported to {0}", folder) : string.Join(" ", errors);
                 },
             });
@@ -111,6 +116,7 @@ namespace OpenSquare.UI
                     }
 
                     return settings.AutosaveMinutes > 0
+                        // TRANSLATORS: Console output in the save console commands. {0} is the autosave minutes; {1} is the autosave slots
                         ? Translations.T("Autosave every {0} minutes of play, keeping {1}.", settings.AutosaveMinutes, settings.AutosaveSlots)
                         : Translations.T("Autosave is off.");
                 },

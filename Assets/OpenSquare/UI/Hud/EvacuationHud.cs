@@ -44,24 +44,29 @@ namespace OpenSquare.UI
 
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the evacuation hud, beside the residents icon. Short text: keep the translation short too
                 Id = ToolId, Group = "City", Order = 95, Name = "Evacuation", Icon = IconKind.Residents, LucideIcon = "siren",
                 IsActive = () => tool != null && tool.Active,
                 Toggle = () => tool.SetActive(!tool.Active),
                 Hint = () => tool.Hint(),
             });
 
+            // TRANSLATORS: A text in the evacuation hud, beside the residents icon. Short text: keep the translation short too
             var frame = new PanelFrame("evacuation", HudSlot.Selected, IconKind.Residents, "Evacuation", pinnable: false);
             s_Frame = frame;
 
             Label summary = Ui.Raw(string.Empty, "os-note", "os-wrap");
             frame.Body.Add(summary);
+            // TRANSLATORS: "Until lifted": A text in the evacuation hud. Short text: keep the translation short too | "One day": A text in the evacuation hud. Short text: keep the translation short too | "Three days": A text in the evacuation hud. Short text: keep the translation short too
             VisualElement hours = Ui.Segmented(new List<(int, string)> { (0, "Until lifted"), (24, "One day"), (72, "Three days") },
                 () => tool.Hours, v => tool.Hours = v);
             frame.Body.Add(hours);
             var buttons = Ui.Box("os-row");
+            // TRANSLATORS: A button label in the evacuation hud (element os-primary). Short text: keep the translation short too
             Button order = Ui.Button("Evacuate", tool.Confirm, "os-primary");
             order.name = "evacuation.order"; // named for scripted runs (#619)
             buttons.Add(order);
+            // TRANSLATORS: A button label in the evacuation hud. Short text: keep the translation short too
             Button cancel = Ui.Button("Cancel", tool.Clear);
             cancel.name = "evacuation.cancel";
             buttons.Add(cancel);
@@ -147,13 +152,17 @@ namespace OpenSquare.UI
             var lines = new List<string>
             {
                 p.People > 0
+                    // TRANSLATORS: A text in the evacuation hud. {0} is a number; {1} is a number; {2} is a number
                     ? Translations.T("{0} people in {1} households live there; about {2} would leave.",
                         DisplayUnits.Count(p.People), DisplayUnits.Count(p.Households), DisplayUnits.Count(p.ExpectedToLeave))
                     : Translations.T("Nobody new lives in this area."),
+                // TRANSLATORS: A text in the evacuation hud. {0} is a number; {1} is a number
                 Translations.T("Shelters out of danger: {0}, with {1} places free. Those without a place go to family or out of town.",
                     DisplayUnits.Count(p.Shelters), DisplayUnits.Count(p.FreePlaces)),
             };
+            // TRANSLATORS: A text in the evacuation hud. {0} is a number
             if (p.AlreadyOrdered > 0) lines.Add(Translations.T("{0} more people there are already under an order.", DisplayUnits.Count(p.AlreadyOrdered)));
+            // TRANSLATORS: A text in the evacuation hud. {0} is a number
             if (p.SheltersInDanger > 0) lines.Add(Translations.T("Shelters in a danger area, not used: {0}.", DisplayUnits.Count(p.SheltersInDanger)));
             return string.Join("\n", lines);
         }
@@ -175,16 +184,20 @@ namespace OpenSquare.UI
         static VisualElement Order(EvacuationZone zone)
         {
             var row = Ui.Box("os-col", "os-problem");
+            // TRANSLATORS: A text in the evacuation hud. Short text: keep the translation short too
             string why = string.IsNullOrEmpty(zone.Reason) ? Translations.T("Evacuation") : Translations.T(zone.Reason);
             row.Add(Ui.Raw(why, "os-problem-title", "os-wrap"));
+            // TRANSLATORS: A text in the evacuation hud (element os-note). {0} is a number; {1} is a number
             row.Add(Ui.Raw(Translations.T("{0} people told to leave; {1} stayed. Lifting sends the rest home.",
                 DisplayUnits.Count(zone.People), DisplayUnits.Count(zone.Stayed)), "os-note", "os-wrap"));
             var actions = Ui.Box("os-row", "os-wrap-items");
             (float x, float z) = zone.Centre;
+            // TRANSLATORS: A button label in the evacuation hud (element os-frame-action). Short text: keep the translation short too
             Button goTo = Ui.Button("Go to", () => Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(new float3(x, MapSession.GroundHeight(x, z), z)), "os-frame-action");
             goTo.name = "evacuation.goto";
             actions.Add(goTo);
             int id = zone.Id;
+            // TRANSLATORS: A button label in the evacuation hud (element os-frame-action). Short text: keep the translation short too
             Button lift = Ui.Button("Lift", () => CommandQueue.Enqueue(new LiftEvacuationCommand(id)), "os-frame-action");
             lift.name = "evacuation.lift";
             actions.Add(lift);
@@ -211,6 +224,7 @@ namespace OpenSquare.UI
 
                     Label shown = s_Shelters[used].label;
                     shown.text = mark.Usable
+                        // TRANSLATORS: A label in the evacuation hud. {0} is a number; {1} is a number
                         ? Translations.T("Shelter: {0} of {1} places free", DisplayUnits.Count(mark.Free), DisplayUnits.Count(mark.Places))
                         : Translations.T("Shelter in danger");
                     shown.style.borderBottomColor = UiColours.Tone(mark.Usable ? UiTone.Good : UiTone.Bad);

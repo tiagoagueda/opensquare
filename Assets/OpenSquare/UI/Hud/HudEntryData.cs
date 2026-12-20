@@ -47,6 +47,7 @@ namespace OpenSquare.UI
             if (Unit == HudPriceUnit.Each) return DisplayUnits.Money(Cents / 100.0);
             // "€200,000 per 1.0 km", or per mile: the distance is written by DisplayUnits, so it follows the player's units.
             bool miles = DisplayUnits.System == UnitSystem.Imperial;
+            // TRANSLATORS: A text in the hud price. {0} is an amount of money; {1} is a length
             return Translations.T("{0} per {1}", DisplayUnits.Money(Cents * (miles ? KmPerMile : 1.0) / 100.0),
                 DisplayUnits.Length(miles ? KmPerMile * 1000.0 : 1000.0));
         }

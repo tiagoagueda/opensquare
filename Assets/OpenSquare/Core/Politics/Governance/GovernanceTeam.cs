@@ -208,18 +208,22 @@ namespace OpenSquare.Core.Politics
             switch (o.Filling)
             {
                 case OfficeFilling.Election:
+                    // TRANSLATORS: A text in the governance team. {0} is the body
                     lines.Add(o.ElectedBy == null ? Translations.T("Elected by the voters") : Translations.T("Elected through {0}", d.Body(o.ElectedBy)?.Name ?? o.ElectedBy));
                     break;
                 case OfficeFilling.Appointment:
+                    // TRANSLATORS: A text in the governance team. {0} is the office
                     lines.Add(Translations.T("Appointed by {0}", d.Office(o.AppointedBy)?.Name ?? o.AppointedBy) + (o.AppointmentVote ? " · " + Translations.T("needs a vote") : string.Empty));
                     break;
                 case OfficeFilling.ExOfficio:
+                    // TRANSLATORS: A text in the governance team. {0} is the office
                     lines.Add(Translations.T("Held by whoever is {0}", d.Office(o.HolderOf)?.Name ?? o.HolderOf));
                     break;
             }
 
             if (o.DismissedBy.Count > 0)
             {
+                // TRANSLATORS: A text in the governance team. {0} is a list of names, joined with commas
                 lines.Add(Translations.T("Can be dismissed by {0}", string.Join(", ", o.DismissedBy.Select(b => d.Office(b)?.Name ?? b))) + (o.DismissalVote ? " · " + Translations.T("needs a vote") : string.Empty));
             }
 

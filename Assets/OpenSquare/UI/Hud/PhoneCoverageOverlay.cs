@@ -194,6 +194,7 @@ namespace OpenSquare.UI
             if (count.ByBand[TelecomCoverage.NoSignal] == count.Cells) return Translations.T("No mobile signal anywhere: build mobile masts (Telecommunications).");
 
             TelecomTotals t = UtilityStatus.Telecom;
+            // TRANSLATORS: A text in the phone coverage overlay. {0} is a percentage; {1} is a percentage; {2} is a percentage; {3} is a percentage; {4} is a percentage; {5} is the street phones; {6} is the street no signal; {7} is the traveller phones
             return Translations.T("Of the streets and tracks, {0} % have no signal; best network: 5G on {1} %, 4G on {2} %, 3G on {3} %, 2G on {4} %. Phones in the street at the busy hour: {5}, {6} of them with no signal; travelling in traffic and on transit: {7}.",
                 count.Percent(count.ByBand[TelecomCoverage.NoSignal]), count.Percent(count.Nr), count.Percent(count.Lte), count.Percent(count.Umts), count.Percent(count.Gsm),
                 t.StreetPhones, t.StreetNoSignal, coverage.TravellerPhones);

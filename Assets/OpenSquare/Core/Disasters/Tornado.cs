@@ -803,6 +803,7 @@ namespace OpenSquare.Core.Disasters
 
         public override string Id => DisasterIds.Tornado;
 
+        // TRANSLATORS: A name or label in the tornado kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Tornado");
 
         public override DisasterHazard Hazards => DisasterHazard.Wind;

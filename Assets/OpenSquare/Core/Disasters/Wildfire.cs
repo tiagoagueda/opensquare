@@ -83,6 +83,7 @@ namespace OpenSquare.Core.Disasters
 
         public override string Id => DisasterIds.Wildfire;
 
+        // TRANSLATORS: A name or label in the wildfire kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Wildfire");
 
         public override DisasterHazard Hazards => DisasterHazard.Fire;

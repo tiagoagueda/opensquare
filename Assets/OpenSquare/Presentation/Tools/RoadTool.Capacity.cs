@@ -195,14 +195,18 @@ namespace OpenSquare.Presentation.Tools
                     string at = road.Peak.Hour.ToString("00", CultureInfo.InvariantCulture) + ":00";
                     string speed = DisplayUnits.Number(math.round(road.Peak.Share * 100f));
                     string line = road.Load == RoadLoad.Over
+                        // TRANSLATORS: A text in the road tool. {0} is a value; {1} is the speed
                         ? Translations.T("Over capacity at its busiest hour ({0}): traffic moves at {1} % of free speed.", at, speed)
+                        // TRANSLATORS: A text in the road tool. {0} is a value; {1} is the speed
                         : Translations.T("Near capacity at its busiest hour ({0}): traffic moves at {1} % of free speed.", at, speed);
                     return line + " " + (road.Upgrade != null
+                        // TRANSLATORS: A text in the road tool. {0} is the t
                         ? Translations.T("Suggested upgrade: {0}.", Translations.T(road.Upgrade))
                         : Translations.T("No road in the menu like it carries much more: add another way or public transport."));
                 }
             }
 
+            // TRANSLATORS: A text in the road tool. {0} is the count
             return Translations.T("Marked roads are near capacity (orange) or over it (red): {0}. Point at one for a suggested upgrade.", m_FullRoads.Count);
         }
     }

@@ -138,6 +138,7 @@ namespace OpenSquare.UI
         /// <summary>The row that says who owns a piece: the state's, or the municipality's.</summary>
         internal static void OwnerRow(InspectView view, bool state, string stateWhat)
         {
+            // TRANSLATORS: "The state's": A row in a panel in the network piece card, beside the politics icon. Short text: keep the translation short too | "The municipality's": A row in a panel in the network piece card, beside the politics icon. Short text: keep the translation short too
             view.Row(IconKind.Politics, state ? Translations.T("The state's") : Translations.T("The municipality's"),
                 state ? stateWhat : Translations.T("The municipality builds, runs and pays for it."));
         }
@@ -145,15 +146,24 @@ namespace OpenSquare.UI
         /// <summary>What a utility's pipes, cables or wires are called, translated.</summary>
         internal static string KindName(UtilityKind kind) => kind switch
         {
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Water => Translations.T("Water main"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Power => Translations.T("Power line"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Sewage => Translations.T("Sewer"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Storm => Translations.T("Storm drain"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Gas => Translations.T("Gas main"),
             UtilityKind.Heating => Translations.T("District heating pipe"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Fibre => Translations.T("Fibre cable"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Copper => Translations.T("Telephone cable"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             UtilityKind.Coax => Translations.T("Television cable"),
+            // TRANSLATORS: A text in the network piece card. Short text: keep the translation short too
             _ => Translations.T("Utility line"),
         };
 

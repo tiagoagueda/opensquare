@@ -101,9 +101,13 @@ namespace OpenSquare.UI
 
         static readonly (Tab, string)[] s_Tabs =
         {
+            // TRANSLATORS: A name or label in the timeline. Short text: keep the translation short too
             (Tab.Urgent, Translations.Mark("Urgent")),
+            // TRANSLATORS: A name or label in the timeline. Short text: keep the translation short too
             (Tab.Advisors, Translations.Mark("Advisors")),
+            // TRANSLATORS: A name or label in the timeline. Short text: keep the translation short too
             (Tab.News, Translations.Mark("News")),
+            // TRANSLATORS: A name or label in the timeline. Short text: keep the translation short too
             (Tab.All, Translations.Mark("All")),
         };
 
@@ -114,6 +118,7 @@ namespace OpenSquare.UI
         {
             m_Minimum = UserSettings.Current.TimelineMinimum;
 
+            // TRANSLATORS: A text in the timeline, beside the bell icon. Short text: keep the translation short too
             // The News manager: a frame in the manage slot (#476); the filters stay under its header, pictograms only
             // (importance levels, then areas; names are tooltips), over tabs that say what kind of notice is listed.
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Bell, "News");
@@ -149,6 +154,7 @@ namespace OpenSquare.UI
 
             var filters = Ui.Box("os-timeline-filters");
             Button all = null;
+            // TRANSLATORS: A button label in the timeline, beside the layers icon. Short text: keep the translation short too
             all = Ui.IconButton(IconKind.Layers, "All areas", () =>
             {
                 m_Areas.Clear();
@@ -321,6 +327,7 @@ namespace OpenSquare.UI
                 {
                     text = m_ShowSnoozed
                         ? Translations.T("Hide the snoozed alerts")
+                        // TRANSLATORS: A button label in the timeline. {0} is the count
                         : Translations.N(alerts.Count, "{0} snoozed alert: show", "{0} snoozed alerts: show"),
                 });
                 m_List.Add(toggle);
@@ -371,6 +378,7 @@ namespace OpenSquare.UI
             if (group.Count > 1)
             {
                 Label count = Ui.Raw("×" + group.Count, "os-note-count");
+                // TRANSLATORS: A tooltip in the timeline. {0} is the count
                 count.tooltip = Translations.T("{0} notices like this", group.Count);
                 meta.Add(count);
                 bool open = m_Expanded.Contains(key);
@@ -516,6 +524,7 @@ namespace OpenSquare.UI
             }
 
             if (action.Kind == NoticeEvacuationKind.Lift) EvacuationButton("Lift the evacuation", new LiftEvacuationCommand(action.Zone.Id));
+            // TRANSLATORS: A button label in the timeline. Short text: keep the translation short too
             else if (!coast) EvacuationButton("Evacuate", new EvacuateWarningCommand(action.Warning.Id));
 
             if (actions.childCount > 0) into.Add(actions);

@@ -89,8 +89,10 @@ namespace OpenSquare.Presentation.Tools
             // The neighbour's own name first: generated on an invented map, and its mayor's to change (#626).
             string name = Core.Territory.NeighbourSession.Of(MapSession.Current)?.Find(Neighbour)?.Name;
             if (string.IsNullOrEmpty(name)) name = TerritoryLayer.NameOf(MapSession.Current, Neighbour);
+            // TRANSLATORS: A text in the annex tool. {0} is the neighbour
             if (string.IsNullOrEmpty(name)) name = Translations.T("Neighbour {0}", Neighbour - 1);
             string outcome = Last?.Error != null ? Last.Error + " " : Last != null && Last.Proposed ? Translations.T("Proposed: it goes ahead once approved.") + " " : string.Empty;
+            // TRANSLATORS: A text in the annex tool. {0} is an area; {1} is a name; {2} is the residents; {3} is the jobs
             return outcome + Translations.T("Annex about {0} of {1}: about {2} residents and {3} jobs move in. Its assembly votes first, then the municipality's politics.",
                 Core.Setup.DisplayUnits.Area(Hectares * 10_000), name, Residents, Jobs);
         }

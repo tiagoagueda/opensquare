@@ -107,6 +107,7 @@ namespace OpenSquare.UI
             m_Definition ?? (m_Definition = GovernanceCatalog.Find(GovernanceDefaults.GenericId) ?? GovernanceDefaults.Minimal());
 
         static string Name(LobbyState s, int player) =>
+            // TRANSLATORS: "the server": A text in the lobby screen. Short text: keep the translation short too | "Player {0}": A text in the lobby screen. {0} is the player
             player == LobbyState.DedicatedServer ? Translations.T("the server") : s.Player(player)?.Name ?? Translations.T("Player {0}", player + 1);
 
         // ---- drawing ----------------------------------------------------------------
@@ -141,16 +142,20 @@ namespace OpenSquare.UI
             backdrop.Add(panel);
             m_Body.Add(backdrop);
 
+            // TRANSLATORS: A label in the lobby screen (element os-h2). Short text: keep the translation short too
             panel.Add(Ui.Text("Multiplayer lobby", "os-h2"));
             if (s == null)
             {
                 panel.Add(Ui.Text("Waiting for the lobby from the coordinator...", "os-note"));
+                // TRANSLATORS: A button label in the lobby screen (element os-row). Short text: keep the translation short too
                 panel.Add(Ui.Box("os-row").With(Ui.Button("Leave", Leave)));
                 return;
             }
 
             panel.Add(Ui.Raw(s.Kind == LobbySessionKind.Server
+                // TRANSLATORS: A text in the lobby screen (element os-tiny). {0} is the name
                 ? (s.DedicatedCoordinator ? Translations.T("Server game, on a dedicated server.") : Translations.T("Server game, hosted by {0}.", Name(s, s.Coordinator)))
+                // TRANSLATORS: A text in the lobby screen (element os-tiny). {0} is the name
                 : Translations.T("Serverless game. {0} coordinates: the lowest-numbered player connected.", Name(s, s.Coordinator)), "os-tiny", "os-faint"));
 
             // The city's name (issue #626), as shown as typed: names are not markup.
@@ -162,18 +167,22 @@ namespace OpenSquare.UI
                 panel.Add(city);
             }
 
+            // TRANSLATORS: A label in the lobby screen (element os-h3). Short text: keep the translation short too
             panel.Add(Ui.Text("Players", "os-h3"));
             foreach (LobbyPlayer p in s.Players)
             {
                 panel.Add(PlayerRow(c, s, p));
             }
 
+            // TRANSLATORS: A label in the lobby screen (element os-h3). Short text: keep the translation short too
             panel.Add(Ui.Text("Neighbouring municipalities", "os-h3"));
             panel.Add(NeighbourChoice(c, s));
 
+            // TRANSLATORS: A label in the lobby screen (element os-h3). Short text: keep the translation short too
             panel.Add(Ui.Text("You", "os-h3"));
             panel.Add(OwnRow(c, s));
 
+            // TRANSLATORS: A label in the lobby screen (element os-h3). Short text: keep the translation short too
             panel.Add(Ui.Text("Chat", "os-h3"));
             panel.Add(Chat(c));
 
@@ -193,6 +202,7 @@ namespace OpenSquare.UI
             }
 
             var buttons = Ui.Box("os-row");
+            // TRANSLATORS: A button label in the lobby screen (element os-quiet). Short text: keep the translation short too
             buttons.Add(Ui.Button("Leave", Leave, "os-quiet"));
             buttons.Add(Ui.Box("os-grow"));
             if (c.IsCoordinator)
@@ -205,6 +215,7 @@ namespace OpenSquare.UI
             else
             {
                 bool ready = s.Player(c.LocalPlayer)?.Ready ?? false;
+                // TRANSLATORS: "Not ready": A button label in the lobby screen. Short text: keep the translation short too | "Ready": A button label in the lobby screen. Short text: keep the translation short too
                 buttons.Add(Ui.Button(ready ? "Not ready" : "Ready", () => Report(c.Request(LobbyChange.SetReady(c.LocalPlayer, !ready)))));
             }
 
@@ -216,11 +227,16 @@ namespace OpenSquare.UI
         {
             var row = Ui.Box("os-row", "os-list-item");
             string who = p.Name;
+            // TRANSLATORS: A text in the lobby screen. {0} is the who
             if (p.Number == c.LocalPlayer) who = Translations.T("{0} (you)", who);
             row.Add(Ui.Raw(who, "os-grow"));
+            // TRANSLATORS: A label in the lobby screen (element os-badge). Short text: keep the translation short too
             if (p.Number == s.Coordinator) row.Add(Ui.Text("coordinator", "os-badge", "os-badge--core"));
+            // TRANSLATORS: A label in the lobby screen (element os-badge). Short text: keep the translation short too
             if (!p.Connected) row.Add(Ui.Text("away", "os-badge", "os-badge--missing"));
+            // TRANSLATORS: A label in the lobby screen (element os-badge). Short text: keep the translation short too
             else if (p.Ready) row.Add(Ui.Text("ready", "os-badge", "os-badge--compatible"));
+            // TRANSLATORS: A label in the lobby screen (element os-badge). Short text: keep the translation short too
             else if (p.Number != s.Coordinator) row.Add(Ui.Text("not ready", "os-badge", "os-badge--untested"));
 
             List<LobbyRole> roles = Roles(s);
@@ -230,6 +246,7 @@ namespace OpenSquare.UI
             if (c.IsCoordinator)
             {
                 var dropdown = Ui.PlainChoices(new DropdownField(labels, Math.Max(0, current))); // names players chose (#1051)
+                // TRANSLATORS: A tooltip in the lobby screen. {0} is a name
                 dropdown.tooltip = Translations.T("What {0} does in the game. Offices nobody takes are run by the game.", p.Name);
                 dropdown.RegisterValueChangedCallback(e =>
                 {
@@ -243,11 +260,13 @@ namespace OpenSquare.UI
                 row.Add(dropdown);
                 if (p.Number != c.LocalPlayer)
                 {
+                    // TRANSLATORS: A button label in the lobby screen (element os-quiet). Short text: keep the translation short too
                     row.Add(Ui.Button("Remove", () => Report(c.Request(LobbyChange.Remove(c.LocalPlayer, p.Number))), "os-quiet"));
                 }
             }
             else
             {
+                // TRANSLATORS: A text in the lobby screen (element os-tiny). Short text: keep the translation short too
                 row.Add(Ui.Raw(current >= 0 ? labels[current] : Translations.T("elsewhere"), "os-tiny"));
             }
 
@@ -274,20 +293,25 @@ namespace OpenSquare.UI
         string RoleLabel(LobbyState s, LobbyRole r)
         {
             GovernanceDefinition d = Definition;
+            // TRANSLATORS: A text in the lobby screen. Short text: keep the translation short too
             if (r.IsWatching) return Translations.T("Watching");
             string office = r.IsHead
+                // TRANSLATORS: A text in the lobby screen. Short text: keep the translation short too
                 ? d.Office(d.HeadOffice)?.Name ?? Translations.T("Mayor")
                 : d.Office(r.Office)?.Name ?? r.Office;
             if (r.Territory != 0)
             {
+                // TRANSLATORS: "{0}, {1}": A text in the lobby screen. {0} is the office; {1} is the is null or empty | "district {0}": A text in the lobby screen. {0} is the territory
                 office = Translations.T("{0}, {1}", office, string.IsNullOrEmpty(r.DistrictName) ? Translations.T("district {0}", r.Territory) : r.DistrictName);
             }
 
             LobbyMunicipality m = s.Municipality(r.Municipality);
+            // TRANSLATORS: A text in the lobby screen. {0} is the office; {1} is the neighbour name
             return m == null || m.IsGovernedOne ? office : Translations.T("{0}, {1}", office, NeighbourName(m));
         }
 
         static string NeighbourName(LobbyMunicipality m) =>
+            // TRANSLATORS: A text in the lobby screen. {0} is the number
             string.IsNullOrEmpty(m.Name) ? Translations.T("Neighbour {0}", m.Number - 1) : m.Name;
 
         /// <summary>The next neighbour to list: the loaded map's first one the lobby does not list yet, else the next number; 0 when none is left.</summary>
@@ -336,6 +360,7 @@ namespace OpenSquare.UI
                 row.Add(Ui.Raw(NeighbourName(m), "os-grow"));
                 if (s.RunnerOf(m.Number) == MunicipalityRunner.Humans)
                 {
+                    // TRANSLATORS: A label in the lobby screen (element os-badge). Short text: keep the translation short too
                     row.Add(Ui.Text("players", "os-badge", "os-badge--compatible"));
                 }
                 else
@@ -344,6 +369,7 @@ namespace OpenSquare.UI
                     row.Add(Ui.Segmented(new List<(MunicipalityRunner, string)>
                     {
                         (MunicipalityRunner.Static, "As a whole"),
+                        // TRANSLATORS: A text in the lobby screen. Short text: keep the translation short too
                         (MunicipalityRunner.AiMayor, "AI mayor"),
                     }, () => m.Fallback, v => Report(c.Request(LobbyChange.SetFallback(c.LocalPlayer, number, v)))));
                 }
@@ -368,6 +394,7 @@ namespace OpenSquare.UI
             var name = new TextField { value = s.Player(c.LocalPlayer)?.Name ?? string.Empty, maxLength = LobbyState.MaxNameChars };
             name.AddToClassList("os-grow");
             row.Add(name);
+            // TRANSLATORS: A button label in the lobby screen. Short text: keep the translation short too
             row.Add(Ui.Button("Rename", () => Report(c.Request(LobbyChange.Rename(c.LocalPlayer, c.LocalPlayer, name.value)))));
             if (s.SeatOf(c.LocalPlayer) != null && !c.IsCoordinator)
             {
@@ -390,7 +417,9 @@ namespace OpenSquare.UI
             }
             else
             {
+                // TRANSLATORS: A text in the lobby screen (element os-note). {0} is the name
                 panel.Add(Ui.Raw(Translations.T("Waiting for {0} to start the game...", Name(s, s.Coordinator)), "os-note", "os-grow"));
+                // TRANSLATORS: A button label in the lobby screen (element os-quiet). Short text: keep the translation short too
                 panel.Add(Ui.Button("Leave", Leave, "os-quiet"));
             }
 

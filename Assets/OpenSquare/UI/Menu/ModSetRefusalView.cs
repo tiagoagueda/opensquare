@@ -91,6 +91,7 @@ namespace OpenSquare.UI
                 }));
             }
 
+            // TRANSLATORS: A button label in the mod set refusal view (element os-primary). Short text: keep the translation short too
             footer.Add(Ui.Button("Close", Close, "os-primary"));
             panel.Add(footer);
             backdrop.Add(panel);

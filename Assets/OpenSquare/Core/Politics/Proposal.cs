@@ -122,6 +122,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Loan,
+                // TRANSLATORS: A heading in the player requests. {0} is a value; {1} is a value
                 Title = "Take out a {1}-year loan of {0}",
                 TitleArgs = new object[] { LocalText.Money(amountCents), years },
                 CostCents = amountCents,
@@ -156,6 +157,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Bankruptcy,
+                // TRANSLATORS: A heading in the player requests. {0} is a value
                 Title = "Declare the municipality bankrupt, with debts of {0}",
                 TitleArgs = new object[] { LocalText.Money(debtCents) },
                 SponsorParty = sponsor,
@@ -188,6 +190,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Annexation,
+                // TRANSLATORS: A heading in the player requests. {0} is a value; {1} is a value; {2} is a value
                 Title = "Annex {1} of {0}, with about {2} residents",
                 TitleArgs = new object[] { neighbourName ?? string.Empty, LocalText.Area(Math.Max(hectares, 0.1) * 10_000), residents },
                 HasLocation = true,
@@ -220,6 +223,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Merger,
+                // TRANSLATORS: A heading in the player requests. {0} is a value; {1} is a value
                 Title = "Merge with {0} and its {1} residents",
                 TitleArgs = new object[] { neighbourName ?? string.Empty, residents },
                 SponsorParty = sponsor,
@@ -241,6 +245,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Fees,
+                // TRANSLATORS: "Raise {0} to {1} a month": A heading in the player requests. {0} is a value; {1} is a value | "Cut {0} to {1} a month": A heading in the player requests. {0} is a value; {1} is a value
                 Title = raise ? "Raise {0} to {1} a month" : "Cut {0} to {1} a month",
                 TitleArgs = new object[] { new LocalText(feeName ?? feeId), LocalText.Money(cents) },
                 SponsorParty = sponsor,
@@ -272,6 +277,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Budget,
+                // TRANSLATORS: A heading in the player requests. {0} is a value; {1} is a value; {2} is a value; {3} is a value
                 Title = "Budget shares: roads {0}, transport {1}, utilities {2}, services {3}",
                 TitleArgs = new object[] { P(0), P(1), P(2), P(3) },
                 SponsorParty = sponsor,
@@ -297,6 +303,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Fees,
+                // TRANSLATORS: A heading in the player requests. {0} is a value; {1} is a value
                 Title = "Set public transport fares: a single ticket {0}, a monthly pass {1}",
                 TitleArgs = new object[] { LocalText.Money(singleCents), LocalText.Money(passCents) },
                 SponsorParty = sponsor,
@@ -319,6 +326,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.TransitLine,
+                // TRANSLATORS: A heading in the player requests. {0} is a value
                 Title = "Open a transit line with {0} stops",
                 TitleArgs = new object[] { stops },
                 HasLocation = true,
@@ -347,6 +355,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.LandUsePlanChange,
+                // TRANSLATORS: "Change {1} of the land-use pla": A heading in the player requests. {0} is a value; {1} is a value | "Put back {1} of the land-use p": A heading in the player requests. {1} is a value
                 Title = useEnglish != null ? "Change {1} of the land-use plan to {0}" : "Put back {1} of the land-use plan as it was",
                 TitleArgs = new object[] { new LocalText(useEnglish ?? string.Empty), LocalText.Area(area * 10_000) },
                 HasLocation = true,
@@ -447,12 +456,15 @@ namespace OpenSquare.Core.Politics
                 (r.Views, v.Passed ? Translations.T("the proposal suits most voters' views") : Translations.T("the proposal goes against most voters' views")),
                 (r.Town, topic == null
                     ? (v.Passed ? Translations.T("what it does for the whole town") : Translations.T("what it would do to the whole town"))
+                    // TRANSLATORS: "what it does for the whole tow": A text in the referendum explanation. {0} is the topic | "what it would do to the whole ": A text in the referendum explanation. {0} is the topic
                     : (v.Passed ? Translations.T("what it does for the whole town, above all for {0}", topic) : Translations.T("what it would do to the whole town, above all to {0}", topic))),
                 (r.Street, v.Passed ? Translations.T("those living near it wanted it") : Translations.T("those living near it were against it")),
             };
             string[] reasons = parts.Where(x => x.points * sign > 0).OrderByDescending(x => Math.Abs(x.points)).Take(2).Select(x => x.text).ToArray();
             if (reasons.Length == 0) return Translations.T("Nothing moved the voters much either way.");
+            // TRANSLATORS: A text in the referendum explanation. {0} is the reasons; {1} is the reasons
             string joined = reasons.Length == 1 ? reasons[0] : Translations.T("{0}; {1}", reasons[0], reasons[1]);
+            // TRANSLATORS: A text in the referendum explanation. {0} is the joined
             return Translations.T("What weighed most: {0}.", joined);
         }
 
@@ -461,6 +473,7 @@ namespace OpenSquare.Core.Politics
         {
             ReferendumReasons r = v?.Reasons;
             if (r == null || r.NearVoted <= 0) return null;
+            // TRANSLATORS: A text in the referendum explanation. {0} is the near voted; {1} is the near voted
             return Translations.T("Near it, {0} % voted for it ({1} voters).", r.NearFor * 100 / r.NearVoted, r.NearVoted);
         }
     }
@@ -566,7 +579,9 @@ namespace OpenSquare.Core.Politics
             // The heaviest first; equal weights keep the order above.
             var ordered = factors.Select((f, i) => (f.points, f.text, i)).OrderByDescending(f => Math.Abs(f.points)).ThenBy(f => f.i)
                 .Take(MaxReasons).Select(f => f.text).ToArray();
+            // TRANSLATORS: A text in the vote explanation. {0} is the ordered; {1} is the ordered
             string joined = ordered.Length == 1 ? ordered[0] : Translations.T("{0}; {1}", ordered[0], ordered[1]);
+            // TRANSLATORS: A text in the vote explanation. {0} is the joined
             return vote == Vote.Abstain ? Translations.T("Not enough either way: {0}", joined) : Capitalised(joined);
         }
 

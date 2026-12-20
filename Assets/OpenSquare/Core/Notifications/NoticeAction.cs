@@ -79,6 +79,7 @@ namespace OpenSquare.Core.Notifications
 
             if (checkId.StartsWith("politics.", StringComparison.Ordinal))
             {
+                // TRANSLATORS: A name or label in the advisor fixes. Short text: keep the translation short too
                 return new[] { NoticeAction.Panel("politics.panel", Translations.Mark("Open politics")) };
             }
 

@@ -37,6 +37,7 @@ namespace OpenSquare.Core.Politics
     /// <summary>The national government: its own agenda and its own elections.</summary>
     public sealed class NationalGovernment
     {
+        // TRANSLATORS: A name or label in the national government. Short text: keep the translation short too
         public string Name = Translations.Mark("National government");
         public Ideology Ideology;
         public long NextElectionDay;
@@ -402,9 +403,11 @@ namespace OpenSquare.Core.Politics
             MayorPartyId = PlayerPartyId;
             m_Coalition.Clear();
             m_Coalition.Add(PlayerPartyId);
+            // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Election, "{0} governs the town", PlayerPartyId, 0, 1, args: PlayerParty.Name);
             if (!CoalitionHasMajority)
             {
+                // TRANSLATORS: A text in the politics world. {0} is a value
                 Publish(NewsKind.Coalition, "{0} has no majority in the assembly: votes need partners", -1, 0, 1, args: PlayerParty.Name);
             }
         }
@@ -496,6 +499,7 @@ namespace OpenSquare.Core.Politics
             {
                 p.Stage = ProposalStage.Consultation;
                 p.StageEndsDay = Day + p.Rule.ConsultationDays;
+                // TRANSLATORS: A heading in the politics world. {0} is a value
                 Publish(NewsKind.Consultation, "Public consultation opens: {0}", -1, 0, 0, p, args: p.Title);
             }
             else
@@ -609,6 +613,7 @@ namespace OpenSquare.Core.Politics
         void StateGivesOpinion(Proposal p, bool support)
         {
             p.StateOpinion = support ? 1 : -1;
+            // TRANSLATORS: "The state supports {0}": A heading in the politics world. {0} is a value | "The state objects to {0}": A heading in the politics world. {0} is a value
             Publish(NewsKind.National, p.StateOpinion > 0 ? "The state supports {0}" : "The state objects to {0}", -1, 0, 0, p, args: p.Title);
             AfterConsultation(p);
         }
@@ -656,6 +661,7 @@ namespace OpenSquare.Core.Politics
             p.GoesToReferendum = true;
             p.Stage = ProposalStage.Referendum;
             p.StageEndsDay = Day + ReferendumDays;
+            // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.Referendum, "Referendum called on {0}", -1, 0, 1, p, args: p.Title);
         }
 
@@ -684,6 +690,7 @@ namespace OpenSquare.Core.Politics
                 switch (p.Stage)
                 {
                     case ProposalStage.Consultation:
+                        // TRANSLATORS: A heading in the politics world. {0} is a value
                         Publish(NewsKind.Consultation, "Consultation closed: {0}", -1, 0, 0, p, args: p.Title);
                         AfterConsultation(p);
                         break;
@@ -763,6 +770,7 @@ namespace OpenSquare.Core.Politics
                 }
 
                 p.Petition = NewPetition(false);
+                // TRANSLATORS: A heading in the politics world. {0} is a value
                 Publish(NewsKind.Petition, "Residents start a petition against {0}", Sponsor(p), -1_500, 1, p, args: p.Title);
             }
 
@@ -775,6 +783,7 @@ namespace OpenSquare.Core.Politics
             if (!pet.Delivered && pet.Signatures >= pet.Needed)
             {
                 pet.Delivered = true;
+                // TRANSLATORS: A heading in the politics world. {0} is a value; {1} is a value
                 Publish(NewsKind.Petition, "Petition against {0} delivered with {1} signatures", Sponsor(p), -2_500, 2, p, args: new object[] { p.Title, pet.Signatures });
                 if (p.Stage == ProposalStage.Consultation)
                 {
@@ -785,6 +794,7 @@ namespace OpenSquare.Core.Politics
             if (pet.Signatures >= pet.ForReferendum && p.Rule.ReferendumAllowed && !p.GoesToReferendum && p.Stage <= ProposalStage.AwaitingVote)
             {
                 p.GoesToReferendum = true;
+                // TRANSLATORS: A heading in the politics world. {0} is a value
                 Publish(NewsKind.Referendum, "Enough signatures to force a referendum on {0}", -1, 0, 2, p, args: p.Title);
                 if (p.Stage == ProposalStage.AwaitingVote)
                 {
@@ -798,6 +808,7 @@ namespace OpenSquare.Core.Politics
                 pet.Protests++;
                 pet.LastProtestDay = Day;
                 Delay(p, ProtestDelayDays);
+                // TRANSLATORS: A heading in the politics world. {0} is a value
                 Publish(NewsKind.Protest, "Protest against {0}", Sponsor(p), -3_000, 2, p, args: p.Title);
             }
         }
@@ -826,6 +837,7 @@ namespace OpenSquare.Core.Politics
             p.Petition = NewPetition(true);
             // The party's own supporters sign at once.
             p.Petition.Signatures = m_Poll[PlayerPartyId] / 10;
+            // TRANSLATORS: A heading in the politics world. {0} is a value; {1} is a value
             Publish(NewsKind.Petition, "{0} starts a petition against {1}", Sponsor(p), -1_000, 1, p, args: new object[] { PlayerParty.Name, p.Title });
             return true;
         }
@@ -864,6 +876,7 @@ namespace OpenSquare.Core.Politics
                 return;
             }
 
+            // TRANSLATORS: "Assembly approves {0} ({1} for": A heading in the politics world. {0} is a value; {1} is a value; {2} is a value | "Assembly rejects {0} ({1} for,": A heading in the politics world. {0} is a value; {1} is a value; {2} is a value
             Publish(NewsKind.Vote, record.Passed ? "Assembly approves {0} ({1} for, {2} against)" : "Assembly rejects {0} ({1} for, {2} against)",
                 Sponsor(p), record.Passed ? 1_000 : -1_000, 1, p, args: new object[] { p.Title, record.For, record.Against });
             Decided(p, record.Passed, announce: false);
@@ -1003,6 +1016,7 @@ namespace OpenSquare.Core.Politics
                 Day = Day, Referendum = true, For = yes, Against = no, Abstain = electors - yes - no, Total = electors, Passed = yes > no, Reasons = reasons,
             };
             p.Vote = record;
+            // TRANSLATORS: "Referendum: yes to {0}": A heading in the politics world. {0} is a value | "Referendum: no to {0}": A heading in the politics world. {0} is a value
             Publish(NewsKind.Referendum, record.Passed ? "Referendum: yes to {0}" : "Referendum: no to {0}", Sponsor(p), record.Passed ? 1_500 : -1_500, 2, p, args: p.Title);
             Decided(p, record.Passed, announce: false);
         }
@@ -1011,11 +1025,13 @@ namespace OpenSquare.Core.Politics
         {
             if (!approved)
             {
+                // TRANSLATORS: A heading in the politics world. {0} is a value
                 if (announce) Publish(NewsKind.Vote, "{0} is turned down", -1, 0, 1, p, args: p.Title);
                 Settle(p, ProposalStage.Rejected);
                 return;
             }
 
+            // TRANSLATORS: A heading in the politics world. {0} is a value
             if (announce && p.Rule.By != Approver.Mayor) Publish(NewsKind.Vote, "{0} is approved", -1, 0, 1, p, args: p.Title);
             if (p.Contested || Decisions.Challengeable(p.Kind))
             {
@@ -1043,6 +1059,7 @@ namespace OpenSquare.Core.Politics
             p.Stage = ProposalStage.InCourt;
             p.StageEndsDay = Day + days;
             p.DelayDays += days;
+            // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.Court, "Opponents take {0} to court", Sponsor(p), -1_000, 2, p, args: p.Title);
         }
 
@@ -1052,11 +1069,13 @@ namespace OpenSquare.Core.Politics
                 + (p.Kind == Decisions.HeritageDemolition ? 2_000 : 0) + (p.Rule.ConsultationDays == 0 && p.Contested ? 1_500 : 0);
             if (PoliticsRandom.Bp(PoliticsRandom.Hash(m_Seed, 0xC2, p.Id)) < strike)
             {
+                // TRANSLATORS: A heading in the politics world. {0} is a value
                 Publish(NewsKind.Court, "Court annuls the approval of {0}", Sponsor(p), -3_000, 2, p, args: p.Title);
                 Settle(p, ProposalStage.StruckDown);
                 return;
             }
 
+            // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.Court, "Court upholds {0}", Sponsor(p), 1_000, 1, p, args: p.Title);
             Enact(p);
         }
@@ -1123,6 +1142,7 @@ namespace OpenSquare.Core.Politics
             if (score < 0)
             {
                 reason = Translations.Mark("They stand too far from you");
+                // TRANSLATORS: A text in the politics world. {0} is a value; {1} is a value
                 Publish(NewsKind.Coalition, "{0} refuses to govern with {1}", -1, 0, 1, args: new[] { party.Name, PlayerParty.Name });
                 return false;
             }
@@ -1133,6 +1153,7 @@ namespace OpenSquare.Core.Politics
                 AddPromise(PlayerPartyId, party.Goals[0], coalitionWith: partyId);
             }
 
+            // TRANSLATORS: A text in the politics world. {0} is a value; {1} is a value
             Publish(NewsKind.Coalition, "{0} joins {1} in government", PlayerPartyId, 500, 1, args: new[] { party.Name, PlayerParty.Name });
             return true;
         }
@@ -1146,6 +1167,7 @@ namespace OpenSquare.Core.Politics
             }
 
             DropCoalitionTerms(partyId);
+            // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Coalition, "{0} leaves the government", -1, 0, 1, args: m_Parties[partyId].Name);
             return true;
         }
@@ -1177,6 +1199,7 @@ namespace OpenSquare.Core.Politics
                 }
 
                 m_Coalition.Add(p.Id);
+                // TRANSLATORS: A text in the politics world. {0} is a value; {1} is a value
                 Publish(NewsKind.Coalition, "{0} joins {1} in government", MayorPartyId, 300, 0, args: new[] { p.Name, mayor.Name });
             }
         }
@@ -1212,11 +1235,13 @@ namespace OpenSquare.Core.Politics
 
             if (m_Promises.Any(p => p.PartyId == PlayerPartyId && p.Status == PromiseStatus.Open && !p.CoalitionTerm && p.Spec.Equals(spec)))
             {
+                // TRANSLATORS: A name or label in the politics world. Short text: keep the translation short too
                 reason = Translations.Mark("Already promised");
                 return false;
             }
 
             AddPromise(PlayerPartyId, spec);
+            // TRANSLATORS: A text in the politics world. {0} is a value; {1} is a value
             Publish(NewsKind.Promise, "{0} promises: {1}", -1, 0, 0, args: new object[] { PlayerParty.Name, spec.AsText });
             return true;
         }
@@ -1366,14 +1391,17 @@ namespace OpenSquare.Core.Politics
             if (result == PromiseStatus.Kept)
             {
                 party.TrustBp = Math.Min(9_500, party.TrustBp + 600);
+                // TRANSLATORS: A text in the politics world. {0} is a value
                 Publish(NewsKind.Promise, "Promise kept: {0}", party.Id, 3_000, 1, args: p.Spec.AsText);
                 return;
             }
 
             party.TrustBp = Math.Max(500, party.TrustBp - 1_200);
+            // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Scandal, "Promise broken: {0}", party.Id, -5_000, 2, decayDays: 120, args: p.Spec.AsText);
             if (p.CoalitionTerm && p.WithParty >= 0 && m_Coalition.Remove(p.WithParty))
             {
+                // TRANSLATORS: A text in the politics world. {0} is a value
                 Publish(NewsKind.Coalition, "{0} leaves the government over a broken agreement", -1, 0, 2, args: m_Parties[p.WithParty].Name);
             }
         }
@@ -1411,9 +1439,13 @@ namespace OpenSquare.Core.Politics
 
             Party mayor = MayorParty;
             mayor.TrustBp = Math.Max(500, mayor.TrustBp - Math.Min(3_000, severity / 4));
+            // TRANSLATORS: A name or label in the politics world. {0} is a value
             string headline = kind == FailureKind.CostOverrun ? Translations.Mark("Scandal: {0} runs far over budget")
+                // TRANSLATORS: A name or label in the politics world. {0} is a value
                 : kind == FailureKind.Delay ? Translations.Mark("Scandal: {0} is badly delayed")
+                // TRANSLATORS: A name or label in the politics world. {0} is a value
                 : kind == FailureKind.Outage ? Translations.Mark("Scandal: {0} drags on for days")
+                // TRANSLATORS: A name or label in the politics world. {0} is a value
                 : Translations.Mark("Scandal: {0} was handled poorly");
             Publish(NewsKind.Scandal, headline, mayor.Id, -Math.Min(8_000, 2_000 + severity / 2), 3, decayDays: 150,
                 location: where, radius: where.HasValue ? 1_500 : 0, args: subject);
@@ -1442,6 +1474,7 @@ namespace OpenSquare.Core.Politics
                 return null;
             }
 
+            // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Vote, "{0} tables a motion of no confidence in the mayor", MayorPartyId, -1_500, 2, args: m_Parties[byParty].Name);
             return Submit(new ProposalRequest { Kind = Decisions.NoConfidence, Title = "No confidence in the mayor", SponsorParty = byParty });
         }
@@ -1467,6 +1500,7 @@ namespace OpenSquare.Core.Politics
                 if (record.ByParty[x.Id] == Vote.For) m_Coalition.Add(x.Id);
             }
 
+            // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Vote, "Motion of no confidence passes: {0} takes over the town", next.Id, 0, 3, args: next.Name);
             Enact(p);
             if (playerWasMayor && !PlayerIsMayor)
@@ -1533,6 +1567,7 @@ namespace OpenSquare.Core.Politics
             bool freshCandidate = m_Rules.MaxConsecutiveTerms > 0 && MayorTerms >= m_Rules.MaxConsecutiveTerms;
             if (freshCandidate)
             {
+                // TRANSLATORS: A text in the politics world. {0} is a value
                 Publish(NewsKind.Election, "The mayor cannot stand again: {0} fields a new candidate", MayorPartyId, 0, 1, args: MayorParty.Name);
             }
 
@@ -1608,15 +1643,18 @@ namespace OpenSquare.Core.Politics
             {
                 m_Coalition.Clear();
                 m_Coalition.Add(PlayerPartyId);
+                // TRANSLATORS: "{0} is re-elected": A text in the politics world. {0} is a value | "{0} wins the election": A text in the politics world. {0} is a value
                 Publish(NewsKind.Election, playerWasMayor ? "{0} is re-elected" : "{0} wins the election", PlayerPartyId, 2_000, 3, args: PlayerParty.Name);
                 if (!CoalitionHasMajority)
                 {
+                    // TRANSLATORS: A text in the politics world. {0} is a value
                     Publish(NewsKind.Coalition, "{0} has no majority in the assembly: votes need partners", -1, 0, 2, args: PlayerParty.Name);
                 }
             }
             else
             {
                 FormAiCoalition();
+                // TRANSLATORS: A text in the politics world. {0} is a value
                 Publish(NewsKind.Election, "{0} wins the election; you lead the opposition", MayorPartyId, 2_000, 3, args: MayorParty.Name);
             }
 
@@ -1701,6 +1739,7 @@ namespace OpenSquare.Core.Politics
             return Submit(new ProposalRequest
             {
                 Kind = Decisions.TaxRate,
+                // TRANSLATORS: "Raise {0}": A heading in the politics world. {0} is a value | "Cut {0}": A heading in the politics world. {0} is a value
                 Title = raise ? "Raise {0}" : "Cut {0}",
                 TitleArgs = new object[] { tax.Name },
                 SponsorParty = sponsor,

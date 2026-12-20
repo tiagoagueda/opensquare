@@ -158,10 +158,13 @@ namespace OpenSquare.Simulation.Transport
         {
             TransportFacilityKind? kind = em.Exists(depot) && em.HasComponent<TransportFacility>(depot)
                 ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString())?.Kind : null;
+            // TRANSLATORS: "trains": A text in the transport editor. Short text: keep the translation short too | "trams": A text in the transport editor. Short text: keep the translation short too
             return kind == TransportFacilityKind.RailDepot ? Translations.T("trains") : kind == TransportFacilityKind.TramDepot ? Translations.T("trams") :
+                // TRANSLATORS: "coaches": A text in the transport editor. Short text: keep the translation short too | "buses": A text in the transport editor. Short text: keep the translation short too
                 kind == TransportFacilityKind.CoachTerminal ? Translations.T("coaches") : Translations.T("buses");
         }
 
+        // TRANSLATORS: A text in the transport editor. {0} is the vehicles of
         /// <summary>Why the depot cannot take that many vehicles, naming them.</summary>
         static string NoRoom(EntityManager em, Entity depot) => Translations.T("The depot has no room for that many {0}.", VehiclesOf(em, depot));
 
@@ -180,6 +183,7 @@ namespace OpenSquare.Simulation.Transport
                     ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(stops[i]).Type.ToString()) : null;
                 if (!RailStations.Fits(station, type.LengthMetres))
                 {
+                    // TRANSLATORS: A text in the transport editor. {0} is a length; {1} is a value; {2} is a length
                     return Translations.T("The trains are {0} long; the platform at stop {1} is {2}.",
                         DisplayUnits.Length(type.LengthMetres), i + 1, DisplayUnits.Length(station.PlatformMetres));
                 }
@@ -246,7 +250,9 @@ namespace OpenSquare.Simulation.Transport
 
             at = CoachLinks.IsEdgeKey(from) || CoachLinks.IsEdgeKey(to) ? LineCut.NotItsWay : new LineCut((int)from, (int)to);
             reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
+            // TRANSLATORS: "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
             string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
+            // TRANSLATORS: A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
             string cut = Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
 
             // Roads under works are closed to traffic until done (RoadWorksSystem.Closures): a new street
@@ -303,6 +309,7 @@ namespace OpenSquare.Simulation.Transport
                     ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(stops[i]).Type.ToString()) : null;
                 if (!RailStations.CallsAt(station, mode))
                 {
+                    // TRANSLATORS: A text in the transport editor. {0} is a value
                     return Translations.T("A vacuum tube line calls only at stations with airlocks; stop {0} has none.", i + 1);
                 }
             }
@@ -1360,6 +1367,7 @@ namespace OpenSquare.Simulation.Transport
         {
             string hint = Core.Achievements.UnlockHints.ForAsset(TransitVehicleCatalog.LockedAsset(type, now));
             return hint != null
+                // TRANSLATORS: A text in the transport editor. {0} is the hint
                 ? Translations.T("That vehicle is locked: {0}.", hint)
                 : Translations.Mark("That vehicle cannot be ordered on this date: it is not made yet or no longer made.");
         }
@@ -1601,6 +1609,7 @@ namespace OpenSquare.Simulation.Transport
             mix ??= new List<(string, int)>();
             if (mix.Count > FleetMix.MaxTypes - 1)
             {
+                // TRANSLATORS: A text in the transport editor. {0} is the max types
                 return Translations.T("A line runs at most {0} kinds of vehicle.", FleetMix.MaxTypes);
             }
 

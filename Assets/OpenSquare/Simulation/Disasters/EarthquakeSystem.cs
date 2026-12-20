@@ -323,29 +323,38 @@ namespace OpenSquare.Simulation.Disasters
             if (strike.Warned)
             {
                 NotificationFeed.Post(now, NotificationArea.Services, Importance.Critical, Translations.T("Earthquake early warning"),
+                    // TRANSLATORS: A text in the earthquake system. {0} is a number
                     Translations.T("The seismic sensors raised the alarm {0} seconds before the strong shaking: people took cover and the gas was shut off.",
                         DisplayUnits.Number(strike.WarningSeconds)), epicentre, alert: AlertKind.DisasterWarning);
             }
 
+            // TRANSLATORS: "Aftershock": A text in the earthquake system. Short text: keep the translation short too | "Earthquake": A text in the earthquake system. Short text: keep the translation short too
             string title = q.IsAftershock ? Translations.T("Aftershock") : Translations.T("Earthquake");
+            // TRANSLATORS: A text in the earthquake system. {0} is the magnitude; {1} is the distance; {2} is a length; {3} is the numeral; {4} is the t
             string body = Translations.T("A magnitude {0} earthquake {1} from the city, {2} deep. Strongest shaking in the city: intensity {3} ({4}).",
                 magnitude, distance, DisplayUnits.Length(q.DepthKm * 1000), GroundMotion.Numeral(mmi), Translations.T(GroundMotion.Felt(mmi)));
             int damaged = l.Damaged, unsafeOrDown = l.Collapsed;
             if (damaged > 0)
             {
+                // TRANSLATORS: A text in the earthquake system. {0} is a number; {1} is a number; {2} is a number
                 body += " " + Translations.T("{0} buildings damaged, {1} of them collapsed or unsafe ({2} homes lost).",
                     DisplayUnits.Count(damaged), DisplayUnits.Count(unsafeOrDown), DisplayUnits.Count(l.HomesLost));
             }
 
             if (l.Toll.Deaths + l.Toll.Injured > 0)
             {
+                // TRANSLATORS: A text in the earthquake system. {0} is a number; {1} is a number
                 body += " " + Translations.T("{0} people were killed and {1} hurt in the buildings.", DisplayUnits.Count(l.Toll.Deaths), DisplayUnits.Count(l.Toll.Injured));
             }
 
             int bridgesClosed = l.Bridges[(int)QuakeDamage.Extensive] + l.Bridges[(int)QuakeDamage.Complete];
+            // TRANSLATORS: A text in the earthquake system. {0} is a number
             if (bridgesClosed > 0) body += " " + Translations.T("{0} bridges closed.", DisplayUnits.Count(bridgesClosed));
+            // TRANSLATORS: A text in the earthquake system. {0} is a number
             if (l.Liquefied > 0) body += " " + Translations.T("The ground liquefied under {0} buildings.", DisplayUnits.Count(l.Liquefied));
+            // TRANSLATORS: A text in the earthquake system. {0} is a number
             if (l.Fires > 0) body += " " + Translations.T("{0} fires broke out.", DisplayUnits.Count(l.Fires));
+            // TRANSLATORS: A text in the earthquake system. {0} is a number
             if (l.LinesDamaged > 0) body += " " + Translations.T("{0} pipes and cables broken.", DisplayUnits.Count(l.LinesDamaged));
             bool serious = damaged > 0 || l.DamsBroken > 0 || bridgesClosed > 0;
             NotificationFeed.Post(now, NotificationArea.Services, serious ? Importance.Critical : Importance.Notable, title, body, epicentre,
@@ -357,7 +366,9 @@ namespace OpenSquare.Simulation.Disasters
                 double big = q.Magnitude - 1;
                 double week = SeismicHazard.AftershockChance(q.Magnitude, big, 0, 7);
                 double larger = SeismicHazard.AftershockChance(q.Magnitude, q.Magnitude, 0, 7);
+                // TRANSLATORS: A text in the earthquake system. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Services, Importance.Warning, Translations.T("Aftershock forecast"),
+                    // TRANSLATORS: A text in the earthquake system. {0} is a number; {1} is a percentage; {2} is a percentage
                     Translations.T("Aftershocks will follow, most in the first days. Chance of one of magnitude {0} or more this week: {1}; of one larger than this earthquake: {2}. Keep out of damaged buildings.",
                         DisplayUnits.Number(big, "0.0"), DisplayUnits.Permille((int)Math.Round(week * 1000)), DisplayUnits.Permille((int)Math.Round(larger * 1000))), epicentre);
             }

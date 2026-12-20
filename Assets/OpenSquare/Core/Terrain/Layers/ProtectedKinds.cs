@@ -61,9 +61,13 @@ namespace OpenSquare.Core.Terrain.Layers
         /// <summary>The English name of a kind (translate with Translations.T when shown).</summary>
         public static string Label(ProtectedKind kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the protected area rules. Short text: keep the translation short too
             ProtectedKind.Heritage => Translations.Mark("Heritage"),
+            // TRANSLATORS: A name or label in the protected area rules. Short text: keep the translation short too
             ProtectedKind.Nature => Translations.Mark("Nature reserve"),
+            // TRANSLATORS: A name or label in the protected area rules. Short text: keep the translation short too
             ProtectedKind.FloodPlain => Translations.Mark("Flood plain"),
+            // TRANSLATORS: A name or label in the protected area rules. Short text: keep the translation short too
             _ => Translations.Mark("Not protected"),
         };
 

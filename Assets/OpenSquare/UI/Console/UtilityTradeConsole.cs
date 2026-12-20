@@ -49,6 +49,7 @@ namespace OpenSquare.UI
                 case "end":
                     if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return UsageText;
                     CommandQueue.Enqueue(new EndTradeContractCommand(id));
+                    // TRANSLATORS: Console output in the utility trade console. {0} is a value
                     return Translations.T("Contract {0} ends from the next tick.", id);
                 default:
                     return UsageText;
@@ -63,12 +64,14 @@ namespace OpenSquare.UI
             var sb = new StringBuilder();
             foreach (TradeContract c in book.Contracts)
             {
+                // TRANSLATORS: Console output in the utility trade console. {0} is a value; {1} is the neighbour name; {2} is the direction; {3} is the kind name; {4} is the amount; {5} is the price; {6} is the unit; {7} is the max
                 sb.Append(Translations.T("{0}: {1} {2} {3}, up to {4} at {5} a {6}, {7} months left",
                     c.Id, NeighbourName(c.Neighbour), Direction(c.Direction), KindName(c.Kind), Amount(c.Kind, c.Capacity),
                     Price(c.Kind, c.PriceMillicents), Unit(c.Kind), c.EndMonth - System.Math.Max(month, c.StartMonth))).Append('\n');
             }
 
             UtilityTradeMonth m = UtilityCostSystem.LastTrade;
+            // TRANSLATORS: Console output in the utility trade console. {0} is the power import kwh; {1} is the water import m3; {2} is an amount of money; {3} is the power export kwh; {4} is the water export m3; {5} is an amount of money
             sb.Append(Translations.T("A month at the last check: bought {0} kWh of electricity and {1} m³ of water for {2}; sold {3} kWh and {4} m³ for {5}.",
                 m.PowerImportKwh, m.WaterImportM3, MunicipalBudget.Money(m.ImportCents), m.PowerExportKwh, m.WaterExportM3, MunicipalBudget.Money(m.ExportCents)));
             return sb.ToString();
@@ -99,6 +102,7 @@ namespace OpenSquare.UI
                 if (n == null) continue;
                 TradeOffer buy = UtilityTrade.Offer(n, l.Kind, TradeDirection.Import, 12, RoadCostRules.Current, book, month);
                 TradeOffer sell = UtilityTrade.Offer(n, l.Kind, TradeDirection.Export, 12, RoadCostRules.Current, book, month);
+                // TRANSLATORS: Console output in the utility trade console. {0} is the neighbour name; {1} is the neighbour; {2} is the kind name; {3} is the amount; {4} is the amount; {5} is the price; {6} is the unit; {7} is the amount; {8} is the price
                 sb.Append(Translations.T("{0} ({1}), {2} interconnectors of {3}: sells up to {4} at {5} a {6}, buys up to {7} at {8} a {6} (a year's contract)",
                     NeighbourName(l.Neighbour), l.Neighbour, KindName(l.Kind), Amount(l.Kind, l.Capacity),
                     Amount(l.Kind, buy.MaxCapacity), Price(l.Kind, buy.PriceMillicents), Unit(l.Kind),
@@ -143,13 +147,16 @@ namespace OpenSquare.UI
         static string NeighbourName(byte number)
         {
             string name = TerritoryLayer.NameOf(MapSession.Current, number);
+            // TRANSLATORS: Console output in the utility trade console. {0} is the number
             return string.IsNullOrEmpty(name) ? Translations.T("Neighbouring municipality {0}", number) : name;
         }
 
+        // TRANSLATORS: "electricity": Console output in the utility trade console. Short text: keep the translation short too | "water": Console output in the utility trade console. Short text: keep the translation short too
         static string KindName(UtilityKind kind) => kind == UtilityKind.Power ? Translations.T("electricity") : Translations.T("water");
 
         static string Direction(TradeDirection d) => d == TradeDirection.Import ? Translations.T("sells the city") : Translations.T("buys from the city");
 
+        // TRANSLATORS: "MWh": Console output in the utility trade console. Short text: keep the translation short too | "m³": Console output in the utility trade console. Short text: keep the translation short too
         /// <summary>Electricity is priced a MWh (thousandths of a cent a kWh are cents a MWh), water a m³.</summary>
         static string Unit(UtilityKind kind) => kind == UtilityKind.Power ? Translations.T("MWh") : Translations.T("m³");
 

@@ -43,7 +43,9 @@ namespace OpenSquare.Commands
 
         /// <summary>The partner's name in the player's language.</summary>
         public static string Name(in AgreementPartner p) =>
+            // TRANSLATORS: A text in the agreement context. Short text: keep the translation short too
             p.IsRegion ? Translations.T("the region")
+            // TRANSLATORS: A text in the agreement context. {0} is the number
             : string.IsNullOrEmpty(p.Name) ? Translations.T("neighbouring municipality {0}", p.Number) : p.Name;
 
         public static void Post(long nowMs, Importance importance, string title, string body) =>
@@ -89,6 +91,7 @@ namespace OpenSquare.Commands
             {
                 Reason = reason;
                 Reply = new NegotiationReply { Outcome = NegotiationOutcome.Refused, Terms = Terms, Reason = reason };
+                // TRANSLATORS: A text in the negotiate agreement command. Short text: keep the translation short too
                 AgreementContext.Post(nowMs, Importance.Warning, Translations.T("No agreement"), Translations.T(reason));
                 return;
             }
@@ -100,13 +103,16 @@ namespace OpenSquare.Commands
             {
                 case NegotiationOutcome.Countered:
                     Reason = Translations.Mark("The partner made a counter-proposal.");
+                    // TRANSLATORS: A text in the negotiate agreement command. {0} is a name
                     AgreementContext.Post(nowMs, Importance.Info, Translations.T("{0} makes a counter-proposal", name),
+                        // TRANSLATORS: A text in the negotiate agreement command. {0} is the round; {1} is the counter rounds; {2} is the describe
                         Translations.T("Round {0} of {1}: {2}.", Reply.Round, AgreementBook.CounterRounds, Agreements.Describe(Reply.Terms)));
                     return;
                 case NegotiationOutcome.Refused:
                 case NegotiationOutcome.BrokenOff:
                     Reason = Reply.Reason;
                     AgreementContext.Post(nowMs, Reply.Outcome == NegotiationOutcome.BrokenOff ? Importance.Warning : Importance.Info,
+                        // TRANSLATORS: A text in the negotiate agreement command. {0} is a name
                         Translations.T("No agreement with {0}", name), Translations.T(Reply.Reason));
                     return;
             }
@@ -116,7 +122,9 @@ namespace OpenSquare.Commands
                 !PoliticsSession.Gate(Agreements.Request(CommandSponsor.Of(this), Reply.Terms, partner.IsRegion ? null : partner.Name, sign), out _))
             {
                 Proposed = true;
+                // TRANSLATORS: A text in the negotiate agreement command. {0} is a name
                 AgreementContext.Post(nowMs, Importance.Info, Translations.T("{0} accepts", name),
+                    // TRANSLATORS: A text in the negotiate agreement command. {0} is the describe
                     Translations.T("The agreement goes to the city's vote: {0}.", Agreements.Describe(Reply.Terms)));
                 return;
             }
@@ -125,6 +133,7 @@ namespace OpenSquare.Commands
             Reason = why;
             if (Signed != null)
             {
+                // TRANSLATORS: A text in the negotiate agreement command. {0} is a name
                 AgreementContext.Post(nowMs, Importance.Info, Translations.T("Agreement signed with {0}", name), Agreements.Describe(Signed.Terms) + ".");
             }
         }
@@ -156,7 +165,9 @@ namespace OpenSquare.Commands
             Signed = book.Sign(Terms, partner, people, GameCalendar.MonthNumber(nowMs), out reason);
             Reason = reason;
             string name = AgreementContext.Name(partner);
+            // TRANSLATORS: A text in the sign agreement command. {0} is a name
             if (Signed != null) AgreementContext.Post(nowMs, Importance.Info, Translations.T("Agreement signed with {0}", name), Agreements.Describe(Signed.Terms) + ".");
+            // TRANSLATORS: A text in the sign agreement command. {0} is a name
             else AgreementContext.Post(nowMs, Importance.Warning, Translations.T("No agreement with {0}", name), Translations.T(reason));
         }
 

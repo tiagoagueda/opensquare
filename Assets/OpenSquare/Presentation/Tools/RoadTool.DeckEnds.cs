@@ -178,7 +178,9 @@ namespace OpenSquare.Presentation.Tools
             {
                 // Drawn to a deck under the ground: it comes out of a tunnel to it (RoadNetworkEditor.MustTunnelToDeck).
                 return string.IsNullOrEmpty(name)
+                    // TRANSLATORS: A text in the road tool. {0} is the height
                     ? Translations.T("Joins the deck's end, {0} down.", height)
+                    // TRANSLATORS: A text in the road tool. {0} is a name; {1} is the height
                     : Translations.T("Joins the end of {0}'s deck, {1} down.", name, height);
             }
 
@@ -186,12 +188,16 @@ namespace OpenSquare.Presentation.Tools
             {
                 // Drawn to a deck in the air: a ramp, on a viaduct where high (RoadNetworkEditor.Plan).
                 return string.IsNullOrEmpty(name)
+                    // TRANSLATORS: A text in the road tool. {0} is the height
                     ? Translations.T("Joins the deck's end, {0} up.", height)
+                    // TRANSLATORS: A text in the road tool. {0} is a name; {1} is the height
                     : Translations.T("Joins the end of {0}'s deck, {1} up.", name, height);
             }
 
             return string.IsNullOrEmpty(name)
+                // TRANSLATORS: A text in the road tool. {0} is the height
                 ? Translations.T("Carries the deck on from its end, {0} up, with its lanes or tracks.", height)
+                // TRANSLATORS: A text in the road tool. {0} is a name; {1} is the height
                 : Translations.T("Carries {0}'s deck on from its end, {1} up, with its lanes or tracks.", name, height);
         }
 

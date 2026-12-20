@@ -116,12 +116,15 @@ namespace OpenSquare.UI
             VisualElement body = s_Frame.Body;
 
             body.Add(Ui.Text("CLEAR RUINS AUTOMATICALLY", "os-h3"));
+            // TRANSLATORS: A text in the city options hud. Short text: keep the translation short too
             s_Ruins = Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
                 () => GameSetup.Current.ClearRuins, v => CommandQueue.Enqueue(new SetClearRuinsCommand(v)));
             body.Add(s_Ruins);
             body.Add(Ui.Text("Abandoned, burnt-out and destroyed buildings are pulled down on their own. Buildings being repaired and protected heritage are left standing.", "os-note"));
 
+            // TRANSLATORS: A label in the city options hud (element os-h3). Short text: keep the translation short too
             body.Add(Ui.Text("DISASTERS", "os-h3"));
+            // TRANSLATORS: A text in the city options hud. Short text: keep the translation short too
             s_Disasters = Ui.Segmented(new List<(DisasterSetting, string)> { (DisasterSetting.Off, "Off"), (DisasterSetting.On, "On") },
                 () => GameSetup.Current.Disasters,
                 v => CommandQueue.Enqueue(new SetDisastersCommand(v == DisasterSetting.On, Frequency())));
@@ -139,9 +142,11 @@ namespace OpenSquare.UI
                     CommandQueue.Enqueue(new SetDisastersCommand(GameSetup.Current.Disasters == DisasterSetting.On, value));
                 }
             });
+            // TRANSLATORS: A text in the city options hud (element os-row). Short text: keep the translation short too
             s_Frequency = Ui.Field("How often", Ui.Box("os-row").With(s_Slider, s_SliderLabel));
             body.Add(s_Frequency);
             ShowFrequency(Frequency());
+            // TRANSLATORS: A label in the city options hud (element os-h3). Short text: keep the translation short too
             body.Add(Ui.Text("WHICH KINDS", "os-h3"));
             body.Add(KindRows(() => GameSetup.Current.DisasterKinds, (id, percent) => CommandQueue.Enqueue(new SetDisasterKindCommand(id, percent)), out s_ShowKinds));
             body.Add(Ui.Text("A kind set to never does not happen, not even after another disaster. Those already coming run their course.", "os-note"));
@@ -315,6 +320,7 @@ namespace OpenSquare.UI
                     else EmergencyPanel.OpenDisasters();
                 },
                 Hint = () => s_Tool != null && s_Tool.Armed
+                    // TRANSLATORS: A text in the disaster hud, beside the critical icon. {0} is the kind name
                     ? Translations.T("Click the map to set off {0} there. Right click to stop.", KindName(s_Tool.KindId))
                     : Translations.T("Pick a disaster in the panel, then click the map."),
             });
@@ -352,6 +358,7 @@ namespace OpenSquare.UI
                 if (s_Tool != null) s_Tool.Severity = (float)System.Math.Round(e.newValue, 2);
                 ShowSeverity();
             });
+            // TRANSLATORS: A text in the disaster hud (element os-row). Short text: keep the translation short too
             panel.Add(Ui.Field("Severity", Ui.Box("os-row").With(s_Severity, s_SeverityLabel)));
             // What a meteor of this severity will be: pictures, the numbers on mouse-over (#840).
             s_Preview = Ui.Box("os-row", "os-disaster-preview");
@@ -364,6 +371,7 @@ namespace OpenSquare.UI
             s_Message.SetShown(false);
             panel.Add(s_Message);
 
+            // TRANSLATORS: A label in the disaster hud (element os-h3). Short text: keep the translation short too
             panel.Add(Ui.Text("GOING ON", "os-h3"));
             s_Active = Ui.Box("os-col");
             panel.Add(s_Active);
@@ -393,11 +401,14 @@ namespace OpenSquare.UI
             s_Preview.Clear();
             if (!meteor) return;
             MeteorPreview p = MeteorPreview.Of(s_Tool.Severity);
+            // TRANSLATORS: A text in the disaster hud, beside the moon icon. {0} is a length
             s_Preview.Add(PreviewPicture(IconKind.Moon, Translations.T("The body is about {0} across.", DisplayUnits.Length(p.BodyM))));
             s_Preview.Add(PreviewPicture(IconKind.Critical, p.CraterM > 0
+                // TRANSLATORS: A text in the disaster hud, beside the critical icon. {0} is a length
                 ? Translations.T("It leaves a crater {0} across. Nothing in it survives.", DisplayUnits.Length(p.CraterM))
                 : Translations.T("It bursts in the air and leaves no crater.")));
             s_Preview.Add(PreviewPicture(IconKind.Warning,
+                // TRANSLATORS: A text in the disaster hud, beside the warning icon. {0} is a length
                 Translations.T("Buildings within {0} are badly damaged or set on fire.", DisplayUnits.Length(p.DangerRadiusM))));
             TerrainMap map = MapSession.Current;
             if (map != null && p.FillsMap(map.Definition.Width, map.Definition.Length))
@@ -428,6 +439,7 @@ namespace OpenSquare.UI
                     string id = k.Id;
                     var b = Ui.Plain(new Button(() => s_Tool.Arm(s_Tool.KindId == id ? null : id))
                     {
+                        // TRANSLATORS: A button label in the disaster hud. {0} is the t
                         text = k.GodModeOnly ? Translations.T("{0} (god mode only)", Translations.T(k.Name)) : Translations.T(k.Name),
                     });
                     b.AddToClassList("os-button");
@@ -456,9 +468,12 @@ namespace OpenSquare.UI
             {
                 int id = d.Id;
                 var row = Ui.Box("os-row");
+                // TRANSLATORS: A text in the disaster hud. Short text: keep the translation short too
                 string phase = d.Phase == DisasterPhase.Warning ? Translations.T("coming")
+                    // TRANSLATORS: A text in the disaster hud. Short text: keep the translation short too
                     : d.Phase == DisasterPhase.Impact ? Translations.T("striking")
                     : Translations.T("in its aftermath");
+                // TRANSLATORS: A text in the disaster hud (element os-grow). {0} is a name; {1} is a number; {2} is the phase
                 row.Add(Ui.Raw(Translations.T("{0}, severity {1}: {2}", d.Name, DisplayUnits.Number(d.Severity, "0.00"), phase), "os-grow"));
                 row.Add(Ui.IconButton(IconKind.Close, "End it now", () => CommandQueue.Enqueue(new EndDisasterCommand(id)), "os-quiet"));
                 s_Active.Add(row);

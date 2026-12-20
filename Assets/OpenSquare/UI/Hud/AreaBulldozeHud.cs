@@ -63,8 +63,10 @@ namespace OpenSquare.UI
             Label summary = Ui.Raw(string.Empty, "os-note", "os-wrap");
             frame.Body.Add(summary);
             var buttons = Ui.Box("os-row");
+            // TRANSLATORS: A button label in the area bulldoze hud (element os-primary). Short text: keep the translation short too
             Button remove = Ui.Button("Remove", tool.Confirm, "os-primary");
             buttons.Add(remove);
+            // TRANSLATORS: A button label in the area bulldoze hud. Short text: keep the translation short too
             buttons.Add(Ui.Button("Cancel", tool.Clear));
             frame.Body.Add(buttons);
 
@@ -72,6 +74,7 @@ namespace OpenSquare.UI
             {
                 foreach ((DemolitionFilter kind, Button button) in kinds)
                 {
+                    // TRANSLATORS: A label in the area bulldoze hud. {0} is the name; {1} is a number
                     button.text = tool.Found == null ? Name(kind) : Translations.T("{0} ({1})", Name(kind), tool.Found.Count(kind));
                     button.SetSelected(tool.Takes(kind));
                 }
@@ -114,14 +117,21 @@ namespace OpenSquare.UI
 
         static string Name(DemolitionFilter kind) => kind switch
         {
+            // TRANSLATORS: A text in the area bulldoze hud. Short text: keep the translation short too
             DemolitionFilter.Roads => Translations.T("Roads"),
+            // TRANSLATORS: A text in the area bulldoze hud. Short text: keep the translation short too
             DemolitionFilter.Buildings => Translations.T("Buildings"),
+            // TRANSLATORS: A text in the area bulldoze hud. Short text: keep the translation short too
             DemolitionFilter.Props => Translations.T("Props"),
+            // TRANSLATORS: A text in the area bulldoze hud. Short text: keep the translation short too
             DemolitionFilter.Trees => Translations.T("Trees"),
+            // TRANSLATORS: A text in the area bulldoze hud. Short text: keep the translation short too
             DemolitionFilter.Utilities => Translations.T("Utilities"),
             DemolitionFilter.Transport => Translations.T("Stops and stations"),
             DemolitionFilter.Waterworks => Translations.T("Walls and canals"),
+            // TRANSLATORS: A text in the area bulldoze hud. Short text: keep the translation short too
             DemolitionFilter.Woodland => Translations.T("Natural woodland"),
+            // TRANSLATORS: A text in the area bulldoze hud. Short text: keep the translation short too
             _ => Translations.T("Underground"),
         };
 
@@ -139,14 +149,20 @@ namespace OpenSquare.UI
                 tool.Chosen.Count == 0
                     ? Translations.T("Nothing of what is chosen is inside.")
                     : comeBack > 0
+                        // TRANSLATORS: A text in the area bulldoze hud. {0} is the count; {1} is the come back
                         ? Translations.T("To remove: {0}. Undo (Ctrl+Z) puts back {1} of them (props, trees, stops, walls and canals) for nothing, for a minute; the rest stays gone.", tool.Chosen.Count, comeBack)
+                        // TRANSLATORS: A text in the area bulldoze hud. {0} is the count
                         : Translations.T("To remove: {0}. There is no undo.", tool.Chosen.Count),
             };
             if (tool.WoodlandReason() is string woods) lines.Add(woods);
+            // TRANSLATORS: A text in the area bulldoze hud. {0} is the count
             if (tool.Found.ProtectedWoodland > 0) lines.Add(Translations.N(tool.Found.ProtectedWoodland, "{0} stand of woodland on protected land stays.", "{0} stands of woodland on protected land stay.",
                 DisplayUnits.Count(tool.Found.ProtectedWoodland)));
+            // TRANSLATORS: A text in the area bulldoze hud. {0} is the left out
             if (tool.LeftOut > 0) lines.Add(Translations.T("{0} more are over the limit of one go: drag again for them.", tool.LeftOut));
+            // TRANSLATORS: A text in the area bulldoze hud. {0} is the not allowed
             if (tool.NotAllowed > 0) lines.Add(Translations.T("{0} are not your office's to remove.", tool.NotAllowed));
+            // TRANSLATORS: A text in the area bulldoze hud. {0} is the hidden
             if (tool.Found.Hidden > 0) lines.Add(Translations.T("{0} lie right on something else and stay this time.", tool.Found.Hidden));
             return string.Join("\n", lines);
         }

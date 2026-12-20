@@ -20,6 +20,7 @@ namespace OpenSquare.UI
             ScenarioExport export = ScenarioExporter.Defaults();
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-medium");
+            // TRANSLATORS: A label in the scenario export page (element os-h2). Short text: keep the translation short too
             panel.Add(Ui.Text("Export scenario", "os-h2"));
             panel.Add(Ui.Text("Writes a package to the content folder with the map as it is now (terraforming and painted layers) and, if chosen, the city as the scenario's starting state. A packed copy for sharing goes to the exports folder.", "os-note"));
 
@@ -29,9 +30,13 @@ namespace OpenSquare.UI
             var description = new TextField { value = export.Description, multiline = true };
             var city = Ui.Checkbox("Start from this city", value: true);
             var mapOnly = Ui.Checkbox("The map alone, with no scenario", value: false);
+            // TRANSLATORS: A text in the scenario export page. Short text: keep the translation short too
             panel.Add(Ui.Field("Name", name));
+            // TRANSLATORS: A text in the scenario export page. Short text: keep the translation short too
             panel.Add(Ui.Field("Package id", id));
+            // TRANSLATORS: A text in the scenario export page. Short text: keep the translation short too
             panel.Add(Ui.Field("Version", version));
+            // TRANSLATORS: A text in the scenario export page. Short text: keep the translation short too
             panel.Add(Ui.Field("Description", description));
             panel.Add(city);
             panel.Add(mapOnly);
@@ -49,6 +54,7 @@ namespace OpenSquare.UI
             var result = Ui.Raw(string.Empty, "os-note");
             var error = Ui.Raw(string.Empty, "os-error");
             Button go = null;
+            // TRANSLATORS: A button label in the scenario export page. Short text: keep the translation short too
             go = Ui.Button("Export", () =>
             {
                 error.text = result.text = string.Empty;
@@ -67,6 +73,7 @@ namespace OpenSquare.UI
                 {
                     // Two presses to replace a package already there.
                     go.AddToClassList("os-danger");
+                    // TRANSLATORS: A text in the scenario export page. Short text: keep the translation short too
                     Ui.Localise(go, "Replace it?");
                     return;
                 }
@@ -76,6 +83,7 @@ namespace OpenSquare.UI
                     ? ScenarioExporter.ExportMap(map, replace, errors)
                     : ScenarioExporter.Export(export, city.value, replace, errors);
                 go.RemoveFromClassList("os-danger");
+                // TRANSLATORS: A text in the scenario export page. Short text: keep the translation short too
                 Ui.Localise(go, "Export");
                 if (folder == null)
                 {
@@ -84,12 +92,15 @@ namespace OpenSquare.UI
                 }
 
                 result.text = mapOnly.value
+                    // TRANSLATORS: A label in the scenario export page. {0} is the folder
                     ? Translations.T("Exported to {0}. It is listed with the maps of the new-game screen.", folder)
+                    // TRANSLATORS: A label in the scenario export page. {0} is the folder
                     : Translations.T("Exported to {0}. It is listed with the scenarios of the new-game screen.", folder);
             }, "os-primary");
             void Rearm(ChangeEvent<string> _)
             {
                 go.RemoveFromClassList("os-danger");
+                // TRANSLATORS: A text in the scenario export page. Short text: keep the translation short too
                 Ui.Localise(go, "Export");
             }
 
@@ -98,6 +109,7 @@ namespace OpenSquare.UI
 
             panel.Add(result);
             panel.Add(error);
+            // TRANSLATORS: A button label in the scenario export page (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", back), Ui.Box("os-grow"), go));
             return panel;
         }

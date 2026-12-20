@@ -43,12 +43,19 @@ namespace OpenSquare.Core.Sky
         /// <summary>In the order of the day.</summary>
         public static readonly IReadOnlyList<PhotoLightPreset> All = new[]
         {
+            // TRANSLATORS: A name or label in the photo light presets. Short text: keep the translation short too
             new PhotoLightPreset("sunrise", Translations.Mark("Sunrise"), 0.5, true, WeatherOverride.Clear),
+            // TRANSLATORS: A name or label in the photo light presets. Short text: keep the translation short too
             new PhotoLightPreset("golden_morning", Translations.Mark("Golden morning"), 5.0, true, WeatherOverride.Clear),
+            // TRANSLATORS: A name or label in the photo light presets. Short text: keep the translation short too
             new PhotoLightPreset("noon", Translations.Mark("High noon"), double.NaN, false, WeatherOverride.Clear),
+            // TRANSLATORS: A name or label in the photo light presets. Short text: keep the translation short too
             new PhotoLightPreset("golden_evening", Translations.Mark("Golden evening"), 5.0, false, WeatherOverride.Clear),
+            // TRANSLATORS: A name or label in the photo light presets. Short text: keep the translation short too
             new PhotoLightPreset("sunset", Translations.Mark("Sunset"), 0.0, false, WeatherOverride.Clear),
+            // TRANSLATORS: A name or label in the photo light presets. Short text: keep the translation short too
             new PhotoLightPreset("blue_hour", Translations.Mark("Blue hour"), -5.0, false, WeatherOverride.Clear),
+            // TRANSLATORS: A name or label in the photo light presets. Short text: keep the translation short too
             new PhotoLightPreset("night", Translations.Mark("City lights"), -12.0, false, WeatherOverride.Clear),
         };
 

@@ -213,6 +213,7 @@ namespace OpenSquare.UI
                 double v = column < s.Values.Length ? s.Values[column] : double.NaN;
                 if (double.IsNaN(v)) continue;
                 if (text.Length > 0) text.Append('\n');
+                // TRANSLATORS: A text in the chart. {0} is the t; {1} is the format
                 text.Append(Translations.T("{0}: {1}", Translations.T(s.Name), Format(v)));
             }
 

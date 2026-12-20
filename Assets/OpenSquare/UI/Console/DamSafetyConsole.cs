@@ -36,6 +36,7 @@ namespace OpenSquare.UI
 
             if (args.Length == 0)
             {
+                // TRANSLATORS: Console output in the dam safety console. Short text: keep the translation short too
                 if (works.Dams.Count == 0) return Translations.T("No dams.");
                 var list = new StringBuilder();
                 foreach (Dam d in works.Dams)
@@ -44,12 +45,15 @@ namespace OpenSquare.UI
                     if (list.Length > 0) list.Append('\n');
                     if (s == null)
                     {
+                        // TRANSLATORS: Console output in the dam safety console. {0} is the to string; {1} is the t; {2} is the t
                         list.Append(Translations.T("{0}: {1}, {2}.", d.Id.ToString(Inv), Translations.T(DamDesign.Name(d.Type)), Translations.T(DamDesign.StageName(d.Stage))));
                         continue;
                     }
 
+                    // TRANSLATORS: Console output in the dam safety console. {0} is the to string; {1} is the t; {2} is a percentage; {3} is a number
                     list.Append(Translations.T("{0}: {1}, condition {2}, spillway for the 1 in {3} year flood.", d.Id.ToString(Inv), Translations.T(DamDesign.Name(d.Type)),
                         Core.Setup.DisplayUnits.Permille(s.ConditionPermille), Core.Setup.DisplayUnits.Count(s.ReturnYears)));
+                    // TRANSLATORS: Console output in the dam safety console. Short text: keep the translation short too
                     if (s.OvertopM > 0) list.Append(' ').Append(Translations.T("Overtopping."));
                 }
 
@@ -64,12 +68,14 @@ namespace OpenSquare.UI
             Dam dam = works.Get(id);
             if (dam == null)
             {
+                // TRANSLATORS: Console output in the dam safety console. {0} is the to string
                 return Translations.T("No dam {0}. Try 'dam' for the list.", id.ToString(Inv));
             }
 
             if (args.Length == 1)
             {
                 string text = DamSafetySession.Describe(dam);
+                // TRANSLATORS: Console output in the dam safety console. {0} is the to string
                 return string.IsNullOrEmpty(text) ? Translations.T("Dam {0} is not finished yet.", id.ToString(Inv)) : text;
             }
 
@@ -77,6 +83,7 @@ namespace OpenSquare.UI
             if (what == "break")
             {
                 CommandQueue.Enqueue(new BreakDamCommand(id));
+                // TRANSLATORS: Console output in the dam safety console. {0} is the to string
                 return Translations.T("Dam {0} breaks at the next step.", id.ToString(Inv));
             }
 
@@ -107,6 +114,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(command);
+            // TRANSLATORS: Console output in the dam safety console. {0} is the to string
             return Translations.T("Dam {0}: changed from the next step.", id.ToString(Inv));
         }
     }

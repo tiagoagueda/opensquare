@@ -44,8 +44,11 @@ namespace OpenSquare.UI
         /// <summary>The protected areas map mode: the kind a cell shows first (nature, then heritage, then flood plain).</summary>
         public static IEnumerable<MapLegend.Entry> ProtectedRows() => new[]
         {
+            // TRANSLATORS: A row in a panel in the map mode legend. Short text: keep the translation short too
             Row(ProtectedAreas.Colour(ProtectedKind.Nature), Translations.T("Nature reserve")),
+            // TRANSLATORS: A row in a panel in the map mode legend. Short text: keep the translation short too
             Row(ProtectedAreas.Colour(ProtectedKind.Heritage), Translations.T("Heritage")),
+            // TRANSLATORS: A row in a panel in the map mode legend. Short text: keep the translation short too
             Row(ProtectedAreas.Colour(ProtectedKind.FloodPlain), Translations.T("Flood plain")),
         };
 
@@ -54,10 +57,12 @@ namespace OpenSquare.UI
         {
             if (!MapSession.HasMap) yield break;
             TerrainMap map = MapSession.Current;
+            // TRANSLATORS: A row in a panel in the map mode legend. Short text: keep the translation short too
             yield return Row(TerritoryLayer.Colour(TerritorySet.Governed), Translations.T("Your municipality"));
             foreach (Municipality m in map.Territory.All)
             {
                 if (!TerritorySet.IsNeighbour(m.Number)) continue;
+                // TRANSLATORS: A row in a panel in the map mode legend. Short text: keep the translation short too
                 yield return Row(TerritoryLayer.Colour(m.Number), TerritoryLayer.NameOf(map, m.Number) ?? Translations.T("Neighbour"));
             }
         }

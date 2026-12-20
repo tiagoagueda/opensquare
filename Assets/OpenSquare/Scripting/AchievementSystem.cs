@@ -68,6 +68,7 @@ namespace OpenSquare.Scripting
                 }
 
                 NotificationFeed.Post(calendarMs, NotificationArea.General, Importance.Notable,
+                    // TRANSLATORS: A text in the game achievements. {0} is a value
                     new Core.Politics.LocalText("Unlocked by {0}", new Core.Politics.LocalText(a.Name)), // with its message id (#513)
                     string.Join(", ", System.Linq.Enumerable.Select(a.Unlocks, UnlockName)), source: "achievements");
             }
@@ -190,6 +191,7 @@ namespace OpenSquare.Scripting
 
             return counting.Count > 0
                 ? UnlockHints.Achievements(counting)
+                // TRANSLATORS: A text in the game achievements. {0} is the achievements
                 : Translations.T("{0}; it does not count in this game", UnlockHints.Achievements(by));
         }
 
@@ -309,6 +311,7 @@ namespace OpenSquare.Scripting
             {
                 float3? cause = GameAchievements.CauseOf(em, a);
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.General, Importance.Notable,
+                    // TRANSLATORS: A text in the achievement system. {0} is a value
                     new Core.Politics.LocalText("Achievement unlocked: {0}", new Core.Politics.LocalText(a.Name)), // with its message id (#513)
                     string.IsNullOrEmpty(a.Description) ? null : Translations.T(a.Description), cause, "achievements");
                 if (!NotificationFeed.Silent)

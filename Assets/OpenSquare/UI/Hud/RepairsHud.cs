@@ -32,15 +32,19 @@ namespace OpenSquare.UI
             s_Frame?.Close();
             s_Frame?.Root.RemoveFromHierarchy();
             s_Frame?.Dispose();
+            // TRANSLATORS: A text in the repairs hud, beside the building icon. Short text: keep the translation short too
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Building, "Repairs");
             frame.SetHelp();
             s_Frame = frame;
 
+            // TRANSLATORS: A label in the repairs hud (element os-h3). Short text: keep the translation short too
             frame.Body.Add(Ui.Text("REPAIR FIRST", "os-h3"));
             VisualElement first = Ui.Segmented(
                 new List<(RepairPriority, string)>
                 {
+                    // TRANSLATORS: "Nothing first": A text in the repairs hud. Short text: keep the translation short too | "Roads": A text in the repairs hud. Short text: keep the translation short too | "Utility lines": A text in the repairs hud. Short text: keep the translation short too
                     (RepairPriority.None, "Nothing first"), (RepairPriority.Roads, "Roads"), (RepairPriority.Lines, "Utility lines"),
+                    // TRANSLATORS: "Public buildings": A text in the repairs hud. Short text: keep the translation short too | "City housing": A text in the repairs hud. Short text: keep the translation short too
                     (RepairPriority.PublicBuildings, "Public buildings"), (RepairPriority.CityHousing, "City housing"),
                 },
                 () => DisasterDamage.City.Priority,
@@ -75,6 +79,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = ToolId, Root = frame.Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the repairs hud, beside the building icon. Short text: keep the translation short too
                 Id = ToolId, Group = "City", Order = 96, Name = "Repairs", Icon = IconKind.Building,
                 IsActive = () => frame.IsOpen,
                 Toggle = () =>
@@ -96,9 +101,13 @@ namespace OpenSquare.UI
         static void Fill(VisualElement list, CityDamage city)
         {
             list.Clear();
+            // TRANSLATORS: A row in a panel in the repairs hud. Short text: keep the translation short too
             Row(list, city, RepairPriority.Roads, Translations.T("Roads"));
+            // TRANSLATORS: A row in a panel in the repairs hud. Short text: keep the translation short too
             Row(list, city, RepairPriority.Lines, Translations.T("Utility lines"));
+            // TRANSLATORS: A row in a panel in the repairs hud. Short text: keep the translation short too
             Row(list, city, RepairPriority.PublicBuildings, Translations.T("Public buildings"));
+            // TRANSLATORS: A row in a panel in the repairs hud. Short text: keep the translation short too
             Row(list, city, RepairPriority.CityHousing, Translations.T("City housing"));
             LockRows(list);
             if (list.childCount == 0) list.Add(Ui.Text("The city has nothing to repair.", "os-note"));
@@ -109,7 +118,9 @@ namespace OpenSquare.UI
             RepairBacklog backlog = city.Outstanding(kind);
             if (backlog.Things == 0) return;
             var row = Ui.Box("os-col", "os-problem");
+            // TRANSLATORS: A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
             row.Add(Ui.Raw(Translations.T("{0}: {1}", name, DisplayUnits.Count(backlog.Things)), "os-problem-title", "os-wrap"));
+            // TRANSLATORS: A text in the repairs hud (element os-note). {0} is a number; {1} is an amount of money; {2} is a number
             row.Add(Ui.Raw(Translations.T("{0} out of use; {1} still to pay; up to {2} working days left.",
                 DisplayUnits.Count(backlog.OutOfUse), MunicipalBudget.Money(backlog.CostLeftCents), DisplayUnits.Count(backlog.LongestDaysLeft)), "os-note", "os-wrap"));
             list.Add(row);

@@ -214,7 +214,9 @@ namespace OpenSquare.Core.Economy
 
             m_Incentives.Clear();
 
+            // TRANSLATORS: "Bankruptcy declared": A message to the player in the municipal budget. Short text: keep the translation short too | "Bankruptcy accepted": A message to the player in the municipal budget. Short text: keep the translation short too
             Notify(3, byPolitics ? Translations.Mark("Bankruptcy declared") : Translations.Mark("Bankruptcy accepted"),
+                // TRANSLATORS: A message to the player in the municipal budget. {0} is a value; {1} is a value; {2} is a value
                 Translations.Mark("The state takes over the finances: {0} of debt is rolled into one loan of {1} a month, taxes go to their maximum, no new loans, and one-off spending is held to {2} a month."),
                 new object[] { Money(total), Money(RestructuringLoanId != 0 ? m_Loans[0].MonthlyPaymentCents : 0), Money(OversightSpendingCapCents) });
             return null;
@@ -263,6 +265,7 @@ namespace OpenSquare.Core.Economy
                     Standing = FiscalStanding.Insolvent;
                     m_InsolventMonths = 0;
                     WarnOfBankruptcy(3, Translations.Mark("The municipality is insolvent"),
+                        // TRANSLATORS: A name or label in the municipal budget. {0} is a value; {1} is a value; {2} is a value
                         Translations.Mark("It cannot pay its way: {0} overdrawn, debt {1} against a limit of {2}. Accept bankruptcy and the state takes over the finances, or put them right; the assembly may declare it."),
                         new object[] { Money(Math.Max(0, -BalanceCents)), Money(DebtCents), Money(DebtLimitCents) });
                 }

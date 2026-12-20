@@ -52,11 +52,13 @@ namespace OpenSquare.UI
                 {
                     if (b.Length > 0) b.Append('\n');
                     b.Append(d.Id).Append(" - ").Append(Translations.T(d.Name));
+                    // TRANSLATORS: "districts": Console output in the policy console. Short text: keep the translation short too | "the town": Console output in the policy console. Short text: keep the translation short too
                     string scope = d.Scopes == PolicyScopes.District ? Translations.T("districts") : d.Scopes == PolicyScopes.City ? Translations.T("the town") : Translations.T("the town or districts");
                     b.Append(" (").Append(scope);
                     if (d.Value.Has)
                     {
                         b.Append("; ").Append(d.Value.IsChoice ? Choices(d) : $"{d.Value.Min.ToString(Inv)}..{d.Value.Max.ToString(Inv)} {d.Value.Unit}".TrimEnd())
+                            // TRANSLATORS: Console output in the policy console. Short text: keep the translation short too
                             .Append(", ").Append(Translations.T("default")).Append(' ').Append(Shown(d, d.Value.Default));
                     }
 
@@ -70,6 +72,7 @@ namespace OpenSquare.UI
             int at = repeal ? 1 : 0;
             if (args.Length <= at) return Usage;
             PolicyDefinition policy = catalog.Find(args[at]);
+            // TRANSLATORS: Console output in the policy console. {0} is the args
             if (policy == null) return Translations.T("No policy '{0}'. Try 'policy list'.", args[at]);
 
             // The place comes next: "town", or a district by number or name. A last plain number of a
@@ -86,6 +89,7 @@ namespace OpenSquare.UI
                 }
                 else if (!lastNumber)
                 {
+                    // TRANSLATORS: Console output in the policy console. {0} is the place
                     if (!FindDistrict(place, out district)) return Translations.T("No district '{0}'.", place);
                     next++;
                 }
@@ -94,6 +98,7 @@ namespace OpenSquare.UI
             if (repeal)
             {
                 CommandQueue.Enqueue(new RepealPolicyCommand(policy.Id, district));
+                // TRANSLATORS: Console output in the policy console. {0} is the t; {1} is the where
                 return Translations.T("Repealing {0} ({1}): it goes through politics as the rules say.", Translations.T(policy.Name), Where(district));
             }
 
@@ -105,6 +110,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new EnactPolicyCommand(policy.Id, district, value));
+            // TRANSLATORS: Console output in the policy console. {0} is the t; {1} is the where
             return Translations.T("Proposing {0} ({1}): it goes through politics as the rules say.", Translations.T(policy.Name), Where(district));
         }
 

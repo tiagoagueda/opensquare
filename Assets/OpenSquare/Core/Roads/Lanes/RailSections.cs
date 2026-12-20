@@ -20,6 +20,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public const long GaugeChangerCentsPerMetre = 25_000_000;
         public const float GaugeChangerSpeed = 15f / 3.6f;
 
+        // TRANSLATORS: A name or label in the rail sections. Short text: keep the translation short too
         /// <summary>
         /// A gauge changer: a short double track where variable-gauge trains
         /// (Spain's high-speed trains between standard-gauge high-speed lines
@@ -39,6 +40,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             string id = GaugeChangers.Id(firstMm, secondMm);
             if (!GaugeChangers.TryParse(id, out int first, out _)) return null;
+            // TRANSLATORS: A name or label in the rail sections. Short text: keep the translation short too
             string name = Localization.Translations.Mark("Gauge changer") + " " +
                           firstMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + secondMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + " mm";
             return GaugeChangerOf(id, name, first);

@@ -169,11 +169,13 @@ namespace OpenSquare.UI
         {
             float run = 0f;
             foreach (Entity piece in s_Run) run += LengthOf(em, piece);
+            // TRANSLATORS: A text in the network edit scope. {0} is the count; {1} is a length
             return Translations.T("The whole run: {0} pieces, {1}", s_Run.Count, DisplayUnits.Length(run));
         }
 
         /// <summary>What choosing a stretch takes, for its picture's mouse-over.</summary>
         internal static string StretchTooltip(EntityManager em) => Scope == EditScope.Stretch
+            // TRANSLATORS: A text in the network edit scope. {0} is a length
             ? Translations.T("A stretch: drag along it on the map. Now {0}", DisplayUnits.Length(Metres(em)))
             : Translations.T("A stretch: drag along it on the map");
 

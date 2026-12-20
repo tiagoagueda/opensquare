@@ -21,6 +21,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A name or label in the ferry hud. Short text: keep the translation short too
             // The same group as the bus, tram and train tools (TransportHud).
             string group = Translations.Mark("Buses");
 

@@ -71,18 +71,21 @@ namespace OpenSquare.UI
             WorksOption(group, "sizes", 301, "waterworks.option.quay", "Depth of a quay's berth: click for the next",
                 IconKind.Lower, () => DisplayUnits.Height(s_QuayDepthM), () => s_QuayDepthM = NextOf(s_QuayDepths, s_QuayDepthM));
             WorksOption(group, "sizes", 302, "waterworks.option.retain", "Retaining walls hold the high ground on the left of their line (lit) or the right",
+                // TRANSLATORS: "left": A text in the path tools hud, beside the building icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the building icon. Short text: keep the translation short too
                 IconKind.Building, () => s_RetainLeft ? Translations.T("left") : Translations.T("right"), () => s_RetainLeft = !s_RetainLeft, () => s_RetainLeft);
             WorksOption(group, "sizes", 303, "waterworks.option.width", "Width of a canal: click for the next",
                 IconKind.Ruler, () => DisplayUnits.Length(s_CanalWidthM), () => s_CanalWidthM = NextOf(s_CanalWidths, s_CanalWidthM));
             WorksOption(group, "sizes", 304, "waterworks.option.depth", "Depth of a canal: click for the next",
                 IconKind.Water, () => DisplayUnits.Height(s_CanalDepthM), () => s_CanalDepthM = NextOf(s_CanalDepths, s_CanalDepthM));
             WorksOption(group, "sizes", 305, "waterworks.option.banks", "Canal banks walled (lit) or of earth",
+                // TRANSLATORS: "walled": A text in the path tools hud, beside the building icon. Short text: keep the translation short too | "earth": A text in the path tools hud, beside the building icon. Short text: keep the translation short too
                 IconKind.Building, () => s_CanalWalled ? Translations.T("walled") : Translations.T("earth"), () => s_CanalWalled = !s_CanalWalled, () => s_CanalWalled);
         }
 
         static void AirportOptions(string group)
         {
             WorksOption(group, "airport", 400, "transport.airport.option.side", "An airport's terminal on the left of its runway (lit) or on its right",
+                // TRANSLATORS: "left": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too | "right": A text in the path tools hud, beside the departures icon. Short text: keep the translation short too
                 IconKind.Departures, () => s_AirportSide < 0 ? Translations.T("left") : Translations.T("right"), () => s_AirportSide = -s_AirportSide, () => s_AirportSide < 0);
         }
 
@@ -114,14 +117,18 @@ namespace OpenSquare.UI
 
         static PathToolSpec RemoveWall() => PickSpec("waterworks.remove.wall", Translations.Mark("Click a wall, levee or quay to remove it; the ground it held goes back to a slope."),
             (em, p) => WallNear(p) is WaterWall w
+                // TRANSLATORS: A text in the path tools hud. {0} is the t; {1} is a value
                 ? (Translations.T("Remove {0} {1}.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id), new RemoveWallCommand(w.Id))
                 : (null, null),
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveWallCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
         static PathToolSpec RemoveCanal() => PickSpec("waterworks.remove.canal", Translations.Mark("Click a canal to fill it in."),
             (em, p) => WaterworksSession.Current?.CanalAt(p.x, p.z, 15f) is WaterCanal c
+                // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a length
                 ? (Translations.T("Fill in canal {0}, {1} long.", c.Id, DisplayUnits.Length(c.LengthM)), new RemoveCanalCommand(c.Id))
                 : (null, null),
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveCanalCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
         /// <summary>The canal tool's reshaping click (issue #571): the point of a dug canal's line nearest the click takes the sizes row's width and depth.</summary>
@@ -134,10 +141,12 @@ namespace OpenSquare.UI
                 CanalPlan plan = WaterworksSession.PlanReprofile(c.Id, widths, depths, Editor);
                 if (plan == null) return (Translations.T("No map is open."), null);
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a length; {2} is a height; {3} is an amount of money
                 return (Translations.T("Canal {0} {1} wide and {2} deep here, {3}.", c.Id, DisplayUnits.Length(s_CanalWidthM), DisplayUnits.Height(s_CanalDepthM),
                     Money(plan.CostCents)), new ReprofileCanalCommand(c.Id, widths, depths));
             },
             c => c is ReprofileCanalCommand r && (r.Plan != null || r.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the canal id
                 ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Canal {0} is reshaped.", r.CanalId) + Cost(r.CostCents)
                 : null);
 
@@ -146,11 +155,13 @@ namespace OpenSquare.UI
         static PathToolSpec AddGate()
         {
             PathToolSpec spec = PickSpec("waterworks.gate.add",
+                // TRANSLATORS: A name or label in the path tools hud. {0} is a value
                 Translations.Mark("Click a flood wall or levee where a gate {0} wide should go: a road or a river through it; or a canal, for stop gates across it."),
                 (em, p) =>
                 {
                     if (WallNear(p) is WaterWall w && w.Kind != WallKind.Retaining && w.Kind != WallKind.Quay)
                     {
+                        // TRANSLATORS: A text in the path tools hud. {0} is the t; {1} is a value
                         return (Translations.T("A gate in {0} {1} here.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id), new FloodGateCommand(w.Id, p.xz, 10f));
                     }
 
@@ -158,6 +169,7 @@ namespace OpenSquare.UI
                     if (CanalNear(p) is WaterCanal c)
                     {
                         if (Waterworks.CanalGateNear(c, p.x, p.z) >= 0) return (Translations.T("A gate already stands there."), null);
+                        // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is an amount of money
                         return (Translations.T("Gates across canal {0} here, {1}.", c.Id, Money(c.StateOwned ? 0 : Waterworks.CanalGateCents(c, p.x, p.z))),
                             new CanalGateCommand(c.Id, p.xz));
                     }
@@ -165,8 +177,10 @@ namespace OpenSquare.UI
                     return (null, null);
                 },
                 c => c is FloodGateCommand g && (g.GateIndex >= 0 || g.Reason != null)
+                    // TRANSLATORS: A text in the path tools hud. {0} is the gate index
                     ? g.Reason != null ? Translations.T(g.Reason) : Translations.T("Gate {0} is built.", g.GateIndex + 1) + Cost(g.CostCents)
                     : c is CanalGateCommand cg && (cg.GateIndex >= 0 || cg.Reason != null)
+                    // TRANSLATORS: A text in the path tools hud. {0} is the gate index
                     ? cg.Reason != null ? Translations.T(cg.Reason) : Translations.T("Gate {0} is built.", cg.GateIndex + 1) + Cost(cg.CostCents)
                     : null);
             spec.InstructionValues = () => new object[] { DisplayUnits.Height(10) };
@@ -181,7 +195,9 @@ namespace OpenSquare.UI
                     bool anyOpen = false;
                     foreach (WallGate g in w.Gates) anyOpen |= !g.Closed;
                     return anyOpen
+                        // TRANSLATORS: A text in the path tools hud. {0} is a value
                         ? (Translations.T("Close the gates of wall {0}.", w.Id), new FloodGateCommand(w.Id, -1, true))
+                        // TRANSLATORS: A text in the path tools hud. {0} is a value
                         : (Translations.T("Open the gates of wall {0}.", w.Id), new FloodGateCommand(w.Id, -1, false));
                 }
 
@@ -190,7 +206,9 @@ namespace OpenSquare.UI
                     bool anyOpen = false;
                     foreach (CanalGate g in c.Gates) anyOpen |= !g.Closed;
                     return anyOpen
+                        // TRANSLATORS: A text in the path tools hud. {0} is a value
                         ? (Translations.T("Close the gates of canal {0}: nothing runs along it and no boat passes.", c.Id), new CanalGateCommand(c.Id, -1, true))
+                        // TRANSLATORS: A text in the path tools hud. {0} is a value
                         : (Translations.T("Open the gates of canal {0}.", c.Id), new CanalGateCommand(c.Id, -1, false));
                 }
 
@@ -204,26 +222,34 @@ namespace OpenSquare.UI
             {
                 if (WallNear(p) is WaterWall w)
                 {
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value
                     if (!w.Breached) return (Translations.T("Wall {0} is whole.", w.Id), null);
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is an amount of money
                     return (Translations.T("Repair wall {0} for {1}.", w.Id, Money(Waterworks.RepairCents(w))), new RepairWallCommand(w.Id));
                 }
 
                 if (CanalNear(p) is WaterCanal c)
                 {
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value
                     if (!c.Breached) return (Translations.T("Canal {0} is whole.", c.Id), null);
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is an amount of money
                     return (Translations.T("Repair canal {0} for {1}.", c.Id, Money(Waterworks.CanalRepairCents(c))), new RepairCanalCommand(c.Id));
                 }
 
                 return (null, null);
             },
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RepairWallCommand r && (r.Reason != null || r.CostCents > 0) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + Cost(r.CostCents)
+                // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
                 : c is RepairCanalCommand rc && (rc.Reason != null || rc.Repaired) ? rc.Reason != null ? Translations.T(rc.Reason) : Translations.T("Repaired.") + Cost(rc.CostCents)
                 : null);
 
         static PathToolSpec RemovePipeline() => PickSpec("economy.oil.remove", Translations.Mark("Click an oil pipeline to take that stretch out."),
             (em, p) => OilPipelineSession.Current?.At(new MapPoint((int)p.x, (int)p.z)) is PipelineSegment s
+                // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is the label; {2} is a length
                 ? (Translations.T("Take out pipeline {0}: {1}, {2}.", s.Id, s.Type.Label, DisplayUnits.Length(s.LengthM)), new RemoveOilPipelineCommand(s.Id))
                 : (null, null),
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveOilPipelineCommand r && (r.Removed != 0 || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
         static PathToolSpec RemoveIrrigation() => PickSpec("water.irrigation.remove", Translations.Mark("Click an irrigation canal to remove its scheme."),
@@ -245,16 +271,20 @@ namespace OpenSquare.UI
                     }
                 }
 
+                // TRANSLATORS: A text in the path tools hud. {0} is the best
                 return best != null ? (Translations.T("Remove irrigation scheme {0}.", best.Id), new RemoveIrrigationCommand(best.Id)) : ((string, ISimCommand))(null, null);
             },
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveIrrigationCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
         static PathToolSpec RemoveMonorail() => PickSpec("transport.monorail.remove", Translations.Mark("Click a monorail's beam or station to take the line down."),
             (em, p) => MonorailEditor.LineNear(em, p, 25f) is int n && n > 0
                 ? MonorailEditor.RemoveRefusal(em, n) is string refused
                     ? (Translations.T(refused), (ISimCommand)null)   // another line starts on its beams (#1145): said before the click
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value
                     : (Translations.T("Take down monorail {0}.", n), new RemoveMonorailLineCommand(n))
                 : (null, null),
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveMonorailLineCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
 
         /// <summary>How near a funicular's track a click must be to take it up, metres.</summary>
@@ -262,20 +292,24 @@ namespace OpenSquare.UI
 
         static PathToolSpec RemoveFunicular() => PickSpec("transport.funicular.remove", Translations.Mark("Click a funicular's track or station to take it up."),
             (em, p) => FunicularLines.Find(em, p, FunicularPickMetres) is Entity e && e != Entity.Null
+                // TRANSLATORS: A text in the path tools hud. {0} is the funicular
                 ? (Translations.T("Take up funicular {0}.", em.GetComponentData<Funicular>(e).Number), new RemoveFunicularCommand(p, FunicularPickMetres))
                 : (null, null),
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveFunicularCommand r && r.Removed != null ? Translations.T("Removed.") : null);
 
         static PathToolSpec RemoveLift() => PickSpec("transport.lift.remove", Translations.Mark("Click a street lift to take it down."),
             (em, p) => StreetLiftEditor.Find(em, p, 20f) != Entity.Null
                 ? (Translations.T("Take down this street lift."), new RemoveStreetLiftCommand(p, 20f))
                 : (null, null),
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveStreetLiftCommand r && r.Removed != null ? Translations.T("Removed.") : null);
 
         static PathToolSpec CloseAirport() => PickSpec("transport.airport.remove", Translations.Mark("Click an airport to close it."),
             (em, p) => AirportEditor.Book(em).FindAt(p.x, p.z) != null
                 ? (Translations.T("Close this airport."), new RemoveAirportCommand(p.xz))
                 : (null, null),
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveAirportCommand r && r.Removed != null ? Translations.T("Closed.") : null);
 
         // ---------- A second deck ----------
@@ -300,10 +334,13 @@ namespace OpenSquare.UI
                 if (plan.Problem != ShareProblem.None && AddStructureDeckCommand.Why(plan.Problem) is string why) return (Translations.T(why), null);
                 string where = level switch
                 {
+                    // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
                     StructureLevel.Below => Translations.T("below"),
+                    // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
                     StructureLevel.Above => Translations.T("above"),
                     _ => left ? Translations.T("beside, on the left") : Translations.T("beside, on the right"),
                 };
+                // TRANSLATORS: A text in the path tools hud. {0} is the t; {1} is the where; {2} is a length; {3} is an amount of money
                 return (Translations.T("{0} {1}, {2}: paving {3}.", Translations.T(section.Name ?? string.Empty), where, DisplayUnits.Length(metres), Money(paving)),
                     new AddStructureDeckCommand(p, section, level, left));
             },

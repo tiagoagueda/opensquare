@@ -61,6 +61,7 @@ namespace OpenSquare.UI
                 chip.Add(Ui.Raw("M" + number.ToString(Translations.Culture), "os-line-chip-number"));
                 MonorailType type = MonorailCatalog.Type(line.TypeId);
                 string label = LineLabels.Of(number.ToString(Translations.Culture), TransitLineNames.Get(em, NamedLineKind.Monorail, number));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the label; {1} is the null
                 chip.tooltip = Translations.T("Monorail {0}: {1}", label, type != null ? Translations.T(type.Name) : line.TypeId);
                 m_List.Add(chip);
             }
@@ -86,6 +87,7 @@ namespace OpenSquare.UI
             badge.style.backgroundColor = ToColor(line.ColourRgb);
             badge.Add(new Icon(IconKind.Train).Classes("os-lead-sm"));
             badge.Add(Ui.Raw("M" + number.ToString(Translations.Culture), "os-line-badge-number"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the number
             badge.tooltip = Translations.T("Monorail {0}", number);
             head.Add(badge);
 
@@ -120,6 +122,7 @@ namespace OpenSquare.UI
                 MonorailLayout built = MonorailEditor.Built(em, e);
                 double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
+                // TRANSLATORS: A text in the lines panel (element os-note). {0} is the stations; {1} is a length; {2} is the trains; {3} is the headway seconds; {4} is the capacity per hour
                 m_Detail.Add(Ui.Raw(Translations.T("{0} stations, {1} of beam, {2} trains, one every {3} s, {4} people an hour each way.",
                     built.Stations, DisplayUnits.Length(built.BeamMetres), trains, Monorails.HeadwaySeconds(cycle, trains),
                     Monorails.CapacityPerHour(type, Monorails.HeadwaySeconds(cycle, trains))), "os-note"));
@@ -136,6 +139,7 @@ namespace OpenSquare.UI
                         string.Join(", ", shared), (int)MonorailJunctions.JunctionTrainsPerHour(type)), "os-note"));
 
                 var fleet = Ui.Box("os-row", "os-lines-section");
+                // TRANSLATORS: A label in the lines panel (element os-grow). Short text: keep the translation short too
                 fleet.Add(Ui.Text("Trains", "os-grow"));
                 fleet.Add(Ui.IconButton(IconKind.Minus, "One train fewer", () => CommandQueue.Enqueue(new SetMonorailTrainsCommand(number, System.Math.Max(1, line.Trains - 1)))));
                 fleet.Add(Ui.Raw(line.Trains.ToString(Translations.Culture), "os-econ-strong"));
@@ -143,6 +147,7 @@ namespace OpenSquare.UI
                 m_Detail.Add(fleet);
             }
 
+            // TRANSLATORS: A text in the lines panel (element os-note). {0} is a number; {1} is a number; {2} is an amount of money; {3} is an amount of money
             m_Detail.Add(Ui.Raw(Translations.T("Riders: {0} this month, {1} last month. Fares {2}, running costs {3} this month.",
                 DisplayUnits.Count(line.RidersThisMonth), DisplayUnits.Count(line.RidersLastMonth),
                 DisplayUnits.Money(line.FaresThisMonthCents / 100.0), DisplayUnits.Money(line.RunningThisMonthCents / 100.0)), "os-note"));

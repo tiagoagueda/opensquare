@@ -66,12 +66,14 @@ namespace OpenSquare.UI
 
             FactTone tone = r.Stage == LobbyStage.Granted ? FactTone.Good : r.Stage == LobbyStage.Refused ? FactTone.Bad : FactTone.Normal;
             view.Row(IconKind.Politics, Translations.T(PoliticsWorld.LobbyStatus(r)), null, tone);
+            // TRANSLATORS: A row in a panel in the state request inspector, beside the finance icon. {0} is an amount of money; {1} is an amount of money
             view.Row(IconKind.Finance, Translations.T("Costs {0}, of which the city pays {1}.", DisplayUnits.Money(r.CostCents / 100.0),
                 DisplayUnits.Money(r.CityShareCents / 100.0)));
 
             int id = r.Id;
             if (r.Stage == LobbyStage.Waiting)
             {
+                // TRANSLATORS: A text in the state request inspector. {0} is an amount of money
                 Button meet = Action(Translations.T("Meet the government about it ({0} from the party)", DisplayUnits.Money(w.LobbyMeetingCostCents / 100.0)),
                     w.PlayerIsMayor, () => SentCommands.Send(new LobbyMeetingCommand(id)));
                 meet.name = "state.meet"; // for scripted runs (-osuiscript)

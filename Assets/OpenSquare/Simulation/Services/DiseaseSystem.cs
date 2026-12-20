@@ -205,21 +205,27 @@ namespace OpenSquare.Simulation.Services
             {
                 case EpidemicNewsKind.Reported:
                     NotificationFeed.Post(clock.CalendarMs, NotificationArea.Services, Importance.Critical,
+                        // TRANSLATORS: A text in the disease system. {0} is a name
                         Translations.T("Epidemic warning: {0}", name),
+                        // TRANSLATORS: A text in the disease system. {0} is a name; {1} is the days to arrival
                         Translations.T("{0} is spreading abroad and is expected here in about {1} days. There is no vaccine. Advise the public, ready the hospitals, and be prepared to shut the schools or lock the city down.",
                             name, e.DaysToArrival(today)), alert: AlertKind.DisasterWarning);
                     break;
                 case EpidemicNewsKind.Arrived:
                     NotificationFeed.Post(clock.CalendarMs, NotificationArea.Services, Importance.Critical,
+                        // TRANSLATORS: A text in the disease system. {0} is a name
                         Translations.T("Epidemic: {0}", name),
                         e.Kind == EpidemicType.Cholera
                             ? Translations.T("Cholera has been found in the city. It spreads through sewage and dirty water: clean water, sewers and rubbish collection stop it; hospitals save the ill.")
+                            // TRANSLATORS: A text in the disease system. {0} is a name
                             : Translations.T("The first cases of {0} are in the city. Public health advice, shutting the schools and a lockdown slow it; clinics and hospitals save lives.", name),
                         StartOf(e));
                     break;
                 case EpidemicNewsKind.Over:
                     NotificationFeed.Post(clock.CalendarMs, NotificationArea.Services, Importance.Notable,
+                        // TRANSLATORS: A text in the disease system. {0} is a name
                         Translations.T("Epidemic over: {0}", name),
+                        // TRANSLATORS: A text in the disease system. {0} is the cases; {1} is the deaths
                         Translations.T("{0} fell ill and {1} died. The response can now be lifted.", e.Totals.Cases, e.Totals.Deaths));
                     break;
             }
@@ -308,7 +314,9 @@ namespace OpenSquare.Simulation.Services
                 if (Epidemics.Announce(pathogens[k].Id, illBy[k], people))
                 {
                     NotificationFeed.Post(clock.CalendarMs, NotificationArea.Services, Importance.Warning,
+                        // TRANSLATORS: A text in the disease system. {0} is the t
                         Translations.T("Outbreak: {0}", Translations.T(pathogens[k].Name)),
+                        // TRANSLATORS: A text in the disease system. {0} is the ill by
                         Translations.T("{0} people are ill. Clinics and vaccination slow the spread; the hospitals will fill.", illBy[k]));
                 }
             }

@@ -268,10 +268,13 @@ namespace OpenSquare.Core.Zoning
         {
             switch (kind)
             {
+                // TRANSLATORS: A name or label in the building ownership. Short text: keep the translation short too
                 case OwnerKind.Landlord: return Translations.Mark("a landlord");
                 case OwnerKind.Firm: return Translations.Mark("the firm using it");
                 case OwnerKind.OwnerOccupiers: return Translations.Mark("the households living in it");
+                // TRANSLATORS: A name or label in the building ownership. Short text: keep the translation short too
                 case OwnerKind.Municipality: return Translations.Mark("the municipality");
+                // TRANSLATORS: A name or label in the building ownership. Short text: keep the translation short too
                 case OwnerKind.State: return Translations.Mark("the state");
                 default: return Translations.Mark("not decided yet");
             }

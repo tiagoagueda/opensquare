@@ -37,9 +37,11 @@ namespace OpenSquare.UI
             foreach (CanalLock l in plan.Locks)
             {
                 if (sb.Length > 0) sb.Append(", ");
+                // TRANSLATORS: A text in the path tools hud. {0} is the chambers; {1} is a height
                 sb.Append(l.Staircase ? Translations.T("{0} × {1}", l.Chambers, DisplayUnits.Height(l.ChamberRiseM)) : DisplayUnits.Height(l.RiseM));
             }
 
+            // TRANSLATORS: A text in the path tools hud. {0} is the to string
             return " " + Translations.T("Lifts: {0}.", sb.ToString());
         }
 
@@ -93,12 +95,15 @@ namespace OpenSquare.UI
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
                 string price = c.StateOwned ? Translations.T("the state pays") : Money(plan.CostCents);
                 string what = plan.Lock.Navigable
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a height; {2} is the price
                     ? Translations.T("A lock on canal {0} here, lifting boats {1}: {2}.", c.Id, DisplayUnits.Height(plan.Lock.RiseM), price)
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a height; {2} is the price
                     : Translations.T("A weir on canal {0} here, dropping the water {1}: {2}.", c.Id, DisplayUnits.Height(plan.Lock.RiseM), price);
                 return (what, new PlaceCanalLockCommand(c.Id, p.xz));
             },
             c => c is PlaceCanalLockCommand placed && (placed.Index >= 0 || placed.Reason != null)
                 ? placed.Reason != null ? Translations.T(placed.Reason)
+                // TRANSLATORS: "A lock lifting {0} is built.": A text in the path tools hud. {0} is a height | "A weir dropping {0} is built.": A text in the path tools hud. {0} is a height
                 : (placed.Navigable ? Translations.T("A lock lifting {0} is built.", DisplayUnits.Height(placed.LiftM)) : Translations.T("A weir dropping {0} is built.", DisplayUnits.Height(placed.LiftM))) + Cost(placed.CostCents)
                 : null);
 
@@ -116,10 +121,13 @@ namespace OpenSquare.UI
                 LockPlacement plan = works.PlanRemoveHandLock(WaterworksSession.Ground(map), GroundModel.Current, c.Id, k, WaterworksSession.WaterAt(map), Editor || c.StateOwned);
                 if (plan.Reason != null) return (Translations.T(plan.Reason), null);
                 string what = c.Locks[k].Navigable
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a value
                     ? Translations.T("Take out lock {0} of canal {1}.", k + 1, c.Id)
+                    // TRANSLATORS: A text in the path tools hud. {0} is a value; {1} is a value
                     : Translations.T("Take out weir {0} of canal {1}.", k + 1, c.Id);
                 return (what + Cost(plan.CostCents), new RemoveCanalLockCommand(c.Id, c.Locks[k].Along));
             },
+            // TRANSLATORS: A text in the path tools hud. Short text: keep the translation short too
             c => c is RemoveCanalLockCommand r && (r.Removed || r.Reason != null) ? r.Reason != null ? Translations.T(r.Reason) : Translations.T("Removed.") : null);
     }
 }

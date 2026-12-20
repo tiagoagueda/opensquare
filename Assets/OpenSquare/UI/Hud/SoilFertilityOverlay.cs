@@ -34,6 +34,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the soil fertility overlay, beside the farm icon. Short text: keep the translation short too
                 Id = "soil", Name = "Soil fertility", Icon = IconKind.Farm,
                 IsShown = () => Shown,
                 Show = Show,
@@ -42,6 +43,7 @@ namespace OpenSquare.UI
             s_Ramp ??= SoilFertility.Ramp();
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the soil fertility overlay, beside the farm icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Farm, "Soil fertility", () => Show(false), lens: "soil");
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, Label, rows: 5,
                     hiddenName: Translations.T(SoilFertility.Label(FertilityClass.Unfit))));
@@ -92,6 +94,7 @@ namespace OpenSquare.UI
         }
 
         static string Label(float value) =>
+            // TRANSLATORS: A label in the soil fertility overlay. {0} is a number; {1} is the t
             Translations.T("{0} out of 100: {1}", DisplayUnits.Number(value * 100f, "0"), Translations.T(SoilFertility.Label(SoilFertility.ClassOf(value))));
 
         static string Note(NumberLayer layer)
@@ -103,9 +106,11 @@ namespace OpenSquare.UI
             float natural = SoilFertility.Natural(map.NumberLayers).Sample(at.x, at.y);
             NumberLayer depletion = SoilFertility.ExistingDepletion(map.NumberLayers);
             float worn = depletion == null ? 0f : depletion.Sample(at.x, at.y);
+            // TRANSLATORS: A label in the soil fertility overlay. {0} is the t; {1} is a number; {2} is a number
             string note = Translations.T("Where the camera looks: {0} ({1} out of 100; {2} by nature).",
                 Translations.T(SoilFertility.Label(SoilFertility.ClassOf(here))), DisplayUnits.Number(here * 100f, "0"),
                 DisplayUnits.Number(natural * 100f, "0"));
+            // TRANSLATORS: A text in the soil fertility overlay. {0} is a number; {1} is the round to int
             if (worn >= 0.01f) note += "\n" + Translations.T("Farming has worn out {0} points; left fallow, the soil wins back half in {1} years.",
                 DisplayUnits.Number(worn * 100f, "0"), Mathf.RoundToInt(SoilFertility.RecoveryHalfLifeYears));
             return note;

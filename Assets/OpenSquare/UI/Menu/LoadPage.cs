@@ -103,6 +103,7 @@ namespace OpenSquare.UI
         public static VisualElement Build(System.Action onOpened = null)
         {
             var page = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the load page (element os-h2). Short text: keep the translation short too
             page.Add(Ui.Text("Load", "os-h2"));
             var tabs = Ui.Box("os-tabs");
             var body = Ui.Box("os-col", "os-grow");
@@ -150,9 +151,11 @@ namespace OpenSquare.UI
                 item.Add(Ui.Box("os-col", "os-grow").With(Plain(e.Title, "os-list-item-title"), Plain(e.Detail + when, "os-note")));
                 if (showSaves && GameCatalog.Delete != null)
                 {
+                    // TRANSLATORS: "Delete": A text in the load page. Short text: keep the translation short too | "Delete?": A text in the load page. Short text: keep the translation short too
                     item.Add(Confirmed("Delete", "Delete?", () => GameCatalog.Delete(e.Path)));
                 }
 
+                // TRANSLATORS: "Open": A button label in the load page. Short text: keep the translation short too | "Play": A button label in the load page. Short text: keep the translation short too
                 item.Add(Ui.Button(showSaves ? "Open" : "Play", () =>
                 {
                     var errors = new List<string>();
@@ -189,11 +192,13 @@ namespace OpenSquare.UI
                 if (city.Population >= 0)
                 {
                     int residents = (int)System.Math.Min(city.Population, int.MaxValue);
+                    // TRANSLATORS: A text in the load page. {0} is the count
                     facts.Add(Translations.N(residents, "{0} resident", "{0} residents", DisplayUnits.Count(residents)));
                 }
 
                 GameEntry newest = city.Saves.Count > 0 ? city.Saves[0] : city.Earlier[0];
                 facts.Add(newest.GameDay);
+                // TRANSLATORS: A text in the load page. {0} is the when
                 facts.Add(Translations.T("saved {0}", When(newest.Modified)));
                 VisualElement head = Ui.Box("os-city-head").With(picture,
                     Ui.Box("os-col", "os-grow").With(Plain(city.Name, "os-city-title"), Plain(string.Join(" · ", facts), "os-note")));
@@ -211,6 +216,7 @@ namespace OpenSquare.UI
                     var nameField = new TextField { value = city.Name, maxLength = CitySaves.MaxGroupNameChars };
                     Ui.LocaliseTooltip(nameField, "The name this city is listed under. Its saves keep the city's own name.");
                     row.Add(nameField);
+                    // TRANSLATORS: A button label in the load page (element os-quiet). Short text: keep the translation short too
                     row.Add(Ui.Button("Rename", () =>
                     {
                         if (GameCatalog.RenameCity(city.CityId, nameField.value)) Show(true);
@@ -239,6 +245,7 @@ namespace OpenSquare.UI
                         if (show) openedEarlier.Add(key);
                         else openedEarlier.Remove(key);
                         earlier.SetShown(show);
+                    // TRANSLATORS: A button label in the load page. {0} is the count
                     }) { text = Translations.T("Earlier versions ({0})", city.Earlier.Count) });
                     toggle.AddToClassList("os-quiet");
                     box.Add(toggle);
@@ -286,7 +293,9 @@ namespace OpenSquare.UI
 
             page.RegisterCallback<DetachFromPanelEvent>(_ => DropPictures());
 
+            // TRANSLATORS: A button label in the load page. Short text: keep the translation short too
             saves = Ui.Button("Saved games", () => Show(true));
+            // TRANSLATORS: A button label in the load page. Short text: keep the translation short too
             scenarios = Ui.Button("Scenarios", () => Show(false));
             tabs.Add(saves);
             tabs.Add(scenarios);

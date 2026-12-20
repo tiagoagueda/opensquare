@@ -18,6 +18,7 @@ namespace OpenSquare.UI
             god = Rules.GodMode;
             if (god)
             {
+                // TRANSLATORS: A text in the player role. Short text: keep the translation short too
                 return Translations.T("God");
             }
 
@@ -35,6 +36,7 @@ namespace OpenSquare.UI
             }
 
             OfficeDefinition acting = state.ActingFor(player).FirstOrDefault();
+            // TRANSLATORS: A text in the player role. {0} is a name (of the acting)
             return acting == null ? null : Translations.T("Acting {0}", acting.Name);
         }
     }

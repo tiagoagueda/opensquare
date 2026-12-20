@@ -522,32 +522,47 @@ namespace OpenSquare.Core.Utilities
                 lines.Add(Gravity(UtilityKind.Storm, mm, UtilityLayer.StormDrainage, mm <= 600));
             }
 
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             // Gas: polyethylene mains at 4 bar in the streets, steel at 20 bar from the city gate.
             // Capacity is the heat they carry, watts (natural gas at about 10.5 kWh/m³, 10 m/s).
             lines.Add(Flow(UtilityKind.Gas, "gas.pipe_63", Translations.Mark("Gas main, {0}"), 63, UtilityLayer.GasDistribution, 4_000_000, 9_000_000, true));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Gas, "gas.pipe_110", Translations.Mark("Gas main, {0}"), 110, UtilityLayer.GasDistribution, 12_000_000, 14_000_000, true));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Gas, "gas.pipe_200", Translations.Mark("Gas main, {0}"), 200, UtilityLayer.GasDistribution, 40_000_000, 25_000_000, true));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Gas, "gas.steel_300", Translations.Mark("High-pressure gas pipeline, {0}"), 300, UtilityLayer.GasTransmission, 400_000_000, 90_000_000, false));
 
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             // Fibre: cables of 96 and 288 fibres in ducts; on a 1:32 split each fibre serves 32 premises.
             lines.Add(Flow(UtilityKind.Fibre, "fibre.cable_96", Translations.Mark("Fibre cable, {0} fibres"), 96, UtilityLayer.TelecomAccess, 96 * 32, 3_000_000, true, TelecomTechnology.Fibre));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Fibre, "fibre.cable_288", Translations.Mark("Fibre cable, {0} fibres"), 288, UtilityLayer.TelecomAccess, 288 * 32, 4_500_000, true, TelecomTechnology.Fibre));
 
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             // Copper: telephone cables of 100 and 600 pairs in ducts, and 20 pairs on poles; one pair per premises.
             lines.Add(Flow(UtilityKind.Copper, "copper.cable_100", Translations.Mark("Telephone cable, {0} pairs"), 100, UtilityLayer.TelecomAccess, 100, 2_000_000, true, TelecomTechnology.Telephone));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Copper, "copper.cable_600", Translations.Mark("Telephone cable, {0} pairs"), 600, UtilityLayer.TelecomAccess, 600, 3_500_000, true, TelecomTechnology.Telephone));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             LineType poles = Flow(UtilityKind.Copper, "copper.overhead_20", Translations.Mark("Overhead telephone line, {0} pairs"), 20, UtilityLayer.TelecomAccess, 20, 800_000, true, TelecomTechnology.Telephone);
             poles.Overhead = true;
             lines.Add(poles);
 
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             // Cable television: a coaxial trunk from the headend and the distribution cable in the streets, a tap per premises.
             lines.Add(Flow(UtilityKind.Coax, "coax.cable", Translations.Mark("Cable television cable, {0} taps"), 500, UtilityLayer.TelecomAccess, 500, 2_500_000, true, TelecomTechnology.CableTv));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Coax, "coax.trunk", Translations.Mark("Cable television trunk, {0} taps"), 5_000, UtilityLayer.TelecomAccess, 5_000, 4_000_000, true, TelecomTechnology.CableTv));
 
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             // District heating: pre-insulated flow and return pairs, 40 K apart, 1.5 m/s; capacity in watts of heat.
             lines.Add(Flow(UtilityKind.Heating, "heat.pipe_100", Translations.Mark("District heating pipe, {0}"), 100, UtilityLayer.HeatingDistribution, 2_000_000, 120_000_000, true));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Heating, "heat.pipe_200", Translations.Mark("District heating pipe, {0}"), 200, UtilityLayer.HeatingDistribution, 8_000_000, 180_000_000, true));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Heating, "heat.pipe_300", Translations.Mark("District heating pipe, {0}"), 300, UtilityLayer.HeatingDistribution, 17_000_000, 260_000_000, false));
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             lines.Add(Flow(UtilityKind.Heating, "heat.pipe_400", Translations.Mark("District heating pipe, {0}"), 400, UtilityLayer.HeatingDistribution, 31_000_000, 340_000_000, false));
 
             BuiltInLines = lines;
@@ -646,49 +661,67 @@ namespace OpenSquare.Core.Utilities
 
                 new FacilityType { Id = "water.bulk_connection", Name = Translations.Mark("Bulk water connection"), Kind = UtilityKind.Water, Layer = UtilityLayer.WaterBulk,
                     Role = FacilityRole.OutsideConnection, Capacity = 300_000, HeadAboveGroundMm = 50_000, Size = 10 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.river_works", Name = Translations.Mark("River intake and treatment works, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.Producer, Capacity = 200_000, Output = OutputProfile.RiverFlow, HeadAboveGroundMm = 60_000, WhPerM3 = 500,
                     Site = SiteRequirement.FreshWater, Size = 120, CostCents = 2_500_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.river_intake", Name = Translations.Mark("River intake, raw water, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.Producer, Capacity = 300_000, Output = OutputProfile.RiverFlow, HeadAboveGroundMm = 30_000, WhPerM3 = 120, RawWater = true,
                     Site = SiteRequirement.River, Size = 30, CostCents = 400_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.lake_intake", Name = Translations.Mark("Lake intake tower, raw water, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.Producer, Capacity = 200_000, Output = OutputProfile.LakeLevel, HeadAboveGroundMm = 30_000, WhPerM3 = 150, RawWater = true,
                     Site = SiteRequirement.Lake, Size = 20, CostCents = 350_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.reservoir_intake", Name = Translations.Mark("Reservoir intake tower, raw water, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.Producer, Capacity = 500_000, Output = OutputProfile.Constant, HeadAboveGroundMm = 10_000, WhPerM3 = 60, RawWater = true,
                     Site = SiteRequirement.Reservoir, Size = 20, CostCents = 600_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.treatment_works", Name = Translations.Mark("Water treatment works, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.WaterTreatment, Capacity = 300_000, HeadAboveGroundMm = 60_000, WhPerM3 = 400, Size = 130, CostCents = 2_200_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.well", Name = Translations.Mark("Borehole well, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.Producer, Capacity = 15_000, HeadAboveGroundMm = 50_000, WhPerM3 = 600, WellDepthM = 80, Size = 10, CostCents = 30_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.wellfield", Name = Translations.Mark("Well field, 4 boreholes, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.Producer, Capacity = 60_000, HeadAboveGroundMm = 50_000, WhPerM3 = 650, WellDepthM = 120, Boreholes = 4, Size = 90, CostCents = 160_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.desalination", Name = Translations.Mark("Desalination plant, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterSources,
                     Role = FacilityRole.Producer, Capacity = 100_000, HeadAboveGroundMm = 60_000, WhPerM3 = 3_500,
                     Site = SiteRequirement.Sea, Size = 100, CostCents = 4_000_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.reservoir", Name = Translations.Mark("Service reservoir, {0}"), Figures = NameFigures.Storage, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterDistribution,
                     Role = FacilityRole.Reservoir, Capacity = 300_000, HeadAboveGroundMm = 5_000, StorageLitres = 5_000_000, Size = 40, CostCents = 250_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "water.tower", Name = Translations.Mark("Water tower, {0}"), Figures = NameFigures.Storage, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterDistribution,
                     Role = FacilityRole.Reservoir, Capacity = 100_000, HeadAboveGroundMm = 30_000, StorageLitres = 1_000_000, Size = 16, CostCents = 150_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value; {1} is a value
                 new FacilityType { Id = "water.pump", Name = Translations.Mark("Pumping station, {0}, {1}"), Figures = NameFigures.FlowAndHead, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterDistribution,
                     Role = FacilityRole.Pump, Capacity = 150_000, HeadAboveGroundMm = 60_000, WhPerM3 = 235, Size = 12, CostCents = 80_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value; {1} is a value
                 // A small booster pumping station, drawn as the starter pack's brick pump house (#436).
                 new FacilityType { Id = "water.pump_small", Name = Translations.Mark("Pumping station, {0}, {1}"), Figures = NameFigures.FlowAndHead, Kind = UtilityKind.Water, Layer = UtilityLayer.WaterDistribution,
                     Role = FacilityRole.Pump, Capacity = 50_000, HeadAboveGroundMm = 40_000, WhPerM3 = 160, Size = 15, CostCents = 40_000_000, Model = "core.europe-starter/pumping-station" },
 
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "sewage.connection", Name = Translations.Mark("Connection to the regional interceptor, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Sewage, Layer = UtilityLayer.SewageTreatment,
                     Role = FacilityRole.OutsideConnection, Capacity = 300_000, Size = 10 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "sewage.treatment_small", Name = Translations.Mark("Wastewater treatment works, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Sewage, Layer = UtilityLayer.SewageTreatment,
                     Role = FacilityRole.Treatment, Capacity = 50_000, WhPerM3 = 450, Site = SiteRequirement.AnyWater, Size = 110, CostCents = 1_500_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "sewage.treatment_large", Name = Translations.Mark("Wastewater treatment works, {0}"), Figures = NameFigures.Flow, Kind = UtilityKind.Sewage, Layer = UtilityLayer.SewageTreatment,
                     Role = FacilityRole.Treatment, Capacity = 400_000, WhPerM3 = 350, Site = SiteRequirement.AnyWater, Size = 280, CostCents = 9_000_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value; {1} is a value
                 new FacilityType { Id = "sewage.lift", Name = Translations.Mark("Sewage lift station, {0}, {1}"), Figures = NameFigures.FlowAndHead, Kind = UtilityKind.Sewage, Layer = UtilityLayer.SewageCollection,
                     Role = FacilityRole.Pump, Capacity = 100_000, HeadAboveGroundMm = 15_000, WhPerM3 = 80, Size = 8, CostCents = 60_000_000 },
                 new FacilityType { Id = "storm.outfall", Name = Translations.Mark("Storm outfall"), Kind = UtilityKind.Storm, Layer = UtilityLayer.StormDrainage,
                     Role = FacilityRole.Outfall, Capacity = 0, Site = SiteRequirement.AnyWater, Size = 6, CostCents = 15_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value
                 new FacilityType { Id = "storm.basin", Name = Translations.Mark("Stormwater retention basin, {0}"), Figures = NameFigures.Storage, Kind = UtilityKind.Storm, Layer = UtilityLayer.StormDrainage,
                     Role = FacilityRole.Basin, Capacity = 2_000_000, StorageLitres = 20_000_000, DrainMlPerS = 150_000, Size = 90, CostCents = 400_000_000 },
+                // TRANSLATORS: A name or label in the utility catalog. {0} is a value; {1} is a value
                 new FacilityType { Id = "storm.pump", Name = Translations.Mark("Stormwater pumping station, {0}, {1}"), Figures = NameFigures.FlowAndHead, Kind = UtilityKind.Storm, Layer = UtilityLayer.StormDrainage,
                     Role = FacilityRole.Pump, Capacity = 500_000, HeadAboveGroundMm = 8_000, WhPerM3 = 40, Size = 14, CostCents = 150_000_000 },
 
@@ -804,6 +837,7 @@ namespace OpenSquare.Core.Utilities
         static LineType Pipe(int mm, UtilityLayer layer, bool service) => new LineType
         {
             Id = $"water.pipe_{mm}",
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             Name = Translations.Mark("Water main, {0}"),
             NameArgument = mm,
             NameInMillimetres = true,
@@ -858,6 +892,7 @@ namespace OpenSquare.Core.Utilities
         static LineType Gravity(UtilityKind kind, ushort mm, UtilityLayer layer, bool service) => new LineType
         {
             Id = kind == UtilityKind.Sewage ? $"sewage.pipe_{mm}" : $"storm.pipe_{mm}",
+            // TRANSLATORS: "Sewer, {0}": A name or label in the utility catalog. {0} is a value | "Storm drain, {0}": A name or label in the utility catalog. {0} is a value
             Name = kind == UtilityKind.Sewage ? Translations.Mark("Sewer, {0}") : Translations.Mark("Storm drain, {0}"),
             NameArgument = mm,
             NameInMillimetres = true,
@@ -878,6 +913,7 @@ namespace OpenSquare.Core.Utilities
         static LineType RisingMain(ushort mm) => new LineType
         {
             Id = $"sewage.rising_{mm}",
+            // TRANSLATORS: A name or label in the utility catalog. {0} is a value
             Name = Translations.Mark("Rising main, {0}"),
             NameArgument = mm,
             NameInMillimetres = true,

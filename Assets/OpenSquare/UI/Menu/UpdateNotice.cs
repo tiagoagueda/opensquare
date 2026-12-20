@@ -123,6 +123,7 @@ namespace OpenSquare.UI
 
                     break;
                 case SelfUpgrade.StartKind.Upgraded:
+                    // TRANSLATORS: A text in the update notice. {0} is the version
                     s_StartNotice = Translations.T("Upgraded to version {0}.", action.Version);
                     // The helper deletes the work folder; if it has given up waiting, this does, a little later.
                     Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => SelfUpgrade.TidyAfterUpgrade(install));
@@ -256,6 +257,7 @@ namespace OpenSquare.UI
                     settings.UpdateSkippedVersion, settings.UpdateRemindAfterUnix, Now);
                 arrow.SetShown(show);
                 if (!show) card.SetShown(false);
+                // TRANSLATORS: A tooltip in the update notice. {0} is the update latest version
                 arrow.tooltip = Translations.T("Version {0} is out", settings.UpdateLatestVersion);
                 if (phase == Phase.Downloading)
                 {
@@ -304,6 +306,7 @@ namespace OpenSquare.UI
                     card.Add(failed);
                     if (!string.IsNullOrEmpty(detail)) card.Add(Ui.Raw(detail, "os-note", "os-wrap"));
                     buttons.Add(Ui.IconButton(IconKind.Link, "Open the release page", OpenPage));
+                    // TRANSLATORS: A button label in the update notice, beside the restore icon. Short text: keep the translation short too
                     buttons.Add(Ui.IconButton(IconKind.Restore, "Try again", Upgrade));
                     break;
                 default:
@@ -335,6 +338,7 @@ namespace OpenSquare.UI
             if (s_Progress == null || s_Progress.parent != card)
             {
                 card.Clear();
+                // TRANSLATORS: A label in the update notice (element os-h3). Short text: keep the translation short too
                 card.Add(Ui.Text("Downloading", "os-h3"));
                 s_Progress = Ui.Raw(string.Empty, "os-note");
                 card.Add(s_Progress);
@@ -352,6 +356,7 @@ namespace OpenSquare.UI
             {
             }
 
+            // TRANSLATORS: A label in the update notice. {0} is a value
             s_Progress.text = Translations.T("{0} MB so far", (bytes / (1024 * 1024)).ToString(System.Globalization.CultureInfo.CurrentCulture));
         }
 
@@ -532,6 +537,7 @@ namespace OpenSquare.UI
                 box.SetShown(false);
                 openSupport?.Invoke();
             }, Translations.T("Enjoying OpenSquare? Support it.") + "\n" + Translations.T("Free, and it stays free."));
+            // TRANSLATORS: A button label in the update notice, beside the close icon. Short text: keep the translation short too
             Button close = Ui.IconButton(IconKind.Close, "Hide", () =>
             {
                 s_SupportShown = false;

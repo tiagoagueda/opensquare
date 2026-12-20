@@ -50,11 +50,13 @@ namespace OpenSquare.Core.Modding
             {
                 if (ReplacedBy != null)
                 {
+                    // TRANSLATORS: A text in the mod save change. {0} is a value; {1} is the saved; {2} is a list of names, joined with commas
                     return Translations.T("{0} {1} is replaced by {2}, which load in its place: what this city has from {0} comes from them where they have the same assets.", Id, Saved, string.Join(", ", ReplacedBy));
                 }
 
                 if (Used.HasValue)
                 {
+                    // TRANSLATORS: A text in the mod save change. {0} is a value; {1} is the value; {2} is the saved
                     return Translations.T("{0} {1} loads instead of {2}: what this city has from it stays, but may look or work differently.", Id, Used.Value, Saved);
                 }
 
@@ -64,14 +66,19 @@ namespace OpenSquare.Core.Modding
                     int placed = Usage.Value.Placed;
                     if (buildings == 0 && placed == 0)
                     {
+                        // TRANSLATORS: A text in the mod save change. {0} is a value; {1} is the saved
                         return Translations.T("{0} {1} is left out; this city has no buildings or placed assets from it.", Id, Saved);
                     }
 
+                    // TRANSLATORS: A text in the mod save change. {0} is a value; {1} is the saved; {2} is the n; {3} is the n
                     return Translations.T("{0} {1} is left out: {2} and {3} from it will be missing from this city.", Id, Saved,
+                        // TRANSLATORS: A text in the mod save change. {0} is the count
                         Translations.N(buildings, "{0} building", "{0} buildings", buildings),
+                        // TRANSLATORS: A text in the mod save change. {0} is the count
                         Translations.N(placed, "{0} placed asset", "{0} placed assets", placed));
                 }
 
+                // TRANSLATORS: A text in the mod save change. {0} is a value; {1} is the saved
                 return Translations.T("{0} {1} is left out: buildings, vehicles and anything else this city has from it will be missing.", Id, Saved);
             }
         }
@@ -123,7 +130,9 @@ namespace OpenSquare.Core.Modding
         /// <summary>Why each id in <see cref="CanGet"/> is worth getting, for the player.</summary>
         public string GetReason(string id) =>
             !Enabled.Contains(id) || !GetRanges.TryGetValue(id, out VersionRange r) || r != VersionRange.Any
+                // TRANSLATORS: A text in the mod preflight result. {0} is a value
                 ? Translations.T("Get {0}: it can be installed, and nothing needs to be turned off for it.", id)
+                // TRANSLATORS: A text in the mod preflight result. {0} is a value
                 : Translations.T("Get a version of {0} that works on this game version, instead of turning it off.", id);
 
         internal void AddGet(string id, VersionRange range)
@@ -274,6 +283,7 @@ namespace OpenSquare.Core.Modding
                     string now = installedCommit(id);
                     if (string.IsNullOrEmpty(now) || string.Equals(now, commit, StringComparison.OrdinalIgnoreCase)) continue;
                     result.CheckOuts.Add((id, commit, now));
+                    // TRANSLATORS: A text in the mod preflight. {0} is a value; {1} is the short; {2} is the short
                     result.SaveDifferences.Add(Translations.T("{0} is installed from git at commit {1}; this city was made with commit {2}.",
                         id, GitAddress.Short(now), GitAddress.Short(commit)));
                 }

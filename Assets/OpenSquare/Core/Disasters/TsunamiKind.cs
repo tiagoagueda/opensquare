@@ -113,6 +113,7 @@ namespace OpenSquare.Core.Disasters
         public static ITsunamiWorld World { get; set; }
 
         public override string Id => DisasterIds.Tsunami;
+        // TRANSLATORS: A name or label in the tsunami kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Tsunami");
         public override DisasterHazard Hazards => DisasterHazard.Water;
 
@@ -378,14 +379,19 @@ namespace OpenSquare.Core.Disasters
         public static string Minutes(double seconds)
         {
             double min = Math.Max(0, seconds) / 60d;
+            // TRANSLATORS: A text in the tsunami readout. {0} is the count
             if (min < 90) return Translations.N((long)Math.Round(min), "{0} minute", "{0} minutes", Setup.DisplayUnits.Count((long)Math.Round(min)));
+            // TRANSLATORS: A text in the tsunami readout. {0} is a number
             return Translations.T("{0} hours", Setup.DisplayUnits.Number(min / 60d, "0.#"));
         }
 
         public static string Title(TsunamiNotice what) => what switch
         {
+            // TRANSLATORS: A text in the tsunami readout. Short text: keep the translation short too
             TsunamiNotice.Coming => Translations.T("Tsunami coming"),
+            // TRANSLATORS: A text in the tsunami readout. Short text: keep the translation short too
             TsunamiNotice.FirstWave => Translations.T("Tsunami strikes"),
+            // TRANSLATORS: A text in the tsunami readout. Short text: keep the translation short too
             _ => Translations.T("Tsunami over"),
         };
 
@@ -399,18 +405,22 @@ namespace OpenSquare.Core.Disasters
                     string cause = t.Cause == TsunamiCause.Landslide
                         ? Translations.T("A landslide into the sea has set off a tsunami.")
                         : !float.IsNaN(t.Magnitude)
+                            // TRANSLATORS: A text in the tsunami readout. {0} is a number; {1} is a length
                             ? Translations.T("An earthquake of magnitude {0} under the sea {1} away has set off a tsunami.",
                                 Setup.DisplayUnits.Number(t.Magnitude, "0.0"), Setup.DisplayUnits.Length(t.First != null ? Distance(t, t.First) : 0))
                             : Translations.T("A tsunami has been set off.");
+                    // TRANSLATORS: A text in the tsunami readout. {0} is a height; {1} is the minutes
                     string body = cause + " " + Translations.T("Waves up to {0} high reach the coast in {1}, the second often the largest.",
                         Setup.DisplayUnits.Height(t.HeightM), Minutes(t.FirstArrivalS));
                     return body + " " + Translations.T("Close the gates in the flood walls and get people to high ground.");
                 }
                 case TsunamiNotice.FirstWave:
+                    // TRANSLATORS: A text in the tsunami readout. {0} is the minutes
                     return Translations.T("The first wave has reached the coast. More follow for {0}: stay on high ground until the all clear.",
                         Minutes(t.EndS - t.FirstArrivalS));
                 default:
                 {
+                    // TRANSLATORS: A text in the tsunami readout. {0} is a number; {1} is a number; {2} is a number
                     string body = Translations.T("The last wave has gone back. {0} people died, {1} were hurt and {2} got out of the water's way.",
                         Setup.DisplayUnits.Count(toll.Deaths), Setup.DisplayUnits.Count(toll.Injured), Setup.DisplayUnits.Count(toll.Evacuated));
                     if (!warned) body += " " + Translations.T("No warning came before the water: a tide gauge on the coast gives about 20 minutes, sirens bring it to everyone.");
@@ -430,6 +440,7 @@ namespace OpenSquare.Core.Disasters
         {
             if (t == null) return string.Empty;
             if (t.Stations.Count == 0) return Translations.T("A tsunami that floods nothing here: no open sea, or waves too low.");
+            // TRANSLATORS: A text in the tsunami readout. {0} is a height; {1} is a number; {2} is the minutes; {3} is a number; {4} is the minutes
             string text = Translations.T("Waves up to {0} at {1} places on the coast, the first {2} after it was set off; {3} waves {4} apart.",
                 Setup.DisplayUnits.Height(t.HeightM), Setup.DisplayUnits.Count(t.Stations.Count), Minutes(t.FirstArrivalS),
                 Setup.DisplayUnits.Count(t.Waves), Minutes(t.PeriodS));

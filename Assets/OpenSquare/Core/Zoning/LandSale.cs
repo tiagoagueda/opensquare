@@ -30,6 +30,7 @@ namespace OpenSquare.Core.Zoning
             return new ProposalRequest
             {
                 Kind = Decisions.SellLand,
+                // TRANSLATORS: A heading in the land sale. {0} is a value; {1} is a value
                 Title = "Sell a municipal building with {0} homes for {1}",
                 TitleArgs = new object[] { Math.Max(0, homes), LocalText.Money(priceCents) },
                 CostCents = Math.Max(0, priceCents),

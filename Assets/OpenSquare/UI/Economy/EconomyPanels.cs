@@ -38,10 +38,15 @@ namespace OpenSquare.UI.Economy
 
         static readonly (FinanceTab, string)[] s_FinanceTabs =
         {
+            // TRANSLATORS: A name or label in the economy panels. Short text: keep the translation short too
             (FinanceTab.Treasury, Translations.Mark("Treasury")),
+            // TRANSLATORS: A name or label in the economy panels. Short text: keep the translation short too
             (FinanceTab.Budget, Translations.Mark("Budget")),
+            // TRANSLATORS: A name or label in the economy panels. Short text: keep the translation short too
             (FinanceTab.Services, Translations.Mark("Services")),
+            // TRANSLATORS: A name or label in the economy panels. Short text: keep the translation short too
             (FinanceTab.Incentives, Translations.Mark("Incentives")),
+            // TRANSLATORS: A name or label in the economy panels. Short text: keep the translation short too
             (FinanceTab.Concessions, Translations.Mark("Concessions")),
         };
 
@@ -57,6 +62,7 @@ namespace OpenSquare.UI.Economy
         {
             (EconomyTab.Firms, Translations.Mark("Firms and jobs")),
             (EconomyTab.Goods, Translations.Mark("Goods and trade")),
+            // TRANSLATORS: A name or label in the economy panels. Short text: keep the translation short too
             (EconomyTab.Housing, Translations.Mark("Housing")),
         };
 
@@ -101,9 +107,11 @@ namespace OpenSquare.UI.Economy
             m_Concessions = new ConcessionsView();
             s_Instance = this;
             m_Root = Ui.CreateDocument(gameObject, 1);
+            // TRANSLATORS: A text in the economy panels, beside the finance icon. Short text: keep the translation short too
             // The finances and the economy are frames in the Manage slot (#456, #457), each with its own id: the tool's.
             m_FinanceFrame = new PanelFrame("economy.budget", HudSlot.Manage, IconKind.Finance, "Finances");
             m_FinanceFrame.SetHelp();
+            // TRANSLATORS: A text in the economy panels, beside the economy icon. Short text: keep the translation short too
             m_EconomyFrame = new PanelFrame("economy.economy", HudSlot.Manage, IconKind.Economy, "Economy");
             m_EconomyFrame.SetHelp();
             foreach (PanelFrame frame in new[] { m_FinanceFrame, m_EconomyFrame })
@@ -141,11 +149,13 @@ namespace OpenSquare.UI.Economy
         {
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the economy panels, beside the finance icon. Short text: keep the translation short too
                 Id = "economy.budget", Group = "City", Order = 90, Name = "Budget", Icon = IconKind.Finance,
                 IsActive = () => m_Page == Page.Budget, Toggle = () => Show(m_Page == Page.Budget ? Page.None : Page.Budget),
             });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the economy panels, beside the economy icon. Short text: keep the translation short too
                 Id = "economy.economy", Group = "City", Order = 90, Name = "Economy", Icon = IconKind.Economy,
                 IsActive = () => m_Page == Page.Economy, Toggle = () => Show(m_Page == Page.Economy ? Page.None : Page.Economy),
             });
@@ -310,6 +320,7 @@ namespace OpenSquare.UI.Economy
 
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
 
+        // TRANSLATORS: A text in the economy panels. {0} is a number
         // In the player's language (issue #549): DisplayUnits formats with the game's culture.
         static string Percent(int bp) => Translations.T("{0} %", DisplayUnits.Number(bp / 100.0, bp % 100 == 0 ? "0" : bp % 10 == 0 ? "0.0" : "0.00"));
 
@@ -394,22 +405,30 @@ namespace OpenSquare.UI.Economy
                 case "transfer": return Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
                 // The state's co-funding the mayor lobbied for (issue #325) is a grant the rules do not list.
                 case "grant" when id.StartsWith(ChallengeCommandUtil.LinePrefix.Substring(6), StringComparison.Ordinal):
+                    // TRANSLATORS: A text in the economy panels. {0} is the words
                     // A state challenge met (issue #651): grant:challenge_<id>.
                     return Translations.T("Challenge met: {0}", ChallengeViews.Words(id.Substring(ChallengeCommandUtil.LinePrefix.Length - 6)));
                 case "grant": return Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name ?? world.Budget.Grants.FirstOrDefault(g => g.Rule.Id == id)?.Rule.Name ?? id);
+                // TRANSLATORS: A text in the economy panels. {0} is the t
                 case "clawback": return Translations.T("Grant clawed back: {0}", Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name
                     ?? world.Budget.Grants.FirstOrDefault(g => g.Rule.Id == id)?.Rule.Name ?? id));
                 case "cofunding": return Translations.T("Our share of state works");
+                // TRANSLATORS: A text in the economy panels. {0} is a value
                 case "loan": return Translations.T("Loan {0} received", id);
+                // TRANSLATORS: A text in the economy panels. {0} is a value
                 case "interest": return Translations.T("Interest on loan {0}", id);
+                // TRANSLATORS: A text in the economy panels. {0} is a value
                 case "principal": return Translations.T("Repayment of loan {0}", id);
                 case "upkeep": return Translations.T(world.Budget.RecurringCosts.FirstOrDefault(c => c.Id == id)?.Name ?? id);
                 case "construction": return Translations.T("Construction and terraforming");
                 case "disposal": return DisposalName(id);
+                // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                 case "sales": return id == "recycling" ? Translations.T("Recycled materials sold") : id == "composting" ? Translations.T("Compost sold") : line;
                 case "incentive": return Translations.T("Rent paid for new firms (incentive)");
                 case "subsidy": return id == "rooftop_solar" ? Translations.T("Rooftop solar subsidies") : line;
+                // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                 case "overdraft": return Translations.T("Overdraft interest");
+                // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                 case "repairs": return id == "bridges" ? Translations.T("Bridge inspections and repairs") : Translations.T("Road resurfacing");
                 case "flood": return id == "roads" ? Translations.T("Flood repairs: streets") : Translations.T("Flood repairs: public buildings");
                 case "events": return Translations.T("Sports events: tickets and running costs");
@@ -417,6 +436,7 @@ namespace OpenSquare.UI.Economy
                 case "assets": return id == "rents" ? Translations.T("Rents of the shops and restaurants in the city's landmarks") : line;
                 case "trade": return Translations.T("Electricity and water sold to neighbours");
                 case "fines": return id == "river_flow" ? Translations.T("Fines: the river below a dam kept under its minimum flow") : line;
+                // TRANSLATORS: A text in the economy panels. {0} is the t
                 case "backlog": return Translations.T("Maintenance put off, now done: {0}", Translations.T(Departments.All.FirstOrDefault(d => d.Id == id)?.Name ?? id));
                 default: return line;
             }
@@ -427,17 +447,24 @@ namespace OpenSquare.UI.Economy
         {
             "export" => Translations.T("Waste trucked out of the city"),
             "haul" => Translations.T("Waste hauled to the facilities"),
+            // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
             "landfill" => Translations.T("Landfill tax"),
+            // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
             "incinerator" => Translations.T("Incineration tax"),
+            // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
             _ => Translations.T("Waste disposal"),
         };
 
         /// <summary>A budget line of utility bills the city collects (<see cref="Core.Utilities.UtilityTariffs"/>).</summary>
         static string TariffName(string id) => id switch
         {
+            // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
             "electricity" => Translations.T("Electricity bills"),
+            // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
             "water" => Translations.T("Water bills"),
+            // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
             "sewage" => Translations.T("Sewage bills"),
+            // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
             "gas" => Translations.T("Gas bills"),
             "heating" => Translations.T("District heating bills"),
             _ => id,
@@ -448,14 +475,19 @@ namespace OpenSquare.UI.Economy
         {
             if (b.Insolvent)
             {
+                // TRANSLATORS: A text in the economy panels. {0} is the overdrawn months; {1} is the over limit months
                 string tip = Translations.T("Insolvent: overdrawn {0} months running, over the debt limit {1} months running.", b.OverdrawnMonths, b.OverLimitMonths)
                     + "\n" + Translations.T("Accepting bankruptcy hands the finances to the state: debts rolled into one long loan, taxes at their maximum, no new loans, a monthly ceiling on one-off spending. A scenario is lost and goes on as a sandbox.");
+                // TRANSLATORS: "Accept bankruptcy": A text in the economy panels, beside the critical icon. Short text: keep the translation short too
                 Button accept = Small(IconKind.Critical, "Accept bankruptcy", () => CommandQueue.Enqueue(new DeclareBankruptcyCommand()));
+                // TRANSLATORS: A text in the economy panels, beside the critical icon. Short text: keep the translation short too
                 m_Body.Add(Line(new Icon(IconKind.Critical), tip, Cell(Translations.T("Insolvent"), "os-econ-strong", "os-econ-bad"), Ui.Box("os-grow"), accept));
             }
             else if (b.UnderOversight)
             {
+                // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money
                 string tip = Translations.T("Bankrupt: the state runs the finances. One-off spending this month {0} of {1} allowed.", Money(b.OneOffSpentThisMonthCents), Money(b.OversightSpendingCapCents))
+                    // TRANSLATORS: A text in the economy panels. {0} is the min oversight months; {1} is the recovery months needed; {2} is the recovery months
                     + "\n" + Translations.T("The programme ends after {0} months once the balance is positive and the debt within the limit for {1} months running ({2} so far).",
                         MunicipalBudget.MinOversightMonths, MunicipalBudget.RecoveryMonthsNeeded, b.RecoveryMonths);
                 m_Body.Add(Line(new Icon(IconKind.Politics), tip, Cell(Translations.T("Under the state's recovery programme"), "os-econ-strong", "os-econ-bad")));
@@ -471,6 +503,7 @@ namespace OpenSquare.UI.Economy
             BudgetMonth month = last ?? b.Current;
 
             var top = Ui.Box("os-row", "os-wrap");
+            // TRANSLATORS: "Balance": A row in a panel in the economy panels, beside the money icon. Short text: keep the translation short too
             top.Add(Stat(IconKind.Money, b.UnlimitedMoney ? "∞" : Money(b.BalanceCents), "Balance", b.Overdrawn ? "os-econ-bad" : null));
             top.Add(Stat(IconKind.Income, Money(month.TotalIncome), last == null ? "Income this month so far" : "Income last month"));
             top.Add(Stat(IconKind.Expense, Money(month.TotalExpenses), last == null ? "Spending this month so far" : "Spending last month"));
@@ -481,6 +514,7 @@ namespace OpenSquare.UI.Economy
             BudgetForecast forecast = ForecastOf(world);
             BuildRunsOut(world, forecast);
 
+            // TRANSLATORS: "Taxes": A text in the economy panels, beside the tax icon. Short text: keep the translation short too
             // Taxes and fees, each with - and + inside the ruleset's range.
             m_Body.Add(Section(IconKind.Tax, "Taxes"));
             foreach (TaxRate t in b.Rules.Taxes)
@@ -496,9 +530,12 @@ namespace OpenSquare.UI.Economy
                     // God mode: the state's rate is the player's, a point at a time (state.taxes, issue #329).
                     step = Math.Min(step, 100);
                     m_Body.Add(Line(new Icon(IconKind.Politics),
+                        // TRANSLATORS: A text in the economy panels, beside the politics icon. {0} is the t; {1} is a percentage
                         Translations.T("{0}: set by the state; {1} of it reaches the municipality", Translations.T(t.Name), Percent(t.MunicipalShareBp)),
+                        // TRANSLATORS: "Lower": A text in the economy panels, beside the politics icon. Short text: keep the translation short too
                         Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Max(tax.MinRateBp, rate - step), tax.MinRateBp, tax.MaxRateBp))),
                         Cell(Percent(rate), "os-econ-strong"),
+                        // TRANSLATORS: "Raise": A text in the economy panels, beside the politics icon. Short text: keep the translation short too
                         Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Min(tax.MaxRateBp, rate + step), tax.MinRateBp, tax.MaxRateBp))),
                         Cell(Money(raised), "os-econ-right", "os-dim")));
                     continue;
@@ -508,6 +545,7 @@ namespace OpenSquare.UI.Economy
                 {
                     // State taxes: shown with what reaches the municipality, not changeable.
                     m_Body.Add(Line(new Icon(IconKind.Politics),
+                        // TRANSLATORS: A text in the economy panels, beside the politics icon. {0} is the t; {1} is a percentage
                         Translations.T("{0}: set by the state; {1} of it reaches the municipality", Translations.T(t.Name), Percent(t.MunicipalShareBp)),
                         Ui.Box("os-econ-small-space"), Cell(Percent(rate), "os-dim"), Ui.Box("os-econ-small-space"),
                         Cell(Money(raised), "os-econ-right", "os-dim")));
@@ -515,9 +553,12 @@ namespace OpenSquare.UI.Economy
                 }
 
                 m_Body.Add(Line(new Icon(IconKind.Tax),
+                    // TRANSLATORS: A text in the economy panels, beside the tax icon. {0} is the t; {1} is a percentage; {2} is a percentage
                     Translations.T("{0}: {1} to {2} allowed", Translations.T(t.Name), Percent(t.MinRateBp), Percent(t.MaxRateBp)),
+                    // TRANSLATORS: "Lower": A text in the economy panels, beside the tax icon. Short text: keep the translation short too
                     Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Max(tax.MinRateBp, rate - step), tax.MinRateBp, tax.MaxRateBp))),
                     Cell(Percent(rate), "os-econ-strong"),
+                    // TRANSLATORS: "Raise": A text in the economy panels, beside the tax icon. Short text: keep the translation short too
                     Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, Math.Min(tax.MaxRateBp, rate + step), tax.MinRateBp, tax.MaxRateBp))),
                     Cell(Money(raised), "os-econ-right", "os-dim")));
             }
@@ -529,9 +570,12 @@ namespace OpenSquare.UI.Economy
                 long step = Math.Max(1_00, (f.MaxCents - f.MinCents) / 20 / 100 * 100);
                 month.Income.TryGetValue("fee:" + f.Id, out long raised);
                 m_Body.Add(Line(new Icon(IconKind.Money),
+                    // TRANSLATORS: A text in the economy panels, beside the money icon. {0} is the t
                     Translations.T("{0}, per household a month", Translations.T(f.Name)),
+                    // TRANSLATORS: "Lower": A text in the economy panels, beside the money icon. Short text: keep the translation short too
                     Small(IconKind.Minus, "Lower", () => CommandQueue.Enqueue(new SetFeeCommand(fee.Id, Math.Max(fee.MinCents, amount - step)))),
                     Cell(Money(amount), "os-econ-strong"),
+                    // TRANSLATORS: "Raise": A text in the economy panels, beside the money icon. Short text: keep the translation short too
                     Small(IconKind.Plus, "Raise", () => CommandQueue.Enqueue(new SetFeeCommand(fee.Id, Math.Min(fee.MaxCents, amount + step)))),
                     Cell(Money(raised), "os-econ-right", "os-dim")));
             }
@@ -556,13 +600,16 @@ namespace OpenSquare.UI.Economy
                 m_Body.Add(Line(new Icon(IconKind.Warning), Translations.T("Taxes and fees households could not pay"), Cell(Money(month.Uncollected), "os-econ-right", "os-econ-bad")));
             }
 
+            // TRANSLATORS: "Loans": A text in the economy panels, beside the loan icon. Short text: keep the translation short too
             // Loans: the ones running, and new ones at the rate a bank offers now.
             m_Body.Add(Section(IconKind.Loan, "Loans"));
             foreach (Loan l in b.Loans)
             {
                 Loan loan = l;
                 VisualElement loanRow = Line(new Icon(IconKind.Loan),
+                    // TRANSLATORS: A text in the economy panels, beside the loan icon. {0} is a value; {1} is an amount of money
                     Translations.T("Loan {0}: {1} a month", l.Id, Money(l.MonthlyPaymentCents)) + "\n"
+                        // TRANSLATORS: A text in the economy panels, beside the loan icon. {0} is the count
                         + Translations.N(l.MonthsLeft, "{0} month left", "{0} months left"),
                     Cell(Money(l.OutstandingCents), "os-econ-strong"), Cell(Percent(l.RateBp), "os-dim"),
                     Small(IconKind.Close, "Repay in full", () => CommandQueue.Enqueue(new RepayLoanCommand(loan.Id))));
@@ -582,7 +629,9 @@ namespace OpenSquare.UI.Economy
                 take.Add(new Icon(IconKind.Plus));
                 take.Add(Ui.Raw(Money(a)));
                 take.SetEnabled(b.DebtCents + a <= b.DebtLimitCents && !b.UnderOversight);
+                // TRANSLATORS: A tooltip in the economy panels. {0} is the count; {1} is an amount of money; {2} is a percentage
                 take.tooltip = Translations.N(years, "Borrow {1} over {0} year at {2} a year", "Borrow {1} over {0} years at {2} a year", Money(a), Percent(rate))
+                    // TRANSLATORS: A tooltip in the economy panels. {0} is the letters
                     + "\n" + Translations.T("Credit rating with this loan: {0}", CreditRating.Letters(b.RatingWithDebt(b.DebtCents + a).Grade));
                 // A town's first small loan still goes to the vote where the rules want one, but no party opposes it (#882).
                 if (Core.Politics.PoliticsSession.Current != null && Core.Politics.PlayerRequests.IsStartUpLoan(b.DebtCents, b.DebtLimitCents, a))
@@ -595,6 +644,7 @@ namespace OpenSquare.UI.Economy
             // Grants the rules offer, and how each application stands.
             if (b.Rules.Grants.Count > 0)
             {
+                // TRANSLATORS: "Grants": A text in the economy panels, beside the grant icon. Short text: keep the translation short too
                 m_Body.Add(Section(IconKind.Grant, "Grants"));
                 foreach (GrantRule g in b.Rules.Grants)
                 {
@@ -603,15 +653,22 @@ namespace OpenSquare.UI.Economy
                     string state = latest == null ? null : latest.Status switch
                     {
                         GrantStatus.Applied => Translations.T("Applied, waiting for a decision"),
+                        // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money
                         GrantStatus.Approved => Translations.T("Approved: {0} of {1} spent", Money(latest.SpentCents), Money(latest.RequiredSpendCents)),
+                        // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                         GrantStatus.Rejected => Translations.T("Refused"),
+                        // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                         GrantStatus.Completed => Translations.T("Conditions met"),
+                        // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                         _ => Translations.T("Clawed back"),
                     };
+                    // TRANSLATORS: A text in the economy panels. {0} is the t; {1} is an amount of money; {2} is a percentage; {3} is the t
                     string tip = Translations.T("{0}: {1}, the municipality pays {2} of the project, spent on {3}", Translations.T(g.Name), Money(g.AmountCents), Percent(g.CoFundingBp), Translations.T(g.Requires))
+                        // TRANSLATORS: A text in the economy panels. {0} is the count
                         + "\n" + Translations.N(g.DeadlineMonths, "Deadline: {0} month after approval", "Deadline: {0} months after approval");
                     if (state != null) tip += "\n" + state;
                     bool open = latest != null && (latest.Status == GrantStatus.Applied || latest.Status == GrantStatus.Approved);
+                    // TRANSLATORS: "Apply": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
                     Button apply = Small(IconKind.Plus, "Apply", () => CommandQueue.Enqueue(new ApplyForGrantCommand(rule.Id)));
                     apply.SetEnabled(!open);
                     IconKind mark = latest == null ? IconKind.Grant : latest.Status switch
@@ -640,10 +697,13 @@ namespace OpenSquare.UI.Economy
 
             var lines = new List<string>
             {
+                // TRANSLATORS: A text in the economy panels. {0} is a percentage
                 Translations.T("Credit rating, from AAA (best) to CCC. It sets the rate on new loans: {0} a year just now. Loans already running keep theirs.", Percent(b.OfferedRateBp(b.DebtCents))),
+                // TRANSLATORS: A text in the economy panels. {0} is a percentage
                 Translations.T("Debt: {0} of the legal limit", DisplayUnits.Permille(a.DebtSharePermille)),
             };
             if (a.BalancePoints > 0) lines.Add(Translations.T("The overdraft lowers it."));
+            // TRANSLATORS: A text in the economy panels. {0} is the count
             else if (a.BalancePoints < 0) lines.Add(Translations.N(CreditRating.ReserveMonths, "A reserve of over {0} month of revenue helps it.", "A reserve of over {0} months of revenue helps it."));
             if (a.DeficitPoints > 0) lines.Add(Translations.T("Running spending above running revenue over the last year lowers it."));
             if (a.HeldDown) lines.Add(b.UnderOversight ? Translations.T("The state's recovery programme holds it at the bottom.") : Translations.T("Insolvency holds it down."));
@@ -674,8 +734,11 @@ namespace OpenSquare.UI.Economy
                     OverrunRule.CutService => Translations.T("Over its share, it cuts its service."),
                     _ => Translations.T("Over its share, it spends anyway, with a warning."),
                 };
+                // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                 string tip = Translations.T(dep.Name) + "\n" + rule + "\n" + Translations.T("Its costs: {0} a month", Money(need));
+                // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                 if (s.BacklogCents > 0) tip += "\n" + Translations.T("Maintenance put off: {0}", Money(s.BacklogCents));
+                // TRANSLATORS: A text in the economy panels. {0} is a percentage
                 if (s.ServiceLevelBp < 10_000) tip += "\n" + Translations.T("Paid for {0} of its costs last month", Percent(s.ServiceLevelBp));
 
                 if (shares == null)
@@ -686,10 +749,13 @@ namespace OpenSquare.UI.Economy
                 }
 
                 long allocation = b.AllocationCents(dep.Id);
+                // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money
                 tip += "\n" + Translations.T("Its share: {0} of {1} a month", Money(allocation), Money(operating));
                 m_Body.Add(Line(new Icon(icon), tip,
+                    // TRANSLATORS: "Smaller share": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
                     Small(IconKind.Minus, "Smaller share", () => CommandQueue.Enqueue(new SetBudgetSharesCommand(Shifted(shares, index, -ShareStepBp)))),
                     Cell(Percent(shares[d]), "os-econ-strong"),
+                    // TRANSLATORS: "Bigger share": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
                     Small(IconKind.Plus, "Bigger share", () => CommandQueue.Enqueue(new SetBudgetSharesCommand(Shifted(shares, index, ShareStepBp)))),
                     Cell(Money(s.SpentCents) + " / " + Money(allocation), "os-econ-right", s.Over ? "os-econ-bad" : "os-dim")));
             }
@@ -703,6 +769,7 @@ namespace OpenSquare.UI.Economy
             else
             {
                 int unshared = 10_000 - shares.Sum();
+                // TRANSLATORS: A text in the economy panels (element os-dim). {0} is a percentage
                 if (unshared > 0) actions.Add(Cell(Translations.T("Not shared out: {0}", Percent(unshared)), "os-dim"));
                 actions.Add(Small(IconKind.Close, "Stop sharing out the budget: every department spends what it needs",
                     () => CommandQueue.Enqueue(new SetBudgetSharesCommand(null))));
@@ -733,8 +800,10 @@ namespace OpenSquare.UI.Economy
 
             m_Body.Add(Section(IconKind.Building, "Renovation grant: the share of private renovations the municipality pays"));
             var grant = Ui.Box("os-row");
+            // TRANSLATORS: "Pay less": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
             grant.Add(Small(IconKind.Minus, "Pay less", () => CommandQueue.Enqueue(new SetRenovationGrantCommand(Math.Max(0, p.RenovationGrantBp - GrantStepBp)))));
             grant.Add(Cell(Percent(p.RenovationGrantBp), "os-econ-strong"));
+            // TRANSLATORS: "Pay more": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
             grant.Add(Small(IconKind.Plus, "Pay more", () => CommandQueue.Enqueue(new SetRenovationGrantCommand(Math.Min(10_000, p.RenovationGrantBp + GrantStepBp)))));
             grant.Add(Ui.Box("os-grow"));
             grant.Add(Stat(IconKind.Check, p.RenovationsFunded.ToString("#,0", Inv), "Renovations funded so far"));
@@ -744,8 +813,10 @@ namespace OpenSquare.UI.Economy
             var training = Ui.Box("os-row");
             const int SeatStep = 10;
             long cost = p.TrainingCostCents > 0 ? p.TrainingCostCents : 1_500_00;
+            // TRANSLATORS: "Fewer courses": A text in the economy panels, beside the minus icon. Short text: keep the translation short too
             training.Add(Small(IconKind.Minus, "Fewer courses", () => CommandQueue.Enqueue(new SetTrainingProgrammeCommand(Math.Max(0, p.TrainingSeats - SeatStep), cost))));
             training.Add(Cell(p.TrainingSeats.ToString("#,0", Inv), "os-econ-strong"));
+            // TRANSLATORS: "More courses": A text in the economy panels, beside the plus icon. Short text: keep the translation short too
             training.Add(Small(IconKind.Plus, "More courses", () => CommandQueue.Enqueue(new SetTrainingProgrammeCommand(Math.Min(IncentiveProgrammes.MaxTrainingSeats, p.TrainingSeats + SeatStep), cost))));
             training.Add(Ui.Box("os-grow"));
             training.Add(Stat(IconKind.Money, Money(p.TrainingCostCents), "What each course costs"));
@@ -757,11 +828,13 @@ namespace OpenSquare.UI.Economy
             foreach (LandOffer offer in p.LandOffers)
             {
                 any = true;
+                // TRANSLATORS: A text in the economy panels, beside the shop icon. {0} is the land use; {1} is a percentage; {2} is the years
                 m_Body.Add(Line(new Icon(IconKind.Shop), Translations.T("{0}: {1} off the rent for {2} years", offer.LandUse, Percent(offer.DiscountBp), offer.Years),
                     Cell(offer.LandUse), Cell(Percent(offer.DiscountBp), "os-econ-strong"), Cell(offer.Years.ToString(Inv), "os-dim")));
             }
 
             if (!any) m_Body.Add(Ui.Text("No cheap land on offer.", "os-dim"));
+            // TRANSLATORS: A text in the economy panels (element os-dim). {0} is the count
             m_Body.Add(Ui.Raw(Translations.N(p.Leases.Count, "{0} firm on cheap land.", "{0} firms on cheap land."), "os-dim"));
         }
 
@@ -772,7 +845,9 @@ namespace OpenSquare.UI.Economy
             List<Firm> firms = world.ActiveFirms.ToList();
             int seekers = world.Labour.Sum(l => l.Seekers);
             var top = Ui.Box("os-row", "os-wrap");
+            // TRANSLATORS: "Firms": A row in a panel in the economy panels, beside the building icon. Short text: keep the translation short too
             top.Add(Stat(IconKind.Building, firms.Count.ToString("#,0", Inv), "Firms"));
+            // TRANSLATORS: "Jobs filled": A row in a panel in the economy panels, beside the jobs icon. Short text: keep the translation short too
             top.Add(Stat(IconKind.Jobs, firms.Sum(f => f.Workers).ToString("#,0", Inv), "Jobs filled"));
             top.Add(Stat(IconKind.Residents, seekers.ToString("#,0", Inv), "People looking for work"));
             top.Add(Stat(IconKind.Transport, world.Labour.Sum(l => l.InCommuters).ToString("#,0", Inv), "Workers commuting in from outside"));
@@ -781,6 +856,7 @@ namespace OpenSquare.UI.Economy
 
             // Wages by skill level: four steps, from no qualification to expert.
             m_Body.Add(Section(IconKind.Jobs, "Wages and jobs by skill level"));
+            // TRANSLATORS: "No qualification": A name or label in the economy panels. Short text: keep the translation short too | "Vocational": A name or label in the economy panels. Short text: keep the translation short too | "Degree": A name or label in the economy panels. Short text: keep the translation short too | "Expert": A name or label in the economy panels. Short text: keep the translation short too
             string[] levels = { Translations.Mark("No qualification"), Translations.Mark("Vocational"), Translations.Mark("Degree"), Translations.Mark("Expert") };
             for (int s = 0; s < world.Labour.Length; s++)
             {
@@ -788,6 +864,7 @@ namespace OpenSquare.UI.Economy
                 var level = Ui.Box("os-row", "os-econ-level");
                 for (int i = 0; i <= s; i++) level.Add(Ui.Box("os-econ-pip"));
                 m_Body.Add(Line(level,
+                    // TRANSLATORS: A text in the economy panels (element os-econ-strong). {0} is the t; {1} is the employed; {2} is the in commuters; {3} is the vacancies; {4} is the seekers
                     Translations.T("{0}\nWorking: {1}\nCommuting in: {2}\nJobs open: {3}\nLooking for work: {4}", Translations.T(levels[s]), m.Employed, m.InCommuters, m.Vacancies, m.Seekers),
                     Cell(Money(m.WageCents), "os-econ-strong"),
                     Cell("+" + m.Vacancies.ToString("#,0", Inv), "os-econ-good"),

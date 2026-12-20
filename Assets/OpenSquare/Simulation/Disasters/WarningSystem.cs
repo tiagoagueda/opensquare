@@ -102,6 +102,7 @@ namespace OpenSquare.Simulation.Disasters
                         break;
                     case WarningEventKind.Unwarned:
                         if (WarningNotices.UnwarnedPosts(w.Kind, d?.Kind))
+                            // TRANSLATORS: A text in the warning session. Short text: keep the translation short too
                             Post(now, Importance.Warning, Core.Localization.Translations.T("No warning"), WarningReadout.UnwarnedBody(w), w);
                         break;
                 }

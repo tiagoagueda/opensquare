@@ -76,11 +76,13 @@ namespace OpenSquare.Core.Politics.Policies
             object valueText = !hasValue ? null : policy.ValueArg(value);
             if (place.District == 0)
             {
+                // TRANSLATORS: "Change {0} to {1} across the t": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} ({1}) across the ": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} across the town": A name or label in the policy requests. {0} is a value
                 title = nowValue.HasValue ? Translations.Mark("Change {0} to {1} across the town") : hasValue ? Translations.Mark("Bring in {0} ({1}) across the town") : Translations.Mark("Bring in {0} across the town");
                 args = hasValue ? new object[] { new LocalText(policy.Name), valueText } : new object[] { new LocalText(policy.Name) };
             }
             else
             {
+                // TRANSLATORS: "Change {0} to {1} in {2}": A name or label in the policy requests. {0} is a value; {1} is a value; {2} is a value | "Bring in {0} ({1}) in {2}": A name or label in the policy requests. {0} is a value; {1} is a value; {2} is a value | "Bring in {0} in {2}": A name or label in the policy requests. {0} is a value; {2} is a value
                 title = nowValue.HasValue ? Translations.Mark("Change {0} to {1} in {2}") : hasValue ? Translations.Mark("Bring in {0} ({1}) in {2}") : Translations.Mark("Bring in {0} in {2}");
                 args = new object[] { new LocalText(policy.Name), valueText ?? string.Empty, place.Name ?? string.Empty };
             }
@@ -91,6 +93,7 @@ namespace OpenSquare.Core.Politics.Policies
         /// <summary>Repealing <paramref name="policy"/> at <paramref name="place"/>, where it is in force at <paramref name="nowValue"/>.</summary>
         public static ProposalRequest Repeal(PolicyDefinition policy, PolicyPlace place, int nowValue, int sponsor, object payload)
         {
+            // TRANSLATORS: "Repeal {0} across the town": A name or label in the policy requests. {0} is a value | "Repeal {0} in {1}": A name or label in the policy requests. {0} is a value; {1} is a value
             string title = place.District == 0 ? Translations.Mark("Repeal {0} across the town") : Translations.Mark("Repeal {0} in {1}");
             object[] args = place.District == 0
                 ? new object[] { new LocalText(policy.Name) }

@@ -62,6 +62,7 @@ namespace OpenSquare.Commands
             var request = new ProposalRequest
             {
                 Kind = Decisions.TaxRate,
+                // TRANSLATORS: "Raise {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value | "Cut {0} to {1} %": A heading in the political gate. {0} is a value; {1} is a value
                 Title = raise ? "Raise {0} to {1} %" : "Cut {0} to {1} %",
                 TitleArgs = new object[] { tax.Name ?? command.TaxId, rate },
                 SponsorParty = CommandSponsor.Of(command),
@@ -362,6 +363,7 @@ namespace OpenSquare.Commands
             PromiseSpec[] options = w.PromiseOptions().Where(o => o.Equals(wanted)).ToArray();
             if (options.Length == 0)
             {
+                // TRANSLATORS: A name or label in the make promise command. Short text: keep the translation short too
                 return Translations.Mark("Already promised");
             }
 

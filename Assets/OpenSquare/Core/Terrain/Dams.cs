@@ -427,9 +427,12 @@ namespace OpenSquare.Core.Terrain
 
         public static string Name(DamType type) => type switch
         {
+            // TRANSLATORS: A name or label in the dam design. Short text: keep the translation short too
             DamType.Embankment => Translations.Mark("Embankment dam"),
             DamType.Gravity => Translations.Mark("Concrete gravity dam"),
+            // TRANSLATORS: A name or label in the dam design. Short text: keep the translation short too
             DamType.Arch => Translations.Mark("Arch dam"),
+            // TRANSLATORS: A name or label in the dam design. Short text: keep the translation short too
             _ => Translations.Mark("Weir"),
         };
 
@@ -438,8 +441,11 @@ namespace OpenSquare.Core.Terrain
             DamStage.Diverting => Translations.Mark("Leading the river round the site"),
             DamStage.Foundations => Translations.Mark("Digging the foundations"),
             DamStage.Rising => Translations.Mark("The wall is rising"),
+            // TRANSLATORS: A name or label in the dam design. Short text: keep the translation short too
             DamStage.Filling => Translations.Mark("Filling"),
+            // TRANSLATORS: A name or label in the dam design. Short text: keep the translation short too
             DamStage.Operating => Translations.Mark("Working"),
+            // TRANSLATORS: A name or label in the dam design. Short text: keep the translation short too
             _ => Translations.Mark("Emptying"),
         };
 
@@ -632,6 +638,7 @@ namespace OpenSquare.Core.Terrain
             plan.LengthM = (float)length;
             if (length > DamDesign.MaxLengthM)
             {
+                // TRANSLATORS: A text in the dam planner. {0} is a length
                 plan.Reason = Translations.T("The wall is too long: at most {0}.", Setup.DisplayUnits.Length(DamDesign.MaxLengthM));
                 return plan;
             }
@@ -706,6 +713,7 @@ namespace OpenSquare.Core.Terrain
 
             if (plan.HeightM > DamDesign.MaxHeightM)
             {
+                // TRANSLATORS: A text in the dam planner. {0} is a height
                 plan.Reason = Translations.T("The crest is too high: at most {0} above the river bed.", Setup.DisplayUnits.Height(DamDesign.MaxHeightM));
                 return plan;
             }
@@ -817,6 +825,7 @@ namespace OpenSquare.Core.Terrain
                 }
                 else if (t == DamType.Weir && plan.HeightM > DamDesign.WeirMaxHeightM)
                 {
+                    // TRANSLATORS: A text in the dam planner. {0} is a height
                     why = Translations.T("A weir stands at most {0} above the river bed.", Setup.DisplayUnits.Height(DamDesign.WeirMaxHeightM));
                 }
                 else if (t == DamType.Gravity && plan.DepthToRockM > DamDesign.GravityMaxRockDepthM)
@@ -2009,18 +2018,24 @@ namespace OpenSquare.Core.Terrain
     {
         public static string ModeName(DamMode mode) => mode switch
         {
+            // TRANSLATORS: A name or label in the dam readout. Short text: keep the translation short too
             DamMode.Conserve => Translations.Mark("saving water"),
             DamMode.FloodSpace => Translations.Mark("keeping flood space"),
+            // TRANSLATORS: A name or label in the dam readout. Short text: keep the translation short too
             DamMode.Manual => Translations.Mark("manual release"),
             _ => Translations.Mark("automatic (rule curve)"),
         };
 
         public static string PurposeName(DamPurpose purpose) => purpose switch
         {
+            // TRANSLATORS: A name or label in the dam readout. Short text: keep the translation short too
             DamPurpose.Drinking => Translations.Mark("drinking water"),
             DamPurpose.MinimumFlow => Translations.Mark("minimum river flow"),
+            // TRANSLATORS: A name or label in the dam readout. Short text: keep the translation short too
             DamPurpose.Irrigation => Translations.Mark("irrigation"),
+            // TRANSLATORS: A name or label in the dam readout. Short text: keep the translation short too
             DamPurpose.Pumping => Translations.Mark("pumping"),
+            // TRANSLATORS: A name or label in the dam readout. Short text: keep the translation short too
             _ => Translations.Mark("power"),
         };
 
@@ -2032,29 +2047,37 @@ namespace OpenSquare.Core.Terrain
             if (rules == null) return string.Empty;
             var names = new List<string>();
             foreach (DamPurpose p in rules.Order) names.Add(Translations.T(PurposeName(p)));
+            // TRANSLATORS: A text in the dam readout. {0} is a list of names, joined with commas
             return Translations.T("When water is short: {0}.", string.Join(", ", names));
         }
 
         /// <summary>Several lines: the dam and its stage; level, volume and how full against the target; inflow and each outflow; days of supply; the warnings.</summary>
         public static string Describe(Dam d, float level)
         {
+            // TRANSLATORS: A text in the dam readout. {0} is the t; {1} is a value; {2} is the t
             string head = Translations.T("{0} {1}: {2}.", Translations.T(DamDesign.Name(d.Type)), d.Id, Translations.T(DamDesign.StageName(d.Stage)));
             if (!d.Built) return head;
 
+            // TRANSLATORS: A text in the dam readout. {0} is a height; {1} is a height; {2} is a volume; {3} is a volume; {4} is a percentage; {5} is a percentage; {6} is the t
             string store = Translations.T("Level {0} (full {1}); {2} held of {3}, {4} full (target {5}); operated: {6}.",
                 Setup.DisplayUnits.Height(level), Setup.DisplayUnits.Height(d.FullLevel), Setup.DisplayUnits.Volume(d.VolumeM3),
                 Setup.DisplayUnits.Volume(d.FullVolumeM3), Setup.DisplayUnits.Permille(d.FullPermille), Setup.DisplayUnits.Permille(d.TargetPermille),
                 Translations.T(ModeName(d.Rules.Mode)));
+            // TRANSLATORS: A text in the dam readout. {0} is a flow; {1} is a flow
             string inflow = Translations.T("In: river {0}, rain {1}.", Flow(d.InflowM3s), Flow(d.RainM3s));
+            // TRANSLATORS: A text in the dam readout. {0} is a flow; {1} is a flow; {2} is a flow; {3} is a flow; {4} is a flow; {5} is a flow; {6} is a flow; {7} is a flow
             string outflow = Translations.T("Out: minimum flow {0} of {1}, drinking water and irrigation {2}, turbines {3}, released {4}, spilled {5}, evaporation {6}, seepage {7}.",
                 Flow(d.MinimumReleasedM3s), Flow(d.MinimumM3s), Flow(d.DrawnM3s), Flow(d.PowerM3s), Flow(d.RuleReleaseM3s), Flow(d.SpillM3s),
                 Flow(d.EvaporationM3s), Flow(d.SeepageM3s));
+            // TRANSLATORS: A text in the dam readout. {0} is a flow
             string below = Translations.T("The river below carries {0}.", Flow(d.ReleaseM3s));
             double days = d.DaysOfSupply;
             string supply = double.IsInfinity(days) ? Translations.T("The reservoir is not going down.")
+                // TRANSLATORS: A text in the dam readout. {0} is a number
                 : Translations.T("{0} days of water left at this use.", Setup.DisplayUnits.Count((long)Math.Floor(days)));
             string text = head + "\n" + store + "\n" + inflow + "\n" + outflow + "\n" + below + " " + supply;
             if (d.Drought) text += "\n" + Translations.T("Drought: the reservoir is far below its target.");
+            // TRANSLATORS: A text in the dam readout. {0} is a number
             if (d.ShortDays > 0) text += "\n" + Translations.T("The river below went short of its minimum flow on {0} days of the past year.", Setup.DisplayUnits.Count(d.ShortDays));
             return text;
         }
@@ -2069,6 +2092,7 @@ namespace OpenSquare.Core.Terrain
                 parts.Add(Setup.DisplayUnits.Permille(d.History(ago).permille));
             }
 
+            // TRANSLATORS: A text in the dam readout. {0} is a list of names, joined with commas
             return Translations.T("The past year, a month apart: {0}.", string.Join(" ", parts));
         }
     }

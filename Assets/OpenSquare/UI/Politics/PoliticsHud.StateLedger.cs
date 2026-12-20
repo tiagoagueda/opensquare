@@ -32,6 +32,7 @@ namespace OpenSquare.UI
                 var row = Ui.Box("os-row");
                 var badge = Ui.Raw(e.Line > 0 ? e.Line.ToString(Translations.Culture) : "–", "os-stat-value", "os-lead");
                 badge.tooltip = e.Line > 0
+                    // TRANSLATORS: A tooltip in the politics hud. {0} is the line
                     ? Translations.T("Line {0}, run by the state: this month", e.Line)
                     : Translations.T("The state's trains on no line: this month");
                 row.Add(badge);

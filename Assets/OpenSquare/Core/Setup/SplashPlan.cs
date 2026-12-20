@@ -56,6 +56,7 @@ namespace OpenSquare.Core.Setup
         static readonly string[] s_Lines =
         {
             Translations.Mark("Surveying the land…"),
+            // TRANSLATORS: A name or label in the splash plan. Short text: keep the translation short too
             Translations.Mark("Pouring foundations…"),
             Translations.Mark("Arguing about roundabouts…"),
             Translations.Mark("Asking the ducks to move upstream…"),
