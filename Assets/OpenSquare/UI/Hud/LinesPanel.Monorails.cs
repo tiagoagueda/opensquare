@@ -12,8 +12,8 @@ namespace OpenSquare.UI
     /// <summary>
     /// Monorails in the lines panel (issue #569): a chip in the line's colour
     /// beside the bus, tram and train lines, and, picked, the line's figures
-    /// with its colour, trains and taking it down, through the monorail
-    /// commands.
+    /// with its colour, trains, depots (#1145) and taking it down, through the
+    /// monorail commands.
     /// </summary>
     public sealed partial class LinesPanel
     {
@@ -119,7 +119,8 @@ namespace OpenSquare.UI
             {
                 MonorailLayout built = MonorailEditor.Built(em, e);
                 double cycle = built.CycleSeconds(type);
-                int trains = Monorails.ClampTrains(type, cycle, line.Trains);
+                int owned = Monorails.ClampTrains(type, cycle, line.Trains);
+                int trains = MonorailDepotEditor.InService(em, number);   // only those its depots have room for (#1145)
                 m_Detail.Add(Ui.Raw(Translations.T("{0} stations, {1} of beam, {2} trains, one every {3} s, {4} people an hour each way.",
                     built.Stations, DisplayUnits.Length(built.BeamMetres), trains, Monorails.HeadwaySeconds(cycle, trains),
                     Monorails.CapacityPerHour(type, Monorails.HeadwaySeconds(cycle, trains))), "os-note"));
@@ -134,6 +135,28 @@ namespace OpenSquare.UI
                     // TRANSLATORS: as above; {2} other monorail lines such as "M2, M3", {3} a count of trains.
                     : Translations.T("{0} switches, {1} turning loops; shares beams with {2}, {3} trains an hour through the junctions at most.", switches, loops,
                         string.Join(", ", shared), (int)MonorailJunctions.JunctionTrainsPerHour(type)), "os-note"));
+
+                // Its depots (#1145): a warehouse with the bays, or why its trains wait.
+                var depot = Ui.Box("os-row", "os-lines-section");
+                depot.Add(new Icon(IconKind.Warehouse).Classes("os-icon-sm", "os-lead-sm"));
+                int bays = MonorailDepotEditor.FamilyBays(em, number);
+                if (line.NoDepot)
+                {
+                    // TRANSLATORS: in the lines panel, a monorail line from a save made before depots: it keeps running all its trains.
+                    depot.Add(Ui.Raw(Translations.T("No depot: built before depots, it keeps its trains anywhere."), "os-note"));
+                }
+                else if (trains < owned)
+                {
+                    // TRANSLATORS: in the lines panel; {0} the depots' bays, {1} the trains that do not run.
+                    depot.Add(Ui.Raw(Translations.T("Depots for {0} trains: {1} wait for room. Build a depot with the monorail depot tool.", bays, owned - trains), "os-note"));
+                }
+                else
+                {
+                    // TRANSLATORS: in the lines panel; {0} the depots' bays, shared by the lines on the same beams.
+                    depot.Add(Ui.Raw(Translations.T("Depots for {0} trains.", bays), "os-note"));
+                }
+
+                m_Detail.Add(depot);
 
                 var fleet = Ui.Box("os-row", "os-lines-section");
                 fleet.Add(Ui.Text("Trains", "os-grow"));

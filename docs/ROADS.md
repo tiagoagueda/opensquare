@@ -3185,7 +3185,11 @@ state road is not refused for want of permission.
   turning more than 120°, or too near another switch, is refused with the
   reason; two arms leaving the same way to opposite sides share one
   three-way switch). Every monorail line has a crossover (a turning loop, suspended)
-  at each end.
+  at each end. `monorail:<type>@depot` (#1145): the first line runs
+  straight through the centre, and each further arm is a depot whose switch
+  is at the centre and whose yard lies at the arm's end, 400 m out (a depot
+  turning back along the line, or whose ramp has no room, is refused with
+  the reason).
 - `funicular:<type>`: a ridge raised along x to the cell's grade (shapes
   from the step to 60 %, one a cell), a funicular up the west side to a
   top station on the crest and a second from there down the east side.

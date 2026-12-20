@@ -1141,7 +1141,7 @@ namespace OpenSquare.UI
         /// <summary>The grade a funicular bend cell climbs at, percent: within both base types' limits.</summary>
         const float FunicularBendGrade = 20f;
 
-        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station|@branch]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
+        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station|@branch|@depot]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
         static string Mover(string kind)
         {
             foreach (string mode in new[] { "monorail", "cablecar", "funicular" })
@@ -1158,7 +1158,9 @@ namespace OpenSquare.UI
         /// more line from the centre out along each further arm, starting at the same place, as a player would lay
         /// branches from one station (they share its platforms, #1145). <c>monorail:&lt;type&gt;@branch</c>: the first line
         /// runs straight through the centre and each further arm branches off its beam there at a switch, at the arm's
-        /// angle; every monorail line has a crossover (a loop, suspended) at each end. A funicular cell: a ridge raised
+        /// angle; every monorail line has a crossover (a loop, suspended) at each end. <c>@depot</c> (#1145): the first
+        /// line straight through the centre, and for each further arm a depot whose switch is at the centre and whose
+        /// yard lies at the arm's end. A funicular cell: a ridge raised
         /// to the cell's grade, a funicular up one side to a top station on the crest and a second down the other side
         /// from the same place. <c>@bend</c> (#1144): a cable car turns at the centre on a tower with deflection sheaves
         /// or, where the turn is larger, at an angle station without passengers; a funicular climbs a ramp at
@@ -1172,6 +1174,8 @@ namespace OpenSquare.UI
             if (atStation) type = type.Substring(0, type.Length - "@station".Length);
             bool branch = mode == "monorail" && type.EndsWith("@branch", StringComparison.Ordinal);
             if (branch) type = type.Substring(0, type.Length - "@branch".Length);
+            bool depot = mode == "monorail" && type.EndsWith("@depot", StringComparison.Ordinal);
+            if (depot) type = type.Substring(0, type.Length - "@depot".Length);
             // A bend at the centre (#1144): a cable car's turning tower or angle station without passengers, a funicular's curve.
             bool bend = mode != "monorail" && type.EndsWith("@bend", StringComparison.Ordinal);
             if (bend) type = type.Substring(0, type.Length - "@bend".Length);
@@ -1208,11 +1212,11 @@ namespace OpenSquare.UI
             float3 centre = Ground(cell.Centre);
             var lines = new List<(float3[] points, bool[] stations)>
             {
-                branch
+                branch || depot
                     ? (new[] { ends[0], centre, Ground(centre * 2f - ends[0]) }, new[] { true, false, true })
                     : (new[] { ends[0], centre, ends[1] }, new[] { true, (mode == "cablecar" && !bend) || atStation, true }),
             };
-            for (int k = branch ? 1 : 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
+            for (int k = branch ? 1 : 2; k < ends.Count && !depot; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
 
             foreach ((float3[] points, bool[] stations) in lines)
             {
@@ -1226,6 +1230,13 @@ namespace OpenSquare.UI
                     var add = new AddCableCarLineCommand(type, points, System.Array.ConvertAll(stations, station => !station), true);
                     QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
                 }
+            }
+
+            // A depot off the line's beam at the centre toward each further arm's end (#1145).
+            for (int k = 1; depot && k < ends.Count; k++)
+            {
+                var add = new AddMonorailDepotCommand(type, centre, ends[k], true);
+                QueueOther(cell, add, () => add.Number > 0, () => add.Reason);
             }
 
             return true;
