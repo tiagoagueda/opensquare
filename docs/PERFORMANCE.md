@@ -59,6 +59,8 @@ drawn at the idle rate.
 Not yet measured on a machine near the minimum (frigg): the figures for the
 Medium preset there are to be added here.
 
+The tick and frame figures of a machine come from the `-osticklog` switch (issues #1031, #1013, #816, docs/COMMANDS.md): one `OpenSquare tick log:` line every 10 s in the player log, and `Tools/hudrun/tick-figures.ps1 -Player <exe>` plays a demo town at each speed and each simulation detail with it on.
+
 ### Texture, filtering and shadow quality (issue #1268)
 
 Three settings sit under the quality preset on the graphics page, stored in

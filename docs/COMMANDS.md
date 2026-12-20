@@ -442,6 +442,7 @@ Given to the game's executable, for scripted checks.
 | `-oscameraat x,z,yaw,distance[,tilt]` | The same, in map coordinates |
 | `-osscreenshot file.png` | Screenshot of the city after a few seconds, then quit; the camera does not edge-scroll meanwhile, wherever the pointer is |
 | `-osscreenshotdelay seconds` | Wait before that screenshot (default 3) |
+| `-osticklog` | Measure and log (#1031, #1013, #816): every 10 s of real time the player log gets one `OpenSquare tick log:` line with the speed asked for and reached, the median, 95th percentile and worst time of the simulation ticks, how many took over 33 ms, and the frames' median, 95th percentile, worst and mean rate. Works in a batch-mode player too. `Tools/hudrun/tick-figures.ps1` plays a run of speeds and simulation details with it |
 | `-oseditor` | Scenario-editor pricing (terraforming is free); without it the city keeps the mode it was opened or loaded in |
 | `-oslanduse` | Start with the land-use plan shown |
 | `-osuioverlays` | Open the overlay list once the city runs (for a screenshot) |
