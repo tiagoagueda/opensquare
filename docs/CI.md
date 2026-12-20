@@ -41,6 +41,7 @@ tab.
 | `.forgejo/workflows/renovate.yml`, `renovate.json` | Weekly dependency updates by a bot: pinned actions and images, NuGet packages ([Dependency updates](#dependency-updates), issue #1019). |
 | `.forgejo/workflows/vulnerable-packages.yml`, `Tools/ci/vulnerable_packages.py` | A daily check for NuGet packages with a known vulnerability (issue #1019). Tests: `test_vulnerable_packages.py`. |
 | `Tools/ci/third-party-binaries.json`, `check_third_party.py` | The precompiled libraries, their versions and SHA-256 ([Updating third-party binaries](#updating-third-party-binaries), issue #1019). |
+| `Tools/ci/test-summary.ps1` | The counts of a Unity test run in the job's log, with the name and message of each failed or inconclusive test; either fails the run. |
 | `Tools/ci/run-timing.ps1`, `ci_times.py` | The timing line at the end of each Unity run, and the medians over many runs ([How long CI takes](#how-long-ci-takes), issue #1301). Tests: `test_ci_times.py`. |
 | `.forgejo/workflows/unity-pr.yml`, `Tools/ci/test-tier.ps1`, `rerun_for_pull_request.py`, `slow_tests.py` | Which edit-mode tests a run plays ([Test tiers](#test-tiers), issue #1303). Tests: `test_slow_tests.py`. |
 | `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`, `runner-prune.ps1`, `player-smoke.ps1` | The Unity workflows' shared steps ([The runners](#the-runners); issue #1021). |
