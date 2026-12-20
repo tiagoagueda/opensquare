@@ -34,7 +34,7 @@ namespace OpenSquare.Presentation.Transport
         /// Which of <see cref="m_Facilities"/> are stops beside tram track, with their form and, for a cape, its
         /// width across the street (#1262): drawn as <see cref="TramStopModel"/> or a model of their form.
         /// </summary>
-        readonly Dictionary<int, (Core.Transit.TramStopForm form, float depth)> m_TramStops = new();
+        readonly Dictionary<int, (Core.Transit.TramStopForm form, float depth, float lean)> m_TramStops = new();
 
         /// <summary>
         /// The other forms of tram stop (#1262, <see cref="Core.Transit.TramStops.Layout"/>): the kerbside stop's
@@ -129,10 +129,10 @@ namespace OpenSquare.Presentation.Transport
                     // A stop beside tram track is a tram stop: drawn as one (#436), of its form (#1262).
                     if (type != null && type.Kind == TransportFacilityKind.BusStop && !type.OffStreet && TransportEditor.BesideTramTrack(em, e))
                     {
-                        Core.Transit.TramStopLayout layout = TransportEditor.StopLayout(em, e, out _, out _);
+                        Core.Transit.TramStopLayout layout = TransportEditor.StopLayout(em, e, out Entity street, out float along);
                         m_TramStops[m_Facilities.Count - 1] = layout != null
-                            ? (layout.Form, math.abs(layout.Far - layout.Near))
-                            : (Core.Transit.TramStopForm.Pavement, 0f);
+                            ? (layout.Form, math.abs(layout.Far - layout.Near), Lean(em, street, along, f.Yaw))
+                            : (Core.Transit.TramStopForm.Pavement, 0f, 0f);
                     }
                 }
             }
@@ -149,7 +149,7 @@ namespace OpenSquare.Presentation.Transport
             for (int i = 0; i < m_Facilities.Count; i++)
             {
                 (Vector3 position, float yaw, string typeId, float _) = m_Facilities[i];
-                if (m_TramStops.TryGetValue(i, out var tram) && DrawTramStop(position, yaw, tram.form, tram.depth)) continue;
+                if (m_TramStops.TryGetValue(i, out var tram) && DrawTramStop(position, yaw, tram.form, tram.depth, tram.lean)) continue;
                 DrawFacility(position, yaw, TransportCatalog.Type(typeId));
             }
 
@@ -160,34 +160,49 @@ namespace OpenSquare.Presentation.Transport
         /// A tram stop of its form (#1262), its front (+Z) towards the track: false when its model has not
         /// loaded, for the box to stand in. A form whose own model is missing is drawn as the island platform.
         /// </summary>
-        static bool DrawTramStop(Vector3 position, float yaw, Core.Transit.TramStopForm form, float depth)
+        static bool DrawTramStop(Vector3 position, float yaw, Core.Transit.TramStopForm form, float depth, float lean)
         {
+            Quaternion turn = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, lean);
             switch (form)
             {
                 case Core.Transit.TramStopForm.Kerbside:
-                    return AssetModels.Draw(KerbsideStopModel, position, yaw) || AssetModels.Draw(TramStopModel, position, yaw);
+                    return DrawLeaning(KerbsideStopModel, position, turn) || DrawLeaning(TramStopModel, position, turn);
                 case Core.Transit.TramStopForm.CentralPlatform:
-                    return AssetModels.Draw(CentralStopModel, position, yaw) || AssetModels.Draw(TramStopModel, position, yaw);
+                    return DrawLeaning(CentralStopModel, position, turn) || DrawLeaning(TramStopModel, position, turn);
                 case Core.Transit.TramStopForm.Cape:
                     CatalogAsset slab = AssetCatalog.Current?.Find(CapeModel);
                     if (slab == null || depth <= 0f)
                     {
-                        return AssetModels.Draw(TramStopModel, position, yaw);
+                        return DrawLeaning(TramStopModel, position, turn);
                     }
 
-                    Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
                     if (!AssetModels.Draw(slab.Key, Matrix4x4.TRS(position, turn, new Vector3(1f, 1f, depth / CapeModelDepth))))
                     {
                         return false;
                     }
 
                     // The shelter, totem and sign on the cape, near its pavement end.
-                    Vector3 back = position - turn * Vector3.forward * math.max(0f, depth * 0.5f - CapeFurnitureIn) + Vector3.up * CapeHeight;
-                    AssetModels.Draw(KerbsideStopModel, back, yaw);
+                    Vector3 back = position - turn * Vector3.forward * math.max(0f, depth * 0.5f - CapeFurnitureIn) + turn * Vector3.up * CapeHeight;
+                    DrawLeaning(KerbsideStopModel, back, turn);
                     return true;
-                default:
+                case Core.Transit.TramStopForm.Pavement:
                     return AssetModels.Draw(TramStopModel, position, yaw);
+                default:
+                    return DrawLeaning(TramStopModel, position, turn);
             }
+        }
+
+        /// <summary>How long a platform is taken to be when its street's slope is measured, metres.</summary>
+        const float LeanOver = 20f;
+
+        /// <summary>How far a platform leans with its street, degrees about its front (#1328).</summary>
+        static float Lean(EntityManager em, Entity street, float along, float yaw) =>
+            math.degrees(math.atan(TransportEditor.SlopeAlong(em, street, along, yaw, LeanOver)));
+
+        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn)
+        {
+            CatalogAsset asset = AssetCatalog.Current?.Find(fullId);
+            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, Vector3.one));
         }
 
         /// <summary>

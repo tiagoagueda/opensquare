@@ -337,7 +337,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
-            float3 at = s.Curve.Position(t);
+            float3 at = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(t));
             float3 tangent = s.Curve.Direction(t);
             float2 along = math.normalizesafe(tangent.xz, new float2(1f, 0f));
             float2 right = new float2(along.y, -along.x);

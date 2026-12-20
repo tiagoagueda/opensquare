@@ -381,6 +381,8 @@ namespace OpenSquare.Simulation.Transport
                 transport?.ReportMovedStops(moved, refused);
             }
 
+            TransportEditor.SettleStopsOnTheGround(em); // #1328
+
             // Lines the power systems of wave 5 now stop are told in one notice, after the rebuild.
             transport?.ExpectPowerStops();
         }

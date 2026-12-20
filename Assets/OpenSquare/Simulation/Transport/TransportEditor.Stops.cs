@@ -33,6 +33,38 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Whether a road is off the ground at a point of it: on a deck or in a tunnel.</summary>
         static bool OffGroundAt(float3 road) => BusStopRules.OffGround(road.y, TerrainAt(road.xz), WaterAt(road.xz));
 
+        /// <summary>
+        /// A point of a road's surface, from that point of its curve: a road that follows the terrain lies on the
+        /// ground, which its curve only passes near, metres off in the middle of a long road over a hill (#1328).
+        /// A landmark's deck, and a road over water, stay at the curve's height.
+        /// </summary>
+        static float3 SurfaceOf(EntityManager em, Entity segment, RoadVerticalMode mode, float3 onCurve)
+        {
+            if (mode == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !WaterAt(onCurve.xz))
+            {
+                onCurve.y = TerrainAt(onCurve.xz);
+            }
+
+            return onCurve;
+        }
+
+        /// <summary>
+        /// How steeply the street climbs along a stop standing in it, as rise over run towards the stop's right hand
+        /// (its model's +X), measured over <paramref name="length"/> metres: a platform leans with its street (#1328).
+        /// </summary>
+        public static float SlopeAlong(EntityManager em, Entity segment, float t, float yaw, float length)
+        {
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            float half = 0.5f * length / math.max(1f, s.Length);
+            float3 a = s.Curve.Position(math.saturate(t - half)), b = s.Curve.Position(math.saturate(t + half));
+            a = SurfaceOf(em, segment, s.Vertical, a);
+            b = SurfaceOf(em, segment, s.Vertical, b);
+            float run = math.distance(a.xz, b.xz);
+            if (run < 1f) return 0f;
+            float2 right = new float2(math.cos(yaw), -math.sin(yaw));
+            return (b.y - a.y) / run * (math.dot(b.xz - a.xz, right) >= 0f ? 1f : -1f);
+        }
+
         /// <summary>Where a stop beside (or in) a road stands: at the road's height on a deck or in a tunnel, else on the ground.</summary>
         static float3 StopPoint(float3 road, float2 xz)
         {
@@ -78,6 +110,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
+                on = SurfaceOf(em, entities[i], segments[i].Vertical, on);
                 bool carries = BusStopRules.CarriesBuses(section);
                 float score = BusStopRules.PickScore(across, section.HalfWidth, p.y - on.y);
                 if (best == Entity.Null || (carries && !bestCarries) ||
@@ -142,7 +175,7 @@ namespace OpenSquare.Simulation.Transport
         static bool PedestriansReach(EntityManager em, Entity segment, CrossSection section, float t, float3 position)
         {
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
-            float3 on = s.Curve.Position(t);
+            float3 on = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(t));
             float2 along = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
             float2 right = new float2(along.y, -along.x);
             float across = math.dot(position.xz - on.xz, right);
@@ -168,7 +201,7 @@ namespace OpenSquare.Simulation.Transport
                 if (entities[i] == segment) continue;
                 float4 b = segments[i].Curve.BoundsXZ();
                 if (on.x < b.x - widest || on.x > b.z + widest || on.z < b.y - widest || on.z > b.w + widest) continue;
-                float3 q = segments[i].Curve.Position(segments[i].Curve.ClosestT(on));
+                float3 q = SurfaceOf(em, entities[i], segments[i].Vertical, segments[i].Curve.Position(segments[i].Curve.ClosestT(on)));
                 float lateral = math.dot(q.xz - on.xz, right);
                 if (side != 0 ? lateral * side <= 0f : lateral == 0f) continue;
                 if (math.abs(q.y - on.y) > FootwayLevel) continue;
@@ -207,7 +240,7 @@ namespace OpenSquare.Simulation.Transport
                 int samples = math.max(2, (int)math.ceil(s.Length / 8f));
                 for (int i = 0; i <= samples; i++)
                 {
-                    float3 p = s.Curve.Position(i / (float)samples);
+                    float3 p = SurfaceOf(em, segment, s.Vertical, s.Curve.Position(i / (float)samples));
                     if (!WaterAt(p.xz) && math.abs(p.y - TerrainAt(p.xz)) <= BusStopRules.GroundContact)
                     {
                         return true;
@@ -283,7 +316,7 @@ namespace OpenSquare.Simulation.Transport
                 int samples = math.max(2, (int)math.ceil(s.Length / 4f));
                 for (int k = 0; k <= samples; k++)
                 {
-                    float3 road = s.Curve.Position(k / (float)samples);
+                    float3 road = SurfaceOf(em, entities[i], s.Vertical, s.Curve.Position(k / (float)samples));
                     float along = (road.y - origin.y) / direction.y;
                     if (along <= 0f || along >= nearest) continue;
                     float3 hit = origin + direction * along;
@@ -331,7 +364,7 @@ namespace OpenSquare.Simulation.Transport
                     float4 b = curve.BoundsXZ();
                     if (at.x < b.x - StopSnapRadius || at.x > b.z + StopSnapRadius || at.z < b.y - StopSnapRadius || at.z > b.w + StopSnapRadius) continue;
                     float t = curve.ClosestT(at);
-                    float3 on = curve.Position(t);
+                    float3 on = SurfaceOf(em, entities[i], segments[i].Vertical, curve.Position(t));
                     float2 towards = on.xz - at.xz;
                     CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                     if (section.Network == TrackNetwork.Rail || !BusStopRules.CarriesBuses(section)) continue;
@@ -375,6 +408,51 @@ namespace OpenSquare.Simulation.Transport
                 Bump(em);
             }
 
+            return moved;
+        }
+
+        /// <summary>
+        /// For a game saved before stops on a road that follows the terrain stood on its surface (#1328): each kerb
+        /// or street stop whose only roads there lie on the ground, and which stands off it, goes onto it. A stop on
+        /// a deck, or in a tunnel, stays. Returns how many moved.
+        /// </summary>
+        public static int SettleStopsOnTheGround(EntityManager em)
+        {
+            if (!MapSession.HasMap) return 0;
+            int moved = 0;
+            using var roads = em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> entities = roads.ToEntityArray(Allocator.Temp);
+            using NativeArray<RoadSegment> segments = roads.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            foreach ((Entity stop, TransportFacility facility) in Facilities(em))
+            {
+                TransportFacilityType type = TransportCatalog.Type(facility.Type.ToString());
+                float3 at = facility.Position;
+                if (type == null || type.Kind != TransportFacilityKind.BusStop || type.OffStreet || WaterAt(at.xz) || !StopOffGround(at))
+                {
+                    continue;
+                }
+
+                bool onGroundRoad = false, offGroundRoad = false;
+                for (int i = 0; i < segments.Length && !offGroundRoad; i++)
+                {
+                    Bezier3 curve = segments[i].Curve;
+                    float4 b = curve.BoundsXZ();
+                    if (at.x < b.x - StopSnapRadius || at.x > b.z + StopSnapRadius || at.z < b.y - StopSnapRadius || at.z > b.w + StopSnapRadius) continue;
+                    float3 on = curve.Position(curve.ClosestT(at));
+                    CrossSection section = SegmentCrossSection.Read(em, entities[i]);
+                    if (section.Network == TrackNetwork.Rail || math.distance(on.xz, at.xz) > section.HalfWidth + StopSetback + 0.75f) continue;
+                    if (OffGroundAt(SurfaceOf(em, entities[i], segments[i].Vertical, on))) offGroundRoad = true;
+                    else onGroundRoad |= segments[i].Vertical == RoadVerticalMode.FollowTerrain;
+                }
+
+                if (!onGroundRoad || offGroundRoad) continue;
+                TransportFacility changed = facility;
+                changed.Position = new float3(at.x, TerrainAt(at.xz), at.z);
+                em.SetComponentData(stop, changed);
+                moved++;
+            }
+
+            if (moved > 0) Bump(em);
             return moved;
         }
     }
