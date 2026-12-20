@@ -230,6 +230,33 @@ namespace OpenSquare.Tests
 
         [Test]
         [Category(TestCategories.Slow)]
+        public void EveryCoastLeavesARoadOutAndAStarterArea()
+        {
+            // Issue #960: cliffs, rocky shores and inlets, as beaches, on maps laid out by the seed and by side.
+            MapDefinition d = Map;
+            foreach (CoastKind coast in new[] { CoastKind.Beach, CoastKind.Cliffs, CoastKind.Rocky, CoastKind.Inlets })
+            foreach (bool bySide in new[] { false, true })
+            foreach (uint seed in new uint[] { 2026, 7 })
+            {
+                ProceduralSettings s = ProceduralSettings.Fresh(seed);
+                s.Coast = coast;
+                if (bySide)
+                {
+                    Assert.That(MapLayoutSpec.TryParse(new[] { "llsl" }, 0, ref s, out string error), Is.True, error);
+                    s.BaseElevation = 300f;
+                }
+
+                using var source = new ProceduralHeightSource(s);
+                Func<double, double, double> ground = MapCreation.GroundForRoad(source, d);
+                OutsideRoadPlan plan = OutsideRoadPlan.Find(d.Width, d.Length, ground);
+                string what = $"{coast}, {(bySide ? "sea to the south" : "by the seed")}, seed {seed}";
+                Assert.That(plan, Is.Not.Null, what);
+                Assert.That(plan.StarterArea(d.Width, d.Length, ground), Is.Not.Empty, what);
+            }
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
         public void MapJsonKeepsTheChoicesAndOlderMapsLoadAsBefore()
         {
             MapDefinition d = Map;
