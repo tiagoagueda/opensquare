@@ -46,6 +46,12 @@ namespace OpenSquare.Core.Roads
         /// <summary>Each strip of the wider piece: its edges (offsets to the right) at the node, where the taper ends.</summary>
         public float2[] Target;
 
+        /// <summary>
+        /// Each strip's edges at the other end of the taper (<see cref="Length"/> back from the node), where they are not its
+        /// own: a taper that runs on over the next piece, or a piece whose extra lanes are never opened (#1250). Null for its own.
+        /// </summary>
+        public float2[] From;
+
         /// <summary>The first of the strips that run out to nothing, and how many (next to each other).</summary>
         public int EndsFrom, EndsCount;
 
@@ -93,6 +99,19 @@ namespace OpenSquare.Core.Roads
         /// </summary>
         public static float2 EdgesAt(float2 own, float2 target, float fromEnd, float length) =>
             length <= 1e-3f ? own : math.lerp(target, own, math.saturate(fromEnd / length));
+
+        /// <summary>Strip <paramref name="k"/>'s edges <paramref name="fromEnd"/> metres back from the node, within the taper's <paramref name="length"/>; <paramref name="own"/> its edges without it.</summary>
+        public float2 At(int k, float2 own, float fromEnd, float length) => EdgesAt(From != null ? From[k] : own, Target[k], fromEnd, length);
+
+        /// <summary>The taper over one piece of a longer stretch: from <paramref name="target"/> at the node to <paramref name="from"/> at its other end.</summary>
+        public LaneTaper Over(float2[] target, float2[] from, float length) =>
+            new LaneTaper { Target = target, From = from, EndsFrom = EndsFrom, EndsCount = EndsCount, m_Moving = m_Moving, Shift = Shift, Length = length };
+
+        /// <summary>The narrowest a lane is drawn with its own line beside it, metres.</summary>
+        public const float LineLeast = 1.4f;
+
+        /// <summary>Whether the line between strips <paramref name="k"/> - 1 and <paramref name="k"/> is a lane line (a moving lane on either side), not the edge line of the road.</summary>
+        public bool BetweenLanes(int k) => IsMoving(k - 1) && IsMoving(k);
 
         /// <summary>Whether two pieces of road are ones this applies to: both imported motorway or trunk road.</summary>
         public static bool Applies(CrossSection a, CrossSection b) => Imported(a) && Imported(b);
@@ -374,6 +393,93 @@ namespace OpenSquare.Core.Roads
             return Make(s, target, ending > 0 ? from : 0, ending);
         }
 
+        // ---------------------------------------------------------------- one-way roads into a two-way one
+
+        /// <summary>The driving lanes of one way in a road whose lanes of one way lie side by side; false for none.</summary>
+        static bool RunOf(CrossSection s, LaneDirection way, out int first, out int last)
+        {
+            first = last = -1;
+            for (int i = 0; i < s.Lanes.Count; i++)
+            {
+                if (!Moving(s.Lanes[i].Type) || s.Lanes[i].Direction != way) continue;
+                if (first < 0) first = i;
+                last = i;
+            }
+
+            return first >= 0;
+        }
+
+        /// <summary>
+        /// How a one-way road ends where it runs into one half of a two-way road (both seen along the two-way road, out of the
+        /// node): its lanes as wide as that half's, its strips towards the other half gone, those on the outer side the mean of
+        /// the two. <paramref name="shift"/> is where its centre line then is, metres right of the two-way road's. False where
+        /// the two have unlike numbers of lanes.
+        /// </summary>
+        public static bool IntoHalf(CrossSection road, CrossSection twoWay, LaneDirection way, out LaneTaper plan, out float shift)
+        {
+            plan = null;
+            shift = 0f;
+            if (!DrivingRun(road, out int r0, out int r1) || !RunOf(twoWay, way, out int h0, out int h1) || r1 - r0 != h1 - h0) return false;
+            shift = 0.5f * (twoWay.LaneEdges(h0).x + twoWay.LaneEdges(h1).y - road.LaneEdges(r0).x - road.LaneEdges(r1).y);
+            var target = new float2[road.Lanes.Count];
+            for (int i = r0; i <= r1; i++) target[i] = twoWay.LaneEdges(h0 + i - r0) - shift;
+            bool otherLeft = h0 > 0 && Moving(twoWay.Lanes[h0 - 1].Type), otherRight = h1 < twoWay.Lanes.Count - 1 && Moving(twoWay.Lanes[h1 + 1].Type);
+            Beside(road, r0, -1, otherLeft ? null : twoWay, h0, target);
+            Beside(road, r1, 1, otherRight ? null : twoWay, h1, target);
+            plan = Make(road, target, 0, 0);
+            return true;
+        }
+
+        /// <summary>
+        /// How a two-way road ends where each half goes on as a one-way road, given seen along it out of the node (null for a
+        /// half no road goes on from: it runs out to the line between the two). Null where it ends as it is.
+        /// </summary>
+        public static LaneTaper ToHalves(CrossSection twoWay, CrossSection forward, CrossSection backward)
+        {
+            var target = new float2[twoWay.Lanes.Count];
+            for (int i = 0; i < target.Length; i++) target[i] = twoWay.LaneEdges(i);
+            RunOf(twoWay, LaneDirection.Forward, out int f0, out int f1);
+            RunOf(twoWay, LaneDirection.Backward, out int b0, out int b1);
+            float line = f0 > b0 ? target[f0].x : target[f1].y;
+            int from = 0, count = 0;
+            foreach (LaneDirection way in new[] { LaneDirection.Forward, LaneDirection.Backward })
+            {
+                bool ahead = way == LaneDirection.Forward, left = ahead == f0 < b0;
+                int h0 = ahead ? f0 : b0, h1 = ahead ? f1 : b1;
+                CrossSection road = ahead ? forward : backward;
+                if (road != null)
+                {
+                    DrivingRun(road, out int r0, out int r1);
+                    if (left) Beside(twoWay, h0, -1, road, r0, target);
+                    else Beside(twoWay, h1, 1, road, r1, target);
+                    continue;
+                }
+
+                for (int i = left ? 0 : h0; i <= (left ? h1 : target.Length - 1); i++) target[i] = new float2(line, line);
+                from = h0;
+                count = h1 - h0 + 1;
+            }
+
+            return Make(twoWay, target, from, count);
+        }
+
+        /// <summary>
+        /// Sets the strips of <paramref name="s"/> beside its outermost lane <paramref name="lane"/> on one side (<paramref name="step"/>):
+        /// as wide as the mean of the two where the other road has them too beside its lane <paramref name="otherLane"/>, else nothing.
+        /// </summary>
+        static void Beside(CrossSection s, int lane, int step, CrossSection other, int otherLane, float2[] target)
+        {
+            bool same = other != null;
+            float at = step < 0 ? target[lane].x : target[lane].y;
+            for (int i = lane + step, o = otherLane + step; i >= 0 && i < target.Length; i += step, o += step)
+            {
+                same = same && o >= 0 && o < other.Lanes.Count && other.Lanes[o].Type == s.Lanes[i].Type;
+                float width = same ? 0.5f * (s.Lanes[i].Width + other.Lanes[o].Width) : 0f;
+                target[i] = step < 0 ? new float2(at - width, at) : new float2(at, at + width);
+                at += step * width;
+            }
+        }
+
         /// <summary>The same taper of the same piece seen from its other end: the strips the other way round, left for right.</summary>
         public LaneTaper Reversed()
         {
@@ -383,6 +489,12 @@ namespace OpenSquare.Core.Roads
             {
                 turned.Target[i] = new float2(-Target[n - 1 - i].y, -Target[n - 1 - i].x);
                 turned.m_Moving[i] = m_Moving != null && m_Moving[n - 1 - i];
+            }
+
+            if (From != null)
+            {
+                turned.From = new float2[n];
+                for (int i = 0; i < n; i++) turned.From[i] = new float2(-From[n - 1 - i].y, -From[n - 1 - i].x);
             }
 
             return turned;

@@ -1,0 +1,497 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- viaduct-turns-eixo-ns-lumiar: a merge whose stem bends away beside a slip road on a viaduct, and lanes that open just after it, at the Eixo Norte-Sul (#1250: the slip road was drawn across the carriageway, as if it joined from the other side). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 150 m of 38.76123, -9.16292 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7598805" minlon="-9.1646530" maxlat="38.7625755" maxlon="-9.1611970"/>
+  <node id="27091895" lat="38.7663261" lon="-9.1652026"/>
+  <node id="245930188" lat="38.7662401" lon="-9.1653765"/>
+  <node id="245930192" lat="38.7659468" lon="-9.1653584"/>
+  <node id="245930194" lat="38.7656465" lon="-9.1653357"/>
+  <node id="245930195" lat="38.7652573" lon="-9.1652723"/>
+  <node id="245930197" lat="38.7641829" lon="-9.1649667"/>
+  <node id="245930198" lat="38.7632157" lon="-9.1644926"/>
+  <node id="245930200" lat="38.7622292" lon="-9.1637841"/>
+  <node id="245930201" lat="38.7618100" lon="-9.1634228"/>
+  <node id="245930202" lat="38.7612323" lon="-9.1628523"/>
+  <node id="245930203" lat="38.7607506" lon="-9.1624413"/>
+  <node id="245930204" lat="38.7600330" lon="-9.1618746"/>
+  <node id="245930212" lat="38.7642236" lon="-9.1648102"/>
+  <node id="245930214" lat="38.7656575" lon="-9.1651693">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="245930215" lat="38.7618608" lon="-9.1632651"/>
+  <node id="245930218" lat="38.7652740" lon="-9.1651091">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="245930219" lat="38.7601297" lon="-9.1617073"/>
+  <node id="245930221" lat="38.7633074" lon="-9.1643660"/>
+  <node id="245930224" lat="38.7627124" lon="-9.1639795"/>
+  <node id="245930229" lat="38.7659504" lon="-9.1651948"/>
+  <node id="245930232" lat="38.7613605" lon="-9.1627718"/>
+  <node id="254810970" lat="38.7609016" lon="-9.1627905"/>
+  <node id="254941129" lat="38.7616592" lon="-9.1638936"/>
+  <node id="259102690" lat="38.7666965" lon="-9.1653552">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="259108095" lat="38.7606878" lon="-9.1622146"/>
+  <node id="259265222" lat="38.7648671" lon="-9.1650211"/>
+  <node id="389941185" lat="38.7666413" lon="-9.1651853">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="410695230" lat="38.7670371" lon="-9.1653468"/>
+  <node id="410695231" lat="38.7670339" lon="-9.1651584"/>
+  <node id="434357309" lat="38.7616406" lon="-9.1632772"/>
+  <node id="434357676" lat="38.7603314" lon="-9.1619090"/>
+  <node id="484248377" lat="38.7613700" lon="-9.1632626"/>
+  <node id="484248381" lat="38.7611998" lon="-9.1629530"/>
+  <node id="1103348123" lat="38.7614625" lon="-9.1634520"/>
+  <node id="1103348135" lat="38.7614993" lon="-9.1635163"/>
+  <node id="1301579616" lat="38.7648100" lon="-9.1651798"/>
+  <node id="1302807204" lat="38.7610441" lon="-9.1628095"/>
+  <node id="1302807221" lat="38.7605858" lon="-9.1624405"/>
+  <node id="1302807224" lat="38.7611006" lon="-9.1629895"/>
+  <node id="1302807235" lat="38.7614285" lon="-9.1631835"/>
+  <node id="1302807257" lat="38.7608480" lon="-9.1626415"/>
+  <node id="1302807258" lat="38.7604693" lon="-9.1622273"/>
+  <node id="1668231229" lat="38.7636672" lon="-9.1647421"/>
+  <node id="1831472669" lat="38.7600152" lon="-9.1613612"/>
+  <node id="1831472671" lat="38.7599538" lon="-9.1605713">
+    <tag k="crossing" v="uncontrolled"/>
+    <tag k="crossing:markings" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="yes"/>
+  </node>
+  <node id="1849064105" lat="38.7597082" lon="-9.1612773"/>
+  <node id="1849064107" lat="38.7597153" lon="-9.1615315"/>
+  <node id="1849064132" lat="38.7599010" lon="-9.1617278"/>
+  <node id="1849064134" lat="38.7599036" lon="-9.1615042"/>
+  <node id="1849064272" lat="38.7615900" lon="-9.1635369"/>
+  <node id="3432696844" lat="38.7599423" lon="-9.1609756"/>
+  <node id="3432696845" lat="38.7599505" lon="-9.1611360"/>
+  <node id="3432696851" lat="38.7601490" lon="-9.1615891"/>
+  <node id="3653656819" lat="38.7668911" lon="-9.1651684">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="3947246748" lat="38.7607459" lon="-9.1626491"/>
+  <node id="4090466710" lat="38.7616534" lon="-9.1635191"/>
+  <node id="4271011332" lat="38.7622831" lon="-9.1636352"/>
+  <node id="4271011333" lat="38.7626615" lon="-9.1641263"/>
+  <node id="4271011337" lat="38.7637140" lon="-9.1645882"/>
+  <node id="4271011338" lat="38.7647321" lon="-9.1649848"/>
+  <node id="6775996088" lat="38.7616936" lon="-9.1631113"/>
+  <node id="6775996102" lat="38.7615633" lon="-9.1635376"/>
+  <node id="6775996103" lat="38.7615323" lon="-9.1635317"/>
+  <node id="6775996105" lat="38.7616240" lon="-9.1635295"/>
+  <node id="6775996107" lat="38.7616267" lon="-9.1637774"/>
+  <node id="6775996113" lat="38.7615781" lon="-9.1636404">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="yes"/>
+    <tag k="traffic_signals:sound" v="no"/>
+    <tag k="traffic_signals:vibration" v="yes"/>
+  </node>
+  <node id="6775996115" lat="38.7616077" lon="-9.1635330">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing_ref" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="yes"/>
+    <tag k="traffic_signals:sound" v="no"/>
+    <tag k="traffic_signals:vibration" v="yes"/>
+  </node>
+  <node id="6974010543" lat="38.7602493" lon="-9.1620518"/>
+  <node id="8165092492" lat="38.7600794" lon="-9.1614819"/>
+  <node id="8165092493" lat="38.7599722" lon="-9.1612405"/>
+  <node id="8374090562" lat="38.7615953" lon="-9.1636819">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <way id="22875220">
+    <nd ref="245930215"/>
+    <nd ref="4271011332"/>
+    <nd ref="245930224"/>
+    <nd ref="245930221"/>
+    <nd ref="4271011337"/>
+    <nd ref="245930212"/>
+    <nd ref="4271011338"/>
+    <nd ref="259265222"/>
+    <nd ref="245930218"/>
+    <nd ref="245930214"/>
+    <nd ref="245930229"/>
+    <nd ref="27091895"/>
+    <nd ref="389941185"/>
+    <nd ref="3653656819"/>
+    <nd ref="410695231"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lanes:psv" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motor_vehicle:lanes" v="yes|yes|yes|no"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="psv:lanes" v="yes|yes|yes|designated"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="22875221">
+    <nd ref="245930201"/>
+    <nd ref="434357309"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="37279271">
+    <nd ref="245930232"/>
+    <nd ref="6775996088"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="37279272">
+    <nd ref="434357309"/>
+    <nd ref="245930202"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="40193955">
+    <nd ref="254941129"/>
+    <nd ref="6775996107"/>
+    <nd ref="8374090562"/>
+    <nd ref="6775996113"/>
+    <nd ref="1103348135"/>
+    <nd ref="1103348123"/>
+    <tag k="description" v="Toponímia: Médico - 1895 - 1974. Início: Rua Francisco Stromp. Fim: Rua Prof. Vieira de Almeida."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name" v="Rua Professor Fernando da Fonseca"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="353"/>
+    <tag k="start_date" v="1978-03-06"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=353"/>
+  </way>
+  <way id="115227251">
+    <nd ref="245930202"/>
+    <nd ref="245930203"/>
+    <nd ref="1302807258"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="115227253">
+    <nd ref="434357309"/>
+    <nd ref="1302807235"/>
+    <tag k="destination" v="Sintra;Benfica"/>
+    <tag k="destination:ref" v="IC 19;Eixo Norte - Sul"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="115227256">
+    <nd ref="1302807221"/>
+    <nd ref="1302807258"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="115227260">
+    <nd ref="1103348123"/>
+    <nd ref="484248377"/>
+    <nd ref="484248381"/>
+    <nd ref="1302807204"/>
+    <nd ref="1302807257"/>
+    <nd ref="1302807221"/>
+    <tag k="destination" v="centro"/>
+    <tag k="destination:ref" v="2ª circular"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="174189891">
+    <nd ref="1849064105"/>
+    <nd ref="1849064134"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="174189892">
+    <nd ref="1849064132"/>
+    <nd ref="1849064107"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="destination:lanes" v="Norte;Aeroporto;Campo Grande|Norte;Aeroporto;Campo Grande|Norte;Aeroporto;Campo Grande|Sintra;Benfica;Eixo Norte-Sul|Sintra;Benfica;Eixo Norte-Sul"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="PT:trunk"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="174189893">
+    <nd ref="434357676"/>
+    <nd ref="259108095"/>
+    <nd ref="245930232"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="174189928">
+    <nd ref="1302807235"/>
+    <nd ref="1302807224"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="destination" v="Sintra;Benfica"/>
+    <tag k="destination:ref" v="IC 19;Eixo Norte - Sul"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="336198378">
+    <nd ref="1831472671"/>
+    <nd ref="3432696844"/>
+    <nd ref="3432696845"/>
+    <nd ref="8165092493"/>
+    <nd ref="1831472669"/>
+    <nd ref="8165092492"/>
+    <nd ref="3432696851"/>
+    <nd ref="434357676"/>
+    <tag k="destination" v="Odivelas;Lumiar"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="360812415">
+    <nd ref="410695230"/>
+    <nd ref="259102690"/>
+    <nd ref="245930188"/>
+    <nd ref="245930192"/>
+    <nd ref="245930194"/>
+    <nd ref="245930195"/>
+    <nd ref="1301579616"/>
+    <nd ref="245930197"/>
+    <nd ref="1668231229"/>
+    <nd ref="245930198"/>
+    <nd ref="4271011333"/>
+    <nd ref="245930200"/>
+    <nd ref="245930201"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="destination" v="Centro;Segunda Circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="motor_vehicle:lanes" v="yes|yes|yes|no"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="psv:lanes" v="yes|yes|yes|designated"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="391516510">
+    <nd ref="245930204"/>
+    <nd ref="1849064132"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="destination:lanes" v="Norte;Aeroporto;Campo Grande|Norte;Aeroporto;Campo Grande|Norte;Aeroporto;Campo Grande|Sintra;Benfica;Eixo Norte-Sul|Sintra;Benfica;Eixo Norte-Sul"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="PT:trunk"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:3"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="391516514">
+    <nd ref="1302807258"/>
+    <nd ref="6974010543"/>
+    <tag k="change:lanes" v="yes|yes|not_right|yes|yes|yes"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="6"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="PT:trunk"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:2"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="391516523">
+    <nd ref="1302807224"/>
+    <nd ref="254810970"/>
+    <nd ref="3947246748"/>
+    <nd ref="1302807221"/>
+    <tag k="destination" v="Sintra;Benfica"/>
+    <tag k="destination:ref" v="IC 19;Eixo Norte - Sul"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="427935108">
+    <nd ref="1849064134"/>
+    <nd ref="245930219"/>
+    <nd ref="434357676"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="525280865">
+    <nd ref="4090466710"/>
+    <nd ref="6775996105"/>
+    <nd ref="6775996115"/>
+    <nd ref="1849064272"/>
+    <nd ref="6775996102"/>
+    <nd ref="6775996103"/>
+    <nd ref="1103348135"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="722380014">
+    <nd ref="6775996088"/>
+    <nd ref="245930215"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+  <way id="744975589">
+    <nd ref="6974010543"/>
+    <nd ref="245930204"/>
+    <tag k="change:lanes" v="yes|yes|not_right|yes|yes|yes"/>
+    <tag k="description" v="Toponímia: Apóstolo da Caridade - 1859 - 1948. Início: Avenida General Norton de Matos. Fim: Rua do Alqueidão."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="6"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="PT:trunk"/>
+    <tag k="name" v="Avenida Padre Cruz"/>
+    <tag k="old_name" v="Avenida Paulo VI"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="middle_of:3"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="721"/>
+    <tag k="start_date" v="1974-03-13"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=721"/>
+  </way>
+</osm>

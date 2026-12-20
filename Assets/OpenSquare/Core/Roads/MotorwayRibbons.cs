@@ -22,9 +22,9 @@ namespace OpenSquare.Core.Roads
     /// <para>Nodes that keep their plates metres apart are gathered into one surface (<see cref="Crossroads"/>).</para>
     /// Only the drawing changes. Nothing assumes a side of the road. Plain maths, no Unity, no order but the input's.
     /// </summary>
-    public sealed class MotorwayRibbons
+    public sealed partial class MotorwayRibbons
     {
-        /// <summary>One piece of imported one-way motorway or trunk road (a slip road too).</summary>
+        /// <summary>One piece of imported motorway or trunk road, one-way (a slip road too) or two-way (<see cref="TwoWay"/>).</summary>
         public sealed class Piece
         {
             public int Start, End;
@@ -33,6 +33,9 @@ namespace OpenSquare.Core.Roads
 
             /// <summary>Its cross-section looking from Start to End.</summary>
             public CrossSection Section;
+
+            /// <summary>Lanes both ways: drawn as it is but where one-way roads run into it. Set by <see cref="Solve"/>.</summary>
+            public bool TwoWay;
 
             /// <summary>On a deck or in a tunnel, so never part of a <see cref="Crossroads"/>.</summary>
             public bool OffGround;
@@ -63,8 +66,8 @@ namespace OpenSquare.Core.Roads
         /// <summary>Two arms are in line, and a fork's carriageway goes on, within this many degrees of straight on.</summary>
         public const float StraightDegrees = 35f;
 
-        /// <summary>The slip road leaves at less than this many degrees; a sharper one keeps its plate.</summary>
-        public const float MaxLinkDegrees = 50f;
+        /// <summary>The slip road leaves at less than this many degrees; a sharper one keeps its plate. One of a single lane may turn off more sharply.</summary>
+        public const float MaxLinkDegrees = 50f, MaxSingleLinkDegrees = 75f;
 
         /// <summary>The gore is paved and painted until it is this wide, metres.</summary>
         public const float NoseWidth = 2f;
@@ -73,7 +76,7 @@ namespace OpenSquare.Core.Roads
         public const float FadeRatio = 25f, FadeLeast = 30f, FadeMost = 80f;
 
         /// <summary>A slip road is followed this far for the place where it parts from the carriageway, metres.</summary>
-        public const float LinkReach = 260f;
+        public const float LinkReach = 400f;
 
         /// <summary>The slip road's surface laps this far over the carriageway's edge, metres, over its edge line.</summary>
         public const float Lap = 0.1f;
@@ -352,17 +355,24 @@ namespace OpenSquare.Core.Roads
             m_Move = new float2[pieces][];
             m_Height = new float[pieces][];
             m_Across = new float2[nodes];
+            m_Bends = new bool[nodes];
+            m_Squared = new bool[nodes];
+            m_Merges.Clear();
             m_Arms = new List<(int, bool)>[nodes];
             for (int n = 0; n < nodes; n++) m_Arms[n] = new List<(int, bool)>(3);
             for (int i = 0; i < pieces; i++)
             {
+                Pieces[i].TwoWay = !MotorwayForks.OneWayCarriageway(Pieces[i].Section, out _, out _);
                 m_Arms[Pieces[i].Start].Add((i, true));
                 m_Arms[Pieces[i].End].Add((i, false));
                 Sample(i);
             }
 
             for (int n = 0; n < nodes; n++) Join(n);
+            FindBends();
+            SpanTapers();
             LayCarriageways();
+            LayBends();
             var state = new byte[nodes];
             for (int n = 0; n < nodes; n++) Part(n, state);
             for (int i = 0; i < pieces; i++) Finish(i);
@@ -370,6 +380,7 @@ namespace OpenSquare.Core.Roads
             Gather();
             // Only the results are kept (an edited city keeps them for as long as the roads stand).
             m_Arms = null;
+            m_Bends = m_Squared = null;
             m_Right = m_Move = null;
             m_Height = null;
             m_Work = null;
@@ -420,7 +431,7 @@ namespace OpenSquare.Core.Roads
         /// <summary>Whether a node keeps a plate of its own where only these roads meet, all on the ground.</summary>
         bool Plated(int n)
         {
-            if (Open[n] || Nodes[n].Others > 0 || m_Arms[n].Count < 2) return false;
+            if (Open[n] || Nodes[n].Others > 0 || m_Arms[n].Count < 2 || AnyTwoWay(n)) return false;
             foreach ((int piece, bool _) in m_Arms[n])
             {
                 if (Pieces[piece].OffGround) return false;
@@ -475,6 +486,12 @@ namespace OpenSquare.Core.Roads
                 if (Pieces[piece].Start == Pieces[piece].End) return;
             }
 
+            if (AnyTwoWay(n))
+            {
+                JoinTwoWay(n);
+                return;
+            }
+
             if (arms.Count == 2)
             {
                 JoinInLine(n, arms[0], arms[1]);
@@ -498,7 +515,7 @@ namespace OpenSquare.Core.Roads
             MotorwayForks.Fork fork = MotorwayForks.Classify(shared, Side);
             if (!fork.IsFork) return;
             float2 main = shared[fork.Main].Direction, stem = shared[fork.Stem].Direction, link = shared[fork.Link].Direction;
-            if (-math.dot(main, stem) < Cos(StraightDegrees) || math.dot(main, link) < Cos(MaxLinkDegrees)) return;
+            if (-math.dot(main, stem) < Cos(StraightDegrees) || math.dot(main, link) < Cos(fork.LinkLanes == 1 ? MaxSingleLinkDegrees : MaxLinkDegrees)) return;
             bool diverge = fork.Kind == MotorwayForks.ForkKind.Diverge;
             (int mp, bool ms) = arms[fork.Main];
             (int sp, bool ss) = arms[fork.Stem];
@@ -570,8 +587,7 @@ namespace OpenSquare.Core.Roads
             for (int i = 0; i < p.Section.Lanes.Count; i++)
             {
                 float2 e = p.Section.LaneEdges(i);
-                if (r.StartTaper != null && s < r.StartTaperLength) e = LaneTaper.EdgesAt(e, r.StartTaper.Target[i], s, r.StartTaperLength);
-                if (r.EndTaper != null && p.Length - s < r.EndTaperLength) e = LaneTaper.EdgesAt(e, r.EndTaper.Target[i], p.Length - s, r.EndTaperLength);
+                e = Tapered(r, p.Length, i, e, s);
                 ol = math.min(ol, e.x);
                 or = math.max(or, e.y);
                 if (!LaneTaper.Moving(p.Section.Lanes[i].Type)) continue;
@@ -585,11 +601,18 @@ namespace OpenSquare.Core.Roads
         {
             Piece p = Pieces[piece];
             Ribbon r = Ribbons[piece];
-            float2 e = p.Section.LaneEdges(strip);
-            if (r.StartTaper != null && s < r.StartTaperLength) e = LaneTaper.EdgesAt(e, r.StartTaper.Target[strip], s, r.StartTaperLength);
-            if (r.EndTaper != null && p.Length - s < r.EndTaperLength) e = LaneTaper.EdgesAt(e, r.EndTaper.Target[strip], p.Length - s, r.EndTaperLength);
+            return Tapered(r, p.Length, strip, p.Section.LaneEdges(strip), s);
+        }
+
+        static float2 Tapered(Ribbon r, float length, int strip, float2 e, float s)
+        {
+            if (Reaches(r.StartTaper, s, r.StartTaperLength)) e = r.StartTaper.At(strip, e, s, r.StartTaperLength);
+            if (Reaches(r.EndTaper, length - s, r.EndTaperLength)) e = r.EndTaper.At(strip, e, length - s, r.EndTaperLength);
             return e;
         }
+
+        /// <summary>Whether a taper has a say this far from its end; one that is part of a longer one also right at its other end.</summary>
+        static bool Reaches(LaneTaper taper, float fromEnd, float length) => taper != null && (fromEnd < length || taper.From != null && fromEnd <= length + 0.01f);
 
         /// <summary>
         /// Where a vehicle in a lane is on the ribbon of a piece (one that has one), <paramref name="t"/> of the way along its
@@ -604,7 +627,7 @@ namespace OpenSquare.Core.Roads
             float across = (e.x + e.y) * 0.5f, width = e.y - e.x;
             if (width < PaintedLanes.Drivable && LaneTaper.Moving(Pieces[piece].Section.Lanes[strip].Type))
             {
-                bool atStart = r.StartTaper != null && s < r.StartTaperLength && RunsOut(r.StartTaper, strip);
+                bool atStart = Reaches(r.StartTaper, s, r.StartTaperLength) && RunsOut(r.StartTaper, strip);
                 LaneTaper taper = atStart ? r.StartTaper : r.EndTaper;
                 int beside = taper != null && RunsOut(taper, strip) ? LaneBeside(Pieces[piece].Section, taper, strip) : -1;
                 if (beside >= 0)
@@ -620,7 +643,8 @@ namespace OpenSquare.Core.Roads
             return math.lerp(r.To[k], r.To[k + 1], u) + math.normalizesafe(math.lerp(r.ToRight[k], r.ToRight[k + 1], u)) * across;
         }
 
-        static bool RunsOut(LaneTaper taper, int strip) => taper.Target[strip].y - taper.Target[strip].x < 0.5f;
+        static bool RunsOut(LaneTaper taper, int strip) =>
+            taper.Target[strip].y - taper.Target[strip].x < 0.5f || taper.From != null && taper.From[strip].y - taper.From[strip].x < 0.5f;
 
         /// <summary>The driving lane that goes on nearest to one that runs out; -1 for none.</summary>
         static int LaneBeside(CrossSection section, LaneTaper taper, int strip)
@@ -650,7 +674,7 @@ namespace OpenSquare.Core.Roads
         {
             next = default;
             int n = NodeAhead(w);
-            if (!Open[n]) return false;
+            if (!Open[n] || AnyTwoWay(n)) return false;
             List<(int piece, bool atStart)> arms = m_Arms[n];
             int came = -1;
             for (int i = 0; i < arms.Count; i++)
@@ -724,7 +748,8 @@ namespace OpenSquare.Core.Roads
 
             Piece p = Pieces[piece];
             float s = p.Length * k / (count - 1), turn = math.min(10f, p.Length * 0.45f);
-            return Towards(Towards(right, p.Start, s, turn), p.End, p.Length - s, turn);
+            // Where the line itself is laid to go through the node squarely, only its last point needs telling.
+            return Towards(Towards(right, p.Start, s, m_Squared[p.Start] ? 0.01f : turn), p.End, p.Length - s, m_Squared[p.End] ? 0.01f : turn);
         }
 
         float2 Towards(float2 right, int node, float distance, float over)
@@ -844,14 +869,14 @@ namespace OpenSquare.Core.Roads
         {
             next = default;
             int n = NodeAhead(w);
-            return Open[n] && (Forks[n] == null || !IsLinkArm(n, w)) && Next(w, out next);
+            return Open[n] && !m_Bends[n] && (Forks[n] == null || !IsLinkArm(n, w)) && Next(w, out next);
         }
 
         /// <summary>Along the map's line, the bends longer than this many metres are kept and the shorter ones smoothed out.</summary>
         const float SmoothOver = 28f, SmoothLeast = 5f;
 
         /// <summary>How far a real bend may be cut while it is smoothed, metres.</summary>
-        const float CutCorner = 0.6f;
+        const float CutCorner = 0.55f;
 
         void LayRun(List<Way> run)
         {
@@ -927,6 +952,14 @@ namespace OpenSquare.Core.Roads
                 }
             }
 
+            // The direction of the line, added up: on a loop it turns by more than half a circle.
+            var heading = new float[n];
+            for (int i = 1; i < n; i++)
+            {
+                float2 u = knots[i - 1].Right, v = knots[i].Right;
+                heading[i] = heading[i - 1] + math.atan2(u.x * v.y - u.y * v.x, math.dot(u, v));
+            }
+
             int from = 0, to = 0;
             for (int i = 1; i < n - 1; i++)
             {
@@ -935,7 +968,7 @@ namespace OpenSquare.Core.Roads
                 // How sharply the road really turns here, over a stretch longer than any step.
                 while (from < i && k.S - knots[from].S > 40f) from++;
                 while (to < n - 1 && knots[to].S - k.S < 40f) to++;
-                float turn = math.abs(math.dot(knots[from].Right, new float2(-knots[to].Right.y, knots[to].Right.x))) / (float)math.max(1, knots[to].S - knots[from].S);
+                float turn = math.abs(heading[to] - heading[from]) / (float)math.max(1, knots[to].S - knots[from].S);
                 double over = math.clamp((float)Math.Sqrt(CutCorner * 4f / math.max(1e-5f, turn)), SmoothLeast, SmoothOver), weight = over * over * over * over * half;
                 double a = 1.0 / (h0 * half), c = 1.0 / (h1 * half), b = -(a + c);
                 double bend = math.dot(knots[i - 1].At - k.At, k.Right) * a + math.dot(knots[i + 1].At - k.At, k.Right) * c;
@@ -1108,7 +1141,9 @@ namespace OpenSquare.Core.Roads
                     parted = math.min(parted, j);
                 }
 
-                float gone = whole && !carries ? Ease(1f - math.max(0f, end - s) / math.max(1f, math.min(30f, end * 0.4f))) : 1f;
+                float gone = whole && !carries ? Ease(1f - math.max(0f, end - s) / math.max(1f, math.min(30f, end * 0.4f))) :
+                    // One still beside the carriageway at the end of the reach is let go over the last of it, never in one step.
+                    whole ? 1f : Ease(1f - math.max(0f, end - s) / 60f);
                 if (letGo >= 0f)
                 {
                     pushes[j] = left * (Ease((s - letGo) / 40f) * gone);
@@ -1186,6 +1221,13 @@ namespace OpenSquare.Core.Roads
                 edge.Add(m.At + m.Right * (fork.Side > 0 ? m.DrivingRight : m.DrivingLeft));
                 outer.Add(m.At + m.Right * (fork.Side > 0 ? m.OuterRight : m.OuterLeft));
                 top = math.max(top, m_Lift[m.Piece]);
+            }
+
+            // From a little before the node: the slip road's end there lies square to the stem, and a corner of it would be left on the lanes.
+            if (edge.Count > 1)
+            {
+                edge.Insert(0, edge[0] - math.normalizesafe(edge[1] - edge[0]) * 3f);
+                outer.Insert(0, outer[0] - math.normalizesafe(outer[1] - outer[0]) * 3f);
             }
 
             var cut = new Cut { Points = edge.ToArray(), Sign = fork.Side, Before = true };

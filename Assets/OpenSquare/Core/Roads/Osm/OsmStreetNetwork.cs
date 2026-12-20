@@ -561,6 +561,8 @@ namespace OpenSquare.Core.Roads.Osm
                 foreach (KeyValuePair<long, Vector2> pair in given) positions[pair.Key] = pair.Value;
             }
 
+            EvenSurfaces(ways, positions);   // OsmStreetNetwork.Surfaces.cs
+
             // OSM draws each track of a railway as its own way: lay them as one line of several tracks.
             MergeParallelTracks(ways, positions, controls);   // crossovers marked in controls (#1116)
             Lap("parallel tracks");

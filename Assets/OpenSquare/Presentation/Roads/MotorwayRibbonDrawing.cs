@@ -85,7 +85,7 @@ namespace OpenSquare.Presentation.Roads
             if (!m_Known.TryGetValue(segment, out Known known) || known.Revision != data.Revision)
             {
                 CrossSection section = SegmentCrossSection.Read(em, segment);
-                bool mine = section.Id == OsmStreetSections.Id && MotorwayForks.OneWayCarriageway(section, out _, out _) &&
+                bool mine = section.Id == OsmStreetSections.Id && (MotorwayForks.OneWayCarriageway(section, out _, out _) || MotorwayRibbons.IsTwoWay(section)) &&
                             !RoundaboutDesign.IsRing(section) && !RoadNetworkEditor.IsLandmarkDeck(em, segment);
                 known = new Known { Revision = data.Revision, Section = mine ? section : null };
                 m_Known[segment] = known;

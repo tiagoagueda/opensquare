@@ -118,7 +118,8 @@ namespace OpenSquare.Core.Roads
         {
             float3 p = path != null ? path.PointAt(d) : m_Network.PathOf(traversable).PointAt(d);
             float2 aside = float2.zero;
-            if (path != null && path.Over > 0f && d > path.Node) aside = path.Apart * Ease((d - path.Node) / path.Over);
+            // A turn can count as a little longer than its line: not past the line's end, where the lane takes over.
+            if (path != null && path.Over > 0f && d > path.Node) aside = path.Apart * Ease((math.min(d, path.Along[path.Along.Length - 1]) - path.Node) / path.Over);
             else if (path != null && path.Over > 0f) return p;
             else if (before != null) aside = before.Apart * Ease((before.Along[before.Along.Length - 1] - before.Node + d) / before.Over);
             p.xz += aside;

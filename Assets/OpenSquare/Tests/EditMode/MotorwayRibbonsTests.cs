@@ -289,6 +289,150 @@ namespace OpenSquare.Tests
             Assert.That(net.Ribbons.Crossroads[far], Is.EqualTo(-1));
         }
 
+        /// <summary>How wide a piece's driving lanes are at a share of its length, tapers and all.</summary>
+        static float WidthAt(MotorwayRibbons ribbons, int piece, float t)
+        {
+            MotorwayRibbons.Piece p = ribbons.Pieces[piece];
+            MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+            float s = t * p.Length, low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < p.Section.Lanes.Count; i++)
+            {
+                if (!LaneTaper.Moving(p.Section.Lanes[i].Type)) continue;
+                float2 e = p.Section.LaneEdges(i);
+                if (r.StartTaper != null && s <= r.StartTaperLength) e = r.StartTaper.At(i, e, s, r.StartTaperLength);
+                else if (r.EndTaper != null && p.Length - s <= r.EndTaperLength) e = r.EndTaper.At(i, e, p.Length - s, r.EndTaperLength);
+                low = math.min(low, e.x);
+                high = math.max(high, e.y);
+            }
+
+            return high - low;
+        }
+
+        [TestCase(40f, false)]
+        [TestCase(400f, true)]
+        public void AnExtraLaneOverAShortStretchIsNotOpened(float length, bool opens)
+        {
+            var net = new Net();
+            int a = net.Node(0f, -200f), b = net.Node(0f, 0f), c = net.Node(0f, length * 0.5f), d = net.Node(0f, length), e = net.Node(0f, length + 200f);
+            net.Piece(a, b, Road(2));
+            int first = net.Piece(b, c, Road(3)), second = net.Piece(c, d, Road(3));
+            net.Piece(d, e, Road(2));
+            net.Ribbons.Solve();
+            float widest = 0f;
+            for (int k = 0; k <= 20; k++) widest = math.max(widest, math.max(WidthAt(net.Ribbons, first, k / 20f), WidthAt(net.Ribbons, second, k / 20f)));
+            Assert.That(widest, Is.EqualTo(opens ? 3f * Lane : 2f * Lane).Within(0.01f));
+            Assert.That(WidthAt(net.Ribbons, first, 1f), Is.EqualTo(WidthAt(net.Ribbons, second, 0f)).Within(0.01f), "the same width on both sides of the node between");
+        }
+
+        [Test]
+        public void ATaperRunsOnOverTheNextPieceWhereItsOwnIsShort()
+        {
+            var net = new Net();
+            int a = net.Node(0f, -200f), b = net.Node(0f, 0f), c = net.Node(0f, 10f), d = net.Node(0f, 300f);
+            net.Piece(a, b, Road(2));
+            int first = net.Piece(b, c, Road(3)), second = net.Piece(c, d, Road(3));
+            net.Ribbons.Solve();
+            Assert.That(WidthAt(net.Ribbons, first, 0f), Is.EqualTo(2f * Lane).Within(0.01f));
+            Assert.That(WidthAt(net.Ribbons, first, 1f), Is.LessThan(2.6f * Lane), "not a whole lane over ten metres");
+            Assert.That(WidthAt(net.Ribbons, second, 0f), Is.EqualTo(WidthAt(net.Ribbons, first, 1f)).Within(0.01f));
+            Assert.That(WidthAt(net.Ribbons, second, 1f), Is.EqualTo(3f * Lane).Within(0.01f));
+        }
+
+        [Test]
+        public void TwoPiecesThatMeetAtACornerAreLaidRoundACurve()
+        {
+            var net = new Net();
+            int a = net.Node(0f, -80f), b = net.Node(0f, 0f), c = net.Node(80f, 0f);
+            int first = net.Piece(a, b, Road(1, link: true)), second = net.Piece(b, c, Road(1, link: true));
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Open[b], Is.True, "no plate");
+            var line = new List<float2>(net.Ribbons.Ribbons[first].To);
+            for (int k = 1; k < net.Ribbons.Ribbons[second].To.Length; k++) line.Add(net.Ribbons.Ribbons[second].To[k]);
+            for (int k = 1; k < line.Count - 1; k++)
+            {
+                float2 u = math.normalize(line[k] - line[k - 1]), v = math.normalize(line[k + 1] - line[k]);
+                float radius = math.distance(line[k - 1], line[k + 1]) * 0.5f / math.max(1e-4f, math.acos(math.clamp(math.dot(u, v), -1f, 1f)));
+                Assert.That(radius, Is.GreaterThan(4f), $"a curve, not a corner, at {line[k]}");
+            }
+
+            Assert.That(math.distance(EndEdges(net.Ribbons, first, false).left, EndEdges(net.Ribbons, second, true).left), Is.LessThan(Same));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OnlyASlipRoadTurnsBackOnItselfRoundACurve(bool link)
+        {
+            // 160 degrees off straight on: a slip road that turns back, or two carriageways side by side that end together.
+            var net = new Net();
+            float turn = math.radians(20f);
+            int a = net.Node(0f, -80f), b = net.Node(0f, 0f), c = net.Node(80f * math.sin(turn), -80f * math.cos(turn));
+            net.Piece(a, b, Road(1, link: link));
+            net.Piece(b, c, Road(1, link: link));
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Open[b], Is.EqualTo(link));
+        }
+
+        [Test]
+        public void ATightLoopOfShortPiecesStaysWhereTheMapHasIt()
+        {
+            // Three quarters of a circle of 22 m radius: looked at over 80 m it ended up pointing the way it began, was taken for
+            // a straight road and smoothed metres off its line.
+            var net = new Net();
+            int last = net.Node(22f, -60f);
+            var pieces = new List<int>();
+            for (int k = 0; k <= 9; k++)
+            {
+                float turn = k * math.PI / 6f;
+                int next = net.Node(22f * math.cos(turn), 22f * math.sin(turn));
+                pieces.Add(net.Piece(last, next, Road(1, link: true)));
+                last = next;
+            }
+
+            net.Ribbons.Solve();
+            foreach (int piece in pieces)
+            {
+                MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[piece];
+                if (r == null) continue;
+                for (int k = 0; k < r.To.Length; k++) Assert.That(math.distance(r.To[k], r.From[k]), Is.LessThan(2f), $"piece {piece} at {r.From[k]}");
+            }
+        }
+
+        static CrossSection BothWays() => new CrossSection(OsmStreetSections.Id, "test", RoadClass.Trunk, 60f / 3.6f, new List<LaneSpec>
+        {
+            new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 1.5f), new LaneSpec(LaneType.Driving, LaneDirection.Backward, Lane),
+            new LaneSpec(LaneType.Driving, LaneDirection.Forward, Lane), new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 1.5f),
+        }) { Link = true };
+
+        [Test]
+        public void OneWayRoadsRunIntoTheirOwnHalvesOfATwoWayRoad()
+        {
+            var net = new Net();
+            int node = net.Node(0f, 0f), north = net.Node(0f, 150f), west = net.Node(-40f, -100f), east = net.Node(40f, -100f);
+            int two = net.Piece(node, north, BothWays()), into = net.Piece(east, node, Road(1, link: true)), from = net.Piece(node, west, Road(1, link: true));
+            net.Ribbons.Solve();
+            Assert.That(MotorwayRibbons.IsTwoWay(BothWays()), Is.True);
+            Assert.That(net.Ribbons.Open[node], Is.True, "no plate");
+            (float2 left, float2 right) = EndEdges(net.Ribbons, two, true);
+            Assert.That(math.distance(EndEdges(net.Ribbons, into, false).right, right), Is.LessThan(Same), "the road in on the lane that goes on");
+            Assert.That(math.distance(EndEdges(net.Ribbons, from, true).right, left), Is.LessThan(Same), "the road out from the other lane");
+        }
+
+        [Test]
+        public void ASlipRoadsShortLastPieceDoesNotPutItOnTheWrongSide()
+        {
+            // The stem turns left after the merge and the slip road's last piece is ten metres long: across the stem, the
+            // carriageway's point 30 m back lay further right than the slip road's 10 m back, though the slip road is on the right.
+            float2 Away(float degrees) => new float2(math.sin(math.radians(degrees)), math.cos(math.radians(degrees)));
+            MotorwayForks.Arm Arm(float degrees, float ahead, CrossSection section) => new MotorwayForks.Arm { Direction = Away(degrees), Ahead = Away(degrees) * ahead, Section = section };
+            var arms = new[]
+            {
+                Arm(180f, 30f, Road(3).Reversed()), Arm(170f, 10f, Road(1, link: true).Reversed()), Arm(-25f, 30f, Road(4)),
+            };
+            MotorwayForks.Fork fork = MotorwayForks.Classify(arms, TrafficSide.Right);
+            Assert.That(fork.Kind, Is.EqualTo(MotorwayForks.ForkKind.Merge));
+            Assert.That(fork.LinkOnRight, Is.True);
+        }
+
         [Test]
         public void ANodeWithAnotherRoadKeepsItsPlateAndItsPlace()
         {

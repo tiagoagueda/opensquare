@@ -44,8 +44,8 @@ namespace OpenSquare.Tests.JunctionFixtures
                 MotorwayRibbons.Ribbon r = Ribbons.Ribbons[strip.Piece];
                 float2 e = p.Section.LaneEdges(strip.Index);
                 float s = t * p.Length;
-                if (r != null && r.StartTaper != null) e = s < r.StartTaperLength ? LaneTaper.EdgesAt(e, r.StartTaper.Target[strip.Index], s, r.StartTaperLength) : e;
-                if (r != null && r.EndTaper != null) e = p.Length - s < r.EndTaperLength ? LaneTaper.EdgesAt(e, r.EndTaper.Target[strip.Index], p.Length - s, r.EndTaperLength) : e;
+                if (r != null && r.StartTaper != null) e = s < r.StartTaperLength + (r.StartTaper.From != null ? 0.01f : 0f) ? r.StartTaper.At(strip.Index, e, s, r.StartTaperLength) : e;
+                if (r != null && r.EndTaper != null) e = p.Length - s < r.EndTaperLength + (r.EndTaper.From != null ? 0.01f : 0f) ? r.EndTaper.At(strip.Index, e, p.Length - s, r.EndTaperLength) : e;
                 float3 at = p.Curve.Position(t), right = p.Curve.Right(t);
                 float2 a = (at + right * e.x).xz, b = (at + right * e.y).xz;
                 if (r != null)
@@ -231,7 +231,7 @@ namespace OpenSquare.Tests.JunctionFixtures
                 for (int i = 0; i < j.Input.Segments.Count; i++)
                 {
                     NetworkInput.Segment s = j.Input.Segments[i];
-                    if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _))
+                    if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _) && !MotorwayRibbons.IsTwoWay(s.Section))
                     {
                         roads.OtherEnds.Add(s.Start);
                         roads.OtherEnds.Add(s.End);
