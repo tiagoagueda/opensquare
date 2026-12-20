@@ -141,6 +141,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AShortStreetWhoseEndTheTrackCutsKeepsItsTrack()
+        {
+            // #1272: a straight street of two nodes, the track cutting the corner at its far end 5 m off: half its nodes, nine tenths of its length.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, 0), [2] = new Vector2(50, 0), [3] = new Vector2(50, 60),
+                [11] = new Vector2(-40, 0), [12] = new Vector2(44, 1), [13] = new Vector2(46, 8), [14] = new Vector2(48, 60),
+                [4] = new Vector2(20, 0), [5] = new Vector2(20, 60),   // a street it crosses
+            };
+            OsmStreetNetwork n = OsmStreetNetwork.FromWays(new[]
+            {
+                (10L, Street("highway", "residential"), new long[] { 1, 2 }),
+                (20L, Street("highway", "residential"), new long[] { 4, 5 }),
+            }, positions, Min, Max, null, new[] { new long[] { 11, 12, 13, 14 } });
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.Profile.Tram), Is.True);
+            Assert.That(n.Pieces.Where(p => p.WayId == 20).Any(p => p.Profile.Tram), Is.False, "nor does a street it only crosses get one");
+        }
+
+        [Test]
         public void ATramOnItsOwnTrackIsBuiltAndOneInTheStreetIsNot()
         {
             var positions = new Dictionary<long, Vector2>

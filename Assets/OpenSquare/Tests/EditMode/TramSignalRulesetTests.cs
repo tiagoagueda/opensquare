@@ -59,6 +59,7 @@ namespace OpenSquare.Tests
             Assert.That(TramSignalRules.StyleFor("JP"), Is.EqualTo(TramSignalStyle.Arrows));
             Assert.That(TramSignalRules.StyleFor("CA"), Is.EqualTo(TramSignalStyle.BarsNorthAmerica));
             Assert.That(TramSignalRules.StyleFor("RU"), Is.EqualTo(TramSignalStyle.FourLights));
+            Assert.That(TramSignalRules.StyleFor("AU"), Is.EqualTo(TramSignalStyle.TLights), "#1297");
         }
 
         /// <summary>A street with tram track running east–west, and tram track of its own leaving it northwards at the origin.</summary>

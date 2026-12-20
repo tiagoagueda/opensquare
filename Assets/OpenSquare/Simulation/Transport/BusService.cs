@@ -627,6 +627,7 @@ namespace OpenSquare.Simulation.Transport
             m_Blocks.Clear();
             m_Crossings.Clear();
             if (sim != null) m_Crossings.UnionWith(LevelCrossings(sim.Network));
+            sim?.LetHeldVehiclesGo();
             m_Sections = sim != null ? SectionsOf(sim.Network) : new HashSet<long>();
             m_TwoWay = sim != null ? TwoWayBlocks(sim.Network) : new HashSet<long>();
             m_LastMinute = -1;
@@ -751,6 +752,10 @@ namespace OpenSquare.Simulation.Transport
                             run.Onward.RemoveAll(b => BlockHeld(b, run));
                             Hold(run, run.Onward);
                         }
+                        else if (RunsOnRailway(line))
+                        {
+                            HoldAfresh(run); // a tram-train on the railway (#1278): BusService.TramTrains.cs
+                        }
 
                         line.Runs.Add(run);
                     }
@@ -792,6 +797,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             PublishFreightRoutes();
+            KeepTramTrains(tick, ask: false); // tram-trains in the street are held for the railway as before (#1278)
             KeepRoutes();
         }
 
@@ -1297,7 +1303,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 // Running gear and gauge (#1261); light-rail track too; commuter and main lines for a tram-train, under a wire of a system it takes (#1263).
                 bool tramTrain = type.Spec != null && type.Spec.TramTrain;
-                profile.LaneFilter = lane => lane.Wired && Traction.TramTrackFits(type, lane.GaugeMm) && Traction.Climbs(type, lane.GradePermille) &&
+                profile.LaneFilter = lane => lane.Wired && Traction.TramTrackFits(type, lane.GaugeMm) && Traction.ClimbsTrack(type, lane.GradePermille, lane.MappedTrack) &&
                                              TramTrains.MayRun(tramTrain, lane.Kind == LaneKind.Rail ? lane.RailKind : (byte)0, type.PowerSystems, lane.Power);
             }
             else if (type.UsesWire)
@@ -1721,6 +1727,15 @@ namespace OpenSquare.Simulation.Transport
         List<long> ClaimFor(Line line, List<long> way, int endLane, float endDistance, int toIndex, AgentProfile profile, out List<long> onward, out bool reached)
         {
             var beyond = new List<long>();
+            if (line.Travel == TravelMode.Tram && !StopsOn(way, endLane))
+            {
+                // A tram-train that leaves the railway for the street (#1278): nothing beyond, others pass it there.
+                onward = new List<long>();
+                reached = true;
+                return new List<long>(way);
+            }
+
+            bool leaves = false;
             if (way.Count > 0 && m_Sections.Contains(way[way.Count - 1]) && toIndex >= 0 && endLane >= 0)
             {
                 int lane = endLane;
@@ -1742,16 +1757,18 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     if (r == null) break;
-                    List<long> blocks = BlocksOn(r);
+                    List<long> blocks = BlocksOn(line, r, out leaves);
                     beyond.AddRange(blocks);
-                    if (blocks.Exists(b => !m_Sections.Contains(b))) break;
+                    if (leaves || blocks.Exists(b => !m_Sections.Contains(b))) break;
                     lane = nextLane;
                     along = nextAlong;
                     at = next;
                 }
             }
 
-            return Core.Rail.SingleTrack.Claim(way, beyond, m_Sections, out onward, out reached);
+            List<long> claim = Core.Rail.SingleTrack.Claim(way, beyond, m_Sections, out onward, out reached);
+            reached |= leaves;
+            return claim;
         }
 
         /// <summary>
@@ -1765,11 +1782,12 @@ namespace OpenSquare.Simulation.Transport
             int me = line.Runs.IndexOf(run);
             foreach (Line other in m_Lines)
             {
-                if (other.Travel != TravelMode.Train) continue;
+                if (other.Travel != TravelMode.Train && !RunsOnRailway(other)) continue;
                 for (int i = 0; i < other.Runs.Count; i++)
                 {
                     Run w = other.Runs[i];
-                    if (w == run || w.Agent >= 0 || w.WaitingSince == NotWaiting || w.ReadyTick > tick + (ulong)BlockWaitTicks) continue;
+                    if (w.Agent >= 0 && other.Travel == TravelMode.Train) continue; // on its way; a tram-train may wait in the street, on its way (#1278)
+                    if (w == run || w.WaitingSince == NotWaiting || w.ReadyTick > tick + (ulong)BlockWaitTicks) continue;
                     if (!Core.Rail.SingleTrack.Before(w.WaitingSince, other.Number, i, run.WaitingSince, line.Number, me)) continue;
                     if (!w.Wants.Exists(claim.Contains) || !Free(w.Wants, w)) continue;
                     return true;
@@ -1805,7 +1823,7 @@ namespace OpenSquare.Simulation.Transport
         {
             Route plain = Best(line.Travel, line.Profile, fromLane, fromDistance, to, out endLane, out endDistance);
             if (plain == null) return -1;
-            List<long> way = BlocksOn(plain);
+            List<long> way = BlocksOn(line, plain, out _);
             List<long> claim = ClaimFor(line, way, endLane, endDistance, toIndex, line.Profile, out List<long> onward, out _);
             if (Free(claim, run, plain, endLane, endDistance) && !Yields(line, run, claim, tick))
             {
@@ -1826,7 +1844,7 @@ namespace OpenSquare.Simulation.Transport
                 Route other = Best(line.Travel, avoiding, fromLane, fromDistance, to, out int otherLane, out float otherDistance);
                 if (other != null)
                 {
-                    List<long> otherClaim = ClaimFor(line, BlocksOn(other), otherLane, otherDistance, toIndex, avoiding, out List<long> otherOnward, out bool otherReached);
+                    List<long> otherClaim = ClaimFor(line, BlocksOn(line, other, out _), otherLane, otherDistance, toIndex, avoiding, out List<long> otherOnward, out bool otherReached);
                     if (otherReached && Free(otherClaim, run, other, otherLane, otherDistance) && !Yields(line, run, otherClaim, tick))
                     {
                         endLane = otherLane;
@@ -1847,7 +1865,7 @@ namespace OpenSquare.Simulation.Transport
                 Route part = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromDistance, holdLane, holdAt, line.Profile.BannedTurns, line.Profile.LaneFilter);
                 if (part != null)
                 {
-                    List<long> partWay = BlocksOn(part);
+                    List<long> partWay = BlocksOn(line, part, out _);
                     if (Free(partWay, run, part, holdLane, holdAt) && !Yields(line, run, partWay, tick))
                     {
                         endLane = holdLane;
@@ -1863,7 +1881,7 @@ namespace OpenSquare.Simulation.Transport
                 Route part = m_Sim.Pathfinder.Find(line.Travel, line.Profile.MaxSpeed, fromLane, fromDistance, behindLane, behindAt, line.Profile.BannedTurns, line.Profile.LaneFilter);
                 if (part != null)
                 {
-                    List<long> partWay = BlocksOn(part);
+                    List<long> partWay = BlocksOn(line, part, out _);
                     if (Free(partWay, run, part, behindLane, behindAt) && !Yields(line, run, partWay, tick))
                     {
                         endLane = behindLane;
@@ -1940,7 +1958,8 @@ namespace OpenSquare.Simulation.Transport
             TrafficNetwork network = m_Sim.Network;
             foreach (KeyValuePair<int, (Line line, Run run)> moving in m_ByAgent)
             {
-                if (moving.Value.line.Travel != TravelMode.Train || moving.Key >= m_Sim.Agents.Count) continue;
+                bool tram = RunsOnRailway(moving.Value.line); // a tram-train closes the crossings of the railway it runs on (#1278), not its street junctions
+                if ((moving.Value.line.Travel != TravelMode.Train && !tram) || moving.Key >= m_Sim.Agents.Count) continue;
                 TrafficAgent agent = m_Sim.Agents[moving.Key];
                 if (agent.Finished || agent.Route == null) continue;
                 List<RouteStep> steps = agent.Route.Steps;
@@ -1953,8 +1972,8 @@ namespace OpenSquare.Simulation.Transport
                     int t = steps[i].Traversable;
                     if (network.IsTurnTraversable(t))
                     {
-                        int j = network.Turns[network.TurnOf(t)].Intersection;
-                        if (m_Crossings.Contains(j)) m_ClosedNow.Add(j);
+                        Turn turn = network.Turns[network.TurnOf(t)];
+                        if (m_Crossings.Contains(turn.Intersection) && (!tram || AlongMainLine(turn))) m_ClosedNow.Add(turn.Intersection);
                     }
 
                     ahead += network.LengthOf(t);
@@ -1967,8 +1986,8 @@ namespace OpenSquare.Simulation.Transport
                     int t = steps[i].Traversable;
                     if (network.IsTurnTraversable(t))
                     {
-                        int j = network.Turns[network.TurnOf(t)].Intersection;
-                        if (m_Crossings.Contains(j)) m_ClosedNow.Add(j);
+                        Turn turn = network.Turns[network.TurnOf(t)];
+                        if (m_Crossings.Contains(turn.Intersection) && (!tram || AlongMainLine(turn))) m_ClosedNow.Add(turn.Intersection);
                     }
 
                     behind += network.LengthOf(t);
@@ -1994,9 +2013,9 @@ namespace OpenSquare.Simulation.Transport
                 return -1;
             }
 
-            if (line.Powered && line.Travel == TravelMode.Train)
+            if (line.Powered && NeedsBlocks(line, fromLane))
             {
-                // One train per block, and single track to the next passing place (#12, #204).
+                // One train per block, and single track to the next passing place (#12, #204); a tram-train setting off on the railway too (#1278).
                 int train = TrainLeg(line, run, fromLane, fromDistance, to, toIndex, tick, out endLane, out endDistance);
                 if (train >= 0 || line.OffWire == null) return train;
             }
@@ -2150,6 +2169,7 @@ namespace OpenSquare.Simulation.Transport
                 (Line line, Run run) = m_ByAgent[agent];
                 m_ByAgent.Remove(agent);
                 run.Agent = -1;
+                m_Sim.SetVehicleHeld(agent, -1);
                 if (arrived && run.ShortLeg)
                 {
                     // At a passing place short of its stop (#204): it waits there, doors shut, and goes on as soon as the single track ahead is its own.
@@ -2192,12 +2212,13 @@ namespace OpenSquare.Simulation.Transport
             // Moving trains let go of the blocks behind them.
             foreach (KeyValuePair<int, (Line line, Run run)> moving in m_ByAgent)
             {
-                if (moving.Value.line.Travel == TravelMode.Train && moving.Key < m_Sim.Agents.Count)
+                if ((moving.Value.line.Travel == TravelMode.Train || RunsOnRailway(moving.Value.line)) && moving.Key < m_Sim.Agents.Count)
                 {
                     ReleasePassed(moving.Value.run, m_Sim.Agents[moving.Key]);
                 }
             }
 
+            KeepTramTrains(tick, ask: true); // tram-trains coming from the street ask for the railway's blocks (#1278): BusService.TramTrains.cs
             KeepCrossings();
             KeepRoutes();
             KeepKerbsideHolds(tick); // traffic waits behind trams at kerbside stops and capes (#1262): BusService.Kerbside.cs
@@ -2385,6 +2406,7 @@ namespace OpenSquare.Simulation.Transport
             run.Agent = agent;
             run.InSiding = false;
             m_ByAgent[agent] = (line, run);
+            if (RunsOnRailway(line)) KeepTramTrain(line, run, tick, ask: true);
             LeaveBay(run, tick);
             if (goingOn) return;
             run.LegStart = tick;

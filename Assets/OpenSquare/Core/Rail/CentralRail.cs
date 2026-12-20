@@ -13,9 +13,9 @@ namespace OpenSquare.Core.Rail
     /// rubber-tyred rule of #1189: a central-rail tram runs only on such track, and a tram
     /// on steel wheels cannot use it.
     /// <para>
-    /// The track has no gauge, so it is kept as one: <see cref="GaugeMm"/>, a millimetre,
-    /// which no real track has, in the street's <see cref="CrossSection.TrackGaugeMm"/>
-    /// and its lanes' gauge. Saves, undo, multiplayer, presets and the junction stamps
+    /// The track has no gauge, so it is kept as <see cref="GaugeMm"/>, 0 (#1307; real
+    /// gauges are kept in millimetres, and no gauge given is <see cref="TrackGauges.Unset"/>),
+    /// in the street's <see cref="CrossSection.TrackGaugeMm"/> and its lanes' gauge. Saves, undo, multiplayer, presets and the junction stamps
     /// carry it as they carry any gauge, track of it joins only track of it, and the
     /// gauge menus show it as "Central rail".
     /// </para>
@@ -25,7 +25,7 @@ namespace OpenSquare.Core.Rail
     public static class CentralRail
     {
         /// <summary>The gauge, millimetres, that tram track with a central guide rail keeps: it has none.</summary>
-        public const int GaugeMm = 1;
+        public const int GaugeMm = 0;
 
         /// <summary>The console's word for it (<c>road gauge central</c>).</summary>
         public const string Word = "central";
@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Rail
         public static bool Is(int gaugeMm) => gaugeMm == GaugeMm;
 
         /// <summary>Whether track of this gauge in metres (as the drawing code passes it) has a central guide rail.</summary>
-        public static bool IsMetres(float gaugeMetres) => gaugeMetres > 0f && gaugeMetres < 0.01f;
+        public static bool IsMetres(float gaugeMetres) => gaugeMetres >= 0f && gaugeMetres < 0.01f;
 
         // ---------------------------------------------------------------- the type's figures (#1257)
 
@@ -52,6 +52,12 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>Width a double track of trams on rails takes, metres, in the same comparison.</summary>
         public const float SteelDoubleTrackMetres = 6.5f;
+
+        /// <summary>
+        /// Width of one track's strip, metres (#1284): half of <see cref="DoubleTrackMetres"/>, so two take what
+        /// the type's double track does. A strip of rails is 3.2 m or more.
+        /// </summary>
+        public const float LaneMetres = DoubleTrackMetres * 0.5f;
 
         /// <summary>Height of the guide rail, metres (8 cm, in a 24 to 30 cm concrete slab).</summary>
         public const float RailHeightMetres = 0.08f;
@@ -129,8 +135,8 @@ namespace OpenSquare.Core.Rail
         /// <c>guide_rail=centre</c> (as Padua and Venice-Mestre are tagged, with
         /// <c>rollway=roadway</c>; "center" and "central" are read too), or with
         /// <c>rubber_tires=yes</c>, the tag rubber-tyred metro uses (#1189). Paris T5 and T6,
-        /// Clermont-Ferrand and Medellín carried neither on 19 Dec 2026, so they import as trams
-        /// on rails until they are tagged.
+        /// Clermont-Ferrand and Medellín carried neither on 19 Dec 2026: the ruleset lists them
+        /// (<see cref="GuidedLines"/>, #1282), and the import gives their ways the tag.
         /// </summary>
         public static bool IsGuidedWay(IReadOnlyDictionary<string, string> tags)
         {

@@ -271,6 +271,76 @@ namespace OpenSquare.Tests
             Assert.That(line.Stops[1].Latitude, Is.EqualTo(38.71).Within(1e-9));
         }
 
+        // ---------------------------------------------------------------- the side of the street (#1288)
+
+        [Test]
+        public void AStopPositionTakesItsRoutesPlatformBesideIt()
+        {
+            // A stop position on the street's centre line, its platform 6 m east of it; the next stop's platform is too far to be its own.
+            const string osm = @"<osm><relation id='7'>
+<member type='node' ref='1' role='stop'/><member type='node' ref='11' role='platform'/>
+<member type='node' ref='2' role='stop'/><member type='node' ref='12' role='platform_exit_only'/>
+<member type='node' ref='3' role='stop'/>
+<tag k='type' v='route'/><tag k='route' v='bus'/><tag k='ref' v='3'/></relation>
+<node id='1' lat='38.7000' lon='-9.1400'/><node id='11' lat='38.7000' lon='-9.13993'/>
+<node id='2' lat='38.7050' lon='-9.1400'/><node id='12' lat='38.7070' lon='-9.1400'/>
+<node id='3' lat='38.7100' lon='-9.1400'/></osm>";
+            List<RealLine> lines = ReadOsm(osm);
+            RealLines.Project(lines, 38.705, -9.14);
+            List<RealStop> stops = lines.Single().Stops;
+            Assert.That(stops.Select(s => s.HasPlatform), Is.EqualTo(new[] { true, false, false }));
+            Assert.That(stops[0].Platform.X - stops[0].Position.X, Is.EqualTo(6.1f).Within(0.3f));
+            Assert.That(stops[0].Platform.Y - stops[0].Position.Y, Is.Zero.Within(0.1f));
+            Assert.That(ReadOsm().First(l => l.Id == "20").Stops.Any(s => s.HasPlatform), Is.False, "a stop read from a platform is where passengers wait already");
+        }
+
+        [Test]
+        public void AStopOnTheCentreLineGoesToTheKerbItsLineRunsBeside()
+        {
+            // A street running north at (0, 0): the right of its direction is east.
+            Vector2 on = Vector2.Zero, north = Vector2.UnitY;
+            RealStopPlace Stop(Vector2 travel) => new RealStopPlace { Position = new Vector2(0.3f, 0f), Travel = travel };
+            foreach (bool rightHand in new[] { true, false })
+            {
+                int kerb = rightHand ? 1 : -1;
+                string what = rightHand ? "right-hand traffic" : "left-hand traffic";
+                Assert.That(RealStopSides.Side(on, north, Stop(Vector2.UnitY), rightHand), Is.EqualTo(kerb), what + ", northbound");
+                Assert.That(RealStopSides.Side(on, north, Stop(-Vector2.UnitY), rightHand), Is.EqualTo(-kerb), what + ", southbound");
+                Assert.That(RealStopSides.Side(on, -north, Stop(Vector2.UnitY), rightHand), Is.EqualTo(-kerb), what + ", the street drawn the other way");
+                Assert.That(RealStopSides.Side(on, north, Stop(-Vector2.UnitY), rightHand, 1), Is.EqualTo(kerb), what + ", a one-way street says which way");
+            }
+        }
+
+        [Test]
+        public void APlatformOrAStopBesideTheStreetHasItsOwnSide()
+        {
+            Vector2 on = Vector2.Zero, north = Vector2.UnitY;
+            foreach (bool rightHand in new[] { true, false })
+            {
+                var platform = new RealStopPlace { Position = Vector2.Zero, HasPlatform = true, Platform = new Vector2(-5f, 2f), Travel = Vector2.UnitY };
+                Assert.That(RealStopSides.Side(on, north, platform, rightHand), Is.EqualTo(-1), "its platform's side, whatever the traffic");
+                Assert.That(RealStopSides.KnowsHowFar(on, north, platform, out float metres), Is.True);
+                Assert.That(metres, Is.EqualTo(5f).Within(1e-3f));
+                var pole = new RealStopPlace { Position = new Vector2(4f, 0f), Travel = -Vector2.UnitY };
+                Assert.That(RealStopSides.Side(on, north, pole, rightHand), Is.EqualTo(1), "a stop beside the street");
+            }
+
+            Assert.That(RealStopSides.KnowsHowFar(on, north, new RealStopPlace { Position = new Vector2(0.4f, 0f) }, out _), Is.False);
+        }
+
+        [Test]
+        public void PlanningTellsTheWayALineRunsPastEachStop()
+        {
+            // North, then east: the corner stop is passed heading north-east.
+            RealLine line = Line(TransitMode.Bus, "1", (0f, 0f), (0f, 200f), (200f, 200f));
+            var ways = new List<Vector2>();
+            RealLines.PlanPlaces(new[] { line }, Min, Max, (place, _) => { ways.Add(place.Travel); return place.Position; });
+            Assert.That(ways[0].Y, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(ways[1].X, Is.EqualTo(0.7071f).Within(1e-3f));
+            Assert.That(ways[1].Y, Is.EqualTo(0.7071f).Within(1e-3f));
+            Assert.That(ways[2].X, Is.EqualTo(1f).Within(1e-4f));
+        }
+
         [Test]
         public void OsmTagsReadAsTheGameNeeds()
         {

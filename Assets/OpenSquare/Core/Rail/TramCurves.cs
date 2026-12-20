@@ -47,12 +47,77 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static float MinRadius(int gaugeMm)
         {
-            // Central-rail (Translohr) track is stored as gauge 1 mm (#1261). It is not a narrow gauge: it takes its own
+            // Central-rail (Translohr) track is stored as gauge 0 (#1261, #1307). It is not a narrow gauge: it takes its own
             // tightest curve (CentralRail's, 10.5 m).
             if (gaugeMm == CentralRailGaugeMm) return CentralRailMinRadius;
 
             RailRules rules = RailRules.Current;
             return rules != null ? rules.ServiceMinRadius(RailKind.LightRail, gaugeMm) : DefaultMinRadius;
+        }
+
+        // ---------------------------------------------------------------- speed
+
+        /// <summary>The slowest a curve makes a tram run, m/s (#1258): 10 km/h, as Lisbon's cars round their tightest corners.</summary>
+        public const float CreepSpeed = 10f / 3.6f;
+
+        /// <summary>
+        /// The speed a tram takes a curve in a street at, m/s (#1308), in a bend and in a junction turn alike: the
+        /// tighter, the slower, √(a R) for the sideways push a level curve allows (<see cref="TramGaugeRules.LevelCurveSpeed"/>:
+        /// 15 km/h at 25 m, 12 at 18 m, 10 at 12 m), never under <see cref="CreepSpeed"/> and never over the
+        /// line's own <paramref name="lineSpeed"/>.
+        /// </summary>
+        public static float CurveSpeed(float radius, int gaugeMm, float lineSpeed) =>
+            float.IsInfinity(radius) ? lineSpeed
+            : Math.Min(lineSpeed, Math.Max(CreepSpeed, TramGaugeRules.LevelCurveSpeed(RailRules.Current, radius, gaugeMm)));
+
+        // ---------------------------------------------------------------- the curve track is laid to
+
+        /// <summary>The longest track between two turns that are the two halves of one corner, metres (#1272).</summary>
+        public const float JoinedCornerLink = 2f;
+
+        /// <summary>How far up a straight the curve at its end may begin, metres, and never past its middle: the other half is the next curve's.</summary>
+        public const float CurveRoom = 10f;
+
+        /// <summary>How much closer to the corner inside the turn than drawn the laid curve may pass, metres: no more than a mapped street is off the real one.</summary>
+        const float CornerSlack = 1f;
+
+        /// <summary>A turn of less than this does not bend the track, only shifts it, radians (about 3°).</summary>
+        const float LeastBend = 0.05f;
+
+        /// <summary>The radius of a curve tighter than its track is laid to counts for nothing: this is as straight as makes no difference, metres.</summary>
+        const float Straight = 1000f;
+
+        /// <summary>
+        /// The radius the track of a turn is laid to (#1272): the widest arc from the line it comes in by (through
+        /// <paramref name="from"/>, running <paramref name="inWay"/>) to the one it leaves by (through <paramref name="to"/>,
+        /// running <paramref name="outWay"/>). The turn is drawn as one smooth curve between its ends, tighter at one end than
+        /// track would be wherever they are not as far from the corner as each other, and a joint of a degree or two a metre
+        /// long looks like a hairpin. The arc may begin up to <paramref name="roomBefore"/> back up the straight before and
+        /// end <paramref name="roomAfter"/> up the one after, cutting the corner no more than <see cref="CornerSlack"/>
+        /// closer. Unit vectors, metres; positive infinity for track that runs straight on.
+        /// </summary>
+        public static float LaidRadius(Vector2 from, Vector2 inWay, float roomBefore, Vector2 to, Vector2 outWay, float roomAfter)
+        {
+            Vector2 d = to - from;
+            double angle = Math.Abs(Math.Atan2(Cross(inWay, outWay), Vector2.Dot(inWay, outWay)));
+            if (angle < LeastBend)
+            {
+                // A shift to one side: an S of two equal arcs.
+                float shift = Math.Abs(Cross(inWay, d)), run = Vector2.Dot(inWay, d) + roomBefore + roomAfter;
+                float s = run <= 0f ? 0f : shift < 1e-3f ? Straight : run * run / (4f * shift);
+                return s >= Straight ? float.PositiveInfinity : s;
+            }
+
+            // How far each end is from where the two lines meet.
+            float cross = Cross(inWay, outWay);
+            float before = Cross(d, outWay) / cross, after = Cross(inWay, d) / cross;
+            // from + inWay * before = to - outWay * after
+            double tan = Math.Tan(Math.Min(angle, Math.PI - 1e-3) * 0.5);
+            double drawn = Math.Max(0f, Math.Min(before, after)) / tan;
+            double room = Math.Max(0f, Math.Min(before + roomBefore, after + roomAfter)) / tan;
+            double cut = CornerSlack / (1.0 / Math.Cos(angle * 0.5) - 1.0);
+            double radius = Math.Min(room, drawn + cut);
+            return radius >= Straight ? float.PositiveInfinity : (float)radius;
         }
 
         // ---------------------------------------------------------------- vehicles

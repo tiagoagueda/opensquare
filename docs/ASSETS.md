@@ -257,7 +257,7 @@ boarding_s = 2.0       # seconds per passenger per door, boarding or alighting
 step_free = true       # low floor or level boarding
 loading_min = 0.0      # minutes to load or unload a full cargo
 max_units = 1          # rail: most cars of this kind in one train
-gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre); default 1435
+gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre, 0 with running_gear = "central_rail"); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
 # power_systems = ["25kV 50Hz", "3kV DC"]  # rail only, needed for electric ones: every electrification system it runs on
@@ -379,8 +379,9 @@ The same keys serve every mode:
   that track too (docs/TRANSIT.md, "Rubber-tyred metro"). `central_rail`
   (#1261) is a guided tram on rubber tyres steered by one central rail, of
   the Translohr type: it runs only on tram track with a central rail, and
-  no tram on steel wheels runs there; its `gauge_mm` is left out, as that
-  track has none (docs/TRANSIT.md, "Guided trams on a central rail").
+  no tram on steel wheels runs there; its `gauge_mm` is 0 or left out, as that
+  track has none; the running gear decides, so a 0 on steel wheels is only
+  warned of and runs as standard gauge (#1307) (docs/TRANSIT.md, "Guided trams on a central rail").
   Another word is refused. A tram with `tram_train = true` (#1263) also runs from street
   track onto commuter and main-line track of its gauge, under a wire of one
   of its `power_systems` (docs/TRANSIT.md, "Single track, gauntlet track and
@@ -1689,7 +1690,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |
 | `core.vehicles-china` | 350 km/h high-speed trainset (3.36 m wide), suburban unit, six-axle locomotive and long-distance coaches | Wide-bodied metro, tram |
 | `core.vehicles-japan` | 1067 mm commuter units (current and 1963-1984), limited express unit, diesel car; 16-car standard-gauge Shinkansen | Subway, tram |
-| `core.vehicles-guided-trams` | none | Guided trams on a central rail of the Translohr type (#1261, below): STE3 25 m, STE4 32 m, STE6 46 m |
+| `core.vehicles-guided-trams` | none | Guided trams on a central rail of the Translohr type (#1261, below): STE3 25 m, STE4 32 m, STE5 39 m (#1285), STE6 46 m |
 | `core.vehicles-channel-tunnel` | The Channel Tunnel's shuttles for cars, coaches and lorries, Eurostar's Class 373 and 374, the Class 92, through-freight wagons, diesel rescue locomotives (#1196, below) | none |
 
 Every rail vehicle has a `line_kind`, its gauge (and `second_gauge_mm`
@@ -2163,6 +2164,7 @@ is written: that track has none.
 | --- | --- | --- | --- | --- | --- |
 | `translohr-ste3` | 25 m | 4 | 34 seats, 93 standing | 2007 | Paris T5, Padua |
 | `translohr-ste4` | 32 m | 5 | 44 seats, 126 standing | 2006 | Clermont-Ferrand, Venice-Mestre |
+| `translohr-ste5` (#1285) | 39 m | 6 | 54 seats, 159 standing | 2015 | Medellín (Ayacucho) |
 | `translohr-ste6` | 46 m | 7 | 64 seats, 190 standing | 2014 | Paris T6 |
 
 Sourced (#1257: the NTL 2013 comparison and an Alstom Translohr brochure):
@@ -2172,7 +2174,11 @@ at most 9 t an axle, 750 V DC overhead with one pantograph. The years are
 each length's first line (Wikipedia, "Translohr"). Estimates: 70 km/h
 (French Wikipedia only), places (about 5 standing a square metre), masses
 (0.95 t a metre, which keeps every axle under 9 t), power, energy and
-prices. The STE5 (39 m, Medellín) is left out.
+prices. The STE5 (#1285) has its length, five modules and five double doors
+a side from Spanish Wikipedia's list of the Valle de Aburrá's vehicles, six
+axles and 213 places in all from a published comparison of the four lengths,
+and 35.7 t empty from Translohr's press dossier for Medellín (the last two
+read in search extracts only); its share of seats is an estimate.
 
 The models are stylised and the same on both sides: a cab module at each
 end with a sloped nose and a deep windscreen in a black mask, headlights
@@ -2461,9 +2467,13 @@ sizes, the `.osmod` reads back).
   0.6 m from the kerb, the pole and 1.2 m to walk past it:
   `TramWireAnchors`), the presenter fixes that side's span wires, and the
   pull-off wires at its junction corners and curves, to a rosette on the
-  building's front at the street's edge, 7 m up, instead of a pole; a
+  building's front, 7 m up, instead of a pole; a
   street with a rosette on either side hangs its tram wires from span wires,
-  not tram poles. Every pull-off wire over a tram's contact wire (not a
+  not tram poles. The rosette goes on the wall itself, where a finished
+  building's front stands within 3 m of the street's edge and reaches above
+  it (#1281, `TramWireAnchors.FrontInReach`, `BuildingFronts`); anywhere
+  else a pole stands on the narrow pavement after all. A building going up
+  or coming down there has the wires strung again. Every pull-off wire over a tram's contact wire (not a
   railway's, nor one shared with trolleybus wires) clamps it with a
   pull-off fitting.
   On streets with tram wires only it stands a centre pole between two
@@ -2634,7 +2644,8 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `core.europe-railways` also carries the tram signal heads of #1259, from
   `tram_signals.py` (which europe_railways.py imports): `tram-signal-bars`,
   `tram-signal-bars-north-america`, `tram-signal-arrows`,
-  `tram-signal-four-lights` and `tram-points-indicator`, only the head (back
+  `tram-signal-four-lights`, `tram-signal-t-lights` (#1297) and
+  `tram-points-indicator`, only the head (back
   at z = 0, facing +Z, the game stands it on a post), its lenses dark: the
   game lights them itself where Core's `TramSignals.ShapeOf` puts the lamps
   (docs/design/TRAFFIC.md, "Tram signals").

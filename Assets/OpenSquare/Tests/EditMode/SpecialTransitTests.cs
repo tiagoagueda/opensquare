@@ -134,7 +134,7 @@ namespace OpenSquare.Tests
         public void ATrainWithNoGaugeOfItsOwnIsBuiltToTheTracks()
         {
             var commuter = (byte)(RailKind.Commuter + 1);
-            TransitVehicleType generic = TransitVehicleCatalog.ChoicesFor(TransitMode.CommuterRail).FirstOrDefault(t => t.GaugeMm == 0);
+            TransitVehicleType generic = TransitVehicleCatalog.ChoicesFor(TransitMode.CommuterRail).FirstOrDefault(t => t.GaugeMm == OpenSquare.Core.Rail.TrackGauges.Unset);
             Assume.That(generic, Is.Not.Null, "a commuter train on the rules' gauge");
             Assert.That(TrainRoutes.CanRun(generic, TrainRoutes.GaugeOf(generic, RailRules.Current), commuter, RailRules.IberianGaugeMm, true, false, false), Is.False);
 

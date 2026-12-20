@@ -126,8 +126,8 @@ namespace OpenSquare.Core.Assets
         public double LoadingMinutes;
         /// <summary>Most vehicles of this kind run together as one (rail cars in a train, 1 elsewhere).</summary>
         public int MaxUnits = 1;
-        /// <summary>Rail only: the track gauge it runs on, millimetres (1435 standard, 1668 Iberian, 1000 metre gauge). 0 for road, water and air.</summary>
-        public int GaugeMm;
+        /// <summary>Rail only: the track gauge it runs on, millimetres (1435 standard, 1668 Iberian, 1000 metre gauge), 0 for a guided tram's central rail (<see cref="RunningGear.CentralRail"/>). <see cref="Rail.TrackGauges.Unset"/> for road, water and air.</summary>
+        public int GaugeMm = Rail.TrackGauges.Unset;
         /// <summary>Rail only: driving cabs, 1 (single-ended: turns on a loop) or 2 (double-ended: changes ends at a crossover); 0 when the file does not say, taken as 2.</summary>
         public int Cabs;
         /// <summary>Rail only: the other gauge of a variable-gauge train (it changes at a gauge changer), millimetres; 0 for one gauge.</summary>
@@ -492,7 +492,7 @@ namespace OpenSquare.Core.Assets
             s.Doors = passengers == 0 ? 0 : standees ? 3 : 1;
             s.BoardingSeconds = passengers == 0 ? 0 : standees ? 2.0 : 5.0;
             s.StepFree = standees;
-            s.GaugeMm = mode == VehicleMode.Rail ? StandardGaugeMm : 0;
+            s.GaugeMm = mode == VehicleMode.Rail ? StandardGaugeMm : Rail.TrackGauges.Unset;
             s.CargoKind = cargoTonnes > 0 ? "general" : string.Empty;
             s.LoadingMinutes = cargoTonnes > 0 ? 30 : 0;
             s.PowerKw = s.Primary == EnergySource.None ? 0 : 100;
@@ -607,6 +607,7 @@ namespace OpenSquare.Core.Assets
             if (runningGear != null)
             {
                 s.RunningGear = ParseEnum<RunningGear>(id, "running_gear", runningGear);
+                if (s.RunningGear == RunningGear.CentralRail) s.GaugeMm = Rail.CentralRail.GaugeMm;   // whatever its file says: it has none (#1307)
             }
 
             string lineKind = str(vehicle, "line_kind");
@@ -724,7 +725,8 @@ namespace OpenSquare.Core.Assets
             w.Set("step_free", StepFree);
             w.Set("loading_min", LoadingMinutes);
             w.Set("max_units", MaxUnits);
-            if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
+            if (RunningGear == RunningGear.CentralRail) w.Set("gauge_mm", Rail.CentralRail.GaugeMm);   // no gauge: 0 (#1307)
+            else if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
             if (Cabs > 0) w.Set("cabs", Cabs);
             if (SecondGaugeMm > 0) w.Set("second_gauge_mm", SecondGaugeMm);
             if (PowerSystems.Length > 0) w.Set("power_systems", PowerSystems.Select(p => p.ToString()).ToArray());

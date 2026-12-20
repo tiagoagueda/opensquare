@@ -165,7 +165,7 @@ with the chosen road (`RoadTool.Section`) as a lane strip, every strip left to r
 way the road is drawn, as wide as it is, with its pictogram, direction arrow
 and width. Click a strip to retype it, turn it round, narrow or widen it
 (0.25 m steps, from the type's minimum to three times its usual width), repave
-it, mark its turns, move it, add a strip like it beside it or remove it. What
+it, mark its turns, lay two-way tram track as a gauntlet (#1280), move it, add a strip like it beside it or remove it. What
 is offered for each type is `LaneStripChoices` (Core, plain .NET; roadworks
 and railway track are not offered). Every change goes through
 `CrossSectionEdits`, is tidied, and is taken only when the road stays valid.
@@ -529,6 +529,10 @@ the roads menu on the toolbar (its third row) or the G key, or with `road slope`
 | Follow the terrain (default) | Smoothed ground, never steeper than the class's grade limit, bent onto the junction heights (`RoadGrading.Profile`) | Graded to the profile through layer 1 |
 | Constant slope, adapt the terrain | One even grade from junction to junction (`RoadGrading.ConstantProfile`) | Cut and filled to it through layer 1, 1:1.5 side slopes |
 | Constant slope, elevated where high | The same even grade | Where the road is 6 m or more above the ground (`RoadEngineering.ViaductFrom`) it is on a viaduct and the ground under it is only cut, never filled; lower down it is graded as above |
+
+A grade is the rise over the distance on the map, not along the slope (#1293,
+`GradeRun.Limit`): tram track over ground that falls at just its 12 % is laid
+at 12 % and accepted, with 0.05 % of slack for rounded heights; 12.5 % is not.
 
 All earthworks are priced like terraforming (free in the scenario editor).
 "Through layer 1" also means through the detail layer at 2 m (issue #129,
@@ -1165,7 +1169,8 @@ or light-rail track meeting streets) carries its gauge's tightest street
 curve and where its tracks lie across it (`IntersectionGeometry.WithTram`).
 For each two such arms a tram turns between (10° to 120°; 30° or more at a
 two-road bend), the inner track's curve is made as large as the kerb
-corners inside the turn allow, keeping 1.6 m from them
+corners inside the turn allow (the carriageway's edges, not the pavements' far
+edges), keeping 1.6 m from them
 (`TramCurves.CornerRadius`), never below the track's tightest street curve
 (the rules' light-rail curve off the open line, by gauge: #1260) and never
 above 25 m; both arms are cut back to where that curve begins
@@ -1174,7 +1179,17 @@ lanes, the junction box grows round it, and the cars' stop lines on those
 arms stand back behind it. Light-rail track that meets streets no longer
 takes the railway room of 25 m there, and the lane network joins its
 corners as trams', down to that gauge's street curve. A tram takes a corner
-at its curve's speed laid level (at least 10 km/h), not the junction's.
+at its curve's speed laid level (at least 10 km/h), not the junction's; a
+bend of the street is run by the same rule (#1308, TRANSIT.md, "Tram speed in
+curves").
+
+A tram corner may cut an arm back by up to 60 %. A street shorter than 150 m
+keeps room for the junction at its other end (#1290,
+`IntersectionGeometry.FarRoom`): where a tram corner turns into it there too,
+each end keeps to 45 %; otherwise the two cuts together take at most 95 %. So
+they never meet, whichever end is worked out first, and an edit at one end
+shapes the other again. A fork (below) is drawn no nearer the node than the
+trams' curves start on its arms (`IntersectionGeometry.TramTrims`).
 
 Where only two segments meet, one road or track runs on (#837): there is no
 margin, so a bend is cut back only as far as its inner kerbs cross and a curve
@@ -1558,13 +1573,27 @@ two traffic lanes, one each way, keyed apart by `TrafficNetworkAdapter.ReverseKe
 both with the tram wire. `TrafficNetworkAdapter.Result.RoadLane` now has an
 entry for both of them (before #1263 the second way of a two-way railway track
 had none, so the entries after it were one out). Where it meets double track
-each way runs into the track of its own way: no switch is marked, since a
-tram has nothing to choose. `NetLane.Gauntlet` marks such a strip in a road
+each way runs into the track of its own way. A tram has nothing to choose
+there, but its wheels pass a switch, so both turns carry one (#1279,
+`LaneNetworkBuilder.MarkLoopEnds`; `TrackSwitch.Loop`), and the two roads are
+cut back for a curve of 26 m (`IntersectionGeometry.RaiseForTramLoops`, about
+8 m each; before, the track jumped sideways at the node). `NetLane.Gauntlet` marks such a strip in a road
 built from a gauntlet preset (`TramForms.IsGauntlet`, the preset id), drawn with
 four interlaced rails (`RoadMeshBuilder`, `TramForms.RailOffsets`). The
 presets are `core.tram-single-track` (track menu) and `core.tram-gauntlet-street`
 (road menu); docs/TRANSIT.md, "Single track, gauntlet track and tram-trains",
 has the rest.
+
+**In the lane editor (#1280).** A tram strip that runs both ways has a switch
+beside its directions, a picture of four interlaced rails: lit, the strip is
+gauntlet track, and the strip's own cell shows the picture instead of the two-way
+arrow. It can be plain single track again, in a road of the gauntlet preset too
+(`CrossSectionEdits.SetGauntlet`). A strip says so itself (`LaneSpec.TramForm`,
+`TramStripForm`) only when it differs from its road's preset, so roads already
+built are as they were; `CrossSection.TramForm` gives how a strip is laid. Turned
+one way or made another kind of strip, it is no gauntlet. `core.roads` version 10
+saves it, and a road file says `light-rail both 3.2 setts gauntlet`
+([MODDING.md](MODDING.md)).
 
 ### Turn pockets
 
@@ -3054,7 +3083,8 @@ state road is not refused for want of permission.
   line type), `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
 - `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
-  500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's). `tramcorners`
+  500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's), or 0 for a central
+  guide rail (#1307). `tramcorners`
   stands for every kind with tram track: the tram street (also at 900 mm),
   the tram avenue, tram track on grass and on ballast, and a local street
   with tram tracks in setts. With 2 arms and a small step it gives tram

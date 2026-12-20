@@ -381,7 +381,7 @@ namespace OpenSquare.Core.Assets
         {
             double[] amounts =
             {
-                s.Seats, s.Standing, s.WheelchairSpaces, s.Crew, s.CargoCubicMetres, s.Doors, s.BoardingSeconds, s.LoadingMinutes, s.MaxUnits, s.GaugeMm, s.Cabs, s.SecondGaugeMm, s.TrainCars, s.EndCars,
+                s.Seats, s.Standing, s.WheelchairSpaces, s.Crew, s.CargoCubicMetres, s.Doors, s.BoardingSeconds, s.LoadingMinutes, s.MaxUnits, s.GaugeMm == Rail.TrackGauges.Unset ? 0 : s.GaugeMm, s.Cabs, s.SecondGaugeMm, s.TrainCars, s.EndCars,
                 s.AccelerationMs2, s.BrakingMs2, s.EmergencyBrakingMs2, s.PowerKw, s.EmptyMassTonnes, s.GrossMassTonnes, s.Axles, s.TurningRadiusMetres, s.MaxGradientPercent, s.MinCurveRadiusMetres,
                 s.PrimaryPerKm, s.PrimaryRangeKm, s.SecondaryPerKm, s.SecondaryRangeKm, s.Co2GramsPerKm, s.NoxGramsPerKm, s.ParticulatesMgPerKm, s.NoiseDb,
                 s.PriceEuros, s.LifeYears, s.LifeKm, s.DepreciationPercentPerYear, s.ResidualPercent, s.MaintenanceEurosPerKm, s.MaintenanceEurosPerYear,
@@ -430,11 +430,11 @@ namespace OpenSquare.Core.Assets
                 add(CheckSeverity.Warning, "vehicle-performance", T("A vehicle needs an empty and a gross mass, the gross mass at least the empty one."));
             }
 
-            if (asset.Mode == VehicleMode.Rail && (s.GaugeMm < MinGaugeMm || s.GaugeMm > MaxGaugeMm))
+            if (asset.Mode == VehicleMode.Rail && s.RunningGear != RunningGear.CentralRail && (s.GaugeMm < MinGaugeMm || s.GaugeMm > MaxGaugeMm))
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("A rail vehicle needs a track gauge between {0} and {1} mm, such as 1435 (standard) or 1000 (metre gauge).", MinGaugeMm, MaxGaugeMm));
             }
-            else if (asset.Mode != VehicleMode.Rail && s.GaugeMm != 0)
+            else if (asset.Mode != VehicleMode.Rail && Rail.TrackGauges.IsSet(s.GaugeMm))
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a track gauge."));
             }

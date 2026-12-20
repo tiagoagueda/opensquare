@@ -786,7 +786,7 @@ namespace OpenSquare.Simulation.Roads
             // even on the ground: a train cannot climb what a road may, so a railway over steep ground is graded or bridged.
             // A ramp up or down to a deck too steep for its viaduct or tunnel is told it is too steep, the cause (#925).
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
-            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + 0.0005f)
+            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + ImportGores.GradeSlack)
             {
                 // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
                 if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
@@ -2329,6 +2329,8 @@ namespace OpenSquare.Simulation.Roads
             var arms = new List<IntersectionGeometry.Arm>();
             var segments = new List<Entity>();
 
+            AddShortTramNeighbours(em, touched); // what their short tram streets may be cut back depends on these nodes too (#1290)
+
             // Sorted so the result never depends on HashSet ordering, nor on entity indices (#1017).
             var nodes = new List<Entity>(touched);
             nodes.Sort((a, b) => CompareOrder(em, a, b));
@@ -2340,27 +2342,8 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
-                arms.Clear();
-                segments.Clear();
-                DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node);
-                for (int i = 0; i < buffer.Length; i++)
-                {
-                    Entity s = buffer[i].Segment;
-                    RoadSegment data = em.GetComponentData<RoadSegment>(s);
-                    float half = SegmentCrossSection.HalfWidth(em, s);
-                    segments.Add(s);
-                    CrossSection tramSection = SegmentCrossSection.Read(em, s);
-                    arms.Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
-                    {
-                        Centre = IntersectionGeometry.Sample(data.Curve, fromEnd: data.Start != node),
-                        LeftHalfWidth = half,
-                        RightHalfWidth = half,
-                        TrackRadius = TrackJunctionRoom.RadiusOf(em, s), // room for railway curves (#1154)
-                        SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(em, s), // and for a branch's switch (#1147)
-                        CrossoverRoom = CrossoverRoomAt(em, node, s), // and for a crossover's diagonal (#1116)
-                    }, data.Start == node ? tramSection : tramSection?.Reversed())); // and for tram corners, sized by radius (#1258)
-                }
-
+                ArmsAt(em, node, arms, segments);
+                KeepFarRoom(em, node, arms, segments); // a short tram street is cut back at both ends (#1290, RoadNetworkEditor.TramRoom.cs)
                 IntersectionGeometry.Result shape = IntersectionGeometry.Compute(arms);
 
                 for (int i = 0; i < segments.Count; i++)

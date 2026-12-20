@@ -2107,6 +2107,40 @@ namespace OpenSquare.Scripting
                 rules.SetAxleLoads(regions);
             }
 
+            // Guided tram lines OpenStreetMap does not tag (#1282): guided_lines = { paris_t5 = { lat = 48.96, lon = 2.374, radius = 4, lines = { "T5" } } },
+            // retuning a known line (enabled = false takes it out) or adding one; a line left out stays.
+            LuaTableReader guidedLines = t.Table("guided_lines");
+            if (guidedLines != null)
+            {
+                var lines = new List<Core.Rail.GuidedLine>();
+                foreach (Core.Rail.GuidedLine known in rules.KnownGuidedLines) lines.Add(known.Clone());
+                foreach ((string key, LuaValue value) in guidedLines.Entries())
+                {
+                    LuaTableReader gt = guidedLines.Child(value, key);
+                    Core.Rail.GuidedLine line = lines.Find(l => l.Key == key);
+                    if (line == null)
+                    {
+                        if (!gt.Has("lat") || !gt.Has("lon")) throw gt.Error("a guided line needs the place it is in: 'lat' and 'lon' in degrees");
+                        line = new Core.Rail.GuidedLine { Key = key };
+                        lines.Add(line);
+                    }
+
+                    line.Enabled = gt.Bool("enabled", line.Enabled);
+                    line.Latitude = gt.Fixed("lat", 1_000_000, (long)Math.Round(line.Latitude * 1_000_000), -90_000_000, 90_000_000) / 1_000_000.0;
+                    line.Longitude = gt.Fixed("lon", 1_000_000, (long)Math.Round(line.Longitude * 1_000_000), -180_000_000, 180_000_000) / 1_000_000.0;
+                    line.RadiusKm = gt.Fixed("radius", 1000, (long)Math.Round(line.RadiusKm * 1000), 100, 200_000) / 1000.0;
+                    if (gt.Has("lines")) line.Lines = gt.Strings("lines").ToArray();
+                    if (gt.Has("names")) line.Names = gt.Strings("names").ToArray();
+                    if (gt.Has("operators")) line.Operators = gt.Strings("operators").ToArray();
+                    if (line.Enabled && line.Lines.Length + line.Names.Length + line.Operators.Length == 0)
+                    {
+                        throw gt.Error("a guided line needs 'lines', 'names' or 'operators' to know its track by");
+                    }
+                }
+
+                rules.SetGuidedLines(lines);
+            }
+
             // Freight handling (#919): freight_handling = { bulk = { wagon_s = 10, per_tonne_s = 0.25 }, ... }, by cargo kind,
             // retuning a kind's or adding one; a kind left out keeps its default.
             LuaTableReader handling = t.Table("freight_handling");
@@ -2147,7 +2181,7 @@ namespace OpenSquare.Scripting
             rules.NarrowGaugeMinRadius = t.Integer("narrow_gauge_min_radius", (long)Math.Round(rules.NarrowGaugeMinRadius), 10, 2000);
 
             const long MaxCents = 100_000_000_000;
-            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling", "offered_gauges", "gauge_families", "loading_gauges", "regions" };
+            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling", "offered_gauges", "gauge_families", "guided_lines", "loading_gauges", "regions" };
             foreach ((string key, LuaValue value) in t.Entries())
             {
                 if (general.Contains(key))

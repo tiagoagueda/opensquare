@@ -6,6 +6,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Utilities;
 using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Traffic;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -19,7 +20,9 @@ namespace OpenSquare.Presentation.Roads
     /// its size (<see cref="RailSwitches.Layout"/>). Which turns are switches
     /// is <see cref="TrackSwitches"/>; where the parts lie is
     /// <see cref="SwitchParts"/>; this only draws them. Display only; rebuilt
-    /// when the lanes follow a road edit.
+    /// when the lanes follow a road edit. The movable blades of guided tram
+    /// switches (<see cref="SwitchBlades"/>, #1284) follow the traffic and have
+    /// a mesh of their own, rebuilt while one moves.
     /// </summary>
     public sealed class RailSwitchPresenter : MonoBehaviour
     {
@@ -28,6 +31,13 @@ namespace OpenSquare.Presentation.Roads
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(Buckets);
         readonly Material[] m_Materials = new Material[Buckets];
         Mesh m_Mesh;
+
+        readonly UtilityMeshBuilder m_BladeBuilder = new UtilityMeshBuilder(1);
+        readonly TrafficBladeSource m_Traffic = new TrafficBladeSource();
+        List<SwitchBlade> m_Blades = new List<SwitchBlade>();
+        Mesh m_BladeMesh;
+        OpenSquare.Core.Traffic.TrafficNetwork m_LinkedTo;
+        bool m_BladesMoved;
         uint m_BuiltVersion = uint.MaxValue;
         LaneNetwork m_BuiltLanes;
 
@@ -38,12 +48,18 @@ namespace OpenSquare.Presentation.Roads
         {
             m_Mesh = new Mesh { name = "Railway switches" };
             m_Mesh.MarkDynamic();
+            m_BladeMesh = new Mesh { name = "Guided tram switch blades" };
+            m_BladeMesh.MarkDynamic();
             m_Materials[Steel] = CityMaterials.Lit(new Color(0.62f, 0.60f, 0.58f));
             m_Materials[Frog] = CityMaterials.Lit(new Color(0.33f, 0.31f, 0.30f));
             m_Materials[Machine] = CityMaterials.Lit(new Color(0.52f, 0.53f, 0.50f));
         }
 
-        void OnDestroy() => Destroy(m_Mesh);
+        void OnDestroy()
+        {
+            Destroy(m_Mesh);
+            Destroy(m_BladeMesh);
+        }
 
         void LateUpdate()
         {
@@ -65,6 +81,7 @@ namespace OpenSquare.Presentation.Roads
                 Rebuild(lanes?.Network);
             }
 
+            MoveBlades(TrafficSystem.Of(world));
             if (m_Mesh.subMeshCount < Buckets) return;
             for (int b = 0; b < Buckets; b++)
             {
@@ -80,10 +97,10 @@ namespace OpenSquare.Presentation.Roads
                 foreach (TrackSwitch s in TrackSwitches.Find(network))
                 {
                     NetLane lane = network.Lanes[network.Turns[s.Diverging].From];
-                    List<System.Numerics.Vector3> straight = TrackSwitches.Road(network, s.Straight, s.Facing);
-                    List<System.Numerics.Vector3> diverging = TrackSwitches.Road(network, s.Diverging, s.Facing);
-                    foreach (SwitchPart part in SwitchParts.Of(s.Size, lane.GaugeMm, straight, diverging))
+                    TrackSwitches.Roads(network, s, out List<System.Numerics.Vector3> straight, out List<System.Numerics.Vector3> diverging);
+                    foreach (SwitchPart part in SwitchParts.Of(s.Size, lane.GaugeMm, straight, diverging, s.Loop))
                     {
+                        if (part.Kind == SwitchPartKind.Blade && CentralRail.Is(lane.GaugeMm)) continue; // MoveBlades draws it
                         int bucket = part.Kind == SwitchPartKind.Frog ? Frog : part.Kind == SwitchPartKind.PointMachine ? Machine : Steel;
                         var centre = new float3(part.Centre.X, part.Centre.Y, part.Centre.Z);
                         m_Builder.AddBoxAt(bucket, centre, part.Centre.Y + part.Base, part.Yaw, new float3(part.Size.X, part.Size.Y, part.Size.Z));
@@ -92,6 +109,60 @@ namespace OpenSquare.Presentation.Roads
             }
 
             m_Builder.ToMesh(m_Mesh);
+
+            // Blades that were there before the edit keep lying as they did.
+            List<SwitchBlade> before = m_Blades;
+            m_Blades = SwitchBlades.Find(network);
+            SwitchBlades.Keep(before, m_BladeLanes, m_Blades, network);
+            m_BladeLanes = network;
+            m_LinkedTo = null;
+            m_BladesMoved = true;
         }
+
+        LaneNetwork m_BladeLanes;
+
+        /// <summary>The guided tram switches' blades (#1284) follow the traffic, at its speed; drawn where they lie.</summary>
+        void MoveBlades(TrafficSim sim)
+        {
+            if (m_Blades.Count == 0 && !m_BladesMoved) return;
+            if (sim != null && m_Blades.Count > 0)
+            {
+                if (!ReferenceEquals(m_LinkedTo, sim.Network))
+                {
+                    m_LinkedTo = sim.Network;
+                    SwitchBlades.Link(m_Blades, m_BladeLanes, sim.Network);
+                    m_FollowedTick = sim.Tick;
+                }
+
+                // The blade moves in the traffic's time: still while the game is paused, faster when it runs fast.
+                float seconds = sim.Tick > m_FollowedTick ? (sim.Tick - m_FollowedTick) / (float)OpenSquare.Core.SimConstants.TicksPerSecond : 0f;
+                m_FollowedTick = sim.Tick;
+                m_Traffic.Sim = sim;
+                foreach (SwitchBlade blade in m_Blades) m_BladesMoved |= blade.Follow(m_Traffic, seconds);
+            }
+
+            if (m_BladesMoved)
+            {
+                m_BladesMoved = false;
+                m_BladeBuilder.Clear();
+                foreach (SwitchBlade blade in m_Blades)
+                {
+                    foreach (SwitchPart part in blade.Parts())
+                    {
+                        m_BladeBuilder.AddBoxAt(0, new float3(part.Centre.X, part.Centre.Y, part.Centre.Z), part.Centre.Y + part.Base, part.Yaw,
+                            new float3(part.Size.X, part.Size.Y, part.Size.Z));
+                    }
+                }
+
+                m_BladeBuilder.ToMesh(m_BladeMesh);
+            }
+
+            if (m_Blades.Count > 0 && m_BladeMesh.subMeshCount > 0 && m_BladeMesh.GetSubMesh(0).indexCount > 0)
+            {
+                Graphics.RenderMesh(new RenderParams(m_Materials[Steel]), m_BladeMesh, 0, Matrix4x4.identity);
+            }
+        }
+
+        ulong m_FollowedTick;
     }
 }

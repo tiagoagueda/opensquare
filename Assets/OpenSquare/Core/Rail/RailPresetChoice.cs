@@ -20,8 +20,8 @@ namespace OpenSquare.Core.Rail
         /// <summary>The power system, or none for the kind's own.</summary>
         public PowerSystem Power;
 
-        /// <summary>The gauge, or 0 for the kind's own; a second gauge makes the track dual gauge.</summary>
-        public int GaugeMm;
+        /// <summary>The gauge, or <see cref="TrackGauges.Unset"/> for the kind's own; a second gauge makes the track dual gauge.</summary>
+        public int GaugeMm = TrackGauges.Unset;
         public int SecondGaugeMm;
 
         /// <summary>
@@ -78,8 +78,8 @@ namespace OpenSquare.Core.Rail
         /// tracks ("quad", "2"), an electrification ("none", "overhead",
         /// "third"), a power system ("15kV", "3kV DC", "25kV 50Hz"), a gauge
         /// ("iberian", "1000mm"), "dual" (dual gauge with the rules' first pair
-        /// for the gauge chosen), "single-gauge", "rubber" (track for rubber-tyred
-        /// trains, #1189) or "steel" (plain track), or a preset id. Returns the
+        /// for the gauge chosen), "single-gauge", "central" (light rail with a central guide
+        /// rail, #1283), "rubber" (track for rubber-tyred trains, #1189) or "steel" (plain track), or a preset id. Returns the
         /// first word not understood, or null.
         /// </summary>
         public string Apply(IReadOnlyList<string> words, RailRules rules)
@@ -102,9 +102,10 @@ namespace OpenSquare.Core.Rail
                 if (RailKindExtensions.TryParse(w, out RailKind kind))
                 {
                     // A gauge the new kind is not built to gives way to the kind's own.
-                    if (kind != Kind && GaugeMm > 0 && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
+                    if (kind != Kind && TrackGauges.IsSet(GaugeMm) && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
                     {
-                        GaugeMm = SecondGaugeMm = 0;
+                        GaugeMm = TrackGauges.Unset;
+                        SecondGaugeMm = 0;
                     }
 
                     Kind = kind;
@@ -117,6 +118,11 @@ namespace OpenSquare.Core.Rail
                 {
                     Electrification = e;
                 }
+                else if (IsCentralRailWord(w))
+                {
+                    GaugeMm = CentralRail.GaugeMm; // #1283: light rail for guided trams
+                    SecondGaugeMm = 0;
+                }
                 else if (rules.TryParseGauge(w, out int gauge))
                 {
                     GaugeMm = gauge;
@@ -124,7 +130,7 @@ namespace OpenSquare.Core.Rail
                 }
                 else if (w.ToLowerInvariant() == "dual")
                 {
-                    int own = GaugeMm > 0 ? GaugeMm : rules.Kind(Kind).GaugeMm;
+                    int own = TrackGauges.Or(GaugeMm, rules.Kind(Kind).GaugeMm);
                     SecondGaugeMm = 0;
                     foreach ((int first, int second) in rules.DualGauges)
                     {
@@ -168,6 +174,16 @@ namespace OpenSquare.Core.Rail
             }
 
             return null;
+        }
+
+        /// <summary>The words that ask for light rail with a central guide rail (#1283), as <c>road gauge</c> takes them.</summary>
+        static bool IsCentralRailWord(string w)
+        {
+            switch (w.ToLowerInvariant())
+            {
+                case CentralRail.Word: case "central-rail": case "guided": return true;
+                default: return false;
+            }
         }
 
         /// <summary>The words that ask for track equipped for rubber-tyred trains (#1189).</summary>
@@ -257,6 +273,13 @@ namespace OpenSquare.Core.Rail
             if (!RailPresets.GaugeOptions(kind, rules).Contains((main, second)))
             {
                 // A package's own gauge: changing another axis takes the kind's own.
+                if (gauge.HasValue) return null;
+                (main, second) = (k.GaugeMm, 0);
+            }
+
+            if (CentralRail.Is(main) && !RailPresets.CentralRailForm(kind, e, second))
+            {
+                // No central guide rail with a conductor rail (#1283).
                 if (gauge.HasValue) return null;
                 (main, second) = (k.GaugeMm, 0);
             }

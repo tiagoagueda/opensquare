@@ -210,7 +210,7 @@ line = [[0.0, 60.0, -100.0], [0.0, 60.0, 100.0]]
             var dropped = new List<string>();
             DeckChoice kept = DeckChoices.Keep(rail, new DeckChoice { Tracks = 1, GaugeMm = 1000, Electrification = "third-rail" }, dropped);
             Assert.That(kept.Tracks, Is.EqualTo(1));
-            Assert.That(kept.GaugeMm, Is.EqualTo(0));
+            Assert.That(kept.GaugeMm, Is.EqualTo(OpenSquare.Core.Rail.TrackGauges.Unset));
             Assert.That(kept.Electrification, Is.Null.Or.Empty);
             Assert.That(dropped, Has.Member("gauge 1000"));
             Assert.That(dropped, Has.Member("electrification third-rail"));

@@ -20,6 +20,7 @@ namespace OpenSquare.UI
         public const string LaneForward = "os-lane-forward";
         public const string LaneBackward = "os-lane-backward";
         public const string LaneBoth = "os-lane-both";
+        public const string TrackGauntlet = "os-track-gauntlet"; // #1280
         public const string TurnStraight = "os-turn-straight";
         public const string TurnLeft = "os-turn-left";
         public const string TurnRight = "os-turn-right";

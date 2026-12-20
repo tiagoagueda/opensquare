@@ -371,6 +371,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             float[] trims = IntersectionGeometry.Compute(m_GeometryArms).Trims;
+            float[] tram = TramTrims(plan);
             plan.Trims = new float[plan.Arms.Count];
             plan.MouthAt = new float[plan.Arms.Count];
             for (int g = 0; g < m_GeometryOf.Count; g++)
@@ -380,13 +381,14 @@ namespace OpenSquare.Presentation.Roads
                 if (side.Split)
                 {
                     // Each piece of a carriageway splitting is drawn from where it has parted from the other (#1200), its square end clear of it.
-                    plan.Trims[i] = math.clamp(math.max(trims[g], RoadForks.Tip(side, plan.Sides[side.Partner])), 0f, plan.Arms[i].Data.Length * IntersectionGeometry.MaxTrimShare);
+                    plan.Trims[i] = math.max(tram[i],
+                        math.clamp(math.max(trims[g], RoadForks.Tip(side, plan.Sides[side.Partner])), 0f, plan.Arms[i].Data.Length * IntersectionGeometry.MaxTrimShare));
                     continue;
                 }
 
                 if (!side.InFork)
                 {
-                    plan.Trims[i] = trims[g];
+                    plan.Trims[i] = math.max(tram[i], trims[g]);
                     continue;
                 }
 
@@ -395,16 +397,54 @@ namespace OpenSquare.Presentation.Roads
                 float mouth = m_GeometryArms.Count == 1
                     ? math.min(math.max(plan.Arms[i].Half, plan.Arms[j].Half), 0.2f * math.min(plan.Arms[i].Data.Length, plan.Arms[j].Data.Length))
                     : trims[g];
+                // Trams turning into either road (#1290): the wide arm ends where their curves do, no nearer.
+                foreach (int k in new[] { i, j })
+                {
+                    if (tram[k] > 0f) mouth = math.max(mouth, tram[k] * side.Cos + plan.Arms[k].Half * side.Sin);
+                }
+
                 plan.MouthAt[i] = mouth;
                 // Each road starts where no part of its end lies beyond the wide arm's end (its end is square to it, not to the bisector).
                 foreach (int k in new[] { i, j })
                 {
                     float drawn = (mouth - plan.Arms[k].Half * side.Sin) / math.max(0.1f, side.Cos);
-                    plan.Trims[k] = math.clamp(drawn, 0f, plan.Arms[k].Data.Length * IntersectionGeometry.MaxTrimShare);
+                    plan.Trims[k] = math.max(tram[k], math.clamp(drawn, 0f, plan.Arms[k].Data.Length * IntersectionGeometry.MaxTrimShare));
                 }
             }
 
             return plan;
+        }
+
+        /// <summary>
+        /// How far each arm is cut back for the curves trams take at the node (#1290), as the junction is built
+        /// (<see cref="IntersectionGeometry.TramTrims"/>; never more than the arm's own trim there): the drawing
+        /// leaves them that room, however much nearer its fork would end the arm. 0 where no tram turns.
+        /// </summary>
+        static float[] TramTrims(NodePlan plan)
+        {
+            var arms = new List<IntersectionGeometry.Arm>(plan.Arms.Count);
+            int trams = 0;
+            foreach (ArmInfo arm in plan.Arms)
+            {
+                IntersectionGeometry.Arm a = IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
+                {
+                    Centre = IntersectionGeometry.Sample(arm.Data.Curve, !arm.AtStart),
+                    LeftHalfWidth = arm.Half,
+                    RightHalfWidth = arm.Half,
+                    TrackRadius = TrackJunctionRoom.RadiusOf(arm.Section),
+                }, arm.Section);
+                if (a.TramRadius > 0f) trams++;
+                arms.Add(a);
+            }
+
+            if (trams < 2) return new float[plan.Arms.Count];
+            float[] trims = IntersectionGeometry.TramTrims(arms);
+            for (int i = 0; i < trims.Length; i++)
+            {
+                trims[i] = math.min(trims[i], plan.Arms[i].AtStart ? plan.Arms[i].Data.StartTrim : plan.Arms[i].Data.EndTrim);
+            }
+
+            return trims;
         }
     }
 }

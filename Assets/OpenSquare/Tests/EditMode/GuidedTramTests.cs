@@ -75,27 +75,29 @@ namespace OpenSquare.Tests
             RailRules.Current = RailRules.Default();
             TransitVehicleType guided = Vehicle("central_rail"), steel = Vehicle(null), metre = Vehicle(null, gauge: "1000");
             Assert.That(Traction.TramTrackFits(guided, CentralRail.GaugeMm), Is.True);
-            Assert.That(Traction.TramTrackFits(guided, 0), Is.False, "standard-gauge street track");
+            Assert.That(Traction.TramTrackFits(guided, TrackGauges.Unset), Is.False, "standard-gauge street track");
             Assert.That(Traction.TramTrackFits(guided, 1435), Is.False);
             Assert.That(Traction.TramTrackFits(guided, 1000), Is.False);
             Assert.That(Traction.TramTrackFits(steel, CentralRail.GaugeMm), Is.False, "steel wheels have no rails to run on");
             Assert.That(Traction.TramTrackFits(metre, CentralRail.GaugeMm), Is.False);
-            Assert.That(Traction.TramTrackFits(steel, 0), Is.True, "trams on rails as before");
+            Assert.That(Traction.TramTrackFits(steel, TrackGauges.Unset), Is.True, "trams on rails as before");
             Assert.That(Traction.TramTrackFits(metre, 1000), Is.True);
-            Assert.That(Traction.TramTrackFits(metre, 0), Is.False);
+            Assert.That(Traction.TramTrackFits(metre, TrackGauges.Unset), Is.False);
             Assert.That(Traction.TramTrackFits(Vehicle("rubber_tyred"), CentralRail.GaugeMm), Is.False, "a rubber-tyred metro's tyres are not guided by one rail");
             Assert.That(Traction.TramTrackFits(null, CentralRail.GaugeMm), Is.False);
         }
 
         [Test]
-        public void AGuidedTramRunsOnNoRailwayTrack()
+        public void AGuidedTramRunsOnlyOnLightRailWithACentralRail()
         {
             TransitVehicleType guided = Vehicle("central_rail", TransitMode.LightRail);
             byte light = (byte)(RailKind.LightRail + 1);
-            Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, CentralRail.GaugeMm, true, false, false), Is.False);
+            Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, CentralRail.GaugeMm, true, false, false), Is.True, "its own track off the street (#1283)");
             Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, 1435, true, false, false), Is.False);
+            Assert.That(TrainRoutes.CanRun(guided, guided.GaugeMm, light, TrackGauges.Unset, true, false, false), Is.False);
             TransitVehicleType steel = Vehicle(null, TransitMode.LightRail);
             Assert.That(TrainRoutes.CanRun(steel, 1435, light, 1435, true, false, false), Is.True, "light rail on rails as before");
+            Assert.That(TrainRoutes.CanRun(steel, 1435, light, CentralRail.GaugeMm, true, false, false), Is.False, "no rails for steel wheels");
         }
 
         [Test]
@@ -103,7 +105,7 @@ namespace OpenSquare.Tests
         {
             RailRules.Current = RailRules.Default();
             Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, CentralRail.GaugeMm), Is.True);
-            Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, 0), Is.False);
+            Assert.That(Traction.GaugeFits(CentralRail.GaugeMm, TrackGauges.Unset), Is.False);
             Assert.That(Traction.GaugeFits(1435, CentralRail.GaugeMm), Is.False);
             Assert.That(RailRules.Default().GaugesOf(RailKind.LightRail), Has.No.Member(CentralRail.GaugeMm), "no gauge of the rules: it has none");
         }
@@ -121,7 +123,7 @@ namespace OpenSquare.Tests
             Assert.That(CentralRail.TyrePathOffset - CentralRail.TyrePathWidth * 0.5f, Is.GreaterThan(CentralRail.RailHalfWidth + 0.3f), "clear of the rail and its guide wheels");
             Assert.That(CentralRail.BandHalfWidth, Is.GreaterThan(CentralRail.TyrePathOffset + CentralRail.TyrePathWidth * 0.5f));
             Assert.That(CentralRail.IsMetres(CentralRail.GaugeMm / 1000f), Is.True);
-            Assert.That(CentralRail.IsMetres(0.9f) || CentralRail.IsMetres(1.435f) || CentralRail.IsMetres(0f), Is.False);
+            Assert.That(CentralRail.IsMetres(0.9f) || CentralRail.IsMetres(1.435f), Is.False);
         }
 
         [Test]
@@ -194,7 +196,7 @@ namespace OpenSquare.Tests
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["guide_rail"] = "centre", ["rollway"] = "roadway" }), Is.True, "Padua, Venice-Mestre");
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["guide_rail"] = "center" }), Is.True);
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["rubber_tires"] = "yes" }), Is.True);
-            Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["voltage"] = "750" }), Is.False, "Paris T5 and T6 as tagged in Dec 2026");
+            Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["voltage"] = "750" }), Is.False, "Paris T5 and T6 as tagged in Dec 2026: the rules' list knows them (GuidedLineTests)");
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "monorail", ["guide_rail"] = "centre" }), Is.False, "trams only");
             Assert.That(CentralRail.IsGuidedWay(new Dictionary<string, string> { ["railway"] = "tram", ["guide_rail"] = "no" }), Is.False);
             Assert.That(CentralRail.IsGuidedWay(null), Is.False);

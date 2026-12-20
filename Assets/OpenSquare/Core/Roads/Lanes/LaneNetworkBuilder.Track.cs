@@ -127,30 +127,25 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>
         /// The speed of a track turn, m/s (#1147): the slower lane's, and on a
         /// railway no faster than its curve allows (straight on: line speed, not
-        /// the junction's). A tram round a street corner takes it at its curve's
-        /// speed laid level (#1258: the curve is sized by radius now, not by the
-        /// junction's room); a switch's diverging road is slowed further by
-        /// <see cref="MarkSwitches"/>.
+        /// the junction's). A tram in a street takes it at the speed of its curve's
+        /// radius, laid level, by the rule its street's bends follow too (#1308,
+        /// <see cref="TramTrackCurves"/>): on and off tram track, and where
+        /// light-rail track of its own turns a street corner
+        /// (<paramref name="street"/>). A switch's diverging road is slowed further
+        /// by <see cref="MarkSwitches"/>.
         /// </summary>
-        static float TrackTurnSpeed(in NetLane from, in NetLane to, float radius)
+        static float TrackTurnSpeed(in NetLane from, in NetLane to, in Bezier3 curve, float radius, bool street)
         {
             float speed = math.min(from.SpeedLimit, to.SpeedLimit);
-            if (from.Type == LaneType.Rail)
+            bool tram = from.Type == LaneType.LightRail || to.Type == LaneType.LightRail ||
+                        street && TrackKind(from) == RailKind.LightRail && TrackKind(to) == RailKind.LightRail;
+            if (!tram)
             {
                 return float.IsInfinity(radius) ? speed : math.min(speed, RailRules.Current.CurveSpeed(TrackKind(from), radius));
             }
 
-            if (float.IsInfinity(radius))
-            {
-                return speed > Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed ? speed : 0f;
-            }
-
-            // Never quite to a stand: a curve made tight by a short arm is still crept round.
-            return math.max(TramCreepSpeed, math.min(speed, RailRules.Current.LevelCurveSpeed(RailKind.LightRail, radius)));
+            return TramCurves.CurveSpeed(TramTrackCurves.Radius(curve), from.GaugeMm, speed);
         }
-
-        /// <summary>The slowest a tram takes a street corner, m/s (#1258): 10 km/h, as Lisbon's cars round theirs.</summary>
-        const float TramCreepSpeed = 10f / 3.6f;
 
         /// <summary>Across its arm at the node, metres to the right of its travel, of a track lane's end there (to match tracks in order).</summary>
         static float TrackLateral(in NetLane lane, ArmInfo arm, int node, bool arriving)
@@ -264,7 +259,8 @@ namespace OpenSquare.Core.Roads.Lanes
         /// switch's diverging speed. The switch is the line's size for its speed
         /// (<see cref="RailSwitches.ForLine"/>) or the one the player chose for the
         /// junction (<paramref name="chosenSize"/>, not for trams), or the largest
-        /// whose curve fits the turn's when the junction has less room.
+        /// whose curve fits the turn's when the junction has less room. Single tram
+        /// track that opens into double track is a switch too (<see cref="MarkLoopEnds"/>, #1279).
         /// </summary>
         static List<(NetTurn turn, int srcArm, int dstArm)> MarkSwitches(List<(NetTurn turn, int srcArm, int dstArm)> chosen, List<NetLane> lanes, byte chosenSize = 0,
             List<ArmInfo> arms = null)
@@ -335,7 +331,61 @@ namespace OpenSquare.Core.Roads.Lanes
                 result.Add(entry);
             }
 
+            MarkLoopEnds(result, lanes, outOf, into, leaving, joining);
             return result;
+        }
+
+        /// <summary>Single track trams run both ways, in a street or light rail of its own (#1279); not gauntlet track.</summary>
+        internal static bool IsSingleTramTrack(in NetLane lane) =>
+            IsTwoWayTrack(lane) && lane.Direction == LaneDirection.Both && !lane.Gauntlet && lane.Type.IsTrack() && TrackKind(lane) == RailKind.LightRail;
+
+        /// <summary>
+        /// Marks the switch where single tram track (in a street or light rail of its own) meets double track, the
+        /// end of a passing loop (#1279): one turn leaves the single lane and one comes into it, off another track.
+        /// A tram has no choice there, but its wheels pass a switch: facing on the way out, trailing on the way
+        /// in. Both turns carry the largest tram switch their curves allow, and the more bent of the two, if one
+        /// is, takes its diverging road. Gauntlet track has none: its rails only close up.
+        /// </summary>
+        static void MarkLoopEnds(List<(NetTurn turn, int srcArm, int dstArm)> turns, List<NetLane> lanes, Dictionary<int, int> outOf, Dictionary<int, int> into,
+            float[] leaving, float[] joining)
+        {
+            for (int o = 0; o < turns.Count; o++)
+            {
+                NetTurn outward = turns[o].turn;
+                NetLane single = lanes[outward.From];
+                if (!IsSingleTramTrack(single) ||
+                    outward.SwitchSize > 0 || !outOf.TryGetValue(outward.From, out int outs) || outs != 1 || !into.TryGetValue(outward.From, out int ins) || ins != 1)
+                {
+                    continue;
+                }
+
+                for (int i = 0; i < turns.Count; i++)
+                {
+                    NetTurn inward = turns[i].turn;
+                    if (inward.To != outward.From || inward.From == outward.To || inward.SwitchSize > 0 || inward.Type == TurnType.UTurn ||
+                        !lanes[inward.From].Type.IsTrack() || lanes[inward.From].Gauntlet || lanes[outward.To].Gauntlet)
+                    {
+                        continue;
+                    }
+
+                    float radius = math.min(RailSections.MinRadius(outward.Curve, 16), RailSections.MinRadius(inward.Curve, 16));
+                    byte size = 1;
+                    for (int k = 0; k < RailSwitches.Sizes.Length; k++)
+                    {
+                        if (RailSwitches.Sizes[k].Tram && RailBends.WideEnough(radius, RailSwitches.Sizes[k].Radius)) size = (byte)(k + 1);
+                    }
+
+                    outward.SwitchSize = inward.SwitchSize = size;
+                    outward.Diverging = leaving[o] > joining[i] + RailBends.AngleTolerance;
+                    inward.Diverging = joining[i] > leaving[o] + RailBends.AngleTolerance;
+                    float most = RailSwitches.DivergingSpeed(size, RailKind.LightRail);
+                    if (outward.Diverging) outward.SpeedLimit = math.min(outward.SpeedLimit > 0f ? outward.SpeedLimit : Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed, most);
+                    if (inward.Diverging) inward.SpeedLimit = math.min(inward.SpeedLimit > 0f ? inward.SpeedLimit : Core.Traffic.TrafficNetworkBuilder.DefaultTurnSpeed, most);
+                    turns[o] = (outward, turns[o].srcArm, turns[o].dstArm);
+                    turns[i] = (inward, turns[i].srcArm, turns[i].dstArm);
+                    break;
+                }
+            }
         }
 
         /// <summary>

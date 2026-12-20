@@ -85,8 +85,8 @@ namespace OpenSquare.Tests
         [Test]
         public void ProtocolSixIsNotSpokenWithFive()
         {
-            // 7 since the PeerHello's proof is bound to its connection (#1090).
-            Assert.That(NetCodec.ProtocolVersion, Is.EqualTo(7));
+            // 7 since the PeerHello's proof is bound to its connection (#1090); 8 since track gauges are real millimetres, 0 the central guide rail (#1307).
+            Assert.That(NetCodec.ProtocolVersion, Is.EqualTo(8));
         }
 
         [Test]

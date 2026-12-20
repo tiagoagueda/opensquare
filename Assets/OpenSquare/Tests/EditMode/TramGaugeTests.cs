@@ -6,8 +6,11 @@ using System.Numerics;
 using System.Text;
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Transit;
 
 namespace OpenSquare.Tests
 {
@@ -39,7 +42,7 @@ namespace OpenSquare.Tests
             RailPresets.ResetToBuiltIn();
         }
 
-        static readonly int[] NewGauges = { 1445, 1495, 1520, 1524, 1588 };
+        static readonly int[] NewGauges = { 1445, 1495, 1520, 1524, 1588, 950, 1450, 1458, 1581 };
 
         [Test]
         public void TramTrackIsOfferedInTheNewGaugesAndTheOldOnes()
@@ -58,6 +61,9 @@ namespace OpenSquare.Tests
         [TestCase(1520)]
         [TestCase(1524)]
         [TestCase(1588)]
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
         public void ATramGaugeHasPresetsThatCarryItInTheirIds(int gauge)
         {
             RailRules rules = RailRules.Default();
@@ -74,6 +80,9 @@ namespace OpenSquare.Tests
         [TestCase(1520)]
         [TestCase(1524)]
         [TestCase(1588)]
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
         public void ATramWayTaggedWithTheGaugeIsLaidAtIt(int gauge)
         {
             RailRules rules = RailRules.Default();
@@ -97,7 +106,7 @@ namespace OpenSquare.Tests
             RailRules rules = RailRules.Default();
             Assert.That(rules.GaugesWork(1520, 1524), Is.True, "Russia's and Moscow's");
             Assert.That(rules.GaugesWork(1435, 1445), Is.True, "Milan's small variation");
-            Assert.That(rules.GaugesWork(1581, 1588), Is.True, "Philadelphia's and Pittsburgh's");
+            Assert.That(rules.GaugesWork(1581, 1588), Is.False, "Philadelphia's and Pittsburgh's: no source for trams running on both (#1276)");
             Assert.That(rules.GaugesWork(1495, 1435), Is.False, "Toronto's is its own");
             Assert.That(rules.GaugesWork(1495, 1445), Is.False);
             Assert.That(rules.GaugesWork(1520, 1435), Is.False);
@@ -106,11 +115,72 @@ namespace OpenSquare.Tests
             Assert.That(TramGaugeRules.Interworks(rules, 1588, 1495), Is.False);
         }
 
+        /// <summary>Imported, its preset found again, and a tram on it (#1277): Cagliari's, Dresden's and Leipzig's gauges.</summary>
+        [TestCase(950, "tram.hill")]
+        [TestCase(1450, "tram.lowfloor")]
+        [TestCase(1458, "tram.lowfloor")]
+        public void ATramBuiltToTheGaugeRunsOnTrackTheMapLaysAtIt(int gauge, string tram)
+        {
+            RailRules.Current = RailRules.Default();
+            RailPresets.ResetToBuiltIn();
+            var tags = new Dictionary<string, string> { ["railway"] = "tram", ["gauge"] = gauge.ToString(CultureInfo.InvariantCulture), ["electrified"] = "contact_line" };
+            RailCrossSection laid = OsmStreetNetwork.RailProfile(tags, new OsmStreetOptions { RailRules = RailRules.Current }).Rail;
+            CrossSection road = RoadPresets.Get(laid.Id);
+            Assert.That(road, Is.Not.Null, "the id a save keeps finds the track again");
+            Assert.That(road.TrackGaugeMm, Is.EqualTo(gauge));
+
+            TransitVehicleType own = TransitVehicleCatalog.Type(tram);
+            Assert.That(Traction.TramTrackFits(own, gauge), Is.False, "the tram of its first gauge does not run there");
+            TransitVehicleType built = TransitVehicleCatalog.AtEveryGauge(own).Single(t => t.GaugeMm == gauge);
+            Assert.That(TransitVehicleCatalog.Type(built.Id)?.GaugeMm, Is.EqualTo(gauge), "a saved line finds its tram again");
+            Assert.That(Traction.TramTrackFits(built, road.TrackGaugeMm), Is.True, "the rule its route is found by, in a street and on track of its own");
+            Assert.That(Traction.TramTrackFits(built, own.GaugeMm), Is.False, "another build, not one tram for both");
+        }
+
+        [Test]
+        public void StandardTramsAreBuiltToTheGaugesOnlyTramsUse()
+        {
+            RailRules rules = RailRules.Default();
+            foreach (int gauge in new[] { 1450, 1458, 1495, 1588 })
+            {
+                Assert.That(TramGaugeRules.BuiltTo(rules, 1435, gauge), Is.True, gauge + " mm");
+                Assert.That(TramGaugeRules.BuiltTo(rules, 1445, gauge), Is.True, gauge + " mm, a Milan tram");
+                Assert.That(TramGaugeRules.BuiltTo(rules, 1000, gauge), Is.False, gauge + " mm, a metre-gauge tram");
+                Assert.That(rules.GaugesWork(1435, gauge), Is.False, gauge + " mm is no family of standard gauge");
+            }
+
+            Assert.That(rules.GaugesWork(1450, 1458), Is.False, "Dresden's and Leipzig's are each their own");
+            Assert.That(rules.GaugesWork(950, 1000), Is.False);
+            Assert.That(TramGaugeRules.BuiltTo(rules, 1000, 950), Is.True);
+            Assert.That(TramGaugeRules.BuiltTo(rules, 1435, 950), Is.False);
+            Assert.That(TramGaugeRules.BuiltTo(rules, 1435, 1668), Is.False, "a main-line gauge");
+            Assert.That(TramGaugeRules.BuiltTo(rules, CentralRail.GaugeMm, 1450), Is.False, "guided trams have no gauge to change");
+
+            RailRules.Current = rules;
+            TransitVehicleType metro = TransitVehicleCatalog.Type("metro.4car");
+            Assert.That(TransitVehicleCatalog.AtGauge(metro, 1450), Is.Null, "trams only");
+        }
+
+        /// <summary>950 mm is a railway gauge too (Sardinia, Etna): named, so a line the map has keeps its preset anywhere.</summary>
+        [Test]
+        public void ARailwayOfItalianNarrowGaugeKeepsIt()
+        {
+            RailRules rules = RailRules.Default();
+            RailRules.Current = rules;
+            RailPresets.ResetToBuiltIn();
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Has.No.Member(950));
+            Assert.That(OsmRail.Gauges(RailKind.Heavy, 950, 0, rules).gauge, Is.EqualTo(950));
+            RailCrossSection laid = RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, rules, 950);
+            Assert.That(laid.Id, Does.EndWith("-950mm"));
+            Assert.That(RailPresets.Get(laid.Id)?.GaugeMm, Is.EqualTo(950));
+        }
+
         [Test]
         public void AGaugeTheMapNamesInAFamilyIsLaidAsTheOfferedOne()
         {
             RailRules rules = RailRules.Default();
-            Assert.That(OsmRail.Gauges(RailKind.LightRail, 1581, 0, rules).gauge, Is.EqualTo(1588), "Philadelphia's on Pittsburgh's");
+            Assert.That(OsmRail.Gauges(RailKind.LightRail, 1581, 0, rules).gauge, Is.EqualTo(1581), "Philadelphia's is offered, so kept (#1276)");
+            Assert.That(OsmRail.Gauges(RailKind.LightRail, 1432, 0, rules).gauge, Is.EqualTo(1435), "standard gauge, its family's offered one");
             Assert.That(OsmRail.Gauges(RailKind.LightRail, 1445, 0, rules).gauge, Is.EqualTo(1445), "Milan's is offered, so kept");
             Assert.That(OsmRail.Gauges(RailKind.Metro, 1445, 0, rules).gauge, Is.EqualTo(1435), "a metro of 1445 mm is still standard gauge");
         }
@@ -123,8 +193,8 @@ namespace OpenSquare.Tests
             Assert.That(standardRadius, Is.EqualTo(rules.Kind(RailKind.LightRail).AbsoluteMinRadius));
             Assert.That(metreRadius, Is.EqualTo(14.5f), "Zürich's network, 1000 mm");
             Assert.That(lisbonRadius, Is.LessThan(metreRadius));
-            Assert.That(TramGaugeRules.MinRadius(rules, 0), Is.EqualTo(standardRadius), "no gauge: the rules'");
-            foreach (int wide in new[] { 1445, 1495, 1520, 1524, 1588, 1668 })
+            Assert.That(TramGaugeRules.MinRadius(rules, TrackGauges.Unset), Is.EqualTo(standardRadius), "no gauge: the rules'");
+            foreach (int wide in new[] { 1432, 1458, 1600, 1668 })
             {
                 Assert.That(TramGaugeRules.MinRadius(rules, wide), Is.EqualTo(standardRadius), wide + " mm");
                 Assert.That(TramGaugeRules.MaxGrade(rules, wide), Is.EqualTo(rules.Kind(RailKind.LightRail).MaxGrade), wide + " mm");
@@ -140,13 +210,32 @@ namespace OpenSquare.Tests
             Assert.That(TramGaugeRules.MaxGrade(0.2f, 900), Is.EqualTo(0.2f));
         }
 
+        /// <summary>The figures found for the wider tram gauges (#1276, docs/TRANSIT.md); 0 where none was: the rules' own stays.</summary>
+        [TestCase(1445, 17f, 0f)]
+        [TestCase(1450, 0f, 0.08f)]
+        [TestCase(1495, 11f, 0.08f)]
+        [TestCase(1520, 20f, 0.09f)]
+        [TestCase(1524, 20f, 0.09f)]
+        [TestCase(1581, 10.8f, 0f)]
+        [TestCase(1588, 12.2f, 0.10f)]
+        public void AWiderTramGaugeTakesTheFiguresFoundForIt(int gauge, float radius, float grade)
+        {
+            RailRules rules = RailRules.Default();
+            RailKindRules tram = rules.Kind(RailKind.LightRail);
+            Assert.That(TramGaugeRules.MinRadius(rules, gauge), Is.EqualTo(radius > 0f ? radius : tram.AbsoluteMinRadius));
+            Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, gauge), Is.EqualTo(TramGaugeRules.MinRadius(rules, gauge)));
+            Assert.That(TramGaugeRules.MaxGrade(rules, gauge), Is.EqualTo(grade > 0f ? grade : tram.MaxGrade).Within(1e-6));
+            Assert.That(TramGaugeRules.MinRadius(8f, gauge), Is.EqualTo(8f), "a ruleset's tighter curve stays");
+            Assert.That(TramGaugeRules.MaxGrade(0.2f, gauge), Is.EqualTo(0.2f).Within(1e-6));
+        }
+
         [Test]
         public void TheRulesUseTheGaugeOfTheTramTrack()
         {
             RailRules rules = RailRules.Default();
             Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 900), Is.EqualTo(TramGaugeRules.NarrowestMinRadius));
             Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 1435), Is.EqualTo(25f));
-            Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 1520), Is.EqualTo(25f));
+            Assert.That(rules.MinCurveRadius(RailKind.LightRail, 0f, 1520), Is.EqualTo(20f));
             Assert.That(rules.MinCurveRadius(RailKind.Metro, 0f, 1000), Is.EqualTo(60f), "other kinds keep the narrow-gauge rule");
 
             RailCrossSection lisbon = RailPresets.Compose(RailKind.LightRail, 1, Electrification.Overhead, rules, 900);
@@ -162,7 +251,10 @@ namespace OpenSquare.Tests
         /// A street of five nodes, 52 m apart, and tram ways along it: each (gauge, how many nodes it has, 0 for the
         /// street's five; more run on past the street's end).
         /// </summary>
-        static OsmStreetNetwork StreetWithTrams(params (int gauge, int nodes)[] trams)
+        static OsmStreetNetwork StreetWithTrams(params (int gauge, int nodes)[] trams) => TaggedStreetWithTrams(string.Empty, trams);
+
+        /// <summary>As <see cref="StreetWithTrams"/>, the street with more tags of its own (#1275).</summary>
+        static OsmStreetNetwork TaggedStreetWithTrams(string streetTags, params (int gauge, int nodes)[] trams)
         {
             const double lat = TramCornerFixtureTests.CornerLatitude, lon0 = TramCornerFixtureTests.CornerLongitude;
             var xml = new StringBuilder("<osm version=\"0.6\">");
@@ -172,7 +264,7 @@ namespace OpenSquare.Tests
             }
 
             string Nds(int count) => string.Concat(Enumerable.Range(1, count).Select(i => $"<nd ref=\"{i}\"/>"));
-            xml.Append("<way id=\"10\">" + Nds(5) + "<tag k=\"highway\" v=\"tertiary\"/><tag k=\"name\" v=\"Rua Teste\"/></way>");
+            xml.Append("<way id=\"10\">" + Nds(5) + "<tag k=\"highway\" v=\"tertiary\"/><tag k=\"name\" v=\"Rua Teste\"/>" + streetTags + "</way>");
             int id = 11;
             foreach ((int gauge, int nodes) in trams)
             {
@@ -192,6 +284,9 @@ namespace OpenSquare.Tests
         [TestCase(1445)]
         [TestCase(1520)]
         [TestCase(1588)]
+        [TestCase(950)]
+        [TestCase(1450)]
+        [TestCase(1458)]
         public void AFoldedStreetTakesItsTramWaysGauge(int gauge)
         {
             OsmStreetNetwork n = StreetWithTrams((gauge, 5));
@@ -225,13 +320,60 @@ namespace OpenSquare.Tests
             Assert.That(Street(n).All(p => p.Profile.TramGaugeMm == 900), Is.True, "whichever way round they are listed");
         }
 
+        const string OwnTram = "<tag k=\"railway\" v=\"tram\"/>", Embedded = "<tag k=\"embedded_rails\" v=\"tram\"/>";
+
+        static string GaugeTag(string gauge) => $"<tag k=\"gauge\" v=\"{gauge}\"/>";
+
+        [TestCase(OwnTram, "900", 900)]
+        [TestCase(OwnTram, "1445", 1445)]
+        [TestCase(Embedded, "1000", 1000)]
+        [TestCase(Embedded, "1435", 1435)]
+        [TestCase(OwnTram, "1000;1435", 1000)]
+        public void AStreetTaggedWithItsOwnTramTrackTakesItsOwnGaugeTag(string tram, string tag, int gauge)
+        {
+            List<OsmStreetPiece> street = Street(TaggedStreetWithTrams(tram + GaugeTag(tag)));
+            Assert.That(street, Is.Not.Empty);
+            Assert.That(street.All(p => p.Profile.Tram && p.Profile.TramGaugeMm == gauge), Is.True);
+            Assert.That(OsmStreetSections.Make(street[0].Profile).TrackGaugeMm, Is.EqualTo(gauge), "and so does the street built");
+        }
+
+        [TestCase("")]
+        [TestCase("narrow")]
+        [TestCase("99")]
+        public void AStreetTaggedWithItsOwnTramTrackAndNoGaugeItCanReadIsStandardGauge(string tag)
+        {
+            List<OsmStreetPiece> street = Street(TaggedStreetWithTrams(OwnTram + (tag.Length > 0 ? GaugeTag(tag) : string.Empty)));
+            Assert.That(street, Is.Not.Empty);
+            Assert.That(street.All(p => p.Profile.Tram && p.Profile.TramGaugeMm == TrackGauges.Unset), Is.True);
+            Assert.That(OsmStreetSections.Make(street[0].Profile).TrackGaugeMm, Is.EqualTo(RailRules.StandardGaugeMm));
+        }
+
+        [Test]
+        public void AGaugeTagOnAStreetWithNoTramTrackSaysNothing()
+        {
+            List<OsmStreetPiece> street = Street(TaggedStreetWithTrams(GaugeTag("1000")));
+            Assert.That(street, Is.Not.Empty);
+            Assert.That(street.Any(p => p.Profile.Tram || TrackGauges.IsSet(p.Profile.TramGaugeMm)), Is.False);
+        }
+
+        [Test]
+        public void AFoldedTramWaysOwnGaugeTagWinsOverTheStreets()
+        {
+            Assert.That(Street(TaggedStreetWithTrams(OwnTram + GaugeTag("1000"), (900, 5))).All(p => p.Profile.TramGaugeMm == 900), Is.True, "the tram way's tag");
+            Assert.That(Street(TaggedStreetWithTrams(Embedded, (900, 5))).All(p => p.Profile.TramGaugeMm == 900), Is.True, "a street with none takes it too");
+            Assert.That(Street(TaggedStreetWithTrams(OwnTram + GaugeTag("1000"), (0, 5))).All(p => p.Profile.TramGaugeMm == 1000), Is.True,
+                "a tram way that names no gauge does not make the street's 1000 mm standard gauge");
+            Assert.That(Street(TaggedStreetWithTrams(OwnTram + GaugeTag("1000"), (0, 7), (900, 5))).All(p => p.Profile.TramGaugeMm == 900), Is.True,
+                "only tram ways that name a gauge are weighed");
+        }
+
         [Test]
         public void TheCommonestGaugeByLengthPicksTheLongerAndTheLowerOnATie()
         {
             Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [900] = 10f, [1000] = 30f }), Is.EqualTo(1000));
             Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [1000] = 20f, [900] = 20f }), Is.EqualTo(900));
-            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [0] = 100f, [900] = 1f }), Is.EqualTo(900), "a known gauge beats none");
-            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [0] = 100f }), Is.EqualTo(0));
+            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [TrackGauges.Unset] = 100f, [900] = 1f }), Is.EqualTo(900), "a known gauge beats none");
+            Assert.That(OsmStreetNetwork.TramGaugeOf(new Dictionary<int, float> { [TrackGauges.Unset] = 100f }), Is.EqualTo(TrackGauges.Unset));
         }
     }
 }

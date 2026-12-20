@@ -65,6 +65,7 @@ namespace OpenSquare.Core.Roads.Osm
             RailRules rules = options?.RailRules ?? RailRules.Current;
             RailCrossSection rail = OsmRail.Section(tags, rules);
             if (rail == null) return null;
+            if (guided) rail = WithCentralRail(rail, rules); // #1283: off the street too
 
             // A station, yard or siding track runs at its own speed, or OSM's for it where it has one (issue #1116).
             bool serviceTrack = RailRules.IsServiceTrack(service);
@@ -85,6 +86,7 @@ namespace OpenSquare.Core.Roads.Osm
                 ServiceTrack = serviceTrack,
                 Crossover = service == "crossover",
                 TramCentralRail = guided, // #1261: a guided tram way
+                TramGaugeMm = tram ? OsmRail.TaggedTramGauge(tags, rules) : TrackGauges.Unset, // #1275: whether the way itself names its gauge
             };
             if (tags.TryGetValue("layer", out string layerText) &&
                 int.TryParse(layerText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
@@ -125,6 +127,16 @@ namespace OpenSquare.Core.Roads.Osm
             return copy;
         }
 
+        /// <summary>A guided tram way's track of its own (#1283): light rail as its tags say, with a central guide rail instead of rails.</summary>
+        static RailCrossSection WithCentralRail(RailCrossSection rail, RailRules rules)
+        {
+            Electrification e = rail.Electrification == Electrification.ThirdRail ? Electrification.Overhead : rail.Electrification;
+            RailCrossSection guided = RailPresets.Compose(RailKind.LightRail, rail.TrackCount, e, rules, CentralRail.GaugeMm, 0,
+                e == rail.Electrification ? rail.Power : default);
+            guided.SpeedLimit = rail.SpeedLimit;
+            return guided;
+        }
+
         static bool IsOn(string value) => value != null && value != "no" && value != "false";
 
         /// <summary>A railway profile with another number of tracks, keeping its kind, gauge, power and speed.</summary>
@@ -147,6 +159,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Rail = rail,
                 ServiceTrack = profile.ServiceTrack,
                 Crossover = profile.Crossover,
+                TramCentralRail = profile.TramCentralRail, // #1283
             };
             if (IsSigned(profile)) s_Signed.Add(folded, Signed);
             return folded;
@@ -756,6 +769,37 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         readonly HashSet<List<long>> m_GuidedTramLines = new HashSet<List<long>>();
 
+        /// <summary>Tram ways laid with a central guide rail because the ruleset lists their line, not because of their tags (#1282).</summary>
+        public int KnownGuidedWays;
+
+        /// <summary>
+        /// Gives a tram way of a guided line the ruleset lists (#1282, <see cref="GuidedLines.Find"/>) the tag OpenStreetMap
+        /// has for it elsewhere (<c>guide_rail=centre</c>), so it is read as Padua's are from here on. Its place is its first known node's.
+        /// </summary>
+        void TagKnownGuidedLine(Way way, Dictionary<string, string> tags, Dictionary<long, Vector2> positions, double centreLatitude, double centreLongitude)
+        {
+            if (!tags.TryGetValue("railway", out string railway) || railway != "tram") return;
+            foreach (long n in way.Nodes)
+            {
+                if (!positions.TryGetValue(n, out Vector2 p)) continue;
+                (double lat, double lon) = Unproject(centreLatitude, centreLongitude, p);
+                if (GuidedLines.Find(RailRulesInUse.KnownGuidedLines, tags, lat, lon) == null) return;
+                tags["guide_rail"] = "centre";
+                KnownGuidedWays++;
+                return;
+            }
+        }
+
+        /// <summary>The latitude and longitude of a point of the map: <see cref="Project"/> the other way round.</summary>
+        static (double latitude, double longitude) Unproject(double centreLatitude, double centreLongitude, Vector2 p)
+        {
+            double latitude = centreLatitude + p.Y / MetresPerDegree;
+            return (latitude, centreLongitude + p.X / (MetresPerDegree * Math.Cos(latitude * Math.PI / 180.0)));
+        }
+
+        /// <summary>The folded tram ways whose own <c>gauge</c> tag gives their gauge (issue #1275): they win over a street's own tag.</summary>
+        readonly HashSet<List<long>> m_GaugeTaggedTramLines = new HashSet<List<long>>();
+
         /// <summary>
         /// A tram way within <see cref="TramReach"/> of a street for most of its
         /// length runs in that street: it is dropped and the street carries its
@@ -813,7 +857,8 @@ namespace OpenSquare.Core.Roads.Osm
                 folded.Add(tram);
                 var nodes = new List<long>(tram.Nodes);
                 along.Add(nodes);
-                alongGauges.Add(tram.Profile.Rail.GaugeMm);
+                alongGauges.Add(tram.Profile.TramCentralRail ? TrackGauges.Unset : tram.Profile.Rail.GaugeMm); // a guide rail has no gauge to weigh: MarkTrams marks it apart
+                if (TrackGauges.IsSet(tram.Profile.TramGaugeMm)) m_GaugeTaggedTramLines.Add(nodes); // #1275
                 if (tram.Profile.TramCentralRail) m_GuidedTramLines.Add(nodes); // #1261: the street's track gets its central rail
             }
 

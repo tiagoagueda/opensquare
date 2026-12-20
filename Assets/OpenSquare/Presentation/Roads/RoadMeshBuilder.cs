@@ -184,7 +184,9 @@ namespace OpenSquare.Presentation.Roads
                 // An open movable span leaves its stretch of the deck to the moving leaves (#564, RoadMeshBuilder.Pockets.cs).
                 if (i > 0 && !InDeckGap((i - 1) / (float)steps, t))
                 {
-                    for (int k = 0; k < lanes; k++)
+                    bool stops = StopShape != null; // a street round its tram stops (#1286, RoadMeshBuilder.Stops.cs)
+                    if (stops) AddStopSlice(i, (i - 1) / (float)steps, t, edges, raised, subMesh);
+                    for (int k = 0; k < lanes && !stops; k++)
                     {
                         // A turn pocket cut into a median (#563, RoadMeshBuilder.Pockets.cs).
                         if (raised[k] && Pockets.Count > 0 && PocketOf(k, out PocketCut cut) &&
@@ -209,7 +211,7 @@ namespace OpenSquare.Presentation.Roads
             AddLaneLines(centre, length, section, edges);
 
             // Track: two rails on every track, on sleepers where it is a railway.
-            float gauge = (section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435) / 1000f;
+            float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(section.TrackGaugeMm) / 1000f;
             OpenSquare.Core.Rail.TrackLook look = TrackLookOf(section);
             for (int k = 0; k < lanes; k++)
             {
@@ -220,6 +222,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 float middle = (edges[k].x + edges[k].y) * 0.5f;
+                FollowStrip(k, Follow.Path); // spread round a central platform (#1286)
                 if (type == LaneType.Rail && look != OpenSquare.Core.Rail.TrackLook.Ballasted)
                 {
                     // A maglev's guideway beam or a vacuum tube (#420), not rails on sleepers.
@@ -227,9 +230,9 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
                 Surface surface = section.Lanes[k].Surface;
-                if (type == LaneType.LightRail && OpenSquare.Core.Rail.CentralRail.Is(section.TrackGaugeMm))
+                if (OpenSquare.Core.Rail.CentralRail.Is(section.TrackGaugeMm))
                 {
-                    // Guided tram track (#1261): one rail in the slab between two tyre paths, no sleepers.
+                    // Guided tram track (#1261), in a street or of its own (#1283): one rail in the slab between two tyre paths, no sleepers.
                     AddCentralRail(centre, length, middle, surface, 0f, 1f);
                     continue;
                 }
@@ -254,13 +257,15 @@ namespace OpenSquare.Presentation.Roads
                     : AsphaltY + RailTopOver(bed);
                 // Gauntlet tram track (#1263) has four rails, each way's pair interlaced with the other's.
                 OpenSquare.Core.Rail.TramTrackForm form = type == LaneType.LightRail
-                    ? OpenSquare.Core.Rail.TramForms.FormOf(section.Lanes[k].Direction == LaneDirection.Both, section.Id)
+                    ? section.TramForm(k)
                     : OpenSquare.Core.Rail.TramTrackForm.Double;
                 foreach (float across in OpenSquare.Core.Rail.TramForms.RailOffsets(gauge, form))
                 {
                     AddOffsetStrip(centre, 0f, 1f, middle + across, RailHalfWidth, railTop, RailSubMesh, length);
                 }
             }
+
+            m_Follow = Follow.Nothing;
         }
 
         /// <summary>
@@ -510,6 +515,12 @@ namespace OpenSquare.Presentation.Roads
                 float3 ra = centre.Right(a), rb = centre.Right(b);
                 pa.y = m_OnDeck ? pa.y : 0f;
                 pb.y = m_OnDeck ? pb.y : 0f;
+                if (m_Follow != Follow.Nothing)
+                {
+                    pa += ra * ShiftAt(a); // #1286, RoadMeshBuilder.Stops.cs
+                    pb += rb * ShiftAt(b);
+                }
+
                 AddQuadUp(subMesh,
                     pa + ra * (offset - halfWidth) + Up(y), pa + ra * (offset + halfWidth) + Up(y),
                     pb + rb * (offset + halfWidth) + Up(y), pb + rb * (offset - halfWidth) + Up(y));

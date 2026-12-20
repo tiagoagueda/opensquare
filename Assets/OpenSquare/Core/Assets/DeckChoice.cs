@@ -27,8 +27,17 @@ namespace OpenSquare.Core.Assets
         /// <summary>Rail: the number of tracks; 0 for the deck's own.</summary>
         public int Tracks;
 
-        /// <summary>Rail: the gauge, and the second gauge of dual-gauge track (0 for one gauge); a gauge of 0 keeps the deck's own (both).</summary>
-        public int GaugeMm, SecondGaugeMm;
+        /// <summary>Rail: the gauge, and the second gauge of dual-gauge track (0 for one gauge); a gauge not set (<see cref="TrackGauges.Unset"/>) keeps the deck's own (both).</summary>
+        public int GaugeMm
+        {
+            readonly get => TrackGauges.Unpack(m_Gauge);
+            set => m_Gauge = TrackGauges.Pack(value);
+        }
+
+        public int SecondGaugeMm;
+
+        // Packed (TrackGauges.Pack), so a choice that starts empty has no gauge.
+        ushort m_Gauge;
 
         /// <summary>Rail: "none", "overhead" or "third-rail"; null or empty for the deck's own.</summary>
         public string Electrification;
@@ -36,7 +45,7 @@ namespace OpenSquare.Core.Assets
         /// <summary>Rail: the power system (25 kV 50 Hz AC); none for the deck's own, or the rules' for the electrification chosen.</summary>
         public PowerSystem Power;
 
-        public bool IsEmpty => string.IsNullOrEmpty(Preset) && Tracks == 0 && GaugeMm == 0 && string.IsNullOrEmpty(Electrification) && Power.IsNone;
+        public bool IsEmpty => string.IsNullOrEmpty(Preset) && Tracks == 0 && !TrackGauges.IsSet(GaugeMm) && string.IsNullOrEmpty(Electrification) && Power.IsNone;
 
         /// <summary>
         /// The choice as text, the same on every machine:
@@ -55,7 +64,7 @@ namespace OpenSquare.Core.Assets
 
             if (!string.IsNullOrEmpty(Preset)) Add("preset", Preset);
             if (Tracks > 0) Add("tracks", Tracks.ToString(CultureInfo.InvariantCulture));
-            if (GaugeMm > 0) Add("gauge", StructureDeck.GaugeText(GaugeMm, SecondGaugeMm));
+            if (TrackGauges.IsSet(GaugeMm)) Add("gauge", StructureDeck.GaugeText(GaugeMm, SecondGaugeMm));
             if (!string.IsNullOrEmpty(Electrification)) Add("electrification", Electrification);
             if (!Power.IsNone) Add("power", Power.ToString());
             return b.ToString();
@@ -84,7 +93,7 @@ namespace OpenSquare.Core.Assets
                         choice.Tracks = tracks;
                         break;
                     case "gauge":
-                        if (choice.GaugeMm != 0 || !StructureDeck.TryParseGauges(value, out int gauge, out int second)) return false;
+                        if (TrackGauges.IsSet(choice.GaugeMm) || !StructureDeck.TryParseGauges(value, out int gauge, out int second)) return false;
                         choice.GaugeMm = gauge;
                         choice.SecondGaugeMm = second;
                         break;
@@ -139,7 +148,7 @@ namespace OpenSquare.Core.Assets
             if (choice.IsEmpty) return null;
             bool rail = deck.Network == DeckNetwork.Rail;
             bool road = deck.Network == DeckNetwork.Road || deck.Network == DeckNetwork.Path;
-            if (!rail && (choice.Tracks > 0 || choice.GaugeMm > 0 || !string.IsNullOrEmpty(choice.Electrification) || !choice.Power.IsNone))
+            if (!rail && (choice.Tracks > 0 || TrackGauges.IsSet(choice.GaugeMm) || !string.IsNullOrEmpty(choice.Electrification) || !choice.Power.IsNone))
             {
                 return Translations.Mark("This deck carries no railway.");
             }
@@ -160,7 +169,7 @@ namespace OpenSquare.Core.Assets
             tracks == 0 || tracks == deck.Tracks || deck.TrackChoices.Contains(tracks);
 
         static bool AllowsGauge(StructureDeck deck, int gauge, int second) =>
-            gauge == 0 || (gauge == deck.GaugeMm && second == deck.SecondGaugeMm) || deck.GaugeChoices.Contains((gauge, second));
+            !TrackGauges.IsSet(gauge) || (gauge == deck.GaugeMm && second == deck.SecondGaugeMm) || deck.GaugeChoices.Contains((gauge, second));
 
         static bool AllowsElectrification(StructureDeck deck, string e) =>
             string.IsNullOrEmpty(e) || e == deck.Electrification || deck.ElectrificationChoices.Contains(e);
@@ -196,10 +205,11 @@ namespace OpenSquare.Core.Assets
                 kept.Tracks = 0;
             }
 
-            if (kept.GaugeMm != 0 && (!rail || !AllowsGauge(deck, kept.GaugeMm, kept.SecondGaugeMm)))
+            if (TrackGauges.IsSet(kept.GaugeMm) && (!rail || !AllowsGauge(deck, kept.GaugeMm, kept.SecondGaugeMm)))
             {
                 dropped?.Add("gauge " + StructureDeck.GaugeText(kept.GaugeMm, kept.SecondGaugeMm));
-                kept.GaugeMm = kept.SecondGaugeMm = 0;
+                kept.GaugeMm = TrackGauges.Unset;
+                kept.SecondGaugeMm = 0;
             }
 
             if (!string.IsNullOrEmpty(kept.Electrification) && (!rail || !AllowsElectrification(deck, kept.Electrification)))
@@ -317,7 +327,7 @@ namespace OpenSquare.Core.Assets
         public static DeckChoice WithGauge(StructureDeck deck, DeckChoice choice, int gauge, int second)
         {
             bool own = gauge == deck.GaugeMm && second == deck.SecondGaugeMm;
-            choice.GaugeMm = own ? 0 : gauge;
+            choice.GaugeMm = own ? TrackGauges.Unset : gauge;
             choice.SecondGaugeMm = own ? 0 : second;
             return choice;
         }
@@ -363,8 +373,8 @@ namespace OpenSquare.Core.Assets
             PowerSystem power = e == Rail.Electrification.None ? default
                 : !deck.Power.IsNone ? deck.Power
                 : rules.PowerOf(kind, e);
-            int gauge = deck.GaugeMm > 0 ? deck.GaugeMm : rules.Kind(kind).GaugeMm;
-            int second = deck.GaugeMm > 0 ? deck.SecondGaugeMm : 0;
+            int gauge = TrackGauges.Or(deck.GaugeMm, rules.Kind(kind).GaugeMm);
+            int second = TrackGauges.IsSet(deck.GaugeMm) ? deck.SecondGaugeMm : 0;
             return RailPresets.Compose(kind, Math.Max(1, Math.Min(4, deck.Tracks)), e, rules, gauge, second, power);
         }
 
@@ -463,7 +473,7 @@ namespace OpenSquare.Core.Assets
             rules ??= RailRules.Current;
             foreach ((bool atStart, int gauge, int second, Rail.Electrification e, PowerSystem power) in joined)
             {
-                if (gauge <= 0) continue;
+                if (!TrackGauges.IsSet(gauge)) continue;
                 bool shares = gauge == to.GaugeMm || gauge == to.SecondGaugeMm || (second > 0 && (second == to.GaugeMm || second == to.SecondGaugeMm));
                 if (!shares)
                 {

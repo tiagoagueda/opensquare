@@ -54,6 +54,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // A strip of another kind takes that kind's usual width, and a surface that suits it:
                 // its own when the two kinds are paved alike (setts stay setts from car to bus lane), else the usual one.
                 bool pavedAlike = lane.Type.DefaultSurface() == type.DefaultSurface();
+                lane.TramForm = Rail.TramStripForm.AsPreset;
                 lane.Type = type;
                 lane.Width = type == LaneType.Parking ? KerbParking.StripWidth(section.KerbOf(index).Layout) : type.DefaultWidth();
                 IReadOnlyList<Surface> surfaces = LaneStripChoices.Surfaces(type);
@@ -97,6 +98,15 @@ namespace OpenSquare.Core.Roads.Lanes
             Change(section, index, lane =>
             {
                 lane.Direction = direction;
+                if (direction != LaneDirection.Both) lane.TramForm = Rail.TramStripForm.AsPreset;
+                return lane;
+            });
+
+        /// <summary>Lays a tram strip that runs both ways as gauntlet (interlaced) track, or as plain single track (#1280); no change to any other strip.</summary>
+        public static CrossSection SetGauntlet(this CrossSection section, int index, bool gauntlet) =>
+            Change(section, index, lane =>
+            {
+                if (LaneStripChoices.HasGauntlet(lane)) lane.TramForm = Rail.TramForms.Own(gauntlet, section.Id);
                 return lane;
             });
 
@@ -756,12 +766,45 @@ namespace OpenSquare.Core.Roads.Lanes
             return copy;
         }
 
-        /// <summary>Sets the gauge of the road's tram track, millimetres (0 or 1435: standard gauge).</summary>
+        /// <summary>
+        /// Sets the gauge of the road's tram track, millimetres: 1435 for standard gauge, 0 for a central guide rail (#1307).
+        /// Guided trams are narrower, so a track strip of the usual width becomes <see cref="Rail.CentralRail.LaneMetres"/>
+        /// wide with a central guide rail, and gets its width back with rails (#1284). A strip the player made another
+        /// width keeps it.
+        /// </summary>
         public static CrossSection WithTrackGauge(this CrossSection section, int gaugeMm)
         {
             CrossSection copy = section.Clone();
-            copy.TrackGaugeMm = gaugeMm == 1435 ? 0 : System.Math.Max(0, gaugeMm);
+            bool was = Rail.CentralRail.Is(copy.TrackGaugeMm), becomes = Rail.CentralRail.Is(gaugeMm);
+            copy.TrackGaugeMm = gaugeMm;
+            if (was == becomes)
+            {
+                return copy;
+            }
+
+            CrossSection preset = RoadPresets.Get(copy.Id);
+            for (int i = 0; i < copy.Lanes.Count; i++)
+            {
+                LaneSpec lane = copy.Lanes[i];
+                if (lane.Type != LaneType.LightRail) continue;
+                float rails = RailsWidth(preset, copy, i);
+                if (Math.Abs(lane.Width - (becomes ? rails : Rail.CentralRail.LaneMetres)) > 0.011f) continue;
+                lane.Width = becomes ? Math.Min(rails, Rail.CentralRail.LaneMetres) : rails;
+                copy.Lanes[i] = lane;
+            }
+
             return copy;
+        }
+
+        /// <summary>How wide a tram track's strip with rails is: as in the preset the road was built from (3.3 m on ballast), else the usual.</summary>
+        static float RailsWidth(CrossSection preset, CrossSection section, int lane)
+        {
+            if (preset != null && preset.Lanes.Count == section.Lanes.Count && preset.Lanes[lane].Type == LaneType.LightRail && !Rail.CentralRail.Is(preset.TrackGaugeMm))
+            {
+                return preset.Lanes[lane].Width;
+            }
+
+            return LaneType.LightRail.DefaultWidth();
         }
 
         /// <summary>Strings wires over the road or takes them down.</summary>

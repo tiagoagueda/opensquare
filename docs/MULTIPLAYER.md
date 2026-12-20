@@ -396,7 +396,7 @@ the in-memory network does the same for tests (`ABusyMeshPeerIsWaitedForNotDropp
 
 Every message is one frame: a kind byte (`NetMessageKind`) and a
 little-endian body, sealed on TCP ("Encryption"). `NetCodec.ProtocolVersion`
-(7) is in the key exchange and in Hello; peers of different versions refuse
+(8) is in the key exchange and in Hello; peers of different versions refuse
 each other there. Reading checks every bound
 (`NetLimits`): names 96 bytes, texts 512, a command 512 KiB, 1024 commands and
 768 KiB of commands per message, a save chunk 256 KiB, a save 512 MiB, 16

@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Roads.Lanes
     /// left out), the same turns, junction control and signal stages. Traffic
     /// calls this whenever the road version changes.
     /// </summary>
-    public static class TrafficNetworkAdapter
+    public static partial class TrafficNetworkAdapter
     {
         /// <summary>Distance between points of a lane's path, in metres.</summary>
         const float Spacing = 2f;
@@ -39,7 +39,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// roundabout gives way to traffic on it; false for the old rule where the ring
         /// gives way to entries, whatever <paramref name="priority"/> says.
         /// </param>
-        /// <summary>Set in the key of a two-way track's lane the other way, so a rebuild finds each again (<see cref="Lane.RoadId"/>).</summary>
+        /// <summary>Flipped in the key of a two-way track's lane the other way (flipped, not set: keys are hashes, and half have it already), so a rebuild finds each again (<see cref="Lane.RoadId"/>).</summary>
         public const ulong ReverseKeyBit = 1UL << 62;
 
         /// <param name="turnOnRed">The ruleset's <c>turn_on_red</c>; the near side follows the lanes' traffic side.</param>
@@ -65,6 +65,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // A two-way track's lane the other way (End to Start), -1 for every other lane.
             var reverseLane = new int[lanes.Lanes.Length];
             var roadLane = new List<int>();
+            Dictionary<int, Transport.KerbStretch[]> noParking = TramSweep.NoParking(lanes); // where a tram's body sweeps over the kerb lane (#1291)
             for (int i = 0; i < lanes.Lanes.Length; i++)
             {
                 NetLane lane = lanes.Lanes[i];
@@ -90,15 +91,19 @@ namespace OpenSquare.Core.Roads.Lanes
                     speed = math.min(speed, Rail.RailRules.Current.CurveSpeed((Rail.RailKind)(lane.RailKind - 1), RailSections.MinRadius(lane.Curve, 16)));
                 }
 
+                // A tram slows for each curve of its street, not over the whole street (#1308): TrafficSim.TramCurves.cs.
+                Rail.SpeedStretch[] tramCurves = kind == LaneKind.Tram ? TramTrackCurves.Stretches(lane.Curve, lane.Length, lane.GaugeMm, speed) : null;
+
                 if (LaneNetworkBuilder.IsTwoWayTrack(lane))
                 {
                     // A single or reversible track: a traffic lane each way on the same rails (the other way keyed apart).
                     reverseLane[i] = builder.AddLane(kind, lane.ToJunction, lane.FromJunction, ToPolyline(lane.Curve.Reversed(), lane.Length),
-                        speed, (long)(lane.Key | ReverseKeyBit));
+                        speed, (long)(lane.Key ^ ReverseKeyBit));
                     if (kind == LaneKind.Tram)
                     {
                         // A single or gauntlet tram track (#1263): the tram's own wire and gauge, no railway of its own.
-                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.TramCatenary) != 0, lane.GaugeMm);
+                        builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.TramCatenary) != 0, lane.GaugeMm, lane.MappedTrack);
+                        builder.SetCurves(reverseLane[i], TramTrackCurves.Stretches(lane.Curve.Reversed(), lane.Length, lane.GaugeMm, speed)); // #1308
                     }
                     else
                     {
@@ -112,6 +117,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // Sidewalks run Start to End; vehicle lanes run in their travel direction. Both match From and To.
                 trafficLane[i] = builder.AddLane(kind, fromJunction, lane.ToJunction,
                     lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
+                builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)
                 {
                     // Vehicles change into it from the lane it widens out of, over its taper (#563).
@@ -122,6 +128,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (kind == LaneKind.Parking)
                 {
                     builder.SetKerbParking(trafficLane[i], lane.Kerb);
+                    if (noParking != null && noParking.TryGetValue(i, out Transport.KerbStretch[] closed)) builder.SetNoParking(trafficLane[i], closed);
                 }
 
                 // Cyclists keep off lanes the road's rules close to them (a motorway's carriageway, BikeRules).
@@ -188,9 +195,9 @@ namespace OpenSquare.Core.Roads.Lanes
                     : kind == LaneKind.Rail
                         ? (lane.Overhead & OverheadWires.RailCatenary) != 0
                         : (kind == LaneKind.Driving || kind == LaneKind.Bus) && (lane.Overhead & OverheadWires.Trolleybus) != 0;
-                if (wired || lane.GaugeMm != 0)
+                if (wired || Rail.TrackGauges.IsSet(lane.GaugeMm))
                 {
-                    builder.SetTraction(trafficLane[i], wired, lane.GaugeMm);
+                    builder.SetTraction(trafficLane[i], wired, lane.GaugeMm, lane.MappedTrack);
                 }
 
                 if (kind == LaneKind.Rail)
@@ -263,6 +270,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 // widens out of and change into it over its taper (TrafficNetworkBuilder links them).
             }
 
+            LayTramCorners(builder, lanes, trafficTurn);
+
             // Street lifts last, so the roads' lanes and turns keep their numbers.
             StreetLiftLinks.Add(builder, lanes, trafficLane, lifts);
 
@@ -276,7 +285,69 @@ namespace OpenSquare.Core.Roads.Lanes
 
             // Single and gauntlet tram track: the sections tram signals hold trams apart on (#1263, #1259).
             network.TramBlocks = TramBlockMap.Of(TramSections.Of(lanes), roadLane);
+            BendRoundStops(lanes, network, trafficLane, reverseLane); // TrafficNetworkAdapter.Stops.cs (#1286)
             return new Result { Network = network, TrafficLane = trafficLane, RoadLane = roadLane.ToArray() };
+        }
+
+        /// <summary>
+        /// Tram track's turns are as wide as the track there is laid to (<see cref="OpenSquare.Core.Rail.TramCurves.LaidRadius"/>,
+        /// #1272), never less than they are drawn: on imported streets, whose junctions lie metres apart, the drawn curves
+        /// are tighter than the real track, and kept real trams off their own line. A corner that two junctions with
+        /// next to no track between them cut in halves is one curve, and each half as wide as the whole.
+        /// </summary>
+        static void LayTramCorners(TrafficNetworkBuilder builder, LaneNetwork lanes, int[] trafficTurn)
+        {
+            bool IsTram(in NetTurn turn) => !turn.Type.IsPedestrian() && turn.Type != TurnType.UTurn &&
+                                            lanes.Lanes[turn.From].Type == LaneType.LightRail && lanes.Lanes[turn.To].Type == LaneType.LightRail;
+
+            float Room(int lane) => math.min(OpenSquare.Core.Rail.TramCurves.CurveRoom, lanes.Lanes[lane].Curve.Length() * 0.5f);
+
+            float Laid(in NetTurn first, in NetTurn last)
+            {
+                float2 a = first.Curve.A.xz, b = last.Curve.D.xz;
+                float2 into = math.normalizesafe(first.Curve.Direction(0f).xz), on = math.normalizesafe(last.Curve.Direction(1f).xz);
+                return OpenSquare.Core.Rail.TramCurves.LaidRadius(new System.Numerics.Vector2(a.x, a.y), new System.Numerics.Vector2(into.x, into.y), Room(first.From),
+                    new System.Numerics.Vector2(b.x, b.y), new System.Numerics.Vector2(on.x, on.y), Room(last.To));
+            }
+
+            var laid = new Dictionary<int, float>();
+            var onFrom = new Dictionary<int, List<int>>(); // the tram turns out of each lane short enough to be a link
+            for (int t = 0; t < lanes.Turns.Length; t++)
+            {
+                NetTurn turn = lanes.Turns[t];
+                if (trafficTurn[t] < 0 || !IsTram(turn)) continue;
+                laid[t] = math.max(Laid(turn, turn), RailSections.MinRadius(turn.Curve, 16));
+                if (lanes.Lanes[turn.From].Curve.Length() > OpenSquare.Core.Rail.TramCurves.JoinedCornerLink) continue;
+                if (!onFrom.TryGetValue(turn.From, out List<int> list)) onFrom[turn.From] = list = new List<int>();
+                list.Add(t);
+            }
+
+            if (onFrom.Count > 0)
+            {
+                foreach (int a in new List<int>(laid.Keys))
+                {
+                    NetTurn first = lanes.Turns[a];
+                    if (!onFrom.TryGetValue(first.To, out List<int> next)) continue;
+                    foreach (int b in next)
+                    {
+                        NetTurn second = lanes.Turns[b];
+                        // Round the same way: an S-bend is two curves.
+                        if (first.Junction == second.Junction || Bend(first.Curve) * Bend(second.Curve) <= 0f) continue;
+                        float whole = Laid(first, second);
+                        laid[a] = math.max(laid[a], whole);
+                        laid[b] = math.max(laid[b], whole);
+                    }
+                }
+            }
+
+            foreach (KeyValuePair<int, float> turn in laid) builder.SetTurnTrackRadius(trafficTurn[turn.Key], turn.Value);
+        }
+
+        /// <summary>How far a curve bends from its start to its end, radians, one sign for each way round.</summary>
+        static float Bend(in Bezier3 curve)
+        {
+            float2 a = curve.Direction(0f).xz, b = curve.Direction(1f).xz;
+            return math.atan2(a.x * b.y - a.y * b.x, math.dot(a, b));
         }
 
         static void ApplyControl(LaneNetwork lanes, TrafficNetwork network, int j, int[] trafficLane, int[] trafficTurn, int[] pocketTwin,

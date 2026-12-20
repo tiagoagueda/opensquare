@@ -343,13 +343,16 @@ namespace OpenSquare.Simulation.Transport
 
             // Kerbside stops and capes trams call at (#1262): the middle of each lane whose traffic waits while a tram's doors are open there.
             var kerbside = new Dictionary<long, float2[]>();
+            var capes = new HashSet<long>();
             foreach (Entity stop in tramStops)
             {
-                float2[] waiting = keys.TryGetValue(stop, out long key) ? TransportEditor.WaitingLanes(em, stop) : null;
+                bool cape = false;
+                float2[] waiting = keys.TryGetValue(stop, out long key) ? TransportEditor.WaitingLanes(em, stop, out cape) : null;
                 if (waiting != null) kerbside[key] = waiting;
+                if (waiting != null && cape) capes.Add(key);
             }
 
-            Buses.SetKerbsideStops(kerbside);
+            Buses.SetKerbsideStops(kerbside, capes);
             FindChargers(keys);
             // The stair heads of underground stations, for the walk down to their platforms (issue #203).
             Buses.StopAccess.Clear();

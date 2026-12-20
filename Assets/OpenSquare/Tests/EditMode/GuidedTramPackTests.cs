@@ -12,7 +12,7 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// The guided trams on a central rail (#1261, core.vehicles-guided-trams, made by
-    /// Tools/assets/guided_trams.py): the Translohr STE3, STE4 and STE6 at their real lengths and the
+    /// Tools/assets/guided_trams.py): the Translohr STE3, STE4, STE5 (#1285) and STE6 at their real lengths and the
     /// type's sourced width, curve, grade and axle load; each runs only on central-rail tram track.
     /// Free of Unity.
     /// </summary>
@@ -24,6 +24,7 @@ namespace OpenSquare.Tests
         {
             ("translohr-ste3", 25.0, 4),   // Paris T5, Padua
             ("translohr-ste4", 32.0, 5),   // Clermont-Ferrand, Venice-Mestre
+            ("translohr-ste5", 39.0, 6),   // Medellín (#1285)
             ("translohr-ste6", 46.0, 7),   // Paris T6
         };
 
@@ -83,7 +84,7 @@ namespace OpenSquare.Tests
                     TransitVehicleType t = TransitVehicleCatalog.FromAsset(a.Id, a.Name, TransitMode.Tram, AssetDefinition.FullId(Pack, a.Id), a);
                     Assert.That(t.CentralRail, Is.True, a.Id);
                     Assert.That(Traction.TramTrackFits(t, CentralRail.GaugeMm), Is.True, a.Id);
-                    Assert.That(Traction.TramTrackFits(t, 0), Is.False, $"{a.Id}: not on a street's rails");
+                    Assert.That(Traction.TramTrackFits(t, TrackGauges.Unset), Is.False, $"{a.Id}: not on a street's rails");
                     Assert.That(Traction.Climbs(t, 130), Is.True, $"{a.Id}: 13 %");
                     Assert.That(Traction.Climbs(t, 140), Is.False, a.Id);
                 }

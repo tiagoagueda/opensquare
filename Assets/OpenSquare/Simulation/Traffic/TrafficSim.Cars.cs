@@ -529,6 +529,12 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
+                if (m_IsShared != null && (IsShared(trav) || IsShared(c.Next1) || IsShared(c.Next2)))
+                {
+                    c.Flags = flags; // on lanes that share the road past a tram stop, or coming up to them (#1286): the managed step
+                    continue;
+                }
+
                 float v0;
                 if (keep && cars.FreeTrav[car] == trav && cars.FreeEpoch[car] == m_CarEpoch)
                 {
@@ -539,8 +545,9 @@ namespace OpenSquare.Simulation.Traffic
                     v0 = FreeSpeed(cars.Agents[car], trav); // TrafficSim.cs
                     cars.FreeSpeed[car] = v0;
                     cars.FreeTrav[car] = trav;
-                    // Kept only while no emergency vehicle is about; a train's changes as it brakes ahead (#1002, TrafficSim.TrainBraking.cs).
-                    cars.FreeEpoch[car] = keep && cars.Agents[car].Mode != TravelMode.Train ? m_CarEpoch : -1;
+                    // Kept only while no emergency vehicle is about; a train's changes as it brakes ahead (#1002, TrafficSim.TrainBraking.cs),
+                    // and a tram's among its curves (#1308, TrafficSim.TramCurves.cs).
+                    cars.FreeEpoch[car] = keep && cars.Agents[car].Mode != TravelMode.Train && cars.Agents[car].Mode != TravelMode.Tram ? m_CarEpoch : -1;
                 }
 
                 float v = c.Speed;

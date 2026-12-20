@@ -55,8 +55,8 @@ namespace OpenSquare.Tests
 
             Lanes.CrossSection lisbon = Lanes.RoadSupplements.WithTramGauge(street, 900);
             Assert.That(Lanes.RoadSupplements.TramGaugeMm(lisbon), Is.EqualTo(900));
-            Assert.That(Lanes.RoadSupplements.TramGaugeMm(Lanes.RoadSupplements.WithTramGauge(lisbon, 1435)), Is.EqualTo(1435), "standard gauge is stored as none");
-            Assert.That(street.TrackGaugeMm, Is.EqualTo(0), "the preset itself is not changed");
+            Assert.That(Lanes.RoadSupplements.TramGaugeMm(Lanes.RoadSupplements.WithTramGauge(lisbon, 1435)), Is.EqualTo(1435), "and back");
+            Assert.That(street.TrackGaugeMm, Is.EqualTo(1435), "the preset itself is not changed");
 
             Lanes.CrossSection plain = Lanes.RoadPresets.Get(Lanes.RoadPresets.TramTrack);
             Assert.That(Lanes.RoadSupplements.HasTramLines(plain), Is.False, "track of its own is the Tracks menu's");
@@ -64,7 +64,7 @@ namespace OpenSquare.Tests
             Assert.That(Lanes.RoadSupplements.HasTramLines(null), Is.False);
         }
 
-        static Lanes.CrossSection TramStreet(int gaugeMm = 0) => Lanes.RoadPresets.Get(Lanes.RoadPresets.TramStreet).WithTrackGauge(gaugeMm);
+        static Lanes.CrossSection TramStreet(int gaugeMm = 1435) => Lanes.RoadPresets.Get(Lanes.RoadPresets.TramStreet).WithTrackGauge(gaugeMm);
 
         /// <summary>A line from a depot at the west end through stops on both kerbs (a loop: out on one side, back on the other).</summary>
         static BusLineInput Line(string vehicle, int vehicles)

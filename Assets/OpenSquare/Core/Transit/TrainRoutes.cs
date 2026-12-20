@@ -55,10 +55,10 @@ namespace OpenSquare.Core.Transit
         public static RailKind FreightKind(VehicleSpec spec) =>
             spec != null && RailKindExtensions.TryParse(spec.LineKind, out RailKind kind) && OwnFreightTrack(kind) ? kind : RailKind.Heavy;
 
-        /// <summary>The gauge a train runs on: its own, or (0) the rules' gauge for its kind of line.</summary>
+        /// <summary>The gauge a train runs on: its own (0: a guided tram's central rail), or the rules' gauge for its kind of line.</summary>
         public static int GaugeOf(TransitVehicleType type, RailRules rules)
         {
-            if (type.GaugeMm > 0) return type.GaugeMm;
+            if (TrackGauges.IsSet(type.GaugeMm)) return type.GaugeMm;
             RailKind? kind = KindOf(type);
             return kind != null && rules != null ? rules.Kind(kind.Value).GaugeMm : Traction.StandardGaugeMm;
         }
@@ -182,8 +182,7 @@ namespace OpenSquare.Core.Transit
         /// on both, since the rails stay. The guide bars carry the current, so such
         /// track counts as having a third rail of its power system.
         /// A guided tram on a central rail (<see cref="TransitVehicleType.CentralRail"/>, #1261)
-        /// runs on no railway track: only on a street's tram track with a central rail
-        /// (<see cref="Traction.TramTrackFits"/>).
+        /// runs only on light rail with a central guide rail (#1283), and nothing else runs there.
         /// </summary>
         public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger,
             PowerSystem trackPower = default, bool rubberTyredTrack = false)
@@ -191,7 +190,8 @@ namespace OpenSquare.Core.Transit
             RailKind? train = KindOf(type);
             if (train == null) return false;
             if (!RunningGearFits(type.RubberTyred, rubberTyredTrack, gaugeChanger)) return false;
-            if (type.CentralRail) return false; // a guided tram keeps to tram track with a central rail (#1261, Traction.TramTrackFits)
+            // A guided tram and track with a central rail are for each other only (#1261, #1283).
+            if (type.CentralRail != (!gaugeChanger && Rail.CentralRail.Is(trackGaugeMm))) return false;
             thirdRail |= rubberTyredTrack;
             // A rack-only locomotive (#427) has no adhesion drive: its train keeps to the rack.
             if (type.RackOnly && (gaugeChanger || laneRailKind != (byte)(RailKind.Rack + 1))) return false;

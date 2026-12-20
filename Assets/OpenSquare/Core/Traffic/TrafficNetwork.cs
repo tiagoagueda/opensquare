@@ -163,6 +163,16 @@ namespace OpenSquare.Core.Traffic
     }
 
     /// <summary>
+    /// A stretch of road several lanes going the same way run on together (#1286), one vehicle behind the other
+    /// whichever lane it is in: each lane's number, and the metres along it where the stretch begins and ends.
+    /// </summary>
+    public sealed class SharedStretch
+    {
+        public int[] Lanes;
+        public float[] From, To;
+    }
+
+    /// <summary>
     /// One lane of a road: a one-way strip for vehicles, or a sidewalk walked
     /// both ways. Runs from <see cref="From"/> to <see cref="To"/> (intersection ids).
     /// </summary>
@@ -183,6 +193,9 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public float HeavySpeedLimit { get; internal set; }
 
+        /// <summary>Tram track: its curves that are run slower than <see cref="SpeedLimit"/> (#1308), metres along the lane, in order; null when none.</summary>
+        public IReadOnlyList<Rail.SpeedStretch> Curves { get; internal set; }
+
         /// <summary>
         /// The class of the lane's road (issue #431), for vehicles that prefer some roads to
         /// others (coaches keep to motorways and main roads, <see cref="Transit.CoachLinks.RoadClassCost"/>);
@@ -195,6 +208,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Parking lanes: how the bays are laid out and which are reserved.</summary>
         public OpenSquare.Core.Transport.KerbParking Kerb { get; internal set; }
+
+        /// <summary>Parking lanes: the stretches where no car parks because a tram's body sweeps over them on a curve (#1291); null for none.</summary>
+        public IReadOnlyList<OpenSquare.Core.Transport.KerbStretch> NoParking { get; internal set; }
 
         /// <summary>
         /// A turn pocket: the lane it widens out of before the junction, -1 for every
@@ -226,8 +242,15 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public bool Wired { get; internal set; }
 
-        /// <summary>Tram track: its gauge in millimetres, 0 for standard gauge. Railway track: its gauge.</summary>
-        public int GaugeMm { get; internal set; }
+        /// <summary>Track: its gauge in millimetres, 0 for a central guide rail (#1307); <see cref="Rail.TrackGauges.Unset"/> for none given, which trams take for standard gauge.</summary>
+        public int GaugeMm { get; internal set; } = Rail.TrackGauges.Unset;
+
+        /// <summary>
+        /// Tram track in a street from OpenStreetMap (#1272): the real trams climb it, whatever slope its ground has here.
+        /// A mapped city's heights are a surface 30 m coarse with its roofs in it, so a street between houses comes out
+        /// two or three times as steep as it is.
+        /// </summary>
+        public bool MappedTrack { get; internal set; }
 
         /// <summary>Railway track: the kind of line it is (<see cref="Rail.RailKind"/> + 1), 0 for anything else.</summary>
         public byte RailKind { get; internal set; }
@@ -493,6 +516,19 @@ namespace OpenSquare.Core.Traffic
         /// apart with (#1259); set by the lane network's adapter, <see cref="TramBlockMap.None"/> otherwise.
         /// </summary>
         public TramBlockMap TramBlocks { get; set; } = TramBlockMap.None;
+
+        /// <summary>
+        /// Where lanes run on the same path past a tram stop (#1286): the lanes a boarding cape takes over the
+        /// track beside it, or a lane an island takes over the next. Set by the lane network's adapter.
+        /// </summary>
+        public IReadOnlyList<SharedStretch> SharedStretches { get; private set; } = Array.Empty<SharedStretch>();
+
+        /// <summary>Gives lanes the paths they take past the tram stops in their street, and where they share them (#1286). Their neighbours, turns and numbers stay as built.</summary>
+        public void BendLanes(IReadOnlyList<(int lane, Polyline path)> paths, IReadOnlyList<SharedStretch> shared)
+        {
+            foreach ((int lane, Polyline path) in paths) LaneList[lane].Path = path;
+            SharedStretches = shared ?? Array.Empty<SharedStretch>();
+        }
 
         /// <summary>Whether a vehicle facing red at a signalled <paramref name="intersection"/> may make <paramref name="turn"/> after stopping.</summary>
         public bool MayTurnOnRed(Intersection intersection, Turn turn)
@@ -1210,6 +1246,9 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets how a parking lane's bays are laid out and reserved.</summary>
         public void SetKerbParking(int lane, OpenSquare.Core.Transport.KerbParking kerb) => m_Network.LaneList[lane].Kerb = kerb;
 
+        /// <summary>The stretches of a parking lane where no car parks (<see cref="Lane.NoParking"/>, #1291).</summary>
+        public void SetNoParking(int lane, IReadOnlyList<OpenSquare.Core.Transport.KerbStretch> stretches) => m_Network.LaneList[lane].NoParking = stretches;
+
         /// <summary>Marks a lane as the turn pocket that widens out of <paramref name="parentLane"/> (see <see cref="Lane.PocketOf"/>).</summary>
         public void SetPocket(int lane, int parentLane, float changeFrom = 0f)
         {
@@ -1219,6 +1258,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Sets the lower limit heavy goods vehicles and buses keep to on a lane, m/s (0: the lane's own).</summary>
         public void SetHeavySpeedLimit(int lane, float speedLimit) => m_Network.LaneList[lane].HeavySpeedLimit = math.max(0f, speedLimit);
+
+        /// <summary>The curves a tram slows for on its track (<see cref="Lane.Curves"/>, #1308); null for none.</summary>
+        public void SetCurves(int lane, IReadOnlyList<Rail.SpeedStretch> curves) => m_Network.LaneList[lane].Curves = curves;
 
         /// <summary>The class of a lane's road (issue #431).</summary>
         public void SetRoadClass(int lane, Roads.Lanes.RoadClass roadClass) => m_Network.LaneList[lane].RoadClass = roadClass;
@@ -1269,12 +1311,13 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);
 
-        /// <summary>Marks a lane as under a live wire, and its track gauge (0: standard).</summary>
-        public void SetTraction(int lane, bool wired, int gaugeMm = 0)
+        /// <summary>Marks a lane as under a live wire, its track gauge (none given: standard) and whether it is tram track of a mapped street (<see cref="Lane.MappedTrack"/>).</summary>
+        public void SetTraction(int lane, bool wired, int gaugeMm = Rail.TrackGauges.Unset, bool mapped = false)
         {
             Lane l = m_Network.LaneList[lane];
             l.Wired = wired;
             l.GaugeMm = gaugeMm;
+            l.MappedTrack = mapped;
         }
 
         /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, and whether it is equipped for rubber-tyred trains (#1189).</summary>

@@ -248,6 +248,10 @@ namespace OpenSquare.Simulation.Transport
             return BusStopRules.ReachesGround(start, MeetsGround, Joined);
         }
 
+        /// <summary>Whether a street's two tram tracks have a platform's width between them already, so a stop in its middle is a central platform (#1262) that moves no track.</summary>
+        public static bool PlatformBetweenTracks(EntityManager em, Entity segment) =>
+            LayoutAcross(em, segment, 0f, out TramStopLayout layout) && layout.Form == TramStopForm.CentralPlatform && layout.TrackShift <= 0f;
+
         static bool LandsAt(float3 landing, float3 corner) =>
             math.distance(landing.xz, corner.xz) <= StreetLifts.AnchorReach && math.abs(landing.y - corner.y) <= StreetLifts.AnchorRise;
 

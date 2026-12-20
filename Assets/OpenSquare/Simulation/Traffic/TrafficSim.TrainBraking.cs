@@ -24,6 +24,7 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         float BrakeAhead(TrafficAgent agent, int trav, float free)
         {
+            if (agent.Mode == TravelMode.Tram) return TramFreeSpeed(agent, trav, free); // #1308, TrafficSim.TramCurves.cs
             if (agent.Mode != TravelMode.Train || agent.Route == null || agent.Step >= agent.Route.Steps.Count || agent.CurrentStep.Traversable != trav)
             {
                 return free;
@@ -76,6 +77,7 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         float FreeRunSpeed(TrafficAgent agent, int trav, float distance, float free)
         {
+            if (agent.Mode == TravelMode.Tram) return TramRunSpeed(agent, trav, distance, free); // #1308, TrafficSim.TramCurves.cs
             if (agent.Mode != TravelMode.Train || agent.Route == null || agent.CurrentStep.Traversable != trav) return free;
             float left = math.max(0f, Target(agent) - distance);
             float exit = SpeedAtStepEnd(agent, free, 0f); // the whole step is run at one speed: what it must be down to by its end

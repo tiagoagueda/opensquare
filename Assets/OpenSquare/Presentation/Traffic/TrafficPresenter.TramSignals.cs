@@ -35,7 +35,7 @@ namespace OpenSquare.Presentation.Traffic
 
         struct TramHead
         {
-            public int Node;
+            public int Node, Lane;
             public int TurnStart, TurnCount;
             public Vector3 At;
             public Quaternion Turn;
@@ -60,13 +60,16 @@ namespace OpenSquare.Presentation.Traffic
             public Vector3 At;
             public Quaternion Turn;
             public float Yaw;
+
+            /// <summary>Points that lie one way only (#1279): what the indicator always shows; none for points the traffic sets.</summary>
+            public TramLamps Always;
         }
 
         readonly List<TramHead> m_TramHeads = new();
         readonly List<int> m_TramHeadTurns = new();
         readonly List<PointsIndicator> m_PointsIndicators = new();
         readonly List<BlockHead> m_BlockHeads = new();
-        readonly List<Matrix4x4> m_TramLit = new(), m_TramLitRound = new(), m_TramPlates = new();
+        readonly List<Matrix4x4> m_TramLit = new(), m_TramLitYellow = new(), m_TramLitRed = new(), m_TramLitRound = new(), m_TramPlates = new();
         Mesh m_TramDisc;
         TramSignalStyle m_TramStyle;
         CatalogAsset m_TramModel, m_PointsModel, m_BlockModel;
@@ -98,7 +101,7 @@ namespace OpenSquare.Presentation.Traffic
                 float ground = MapSession.GroundHeight(xz.x, xz.y);
                 var head = new TramHead
                 {
-                    Node = nodeIndex, TurnStart = m_TramHeadTurns.Count, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw,
+                    Node = nodeIndex, Lane = laneId, TurnStart = m_TramHeadTurns.Count, Turn = Quaternion.Euler(0f, yaw, 0f), Yaw = yaw,
                     At = new Vector3(xz.x, ground + TramHeadHeight, xz.y),
                 };
                 foreach (int t in lane.TurnsAtEnd)
@@ -195,6 +198,8 @@ namespace OpenSquare.Presentation.Traffic
             }
 
             m_TramLit.Clear();
+            m_TramLitYellow.Clear();
+            m_TramLitRed.Clear();
             m_TramLitRound.Clear();
             m_TramPlates.Clear();
             bool flashOn = (int)(Time.time * 2f) % 2 == 0;
@@ -223,7 +228,7 @@ namespace OpenSquare.Presentation.Traffic
                     face = TramPlateDepth * 0.5f;
                 }
 
-                AddLamps(TramSignals.LampsOf(m_TramStyle, phase, allowed), m_TramStyle, head.At, head.Turn, face, false, flashOn);
+                AddLamps(TramSignals.LampsOf(m_TramStyle, phase, allowed, sim.TramCalled(head.Lane)), m_TramStyle, head.At, head.Turn, face, false, flashOn);
             }
 
             // Single-track signals: proceed while a tram from this end holds the section and has not yet passed, stop otherwise, the call lamp lit while one waits.
@@ -255,12 +260,14 @@ namespace OpenSquare.Presentation.Traffic
                     face = TramPlateDepth * 0.5f;
                 }
 
-                AddLamps(sim.TramPoints.LampsAt(indicator.Lane, sim.Tick), TramSignalStyle.Bars, indicator.At, indicator.Turn, face, true, flashOn);
+                AddLamps(indicator.Always != TramLamps.None ? indicator.Always : sim.TramPoints.LampsAt(indicator.Lane, sim.Tick), TramSignalStyle.Bars, indicator.At, indicator.Turn, face, true, flashOn);
             }
 
             Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));
-            Material lit = TramSignals.YellowLamps(m_TramStyle) ? CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)) : CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));
+            Material lit = CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));
             Draw(m_TramLit, lit);
+            if (m_TramLitYellow.Count > 0) Draw(m_TramLitYellow, CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)));
+            if (m_TramLitRed.Count > 0) Draw(m_TramLitRed, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));
             DrawTramDiscs(lit);
         }
 
@@ -301,10 +308,10 @@ namespace OpenSquare.Presentation.Traffic
             // The model faces +Z, towards the driver, so the driver's right is the model's -X.
             Vector3 right = turn * Vector3.left;
             Vector3 normal = turn * Vector3.forward;
-            for (int bit = 0; bit < 15; bit++)
+            for (int bit = 0; bit < TramSignals.LampBits; bit++)
             {
                 var lamp = (TramLamps)(1 << bit);
-                if ((lamps & lamp) == 0) continue;
+                if ((lamps & lamp) == 0 || lamp == TramLamps.Flashing) continue;
                 TramLampShape shape = TramSignals.ShapeOf(style, lamp, points);
                 if (shape.Length <= 0f) continue;
                 Vector3 at = centre + right * shape.X + Vector3.up * shape.Y + normal * (face + TramLampProud + TramLampDepth * 0.5f);
@@ -315,9 +322,22 @@ namespace OpenSquare.Presentation.Traffic
                     continue;
                 }
 
-                float angle = math.radians(shape.Angle);
-                Vector3 along = right * math.cos(angle) + Vector3.up * math.sin(angle);
-                m_TramLit.Add(Matrix4x4.TRS(at, Quaternion.LookRotation(normal, along), new Vector3(shape.Width, shape.Length, TramLampDepth)));
+                List<Matrix4x4> lit = TramSignals.ColourOf(lamp) switch
+                {
+                    TramLampColour.Yellow => m_TramLitYellow,
+                    TramLampColour.Red => m_TramLitRed,
+                    _ => m_TramLit,
+                };
+                AddBar(shape);
+                if (TramSignals.CrossbarOf(style, lamp, out TramLampShape crossbar)) AddBar(crossbar); // the top of a T (#1297)
+
+                void AddBar(TramLampShape bar)
+                {
+                    float angle = math.radians(bar.Angle);
+                    Vector3 along = right * math.cos(angle) + Vector3.up * math.sin(angle);
+                    Vector3 middle = centre + right * bar.X + Vector3.up * bar.Y + normal * (face + TramLampProud + TramLampDepth * 0.5f);
+                    lit.Add(Matrix4x4.TRS(middle, Quaternion.LookRotation(normal, along), new Vector3(bar.Width, bar.Length, TramLampDepth)));
+                }
             }
         }
     }

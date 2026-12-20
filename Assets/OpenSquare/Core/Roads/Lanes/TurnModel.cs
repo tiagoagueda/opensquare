@@ -119,8 +119,18 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Wires over the lane's road (trolleybus wires over its vehicle lanes, a contact wire over its tram track).</summary>
         public OverheadWires Overhead;
 
-        /// <summary>Tram track: its gauge in millimetres, 0 for standard gauge. Railway track: its gauge.</summary>
-        public int GaugeMm;
+        // Packed (TrackGauges.Pack), so a lane that starts as zeros has no gauge, not a central guide rail.
+        ushort m_Gauge;
+
+        /// <summary>Track: its gauge in millimetres, 0 for a central guide rail (#1307); <see cref="Rail.TrackGauges.Unset"/> for any other lane.</summary>
+        public int GaugeMm
+        {
+            readonly get => Rail.TrackGauges.Unpack(m_Gauge);
+            set => m_Gauge = Rail.TrackGauges.Pack(value);
+        }
+
+        /// <summary>Tram track in a street from OpenStreetMap (#1272, <see cref="OpenSquare.Core.Traffic.Lane.MappedTrack"/>).</summary>
+        public bool MappedTrack;
 
         /// <summary>Railway track: its kind of line (RailKind + 1), 0 for anything else; and whether it is a gauge changer.</summary>
         public byte RailKind;
@@ -145,7 +155,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>
         /// Tram track worked both ways that is gauntlet (interlaced) track (#1263): its road's
-        /// preset is a gauntlet's (<see cref="Rail.TramForms.IsGauntlet"/>). Like single track,
+        /// preset is a gauntlet's (<see cref="Rail.TramForms.IsGauntlet"/>), or that the lane editor made one (#1280). Like single track,
         /// one tram at a time (<see cref="TramSections"/>); drawn with four rails, no switches.
         /// </summary>
         public bool Gauntlet;

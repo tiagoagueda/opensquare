@@ -826,6 +826,9 @@ namespace OpenSquare.AssetEditor
                     }, () => s.RunningGear, v =>
                     {
                         s.RunningGear = v;
+                        // A central rail has no gauge (0, #1307); back on rails it is standard gauge until given another.
+                        if (v == RunningGear.CentralRail) s.GaugeMm = OpenSquare.Core.Rail.CentralRail.GaugeMm;
+                        else if (OpenSquare.Core.Rail.CentralRail.Is(s.GaugeMm)) s.GaugeMm = VehicleSpec.StandardGaugeMm;
                         Changed();
                     })));
                 c.Add(IconRow(IconKind.SwitchView, "Driving cabs: 1 (turns on a loop) or 2 (changes ends); 0 if not given, taken as 2", Int(s.Cabs, 0, v => s.Cabs = Math.Min(2, v))));

@@ -22,7 +22,7 @@ namespace OpenSquare.Tests
             CrossSection guided = street.WithTrackGauge(CentralRail.GaugeMm);
             Assert.That(guided.TrackGaugeMm, Is.EqualTo(CentralRail.GaugeMm));
             Assert.That(RoadSupplements.TramGaugeMm(guided), Is.EqualTo(CentralRail.GaugeMm));
-            Assert.That(RoadSupplements.WithTramGauge(guided, 1435).TrackGaugeMm, Is.EqualTo(0), "back to rails");
+            Assert.That(RoadSupplements.WithTramGauge(guided, 1435).TrackGaugeMm, Is.EqualTo(1435), "back to rails");
             Assert.That(guided.Lanes.Count(l => l.Type == LaneType.LightRail), Is.EqualTo(street.Lanes.Count(l => l.Type == LaneType.LightRail)));
         }
 

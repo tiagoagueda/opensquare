@@ -127,7 +127,7 @@ namespace OpenSquare.Tests
             AssetDefinition metre = AssetDefinition.Parse(Tram.Replace("role = \"tram\"", "role = \"tram\"\ngauge_mm = 1000"));
             Assert.That(metre.Spec.GaugeMm, Is.EqualTo(1000));
             Assert.That(AssetDefinition.Parse(metre.ToToml()).Spec.GaugeMm, Is.EqualTo(1000), "round trip");
-            Assert.That(AssetDefinition.Parse(Minimal).Spec.GaugeMm, Is.Zero, "road vehicles have none");
+            Assert.That(AssetDefinition.Parse(Minimal).Spec.GaugeMm, Is.EqualTo(OpenSquare.Core.Rail.TrackGauges.Unset), "road vehicles have none");
             AssetDefinition odd = AssetDefinition.Parse(Tram.Replace("role = \"tram\"", "role = \"tram\"\ngauge_mm = 3000"));
             Assert.That(AssetChecks.Run(odd, null).Any(c => c.Severity == CheckSeverity.Warning && c.Code == "vehicle-performance"), Is.True);
         }

@@ -227,10 +227,12 @@ namespace OpenSquare.Tests
                 @"Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
                 @"Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));",
             }),
-            ["Traffic/TrafficPresenter.TramSignals.cs"] = ("tram signal heads (#1259): a black plate, white or yellow lamps as in the street", new[]
+            ["Traffic/TrafficPresenter.TramSignals.cs"] = ("tram signal heads (#1259, #1297): a black plate, white, yellow or red lamps as in the street", new[]
             {
                 @"Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));",
-                @"Material lit = TramSignals.YellowLamps(m_TramStyle) ? CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)) : CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));",
+                @"Material lit = CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));",
+                @"if (m_TramLitYellow.Count > 0) Draw(m_TramLitYellow, CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)));",
+                @"if (m_TramLitRed.Count > 0) Draw(m_TramLitRed, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
             }),
             ["Transport/AirTourView.cs"] = ("balloons, airships and their landing sites", new[]
             {

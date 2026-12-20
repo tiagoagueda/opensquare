@@ -52,10 +52,32 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public static LaneNetwork Build(NetworkInput input) => BuildWith(input, null);
 
+        /// <summary>The least of a road its lanes keep between its two junctions, metres (#1272).</summary>
+        const float LeastLane = 0.5f;
+
+        /// <summary>
+        /// Where along a road of <paramref name="length"/> its lanes run, between what its junctions cut off each
+        /// end. Where the two cuts meet or overlap (a 9 m piece between two tram corners), a short stretch is kept
+        /// where they meet, each cut taking its share of the road: lanes cut to nothing had no direction, so track
+        /// through them seemed to turn back on itself and was not joined (#1272).
+        /// </summary>
+        static void BetweenTrims(float startTrim, float endTrim, float length, out float t0, out float t1)
+        {
+            t0 = length > 0f ? math.saturate(startTrim / length) : 0f;
+            t1 = length > 0f ? math.saturate(1f - endTrim / length) : 1f;
+            float least = length > 0f ? math.min(1f, LeastLane / length) : 0f;
+            if (t1 - t0 >= least) return;
+            float cut = startTrim + endTrim;
+            float meet = cut > 0f ? math.saturate(startTrim / cut) : 0.5f;
+            t0 = math.clamp(meet - least * 0.5f, 0f, 1f - least);
+            t1 = t0 + least;
+        }
+
         static LaneNetwork BuildWith(NetworkInput input, JunctionCache cache)
         {
             var lanes = new List<NetLane>();
             var segmentStart = new int[input.Segments.Count + 1];
+            var stopShapes = new Transit.TramStopShape[input.Segments.Count];
             List<ArmInfo>[] sketch = SketchArms(input);
 
             // Tracks trains may run against their way beyond a crossover (#1116, LaneNetworkBuilder.WrongLine.cs).
@@ -67,9 +89,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 segmentStart[s] = lanes.Count;
                 NetworkInput.Segment seg = input.Segments[s];
                 float length = seg.Curve.Length();
-                float t0 = length > 0f ? math.saturate(seg.StartTrim / length) : 0f;
-                float t1 = length > 0f ? math.saturate(1f - seg.EndTrim / length) : 1f;
-                Bezier3 centre = seg.Curve.Sub(t0, math.max(t0, t1));
+                BetweenTrims(seg.StartTrim, seg.EndTrim, length, out float t0, out float t1);
+                Bezier3 centre = seg.Curve.Sub(t0, t1);
                 // Road traffic keeps to the advised speed on a curve tighter than the class's least radius (m/s, +inf for none).
                 float curveSpeed = RailSections.RailOf(seg.Section) == null
                     ? RoadCurves.AdvisedSpeedKmh(seg.Section.Class, RailSections.MinRadius(centre, 16), seg.Section.SpeedLimit * 3.6f, seg.Section.Link) / 3.6f
@@ -126,14 +147,15 @@ namespace OpenSquare.Core.Roads.Lanes
                         Change = spec.Change, // issue #566
                         Kerb = spec.Type == LaneType.Parking ? seg.Section.KerbOf(i) : default, // each side's own (#585)
                         Overhead = seg.Section.Overhead,
-                        GaugeMm = spec.Type.IsTrack() ? seg.Section.TrackGaugeMm : 0,
+                        GaugeMm = spec.Type.IsTrack() ? seg.Section.TrackGaugeMm : Rail.TrackGauges.Unset,
+                        MappedTrack = spec.Type == LaneType.LightRail && seg.Section.Id == Osm.OsmStreetSections.Id,
                         RailKind = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection rail ? (byte)(rail.Kind + 1) : (byte)0,
                         GaugeChanger = spec.Type == LaneType.Rail && RailSections.IsGaugeChanger(seg.Section),
                         ChangerSecondMm = spec.Type == LaneType.Rail && Rail.GaugeChangers.TryParse(seg.Section.Id, out _, out int changerSecond) ? changerSecond : 0, // #1151
                         Power = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railPower ? railPower.Power : default, // #932
                         RubberTyred = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection railGear && railGear.RubberTyred, // #1189
                         WrongLine = spec.Type == LaneType.Rail && spec.Direction != LaneDirection.Both && wrongLine.Contains((s, i)), // #1116
-                        Gauntlet = spec.Type == LaneType.LightRail && spec.Direction == LaneDirection.Both && Rail.TramForms.IsGauntlet(seg.Section.Id), // #1263
+                        Gauntlet = Rail.TramForms.FormOf(spec.Type == LaneType.LightRail && spec.Direction == LaneDirection.Both, seg.Section.Id, spec.TramForm) == Rail.TramTrackForm.Gauntlet, // #1263, #1280
                         Curve = curve,
                         Length = math.max(0.1f, curve.Length()),
                         Width = spec.Width,
@@ -151,6 +173,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 // Turn pockets before its junctions, after the segment's own lanes (LaneNetworkBuilder.Pockets.cs).
                 AddPockets(input, s, sketch, lanes, segmentStart[s]);
+                stopShapes[s] = StopShapeOf(input, seg, t0, math.max(t0, t1), lanes, segmentStart[s]); // round its tram stops (#1286)
             }
 
             segmentStart[input.Segments.Count] = lanes.Count;
@@ -357,7 +380,23 @@ namespace OpenSquare.Core.Roads.Lanes
                 Outlines = outlines.ToArray(),
                 Stages = stages.ToArray(),
                 SegmentLaneStart = segmentStart,
+                StopShapes = stopShapes,
             };
+        }
+
+        /// <summary>The shape of a segment round its tram stops (#1286), clear of its turn pockets at either end; null when it keeps its own.</summary>
+        static Transit.TramStopShape StopShapeOf(NetworkInput input, NetworkInput.Segment seg, float t0, float t1, List<NetLane> lanes, int firstLane)
+        {
+            if (seg.Stops == null || seg.Stops.Count == 0) return null;
+            float keepStart = 0f, keepEnd = 0f;
+            for (int i = firstLane + seg.Section.Lanes.Count; i < lanes.Count; i++)
+            {
+                float room = lanes[i].Length + lanes[i].PocketTaper;
+                if (lanes[i].Direction == LaneDirection.Backward) keepStart = math.max(keepStart, room);
+                else keepEnd = math.max(keepEnd, room);
+            }
+
+            return Transit.TramStopShape.Of(seg.Section, seg.Curve, t0, t1, seg.Stops, input.Side, input.TramSide, keepStart, keepEnd);
         }
 
         static void AddArm(List<ArmInfo> list, int s, NetworkInput.Segment seg, bool atStart, int[] segmentStart, List<NetLane> lanes)
@@ -402,6 +441,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     RightHalfWidth = a.RightHalf,
                     TrackRadius = TrackJunctionRoom.RadiusOf(seg.Section), // #1154
                     SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(seg.Section), // #1147
+                    FarRoom = a.AtStart ? seg.EndTrim : seg.StartTrim, // what its other end was cut back (#1290)
                 }, a.Section)); // tram corners (#1258)
             }
 
@@ -592,7 +632,7 @@ namespace OpenSquare.Core.Roads.Lanes
                                     continue;
                                 }
 
-                                speed = TrackTurnSpeed(from, to, radius);
+                                speed = TrackTurnSpeed(from, to, curve, radius, drivingArms > 0);
                             }
                             else
                             {
@@ -1929,8 +1969,9 @@ namespace OpenSquare.Core.Roads.Lanes
                         continue;
                     }
 
-                    // The tram movement the same way goes with it (#1259): a player's stage names roads, not lanes.
-                    int twin = TramTwin(junction, movements, count, m);
+                    // A movement that names no traffic of its own takes the tram movement the same way with it (#1259); cars' and trams' named apart go by themselves (#1296).
+                    int twin = movement.Traffic == StageTraffic.All && !movements[junction.MovementStart + m].Tram
+                        ? StageTraffics.TwinOf(movements, junction.MovementStart, count, m) : -1;
                     foreach (int each in twin >= 0 ? new[] { m, twin } : new[] { m })
                     {
                         ulong bit = 1ul << each;
@@ -1958,27 +1999,6 @@ namespace OpenSquare.Core.Roads.Lanes
             MarkTramStages(junction, movements, made); // #1259
             stages.AddRange(made);
             return made.Count > 0;
-        }
-
-        /// <summary>The tram movement with the same arms and turn as movement <paramref name="m"/> (a car's), or -1 (#1259).</summary>
-        static int TramTwin(NetJunction junction, List<NetMovement> movements, int count, int m)
-        {
-            NetMovement of = movements[junction.MovementStart + m];
-            if (of.Tram || of.Type.IsCrossing())
-            {
-                return -1;
-            }
-
-            for (int k = 0; k < count; k++)
-            {
-                NetMovement other = movements[junction.MovementStart + k];
-                if (k != m && other.Tram && other.FromArm == of.FromArm && other.ToArm == of.ToArm && other.Type == of.Type)
-                {
-                    return k;
-                }
-            }
-
-            return -1;
         }
 
         /// <summary>
@@ -2033,6 +2053,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 NetMovement movement = movements[junction.MovementStart + m];
                 if (movement.FromArm == from && movement.ToArm == to && movement.Type.IsCrossing() == wanted.Crossing)
                 {
+                    if (movement.Tram ? wanted.Traffic == StageTraffic.Others : wanted.Traffic == StageTraffic.Trams)
+                    {
+                        continue; // the other kind's (#1296)
+                    }
+
                     if (!movement.Tram)
                     {
                         return m;

@@ -38,6 +38,14 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>No tram heads: trams obey the car signal heads, as before #1259.</summary>
         CarHeads,
+
+        /// <summary>
+        /// Australia's and New Zealand's T lights (#1297; Australian Road Rules 274 to 278, AS 1742.14): an
+        /// illuminated letter T, red to stop, yellow to stop if it can be done safely, white to go, straight
+        /// on or turning as the track lies, whatever the car signal shows. Some light rail lines of the
+        /// United States use a T too, which a ruleset can choose.
+        /// </summary>
+        TLights,
     }
 
     /// <summary>The ways a tram signal can send a tram, as flags (several turns may go at once).</summary>
@@ -55,7 +63,7 @@ namespace OpenSquare.Core.Traffic
     /// (Tools/assets/tram_signals.py), so the drawing lights the same lamps the rules choose.
     /// </summary>
     [Flags]
-    public enum TramLamps : ushort
+    public enum TramLamps : uint
     {
         None = 0,
 
@@ -82,6 +90,19 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Not a lamp: the lit lamps flash (North America's warning of a stop to come).</summary>
         Flashing = 1 << 15,
+
+        // An illuminated letter T each (TLights).
+        TeeRed = 1 << 16,
+        TeeYellow = 1 << 17,
+        TeeWhite = 1 << 18,
+    }
+
+    /// <summary>The colour a tram lamp lights in.</summary>
+    public enum TramLampColour : byte
+    {
+        White,
+        Yellow,
+        Red,
     }
 
     /// <summary>
@@ -130,6 +151,9 @@ namespace OpenSquare.Core.Traffic
                            ((allowed & TramDirections.Left) != 0 ? TramLamps.TopLeft : 0) |
                            ((allowed & TramDirections.Straight) != 0 ? TramLamps.TopMiddle : 0) |
                            ((allowed & TramDirections.Right) != 0 ? TramLamps.TopRight : 0);
+
+                case TramSignalStyle.TLights: // one T for every way; no call lamp
+                    return go ? TramLamps.TeeWhite : prepare ? TramLamps.TeeYellow : TramLamps.TeeRed;
 
                 default:
                     return TramLamps.None;
@@ -193,6 +217,9 @@ namespace OpenSquare.Core.Traffic
                 case TramLamps.TopMiddle: return (0f, 0.11f, 0.15f);
                 case TramLamps.TopRight: return (0.19f, 0.11f, 0.15f);
                 case TramLamps.Bottom: return (0f, -0.13f, 0.15f);
+                case TramLamps.TeeRed: return (0f, 0.3f, 0.26f);
+                case TramLamps.TeeYellow: return (0f, 0f, 0.26f);
+                case TramLamps.TeeWhite: return (0f, -0.3f, 0.26f);
                 default: return default;
             }
         }
@@ -217,6 +244,9 @@ namespace OpenSquare.Core.Traffic
                 case TramLamps.ArrowLeft: return new TramLampShape(x, y, 0.18f, 0.055f, 180f);
                 case TramLamps.ArrowStraight: return new TramLampShape(x, y, 0.18f, 0.055f, 90f);
                 case TramLamps.ArrowRight: return new TramLampShape(x, y, 0.18f, 0.055f, 0f);
+                case TramLamps.TeeRed:
+                case TramLamps.TeeYellow:
+                case TramLamps.TeeWhite: return new TramLampShape(x, y, 0.18f, 0.045f, 90f);   // the T's upright; its bar: CrossbarOf
                 case TramLamps.Dot:
                 case TramLamps.Call:
                 case TramLamps.TopLeft:
@@ -227,6 +257,16 @@ namespace OpenSquare.Core.Traffic
             }
         }
 
+        /// <summary>The bar across the top of a lit T (#1297), drawn with the upright <see cref="ShapeOf"/> gives; false for every other lamp.</summary>
+        public static bool CrossbarOf(TramSignalStyle style, TramLamps lamp, out TramLampShape bar)
+        {
+            bar = default;
+            if (lamp != TramLamps.TeeRed && lamp != TramLamps.TeeYellow && lamp != TramLamps.TeeWhite) return false;
+            TramLampShape upright = ShapeOf(style, lamp);
+            bar = new TramLampShape(upright.X, upright.Y + (upright.Length - upright.Width) * 0.5f, 0.17f, upright.Width, 0f);
+            return true;
+        }
+
         /// <summary>Every lamp a style's head has (for the models), each once.</summary>
         public static TramLamps LampsOfHead(TramSignalStyle style) => style switch
         {
@@ -234,6 +274,7 @@ namespace OpenSquare.Core.Traffic
             TramSignalStyle.BarsNorthAmerica => TramLamps.BarHorizontal | TramLamps.BarVertical | TramLamps.BarLeft | TramLamps.BarRight,
             TramSignalStyle.Arrows => TramLamps.ArrowLeft | TramLamps.ArrowStraight | TramLamps.ArrowRight,
             TramSignalStyle.FourLights => TramLamps.TopLeft | TramLamps.TopMiddle | TramLamps.TopRight | TramLamps.Bottom,
+            TramSignalStyle.TLights => TramLamps.TeeRed | TramLamps.TeeYellow | TramLamps.TeeWhite,
             _ => TramLamps.None,
         };
 
@@ -247,6 +288,7 @@ namespace OpenSquare.Core.Traffic
                 case TramSignalStyle.BarsNorthAmerica: return "tram-signal-bars-north-america";
                 case TramSignalStyle.Arrows: return "tram-signal-arrows";
                 case TramSignalStyle.FourLights: return "tram-signal-four-lights";
+                case TramSignalStyle.TLights: return "tram-signal-t-lights";
                 default: return null;
             }
         }
@@ -260,10 +302,32 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Whether a style's tram head stands alone (a tram obeys it only), or beside the car head as Japan's arrows do.</summary>
         public static bool ReplacesCarHead(TramSignalStyle style) => style != TramSignalStyle.CarHeads && style != TramSignalStyle.Arrows;
 
-        /// <summary>The lamps' colour: Japan's arrows are yellow, every other tram lamp lunar white.</summary>
-        public static bool YellowLamps(TramSignalStyle style) => style == TramSignalStyle.Arrows;
+        /// <summary>A lamp's colour: Japan's arrows are yellow, a T its own colour, every other tram lamp lunar white.</summary>
+        public static TramLampColour ColourOf(TramLamps lamp)
+        {
+            switch (lamp)
+            {
+                case TramLamps.ArrowLeft:
+                case TramLamps.ArrowStraight:
+                case TramLamps.ArrowRight:
+                case TramLamps.TeeYellow: return TramLampColour.Yellow;
+                case TramLamps.TeeRed: return TramLampColour.Red;
+                default: return TramLampColour.White;
+            }
+        }
+
+        /// <summary>The bits of <see cref="TramLamps"/> that are lamps, for going through them one by one (bit 15 is <see cref="TramLamps.Flashing"/>, not a lamp).</summary>
+        public const int LampBits = 19;
 
         // ---------------------------------------------------------------- the tram stage
+
+        /// <summary>
+        /// Whether the first tram not yet let through on a track has called the junction at its end (#1294): it
+        /// goes on over it (<paramref name="goesOn"/>; a tram whose trip ends at a stop before it does not call)
+        /// and is on the detectors, <paramref name="metresToLine"/> before the stop line. The call lamp lights
+        /// for it until its stage shows (<see cref="LampsOf"/>).
+        /// </summary>
+        public static bool IsCalled(bool goesOn, float metresToLine) => goesOn && metresToLine <= DetectorMetres;
 
         /// <summary>
         /// Whether a tram should call for an on-call tram stage now, where the junction gives it no
@@ -463,12 +527,13 @@ namespace OpenSquare.Core.Traffic
             "RU", "BY", "UA", "MD", "KZ", "UZ", "KG", "TJ", "TM", "GE", "AM", "AZ", "LV", "LT", "EE",
         };
 
-        /// <summary>The style with no ruleset choice: Japan's arrows, North America's bars, the T of four lights from Russia to Central Asia, else Europe's bars.</summary>
+        /// <summary>The style with no ruleset choice: Japan's arrows, North America's bars, Australia's and New Zealand's T lights, the T of four lights from Russia to Central Asia, else Europe's bars.</summary>
         public static TramSignalStyle BuiltIn(string country)
         {
             country = (country ?? string.Empty).Trim().ToUpperInvariant();
             if (country == "JP") return TramSignalStyle.Arrows;
             if (country == "US" || country == "CA") return TramSignalStyle.BarsNorthAmerica;
+            if (country == "AU" || country == "NZ") return TramSignalStyle.TLights;
             return s_FourLights.Contains(country) ? TramSignalStyle.FourLights : TramSignalStyle.Bars;
         }
 
@@ -479,6 +544,7 @@ namespace OpenSquare.Core.Traffic
             ("arrows", TramSignalStyle.Arrows),
             ("four_lights", TramSignalStyle.FourLights),
             ("car_heads", TramSignalStyle.CarHeads),
+            ("t_lights", TramSignalStyle.TLights),
         };
 
         /// <summary>A style's name in rulesets.</summary>

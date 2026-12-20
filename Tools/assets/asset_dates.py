@@ -351,6 +351,7 @@ DATES = {
     "tram-signal-bars-north-america": ("1981", None),   # light rail signals, San Diego's first modern line (#1259)
     "tram-signal-arrows": ("1960", None),        # tram arrows under the car signal, Japan (#1259)
     "tram-signal-four-lights": ("1960", None),   # four white lights as a T, the Soviet rules (#1259)
+    "tram-signal-t-lights": ("1999", None),      # T lights; an estimate, the year of the first Australian Road Rules, whose rules 274 to 278 they are (#1297)
     "tram-points-indicator": ("1950", None),     # electric points with an indicator for the driver (#1259)
 
     # --- core.europe-catenary ---------------------------------------------------

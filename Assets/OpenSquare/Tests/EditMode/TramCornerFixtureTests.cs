@@ -126,15 +126,15 @@ namespace OpenSquare.Tests
         public void TheTrackTurnsARightAngleOnACurveOfAboutTenMetres()
         {
             // The branch into R. dos Duques de Bragança, as OSM draws it: a quarter turn whose tightest stretch is
-            // about 10.5 m across three of its nodes, far tighter than the 25 m (18 m in depots) the rules allow
-            // light rail today. This is the curve #1258 must be able to lay.
+            // about 10.5 m across three of its nodes, far tighter than the 25 m (18 m in depots) of standard-gauge
+            // light rail. This is the curve #1258 must be able to lay.
             var corner = TramWays().Select(t => t.line).Where(line => line.Any(p => p.Length() < 15f)).ToList();
             Assert.That(corner, Is.Not.Empty, "a tram way passes the corner");
             float least = corner.Min(line => LeastRadiusNearCorner(line));
             Assert.That(least, Is.InRange(8f, 14f), "the turning track's tightest curve, metres");
             Assert.That(corner.Max(line => TurnNearCorner(line)), Is.InRange(70f, 110f), "it turns about a right angle");
-            Assert.That(least, Is.LessThan(RailRules.Default().ServiceMinRadius(RailKind.LightRail, 900)),
-                "tighter than light rail may curve anywhere today");
+            Assert.That(RailRules.Default().ServiceMinRadius(RailKind.LightRail, 900), Is.EqualTo(least).Within(0.1f),
+                "the curve the rules let 900 mm tram track take is the one measured here (#1276)");
         }
 
         // ---------------------------------------------------------------- what the import makes of it

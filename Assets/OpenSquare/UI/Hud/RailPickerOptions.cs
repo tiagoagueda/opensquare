@@ -101,8 +101,9 @@ namespace OpenSquare.UI
             {
                 (int gauge, int second) = gauges[i];
                 Axis("gauge." + gauge + "." + second, "rail-gauge", 150 + i,
-                    second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
-                    () => second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
+                    CentralRail.Is(gauge) ? CentralRailName // #1283: light rail for guided trams
+                    : second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
+                    () => CentralRail.Is(gauge) ? Translations.T(CentralRailLabel) : second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
                     rail => RailPicker.With(rail, RailRules.Current, gauge: (gauge, second)),
                     rail => rail.GaugeMm == gauge && rail.SecondGaugeMm == second, pick, era);
             }
@@ -192,7 +193,7 @@ namespace OpenSquare.UI
             }
         }
 
-        static int Gauge(CrossSection section) => section.TrackGaugeMm > 0 ? section.TrackGaugeMm : RailRules.StandardGaugeMm;
+        static int Gauge(CrossSection section) => TrackGauges.OrStandard(section.TrackGaugeMm);
 
         /// <summary>The central-rail button's label (#1261).</summary>
         // TRANSLATORS: Tracks and Roads menus, the gauge row of tram track: the button for track with one guide rail in the middle and no gauge (guided trams on rubber tyres, as Paris T5 and T6). Keep it short.

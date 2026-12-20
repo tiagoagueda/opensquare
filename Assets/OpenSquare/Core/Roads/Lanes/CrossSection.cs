@@ -83,6 +83,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public LaneVehicles Vehicles;
 
+        /// <summary>
+        /// Tram track that runs both ways only (#1280): laid as gauntlet or plain single track in the lane
+        /// editor; the default is as the road's preset has it (<see cref="CrossSection.TramForm"/>).
+        /// </summary>
+        public Rail.TramStripForm TramForm;
+
         public LaneSpec(LaneType type, LaneDirection direction, float width = 0f, Surface? surface = null, TurnMask turns = TurnMask.None)
         {
             Type = type;
@@ -93,6 +99,7 @@ namespace OpenSquare.Core.Roads.Lanes
             Change = LaneChangeBan.None;
             SpeedLimit = 0f;
             Vehicles = LaneVehicles.None;
+            TramForm = Rail.TramStripForm.AsPreset;
         }
 
         /// <summary>Whether the lane has a speed limit or road users of its own (issues #923, #926).</summary>
@@ -101,7 +108,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public bool Equals(LaneSpec other) =>
             Type == other.Type && Direction == other.Direction && Width.Equals(other.Width) &&
             Surface == other.Surface && Turns == other.Turns && Change == other.Change &&
-            SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles;
+            SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles && TramForm == other.TramForm;
 
         /// <summary>The same strip as built, whatever its signs say: its own limit and road users aside (they cost nothing to change).</summary>
         public bool SameBuilt(LaneSpec other)
@@ -113,7 +120,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public override bool Equals(object obj) => obj is LaneSpec other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, (int)Vehicles);
+        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, HashCode.Combine((int)Vehicles, (int)TramForm));
 
         public override string ToString() => $"{Type} {Direction} {Width:0.##} m {Surface}";
     }
@@ -191,8 +198,28 @@ namespace OpenSquare.Core.Roads.Lanes
             LeftKerb = KerbPerSide ? left : default;
         }
 
-        /// <summary>Gauge of its tram track in millimetres; 0 for standard gauge (1435 mm).</summary>
-        public int TrackGaugeMm;
+        // As set, kept when the track is taken out of a road in hand, so putting it back gives the same track.
+        int m_TrackGaugeMm = Rail.TrackGauges.Unset;
+
+        /// <summary>
+        /// Gauge of its track in millimetres (#1307): 1435 for standard gauge, which track has until it is
+        /// given another, 0 for a central guide rail (<see cref="Rail.CentralRail"/>), and
+        /// <see cref="Rail.TrackGauges.Unset"/> for a road with no track.
+        /// </summary>
+        public int TrackGaugeMm
+        {
+            get
+            {
+                foreach (LaneSpec lane in Lanes)
+                {
+                    if (lane.Type.IsTrack()) return Rail.TrackGauges.OrStandard(m_TrackGaugeMm);
+                }
+
+                return Rail.TrackGauges.Unset;
+            }
+
+            set => m_TrackGaugeMm = Rail.TrackGauges.IsSet(value) ? value : Rail.TrackGauges.Unset;
+        }
 
         /// <summary>A preset's own say on bus stops over its class's rule (<see cref="BusStopRules"/>). Not saved per road: read from the road's preset.</summary>
         public BusStoppingRule BusStops;
@@ -278,7 +305,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
-                Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
+                Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = m_TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
                 BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail, Link = Link,
             };
             copy.Modules.AddRange(Modules);
@@ -301,6 +328,10 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The road users strip <paramref name="index"/> carries: its own within its kind's, or all its kind's (issue #926).</summary>
         public LaneVehicles LaneVehiclesOf(int index) => LaneRules.VehiclesOf(Lanes[index].Type, Lanes[index].Vehicles);
+
+        /// <summary>How the tram track in strip <paramref name="index"/> is laid: a track of a double line, single track or gauntlet (#1263, #1280).</summary>
+        public Rail.TramTrackForm TramForm(int index) =>
+            Rail.TramForms.FormOf(Lanes[index].Type == LaneType.LightRail && Lanes[index].Direction == LaneDirection.Both, Id, Lanes[index].TramForm);
 
         /// <summary>Whether any strip has a speed limit or road users of its own.</summary>
         public bool HasLaneRules
@@ -569,9 +600,11 @@ namespace OpenSquare.Core.Roads.Lanes
             for (int i = 0; i < Lanes.Count; i++)
             {
                 LaneSpec lane = Lanes[i];
-                if (lane.Width < lane.Type.MinWidth() - 1e-4f)
+                // A guided tram's own track (#1283) is as narrow as its track in a street.
+                float least = lane.Type == LaneType.Rail && Rail.CentralRail.Is(TrackGaugeMm) ? LaneType.LightRail.MinWidth() : lane.Type.MinWidth();
+                if (lane.Width < least - 1e-4f)
                 {
-                    problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {lane.Type.MinWidth():0.##} m minimum");
+                    problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {least:0.##} m minimum");
                 }
 
                 string own = LaneRules.Problem(lane.Type, lane.SpeedLimit, lane.Vehicles, i); // issues #923, #926
@@ -681,9 +714,14 @@ namespace OpenSquare.Core.Roads.Lanes
                 text.Append(" ^").Append(Overhead);
             }
 
-            if (TrackGaugeMm != 0)
+            int gauge = TrackGaugeMm;
+            if (Rail.CentralRail.Is(gauge))
             {
-                text.Append(" gauge ").Append(TrackGaugeMm).Append(" mm");
+                text.Append(" central rail");
+            }
+            else if (Rail.TrackGauges.IsSet(gauge) && (gauge != Rail.RailRules.StandardGaugeMm || Network == TrackNetwork.Rail))
+            {
+                text.Append(" gauge ").Append(gauge).Append(" mm");
             }
 
             if (KerbPerSide && Has(LaneType.Parking))

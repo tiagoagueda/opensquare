@@ -2331,11 +2331,11 @@ msgid "Its stops could not be placed."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/TransitImportCommands.cs
-msgid "There was no room for its depot."
+msgid "The line could not open."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/TransitImportCommands.cs
-msgid "The line could not open."
+msgid "There was no room for its depot."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/TransportCommands.cs
@@ -10936,6 +10936,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/JunctionPresets.cs
 msgid "A compact roundabout: traffic keeps moving, slowly and safely. Best where roads of the same size meet."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
+msgid "Gauntlet track: both tracks in the room of one, one tram at a time"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Roads/Lanes/LaneStripChoices.cs
@@ -22060,7 +22064,7 @@ msgid "Lifting protection ({0}) within {1} m of {2}, {3}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
-msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it."
+msgid "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual, or central for light rail with a central guide rail) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RailConsoleCommands.cs
@@ -28478,6 +28482,10 @@ msgid "Adaptive: cycle and green times worked out each cycle from the traffic me
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Tram stage: runs when a tram comes"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
 msgid "Signal stage"
 msgstr ""
 
@@ -28519,6 +28527,22 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/JunctionHud.cs
 msgid "Pedestrian crossing over this road: off or green"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Trams straight on: off, go, or go giving way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Trams to the left: off, go, or go giving way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Trams to the right: off, go, or go giving way"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/JunctionHud.cs
+msgid "Trams turning back: off, go, or go giving way"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LandUseLegend.cs
@@ -36289,6 +36313,11 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
 #, csharp-format
 msgid "A tram's body sweeps within {0} of the kerb corner here."
+msgstr ""
+
+#. On a junction card, a tram turn: a tram's body swings out on the curve, and a building stands where it would pass.
+#: Assets/OpenSquare/UI/Inspect/JunctionInspector.cs
+msgid "A building stands in the way of a tram's body on this curve."
 msgstr ""
 
 #. On a junction card. {0} is a list of tram names, such as "Low-floor tram, Hill tram".
@@ -45000,6 +45029,16 @@ msgstr ""
 msgid "A tram signal of Russia and its neighbours: four white lights set as a T; a tram goes while the bottom light and the top light of its way are lit."
 msgstr ""
 
+#. name of the asset core.europe-railways/tram-signal-t-lights.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-t-lights/asset.toml
+msgid "Tram signal (T lights)"
+msgstr ""
+
+#. description of the asset core.europe-railways/tram-signal-t-lights.
+#: Assets/StreamingAssets/Packages/core.europe-railways/assets/tram-signal-t-lights/asset.toml
+msgid "A tram signal of Australia and New Zealand: a letter T lit red to stop, yellow before a stop or white to go."
+msgstr ""
+
 #. name of the asset core.europe-services/ambulance-station.
 #: Assets/StreamingAssets/Packages/core.europe-services/assets/ambulance-station/asset.toml
 msgid "Ambulance station"
@@ -53383,6 +53422,16 @@ msgstr ""
 #. description of the asset core.vehicles-guided-trams/translohr-ste4.
 #: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste4/asset.toml
 msgid "A 32 m Translohr-type tram on rubber tyres, guided by one central rail, as in Clermont-Ferrand and Venice-Mestre: 2.20 m wide, curves of 10.5 m, grades of 13 %."
+msgstr ""
+
+#. name of the asset core.vehicles-guided-trams/translohr-ste5.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste5/asset.toml
+msgid "Guided tram STE5, 39 m"
+msgstr ""
+
+#. description of the asset core.vehicles-guided-trams/translohr-ste5.
+#: Assets/StreamingAssets/Packages/core.vehicles-guided-trams/assets/translohr-ste5/asset.toml
+msgid "A 39 m Translohr-type tram on rubber tyres, guided by one central rail, as on the Ayacucho line in Medellín: 2.20 m wide, curves of 10.5 m, grades of 13 %."
 msgstr ""
 
 #. name of the asset core.vehicles-guided-trams/translohr-ste6.

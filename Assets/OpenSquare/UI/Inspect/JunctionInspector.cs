@@ -118,7 +118,7 @@ namespace OpenSquare.UI
 
             if (arms.Count > 1) FillApproaches(em, node, at, view);
             if (arms.Count > 1) RoadInspector.FillTrace(view, Instance, target, junction: true);   // where its traffic comes from and goes, and how it turns (#666)
-            if (arms.Count > 2) FillTramTurns(em, node, view);
+            if (arms.Count > 1) FillTramTurns(em, node, at, view);   // a plain street corner too (#1292)
 
             view.Section(IconKind.Road, Translations.T("Roads"));
             var links = Ui.Box("os-row", "os-inspect-row");
@@ -138,17 +138,22 @@ namespace OpenSquare.UI
 
         // ---------- Tram turns (#1142) ----------
 
+        /// <summary>How far round a junction buildings are looked for in a tram's swept path, metres: past a corner's longest curve and a car's length.</summary>
+        const float FrontsAround = 60f;
+
         /// <summary>
         /// Where trams meet: each way from one tram arm into another, joined or left
         /// out, by the sides they lie on; why one is left out on mouse-over (too sharp
         /// a turn for a tram, or the tracks not joined that way).
         /// </summary>
-        static void FillTramTurns(EntityManager em, Entity node, InspectView view)
+        static void FillTramTurns(EntityManager em, Entity node, float3 at, InspectView view)
         {
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
             int index = lanes?.Nodes == null ? -1 : System.Array.IndexOf(lanes.Nodes, node);
             List<TramJunctionTurn> turns = TramJunctionTurns.At(lanes?.Network, index);
             if (turns.Count == 0) return;
+            // Again with the buildings round it, to warn of one in a tram's way (#1291).
+            turns = TramJunctionTurns.At(lanes.Network, index, Simulation.Zoning.StandingFronts.Near(em, new float4(at.xz - FrontsAround, at.xz + FrontsAround)));
 
             view.Section(IconKind.Tram, Translations.T("Tram turns"));
             foreach (TramJunctionTurn turn in turns)
@@ -176,7 +181,13 @@ namespace OpenSquare.UI
                     }
                 }
 
-                view.Row(IconKind.Tram, way, why, !turn.Joined || !turn.SweptPathClear ? FactTone.Warning : FactTone.Normal);
+                if (turn.FrontInPath)
+                {
+                    // TRANSLATORS: On a junction card, a tram turn: a tram's body swings out on the curve, and a building stands where it would pass.
+                    why = why + " " + Translations.T("A building stands in the way of a tram's body on this curve.");
+                }
+
+                view.Row(IconKind.Tram, way, why, !turn.Joined || !turn.SweptPathClear || turn.FrontInPath ? FactTone.Warning : FactTone.Normal);
             }
         }
 
