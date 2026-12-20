@@ -184,6 +184,8 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            MonorailDepotEditor.AddSwitchesOn(em, number, list);   // #1145: depots' switches
+
             // A branch made three-way by a later one is three-way too.
             for (int i = 0; i < list.Count; i++)
             {
@@ -273,17 +275,23 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>A line's beam without what it shares with the line it ends on (issue #1145): up to where it joins that line.</summary>
-        static List<MonorailSupport> OwnBeam(EntityManager em, Entity e, MonorailLine line)
+        internal static List<MonorailSupport> OwnBeam(EntityManager em, Entity e, MonorailLine line)
         {
             List<MonorailSupport> s = Supports(em, e);
             if (line.EndShared > 0 && line.EndShared < s.Count - 1) s.RemoveRange(s.Count - line.EndShared, line.EndShared);
             return s;
         }
-        /// <summary>A line in motion with its trains (none when its type is unknown).</summary>
+
+        /// <summary>
+        /// A line in motion with its trains in service (none when its type is unknown, or
+        /// when no depot has room for them, issue #1145: <see cref="MonorailDepotEditor.InService"/>).
+        /// </summary>
         public static MonorailRun Run(EntityManager em, Entity e)
         {
             MonorailLine line = em.GetComponentData<MonorailLine>(e);
-            return new MonorailRun(MonorailCatalog.Type(line.TypeId), Supports(em, e), line.Trains, Built(em, e).BranchSwitches);
+            MonorailType type = MonorailCatalog.Type(line.TypeId);
+            int trains = MonorailDepotEditor.InService(em, line.Number);
+            return trains <= 0 ? new MonorailRun(type, null, 0) : new MonorailRun(type, Supports(em, e), trains, Built(em, e).BranchSwitches);
         }
 
         /// <summary>The ground under the beam: the terrain, or the water over it (0 without a map).</summary>
@@ -720,7 +728,7 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            return null;
+            return MonorailDepotEditor.RemoveRefusal(em, number);   // #1145
         }
 
         /// <summary>Takes a line down: false, with the reason when there is one, when it is not there or may not be.</summary>
@@ -785,7 +793,7 @@ namespace OpenSquare.Simulation.Transport
             return count;
         }
 
-        /// <summary>What the city pays a month to keep every monorail (the beam and the stations), cents.</summary>
+        /// <summary>What the city pays a month to keep every monorail (the beam and the stations, and the depots, #1145), cents.</summary>
         public static long MonthlyUpkeepCents(EntityManager em)
         {
             long total = 0;
@@ -800,7 +808,7 @@ namespace OpenSquare.Simulation.Transport
                 total += Built(em, e).UpkeepYearCents(type) / 12;
             }
 
-            return total;
+            return total + MonorailDepotEditor.UpkeepYearCents(em) / 12;
         }
     }
 }

@@ -128,6 +128,8 @@ namespace OpenSquare.Commands
             { typeof(RemoveMonorailLineCommand), Permissions.TransportRemove },
             { typeof(SetMonorailTrainsCommand), Permissions.TransportLines },
             { typeof(SetMonorailColourCommand), Permissions.TransportLines },
+            { typeof(AddMonorailDepotCommand), Permissions.TransportFacilities },   // #1145
+            { typeof(RemoveMonorailDepotCommand), Permissions.TransportRemove },
             // Balloon fields and airship masts (issue #222): transport facilities too.
             { typeof(AddAirTourSiteCommand), Permissions.TransportFacilities },
             { typeof(RemoveAirTourSiteCommand), Permissions.TransportRemove },
