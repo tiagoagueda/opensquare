@@ -1255,6 +1255,25 @@ preset on any map, and core.rules offers it to main and commuter lines in Italy.
 Until #1277 only trains were built to other gauges: trams on street track now
 are too, also at 1520 and 1524 mm (new bogies, #1151).
 
+**Other vehicles for a line on its own gauge** (#1315). The vehicle cards, the
+mixed fleet, the renewal rules and `bus vehicles <line>` offer each model as
+built to the line's gauge (`TransitVehicleCatalog.ChoicesForLine`): itself where
+its gauge works on the line's track, else its build to that gauge
+(`tram.heritage@1450`). A tram never built to the gauge is left out, and so are
+trains on a tram line and trams on a train line, which were always refused. A
+model asked for by its plain id (`SetLineService`, the console) is built to the
+line's gauge, or to the first other gauge it can run the line at, as a new
+line's vehicles are; an id with a gauge in it is taken as it is.
+
+**Track given another gauge** (#1314). Dragging the same street or track type
+over existing track with another gauge chosen rebuilds it, also when only a
+railway's second gauge differs. The price is that of track laid anew: a street
+pays its tram track in full and its paving opened up (15 % of it, as for
+changed lanes), a railway the whole track with its wiring
+(`RoadCosts.Upgrade`). It takes roadworks over the width of the tracks. Track of
+another gauge is a run of its own, and a lane draft open in the road's card
+takes the new gauge instead of putting the old one back.
+
 **Folded streets.** A tram way that runs along a street is folded into it
 (`FoldStreetTrams`, `MarkTrams`), and the street's tram track takes the way's
 gauge: `OsmStreetProfile.TramGaugeMm`, then `CrossSection.TrackGaugeMm` through
@@ -1363,9 +1382,10 @@ Trams turn street corners as real track does in narrow streets:
   two-axle car 0.61 m out at 12 m). The corner's curve keeps 1.6 m from
   the kerb corners inside it; where the track's tightest curve still comes
   nearer, the junction card warns that the body sweeps over the kerb.
-  The kerb is not cut back for it yet: on narrow streets a 25 m
-  standard-gauge curve still crosses the pavement corner, and so does a
-  10.5 m narrow-gauge one where the streets meet at about 60° or less (#1325).
+  On narrow streets even the tightest curve would cross the pavement's corner
+  (18 m of standard gauge at a right angle, 10.5 m of narrow gauge at about 60°
+  or less), so there the corner is rounded off (#1325, "The kerb inside a tram
+  corner" below).
   `TramSweep` runs a car's body (8.4 m long, 2.65 m wide, its axles 2 m
   apart) along the track through the curve, its ends swinging out before and
   after it (#1291). No car parks where it passes over a parking lane, at a
@@ -1376,12 +1396,39 @@ Trams turn street corners as real track does in narrow streets:
   on, it passes a switch on its arm, where the curve begins; tracks
   crossing at a junction cross on the flat; three tram streets meeting are
   joined every way, a wye.
+- **The kerb inside a tram corner** (#1325, `TramKerbs`). Where the track's
+  curve would come within 1.6 m of the pavement, the kerb is rounded off: an
+  arc touching both kerbs, the smallest that keeps the trams clear, and never
+  longer than the arms are cut back. Where the kerb runs beside the track it is
+  the track's own curve, 16.4 m inside an 18 m one; with a traffic lane
+  between (the tram street) it is about 7 m at a right angle. The back of the pavement is rounded about the
+  same centre, so the pavement keeps its width. The drawing
+  (`RoadMeshBuilder.TramCorners.cs`, `JunctionPlate`) and the junction's
+  outline in the lane network (`IntersectionGeometry.TramKerbs.cs`) use the
+  same rule. The carriageway only grows, so cars lose no room; where the
+  track lies in grass or ballast, the lanes beside it keep their width round
+  the bend. A street that bends with its tracks is drawn with its strips on
+  arcs, and a bed of setts, grass or ballast follows the rails instead of
+  running out to the corner (on a deck, ballast still fills the whole slab).
+- **Is 25 m right for standard gauge?** (#1325, read 20 Dec 2026.) As the
+  open line's least and as the widest a street corner is made, yes; as the
+  least in a street, no, and the game does not use it there: a street corner
+  goes down to 18 m (`RailRules`' service figure, `TramCurves.MinRadius`).
+  Graebner, Jackson and Lovejoy, "Trackway Infrastructure Guidelines for Light
+  Rail Circulator Systems" (2007, on nacto.org), call 25 m an informal
+  standard of new lines, and list tighter: Sydney 20 m, Newark 19 m,
+  Portland and Tacoma 18 m (what the cars take), Melbourne 16.8 m, Boston and
+  San Francisco 12.8 m; Alstom's Citadis takes 18 m. A. Theiler (PROSE),
+  "Grundlagen der Spurführung", seminar on tram track under Germany's BOStrab
+  (Leipzig, 30 June 2026): curves down to 20 to 30 m are the rule, the extreme
+  just under 12 m. So 18 m stays: no figure was changed.
 - **Grades** are the rules', by gauge (#1260): 900 mm hill lines climb
   Lisbon's 13.8 %; each vehicle still climbs only its `max_gradient_pct`.
 
 Not yet: transport buildings and utility works are not looked at for the
-swept path or as walls for the wires, and the charging bays counted for
-the power grid are those of the whole kerb.
+swept path or as walls for the wires. The power grid counts the charging bays
+a kerb really has, without those a tram's swept path closes (#1324,
+`KerbBays.CountOf`).
 
 ## Tram speed in curves (#1308)
 
@@ -1437,7 +1484,12 @@ Tram networks are not all double track. Three forms the game builds:
   indicator stands before it on the single track and always shows the side
   trams leave by, since those points lie one way only
   (`TrackSwitches.FacingLoopEnds`). A loop built of two single
-  tracks side by side works too, one tram on each.
+  tracks side by side works too, one tram on each. Railways have the same
+  switches where single track opens into double (#1324), on the line's own
+  switch for its speed (`RailSwitches.ForLine`) or the
+  largest the pieces have room for; the arms are cut back as far as it needs,
+  at most 45 % of each. Street track that branches onto railway track has a
+  points indicator as any facing points do (#1324).
 - **Gauntlet (interlaced) track.** In a street too narrow for double track,
   both tracks lie in the room of one, their four rails overlapping, with no
   switches at the ends (Lisbon, Budapest and Gothenburg have them). The road

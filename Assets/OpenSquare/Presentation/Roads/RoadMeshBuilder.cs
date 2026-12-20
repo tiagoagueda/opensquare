@@ -858,6 +858,7 @@ namespace OpenSquare.Presentation.Roads
 
             // The ballast shoulders continue through a track joint as well as the rails: only the ballast, no kerbed corners.
             m_PlateKind = BallastSubMesh;
+            if (TryBallastTramBend(arms, level)) return; // along the rails (#1325)
             List<float3> ring = Ring(arms, a => a.Outer, level);
             for (int i = 0; i < ring.Count; i++)
             {

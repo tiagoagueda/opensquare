@@ -527,6 +527,63 @@ namespace OpenSquare.Core.Transit
             }
         }
 
+        /// <summary>
+        /// <paramref name="type"/> as it can run where <paramref name="own"/>, a line's vehicle, does (#1315): itself
+        /// when one of its gauges works with the line's, else its build to the line's gauge (<see cref="AtGauge"/>).
+        /// Null when it is never built to that gauge. Itself for anything that runs on no track.
+        /// </summary>
+        public static TransitVehicleType ForLine(TransitVehicleType type, TransitVehicleType own)
+        {
+            if (type == null || own == null || TrackKindOf(type) == null || TrackKindOf(own) == null) return type;
+            RailRules rules = RailRules.Current;
+            int gauge = TrainRoutes.GaugeOf(own, rules);
+            if (rules.GaugesWork(TrainRoutes.GaugeOf(type, rules), gauge) || (type.SecondGaugeMm > 0 && rules.GaugesWork(type.SecondGaugeMm, gauge))) return type;
+            return AtGauge(type, gauge);
+        }
+
+        /// <summary>
+        /// The catalog's vehicles on the same kind of way as a line's own, each as built for the line (#1315,
+        /// <see cref="ForLine"/>), in the catalog's order, the line's own after them when it is not among them (units
+        /// coupled, #933). A tram never built to the line's gauge is left out; a train that is not stays as it is,
+        /// since track of two gauges may take it.
+        /// </summary>
+        public static List<TransitVehicleType> ChoicesForLine(TransitVehicleType own)
+        {
+            var choices = new List<TransitVehicleType>();
+            if (own == null) return choices;
+            Guideway guideway = TransitModes.GuidewayOf(own.Mode);
+            foreach (TransitVehicleType t in s_All)
+            {
+                if (TransitModes.GuidewayOf(t.Mode) != guideway) continue;
+                if ((TrainRoutes.KindOf(t.Mode) == null) != (TrainRoutes.KindOf(own.Mode) == null)) continue;   // a tram line never runs trains, nor a train line trams
+                TransitVehicleType built = ForLine(t, own) ?? (TransitSystems.Of(t.Mode).StreetTrack ? null : t);
+                if (built != null) choices.Add(built);
+            }
+
+            if (!choices.Exists(t => t.Id == own.Id)) choices.Add(own);
+            return choices;
+        }
+
+        /// <summary>
+        /// The builds of a vehicle to try on a line that runs <paramref name="own"/>, the likeliest first (#1315): for
+        /// the line's gauge, as it is, then every other gauge, as a new line tries them. Only itself when its id names
+        /// a gauge.
+        /// </summary>
+        public static List<TransitVehicleType> BuildsForLine(TransitVehicleType type, TransitVehicleType own)
+        {
+            var builds = new List<TransitVehicleType>();
+            if (type == null) return builds;
+            if (type.Id.IndexOf('@') < 0 && type.Id != own?.Id && ForLine(type, own) is TransitVehicleType fits) builds.Add(fits);
+            if (!builds.Contains(type)) builds.Add(type);
+            if (type.Id.IndexOf('@') >= 0) return builds;
+            foreach (TransitVehicleType built in AtEveryGauge(type))
+            {
+                if (!builds.Contains(built)) builds.Add(built);
+            }
+
+            return builds;
+        }
+
         /// <summary>The first vehicle type of a mode, the one a new line gets.</summary>
         public static TransitVehicleType DefaultFor(TransitMode mode) => s_All.FirstOrDefault(t => t.Mode == mode);
 

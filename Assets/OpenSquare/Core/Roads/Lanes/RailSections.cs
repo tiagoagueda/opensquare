@@ -150,6 +150,21 @@ namespace OpenSquare.Core.Roads.Lanes
         public static RailCrossSection RailOf(CrossSection section) =>
             section == null || section.Network != TrackNetwork.Rail || string.IsNullOrEmpty(section.Id) ? null : RailPresets.Get(section.Id);
 
+        /// <summary>
+        /// Whether two sections have track of the same gauges (#1314): the main one and, on a dual-gauge railway,
+        /// the second. Two sections without track do; one with and one without do not.
+        /// </summary>
+        public static bool SameGauges(CrossSection a, CrossSection b)
+        {
+            if (a == null || b == null) return ReferenceEquals(a, b);
+            if (a.TrackGaugeMm != b.TrackGaugeMm) return false;
+            return a.Id == b.Id || (RailOf(a)?.SecondGaugeMm ?? 0) == (RailOf(b)?.SecondGaugeMm ?? 0);
+        }
+
+        /// <summary>Whether rebuilding one section as the other relays track at another gauge (#1314): both have track, of different gauges.</summary>
+        public static bool ChangesGauge(CrossSection from, CrossSection to) =>
+            from != null && to != null && TrackGauges.IsSet(from.TrackGaugeMm) && TrackGauges.IsSet(to.TrackGaugeMm) && !SameGauges(from, to);
+
         /// <summary>A section holding only another's pipes and cables (to price them apart from a railway's track).</summary>
         public static CrossSection WithModulesOf(this CrossSection empty, CrossSection from)
         {

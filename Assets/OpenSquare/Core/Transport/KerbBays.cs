@@ -101,6 +101,18 @@ namespace OpenSquare.Core.Transport
             return blocks;
         }
 
+        /// <summary>The bays of one use that <see cref="Plan"/> lays along a parking lane: how many the street really has.</summary>
+        public static int CountOf(in KerbParking kerb, float length, IReadOnlyList<KerbStretch> closed, BayUse use)
+        {
+            int bays = 0;
+            foreach (KerbBlock block in Plan(kerb, length, closed))
+            {
+                if (block.Use == use) bays += block.Bays;
+            }
+
+            return bays;
+        }
+
         static int Fit(float room, float bay) => Math.Max(0, (int)Math.Floor(room / bay + Slack));
     }
 }

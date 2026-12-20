@@ -15,26 +15,39 @@ namespace OpenSquare.Core.Roads.Lanes
         /// section as seen looking away from the junction: tram track in a street, or light-rail
         /// track (trams run on into it, #1111). Its gauge's tightest street curve
         /// (<see cref="TramCurves.MinRadius"/>) and where its tracks lie across it; and, of any road, its kerbs
-        /// (<see cref="Arm.Carriageway"/>), which the curve keeps clear of.
+        /// (<see cref="Arm.Carriageway"/>), which the curve keeps clear of. Of a railway it reads where the tracks lie
+        /// and the curve they open into double track on (#1324).
         /// </summary>
         public static Arm WithTram(Arm arm, CrossSection away)
         {
             if (away == null) return arm;
             arm.Carriageway = away.CarriagewayEdges();
-            bool lightRail = RailSections.RailOf(away) is RailCrossSection rail && rail.Kind == RailKind.LightRail;
+            RailCrossSection rail = RailSections.RailOf(away);
+            bool lightRail = rail != null && rail.Kind == RailKind.LightRail;
+            bool railway = rail != null && LaneNetworkBuilder.HasLoopSwitches(rail.Kind);
             float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+            bool drivable = true;
             for (int i = 0; i < away.Lanes.Count; i++)
             {
                 LaneType type = away.Lanes[i].Type;
-                if (type != LaneType.LightRail && !(lightRail && type == LaneType.Rail)) continue;
+                if (type != LaneType.LightRail && !(railway && type == LaneType.Rail)) continue;
                 float offset = away.LaneOffset(i);
                 lo = math.min(lo, offset);
                 hi = math.max(hi, offset);
+                drivable &= SurfaceInfo.Of(away.Lanes[i].Surface).Drivable;
             }
 
             if (lo > hi) return arm;
-            arm.TramRadius = TramCurves.MinRadius(away.TrackGaugeMm);
             arm.TramTracks = new float2(lo, hi);
+            if (railway && !lightRail)
+            {
+                arm.LoopRadius = TrackJunctionRoom.SwitchRadiusOf(away);   // the line's switch for its speed, as a branch's (#1324)
+                return arm;
+            }
+
+            arm.TramRadius = TramCurves.MinRadius(away.TrackGaugeMm);
+            arm.TramBedDrivable = drivable;
+            arm.LoopRadius = math.max(TramLoopRadius, arm.TramRadius);
             return arm;
         }
 

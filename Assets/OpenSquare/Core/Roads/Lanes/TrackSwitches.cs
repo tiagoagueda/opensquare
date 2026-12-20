@@ -100,7 +100,7 @@ namespace OpenSquare.Core.Roads.Lanes
             for (int t = 0; t < network.Turns.Length; t++)
             {
                 NetTurn turn = network.Turns[t];
-                if (turn.SwitchSize == 0 || !LaneNetworkBuilder.IsSingleTramTrack(network.Lanes[turn.From])) continue;
+                if (turn.SwitchSize == 0 || !LaneNetworkBuilder.IsSingleTrack(network.Lanes[turn.From])) continue;
                 int back = -1, others = 0;
                 foreach (int s in outs[turn.From])
                 {
@@ -132,7 +132,7 @@ namespace OpenSquare.Core.Roads.Lanes
             Dictionary<ulong, List<Lane>> byRoad = null;
             foreach (TrackSwitch s in Find(network))
             {
-                if (!s.Loop) continue;
+                if (!s.Loop || !LaneNetworkBuilder.IsSingleTramTrack(network.Lanes[network.Turns[s.Diverging].From])) continue;   // a railway's points have signals, no tram indicator
                 NetTurn outward = network.Turns[s.Diverging], inward = network.Turns[s.Straight];
                 int lane = SwitchBlades.TrafficLaneOf(network.Lanes[outward.From], outward.Junction, true, byRoad ??= SwitchBlades.TrackLanes(traffic));
                 if (lane < 0) continue;

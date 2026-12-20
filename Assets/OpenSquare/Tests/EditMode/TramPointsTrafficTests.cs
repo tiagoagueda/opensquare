@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Traffic;
@@ -15,7 +16,7 @@ namespace OpenSquare.Tests
     public class TramPointsTrafficTests
     {
         /// <summary>Double tram track along x that forks at the origin: straight on, and bending off to the north.</summary>
-        static TrafficNetwork Fork()
+        static TrafficNetwork Fork(CrossSection branch = null)
         {
             float3[] at = { new float3(0f, 0f, 0f), new float3(-400f, 0f, 0f), new float3(400f, 0f, 0f), new float3(300f, 0f, 220f) };
             var input = new NetworkInput();
@@ -26,12 +27,40 @@ namespace OpenSquare.Tests
                 input.Segments.Add(new NetworkInput.Segment
                 {
                     Key = (ulong)(i + 1), Start = arms[i].from, End = arms[i].to,
-                    Curve = Bezier3.Line(at[arms[i].from], at[arms[i].to]), Section = RoadPresets.Get(RoadPresets.TramTrack),
+                    Curve = Bezier3.Line(at[arms[i].from], at[arms[i].to]), Section = i == 2 && branch != null ? branch : RoadPresets.Get(RoadPresets.TramTrack),
                 });
             }
 
             input.ShapeJunctions();
             return TrafficNetworkAdapter.Build(LaneNetworkBuilder.Build(input)).Network;
+        }
+
+        /// <summary>A branch off street track onto light rail of its own (#1324): points, an indicator and a hold there as between streets.</summary>
+        [Test]
+        public void StreetTrackBranchingOntoRailwayTrackHasPoints()
+        {
+            CrossSection lightRail = RailSections.FromRail(RailPresets.Compose(RailKind.LightRail, 2, Electrification.Overhead, RailRules.Current, 1435));
+            TrafficNetwork network = Fork(lightRail);
+            var sim = new TrafficSim(network);
+            KeyValuePair<int, (int[] turns, PointsLie[] lies)>[] points = sim.FacingTramPoints.Where(p => network.Lanes[p.Key].Path.Start.x < -300f).ToArray();
+            Assert.That(points.Length, Is.EqualTo(1), "where the track from the west parts");
+            int onto = points[0].Value.turns.Select(t => network.Turns[t].ToLane).Single(l => network.Lanes[l].Kind == LaneKind.Rail);
+            int track = points[0].Key;
+            int tram = sim.AddTrip(TravelMode.Tram, track, 160f, onto, network.Lanes[onto].Length - 20f, 0);
+            Assert.That(tram, Is.GreaterThanOrEqualTo(0));
+            bool over = false;
+            for (ulong tick = 1; tick < 600UL * (ulong)SimConstants.TicksPerSecond && !sim.Agents[tram].Finished; tick++)
+            {
+                sim.Step(tick);
+                int turn = TurnOver(sim, sim.Agents[tram], track);
+                if (turn < 0) continue;
+                over = true;
+                Assert.That(sim.TramPointsAt(track).Branch, Is.EqualTo(turn), "set for the railway before the tram is let on");
+                Assert.That(sim.TramPointsAt(track).Moving, Is.False);
+            }
+
+            Assert.That(over, Is.True);
+            Assert.That(sim.Agents[tram].Arrived, Is.True);
         }
 
         /// <summary>Two trams one behind the other to different branches; the one behind has the lower number.</summary>

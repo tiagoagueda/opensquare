@@ -92,6 +92,18 @@ namespace OpenSquare.Core.Rail
         /// <summary>The size kept in a turn (index + 1), or null for none.</summary>
         public static SwitchSize? Of(byte size) => size > 0 && size <= Sizes.Length ? Sizes[size - 1] : (SwitchSize?)null;
 
+        /// <summary>The smallest and the largest tram switch, or railway switch, as index + 1.</summary>
+        public static void SwitchRange(bool tram, out byte smallest, out byte largest)
+        {
+            smallest = largest = 0;
+            for (int i = 0; i < Sizes.Length; i++)
+            {
+                if (Sizes[i].Tram != tram) continue;
+                if (smallest == 0) smallest = (byte)(i + 1);
+                largest = (byte)(i + 1);
+            }
+        }
+
         /// <summary>
         /// The switch a line of this kind gets for its speed (m/s), as index + 1:
         /// the shortest whose diverging road keeps <see cref="DivergingShare"/>

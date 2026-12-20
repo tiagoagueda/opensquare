@@ -621,6 +621,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\TramGaugeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrackGaugesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurvesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TramKerbsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCornerRoomTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurveSpeedTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildingFrontsTests.cs" />
@@ -645,6 +646,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\RealLineFitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStopLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStopShapeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\LaneDraftTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GaugeRebuildTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CityImportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ImportRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmBuildingsTests.cs" />

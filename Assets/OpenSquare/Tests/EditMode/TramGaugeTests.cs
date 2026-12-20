@@ -137,6 +137,46 @@ namespace OpenSquare.Tests
             Assert.That(Traction.TramTrackFits(built, own.GaugeMm), Is.False, "another build, not one tram for both");
         }
 
+        /// <summary>The vehicle cards of a tram line on 1450 mm track (#1315).</summary>
+        [Test]
+        public void ATramLineOnAnotherGaugeIsOfferedTramsBuiltToIt()
+        {
+            RailRules.Current = RailRules.Default();
+            TransitVehicleType own = TransitVehicleCatalog.Type("tram.lowfloor@1450");
+            List<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(own);
+            Assert.That(choices.Select(t => t.Id), Has.Member("tram.heritage@1450"));
+            Assert.That(choices.Select(t => t.Id), Is.Unique, "the line's own once");
+            Assert.That(choices.Count(t => t.Id == own.Id), Is.EqualTo(1));
+            Assert.That(choices.Where(t => !Traction.TramTrackFits(t, 1450)).Select(t => t.Id), Is.Empty, "every card is a tram that runs on the line's track");
+            Assert.That(choices.Exists(t => t.Id.StartsWith("tram.hill")), Is.False, "a metre-gauge tram is not built to it");
+
+            TransitVehicleType heritage = TransitVehicleCatalog.Type("tram.heritage");
+            Assert.That(TransitVehicleCatalog.BuildsForLine(heritage, own)[0].Id, Is.EqualTo("tram.heritage@1450"), "asked for by its plain id, it is built to the line's gauge");
+            Assert.That(TransitVehicleCatalog.BuildsForLine(TransitVehicleCatalog.Type("tram.heritage@1458"), own).Select(t => t.Id), Is.EqualTo(new[] { "tram.heritage@1458" }), "a gauge named is kept");
+
+            TransitVehicleType standard = TransitVehicleCatalog.Type("tram.lowfloor");
+            Assert.That(TransitVehicleCatalog.ChoicesForLine(standard).Select(t => t.Id), Has.Member("tram.heritage"), "standard gauge: as before");
+            Assert.That(TransitVehicleCatalog.ForLine(heritage, TransitVehicleCatalog.Type("tram.lowfloor@1445"))?.Id, Is.EqualTo("tram.heritage"), "Milan's gauge takes standard trams");
+        }
+
+        /// <summary>And those of a train line on Iberian gauge.</summary>
+        [Test]
+        public void ATrainLineOnAnotherGaugeIsOfferedTrainsBuiltToIt()
+        {
+            RailRules.Current = RailRules.Default();
+            TransitVehicleType own = TransitVehicleCatalog.Type("commuter.emu4@1668");
+            Assert.That(own, Is.Not.Null);
+            List<string> choices = TransitVehicleCatalog.ChoicesForLine(own).Select(t => t.Id).ToList();
+            Assert.That(choices, Has.Member("regional.dmu2@1668"));
+            Assert.That(choices, Has.Member("commuter.emu4@1668"));
+            Assert.That(choices, Has.No.Member("commuter.emu4"));
+            Assert.That(choices, Is.Unique);
+            Assert.That(TransitVehicleCatalog.BuildsForLine(TransitVehicleCatalog.Type("regional.dmu2"), own)[0].GaugeMm, Is.EqualTo(1668));
+
+            TransitVehicleType bus = TransitVehicleCatalog.Type("bus.city");
+            Assert.That(TransitVehicleCatalog.BuildsForLine(bus, bus), Is.EqualTo(new[] { bus }));
+        }
+
         [Test]
         public void StandardTramsAreBuiltToTheGaugesOnlyTramsUse()
         {

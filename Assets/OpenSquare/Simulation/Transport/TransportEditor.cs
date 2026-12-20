@@ -1417,6 +1417,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BusLine line = em.GetComponentData<BusLine>(e);
+            List<TransitVehicleType> builds = null;
             if (colour.HasValue)
             {
                 if (colour.Value < 0 || colour.Value > 0xFFFFFF)
@@ -1490,7 +1491,9 @@ namespace OpenSquare.Simulation.Transport
                     return Translations.Mark("Buses only: that vehicle cannot run on a bus line.");
                 }
 
-                line.VehicleType = new FixedString32Bytes(vehicleType);
+                // Its builds to other gauges, the line's first: a line on 1450 mm track takes the model built for it (#1315).
+                builds = TransitVehicleCatalog.BuildsForLine(type, TransitVehicleCatalog.Type(line.VehicleType.ToString()));
+                line.VehicleType = new FixedString32Bytes(builds[0].Id);
             }
 
             if (operatorId != null)
@@ -1527,8 +1530,15 @@ namespace OpenSquare.Simulation.Transport
             {
                 var current = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) current.Add(s.Stop);
-                string cut = PlatformsTooShort(em, current, line.VehicleType.ToString()) ??
-                             CannotReach(em, line.Depot, current, line.VehicleType.ToString(), (LineShape)line.Shape, OutsidePoint(em, line));
+                string Cut(string model) => PlatformsTooShort(em, current, model) ?? CannotReach(em, line.Depot, current, model, (LineShape)line.Shape, OutsidePoint(em, line));
+                string cut = Cut(line.VehicleType.ToString());
+                for (int i = 1; cut != null && builds != null && i < builds.Count; i++)
+                {
+                    if (Cut(builds[i].Id) != null) continue;
+                    line.VehicleType = new FixedString32Bytes(builds[i].Id);
+                    cut = null;
+                }
+
                 if (cut != null)
                 {
                     return cut;

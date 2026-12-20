@@ -487,7 +487,7 @@ namespace OpenSquare.UI
             LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, DwellModel.PlannedSeconds(line.Type), line.Termini.Count);
             var sb = new StringBuilder();
             sb.Append(Translations.T("Line {0}: round {1:0.0} km", number, g.RoundKm)).Append('\n');
-            foreach (FleetEstimate e in FleetEstimate.Compare(g, t, TransitVehicleCatalog.Types.Where(v => TransitModes.GuidewayOf(v.Mode) == TransitModes.GuidewayOf(line.Type.Mode))))
+            foreach (FleetEstimate e in FleetEstimate.Compare(g, t, TransitVehicleCatalog.ChoicesForLine(line.Type)))
             {
                 sb.Append(e.Type.Id == line.Type.Id ? "> " : "  ");
                 sb.Append(Translations.T("{0} ({1}): {2} in service, fleet {3} · {4} places an hour at peak · {5} a year ({6} running, {7} fleet) · {8:0.0} t CO2",
