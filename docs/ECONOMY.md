@@ -1352,8 +1352,14 @@ between them). The map mode "Firms that need help" (`firms-in-need`, `EconomyLen
 and `UI/Hud/EconomyLensOverlay.cs`) colours the ground within 150 m of each firm
 by how many needs stand there; its legend names the three worst firms where the
 camera looks, each with what is short and what would help. It is built at most
-every five seconds of real time, never in the tick. Not yet: a list longer than
-eight in the panel.
+every five seconds of real time, never in the tick.
+
+The panel (#753, wave 12) shows the worst eight; a button at the foot of the
+list opens every firm in need and back, and a button a kind of need (workers,
+customers, unsold goods, short of inputs, held back) cuts the list to that kind
+(click again for all). `FirmNeedLists` (`FirmNeeds.cs`) counts and cuts the
+list. The statistics window's Economy tab gives the count of each kind and a
+button that switches the map mode on.
 
 ### Residents working in other towns on the map (issue #682)
 
@@ -1363,6 +1369,9 @@ region (`OutCommuterMap`, from `EconomyWorld.OutsideJobs`): the more of them
 live there, the darker. Its legend says how many live where the camera looks,
 which towns they work in, and how many in all. The economy panel already lists
 them by region with their pay. They still use no road capacity at the edge.
+Since wave 12 the statistics window's Economy tab shows the total and a tile for
+each of the first eight towns they work in (a snapshot of now: no history is
+kept and nothing is saved), with a button that switches the map mode on.
 
 ### Budget forecast (issue #667)
 
@@ -1451,7 +1460,7 @@ loops to Burst jobs is the path if cities of hundreds of thousands need it.
   by an in-commuter before a resident working outside is called back, which
   only happens at the month's end; the Economy panel lists them by neighbouring
   region with their pay together (`EconomyWorld.OutCommutersByRegion`, issue
-  #682); the statistics window does not show them yet (the map mode does); regions' jobs do not move with whom they hire from the city.
+  #682); regions' jobs do not move with whom they hire from the city.
 - A governed neighbour (#305) retires its region, but its coarse residents
   and jobs do not yet become households and firms of their own (see
   "Governed neighbours" in [PEOPLE.md](PEOPLE.md)); in-commuters it lent

@@ -3250,8 +3250,17 @@ reads. The map mode "Goods on their way" (`cargo-flows`, `CargoLensMap` in
 colours the ground within 150 m of where a load starts or ends a trip by the
 tonnes touching it; its legend gives the tonnes leaving and arriving where the
 camera looks, the tonnes by carrier and the heaviest flow. It is built at most
-every five seconds of real time. Not yet: the flows drawn as lines between
-places, and a choice of one kind of goods or carrier.
+every five seconds of real time. While the map mode is up the 30 heaviest flows
+are also drawn as straight lines between the centres of their two squares
+(`CargoLensMap.Lines`, `UI/Hud/FlowLinesOverlay.cs`; wave 12): coloured by
+carrier (orange lorries, blue freight trains, teal ships, purple planes, grey
+pipelines), as wide as their tonnes (by square root), with a head at the end the
+goods go to. Lines between a square and itself are left out. The legend has a
+row for each carrier on its way, in the carrier's colour with its tonnes: click
+it to hide or show that carrier's lines and colours; and a row that goes through
+the goods on their way, one at a time, then all again. The choice
+(`CargoFilter`) lasts the session and is never saved. Not yet: lines that follow
+the roads, rails and sea lanes instead of running straight.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
