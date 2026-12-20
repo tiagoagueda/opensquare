@@ -781,7 +781,6 @@
     <Compile Include="$(OsDir)Tests\EditMode\JunctionCacheTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneConnectorTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneJointLinkTests.cs" />
-    <Compile Include="$(OsDir)Tests\EditMode\TramFormsLaneTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PathfinderHierarchyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetLiftLinkTests.cs" />
     <Compile Include="JunctionFixtures\*.cs" />

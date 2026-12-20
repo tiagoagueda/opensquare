@@ -818,7 +818,7 @@ namespace OpenSquare.UI
                     if (m_SegNet[b] != TrackNetwork.Rail) continue;
                     RailCrossSection rb = m_SegRail[b];
                     if (ra == null || rb == null) continue; // a gauge changer joins two gauges by design
-                    gauge |= !(Carries(ra, rb.GaugeMm) || Carries(ra, rb.SecondGaugeMm) || Carries(rb, ra.GaugeMm));
+                    gauge |= !ra.SharesGauge(rb);
                     electric |= ra.Electrification != rb.Electrification;
                     power |= ra.Electrification != Electrification.None && rb.Electrification != Electrification.None && !ra.Power.Equals(rb.Power);
                     kind |= ra.Kind != rb.Kind;
@@ -840,8 +840,6 @@ namespace OpenSquare.UI
             if (kind) Report("rail-kind-change", AuditSeverity.Info, id, p.x, p.y, p.z, list);
             if (forbidden) Report("level-crossing-forbidden", AuditSeverity.Warning, id, p.x, p.y, p.z, $"a {noCrossing.Kind} line ({noCrossing.Electrification}) meets a road on the level; {list}");
         }
-
-        static bool Carries(RailCrossSection rail, int gaugeMm) => gaugeMm > 0 && (rail.GaugeMm == gaugeMm || rail.SecondGaugeMm == gaugeMm);
 
         // ---------- Duplicates and crossings ----------
 

@@ -193,6 +193,10 @@ namespace OpenSquare.Core.Rail
 
         public bool IsDualGauge => SecondGaugeMm > 0;
 
+        /// <summary>Whether the two tracks have a gauge in common. 0 is the guide rail as a first gauge, and none as a second one.</summary>
+        public bool SharesGauge(RailCrossSection o) =>
+            GaugeMm == o.GaugeMm || (SecondGaugeMm > 0 && (SecondGaugeMm == o.GaugeMm || SecondGaugeMm == o.SecondGaugeMm)) || (o.SecondGaugeMm > 0 && o.SecondGaugeMm == GaugeMm);
+
         /// <summary>Third rail formations are fenced along their whole length and cannot cross roads on the level.</summary>
         public bool Fenced => Electrification == Electrification.ThirdRail;
 

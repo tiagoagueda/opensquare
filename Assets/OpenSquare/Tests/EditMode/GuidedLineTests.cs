@@ -161,6 +161,23 @@ namespace OpenSquare.Tests
 
         // ---------------------------------------------------------------- track of its own (#1283)
 
+        /// <summary>The network audit warned at every joint of Paris T5: two guide rails meeting are no gauge mismatch (#1307).</summary>
+        [Test]
+        public void GuideRailsShareAGaugeAndASecondGaugeOfNoneDoesNot()
+        {
+            RailCrossSection Rail(int gauge, int second = 0) => new RailCrossSection
+            {
+                Kind = RailKind.LightRail,
+                Strips = { new RailStrip(RailStripType.Track, 3.2f, TrackDirection.Forward, TrackRole.Main, gauge, second) }
+            };
+            RailCrossSection guided = Rail(CentralRail.GaugeMm), standard = Rail(1435), iberian = Rail(1668), dual = Rail(1668, 1435);
+            Assert.That(guided.SharesGauge(guided), Is.True);
+            Assert.That(guided.SharesGauge(standard) || standard.SharesGauge(guided), Is.False);
+            Assert.That(guided.SharesGauge(dual) || dual.SharesGauge(guided), Is.False);
+            Assert.That(dual.SharesGauge(standard) && standard.SharesGauge(dual) && iberian.SharesGauge(dual), Is.True);
+            Assert.That(standard.SharesGauge(iberian), Is.False);
+        }
+
         [Test]
         public void LightRailHasACentralRailFormAndNoOtherKindHas()
         {
