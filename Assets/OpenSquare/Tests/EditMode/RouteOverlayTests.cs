@@ -462,6 +462,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void RoutesAcrossARegion()
         {
             var region = new Region(165);

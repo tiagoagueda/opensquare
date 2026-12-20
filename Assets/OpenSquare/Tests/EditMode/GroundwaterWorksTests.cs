@@ -178,6 +178,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SoftGroundSinksOverTimeWhereTheTableIsLoweredAndRockDoesNot()
         {
             GroundwaterField field = Field();

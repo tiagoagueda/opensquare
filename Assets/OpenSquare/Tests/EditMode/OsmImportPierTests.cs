@@ -107,6 +107,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AFlyoverOverAGroundRoadLeavesItRoomInEitherOsmOrder()
         {
             // Wherever the road under it crosses, the flyover built first keeps its piers off it, and the road is built.

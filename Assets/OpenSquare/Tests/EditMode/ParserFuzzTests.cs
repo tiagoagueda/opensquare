@@ -326,6 +326,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void MutatedTiffsOnlyEverThrowInvalidData()
         {
             byte[][] seeds = { Tiff(16, false), Tiff(16, true) };

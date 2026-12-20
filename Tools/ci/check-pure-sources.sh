@@ -14,14 +14,21 @@ if ! command -v dotnet >/dev/null 2>&1; then
   exit 1
 fi
 
-# msbuild prints backslashes on Windows (also JSON-escaped as \\): use forward slashes.
-linked="$(cd DotNet && dotnet msbuild OpenSquare.Pure/OpenSquare.Pure.csproj -getItem:Compile 2>/dev/null; \
-          dotnet msbuild OpenSquare.Pure.Tests/OpenSquare.Pure.Tests.csproj -getItem:Compile 2>/dev/null)" \
-  || { echo "check-pure-sources: dotnet msbuild failed" >&2; exit 1; }
-linked="$(sed 's#\\\\#/#g; s#\\#/#g' <<<"$linked")"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 
-grep -rLE '\b(UnityEngine|UnityEditor|Unity\.[A-Z])' --include='*.cs' Assets/OpenSquare | sort | while read -r f; do
-  if ! grep -q "\"FullPath\": \"[^\"]*/${f}\"" <<<"$linked"; then
-    echo "not linked: $f"
-  fi
-done
+# Both projects at once: an evaluation takes seconds, and they don't depend on each other.
+list() { (cd DotNet && dotnet msbuild "$1/$1.csproj" -getItem:Compile) > "$work/$1.json" 2> /dev/null; }
+list OpenSquare.Pure & pure=$!
+list OpenSquare.Pure.Tests & tests=$!
+code=0
+wait "$pure" || code=1
+wait "$tests" || code=1
+if [ $code -ne 0 ]; then echo "check-pure-sources: dotnet msbuild failed" >&2; exit 1; fi
+
+# msbuild prints backslashes on Windows (also JSON-escaped as \\): use forward slashes.
+sed -n 's#\\\\#/#g; s#\\#/#g; s#.*"FullPath": ".*/\(Assets/OpenSquare/[^"]*\)".*#\1#p' "$work"/*.json | sort -u > "$work/linked"
+if [ ! -s "$work/linked" ]; then echo "check-pure-sources: msbuild listed no files" >&2; exit 1; fi
+grep -rLE '\b(UnityEngine|UnityEditor|Unity\.[A-Z])' --include='*.cs' Assets/OpenSquare | sort > "$work/candidates"
+# One pass over both lists, not a search of the project's files for each candidate (issue #1302).
+awk 'NR == FNR { linked[$0] = 1; next } !($0 in linked) { print "not linked: " $0 }' "$work/linked" "$work/candidates"

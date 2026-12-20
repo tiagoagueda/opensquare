@@ -365,6 +365,7 @@ namespace OpenSquare.Tests
         static bool OnGround(Aircraft a) => !a.Airborne && a.Phase != FlightPhase.Landing && a.Phase != FlightPhase.Climb;
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ABusyAirportForHoursWithNoPlaneTaxiingThroughAnother()
         {
             var fields = new[] { Field(7, 12, 40) };

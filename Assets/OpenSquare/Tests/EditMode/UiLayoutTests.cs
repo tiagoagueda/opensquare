@@ -14,6 +14,7 @@ using Object = UnityEngine.Object;
 
 namespace OpenSquare.Tests
 {
+    [Category(TestCategories.Text)]
     public class UiLayoutTests
     {
         GameObject host;
@@ -21,9 +22,13 @@ namespace OpenSquare.Tests
         PanelSettings panel;
         RenderTexture target;
 
+        [Category(TestCategories.Slow)]
         [UnityTest] public IEnumerator English100() => Check(1f, "en-GB");
+        [Category(TestCategories.Slow)]
         [UnityTest] public IEnumerator English160() => Check(1.6f, "en-GB");
+        [Category(TestCategories.Slow)]
         [UnityTest] public IEnumerator Portuguese100() => Check(1f, "pt-PT");
+        [Category(TestCategories.Slow)]
         [UnityTest] public IEnumerator Portuguese160() => Check(1.6f, "pt-PT");
 
         IEnumerator Check(float scale, string language)

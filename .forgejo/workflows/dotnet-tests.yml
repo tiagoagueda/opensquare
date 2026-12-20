@@ -1,7 +1,8 @@
 # Plain .NET tests of the Unity-free code (DotNet/OpenSquare.Pure.sln), on
 # every push and pull request. Needs no Unity and no license. Runs on the
 # shared Linux runner (label ubuntu-latest), in the same Node image Postulo's
-# CI uses, so the JavaScript actions work. About five minutes. It runs
+# CI uses, so the JavaScript actions work. How long it takes: docs/CI.md,
+# "How long CI takes". It runs
 # Tools/ci/check.sh: the tests, the report relay's tests and publish
 # (Tools/report-relay, issue #1005), the other checks and the static checks.
 # One .NET 10 SDK serves them all (issue #1032).
@@ -26,6 +27,14 @@ concurrency:
 jobs:
   test:
     name: Unity-free tests
+    # One run per commit (issue #1302): a pull request from a branch of this repository
+    # had its checks on the push of the same commit. A pull request from a fork runs here,
+    # and so does an AGit one (git push origin HEAD:refs/for/main), which pushes no branch:
+    # its head is refs/pull/<number>/head of this repository.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      startsWith(github.event.pull_request.head.ref, 'refs/pull/')
     runs-on: ubuntu-latest
     container:
       image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
@@ -54,8 +63,9 @@ jobs:
       - name: Check the change
         # The same script a contributor runs (Tools/ci/check.sh, issues #1033
         # and #1035), so the two cannot drift. It runs every check even when
-        # an earlier one failed, prints a summary and fails if any did. In
-        # order: the tests twice (the second under pt-PT, issue #525), the
+        # an earlier one failed, four at once (the container has 3 GB),
+        # prints a summary and fails if any did. In
+        # order: the build, the tests twice (the second under pt-PT, issue #525), the
         # translation template (warnings only, issue #594), the Unity-free
         # files not covered yet, the asset generators (issue #440), the
         # mirror's README (issue #622), the workflows' guard (issue #1042),
@@ -63,7 +73,15 @@ jobs:
         # #1004, #1005, #1020, #1072), the Bitcoin QR code (issue #822), the
         # website (issues #855, #853), the report relay, and the static checks. PowerShell's
         # analyser needs PowerShell, which this container does not have.
-        run: bash Tools/ci/check.sh --skip powershell
+        # A push to weblate changes only translation files: text checks only (issue #1300).
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" = refs/heads/weblate ]; then
+            bash Tools/ci/check.sh --jobs 4 --only strings,strings-pt,i18n,secrets
+          else
+            bash Tools/ci/check.sh --jobs 4 --skip powershell
+          fi
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1

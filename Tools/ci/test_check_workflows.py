@@ -43,6 +43,18 @@ class RepositoryTests(unittest.TestCase):
             self.assertTrue(cw.is_container_job(job) and job["container"], name)
 
 
+    def test_the_full_run_of_a_pull_request_is_asked_for_from_a_container(self):
+        # unity-pr.yml holds a token that may write: a container job, for this repository's
+        # branches only, running main's script, never the pull request's (issue #1303).
+        text = read("unity-pr.yml")
+        flow = cw.parse_workflow(text)
+        self.assertEqual(flow["events"], ["pull_request"])
+        self.assertTrue(cw.is_container_job(flow["jobs"]["full"]) and flow["jobs"]["full"]["container"])
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", text)
+        self.assertIn("ref: ${{ github.event.repository.default_branch }}", text)
+        self.assertTrue(cw.check_text(text.replace("runs-on: ubuntu-latest", "runs-on: unity"), "unity-pr.yml"))
+
+
 class ExploitTests(unittest.TestCase):
     """The scan's scenario: a pull request edits a workflow of its own head commit."""
 

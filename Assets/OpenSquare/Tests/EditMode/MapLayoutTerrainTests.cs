@@ -19,6 +19,7 @@ namespace OpenSquare.Tests
     /// before, and the road to the outside is found. The shapes alone are
     /// tested in .NET (<see cref="MapLayoutsTests"/>).
     /// </summary>
+    [Category(TestCategories.Slow)]
     public class MapLayoutTerrainTests
     {
         static ProceduralSettings Make(uint seed, float level, SideKind north, SideKind east, SideKind south, SideKind west,

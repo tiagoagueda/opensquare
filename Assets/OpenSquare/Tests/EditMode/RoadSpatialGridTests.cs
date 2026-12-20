@@ -263,6 +263,7 @@ namespace OpenSquare.Tests
         }
 
         [Test, Category(Benchmark.Category)]
+        [Category(TestCategories.Slow)]
         public void StreetImportOfACity()
         {
             // About 10 000 pieces: a district of Lisbon. Before the index each piece scanned every road built before it.

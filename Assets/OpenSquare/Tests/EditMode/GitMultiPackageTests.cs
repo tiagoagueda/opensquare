@@ -274,6 +274,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ARenameMayNotChangeTheKey()
         {
             ModSigningKey author = ModSigningKey.Generate("Author", 2048);
@@ -308,6 +309,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AnUpdateMayNotChangeTheKeyOfAnyPackage()
         {
             ModSigningKey author = ModSigningKey.Generate("Author", 2048);

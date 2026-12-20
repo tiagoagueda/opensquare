@@ -400,6 +400,7 @@ namespace OpenSquare.Tests
 
         [TestCase(SessionKind.Mesh)]
         [TestCase(SessionKind.Star)]
+        [Category(TestCategories.Slow)]
         public void APasswordGameLinksOverTcpAndEveryoneSeesTheSameGameKey(SessionKind kind)
         {
             var settings = new SessionSettings { Kind = kind, TimeoutMs = 5000, HeartbeatMs = 200 };
