@@ -32,6 +32,9 @@ namespace OpenSquare.UI
         PropTool m_Tool;
         int m_RegisteredFor = -1;
 
+        /// <summary>The blueprint catalogue's generation the blueprints row was listed for (#688).</summary>
+        int m_BlueprintsFor = -1;
+
         /// <summary>The road traffic side the menu was listed for: only the props that fit it are offered.</summary>
         TrafficSide m_RegisteredSide;
 
@@ -67,7 +70,8 @@ namespace OpenSquare.UI
             }
 
             // The HUD clears its entries when a city closes; a new game brings new packages.
-            if (!HudRegistry.Tools.Any(t => t.Group == Group) || m_RegisteredFor != AssetCatalog.Generation || m_RegisteredSide != RoadSide)
+            if (!HudRegistry.Tools.Any(t => t.Group == Group) || m_RegisteredFor != AssetCatalog.Generation || m_RegisteredSide != RoadSide
+                || m_BlueprintsFor != Core.Blueprints.BlueprintCatalog.Generation)
             {
                 Register();
             }
@@ -118,6 +122,7 @@ namespace OpenSquare.UI
             PropTool tool = m_Tool;
             m_RegisteredFor = AssetCatalog.Generation;
             m_RegisteredSide = RoadSide;
+            m_BlueprintsFor = Core.Blueprints.BlueprintCatalog.Generation;
             foreach (HudTool old in HudRegistry.Tools.Where(t => t.Group == Group).ToList()) HudRegistry.Unregister(old.Id);
             foreach (HudMenuOption old in HudRegistry.Options.Where(o => o.Group == Group).ToList()) HudRegistry.UnregisterOption(old.Id);
 
@@ -149,7 +154,7 @@ namespace OpenSquare.UI
             });
             HudRegistry.Register(new HudTool
             {
-                Id = "props.copy", Group = Group, Order = Order, Name = "Copy, turn and mirror placed props and buildings", Icon = IconKind.CopyDay, LucideIcon = "copy",
+                Id = "props.copy", Group = Group, Order = Order, Name = "Copy, turn and mirror props, buildings, roads and lines; save and share blueprints", Icon = IconKind.CopyDay, LucideIcon = "copy",
                 IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Copy),
                 Toggle = () => tool.Toggle(PropTool.Mode.Copy),
                 Hint = () => tool.Hint(),
@@ -248,6 +253,9 @@ namespace OpenSquare.UI
                 Id = "props.brush.size", Group = Group, Row = "brush", Order = 113, Name = "Width of the brush ([ and ])",
                 LucideIcon = "paintbrush", Value = () => DisplayUnits.Length(tool.BrushRadius * 2f), Select = () => tool.ScaleBrush(1.25f),
             });
+
+            // Blueprints: save the copy, share it as text, and a tile per blueprint of the loaded packages (#688).
+            BlueprintMenu.Register(tool, Group, 200);
         }
 
         /// <summary>The pictogram of a prop: the one its file names when the game has it, else one for trees or a generic one.</summary>

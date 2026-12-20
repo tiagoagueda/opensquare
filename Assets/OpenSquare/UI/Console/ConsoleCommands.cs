@@ -95,6 +95,7 @@ namespace OpenSquare.UI
             RailConsoleCommands.Register();
             ZoningConsole.Register();
             AssetConsole.Register();
+            BlueprintMenu.RegisterConsole();   // #688
 
             Register(new ConsoleCommand
             {

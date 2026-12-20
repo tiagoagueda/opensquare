@@ -129,6 +129,12 @@ namespace OpenSquare.Scripting
             Core.Roads.Lanes.RoadPresetLoader.Load(resolution.LoadOrder, presetErrors);
             foreach (string e in presetErrors) Debug.LogWarning("OpenSquare: " + e);
 
+            // Blueprints from every package that lists them (issue #688, docs/MODDING.md "Blueprint files"), after the
+            // presets their roads are built from. A broken file is left out and reported.
+            var blueprintErrors = new List<string>();
+            Core.Blueprints.BlueprintCatalog.Current = Core.Blueprints.BlueprintCatalog.Load(resolution.LoadOrder, blueprintErrors);
+            foreach (string e in blueprintErrors) Debug.LogWarning("OpenSquare: " + e);
+
             // Transport types and tunnel profiles from every package (issue #79; core.transport has the base
             // game's, always loaded first). A broken file or type is left out and reported.
             var transportErrors = new List<string>();

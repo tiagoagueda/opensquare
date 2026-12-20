@@ -38,10 +38,29 @@ namespace OpenSquare.Core.Blueprints
         public const int MaxPerPackage = 500;
 
         /// <summary>The game's catalogue, made as packages load (<c>GameContent</c>); empty until then.</summary>
-        public static BlueprintCatalog Current { get; set; } = new BlueprintCatalog();
+        public static BlueprintCatalog Current
+        {
+            get => s_Current;
+            set
+            {
+                s_Current = value ?? new BlueprintCatalog();
+                Generation++;
+            }
+        }
+
+        static BlueprintCatalog s_Current = new BlueprintCatalog();
+
+        /// <summary>Counts up each time the catalogue changes (loaded again, a blueprint saved or deleted): the menu lists again.</summary>
+        public static int Generation { get; private set; }
 
         /// <summary>Raised when an entry is added or removed after loading (a blueprint saved or deleted), for the menu.</summary>
         public static event Action Changed;
+
+        static void Say()
+        {
+            Generation++;
+            Changed?.Invoke();
+        }
 
         readonly List<BlueprintEntry> m_Entries = new List<BlueprintEntry>();
 
@@ -192,14 +211,14 @@ namespace OpenSquare.Core.Blueprints
         public void Add(BlueprintEntry entry)
         {
             Put(entry);
-            Changed?.Invoke();
+            Say();
         }
 
         /// <summary>Takes the entry with this key out; false when there was none.</summary>
         public bool Remove(string key)
         {
             bool removed = m_Entries.RemoveAll(e => e.Key == key) > 0;
-            if (removed) Changed?.Invoke();
+            if (removed) Say();
             return removed;
         }
 

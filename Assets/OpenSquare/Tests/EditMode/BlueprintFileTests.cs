@@ -204,6 +204,44 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACopyKnowsWhereItWasTakenFromAndTheCatalogueCountsItsChanges()
+        {
+            PlacedGroup group = PlacedGroup.Of(new List<(string, float, float, float)> { ("ana.blocks/bench", 100f, 40f, 0f), ("ana.blocks/bench", 110f, 60f, 0f) });
+            Assert.That(group.OriginX, Is.EqualTo(105f).Within(1e-4f));
+            Assert.That(group.OriginZ, Is.EqualTo(50f).Within(1e-4f));
+
+            BlueprintCatalog before = BlueprintCatalog.Current;
+            try
+            {
+                int start = BlueprintCatalog.Generation;
+                BlueprintCatalog.Current = new BlueprintCatalog();
+                Assert.That(BlueprintCatalog.Generation, Is.EqualTo(start + 1));
+                int changed = 0;
+                void Count() => changed++;
+                BlueprintCatalog.Changed += Count;
+                try
+                {
+                    var b = new Blueprint { Name = "Bench" };
+                    b.Props.Add(new Blueprint.Prop { AssetId = "ana.blocks/bench", Size = 1f });
+                    BlueprintCatalog.Current.Add(BlueprintCatalog.Entry("ana.blocks", "blueprints/bench.json", b, null));
+                    Assert.That(BlueprintCatalog.Current.Remove("ana.blocks/blueprints/bench"), Is.True);
+                    Assert.That(BlueprintCatalog.Current.Remove("ana.blocks/blueprints/bench"), Is.False);
+                }
+                finally
+                {
+                    BlueprintCatalog.Changed -= Count;
+                }
+
+                Assert.That(changed, Is.EqualTo(2));
+                Assert.That(BlueprintCatalog.Generation, Is.EqualTo(start + 3));
+            }
+            finally
+            {
+                BlueprintCatalog.Current = before;
+            }
+        }
+
+        [Test]
         public void ThePlayersOwnComeFirst()
         {
             var catalog = new BlueprintCatalog();

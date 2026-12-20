@@ -153,6 +153,12 @@ namespace OpenSquare.Core.Assets
         /// <summary>Whether it is mirrored from how it was picked up.</summary>
         public bool Mirrored { get; private set; }
 
+        /// <summary>Where the group's middle stood when it was copied, on the map (issue #688): a blueprint's picture is taken there.</summary>
+        public float OriginX { get; private set; }
+
+        /// <inheritdoc cref="OriginX"/>
+        public float OriginZ { get; private set; }
+
         /// <summary>
         /// The group of the assets given, each its full id, map position and heading:
         /// its middle is the middle of their bounds, so it turns about where it looks
@@ -262,6 +268,8 @@ namespace OpenSquare.Core.Assets
 
             if (items == 0 && pieces == 0) return g;
             float cx = (minX + maxX) * 0.5f, cz = (minZ + maxZ) * 0.5f;
+            g.OriginX = cx;
+            g.OriginZ = cz;
             for (int i = 0; i < items; i++)
             {
                 g.m_Items.Add(new Item(placed[i].assetId, placed[i].x - cx, placed[i].z - cz, Wrap(placed[i].yaw), placed[i].size > 0f ? placed[i].size : 1f));
