@@ -64,6 +64,16 @@ Shader "OpenSquare/Terrain"
             float _TideLevel;
             float _OsBedBand;
 
+            // The land cover's tint (WoodsPresenter, issue #956): woods, heath, marsh and rock seen from afar,
+            // where their trees are no longer drawn. rgb the colour, a how much it covers the ground; one texel per
+            // cell of _OsCoverRect (x, z of the corner, 1 / width, 1 / length). _OsCoverActive is 0 with no cover
+            // drawn; the tint grows from _OsCoverFade.x to _OsCoverFade.y metres from the camera.
+            float _OsCoverActive;
+            float4 _OsCoverRect;
+            float4 _OsCoverFade;
+            TEXTURE2D(_OsCoverTex);
+            SAMPLER(sampler_linear_clamp);
+
             TEXTURE2D(_OverlayTex);
             SAMPLER(sampler_point_clamp);
 
@@ -148,6 +158,15 @@ Shader "OpenSquare/Terrain"
                 // Ground a reservoir covers when full but not now: bare, silty bank, no grass or snow.
                 half3 bankMud = lerp(half3(0.47, 0.42, 0.34), half3(0.38, 0.34, 0.28), variation);
                 albedo = lerp(albedo, bankMud, smoothstep(0.0, 0.25, input.bank));
+                // Woods, heath, marsh and rock (#956): a light shade under the drawn trees, their canopy's colour beyond them.
+                if (_OsCoverActive > 0.5 && h > 0.0)
+                {
+                    float2 coverUv = (xz - _OsCoverRect.xy) * _OsCoverRect.zw;
+                    half4 cover = SAMPLE_TEXTURE2D(_OsCoverTex, sampler_linear_clamp, coverUv);
+                    float far = smoothstep(_OsCoverFade.x, _OsCoverFade.y, distance(input.positionWS, _WorldSpaceCameraPos));
+                    half3 canopy = cover.rgb * (0.85 + 0.3 * variation);
+                    albedo = lerp(albedo, canopy, cover.a * (0.3 + 0.7 * far) * (1.0 - snowAmount * 0.6));
+                }
                 // Wet ground is darker.
                 albedo *= sky ? 1.0 - 0.25 * _OsWetness * (1.0 - snowAmount) : 1.0;
                 // Flat colours read as pastel under URP's bright ambient; deepen them.

@@ -186,6 +186,8 @@
     <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDrainage.cs" />
     <Compile Include="$(OsDir)Core\Terrain\LandCover.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Vegetation.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WoodsLayout.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
     <Compile Include="$(OsDir)Core\People\OutsideVisitors.cs" />

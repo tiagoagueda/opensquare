@@ -81,6 +81,12 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public static class LandCover
     {
+        /// <summary>
+        /// The layer a real map's import writes its land cover in (issue #956): a <see cref="LandCoverKind"/> + 1 a
+        /// cell, 0 where the map does not say. Maps imported before have none.
+        /// </summary>
+        public const string LayerName = "cover";
+
         /// <summary>Trees grow where the warmest month's mean reaches this, °C (the tree line).</summary>
         public const float TreeLineWarmestMonth = 10f;
 

@@ -152,6 +152,8 @@ namespace OpenSquare.Scripting
             // Names of people, firms and districts by culture (#774) and region kits (#771, docs/MODDING.md "Region kits"), the same way.
             Core.Naming.CultureNameCatalog.Current = Core.Naming.CultureNameCatalog.Load(resolution.LoadOrder, nameErrors);
             Core.Regions.RegionKitCatalog.Use(Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, nameErrors));
+            // The wild plants of each kind of climate (#956, vegetation/*.toml), drawn over the land cover.
+            Core.Terrain.VegetationCatalog.Current = Core.Terrain.VegetationCatalog.Load(resolution.LoadOrder, nameErrors);
             foreach (string e in nameErrors) Debug.LogWarning("OpenSquare: " + e);
 
             // Achievements from every package (docs/ACHIEVEMENTS.md). A broken file is left out and reported.
