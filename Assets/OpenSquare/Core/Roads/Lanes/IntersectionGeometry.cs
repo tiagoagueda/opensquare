@@ -49,6 +49,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>Where the arm's tram or railway tracks lie across it (#1258): the leftmost and the rightmost, metres right of its centre line looking away from the junction.</summary>
             public float2 TramTracks;
 
+            /// <summary>Whether cars can use the tram tracks' bed (setts, asphalt), not grass or ballast (#1325, <see cref="WithTram"/>).</summary>
+            public bool TramBedDrivable;
+
             /// <summary>The arm's kerbs (#1258): its carriageway's left and right edges, metres right of its centre line looking away from the junction (<see cref="WithTram"/>); both 0 when not known. The half-widths reach past them, to the far edges of the pavements.</summary>
             public float2 Carriageway;
 
@@ -135,6 +138,9 @@ namespace OpenSquare.Core.Roads.Lanes
             if (trams) RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
             RaiseForTramLoops(arms, result.Trims); // single track into double (#1279, #1324, IntersectionGeometry.TramLoops.cs); always, so a corner at the far end leaves it its room
 
+            // Where a tram's curve would cross a pavement's corner, it is rounded off (#1325, IntersectionGeometry.TramKerbs.cs).
+            List<List<System.Numerics.Vector2>> tramCurves = trams ? TramCurvesThrough(arms, result.Trims) : null;
+
             // Polygon: for each arm counter-clockwise, its right then left corner at the trimmed end, then the kerb corner.
             for (int k = 0; k < count; k++)
             {
@@ -145,7 +151,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 AddPoint(result.Polygon, p - rightOf * arms[a].LeftHalfWidth);
                 if (count >= 2 && corners[k].HasValue)
                 {
-                    AddPoint(result.Polygon, corners[k].Value);
+                    List<float2> rounded = trams ? RoundedCorner(arms, result.Trims, a, order[(k + 1) % count], corners[k].Value, tramCurves) : null;
+                    if (rounded == null) AddPoint(result.Polygon, corners[k].Value);
+                    else foreach (float2 r in rounded) AddPoint(result.Polygon, r);
                 }
                 else if (count == 2)
                 {

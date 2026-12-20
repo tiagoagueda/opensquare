@@ -1380,9 +1380,10 @@ Trams turn street corners as real track does in narrow streets:
   two-axle car 0.61 m out at 12 m). The corner's curve keeps 1.6 m from
   the kerb corners inside it; where the track's tightest curve still comes
   nearer, the junction card warns that the body sweeps over the kerb.
-  The kerb is not cut back for it yet: on narrow streets a 25 m
-  standard-gauge curve still crosses the pavement corner, and so does a
-  10.5 m narrow-gauge one where the streets meet at about 60° or less (#1325).
+  On narrow streets even the tightest curve would cross the pavement's corner
+  (18 m of standard gauge at a right angle, 10.5 m of narrow gauge at about 60°
+  or less), so there the corner is rounded off (#1325, "The kerb inside a tram
+  corner" below).
   `TramSweep` runs a car's body (8.4 m long, 2.65 m wide, its axles 2 m
   apart) along the track through the curve, its ends swinging out before and
   after it (#1291). No car parks where it passes over a parking lane, at a
@@ -1393,6 +1394,32 @@ Trams turn street corners as real track does in narrow streets:
   on, it passes a switch on its arm, where the curve begins; tracks
   crossing at a junction cross on the flat; three tram streets meeting are
   joined every way, a wye.
+- **The kerb inside a tram corner** (#1325, `TramKerbs`). Where the track's
+  curve would come within 1.6 m of the pavement, the kerb is rounded off: an
+  arc touching both kerbs, the smallest that keeps the trams clear, and never
+  longer than the arms are cut back. Where the kerb runs beside the track it is
+  the track's own curve, 16.4 m inside an 18 m one; with a traffic lane
+  between (the tram street) it is about 7 m at a right angle. The back of the pavement is rounded about the
+  same centre, so the pavement keeps its width. The drawing
+  (`RoadMeshBuilder.TramCorners.cs`, `JunctionPlate`) and the junction's
+  outline in the lane network (`IntersectionGeometry.TramKerbs.cs`) use the
+  same rule. The carriageway only grows, so cars lose no room; where the
+  track lies in grass or ballast, the lanes beside it keep their width round
+  the bend. A street that bends with its tracks is drawn with its strips on
+  arcs, and a bed of setts, grass or ballast follows the rails instead of
+  running out to the corner (on a deck, ballast still fills the whole slab).
+- **Is 25 m right for standard gauge?** (#1325, read 20 Dec 2026.) As the
+  open line's least and as the widest a street corner is made, yes; as the
+  least in a street, no, and the game does not use it there: a street corner
+  goes down to 18 m (`RailRules`' service figure, `TramCurves.MinRadius`).
+  Graebner, Jackson and Lovejoy, "Trackway Infrastructure Guidelines for Light
+  Rail Circulator Systems" (2007, on nacto.org), call 25 m an informal
+  standard of new lines, and list tighter: Sydney 20 m, Newark 19 m,
+  Portland and Tacoma 18 m (what the cars take), Melbourne 16.8 m, Boston and
+  San Francisco 12.8 m; Alstom's Citadis takes 18 m. A. Theiler (PROSE),
+  "Grundlagen der Spurführung", seminar on tram track under Germany's BOStrab
+  (Leipzig, 30 June 2026): curves down to 20 to 30 m are the rule, the extreme
+  just under 12 m. So 18 m stays: no figure was changed.
 - **Grades** are the rules', by gauge (#1260): 900 mm hill lines climb
   Lisbon's 13.8 %; each vehicle still climbs only its `max_gradient_pct`.
 

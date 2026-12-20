@@ -129,8 +129,10 @@ namespace OpenSquare.Core.Roads
         /// <paramref name="arms"/> meet (counter-clockwise, two or more), into
         /// <paramref name="shape"/>. Where two arms are kept apart only by their
         /// ends, every corner takes the nose rule of <see cref="JunctionCorners.Corner"/>.
+        /// A corner that a tram turning past it would cross is rounded off (#1325, <see cref="TramKerbs"/>): <paramref name="trams"/>
+        /// are the centre lines of the tracks that turn, <paramref name="clearance"/> how far from them a kerb stays.
         /// </summary>
-        public static void Build(Vector2 node, IReadOnlyList<Arm> arms, Shape shape)
+        public static void Build(Vector2 node, IReadOnlyList<Arm> arms, Shape shape, IReadOnlyList<List<Vector2>> trams = null, float clearance = 0f)
         {
             int n = arms.Count;
             shape.Clear(n);
@@ -206,6 +208,12 @@ namespace OpenSquare.Core.Roads
                     // A branch already curving away: the edges meet behind its end, inside the fan, which would fold over itself (#1203).
                     JunctionCorners.Corner(a, b, node, gap, false, shape.KerbScratch, shape.BackScratch);
                 }
+
+                if (trams != null && trams.Count > 0 && gap < Math.PI && !straightOn)
+                {
+                    TramKerbs.Round(shape.KerbScratch, shape.BackScratch, shape.CutAway[i], shape.CutAway[j], trams, clearance);
+                }
+
                 shape.Kerbs.AddRange(shape.KerbScratch);
                 shape.Backs.AddRange(shape.BackScratch);
                 shape.CornerCount[i] = shape.KerbScratch.Count;

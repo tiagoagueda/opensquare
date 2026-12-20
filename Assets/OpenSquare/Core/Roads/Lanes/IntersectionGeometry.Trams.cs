@@ -26,6 +26,7 @@ namespace OpenSquare.Core.Roads.Lanes
             bool lightRail = rail != null && rail.Kind == RailKind.LightRail;
             bool railway = rail != null && LaneNetworkBuilder.HasLoopSwitches(rail.Kind);
             float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+            bool drivable = true;
             for (int i = 0; i < away.Lanes.Count; i++)
             {
                 LaneType type = away.Lanes[i].Type;
@@ -33,6 +34,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 float offset = away.LaneOffset(i);
                 lo = math.min(lo, offset);
                 hi = math.max(hi, offset);
+                drivable &= SurfaceInfo.Of(away.Lanes[i].Surface).Drivable;
             }
 
             if (lo > hi) return arm;
@@ -44,6 +46,7 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             arm.TramRadius = TramCurves.MinRadius(away.TrackGaugeMm);
+            arm.TramBedDrivable = drivable;
             arm.LoopRadius = math.max(TramLoopRadius, arm.TramRadius);
             return arm;
         }
