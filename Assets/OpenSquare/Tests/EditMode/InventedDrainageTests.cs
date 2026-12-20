@@ -176,16 +176,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void OldMapsAndMapsLaidOutBySideAreNotWorn()
+        public void OldMapsAndMapsLaidOutBySideBeforeShapeThreeAreNotWorn()
         {
             MapDefinition d = Map;
             using var old = new ProceduralHeightSource(ProceduralSettings.Default(2026));
             Assert.That(old.DrainageFor(d), Is.Null, "a map made before keeps its ground");
             ProceduralSettings sides = ProceduralSettings.Fresh(2026);
+            sides.Shape = 2; // laid out by side before #958's side drainage
             sides.Layout = MapLayout.Sides;
             sides.West = SideKind.Sea;
             using var laid = new ProceduralHeightSource(sides);
-            Assert.That(laid.DrainageFor(d), Is.Null, "a map laid out by side keeps its own rivers");
+            Assert.That(laid.DrainageFor(d), Is.Null, "a map laid out by side before shape 3 keeps its own rivers");
             ProceduralSettings before = ProceduralSettings.Default(2026);
             before.Layout = MapLayout.Sides;
             before.West = SideKind.Sea;
@@ -240,7 +241,7 @@ namespace OpenSquare.Tests
             using (var map = new TerrainMap(d, new ProceduralHeightSource(s)))
             {
                 string json = MapStorage.Describe(map, "Shaped");
-                Assert.That(json, Does.Contain("\"Version\": 3"), "a game from before refuses it");
+                Assert.That(json, Does.Contain("\"Version\": 4"), "a game from before refuses it (version 4 since shape 3 and reserves, #956, #958)");
                 using TerrainMap loaded = MapStorage.FromDescription(json, null, out _);
                 ProceduralSettings back = ((ProceduralHeightSource)loaded.Source).Settings;
                 Assert.That((back.Shape, back.Coast, back.BaseElevation, back.Rivers, back.FeatureSize), Is.EqualTo((s.Shape, s.Coast, s.BaseElevation, s.Rivers, s.FeatureSize)));
@@ -254,7 +255,7 @@ namespace OpenSquare.Tests
                 Assert.That(((ProceduralHeightSource)loaded.Source).Settings.Shape, Is.EqualTo(0), "a map made before keeps its generator");
             }
 
-            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 4, \"Source\": \"procedural\"}", null, out _));
+            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 5, \"Source\": \"procedural\"}", null, out _));
         }
 
         [Test]

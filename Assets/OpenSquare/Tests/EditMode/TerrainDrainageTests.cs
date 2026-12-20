@@ -322,6 +322,65 @@ namespace OpenSquare.Tests
             }
         }
 
+        // A map laid out by side (#958): its east edge keeps the water in, and a river comes in at its middle.
+        static DrainageInputs EastRiver(int w, int l, float area, out int entry)
+        {
+            var inputs = new DrainageInputs { Closed = new bool[w * l], Inflow = new float[w * l] };
+            for (int j = 0; j < l; j++) inputs.Closed[j * w + w - 1] = true;
+            entry = l / 2 * w + w - 1;
+            inputs.Inflow[entry] = area;
+            return inputs;
+        }
+
+        [Test]
+        public void ARiverComingInFindsItsOwnWayAcrossAndLeavesByAnOpenSide()
+        {
+            const int w = 112, l = 112;
+            DrainageOptions o = Options();
+            DrainageInputs inputs = EastRiver(w, l, 16f * o.RiverArea, out int entry);
+            TerrainDrainage d = TerrainDrainage.Build(w, l, Cell, 0f, Hills(w, l, 5), o, inputs);
+
+            DrainageRiver river = null;
+            foreach (DrainageRiver r in d.Rivers)
+            {
+                if (r.Cells[0] == entry) river = r;
+            }
+
+            Assert.That(river, Is.Not.Null, "a river rises where the side's river comes in");
+            Assert.That(d.Accumulation[entry], Is.GreaterThanOrEqualTo(16f * o.RiverArea), "it carries the water from beyond the map");
+
+            // Down the water's way from where it comes in: never out by the closed side, always to the sea or an open edge.
+            int at = entry, steps = 0;
+            while (d.Receiver[at] >= 0 && steps++ < w * l) at = d.Receiver[at];
+            Assert.That(d.Ground[at] <= d.SeaLevel || at % w != w - 1, Is.True, "the water leaves by an open side or the sea, not the side it came in by");
+            Assert.That(at % w == w - 1 && d.Ground[at] > d.SeaLevel, Is.False);
+            for (int j = 0; j < l; j++)
+            {
+                int c = j * w + w - 1;
+                if (d.Ground[c] > d.SeaLevel) Assert.That(d.Receiver[c], Is.GreaterThanOrEqualTo(0), $"closed edge sample {j} drains inwards");
+            }
+
+            // The water it brings wears a valley: the ground along its first cells is lower than the raw ground.
+            float cut = 0f;
+            for (int k = 1; k < Math.Min(12, river.Cells.Length); k++) cut += d.Raw[river.Cells[k]] - d.Ground[river.Cells[k]];
+            Assert.That(cut, Is.GreaterThan(0f), "the river wears its valley");
+
+            TerrainDrainage again = TerrainDrainage.Build(w, l, Cell, 0f, Hills(w, l, 5), o, EastRiver(w, l, 16f * o.RiverArea, out _));
+            Assert.That(again.Ground, Is.EqualTo(d.Ground), "the same ground and inputs give the same bytes");
+        }
+
+        [Test]
+        public void EveryEdgeClosedWithNoSeaOpensThemAfterAll()
+        {
+            const int w = 40, l = 40;
+            var raw = new float[w * l];
+            for (int c = 0; c < raw.Length; c++) raw[c] = 50f + (c % w) * 0.5f;
+            var inputs = new DrainageInputs { Closed = new bool[w * l] };
+            for (int c = 0; c < raw.Length; c++) inputs.Closed[c] = true;
+            TerrainDrainage d = TerrainDrainage.Build(w, l, Cell, 0f, raw, Options(), inputs);
+            Assert.That(d.Receiver[0], Is.EqualTo(-1), "the water must leave somewhere: the edges are open");
+        }
+
         [Test]
         public void ABadGridIsRefused()
         {

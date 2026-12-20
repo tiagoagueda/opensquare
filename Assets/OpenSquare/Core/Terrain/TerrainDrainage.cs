@@ -98,6 +98,19 @@ namespace OpenSquare.Core.Terrain
     }
 
     /// <summary>
+    /// What a map brings to its drainage besides its ground (issue #958, maps laid out by side): edge samples that
+    /// keep the water in instead of letting it leave the map, and water coming in from beyond the map.
+    /// </summary>
+    public sealed class DrainageInputs
+    {
+        /// <summary>Per sample: true for an edge sample the water does not leave the map by. Null for none.</summary>
+        public bool[] Closed;
+
+        /// <summary>Per sample: the area whose water comes in there from beyond the map, square metres. Null for none.</summary>
+        public float[] Inflow;
+    }
+
+    /// <summary>
     /// Invented ground worn by water, and where its water drains (issue #958):
     /// once per map, on a coarse grid of the raw noise, a fixed number of rounds
     /// of erosion (running water cuts each cell towards the next one down,
@@ -140,6 +153,10 @@ namespace OpenSquare.Core.Terrain
         public readonly List<float> LakeLevels = new List<float>();
 
         public readonly List<DrainageRiver> Rivers = new List<DrainageRiver>();
+
+        // The edge samples the water does not leave by, and the water coming in from beyond the map (null for none).
+        bool[] m_Closed;
+        float[] m_Inflow;
 
         TerrainDrainage(int width, int length, float cell, float sea, float[] raw, DrainageOptions options)
         {
@@ -200,12 +217,29 @@ namespace OpenSquare.Core.Terrain
         /// Wears <paramref name="raw"/> (<paramref name="width"/> by <paramref name="length"/> samples,
         /// <paramref name="cell"/> metres apart) by water and works out its drainage. The array is not changed.
         /// </summary>
-        public static TerrainDrainage Build(int width, int length, float cell, float seaLevel, float[] raw, DrainageOptions options)
+        public static TerrainDrainage Build(int width, int length, float cell, float seaLevel, float[] raw, DrainageOptions options) =>
+            Build(width, length, cell, seaLevel, raw, options, null);
+
+        /// <summary>
+        /// As <see cref="Build(int, int, float, float, float[], DrainageOptions)"/>, with edges that keep the water in
+        /// and water coming in from beyond the map (<paramref name="inputs"/>, issue #958; null for none). Should every
+        /// edge be closed and no sea be on the map, the edges are all open after all: the water must leave somewhere.
+        /// </summary>
+        public static TerrainDrainage Build(int width, int length, float cell, float seaLevel, float[] raw, DrainageOptions options, DrainageInputs inputs)
         {
             if (width < 2 || length < 2) throw new ArgumentException("The grid needs at least 2 by 2 samples.");
             if (raw == null || raw.Length != width * length) throw new ArgumentException("The heights do not fit the grid.");
             var d = new TerrainDrainage(width, length, cell, seaLevel, raw, options);
             int n = width * length;
+            if (inputs?.Closed != null && inputs.Closed.Length == n) d.m_Closed = inputs.Closed;
+            if (inputs?.Inflow != null && inputs.Inflow.Length == n) d.m_Inflow = inputs.Inflow;
+            if (d.m_Closed != null)
+            {
+                bool any = false;
+                for (int c = 0; c < n && !any; c++) any = d.IsOutlet(c);
+                if (!any) d.m_Closed = null;
+            }
+
             var order = new int[n];
             var filled = new float[n];
             var receiver = new int[n];
@@ -243,8 +277,9 @@ namespace OpenSquare.Core.Terrain
 
         bool IsOutlet(int c)
         {
+            if (Ground[c] <= SeaLevel) return true;
             int i = c % Width, j = c / Width;
-            return i == 0 || j == 0 || i == Width - 1 || j == Length - 1 || Ground[c] <= SeaLevel;
+            return (i == 0 || j == 0 || i == Width - 1 || j == Length - 1) && (m_Closed == null || !m_Closed[c]);
         }
 
         // The eight neighbours, in a fixed order.
@@ -300,7 +335,9 @@ namespace OpenSquare.Core.Terrain
                 float best = 0f;
                 for (int e = 0; e < 8; e++)
                 {
-                    int nb = (j + s_Dz[e]) * Width + i + s_Dx[e];
+                    int ni = i + s_Dx[e], nj = j + s_Dz[e];
+                    if (ni < 0 || nj < 0 || ni >= Width || nj >= Length) continue; // a closed edge's sample
+                    int nb = nj * Width + ni;
                     float drop = filled[c] - filled[nb];
                     if (!(drop > 0f)) continue;
                     float slope = drop / (e < 4 ? Cell : diagonal);
@@ -317,7 +354,7 @@ namespace OpenSquare.Core.Terrain
         void Accumulate(int[] order, int[] receiver, float[] area)
         {
             float own = Cell * Cell;
-            for (int c = 0; c < area.Length; c++) area[c] = own;
+            for (int c = 0; c < area.Length; c++) area[c] = m_Inflow != null ? own + m_Inflow[c] : own;
             for (int k = order.Length - 1; k >= 0; k--)
             {
                 int c = order[k];

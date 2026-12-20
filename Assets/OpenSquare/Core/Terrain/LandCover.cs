@@ -33,6 +33,18 @@ namespace OpenSquare.Core.Terrain
         Much = 2,
     }
 
+    /// <summary>How much of an invented map's natural land is nature reserves (issue #956), a New game choice. Stored in <c>map.json</c> by number: never renumber.</summary>
+    public enum ReserveAmount
+    {
+        /// <summary>No reserves: every map made before the choice.</summary>
+        None = 0,
+
+        /// <summary>A few reserves on the best natural land, away from the town (the default).</summary>
+        AFew = 1,
+
+        Many = 2,
+    }
+
     /// <summary>The climate as the land cover reads it: from the map's climate (its station or its own file), never from a region's constants.</summary>
     public readonly struct CoverClimate
     {
