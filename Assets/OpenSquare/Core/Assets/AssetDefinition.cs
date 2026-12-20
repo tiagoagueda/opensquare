@@ -639,6 +639,7 @@ namespace OpenSquare.Core.Assets
                 VehicleSpec defaults = VehicleSpec.Defaults(a.Role.Length > 0 ? a.Role : GuessRole(a), a.Mode, a.Passengers, a.CargoTonnes, a.DepthMetres);
                 a.Spec = VehicleSpec.Read(a.Id, defaults, v, Table(a.Id, t, "vehicle_performance"), Table(a.Id, t, "vehicle_energy"),
                     Table(a.Id, t, "vehicle_emissions"), Table(a.Id, t, "vehicle_costs"), Num, Str);
+                a.Spec.Sections = VehicleSections.Read(a.Id, t, a.Mode);
                 if (!v.ContainsKey("passengers"))
                 {
                     a.Passengers = a.Spec.Passengers;

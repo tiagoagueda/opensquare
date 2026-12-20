@@ -128,6 +128,7 @@ namespace OpenSquare.Core.Assets
             CheckDates(asset, Add);
             CheckAnimation(asset, model, Add);
             CheckSeason(asset, Add);
+            CheckSections(asset, model, Add);
 
             // The model itself.
             if (model == null)
@@ -572,6 +573,64 @@ namespace OpenSquare.Core.Assets
             if (s.WearPercentPerYear <= 0 && s.WearPercentPer100kKm <= 0)
             {
                 add(CheckSeverity.Warning, "vehicle-costs", T("A vehicle needs to wear with age or distance."));
+            }
+        }
+
+        /// <summary>How far a section's body may stop short of its joint, or a bogie or joint lie beyond the vehicle's end, metres.</summary>
+        const double SectionReach = 1.0;
+
+        /// <summary>
+        /// An articulated vehicle's table (#1330, <see cref="VehicleSections"/>) and its model agree: a
+        /// <c>section-N</c> node for each section, reaching its joints, the joints and bogies within the
+        /// vehicle, bellows at joints it has, and nothing left outside the sections.
+        /// </summary>
+        static void CheckSections(AssetDefinition asset, GltfInfo model, Action<CheckSeverity, string, string> add)
+        {
+            VehicleSections s = asset.Type == BuildingType.Vehicle ? asset.Spec.Sections : null;
+            if (s == null)
+            {
+                // TRANSLATORS: An asset check. section-N is a node name and [vehicle_sections] a file table: keep them as they are.
+                if (model != null && model.Sections.Count > 1) add(CheckSeverity.Warning, "vehicle-sections", T("The model has section-N nodes but the asset no [vehicle_sections] table: it is drawn as one rigid piece."));
+                return;
+            }
+
+            double half = asset.DepthMetres * 0.5 + SectionReach;
+            if (s.Joints.Concat(s.Carried.SelectMany(c => c)).Any(z => Math.Abs(z) > half))
+            {
+                add(CheckSeverity.Error, "vehicle-sections", T("A joint or bogie in [vehicle_sections] is beyond the vehicle's ends."));
+            }
+
+            if (model == null || s.Count == 1) return;
+            double metres = AssetDefinition.UnitsToMetres(asset.Units);
+            for (int i = 0; i < s.Count; i++)
+            {
+                if (!model.Sections.TryGetValue(i + 1, out Bounds3 b) || b.IsEmpty)
+                {
+                    add(CheckSeverity.Error, "vehicle-sections", T("The model has no mesh in a node named section-{0}: [vehicle_sections] lists {1} sections.", i + 1, s.Count));
+                    continue;
+                }
+
+                b = b.Scaled(metres);
+                if ((i > 0 && (b.MaxZ < s.Joints[i - 1] - SectionReach || b.CentreZ > s.Joints[i - 1])) ||
+                    (i < s.Count - 1 && (b.MinZ > s.Joints[i] + SectionReach || b.CentreZ < s.Joints[i])))
+                {
+                    add(CheckSeverity.Error, "vehicle-sections", T("The node section-{0} does not reach its joint: sections are numbered from the front (+Z), and modelled straight, where they belong in the vehicle.", i + 1));
+                }
+            }
+
+            if (model.Sections.Keys.Any(n => n > s.Count))
+            {
+                add(CheckSeverity.Error, "vehicle-sections", T("The model has more section-N nodes than the {0} sections of [vehicle_sections].", s.Count));
+            }
+
+            if (model.Bellows.Any(n => n >= s.Count))
+            {
+                add(CheckSeverity.Error, "vehicle-sections", T("The model has bellows-N nodes for a joint the vehicle does not have: bellows-1 is between sections 1 and 2."));
+            }
+
+            if (model.MeshesOutsideSections > 0)
+            {
+                add(CheckSeverity.Warning, "vehicle-sections", T("Meshes outside every section-N and bellows-N node do not bend with the vehicle: {0} of them.", model.MeshesOutsideSections));
             }
         }
 
