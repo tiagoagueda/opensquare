@@ -1270,6 +1270,29 @@ namespace OpenSquare.Scripting
                 };
             }
 
+            // Car shuttles (issue #1197): fares a vehicle, check-in and boarding; each terminal's booths and lanes are its building's.
+            LuaTableReader shuttles = t.Table("car_shuttles");
+            if (shuttles != null)
+            {
+                Core.Transit.ShuttleRules d = rules.CarShuttles;
+                rules.CarShuttles = new Core.Transit.ShuttleRules
+                {
+                    CheckInBooths = d.CheckInBooths,
+                    CheckInSeconds = (int)shuttles.Integer("check_in_seconds", d.CheckInSeconds, 1, 3_600),
+                    QueueMetres = d.QueueMetres,
+                    CarMetres = d.CarMetres,
+                    CoachMetres = d.CoachMetres,
+                    LorryMetres = d.LorryMetres,
+                    LoadingLanes = d.LoadingLanes,
+                    DriveOnSeconds = (int)shuttles.Integer("drive_on_seconds", d.DriveOnSeconds, 1, 600),
+                    DriveOffSeconds = (int)shuttles.Integer("drive_off_seconds", d.DriveOffSeconds, 1, 600),
+                    BoardingClosesSeconds = (int)shuttles.Integer("boarding_closes_seconds", d.BoardingClosesSeconds, 0, 7_200),
+                    CarFareCents = shuttles.Fixed("car_fare", 100, d.CarFareCents, 0, MaxCents),
+                    CoachFareCents = shuttles.Fixed("coach_fare", 100, d.CoachFareCents, 0, MaxCents),
+                    LorryFareCents = shuttles.Fixed("lorry_fare", 100, d.LorryFareCents, 0, MaxCents),
+                };
+            }
+
             LuaTableReader share = t.Table("bike_share");
             if (share != null)
             {

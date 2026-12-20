@@ -547,6 +547,12 @@ transit = {
     flag_fall = 3.25, per_km = 0.50, per_hour = 15.00,   -- euros
     max_wait_minutes = 15, max_pickup_km = 4,
   },
+  car_shuttles = {              -- issue #1197: trains that carry road vehicles; each terminal's booths and lanes are its building's
+    check_in_seconds = 30,      -- a vehicle at a booth
+    drive_on_seconds = 8, drive_off_seconds = 5,   -- a lane's vehicle a move
+    boarding_closes_seconds = 120,   -- before the train leaves its terminus
+    car_fare = 30, coach_fare = 150, lorry_fare = 120,   -- euros a vehicle, people included
+  },
   bike_share = {
     operator = "municipal",     -- or "concession" / "authority": private, the city neither earns nor pays
     bike_unlock = 0, bike_per_minute = 0.10,          -- euros
@@ -610,6 +616,9 @@ minute), how the stations are stocked and how often vans rebalance them; and
 the defaults for ride-hailing, robotaxis, car sharing and self-driving cars
 before any policy (see "On-demand mobility" in [TRANSIT.md](TRANSIT.md));
 the services themselves are content (core.transport's `mobility.toml`).
+`car_shuttles` sets the car shuttles' check-in, how fast vehicles drive on
+and off, when boarding closes and the fares (issue #1197; see "Car shuttles"
+in [TRANSIT.md](TRANSIT.md)).
 `helicopters` sets where passenger helicopter lines may fly over the town:
 what is dense built-up, the height over it, and whether a line with no
 corridor round it is refused or flies higher at a cost (see "Passenger
