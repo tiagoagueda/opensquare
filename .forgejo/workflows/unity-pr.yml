@@ -6,8 +6,8 @@
 #
 # It never reaches a Unity runner (issue #1042): one short job in a container,
 # only for a branch of this repository, that calls the server's API. It checks
-# out Tools/ci of the base branch, not of the pull request, because it holds a
-# token that may write.
+# out Tools/ci of main, not of the pull request, because it holds a token that
+# may write; nor of the base branch, which may be too old to have the script.
 name: Unity, pull request opened
 
 on:
@@ -16,7 +16,7 @@ on:
 
 jobs:
   full:
-    name: Run every Unity test
+    name: Ask for the full Unity run
     # Not a fork's, nor an AGit pull request's (no push run to restart); weblate plays only its text tests.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: Tools/ci
           persist-credentials: false
       - name: Restart the push's Unity run

@@ -432,8 +432,10 @@ its tests, the slow ones too.
 **When a pull request opens**, `unity-pr.yml` restarts the Unity run of its
 head commit, which now finds the pull request and plays every test; the result
 replaces the fast one in the commit's `(push)` status. So before merging, read
-the status on the pull request, not an earlier one on the branch. The workflow
-is a short container job and never reaches a Unity runner. If it fails, restart
+the status on the pull request, not an earlier one on the branch. Its job, "Ask
+for the full Unity run", is a short script on the Linux runner and plays no
+tests itself; it takes the script from `main`, so it also works for a pull
+request onto an older branch that doesn't have it. If it fails, restart
 the commit's Unity run by hand (Actions tab, "Re-run all jobs"). **To get a
 full run without a pull request,** start **Unity** from the Actions tab on the
 branch; that also builds the player, and Forgejo gives such a run no status on
