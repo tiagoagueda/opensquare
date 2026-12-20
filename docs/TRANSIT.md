@@ -5018,6 +5018,9 @@ tram track (ROADS.md, "Tram tracks"), so such lines, guided or not, open as thos
   network audit's summary: no tram track, railway or street near its stops, a kind of line the game does not run, or
   what the line tool says. Lines really outside the map are not named, nor repeats of one.
 
+**Stops no line uses (#1318).** When its lines are in, an import takes away the stops and stations it placed that no
+line calls at: a refused line's, and those outside the part a shortened line runs. Stops that were there before stay.
+
 A tram does not yet call at a station on light-rail (railway) track: a tram line partly on such track
 runs over it and calls only at its stops beside tram track.
 

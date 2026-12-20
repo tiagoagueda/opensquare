@@ -175,6 +175,31 @@ namespace OpenSquare.Tests
             Assert.That(command.Shortened, Is.EqualTo(1));
         }
 
+        [Test]
+        public void AShortenedLineLeavesNoStopsItDoesNotCallAt()
+        {
+            Street(RoadPresets.LocalStreet, -800f, 200f, 0f);
+            Street(RoadPresets.LocalStreet, -800f, 200f, 600f); // not joined to the first
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Bus, (-600f, 5f), (-300f, 5f), (0f, 5f), (0f, 605f)));
+            Assert.That(command.Shortened, Is.EqualTo(1), Why(command));
+            Assert.That(Stops().Count, Is.EqualTo(3), "not the one across the gap (#1318)");
+            Assert.That(command.StopsPlaced, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ARefusedLineLeavesNoStopsButThoseThereBefore()
+        {
+            // Two streets that do not join, a stop on each: no part of the line has two stops.
+            Street(RoadPresets.LocalStreet, -400f, 400f, 0f);
+            Street(RoadPresets.LocalStreet, -400f, 400f, 600f);
+            Assert.That(TransportEditor.Place(Em, TransportCatalog.Type("bus.stop"), new float3(0f, 0f, 5f), 0f, 0, true, out _, out _), Is.Not.EqualTo(Entity.Null));
+            List<float3> before = Stops();
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Bus, (0f, 5f), (0f, 605f)));
+            Assert.That(command.Opened, Is.Zero);
+            Assert.That(command.StopsPlaced, Is.Zero);
+            Assert.That(Stops(), Is.EqualTo(before), "the stop that was there, which the line would have used, stays (#1318)");
+        }
+
         [TestCase(TrafficSide.Right, -1)]
         [TestCase(TrafficSide.Left, 1)]
         public void AStopPositionOnTheCentreLineGoesToTheKerbItsLineRunsBeside(TrafficSide side, int north)

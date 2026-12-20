@@ -129,6 +129,8 @@ namespace OpenSquare.Commands
                 LeaveOut(planned.Line, reason);
             }
 
+            RemoveUnusedStops(em);
+
             if (Notify)
             {
                 string body = Translations.T("{0} public transport lines opened, {1} could not run.", Opened, Refused);
@@ -136,6 +138,32 @@ namespace OpenSquare.Commands
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(entityManager), NotificationArea.Planning, Importance.Notable,
                     Translations.T("Real public transport lines"), body, source: "import");
             }
+        }
+
+        /// <summary>The stops and stations this command placed, in order.</summary>
+        [Net.NotSent] readonly List<Entity> m_Placed = new List<Entity>();
+
+        /// <summary>
+        /// Takes away the stops and stations this command placed that no line calls at (#1318): those of a line that was
+        /// refused, and those outside the part a shortened one runs. Done once its lines are in, as a later
+        /// line may call at an earlier one's. Stops that were there before stay, used or not.
+        /// </summary>
+        void RemoveUnusedStops(EntityManager em)
+        {
+            if (m_Placed.Count == 0) return;
+            var used = new HashSet<Entity>();
+            foreach ((Entity line, BusLine _) in TransportEditor.Lines(em))
+            {
+                foreach (BusLineStop stop in em.GetBuffer<BusLineStop>(line, isReadOnly: true)) used.Add(stop.Stop);
+            }
+
+            foreach (Entity stop in m_Placed)
+            {
+                if (used.Contains(stop) || !em.Exists(stop)) continue;
+                if (TransportEditor.Remove(em, stop) != null) StopsPlaced--;
+            }
+
+            m_Placed.Clear();
         }
 
         void LeaveOut(RealLine line, string reason)
@@ -263,6 +291,7 @@ namespace OpenSquare.Commands
                 bool placedNow = stop == Entity.Null;
                 if (placedNow) stop = PlaceStop(em, p, rail, mode);
                 if (stop == Entity.Null) continue;
+                if (placedNow) m_Placed.Add(stop);
                 if (!rail && !TransitSystems.Of(mode).StreetTrack && !TransportEditor.BusesCallAt(em, stop))
                 {
                     // The stop tool made it a tram's island (#1271: a crossing street's track was nearer than the pavement):
