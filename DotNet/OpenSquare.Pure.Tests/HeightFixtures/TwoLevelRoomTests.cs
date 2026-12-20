@@ -18,7 +18,7 @@ namespace OpenSquare.Tests.HeightFixtures
     [TestFixture]
     public class TwoLevelRoomTests
     {
-        const string Almada = "sunk-links-roundabout-almada";
+        const string Almada = "sunk-links-roundabout-almada", Lumiar = "viaduct-turns-eixo-ns-lumiar";
 
         static IEnumerable<string> Clips() =>
             Directory.GetFiles(ImportedJunction.Folder, "*.ground").Concat(Directory.GetFiles(HeightFixture.Folder, "*.ground")).Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal);
@@ -156,6 +156,19 @@ namespace OpenSquare.Tests.HeightFixtures
             Assert.That(tunnels.Max(p => Math.Max(p.SinkStart, p.SinkEnd)), Is.LessThanOrEqualTo(ImportSinks.MostDeeper + ImportSinks.Spare));
             TestContext.WriteLine("deeper by " + string.Join(" ", tunnels.Select(p => $"{p.WayId}:{p.SinkStart:0.0}/{p.SinkEnd:0.0}")));
             Assert.That(fixture.Streets.Pieces.Where(p => !p.Tunnel).All(p => p.SinkStart == 0f && p.SinkEnd == 0f), Is.True);
+        }
+
+        /// <summary>Lumiar: the road under a viaduct that also climbs to it rose with it, 15 m over its ground, and the viaduct rose to clear it.</summary>
+        [Test]
+        public void ARoadThatTurnsBackUnderItsOwnViaductStaysOnItsGround()
+        {
+            HeightFixture fixture = Planned(Lumiar);
+            OsmStreetPiece deck = fixture.Streets.Pieces.Single(p => p.WayId == 174189928);
+            OsmStreetPass pass = deck.Passes.Single(p => p.Over);
+            OsmStreetPiece under = fixture.Streets.Pieces.Where(p => p.WayId == 115227260).OrderBy(p => NVector2.Distance(OsmStreetNetwork.Bezier(p.A, p.B, p.C, p.D, (float)Along(p, pass.At)), pass.At)).First();
+            double ground = fixture.Ground(pass.At.X, pass.At.Y);
+            Assert.That(Height(fixture, under, pass.At), Is.EqualTo(ground).Within(2.0));
+            Assert.That(Height(fixture, deck, pass.At), Is.LessThan(ground + 8.5));
         }
     }
 }

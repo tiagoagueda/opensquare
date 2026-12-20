@@ -198,6 +198,7 @@ namespace OpenSquare.Core.Roads.Osm
         readonly List<Bed> m_Beds = new List<Bed>();
         readonly HashSet<(long, long)> m_OffGroundEnds = new HashSet<(long, long)>();
         Rules m_Rules;
+        IReadOnlyList<OsmStreetPiece> m_Pieces;
 
         /// <summary>Where the ground is set before the batch is built: railway ends on the ground whose planned height is not the ground's.</summary>
         public IReadOnlyList<Pad> Pads => m_Pads;
@@ -249,6 +250,7 @@ namespace OpenSquare.Core.Roads.Osm
             var plan = new ImportHeightPlan();
             if (pieces == null || rules?.Ground == null || rules.MaxGrade == null) return plan;
             plan.m_Rules = rules;
+            plan.m_Pieces = pieces;
             plan.Build(pieces, rules);
             plan.Solve();
             // A bridge or lifted street over a motorway planned higher than the surface model put it clears it (#1254).
@@ -352,7 +354,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             // The roads' ground, now every stretch is joined up (#1254).
             RoadTargets(rules);
-            LinkSideBySide();   // #1207, ImportHeightPlan.Whole.cs
+            LinkSideBySide();   // #1207, ImportHeightPlan.Whole.cs; not on two levels (#1205, ImportHeightPlan.Sides.cs)
 
             foreach (int id in order)
             {
@@ -538,12 +540,14 @@ namespace OpenSquare.Core.Roads.Osm
         /// had one side only, and on a slope that set the end into the ground by the slope over the filter's reach (3 m in
         /// 60 m at 5 %). Here the ground's trend over the last <see cref="Rules.RoadOpening"/> before the end (a line through
         /// it, its slope the median of the slopes between its points, so a roof or a tree line does not tilt it) is carried on
-        /// past the end, a ghost every <see cref="Rules.Spacing"/> as far as the filter reaches.
+        /// past the end, a ghost every <see cref="Rules.Spacing"/> as far as the filter reaches; level from as far past
+        /// the end as the trend was read over, and from the last ground read where the end's own is not (by a bridge): the
+        /// slope of the road 100 m back set a bridge's one end 8 m too high and its other 15 m too low (#1205).
         /// </summary>
         void AddGhosts(Rules rules, List<int> filtered)
         {
             // Every dead end first, so a short stretch's two ends do not read each other's ghosts.
-            var ends = new List<(int End, double DirX, double DirZ, double Slope, double Height)>();
+            var ends = new List<(int End, double DirX, double DirZ, double Slope, double Height, double Read)>();
             var along = new List<double>();
             var heights = new List<double>();
             foreach (int e in m_RoadVertices)
@@ -583,12 +587,12 @@ namespace OpenSquare.Core.Roads.Osm
                 double dx = end.X - inner.X, dz = end.Z - inner.Z, l = Math.Sqrt(dx * dx + dz * dz);
                 if (l < 1e-6) continue;
                 (double slope, double height) = Trend(along, heights);
-                ends.Add((e, dx / l, dz / l, slope, height));
+                ends.Add((e, dx / l, dz / l, slope, height, along[0] < 0 ? along[0] : -along[along.Count - 1]));
             }
 
             double reach = rules.RoadWindow * 0.5 + rules.RoadOpening;
             int steps = Math.Max(1, (int)Math.Ceiling(reach / rules.Spacing));
-            foreach ((int e, double dirX, double dirZ, double slope, double height) in ends)
+            foreach ((int e, double dirX, double dirZ, double slope, double height, double read) in ends)
             {
                 int previous = e;
                 for (int s = 1; s <= steps; s++)
@@ -600,7 +604,7 @@ namespace OpenSquare.Core.Roads.Osm
                         X = end.X + dirX * d,
                         Z = end.Z + dirZ * d,
                         Ghost = true,
-                        Raw = height + slope * d,
+                        Raw = height + slope * Math.Min(d, read),
                         RoadLinks = new List<(int, double)>(),
                     };
                     m_Vertices.Add(ghost);
@@ -849,7 +853,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             /// <summary>
             /// The least heights of its ends: each end's ground plus its level's lift (as it stood before),
-            /// both raised by as much as the even grade between them falls short of the lift over the ground anywhere along it.
+            /// or the lift over it, both raised by as much as the even grade between them falls short of the lift over the ground anywhere along it.
             /// </summary>
             public (double Start, double End) Least(double liftPerLevel, double startGround = double.NaN, double endGround = double.NaN)
             {
@@ -880,16 +884,46 @@ namespace OpenSquare.Core.Roads.Osm
                 int endLevels = rail ? Math.Min(1, Math.Max(0, Piece.EdgeEndLevel)) : Math.Max(0, Piece.EdgeEndLevel);
                 double lift = liftPerLevel * (rail ? 1 : Math.Max(Math.Max(startLevels, endLevels), Piece.Profile.Level));
                 double h1 = start + liftPerLevel * startLevels, h2 = end + liftPerLevel * endLevels;
-                double raise = 0;
-                foreach ((double t, double g) in Ground)
+                // Each end over its own ground first: a bridge that lands at one end and is a level up at the other was raised whole, a
+                // level too high at the end already up (#1205).
+                h1 = Math.Max(h1, start + lift);
+                h2 = Math.Max(h2, end + lift);
+                // What a road's line is short of near one end raises that end; what is left, both. A road's filtered ground well under the
+                // ground beside its end lifted the far end too, and the whole interchange with it (Lumiar, #1205).
+                if (!rail)
                 {
-                    double tt = Math.Max(0, Math.Min(1, t));
-                    double under = t == first && !double.IsNaN(startGround) ? startGround : t == last && !double.IsNaN(endGround) ? endGround : g;
-                    raise = Math.Max(raise, under + lift - (h1 + (h2 - h1) * tt));
+                    // From the ends inwards, so a sample is held against a line whose ends already clear what is beside them.
+                    var samples = new List<(double T, double Under)>(Under());
+                    samples.Sort((x, y) =>
+                    {
+                        int c = Math.Min(x.T, 1 - x.T).CompareTo(Math.Min(y.T, 1 - y.T));
+                        return c != 0 ? c : x.T != y.T ? x.T.CompareTo(y.T) : x.Under.CompareTo(y.Under);
+                    });
+                    foreach ((double t, double under) in samples)
+                    {
+                        double s = under + lift - (h1 + (h2 - h1) * t);
+                        if (s <= 0) continue;
+                        if (t < NearOneEnd) h1 += s / (1 - t);
+                        else if (t > 1 - NearOneEnd) h2 += s / t;
+                    }
                 }
 
+                double raise = 0;
+                foreach ((double t, double under) in Under()) raise = Math.Max(raise, under + lift - (h1 + (h2 - h1) * t));
                 return (h1 + raise, h2 + raise);
+
+                IEnumerable<(double T, double Under)> Under()
+                {
+                    foreach ((double t, double g) in Ground)
+                    {
+                        yield return (Math.Max(0, Math.Min(1, t)),
+                            t == first && !double.IsNaN(startGround) ? startGround : t == last && !double.IsNaN(endGround) ? endGround : g);
+                    }
+                }
             }
+
+            /// <summary>The share of a bridge's length from an end within which what its line is short of is made up at that end alone.</summary>
+            const double NearOneEnd = 1.0 / 3;
         }
 
         /// <summary>
@@ -1005,7 +1039,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Vertex v = m_Vertices[i];
                 pinned[i] = v.Pinned;
                 targets[i] = !double.IsNaN(v.Pinned) ? v.Pinned : !double.IsNaN(v.Given) ? v.Given : v.Target;
-                least[i] = v.Least;
+                least[i] = double.IsNaN(v.Pinned) ? v.Least : double.NaN;   // a node already built is not lifted, nor the roads from it for its sake (#1205)
             }
 
             // What stands well above the lowest line the grade allows under the ground is not ground: a deck over
@@ -1062,6 +1096,8 @@ namespace OpenSquare.Core.Roads.Osm
                 if (!double.IsNaN(raised[i])) h = double.IsNaN(h) ? raised[i] : Math.Max(h, raised[i]);
                 v.Height = h;
             }
+
+            EvenToPins(pinned, least, ceiling);   // ImportHeightPlan.Sides.cs
         }
 
         /// <summary>

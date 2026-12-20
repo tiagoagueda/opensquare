@@ -154,6 +154,7 @@ namespace OpenSquare.Core.Roads.Osm
         {
             const double cell = 16.0;
             var cells = new Dictionary<(long, long), List<(int Vertex, int Piece, double DirX, double DirZ, double Half)>>();
+            var sides = new List<SideLink>();
             for (int r = 0; r < m_RoadPieces.Count; r++)
             {
                 (OsmStreetPiece piece, List<int> line) = m_RoadPieces[r];
@@ -185,8 +186,7 @@ namespace OpenSquare.Core.Roads.Osm
                                 // motorway's bed they can only climb together.
                                 bool merged = across <= Math.Max(half, otherHalf);
                                 bool link = piece.Profile.Link, otherLink = m_RoadPieces[other].Item1.Profile.Link;
-                                if (merged || link || !otherLink) m_Vertices[j].Links.Add((line[k], cost));
-                                if (merged || otherLink || !link) m_Vertices[line[k]].Links.Add((j, cost));
+                                sides.Add(new SideLink { A = line[k], B = j, Cost = cost, FromB = merged || link || !otherLink, FromA = merged || otherLink || !link });
                             }
                         }
                     }
@@ -195,6 +195,8 @@ namespace OpenSquare.Core.Roads.Osm
                     list.Add((line[k], r, dx, dz, half));
                 }
             }
+
+            AddSideLinks(sides);   // but not a bridge's approach and the road under the bridge (#1205, ImportHeightPlan.Sides.cs)
         }
     }
 }

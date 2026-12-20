@@ -64,4 +64,4 @@ uv run -q --no-project --python 3.11 --with tifffile --with imagecodecs --with n
     --tiles <the game's Cache>/copernicus
 ```
 
-`cut_ground.py` writes `<name>.ground`: the Copernicus GLO-30 heights over the box and 100 m round it, from a tile already on disk (the game's own cache). It never downloads anything.
+`cut_ground.py` writes `<name>.ground`: the Copernicus GLO-30 heights over the box and 100 m round it, from a tile already on disk (the game's own cache). It never downloads anything. The junction clips in `Fixtures/Osm` that the two-level tests read (`TwoLevelRoomTests`, #1205) have a `.ground` beside them too, made the same way with `--out` there.
