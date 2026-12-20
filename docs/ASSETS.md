@@ -1315,22 +1315,46 @@ again every four days of the year, or when snow comes or goes); only nearer
 chunks are drawn tree by tree, swaying in the wind. Painting elsewhere keeps
 the batches of chunks that did not change.
 
-**Copy** (issue #706) takes every hand-placed prop, tree and placed building
-within the reach of a click (`[` and `]`), except real landmarks, with the
-roads and tracks and the utility lines that have both ends in the reach and
-the service buildings standing in it (at most 200 of these), and holds
-the copy at the cursor. R turns it as a whole about its middle (15°, or 1°
-with Shift), M mirrors it across its north–south line, and each click puts
-a copy down: its roads first (one road command per segment, joining as drawn
-roads do), then its lines and service buildings, each built, priced and
-refused as by its own tool, then one place command per asset, each skipping
-what is in the way, as placing by hand does; right-click or Esc lets it go.
-Heights are kept above the ground, so a copy follows the ground where it
+**Copy** (issues #706 and #688) takes every hand-placed prop, tree and placed
+building within the reach of a click (`[` and `]`), or inside a rectangle
+dragged on the ground (R turns the rectangle while it is dragged; at most
+1 km a side), except real landmarks, with the roads and tracks and the
+utility lines that have both ends in it, the utility facilities and the
+service buildings standing in it
+(at most 200 of these, and 2,000 props), and holds the copy at the cursor.
+R turns it as a whole about its middle (15°, or 1° with Shift), M mirrors it
+across its north–south line, and each click puts a copy down as one command
+(`PasteBlueprintCommand`): its roads first (one road per segment, joining as
+drawn roads do), then its lines, facilities and service buildings, each
+built, priced and refused as by its own tool, then one place command per
+asset, each skipping what is in the way, as placing by hand does. What is
+refused is skipped and the pointer says how much and why; one undo takes
+back everything the copy built, with its refund. Right-click or Esc lets it
+go. Heights are kept above the ground, so a copy follows the ground where it
 lands. Mirroring flips the layout and the headings; a model itself is not
 mirrored, so a lamp's arm still reaches the same way from its post, and a
 road keeps its cross-section, so traffic keeps to its side (`PlacedGroup`,
-`CopyPieces`). A landmark's own decks stay with it. Not yet: saved
-blueprints (#688).
+`CopyPieces`). A landmark's own decks stay with it.
+
+**Blueprints** (issue #688) are copies kept as files. The props menu's
+blueprint buttons save the copy held as a blueprint of the player's own
+content (`player.<player>.my-content`, a git repository; each save is a
+commit), with a picture of the place it was copied from; copy the copy held
+to the clipboard as text, to share it in a message; hold a blueprint pasted
+from the clipboard; and delete one of the player's own. Every blueprint of
+the enabled packages has a tile in the props tray, the player's own first,
+with its picture and its name on mouse-over; picking one holds it as a copy,
+to turn, mirror and put down. A road is laid out for the traffic side of the
+city it is put down in. A road whose cross-section cannot be built here (its
+package is missing) or a piece this game does not know is left out, and the
+hint says how many and why. The file format is in docs/MODDING.md
+"Blueprint files"; the `blueprint` console command lists, saves, puts down
+and deletes them (docs/COMMANDS.md).
+
+Not yet in copies and blueprints: zoned land and the buildings that grew on
+it (an M15 issue), transit lines and their stops, service buildings'
+extension wings, track electrification, and red marks on the ghost where a
+piece would be refused.
 
 Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
