@@ -265,6 +265,7 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.66f, 0.66f, 0.64f)),",
                 @"CityMaterials.Lit(new Color(0.58f, 0.58f, 0.57f)),",
                 @"Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),",
+                @"view.Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);",   // a depot's trains in their line's colour (#1145)
             }),
             ["Transport/RopewayView.cs"] = ("ropeway towers, cable and cabins, and each line's own colour (data)", new[]
             {
