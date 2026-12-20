@@ -5,7 +5,7 @@
 #   Tools/ci/check.sh --list             # the checks' names
 #   Tools/ci/check.sh --only ruff,format # just these
 #   Tools/ci/check.sh --skip tests,tests-pt
-#   Tools/ci/check.sh --jobs 4           # up to four checks at once (CI: one per processor)
+#   Tools/ci/check.sh --jobs 4           # up to four checks at once (CI does four)
 #
 # The workflow .forgejo/workflows/dotnet-tests.yml runs this same script, so the
 # two cannot drift. Every check runs even when an earlier one failed; those that
@@ -212,6 +212,28 @@ selected() { # name
 # What the machine has: the times in the summary mean little without it (issue #1301).
 echo "Processors: $(nproc 2> /dev/null || sysctl -n hw.ncpu 2> /dev/null || echo unknown)"
 
+# Side by side, the compiler and MSBuild processes that .NET leaves waiting for the next build would hold
+# about 1 GB that the tests need: CI's container has 3 (issue #1302). MSBuild reads both from the environment.
+if [ "$jobs" -gt 1 ]; then export MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false; fi
+
+# The container's memory, where Linux tells (cgroup v2): how many processes it ended for
+# going over the limit, and the most that was in use, in MB (caches not counted).
+cgroup=/sys/fs/cgroup
+memory_kills() {
+  local key value
+  [ -r "$cgroup/memory.events" ] || { echo 0; return; }
+  while read -r key value; do if [ "$key" = oom_kill ]; then echo "$value"; return; fi; done < "$cgroup/memory.events"
+  echo 0
+}
+most_memory=0
+note_memory() {
+  local key value sum=0
+  [ -r "$cgroup/memory.events" ] || return 0
+  while read -r key value; do case "$key" in anon|shmem) sum=$((sum + value / 1048576)) ;; esac; done < "$cgroup/memory.stat"
+  if [ "$sum" -gt "$most_memory" ]; then most_memory=$sum; fi
+}
+kills_before="$(memory_kills)"
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 trap 'kill $(jobs -p) 2> /dev/null; exit 130' INT TERM
@@ -290,6 +312,7 @@ else
       cat "$work/${all[$printed]}.log"
       printed=$((printed + 1))
     done
+    note_memory
     sleep 0.2
   done
   wait
@@ -304,11 +327,22 @@ for c in "${CHECKS[@]}"; do
   read -r code took < "$work/$name.done"
   if [ "$code" -eq 0 ]; then result="passed"
   elif [ "$code" -eq $SKIPPED ]; then result="skipped"
-  elif [ "$kind" = warn ]; then result="warned"
+  elif [ "$kind" = warn ] && [ "$code" -lt 128 ]; then result="warned"
   else result="FAILED"; failed=$((failed + 1)); fi
   printf '%-14s %-8s %4ss\n' "$name" "$result" "$took"
 done
 echo "All of it: ${SECONDS}s, $jobs at a time."
+if [ "$most_memory" -gt 0 ]; then
+  limit=max; read -r limit < "$cgroup/memory.max" || true
+  if [ "$limit" = max ]; then limit="no limit"; else limit="limit $((limit / 1048576)) MB"; fi
+  echo "Memory: at most $most_memory MB ($limit)."
+fi
+# A process that was ended for memory may be one whose check only warns, or one nobody waits for.
+kills=$(($(memory_kills) - kills_before))
+if [ "$kills" -gt 0 ]; then
+  echo "The container ran out of memory and $kills process(es) were killed: these results can't be trusted. Try fewer --jobs."
+  failed=$((failed + 1))
+fi
 if [ "$failed" -gt 0 ]; then
   echo "$failed check(s) failed."
   exit 1
