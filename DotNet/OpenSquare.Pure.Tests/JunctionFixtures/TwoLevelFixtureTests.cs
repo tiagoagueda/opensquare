@@ -234,9 +234,14 @@ namespace OpenSquare.Tests.JunctionFixtures
             ImportedJunction j = ImportedJunction.Of(Lumiar);
             NVector2 at = OsmCrossings(j).Single(c => c.upper == 22875284 && c.lower == 29992982).at;
             Assert.That(PassAt(j, 29992982, at).Over, Is.False);
-            FalseJoinsOf(j, passes: false, out int before, out _);
             FalseJoinsOf(j, passes: true, out int after, out _);
-            Assert.That(before, Is.GreaterThan(0), "a piece ends on the deck's line");
+            Assert.That(after, Is.Zero);
+
+            // That piece now ends off the deck's line (#1238); beside it, two slip roads end pieces on the lines of flyovers.
+            j = ImportedJunction.Of("flyovers-link-eixo-ns-lumiar");
+            FalseJoinsOf(j, passes: false, out int before, out _);
+            FalseJoinsOf(j, passes: true, out after, out _);
+            Assert.That(before, Is.GreaterThan(0), "a piece ends on a deck's line");
             Assert.That(after, Is.Zero);
         }
 

@@ -1257,6 +1257,9 @@ where the lanes lie a little way out, else the kerb side, so left-hand traffic i
 
 The control stays as it was (#1243). `MotorwayForks.Events` says how a node of four or more such roads would split into forks a
 few metres apart (joins first, nearest first; then exits, furthest out first); those nodes keep every turn for now.
+The import takes the plainest of them apart itself (#1238, `OsmStreetNetwork.Weaves.cs`): where one slip road joins a one-way
+carriageway on the node the next one leaves from, as between the loops of a cloverleaf, the exit is moved 20 m on, so
+the two are drawn and driven as two forks.
 
 A junction's surface stops at its kerbs (#1126, #1127, #1131;
 `JunctionCorners`, `RoadMeshBuilder.Corners.cs`). Between two arms at a
@@ -2674,7 +2677,7 @@ their lanes and pavements around those lines, surface over surface. Where a
 street runs along a more important one (or a railway, or, between equals,
 a wider one, then a lower way id) within 20° and closer than their two
 half-widths and 0.5 m, its points move square to the other until the edges
-are 0.5 m apart, by at most 10 m, eased in and out along the street (no
+are 0.5 m apart (both measured where they will be laid, by their `placement`, #1238), by at most 10 m, eased in and out along the street (no
 more than 1 m aside per 4 m along), with points added every 10 m along a
 long straight stretch. A motorway moves only off another motorway's
 carriageway beside it (#1201: the narrower, or the higher way id). Off the
@@ -2821,7 +2824,8 @@ through their nodes, so the strip runs on through a plain join, a lane gained
 or dropped, and a slip road on the outer side. Where the gap closes, the
 carriageways part, or another road lies in the gap at road level (a slip road,
 a third carriageway, a crossing), it stops square across. It is made narrow
-or wide for at least 40 m at a time, and lies on the ground where that
+or wide for at least 40 m at a time, has no loose piece under 40 m where the two
+carriageways are over 3 m apart in height all along (a wall stands there), and lies on the ground where that
 stands higher than the roads.
 Drawing only: it changes no road and no traffic. It takes the one-way
 motorway and trunk segments whoever built them, so a player's dual
