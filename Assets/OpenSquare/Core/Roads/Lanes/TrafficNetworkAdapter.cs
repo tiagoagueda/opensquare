@@ -121,6 +121,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
                 if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
+                if (!lane.Type.IsTrack()) builder.SetMud(trafficLane[i], OpenSquare.Core.Sky.RoadMud.ClassOf(lane.Surface)); // mud in the rain (#1138)
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)
                 {
                     // Vehicles change into it from the lane it widens out of, over its taper (#563).

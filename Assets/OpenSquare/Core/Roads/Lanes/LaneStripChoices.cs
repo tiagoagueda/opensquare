@@ -249,5 +249,25 @@ namespace OpenSquare.Core.Roads.Lanes
             Surface.Ballast => Translations.Mark("Ballast"),
             _ => surface.ToString(),
         };
+
+        /// <summary>
+        /// A surface's name for the lane editor's mouse-over (translated by the UI): on a walking strip
+        /// or a cycle lane, gravel and dirt say they are not step-free (no wheelchairs or prams) and
+        /// turn to mud in the rain (#1138); otherwise <see cref="SurfaceName"/>.
+        /// </summary>
+        public static string SurfaceHint(LaneType type, Surface surface)
+        {
+            if (type != LaneType.Sidewalk && type != LaneType.Biking)
+            {
+                return SurfaceName(surface);
+            }
+
+            return surface switch
+            {
+                Surface.Dirt => Translations.Mark("Dirt: not step-free for wheelchairs and prams, slower to walk, and mud in the rain"),
+                Surface.Gravel => Translations.Mark("Gravel: not step-free for wheelchairs and prams, a little slower to walk, and a little mud in the rain"),
+                _ => SurfaceName(surface),
+            };
+        }
     }
 }

@@ -353,6 +353,9 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public bool OnSurface { get; internal set; }
 
+        /// <summary>How much mud the lane's unpaved surface makes after rain (#1138, <see cref="OpenSquare.Core.Sky.RoadMud"/>).</summary>
+        public OpenSquare.Core.Sky.MudClass Mud { get; internal set; }
+
         /// <summary>Length over which <see cref="GradePermille"/> is measured, metres.</summary>
         public const float GradeWindowMetres = 20f;
 
@@ -752,7 +755,46 @@ namespace OpenSquare.Core.Traffic
         /// of the loss for cars, buses and bikes, half for people on foot, none
         /// for trams and trains (as for the weather). 1 on turns and clear lanes.
         /// </summary>
-        public float SnowSpeedOf(int traversable, TravelMode mode)
+        public float SnowSpeedOf(int traversable, TravelMode mode) => SnowOnlySpeedOf(traversable, mode) * MudSpeedOf(traversable, mode);
+
+        // ------------------------------------------------------------ mud on unpaved lanes (#1138)
+
+        /// <summary>The mud on the ground now, 0 to 1 (<see cref="OpenSquare.Core.Sky.RoadMud.Level"/>); the same on every unpaved lane, by its class.</summary>
+        public float MudLevel { get; private set; }
+
+        /// <summary>Sets the mud level; free speeds are worked out again when it changes.</summary>
+        public void SetMudLevel(float level)
+        {
+            level = Math.Max(0f, Math.Min(1f, level));
+            if (level == MudLevel)
+            {
+                return;
+            }
+
+            MudLevel = level;
+            SnowRevision++;
+        }
+
+        /// <summary>
+        /// The share of its speed a lane's mud leaves a road user: cars, buses, bikes and
+        /// people on foot all keep half on dirt in full mud (a quarter of that loss on gravel),
+        /// and people on foot are a little slower on dry dirt and gravel too. 1 for trams
+        /// and trains, for paved lanes and for turns.
+        /// </summary>
+        public float MudSpeedOf(int traversable, TravelMode mode)
+        {
+            if (traversable >= LaneList.Count || LaneList[traversable].Mud == OpenSquare.Core.Sky.MudClass.None)
+            {
+                return 1f;
+            }
+
+            OpenSquare.Core.Sky.MudClass surface = LaneList[traversable].Mud;
+            bool slows = mode == TravelMode.Car || mode == TravelMode.Bus || mode == TravelMode.Bike || mode == TravelMode.Walk;
+            float f = OpenSquare.Core.Sky.RoadMud.SpeedFactor(MudLevel, surface, slows);
+            return mode == TravelMode.Walk ? f * OpenSquare.Core.Sky.RoadMud.DryWalkFactor(surface) : f;
+        }
+
+        float SnowOnlySpeedOf(int traversable, TravelMode mode)
         {
             if (m_SnowLossPermille == null || traversable >= LaneList.Count || m_SnowLossPermille[traversable] == 0)
             {
@@ -1291,6 +1333,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Says a lane's road lies on the ground (<see cref="Lane.OnSurface"/>, #1329).</summary>
         public void SetOnSurface(int lane) => m_Network.LaneList[lane].OnSurface = true;
+
+        /// <summary>Marks a lane's unpaved surface, which turns to mud in the rain (#1138).</summary>
+        public void SetMud(int lane, OpenSquare.Core.Sky.MudClass mud) => m_Network.LaneList[lane].Mud = mud;
 
         /// <summary>Forbids changing out of a lane to one side or both, as its drivers see them (change:lanes, issue #566).</summary>
         public void SetChangeBan(int lane, Roads.Lanes.LaneChangeBan ban) => m_Network.LaneList[lane].ChangeBan = ban;

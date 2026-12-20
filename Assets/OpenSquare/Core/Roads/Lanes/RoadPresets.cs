@@ -60,6 +60,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>A paved path shared by people walking and cycling: a walk beside a two-way cycle lane.</summary>
         public const string SharedPath = "core.shared-path";
 
+        /// <summary>A beaten-earth footpath, 2.4 m, 5 km/h; mud in the rain (#1138).</summary>
+        public const string Trail = "core.trail";
+
+        /// <summary>A two-way cycle route in gravel, 3 m, 25 km/h (#1138).</summary>
+        public const string GravelRoute = "core.gravel-route";
+
         /// <summary>The preset the road tool starts with.</summary>
         public const string Default = LocalStreet;
 
@@ -452,6 +458,18 @@ namespace OpenSquare.Core.Roads.Lanes
             yield return new CrossSection(SharedPath, Translations.Mark("Shared path"), RoadClass.Footway, 20f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 2f), L(LaneType.Biking, B, 1.5f), L(LaneType.Biking, F, 1.5f),
+            });
+
+            // A 2.4 m dirt footpath through woods and fields: no step-free access, and mud in the rain (#1138).
+            yield return new CrossSection(Trail, Translations.Mark("Trail"), RoadClass.Footway, 5f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 1.2f, Surface.Dirt), L(LaneType.Sidewalk, Both, 1.2f, Surface.Dirt),
+            });
+
+            // A two-way gravel cycle route on its own alignment, 3 m (#1138).
+            yield return new CrossSection(GravelRoute, Translations.Mark("Gravel cycle route"), RoadClass.Footway, 25f * Kmh, new[]
+            {
+                L(LaneType.Biking, B, 1.5f, Surface.Gravel), L(LaneType.Biking, F, 1.5f, Surface.Gravel),
             });
         }
     }

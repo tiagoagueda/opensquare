@@ -918,6 +918,8 @@ namespace OpenSquare.UI
                 case RoadPresets.Footpath: return "signpost";
                 case RoadPresets.TramAvenue: return "train-front"; // tracks down the middle of an avenue, not the tram street's tram-front
                 case RoadPresets.SharedPath: return "split";       // walkers and cyclists side by side
+                case RoadPresets.Trail: return "mountain";         // a dirt footpath (#1138)
+                case RoadPresets.GravelRoute: return "bike";       // a gravel cycle route (#1138)
             }
 
             return preset.Class switch
