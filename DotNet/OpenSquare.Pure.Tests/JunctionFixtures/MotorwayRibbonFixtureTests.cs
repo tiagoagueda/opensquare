@@ -17,13 +17,18 @@ namespace OpenSquare.Tests.JunctionFixtures
     [TestFixture]
     public class MotorwayRibbonFixtureTests
     {
-        static MotorwayRibbons Lay(ImportedJunction j)
+        static MotorwayRibbons Lay(ImportedJunction j) => Lay(j, out _);
+
+        /// <summary><paramref name="pieceOf"/>: each segment's piece, -1 for a road that is not laid.</summary>
+        internal static MotorwayRibbons Lay(ImportedJunction j, out int[] pieceOf)
         {
+            pieceOf = new int[j.Input.Segments.Count];
             var ribbons = new MotorwayRibbons { Side = TrafficSide.Right };
             foreach (NetworkInput.Node n in j.Input.Nodes) ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = n.Position });
             for (int i = 0; i < j.Input.Segments.Count; i++)
             {
                 NetworkInput.Segment s = j.Input.Segments[i];
+                pieceOf[i] = -1;
                 if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _))
                 {
                     foreach (int n in new[] { s.Start, s.End })
@@ -36,6 +41,7 @@ namespace OpenSquare.Tests.JunctionFixtures
                     continue;
                 }
 
+                pieceOf[i] = ribbons.Pieces.Count;
                 ribbons.Pieces.Add(new MotorwayRibbons.Piece
                 {
                     Start = s.Start, End = s.End, Curve = s.Curve, Length = s.Curve.Length(), Section = s.Section, StartTrim = s.StartTrim, EndTrim = s.EndTrim,

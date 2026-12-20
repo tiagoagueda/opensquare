@@ -706,29 +706,39 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>Slides a vehicle that has just changed lanes across from the lane it left (drawing only).</summary>
         void SlideAcross(TrafficAgent agent, float distance, ref float3 position)
         {
-            if (agent.LaneChangedFrom < 0 || agent.LaneChangedFrom >= m_Network.Lanes.Count || Tick < agent.LaneChangeTick)
+            if (!SlidesFrom(agent, out int from, out float t)) return;
+            Lane before = m_Network.Lanes[from];
+            float3 old = before.Path.PointAt(distance * before.Length / math.max(m_Network.Lanes[agent.CurrentStep.Traversable].Length, 0.01f));
+            position = math.lerp(old, position, t);
+        }
+
+        /// <summary>Whether a vehicle is drawn on its way over from a lane it has just left, and how far over it is, 0 to 1 (drawing only).</summary>
+        public bool SlidesFrom(TrafficAgent agent, out int from, out float share)
+        {
+            from = agent.LaneChangedFrom;
+            share = 1f;
+            if (from < 0 || from >= m_Network.Lanes.Count || Tick < agent.LaneChangeTick)
             {
-                return;
+                return false;
             }
 
             ulong since = Tick - agent.LaneChangeTick;
             int lane = agent.CurrentStep.Traversable;
             if (since >= (ulong)LaneChangeBlendTicks || IsTurn(lane))
             {
-                return;
+                return false;
             }
 
             Lane now = m_Network.Lanes[lane];
-            Lane before = m_Network.Lanes[agent.LaneChangedFrom];
+            Lane before = m_Network.Lanes[from];
             if (before.From != now.From || before.To != now.To)
             {
-                return; // it has driven on since
+                return false; // it has driven on since
             }
 
             float t = since / (float)LaneChangeBlendTicks;
-            t = t * t * (3f - 2f * t);
-            float3 old = before.Path.PointAt(distance * before.Length / math.max(now.Length, 0.01f));
-            position = math.lerp(old, position, t);
+            share = t * t * (3f - 2f * t);
+            return true;
         }
     }
 }

@@ -28,6 +28,8 @@ namespace OpenSquare.Presentation.Roads
 
         readonly ModelSet m_Models = new();
         LaneNetwork m_BuiltFor;
+        Entity[] m_Segments;
+        int m_BuiltRibbons;
         int m_BuiltCatalog = -1;
         readonly GroundWatch m_Ground = new();
         World m_World;
@@ -47,12 +49,15 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltFor = null;
             }
 
-            LaneNetwork net = LaneNetworkSystem.Get(em)?.Network;
+            LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
+            LaneNetwork net = lanes?.Network;
             TerrainMap map = MapSession.Current;
             // The ground, only where the signs read it (issue #1028).
-            if (net != m_BuiltFor || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
+            if (net != m_BuiltFor || MotorwayRibbonDrawing.Version != m_BuiltRibbons || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
             {
                 m_BuiltFor = net;
+                m_Segments = lanes?.Segments;
+                m_BuiltRibbons = MotorwayRibbonDrawing.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;
                 using (m_Ground.Watching(map)) Build(net);
             }
@@ -130,6 +135,8 @@ namespace OpenSquare.Presentation.Roads
             float3 along = edge.Curve.Direction(t);
             float3 right = edge.Curve.Right(t);
             p += right * ((leftHand ? -1f : 1f) * (edge.Width * 0.5f + SignAside));
+            // Beside the road as it is drawn (#1250).
+            if (m_Segments != null && arm.Segment < m_Segments.Length) p = MotorwayRibbonDrawing.Drawn(m_Segments[arm.Segment], p);
             float ground = MapSession.GroundHeight(p.x, p.z);
             float lift = p.y - ground;
             // Under the ground (a tunnel's mouth) nothing stands; on a viaduct the sign stands on the deck.

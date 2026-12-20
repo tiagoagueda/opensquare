@@ -37,6 +37,9 @@ namespace OpenSquare.Core.Roads
             /// <summary>On a deck or in a tunnel, so never part of a <see cref="Crossroads"/>.</summary>
             public bool OffGround;
 
+            /// <summary>On a deck.</summary>
+            public bool Deck;
+
             /// <summary>How far from each end the junction's plate reaches, metres; looked at only where the plate stays.</summary>
             public float StartTrim, EndTrim;
         }
@@ -365,7 +368,17 @@ namespace OpenSquare.Core.Roads
             for (int i = 0; i < pieces; i++) Finish(i);
             for (int n = 0; n < nodes; n++) Measure(n);
             Gather();
+            // Only the results are kept (an edited city keeps them for as long as the roads stand).
+            m_Arms = null;
+            m_Right = m_Move = null;
+            m_Height = null;
+            m_Work = null;
+            m_Lift = null;
+            m_From = null;
         }
+
+        /// <summary>The layout it belongs to (<see cref="MotorwayRibbonLayout.Version"/>), 0 for one of its own.</summary>
+        public int Generation;
 
         static bool Links(Piece p) => p.Length <= CrossroadsPiece && p.Start != p.End && !p.OffGround;
 
@@ -567,6 +580,65 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        /// <summary>A strip's edges at <paramref name="s"/> metres along a piece, its tapers applied.</summary>
+        float2 EdgesOf(int piece, int strip, float s)
+        {
+            Piece p = Pieces[piece];
+            Ribbon r = Ribbons[piece];
+            float2 e = p.Section.LaneEdges(strip);
+            if (r.StartTaper != null && s < r.StartTaperLength) e = LaneTaper.EdgesAt(e, r.StartTaper.Target[strip], s, r.StartTaperLength);
+            if (r.EndTaper != null && p.Length - s < r.EndTaperLength) e = LaneTaper.EdgesAt(e, r.EndTaper.Target[strip], p.Length - s, r.EndTaperLength);
+            return e;
+        }
+
+        /// <summary>
+        /// Where a vehicle in a lane is on the ribbon of a piece (one that has one), <paramref name="t"/> of the way along its
+        /// curve: in the middle of the lane as it is painted; where the lane runs out, over in the lane beside it by the time it
+        /// is too narrow to drive in (<see cref="PaintedLanes.Drivable"/>).
+        /// </summary>
+        public float2 Driven(int piece, int strip, float t)
+        {
+            Ribbon r = Ribbons[piece];
+            float s = math.saturate(t) * Pieces[piece].Length;
+            float2 e = EdgesOf(piece, strip, s);
+            float across = (e.x + e.y) * 0.5f, width = e.y - e.x;
+            if (width < PaintedLanes.Drivable && LaneTaper.Moving(Pieces[piece].Section.Lanes[strip].Type))
+            {
+                bool atStart = r.StartTaper != null && s < r.StartTaperLength && RunsOut(r.StartTaper, strip);
+                LaneTaper taper = atStart ? r.StartTaper : r.EndTaper;
+                int beside = taper != null && RunsOut(taper, strip) ? LaneBeside(Pieces[piece].Section, taper, strip) : -1;
+                if (beside >= 0)
+                {
+                    float2 b = EdgesOf(piece, beside, s);
+                    across = math.lerp(across, (b.x + b.y) * 0.5f, Ease(width / PaintedLanes.Drivable));
+                }
+            }
+
+            float at = math.saturate(t) * (r.To.Length - 1);
+            int k = math.min(r.To.Length - 2, (int)at);
+            float u = at - k;
+            return math.lerp(r.To[k], r.To[k + 1], u) + math.normalizesafe(math.lerp(r.ToRight[k], r.ToRight[k + 1], u)) * across;
+        }
+
+        static bool RunsOut(LaneTaper taper, int strip) => taper.Target[strip].y - taper.Target[strip].x < 0.5f;
+
+        /// <summary>The driving lane that goes on nearest to one that runs out; -1 for none.</summary>
+        static int LaneBeside(CrossSection section, LaneTaper taper, int strip)
+        {
+            int best = -1;
+            float bestD = float.MaxValue, at = taper.Target[strip].x;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (i == strip || !LaneTaper.Moving(section.Lanes[i].Type) || RunsOut(taper, i) || section.Lanes[i].Direction != section.Lanes[strip].Direction) continue;
+                float d = math.abs((taper.Target[i].x + taper.Target[i].y) * 0.5f - at) + 0.001f * math.abs(i - strip);
+                if (d >= bestD) continue;
+                bestD = d;
+                best = i;
+            }
+
+            return best;
+        }
+
         // ---------------------------------------------------------------- walking along the roads
 
         int NodeAhead(Way w) => w.Forward ? Pieces[w.Piece].End : Pieces[w.Piece].Start;
@@ -723,7 +795,10 @@ namespace OpenSquare.Core.Roads
         {
             public int Piece, Index;
             public float2 At, Right;
-            public float S, Aim;
+            public float Aim;
+
+            /// <summary>Metres along the run; in double, for a run of many kilometres.</summary>
+            public double S;
 
             /// <summary>The same place on the piece before it (at a node), or -1.</summary>
             public int PieceBefore, IndexBefore;
@@ -781,7 +856,8 @@ namespace OpenSquare.Core.Roads
         void LayRun(List<Way> run)
         {
             var knots = new List<Knot>();
-            float s0 = 0f, aim = 0f;
+            double s0 = 0;
+            float aim = 0f;
             bool needed = false;
             for (int r = 0; r < run.Count; r++)
             {
@@ -800,7 +876,7 @@ namespace OpenSquare.Core.Roads
                 for (int j = 0; j < count; j++)
                 {
                     int k = w.Forward ? j : count - 1 - j;
-                    var knot = new Knot { Piece = w.Piece, Index = k, At = m_From[w.Piece][k], Right = m_Right[w.Piece][k] * sign, S = s0 + length * j / (count - 1), Aim = aim, PieceBefore = -1 };
+                    var knot = new Knot { Piece = w.Piece, Index = k, At = m_From[w.Piece][k], Right = m_Right[w.Piece][k] * sign, S = s0 + (double)length * j / (count - 1), Aim = aim, PieceBefore = -1 };
                     if (j == 0 && node >= 0)
                     {
                         Knot last = knots[knots.Count - 1];
@@ -838,7 +914,7 @@ namespace OpenSquare.Core.Roads
             for (int i = 0; i < n; i++)
             {
                 Knot k = knots[i];
-                double span = 0.5 * ((i > 0 ? k.S - knots[i - 1].S : 0f) + (i < n - 1 ? knots[i + 1].S - k.S : 0f)), hold = k.Held ? 1e7 : span;
+                double span = 0.5 * ((i > 0 ? k.S - knots[i - 1].S : 0) + (i < n - 1 ? knots[i + 1].S - k.S : 0)), hold = k.Held ? 1e7 : span;
                 if (k.PieceBefore >= 0)
                 {
                     d0[i] += hold;
@@ -855,11 +931,11 @@ namespace OpenSquare.Core.Roads
             for (int i = 1; i < n - 1; i++)
             {
                 Knot k = knots[i];
-                double h0 = math.max(0.05f, k.S - knots[i - 1].S), h1 = math.max(0.05f, knots[i + 1].S - k.S), half = 0.5 * (h0 + h1);
+                double h0 = math.max(0.05, k.S - knots[i - 1].S), h1 = math.max(0.05, knots[i + 1].S - k.S), half = 0.5 * (h0 + h1);
                 // How sharply the road really turns here, over a stretch longer than any step.
                 while (from < i && k.S - knots[from].S > 40f) from++;
                 while (to < n - 1 && knots[to].S - k.S < 40f) to++;
-                float turn = math.abs(math.dot(knots[from].Right, new float2(-knots[to].Right.y, knots[to].Right.x))) / math.max(1f, knots[to].S - knots[from].S);
+                float turn = math.abs(math.dot(knots[from].Right, new float2(-knots[to].Right.y, knots[to].Right.x))) / (float)math.max(1, knots[to].S - knots[from].S);
                 double over = math.clamp((float)Math.Sqrt(CutCorner * 4f / math.max(1e-5f, turn)), SmoothLeast, SmoothOver), weight = over * over * over * over * half;
                 double a = 1.0 / (h0 * half), c = 1.0 / (h1 * half), b = -(a + c);
                 double bend = math.dot(knots[i - 1].At - k.At, k.Right) * a + math.dot(knots[i + 1].At - k.At, k.Right) * c;

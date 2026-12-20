@@ -253,7 +253,7 @@ namespace OpenSquare.UI
 
         static void Pose(TrafficSim sim, TrafficAgent agent, ref Spot spot)
         {
-            sim.GetPose(agent, out float3 p, out float3 dir);
+            PaintedTraffic.Pose(sim, agent, out float3 p, out float3 dir);
             spot.Front = OnGround(p);
             spot.Forward = Level(dir);
         }

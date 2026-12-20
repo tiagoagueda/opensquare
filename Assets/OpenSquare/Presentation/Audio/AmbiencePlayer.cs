@@ -7,6 +7,7 @@ using OpenSquare.Core.Sky;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Sky;
+using OpenSquare.Presentation.Traffic;
 using OpenSquare.Simulation;
 using OpenSquare.Simulation.Traffic;
 using Unity.Collections;
@@ -276,7 +277,7 @@ namespace OpenSquare.Presentation.Audio
             for (int i = 0; i < m_Near.Count; i += stride)
             {
                 TrafficAgent agent = sim.Agents[m_Near[i]];
-                sim.GetDrawPose(agent, out float3 position, out _);
+                PaintedTraffic.Pose(sim, agent, out float3 position, out _);
                 if (agent.Mode == TravelMode.Walk)
                 {
                     grid.AddPeople(position.x, position.z, stride);

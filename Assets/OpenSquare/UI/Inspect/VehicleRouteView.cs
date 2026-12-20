@@ -4,6 +4,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Presentation.Rendering;
+using OpenSquare.Presentation.Traffic;
 using OpenSquare.Presentation.Utilities;
 using OpenSquare.Simulation.Traffic;
 using Unity.Entities;
@@ -166,14 +167,17 @@ namespace OpenSquare.UI
                 float end = i == last ? math.min(route.EndOffset, path.Length) : path.Length;
                 for (float s = start; s < end; s += spacing)
                 {
-                    points.Add(At(path, step.Forward, s));
+                    points.Add(At(network, step, path, s));
                 }
 
-                points.Add(At(path, step.Forward, math.max(start, end)));
+                points.Add(At(network, step, path, math.max(start, end)));
             }
         }
 
-        static float3 At(Polyline path, bool forward, float along) =>
-            path.PointAt(forward ? along : path.Length - along);
+        static float3 At(TrafficNetwork network, RouteStep step, Polyline path, float along)
+        {
+            PaintedTraffic.At(network, step.Traversable, step.Forward ? along : path.Length - along, out float3 at, out _);
+            return at;
+        }
     }
 }

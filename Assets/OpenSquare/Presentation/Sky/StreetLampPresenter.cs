@@ -105,6 +105,7 @@ namespace OpenSquare.Presentation.Sky
         World m_World;
         EntityQuery m_NetworkQuery, m_SegmentQuery;
         uint m_BuiltVersion;
+        int m_BuiltRibbons;
         uint m_BuiltCoverage;
         TerrainMap m_BuiltOn;
         readonly GroundWatch m_Ground = new GroundWatch();
@@ -277,7 +278,7 @@ namespace OpenSquare.Presentation.Sky
 
             // The ground, only where the lamps read it (issue #1028); and the automatic roads' lit stretches,
             // which change as the town grows along them (#1146).
-            if (network.Version == m_BuiltVersion && map == m_BuiltOn && !m_Ground.Moved(map) &&
+            if (network.Version == m_BuiltVersion && Roads.MotorwayRibbonDrawing.Version == m_BuiltRibbons && map == m_BuiltOn && !m_Ground.Moved(map) &&
                 Simulation.Roads.StreetLighting.CoverageVersion(m_World.EntityManager) == m_BuiltCoverage)
             {
                 return;
@@ -290,6 +291,7 @@ namespace OpenSquare.Presentation.Sky
             }
 
             m_BuiltVersion = network.Version;
+            m_BuiltRibbons = Roads.MotorwayRibbonDrawing.Version;
             m_BuiltCoverage = Simulation.Roads.StreetLighting.CoverageVersion(m_World.EntityManager);
             m_BuiltOn = map;
             m_Poles.Clear();
@@ -321,7 +323,7 @@ namespace OpenSquare.Presentation.Sky
                 bool tunnelled = !float.IsPositiveInfinity(tunnelFrom) && segment.Vertical.Tunnels();
                 if (tunnelled && !section.Unlit)
                 {
-                    AddTunnelLights(segment, section, tunnelFrom);
+                    AddTunnelLights(entity, segment, section, tunnelFrom);
                 }
 
                 // Railways and tram track of their own are not lit like streets, nor a road whose lamps
@@ -331,7 +333,7 @@ namespace OpenSquare.Presentation.Sky
                     IReadOnlyList<LampCoverage.LitSpan> spans = section.LampsAuto ? Simulation.Roads.StreetLighting.LitSpans(em, entity) : null;
                     if (spans == null || spans.Count > 0)
                     {
-                        AddLamps(segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity, spans);
+                        AddLamps(entity, segment, section, hasMap, tunnelled ? tunnelFrom : float.PositiveInfinity, spans);
                     }
                 }
             }
@@ -344,7 +346,7 @@ namespace OpenSquare.Presentation.Sky
         /// and on a viaduct they stand on the deck. With <paramref name="spans"/> (an automatic road's lit
         /// stretches, fractions of its whole curve), only within them.
         /// </summary>
-        void AddLamps(in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom, IReadOnlyList<LampCoverage.LitSpan> spans)
+        void AddLamps(Entity entity, in RoadSegment segment, CrossSection section, bool hasMap, float tunnelFrom, IReadOnlyList<LampCoverage.LitSpan> spans)
         {
             Bezier3 curve = segment.TrimmedCurve;
             float length = curve.Length();
@@ -380,7 +382,7 @@ namespace OpenSquare.Presentation.Sky
 
                 float3 direction = curve.Direction(t);
                 float3 right = Bezier3.RightOf(direction) * side;
-                float3 pole = centre + right * (side > 0f ? rightOffset : leftOffset);
+                float3 pole = Roads.MotorwayRibbonDrawing.Drawn(entity, centre + right * (side > 0f ? rightOffset : leftOffset)); // beside the road as it is drawn (#1250)
                 float ground = MapSession.GroundHeight(pole.x, pole.z);
                 // On a viaduct the lamp stands on the deck, not on the ground far below it.
                 bool onDeck = hasMap && segment.Vertical.Elevates() && centre.y - MapSession.GroundHeight(centre.x, centre.z) >= RoadEngineering.ViaductFrom;
@@ -413,7 +415,7 @@ namespace OpenSquare.Presentation.Sky
         /// threshold zone at each portal, as tunnel lighting is. A railway tunnel has only walkway lights, low on
         /// its wall, every <see cref="WalkwayStep"/> metres, alternating sides.
         /// </summary>
-        void AddTunnelLights(in RoadSegment segment, CrossSection section, float tunnelFrom)
+        void AddTunnelLights(Entity entity, in RoadSegment segment, CrossSection section, float tunnelFrom)
         {
             Bezier3 curve = segment.TrimmedCurve;
             float length = curve.Length();
@@ -473,7 +475,7 @@ namespace OpenSquare.Presentation.Sky
                 for (int row = 0; row < 2; row++)
                 {
                     float x = math.lerp(edges.x, edges.y, row == 0 ? 0.25f : 0.75f);
-                    float3 at = p + right * x;
+                    float3 at = Roads.MotorwayRibbonDrawing.Drawn(entity, p + right * x);
                     AddTunnelLight(new float3(at.x, roof, at.z), d, glow, roof - p.y + 1f, 0.3f);
                 }
             }

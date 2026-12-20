@@ -48,7 +48,7 @@ namespace OpenSquare.Presentation.Roads
 
         readonly ModelSet m_Models = new();
         uint m_BuiltVersion = uint.MaxValue;
-        int m_BuiltCatalog = -1;
+        int m_BuiltCatalog = -1, m_BuiltRibbons;
         readonly GroundWatch m_Ground = new();
         World m_World;
         EntityQuery m_Network;
@@ -74,10 +74,11 @@ namespace OpenSquare.Presentation.Roads
             // only when it moved where they read it (issue #1028).
             TerrainMap map = MapSession.Current;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
+            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || MotorwayRibbonDrawing.Version != m_BuiltRibbons || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
                 && (m_BuiltVersion == uint.MaxValue || !OpenSquare.Simulation.Roads.RoadImport.Holding(em)))
             {
                 m_BuiltVersion = network.Version;
+                m_BuiltRibbons = MotorwayRibbonDrawing.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;
                 using (m_Ground.Watching(map)) Build(em);
             }
@@ -108,7 +109,7 @@ namespace OpenSquare.Presentation.Roads
                         if (key == 0) continue;
                         // Traffic comes up on its right (left, where it keeps left): the sign stands outside that edge, facing it.
                         float offset = leftHand ? ap.Carriageway.y + SignAside : ap.Carriageway.x - SignAside;
-                        AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, ap.Away, ap.Lift);
+                        AddSign(key, ap.At(SignBack, offset), ap.Away, ap.Lift);
                     }
                 }
             }
@@ -118,14 +119,13 @@ namespace OpenSquare.Presentation.Roads
             {
                 ModalFilterKind kind = ModalFilters.KindOf(stopped);
                 if (kind == ModalFilterKind.None || !Mouth(em, node, segment, out Approach ap)) continue;
-                float3 at = ap.End + ap.Away * FilterBack;
                 FilterCount++;
                 if (kind == ModalFilterKind.BusGate)
                 {
                     // A bus gate: its sign at both kerbs, the carriageway left open for the buses.
                     if (busGate == 0) continue;
-                    AddSign(busGate, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
-                    AddSign(busGate, at + ap.Right * (ap.Carriageway.y + SignAside), -ap.Away, ap.Lift);
+                    AddSign(busGate, ap.At(FilterBack, ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
+                    AddSign(busGate, ap.At(FilterBack, ap.Carriageway.y + SignAside), -ap.Away, ap.Lift);
                     continue;
                 }
 
@@ -138,13 +138,13 @@ namespace OpenSquare.Presentation.Roads
                     for (int i = 0; i < count; i++)
                     {
                         float o = math.lerp(ap.Carriageway.x + 0.3f, ap.Carriageway.y - 0.3f, i / (float)(count - 1));
-                        float3 p = at + ap.Right * o;
+                        float3 p = ap.At(FilterBack, o);
                         p.y = MapSession.GroundHeight(p.x, p.z) + ap.Lift;
                         m_Models.Add(bollard, (Vector3)p, AssetModels.YawOf(ap.Away.xz));
                     }
                 }
 
-                if (kind == ModalFilterKind.Closed && closed != 0) AddSign(closed, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
+                if (kind == ModalFilterKind.Closed && closed != 0) AddSign(closed, ap.At(FilterBack, ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
             }
 
             PlaceSpeedSigns(em, leftHand);
@@ -196,7 +196,7 @@ namespace OpenSquare.Presentation.Roads
                     if (key == 0 || !Mouth(em, node, arms[i].segment, out Approach ap) || !MayEnter(em, node, arms[i].segment, arms[i].section)) continue;
                     // Traffic turning in heads away from the junction on its right (left, where it keeps left): the sign stands there, facing it.
                     float offset = leftHand ? ap.Carriageway.x - SignAside : ap.Carriageway.y + SignAside;
-                    AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, -ap.Away, ap.Lift);
+                    AddSign(key, ap.At(SignBack, offset), -ap.Away, ap.Lift);
                 }
             }
         }
@@ -319,7 +319,7 @@ namespace OpenSquare.Presentation.Roads
                 if (model == null) continue;
                 if (!keys.TryGetValue(model, out uint key)) keys[model] = key = Key(model);
                 if (key == 0) continue;
-                AddSign(key, ap.End + ap.Away * (SignBack + LaneSignStep * (k + 1)) + ap.Right * offset, -ap.Away, ap.Lift);
+                AddSign(key, ap.At(SignBack + LaneSignStep * (k + 1), offset), -ap.Away, ap.Lift);
             }
         }
 
@@ -358,6 +358,10 @@ namespace OpenSquare.Presentation.Roads
 
             /// <summary>How far the road stands above the ground at its end, metres: a viaduct's deck; 0 on the ground.</summary>
             public float Lift;
+            public Entity Segment;
+
+            /// <summary>The place so far along the road from its end and across it, on the road as it is drawn (#1250).</summary>
+            public readonly float3 At(float back, float across) => MotorwayRibbonDrawing.Drawn(Segment, End + Away * back + Right * across);
         }
 
         static bool Mouth(EntityManager em, Entity node, Entity segment, out Approach ap)
@@ -368,6 +372,7 @@ namespace OpenSquare.Presentation.Roads
             if (s.Start != node && s.End != node) return false;
             CrossSection section = SegmentCrossSection.Read(em, segment);
             if (section == null || section.Network != TrackNetwork.Road) return false;
+            ap.Segment = segment;
             bool atStart = s.Start == node;
             float2 cw = section.CarriagewayEdges();
             if (math.all(cw == float2.zero)) return false;
