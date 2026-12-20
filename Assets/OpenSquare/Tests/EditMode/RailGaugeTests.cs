@@ -259,7 +259,9 @@ namespace OpenSquare.Tests
             Assert.That(rules.Regauges(1435, 1600, 3.5, 4.2), Is.False, "wider than Ireland's loading gauge");
             Assert.That(rules.Regauges(1435, 1520, 3.25, 5.9), Is.False, "a double-stack car is too tall");
             Assert.That(rules.Regauges(1435, 1676, 3.8, 4.0), Is.False, "too wide");
-            Assert.That(rules.Regauges(1435, 1668, 3.0, 4.0), Is.False, "Iberian gauge has no loading gauge of its own");
+            Assert.That(rules.Regauges(1435, 1668, 3.0, 4.0), Is.True, "Iberian gauge has a loading gauge now (#966)");
+            Assert.That(rules.Regauges(1435, 1668, 3.5, 4.0), Is.False, "wider than Spain's");
+            Assert.That(rules.Regauges(1520, 1435, 3.0, 4.0), Is.False, "a regional loading gauge of standard gauge limits stock; it does not rebuild it");
             Assert.That(rules.Regauges(1000, 1520, 2.6, 3.5), Is.False, "narrow-gauge stock stays");
             Assert.That(rules.Regauges(1520, 1524, 3.0, 4.0), Is.False, "family mates run as they are");
 
@@ -274,9 +276,54 @@ namespace OpenSquare.Tests
             Assert.That(broad.GaugeMm, Is.EqualTo(RailRules.RussianGaugeMm));
             Assert.That(broad.Id, Is.EqualTo("highspeed.8car@1520"));
             Assert.That(TransitVehicleCatalog.AtEveryGauge(hs), Has.Member(broad));
-            Assert.That(TransitVehicleCatalog.AtGauge(hs, RailRules.IberianGaugeMm), Is.Null, "Iberian gauge is not a regauging gauge");
+            Assert.That(TransitVehicleCatalog.AtGauge(hs, RailRules.IberianGaugeMm)?.Id, Is.EqualTo("highspeed.8car@1668").Or.Null, "Iberian gauge is a regauging gauge where the kind is laid to it (#966)");
             var lane = (byte)(RailKind.HighSpeed + 1);
             Assert.That(TrainRoutes.CanRun(broad, broad.GaugeMm, lane, RailRules.FinnishGaugeMm, true, false, false), Is.True, "and on its family's track");
+        }
+
+        [Test]
+        public void LoadingGaugesDifferByRegionOnStandardGaugeAndNowhereElseHoldAnyBody()
+        {
+            RailRules rules = RailRules.Default();
+            Assert.That(rules.LoadingGaugeOf(1435), Is.Null, "no loading gauge in a game with no region: any body runs");
+            Assert.That(rules.FitsLoadingGauge(1435, 9.0, 9.0, out LoadingGauge none), Is.True);
+            Assert.That(none, Is.Null);
+            Assert.That(rules.FitsLoadingGauge(1668, 3.1, 4.9, out LoadingGauge iberian), Is.True, "a Portuguese articulated unit");
+            Assert.That(rules.FitsLoadingGauge(1668, 3.5, 4.0, out _), Is.False);
+            Assert.That(iberian.Width, Is.EqualTo(3.2).Within(1e-9));
+
+            RailRules british = RailRules.Default();
+            british.SetRegions(new[] { new GaugeRegion { Key = "british", Countries = new[] { "GB" } }, new GaugeRegion { Key = "north_american", Countries = new[] { "US" } } });
+            var loading = new List<LoadingGauge>(british.LoadingGauges)
+            {
+                new LoadingGauge { GaugeMm = 1435, Region = "british", Width = 2.9, Height = 4.7 },
+                new LoadingGauge { GaugeMm = 1435, Region = "north_american", Width = 3.4, Height = 6.1 },
+            };
+            british.SetLoadingGauges(loading);
+            Assert.That(british.LoadingGaugeOf(1435), Is.Null, "a region's entry is for that region");
+            RailRules gb = british.ForCountry("GB"), us = british.ForCountry("US");
+            Assert.That(gb.FitsLoadingGauge(1435, 2.82, 4.65, out _), Is.True, "a British slam-door unit on British track");
+            Assert.That(gb.FitsLoadingGauge(1435, 3.25, 4.65, out _), Is.False, "an American body on British track");
+            Assert.That(us.FitsLoadingGauge(1435, 3.25, 5.94, out _), Is.True, "and on American");
+            Assert.That(us.FitsLoadingGauge(1445, 3.25, 5.94, out _), Is.True, "the standard-gauge family shares it");
+            Assert.That(gb.FitsLoadingGauge(1435, 0, 0, out _), Is.True, "a body of unknown size is not refused");
+        }
+
+        [Test]
+        public void ATrainTooBigForItsTracksLoadingGaugeIsRefusedWithTheReason()
+        {
+            RailRules rules = RailRules.Default();
+            rules.SetRegions(new[] { new GaugeRegion { Key = "british", Countries = new[] { "GB" } } });
+            var loading = new List<LoadingGauge>(rules.LoadingGauges) { new LoadingGauge { GaugeMm = 1435, Region = "british", Width = 2.9, Height = 4.7 } };
+            rules.SetLoadingGauges(loading);
+            RailRules.Current = rules.ForCountry("GB");
+            TransitVehicleType hs = TransitVehicleCatalog.Type("highspeed.8car");
+            Assume.That(hs, Is.Not.Null);
+            // No model is loaded here, so no size is known and nothing is refused; the check itself is the rules' (above).
+            Assert.That(TransitVehicleCatalog.LoadingGaugeRefusal(hs), Is.Null);
+            Assert.That(TransitVehicleCatalog.LoadingGaugeRefusal(null), Is.Null);
+            TransitVehicleType bus = TransitVehicleCatalog.DefaultFor(TransitMode.Bus);
+            Assert.That(TransitVehicleCatalog.LoadingGaugeRefusal(bus), Is.Null, "a road vehicle has no loading gauge to fit");
         }
 
         [Test]

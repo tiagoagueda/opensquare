@@ -1969,6 +1969,7 @@ namespace OpenSquare.Scripting
             }
 
             // Loading gauges by family (#1151): loading_gauges = { russian = { width = 3.75, height = 5.3 } }, metres; replaces the defaults.
+            // ["standard@british"] = ... is one region's own (#966).
             LuaTableReader loading = t.Table("loading_gauges");
             if (loading != null)
             {
@@ -1977,9 +1978,14 @@ namespace OpenSquare.Scripting
                 {
                     LuaTableReader lt = loading.Child(value, key);
                     if (!lt.Has("width") || !lt.Has("height")) throw lt.Error("a loading gauge needs 'width' and 'height' in metres");
+                    // "standard@british": the gauge's loading gauge in one region only (#966); a bare gauge name is for every region.
+                    int at = key.IndexOf('@');
+                    string region = at < 0 ? string.Empty : key.Substring(at + 1).Trim().ToLowerInvariant();
+                    if (at >= 0 && region.Length == 0) throw lt.Error($"'loading_gauges' key \"{LuaData.Clip(key)}\" names no region after the @");
                     list.Add(new Core.Rail.LoadingGauge
                     {
-                        GaugeMm = NamedGauge(loading, "loading_gauges", key),
+                        Region = region,
+                        GaugeMm = NamedGauge(loading, "loading_gauges", at < 0 ? key : key.Substring(0, at)),
                         Width = lt.Fixed("width", 1000, 0, 1_000, 6_000) / 1000.0,
                         Height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0,
                     });

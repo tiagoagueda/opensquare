@@ -476,8 +476,9 @@ namespace OpenSquare.UI
             long? today = AssetCalendar.Now();
             // Units coupled on the line (#933) are not in the catalog's list: the one it runs is shown too.
             // Each is the build for the line's gauge (#1315).
+            // One too big for the track's loading gauge is left out of these and shown greyed below, with the reason (#966).
             IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(info.Type).Where(t =>
-                t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value));
+                t.Id == info.Type.Id || ((!today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)) && TransitVehicleCatalog.LoadingGaugeRefusal(t) == null));
             // The fare riders pay on average, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
             long averageFare = 0;
             int ridersScale = service?.Book.TripsPerRider ?? 1;
@@ -495,6 +496,12 @@ namespace OpenSquare.UI
                 }
 
                 cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id, averageFare, ridersScale));
+            }
+
+            foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
+            {
+                string tooBig = t.Id != info.Type.Id && (!today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)) ? TransitVehicleCatalog.LoadingGaugeRefusal(t) : null;
+                if (tooBig != null) cards.Add(LockedVehicleCard(t, null, tooBig));
             }
 
             // Those an achievement still locks follow, greyed, saying which one unlocks them.
@@ -630,7 +637,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>A vehicle an achievement locks: greyed, not to be chosen, its tooltip saying what unlocks it.</summary>
-        VisualElement LockedVehicleCard(TransitVehicleType t, string lockedAsset)
+        VisualElement LockedVehicleCard(TransitVehicleType t, string lockedAsset, string reason = null)
         {
             var card = new Button();
             card.AddToClassList("os-vehicle-card");
@@ -641,7 +648,9 @@ namespace OpenSquare.UI
             top.Add(Ui.Raw(DisplayUnits.Height(t.LengthMetres), "os-vehicle-card-small"));
             card.Add(top);
             card.Add(Figure(IconKind.Residents, DisplayUnits.Count(t.Capacity)));
-            card.tooltip = Hud.LockedBecause(Translations.T(t.Name), Scripting.GameAchievements.WhyAssetLocked(lockedAsset));
+            card.tooltip = reason != null
+                ? Translations.T(t.Name) + "\n" + reason
+                : Hud.LockedBecause(Translations.T(t.Name), Scripting.GameAchievements.WhyAssetLocked(lockedAsset));
             return card;
         }
 

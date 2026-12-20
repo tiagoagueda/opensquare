@@ -762,9 +762,14 @@ Finland, Ireland, Brazil, Australia, the 1676 mm countries, Spain and Italy
 (950 mm offered beside standard gauge, #1277). A
 train of standard gauge is also offered in the gauge of a family with a
 `loading_gauges` entry its body fits (new bogies, as for Russian and Indian
-lines, and on Irish lines, whose loading gauge core.rules sets from an
-estimate); Iberian gauge has none, so a train of standard gauge is not rebuilt
-for it; narrow-gauge trains stay on their own gauge. The gauge changers the
+lines, on Irish lines, whose loading gauge core.rules sets from an
+estimate, and on Iberian lines, #966); narrow-gauge trains stay on their own gauge.
+A `loading_gauges` key `"standard@british"` is the gauge's loading gauge in one
+region only (a region's key from `regions`; a region may name no gauges, as
+core.rules' `british`, `north_american` and `japanese`); a bare key is for every
+region and the region's own entry wins. A train whose model is wider or taller
+than the loading gauge of its track's gauge is refused on it, with the reason
+(TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the
 track menu offers follow the `dual_gauge` pairs in force (see TRANSIT.md).
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's

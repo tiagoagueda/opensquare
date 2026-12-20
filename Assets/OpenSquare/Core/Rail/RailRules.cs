@@ -296,6 +296,13 @@ namespace OpenSquare.Core.Rail
         /// <summary>Tallest body above the rails, metres.</summary>
         public double Height;
 
+        /// <summary>
+        /// The region (<see cref="GaugeRegion.Key"/>) whose lines it is for, or empty for every region (#966): Britain's
+        /// standard-gauge lines take narrower trains than North America's. A region's own entry wins over an
+        /// entry for every region.
+        /// </summary>
+        public string Region = string.Empty;
+
         public LoadingGauge Clone() => (LoadingGauge)MemberwiseClone();
     }
 
@@ -530,12 +537,29 @@ namespace OpenSquare.Core.Rail
         /// <summary>The loading gauge of a gauge's family, or null when the rules give it none.</summary>
         public LoadingGauge LoadingGaugeOf(int gaugeMm)
         {
+            LoadingGauge any = null;
             foreach (LoadingGauge l in m_LoadingGauges)
             {
-                if (GaugesWork(l.GaugeMm, gaugeMm)) return l;
+                if (!GaugesWork(l.GaugeMm, gaugeMm)) continue;
+                if (!string.IsNullOrEmpty(l.Region))
+                {
+                    if (string.Equals(l.Region, Region, StringComparison.OrdinalIgnoreCase)) return l;
+                }
+                else any ??= l;
             }
 
-            return null;
+            return any;
+        }
+
+        /// <summary>
+        /// Whether a body of <paramref name="width"/> by <paramref name="height"/> metres (0 when not known) fits the
+        /// loading gauge of track of <paramref name="gaugeMm"/> (#966, #1151). Track with no loading gauge in the
+        /// rules takes any body. <paramref name="limit"/> is the loading gauge that applies, or null.
+        /// </summary>
+        public bool FitsLoadingGauge(int gaugeMm, double width, double height, out LoadingGauge limit)
+        {
+            limit = LoadingGaugeOf(gaugeMm);
+            return limit == null || (width <= limit.Width + 1e-6 && height <= limit.Height + 1e-6);
         }
 
         /// <summary>
@@ -548,6 +572,7 @@ namespace OpenSquare.Core.Rail
         public bool Regauges(int fromMm, int toMm, double width, double height)
         {
             if (fromMm < MinStandardFamilyMm || toMm < MinStandardFamilyMm || GaugesWork(fromMm, toMm)) return false;
+            if (GaugesWork(toMm, StandardGaugeMm)) return false;   // the regional loading gauges of standard gauge limit stock; they do not rebuild it
             LoadingGauge l = LoadingGaugeOf(toMm);
             return l != null && width <= l.Width + 1e-6 && height <= l.Height + 1e-6;
         }
@@ -1103,6 +1128,14 @@ namespace OpenSquare.Core.Rail
                 new LoadingGauge { GaugeMm = IndianGaugeMm, Width = 3.66, Height = 4.27 },
                 // Ireland's, wider than Britain's (an estimate: Irish Rail's Mark 4 coaches are 2.9 m wide, its freight about 3.2 m).
                 new LoadingGauge { GaugeMm = IrishGaugeMm, Width = 3.2, Height = 4.3 },
+                // Iberian gauge's (#966): Spain's and Portugal's bodies are 3.0 to 3.1 m wide. Heights count a raised pantograph, as the models' do.
+                new LoadingGauge { GaugeMm = IberianGaugeMm, Width = 3.2, Height = 5.2 },
+                // Britain's smaller one (GB W6 to W12 stock is 2.8 m wide), North America's larger (AAR Plate H and above; a double-stack
+                // car is 6.1 m), and Japan's, narrower on cape gauge (3.0 m) than on its standard-gauge Shinkansen (3.4 m).
+                new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "british", Width = 2.9, Height = 4.7 },
+                new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "north_american", Width = 3.4, Height = 6.1 },
+                new LoadingGauge { GaugeMm = CapeGaugeMm, Region = "japanese", Width = 3.0, Height = 4.9 },
+                new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "japanese", Width = 3.4, Height = 4.5 },
             });
             r.SetKind(RailKind.LightRail, new RailKindRules
             {
