@@ -606,6 +606,7 @@ namespace OpenSquare.Core.Assets
             {
                 if (!model.Sections.TryGetValue(i + 1, out Bounds3 b) || b.IsEmpty)
                 {
+                    // TRANSLATORS: An asset check. section-{0} is a node name ({0} a number) and [vehicle_sections] a file table: keep them as they are; {1} is how many sections the table lists.
                     add(CheckSeverity.Error, "vehicle-sections", T("The model has no mesh in a node named section-{0}: [vehicle_sections] lists {1} sections.", i + 1, s.Count));
                     continue;
                 }
@@ -614,12 +615,14 @@ namespace OpenSquare.Core.Assets
                 if ((i > 0 && (b.MaxZ < s.Joints[i - 1] - SectionReach || b.CentreZ > s.Joints[i - 1])) ||
                     (i < s.Count - 1 && (b.MinZ > s.Joints[i] + SectionReach || b.CentreZ < s.Joints[i])))
                 {
+                    // TRANSLATORS: An asset check. section-{0} is a node name, {0} a number: keep it as it is; +Z is the axis the front points along.
                     add(CheckSeverity.Error, "vehicle-sections", T("The node section-{0} does not reach its joint: sections are numbered from the front (+Z), and modelled straight, where they belong in the vehicle.", i + 1));
                 }
             }
 
             if (model.Sections.Keys.Any(n => n > s.Count))
             {
+                // TRANSLATORS: An asset check. section-N is a node name and [vehicle_sections] a file table: keep them as they are; {0} is a number.
                 add(CheckSeverity.Error, "vehicle-sections", T("The model has more section-N nodes than the {0} sections of [vehicle_sections].", s.Count));
             }
 
@@ -630,6 +633,7 @@ namespace OpenSquare.Core.Assets
 
             if (model.MeshesOutsideSections > 0)
             {
+                // TRANSLATORS: An asset check. section-N and bellows-N are node names: keep them as they are; {0} is how many meshes.
                 add(CheckSeverity.Warning, "vehicle-sections", T("Meshes outside every section-N and bellows-N node do not bend with the vehicle: {0} of them.", model.MeshesOutsideSections));
             }
         }
