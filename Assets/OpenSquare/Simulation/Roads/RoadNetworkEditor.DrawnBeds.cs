@@ -17,12 +17,16 @@ namespace OpenSquare.Simulation.Roads
     /// </summary>
     public static partial class RoadNetworkEditor
     {
-        /// <summary>The cross-section of a road that is laid as a ribbon (an imported motorway or trunk road, <see cref="MotorwayRibbons"/>); null for any other.</summary>
+        /// <summary>
+        /// The cross-section of a road that is laid as a ribbon (an imported motorway or trunk road, <see cref="MotorwayRibbons"/>), or of
+        /// a landmark's deck such roads are led to; null for any other.
+        /// </summary>
         public static CrossSection RibbonSection(EntityManager em, Entity segment)
         {
             CrossSection section = SegmentCrossSection.Read(em, segment);
+            if (IsLandmarkDeck(em, segment)) return MotorwayRibbons.IsTwoWayDeck(section) ? section : null;
             return section.Id == OsmStreetSections.Id && (MotorwayForks.OneWayCarriageway(section, out _, out _) || MotorwayRibbons.IsTwoWay(section)) &&
-                   !RoundaboutDesign.IsRing(section) && !IsLandmarkDeck(em, segment) ? section : null;
+                   !RoundaboutDesign.IsRing(section) ? section : null;
         }
 
         /// <summary>Fills in where a road laid as a ribbon lies; its nodes' numbers are the caller's.</summary>
@@ -30,10 +34,12 @@ namespace OpenSquare.Simulation.Roads
         {
             road.StartAt = em.GetComponentData<RoadNode>(data.Start).Position;
             road.EndAt = em.GetComponentData<RoadNode>(data.End).Position;
+            bool landmark = section.Id != OsmStreetSections.Id;
             road.Piece = new MotorwayRibbons.Piece
             {
-                Curve = data.Curve, Length = math.max(0.1f, data.Length), Section = section, OffGround = data.Vertical.Elevates() || data.Vertical.Tunnels(),
-                Deck = data.Vertical.Elevates(), StartTrim = data.StartTrim, EndTrim = data.EndTrim,
+                Fixed = landmark,
+                Curve = data.Curve, Length = math.max(0.1f, data.Length), Section = section, OffGround = landmark || data.Vertical.Elevates() || data.Vertical.Tunnels(),
+                Deck = landmark || data.Vertical.Elevates(), StartTrim = data.StartTrim, EndTrim = data.EndTrim,
             };
         }
 

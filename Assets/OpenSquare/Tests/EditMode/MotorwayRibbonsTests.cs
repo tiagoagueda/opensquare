@@ -471,6 +471,84 @@ namespace OpenSquare.Tests
             Assert.That(math.distance(EndEdges(net.Ribbons, from, true).right, left), Is.LessThan(Same), "the road out from the other lane");
         }
 
+        /// <summary>A landmark's deck as the motorway viaduct has it: three lanes each way, a reserve between, its own lanes and not the import's.</summary>
+        static CrossSection LandmarkDeck()
+        {
+            var strips = new List<LaneSpec> { new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 2.2f) };
+            for (int i = 0; i < 3; i++) strips.Add(new LaneSpec(LaneType.Driving, LaneDirection.Backward, Lane));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 0.5f));
+            strips.Add(new LaneSpec(LaneType.Median, LaneDirection.Both, 2.6f));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 0.5f));
+            for (int i = 0; i < 3; i++) strips.Add(new LaneSpec(LaneType.Driving, LaneDirection.Forward, Lane));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 2.2f));
+            return new CrossSection("test.landmark", "test", RoadClass.Motorway, 120f / 3.6f, strips);
+        }
+
+        [TestCase(3, true, 0f)]
+        [TestCase(3, false, 0f)]
+        [TestCase(4, true, 0f)]
+        [TestCase(2, true, 0f)]
+        [TestCase(3, true, 25f)]
+        [TestCase(3, false, 25f)]
+        public void EachCarriagewayRunsOnToItsOwnHalfOfALandmarksDeck(int lanes, bool deckStartsHere, float aside)
+        {
+            // Both carriageways end at the one node where the bridge's deck begins; the deck is a model and stays where it is.
+            var net = new Net();
+            int node = net.Node(0f, 0f), far = net.Node(0f, 300f), west = net.Node(aside - 12f, -150f), east = net.Node(aside + 12f, -150f);
+            CrossSection section = LandmarkDeck();
+            int deck = deckStartsHere ? net.Piece(node, far, section) : net.Piece(far, node, section);
+            net.Ribbons.Pieces[deck].Fixed = net.Ribbons.Pieces[deck].Deck = net.Ribbons.Pieces[deck].OffGround = true;
+            int north = net.Piece(east, node, Road(lanes)), south = net.Piece(node, west, Road(lanes));
+            net.Ribbons.Solve();
+
+            Assert.That(net.Ribbons.Open[node], Is.True, "no plate narrowing onto the deck");
+            MotorwayRibbons.Ribbon still = net.Ribbons.Ribbons[deck];
+            if (still != null)
+            {
+                Assert.That(still.StartTaper, Is.Null, "the deck's lanes are its model's");
+                Assert.That(still.EndTaper, Is.Null);
+                for (int k = 0; k < still.To.Length; k++) Assert.That(math.distance(still.To[k], still.From[k]), Is.LessThan(0.01f), "the deck stays");
+            }
+
+            // On the deck, going north: its right half's lanes from 1.8 m to 1.8 m + three lanes east of the middle, the other half's the same west of it.
+            float inner = 1.3f + 0.5f, outer = inner + 3f * Lane, off = 0.5f * (lanes - 3) * Lane;
+            (float2 left, float2 right) = EndEdges(net.Ribbons, north, false);
+            Assert.That(math.distance(left, new float2(inner - off, 0f)), Is.LessThan(Same), $"northbound, inner edge: {left}");
+            Assert.That(math.distance(right, new float2(outer + off, 0f)), Is.LessThan(Same), $"northbound, outer edge: {right}");
+            (left, right) = EndEdges(net.Ribbons, south, true);
+            Assert.That(math.distance(left, new float2(-inner + off, 0f)), Is.LessThan(Same), $"southbound, inner edge: {left}");
+            Assert.That(math.distance(right, new float2(-outer - off, 0f)), Is.LessThan(Same), $"southbound, outer edge: {right}");
+        }
+
+        [Test]
+        public void ACarriagewayGoesStraightOntoALandmarksDeckWithoutWindingInToTheMiddleFirst()
+        {
+            // The import bends the last piece over from the map's line, 8 m east of the deck's middle, to the node in the middle. Led out
+            // over 28 m only, it swung in towards the middle and out again; now it sags by 1.4 m at most, from the smoothing of the line before.
+            var net = new Net();
+            int node = net.Node(0f, 0f), far = net.Node(0f, 300f), before = net.Node(8f, -86f), south = net.Node(8f, -300f);
+            int deck = net.Piece(node, far, LandmarkDeck());
+            net.Ribbons.Pieces[deck].Fixed = net.Ribbons.Pieces[deck].Deck = net.Ribbons.Pieces[deck].OffGround = true;
+            int last = net.Piece(before, node, Road(3)), first = net.Piece(south, before, Road(3));
+            var bent = new Bezier3(new float3(8f, 0f, -86f), new float3(8f, 0f, -57f), new float3(0f, 0f, -29f), float3.zero);
+            net.Ribbons.Pieces[last].Curve = bent;
+            net.Ribbons.Pieces[last].Length = bent.Length();
+            net.Ribbons.Solve();
+
+            foreach (int piece in new[] { first, last })
+            {
+                MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[piece];
+                (float2 left, float2 right) = EndEdges(net.Ribbons, last, false);
+                float aim = 0.5f * (left.x + right.x);
+                float2 driving = LaneTaper.DrivingEdges(net.Ribbons.Pieces[piece].Section);
+                for (int k = 0; k < r.To.Length; k++)
+                {
+                    float middle = (r.To[k] + r.ToRight[k] * (0.5f * (driving.x + driving.y))).x;
+                    Assert.That(middle, Is.GreaterThan(aim - 2f).And.LessThan(8f + 1.3f), $"piece {piece} at {r.To[k].y}");
+                }
+            }
+        }
+
         [Test]
         public void ASlipRoadsShortLastPieceDoesNotPutItOnTheWrongSide()
         {

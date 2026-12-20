@@ -31,6 +31,12 @@ namespace OpenSquare.Core.Roads
         /// <summary>One-way roads are led into a two-way road over this many metres.</summary>
         const float MergeReach = 28f;
 
+        /// <summary>
+        /// At a landmark's deck over their whole last piece, up to this many metres: the import bends a map's carriageways, which lie as far
+        /// apart as the deck's halves, over that piece to the one node at the deck's end, and undoing it over less would wind them in and out.
+        /// </summary>
+        const float DeckReach = 120f;
+
         /// <summary>No taper reaches further than this along the road, metres.</summary>
         const float TaperReach = 400f;
 
@@ -41,6 +47,7 @@ namespace OpenSquare.Core.Roads
         {
             public Way Out;
             public float2 At, Along;
+            public float Reach;
         }
 
         readonly List<Merge> m_Merges = new List<Merge>();
@@ -59,6 +66,14 @@ namespace OpenSquare.Core.Roads
         public static bool IsTwoWay(CrossSection section) =>
             section != null && (section.Class == RoadClass.Motorway || section.Class == RoadClass.Trunk) &&
             Half(section, LaneDirection.Forward, out int f0, out int f1) && Half(section, LaneDirection.Backward, out int b0, out int b1) && (b1 + 1 == f0 || f1 + 1 == b0);
+
+        /// <summary>
+        /// Whether a landmark's deck has both ways of a motorway or trunk road on it, the lanes of each way side by side, with or without
+        /// a reserve between the two ways. Where a map's carriageways end at one, each is led onto its own half of it (#1238).
+        /// </summary>
+        public static bool IsTwoWayDeck(CrossSection section) =>
+            section != null && (section.Class == RoadClass.Motorway || section.Class == RoadClass.Trunk) &&
+            Half(section, LaneDirection.Forward, out _, out _) && Half(section, LaneDirection.Backward, out _, out _);
 
         /// <summary>The run of driving lanes of one way; false where there is none, or other lanes lie between or are driven both ways.</summary>
         static bool Half(CrossSection s, LaneDirection way, out int first, out int last)
@@ -87,7 +102,8 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// Where one or two one-way roads end at the end of a two-way one: each is led into the half of it with its own way
-        /// (<see cref="LaneTaper.IntoHalf"/>), and the half no road leads to runs out. Nothing where the lanes do not go together.
+        /// (<see cref="LaneTaper.IntoHalf"/>), and the half no road leads to runs out. Nothing where the lanes do not go together; but a
+        /// landmark's deck stays as it is, and a road with more lanes or fewer than its half of it ends as wide as it is, in the half's middle.
         /// </summary>
         void JoinTwoWay(int n)
         {
@@ -116,10 +132,14 @@ namespace OpenSquare.Core.Roads
                 if (on ? forward != null : backward != null) return;
                 if (on) forward = from;
                 else backward = from;
-                if (!LaneTaper.IntoHalf(from, two, on ? LaneDirection.Forward : LaneDirection.Backward, out plans[i], out shifts[i])) return;
+                LaneDirection way = on ? LaneDirection.Forward : LaneDirection.Backward;
+                if (LaneTaper.IntoHalf(from, two, way, out plans[i], out shifts[i])) continue;
+                if (!Pieces[tp].Fixed || !Half(two, way, out int h0, out int h1)) return;
+                float2 driving = LaneTaper.DrivingEdges(from);
+                shifts[i] = 0.5f * (two.LaneEdges(h0).x + two.LaneEdges(h1).y - driving.x - driving.y);
             }
 
-            LaneTaper own = LaneTaper.ToHalves(two, forward, backward);
+            LaneTaper own = Pieces[tp].Fixed ? null : LaneTaper.ToHalves(two, forward, backward);
             Open[n] = m_Squared[n] = true;
             m_Across[n] = right;
             for (int i = 0; i < arms.Count; i++)
@@ -129,7 +149,8 @@ namespace OpenSquare.Core.Roads
                 // The two-way road's is seen out of the node, the others' into it.
                 SetTaper(piece, atStart, (i == road) == atStart ? plan : plan?.Reversed());
                 OpenEnd(piece, atStart);
-                if (i != road) m_Merges.Add(new Merge { Out = new Way(piece, atStart), At = Nodes[n].Position.xz + right * shifts[i], Along = along });
+                float reach = Pieces[tp].Fixed ? math.clamp(Pieces[piece].Length, MergeReach, DeckReach) : MergeReach;
+                if (i != road) m_Merges.Add(new Merge { Out = new Way(piece, atStart), At = Nodes[n].Position.xz + right * shifts[i], Along = along, Reach = reach });
             }
         }
 
@@ -373,7 +394,7 @@ namespace OpenSquare.Core.Roads
                 LeadInto(b, reach, middle, through);
             }
 
-            foreach (Merge m in m_Merges) LeadInto(m.Out, math.min(MergeReach, RoomAlong(m.Out)), m.At, -m.Along);
+            foreach (Merge m in m_Merges) LeadInto(m.Out, math.min(m.Reach, RoomAlong(m.Out)), m.At, -m.Along);
         }
 
         /// <summary>

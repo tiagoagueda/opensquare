@@ -1338,7 +1338,15 @@ Players' roads are never among them.
   laid round one curve, up to 45 m along each, with no plate. Two slip-road
   pieces get the curve at any sharper angle too.
 - **One-way roads into a two-way one**: where one or two end at a two-way slip
-  road, each is led into the half with its own way over 28 m.
+  road, each is led into the half with its own way over 28 m. Where a map's
+  two carriageways end at one node at the end of a landmark's two-way deck
+  (a motorway bridge such as the Ponte Vasco da Gama), each runs on to its
+  own half of the deck with its lane lines, joined on one straight line
+  across, with no plate narrowing onto the deck; the deck is the landmark's
+  and stays as its model has it. The import bent the carriageways in to that
+  node over their last piece, so they are led back out over that whole piece
+  (up to 120 m), not wound in and out over 28 m. A carriageway with more
+  lanes or fewer than its half ends as wide as it is, in the half's middle.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
   on the ground, are one plain surface, with no islands or scraps of road. Its outline covers the short pieces within it and is rounded on the
   outside of a bend.
@@ -2592,7 +2600,9 @@ line (see the ribbons, #1250), past the bed graded for them. So once the import'
 stands, the ground is graded again where a road on the ground is drawn more than
 0.3 m beyond its bed, and over the last 8 m before a bridge or tunnel
 (`MotorwayRibbons.DrawnBeds`, `RoadNetworkEditor.GradeDrawnBeds`), level with
-the road's own line. Every other road's and railway's bed stays as it is, and the
+the road's own line, and before a bridge at the height of the bridge's end: ground
+that stood above it lay over the bridge's first metres, a strip of grass across
+all lanes (#1238). Every other road's and railway's bed stays as it is, and the
 new slopes end at theirs. Nothing is filled where water stands, nor further under a
 bridge than its abutment. Before, a slip road that joined just before a bridge
 hung down the abutment, by 8.6 m at Almada. Two roads so close that their beds
@@ -3044,6 +3054,8 @@ What it checks:
   service radius on slow station and yard track, as the import holds it);
   under what its line speed needs, trains only slow for it
   (`rail-curve-slows`, info) (#1116).
+- The ends of bridges: ground over the road there, which hides it
+  (`deck-under-ground`, a warning, #1238).
 - Nodes: arms that do not match the segments, nodes with no segment, many
   arms, arms at a sharp angle (not at a gore, where three one-way roads meet,
   one in and two out or two in and one out: those meet sharply by design,
@@ -3051,7 +3063,11 @@ What it checks:
   60), dead ends (at the map's edge; where OSM joins two or more pieces and
   the game has one: `dead-end-lost-join`; where the piece that goes on was
   refused by the import, whose `import-refused-*` warning says why:
-  `dead-end-refused`, #1211), a junction OSM does not have, where the
+  `dead-end-refused`, #1211), two road ends that point at each other at most
+  40 m apart, traffic of one able to run on into the other
+  (`road-cut-in-two`, a warning; where OSM's pieces end there too, a road
+  between them of a class the import was told to leave out, as a roundabout
+  over a motorway's tunnel, #1238), a junction OSM does not have, where the
   import's streets cross on two levels and the game has a node with arms
   along both (`joined-not-in-osm`, a warning with the OSM way on top; no
   route check sees it, as it joins too much, #1205, #1206), railways of
