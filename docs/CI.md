@@ -41,6 +41,7 @@ tab.
 | `.forgejo/workflows/renovate.yml`, `renovate.json` | Weekly dependency updates by a bot: pinned actions and images, NuGet packages ([Dependency updates](#dependency-updates), issue #1019). |
 | `.forgejo/workflows/vulnerable-packages.yml`, `Tools/ci/vulnerable_packages.py` | A daily check for NuGet packages with a known vulnerability (issue #1019). Tests: `test_vulnerable_packages.py`. |
 | `Tools/ci/third-party-binaries.json`, `check_third_party.py` | The precompiled libraries, their versions and SHA-256 ([Updating third-party binaries](#updating-third-party-binaries), issue #1019). |
+| `Tools/ci/run-timing.ps1`, `ci_times.py` | The timing line at the end of each Unity run, and the medians over many runs ([How long CI takes](#how-long-ci-takes), issue #1301). Tests: `test_ci_times.py`. |
 | `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`, `runner-prune.ps1`, `player-smoke.ps1` | The Unity workflows' shared steps ([The runners](#the-runners); issue #1021). |
 
 All of it also works locally.
@@ -93,7 +94,7 @@ Tools/ci/unity.sh asset-editor linux|windows|macos  # asset editor into Build/As
 
 The scripts find the editor under the default Unity Hub folder; set
 `UNITY_EDITOR` to the editor executable to use another one. Unity's log goes
-to `Logs/ci-*.log` and test results to `Logs/editmode-results.xml` (both
+to `Logs/ci-*.log`, each line with its time (`-timestamps`), and test results to `Logs/editmode-results.xml` (both
 ignored by git). Exit codes: 0 passed, 2 tests failed, 3 the run could not
 start, 69 Unity not found.
 
@@ -317,12 +318,12 @@ How the Unity jobs work, and why:
   is only for a pin the bot cannot read.
 - **Results:** the artifact `editmode-results` (the NUnit XML and Unity's
   log), also kept on the machine that ran the job in
-  `%USERPROFILE%\forgejo-ci\results\<run>\`; the 50 newest run folders stay and
+  `%USERPROFILE%\forgejo-ci\results\<run>\` with the run's timing line (`timing.txt`); the 50 newest run folders stay and
   `Tools/ci/runner-prune.ps1` removes the older ones when a run makes its own
   (issue #1021).
   The run's log prints the totals and every failed test with its message.
 - **Players:** the artifact `OpenSquare-windows` (a zip, kept 14 days; the
-  build log as `build-log-windows` when a build fails), also kept on the
+  build log, with a time on each line, as `build-log-windows`, passed or failed), also kept on the
   machine that built it in `%USERPROFILE%\forgejo-ci\builds\`, the ten
   newest there. The run's log names the machine.
 - **HUD screenshots:** the artifact `hud-screenshots` (PNGs at 1920x1080
@@ -393,6 +394,29 @@ How the Unity jobs work, and why:
   workflow cross-builds the Linux player on the Unity runner (see "Releases");
   pegasus has no Mac build support, so there is no macOS player. Nor is the
   asset editor built (see below).
+
+## How long CI takes
+
+Every Unity run ends with one line that says where its time went (issue
+#1301), in seconds; on a branch it stops after the tests:
+
+```
+Timing: checkout 45 s, tests 2080 s, playmode 74 s, build 1290 s, screenshots 1180 s, checks 810 s, rest 25 s, total 5504 s
+```
+
+Each part notes its start in `timing-marks.csv` in the run's results folder
+(`Tools/ci/run-timing.ps1`), and lasts until the next one starts; uploads count
+with the part before them. `Tools/ci/check.sh` prints the machine's processor
+count first and each check's time last. For many runs at once:
+
+```
+python3 Tools/ci/ci_times.py --since 2026-12-09 --until 2026-12-19
+```
+
+prints, per workflow, kind of ref (a branch, `main`, a pull request, `weblate`)
+and runner: how many runs, how long they ran and waited (median and 90th
+percentile), the runner-hours, and the median of each part. It reads the
+Forgejo API and the public job logs, so it needs no token.
 
 ## Pull requests and the Unity runner
 

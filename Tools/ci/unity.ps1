@@ -43,7 +43,8 @@ New-Item -ItemType Directory -Force -Path 'Logs' | Out-Null
 
 function Invoke-Unity([string]$log, [string[]]$unityArgs) {
     Write-Host "Unity ${version}: $($unityArgs -join ' ')"
-    $all = @('-batchmode', '-nographics', '-projectPath', $root, '-logFile', $log) + $unityArgs |
+    # -timestamps: each log line starts with the time, so the log says where a slow run's time went (issue #1301).
+    $all = @('-batchmode', '-nographics', '-timestamps', '-projectPath', $root, '-logFile', $log) + $unityArgs |
         ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
     # Start-Process -Wait so the console waits for Unity.exe, which detaches otherwise.
     $p = Start-Process -FilePath $editor -ArgumentList $all -Wait -PassThru -NoNewWindow
