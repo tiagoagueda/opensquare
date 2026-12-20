@@ -469,13 +469,12 @@ namespace OpenSquare.UI
             m_Detail.Add(SectionTitle(IconKind.Transport, "Vehicle: what each needs and costs a year on this line's timetable"));
             var cards = Ui.Box("os-row", "os-lines-cards");
             FleetEstimate current = null;
-            Guideway guideway = TransitModes.GuidewayOf(info.Mode);
             // Only vehicles on the market today can be chosen; the one the line runs stays listed.
             long? today = AssetCalendar.Now();
             // Units coupled on the line (#933) are not in the catalog's list: the one it runs is shown too.
-            IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.Types.Where(t => TransitModes.GuidewayOf(t.Mode) == guideway &&
-                (t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)));
-            if (!TransitVehicleCatalog.Types.Contains(info.Type)) choices = choices.Concat(new[] { info.Type });
+            // Each is the build for the line's gauge (#1315).
+            IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(info.Type).Where(t =>
+                t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value));
             // The fare riders pay on average, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
             long averageFare = 0;
             int ridersScale = service?.Book.TripsPerRider ?? 1;
@@ -498,10 +497,9 @@ namespace OpenSquare.UI
             // Those an achievement still locks follow, greyed, saying which one unlocks them.
             if (today.HasValue)
             {
-                foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
+                foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
                 {
-                    string locked = TransitModes.GuidewayOf(t.Mode) == guideway && t.Id != info.Type.Id
-                        ? TransitVehicleCatalog.LockedAsset(t, today.Value) : null;
+                    string locked = t.Id != info.Type.Id ? TransitVehicleCatalog.LockedAsset(t, today.Value) : null;
                     if (locked != null) cards.Add(LockedVehicleCard(t, locked));
                 }
             }
@@ -720,7 +718,7 @@ namespace OpenSquare.UI
 
             if (info.Mix.Count < FleetMix.MaxTypes - 1 && info.Line.Buses > 1)
             {
-                foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
+                foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
                 {
                     if (t.Id == info.Type.Id || info.Mix.Exists(m => m.type == t.Id) || !TransportEditor.MixFits(info.Type, t))
                     {

@@ -63,7 +63,7 @@ namespace OpenSquare.UI
             row.Add(Toggle(IconKind.Ban, "Keep worn vehicles: no automatic replacement", chosen == null,
                 () => CommandQueue.Enqueue(new SetFleetRenewalCommand(fromId, null))));
 
-            foreach (TransitVehicleType to in TransitVehicleCatalog.Types)
+            foreach (TransitVehicleType to in TransitVehicleCatalog.ChoicesForLine(from))   // at its gauge (#1315)
             {
                 bool on = to.Id == chosen;
                 // The chosen model stays listed once off the market (nothing is replaced until another is chosen).

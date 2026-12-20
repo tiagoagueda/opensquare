@@ -1253,6 +1253,25 @@ preset on any map, and core.rules offers it to main and commuter lines in Italy.
 Until #1277 only trains were built to other gauges: trams on street track now
 are too, also at 1520 and 1524 mm (new bogies, #1151).
 
+**Other vehicles for a line on its own gauge** (#1315). The vehicle cards, the
+mixed fleet, the renewal rules and `bus vehicles <line>` offer each model as
+built to the line's gauge (`TransitVehicleCatalog.ChoicesForLine`): itself where
+its gauge works on the line's track, else its build to that gauge
+(`tram.heritage@1450`). A tram never built to the gauge is left out, and so are
+trains on a tram line and trams on a train line, which were always refused. A
+model asked for by its plain id (`SetLineService`, the console) is built to the
+line's gauge, or to the first other gauge it can run the line at, as a new
+line's vehicles are; an id with a gauge in it is taken as it is.
+
+**Track given another gauge** (#1314). Dragging the same street or track type
+over existing track with another gauge chosen rebuilds it, also when only a
+railway's second gauge differs. The price is that of track laid anew: a street
+pays its tram track in full and its paving opened up (15 % of it, as for
+changed lanes), a railway the whole track with its wiring
+(`RoadCosts.Upgrade`). It takes roadworks over the width of the tracks. Track of
+another gauge is a run of its own, and a lane draft open in the road's card
+takes the new gauge instead of putting the old one back.
+
 **Folded streets.** A tram way that runs along a street is folded into it
 (`FoldStreetTrams`, `MarkTrams`), and the street's tram track takes the way's
 gauge: `OsmStreetProfile.TramGaugeMm`, then `CrossSection.TrackGaugeMm` through
