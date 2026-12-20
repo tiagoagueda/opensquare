@@ -60,6 +60,15 @@ namespace OpenSquare.Commands
                     return grade;
                 },
                 LiftPerLevel = _ => LiftOfALevel(),
+                // What a motorway or trunk road must clear (#1238, ImportHeightPlan.Clearances.cs).
+                Water = (x, z) =>
+                {
+                    float surface = map.WaterSurfaceAt(new float2((float)x, (float)z));
+                    if (float.IsNaN(surface)) return null;
+                    return map.Definition.IsTidal(surface) ? surface + map.Definition.Tide.MaxRise : surface;
+                },
+                Clearance = piece => RoadEngineering.MinClearance(piece.Profile.Class),
+                Overheads = piece => RoadNetworkEditor.DecksOver(em, piece),
             };
 
             s_Plan = ImportHeightPlan.Make(pieces, rules);

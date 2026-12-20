@@ -192,6 +192,7 @@ namespace OpenSquare.Commands
         {
             s_SteepLinks = 0;   // #1112, StreetImportCommands.Steep.cs
             s_Replanned = 0;    // #1245, StreetImportCommands.Gore.cs
+            s_Adjusted = 0;     // #1238, StreetImportCommands.Limits.cs
             var sections = new OsmStreetSections { RailSides = GameSetup.Current.TrafficSides };
             var edgeHeights = new Dictionary<int, float2>();
             long phase = ImportPhases.Start();
@@ -246,7 +247,7 @@ namespace OpenSquare.Commands
                         Built++;
                         if (s_OverLimit != RoadPlan.Problem.None)
                         {
-                            // Built as mapped over its grade or curve limit (#1245, StreetImportCommands.Gore.cs): a warning, not a gap.
+                            // Built as mapped over its limit (#1245, #1238, StreetImportCommands.Gore.cs and .Limits.cs): a warning, not a gap.
                             OverLimitBuilt++;
                             if (KeepRefusals) OverLimit.Add(OverLimitOf(piece));
                         }
@@ -271,6 +272,7 @@ namespace OpenSquare.Commands
                 ImportPhases.Kind = null;
                 SteepLinks = s_SteepLinks;
                 Replanned = s_Replanned;
+                Adjusted = s_Adjusted;
 
                 // Short streets left ending where a refused piece would have gone on (issue #1112, StreetImportCommands.Stubs.cs).
                 long stubs = ImportPhases.Start();
@@ -481,6 +483,10 @@ namespace OpenSquare.Commands
             // Refused with no problem in its plan (issue #1114): its ends on one junction, or a road already there.
             if (s_FirstRefusal == RoadPlan.Problem.None) s_FirstRefusal = RoadNetworkEditor.WhyNothingBuilt(em, curve, out s_FirstDetail);
 
+            // A motorway or trunk piece refused for a limit: adjusted, then built (#1238, StreetImportCommands.Limits.cs).
+            created = BuildAdjusted(em, piece, section, mode, heights, curve);
+            if (created > 0) return created;
+
             // Too steep between its ends (#1112): a link from a road in the air down to the ground, too short to come
             // down within its grade. Its free end stands off the ground (or in a cutting) as far as it must, on a
             // short structure, and the street beyond comes down from there. Straight pieces would be as steep.
@@ -496,24 +502,19 @@ namespace OpenSquare.Commands
             if (piece.Points != null && piece.Points.Length >= 2 && StraightsMayHelp(s_FirstRefusal))
             {
                 float along = piece.StartAlong;
-                for (int i = 1; i < piece.Points.Length; i++)
+                NVector2[] points = StraightPoints(piece);
+                for (int i = 1; i < points.Length; i++)
                 {
-                    NVector2 a = piece.Points[i - 1], d = piece.Points[i];
+                    NVector2 a = points[i - 1], d = points[i];
                     float next = along + NVector2.Distance(a, d);
                     int made = Build(em, Bezier3.Line(At(a), At(d)), section, mode, piece, heights, a, along, d, next);
+                    if (made == 0 && RoadNetworkEditor.LastRefusal != RoadPlan.Problem.None) made = BuildStraightOver(em, piece, section, mode, heights, a, along, d, next);
                     created += made;
                     s_Straights++;
                     if (made == 0 && RoadNetworkEditor.LastRefusal != RoadPlan.Problem.None)
                     {
                         // A straight the editor refused (not one whose ends lie on one junction or on roads already built): a gap.
-                        if (s_Gaps == 0)
-                        {
-                            s_GapProblem = RoadNetworkEditor.LastRefusal;
-                            s_GapDetail = RoadNetworkEditor.LastRefusalDetail;
-                        }
-
-                        s_Gaps++;
-                        s_GapLength += next - along;
+                        NoteGap(next - along);
                     }
 
                     along = next;
