@@ -66,6 +66,10 @@ namespace OpenSquare.Commands
                 case RemoveCanalCommand canal:
                     if (canal.Remake != null) Keep(em, issuer, clock.Tick, canal.Remake);
                     return;
+                case PasteBlueprintCommand paste:
+                    // A paste's undo takes each part back as it would be alone: each part that needs a proof gets its own (#688).
+                    foreach (ISimCommand part in paste.Done) Note(em, part, issuer);
+                    return;
             }
 
             Core.Undo.UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, clock.CalendarMs, clock.Tick, 0.0);
