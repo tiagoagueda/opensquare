@@ -69,5 +69,9 @@ mdbf_km = 25000.0
 wear_pct_per_year = 1.5
 wear_pct_per_100k_km = 1.8
 
+[vehicle_sections]
+joints_m = [5.0, -5.0]
+carried_m = [[13.0, 7.0], [], [-7.0, -13.0]]
+
 [animation]
 parts = ["pantograph:wire"]

@@ -17,7 +17,10 @@ colours and without logos:
   DC wire, with a trolley pole, its doors on the left only (single-ended:
   it turns on loops), dark green and cream;
 - a Melbourne W-class tram (W5/W6): a 14.6 m drop-centre car on two bogies,
-  standard gauge, 600 V DC, green with cream bands, a pantograph.
+  standard gauge, 600 V DC, green with cream bands, a pantograph;
+- a low-floor articulated streetcar after Toronto's (#1317): 30.2 m in five
+  sections on three bogies, 1495 mm gauge, curves of 11 m, 600 V DC,
+  single-ended with its doors on the right only, red with a white stripe.
 
 Each carries its tightest curve, `min_curve_radius_m` in [vehicle_performance] (#1258):
 the figure and its source are in SOURCES below and docs/ASSETS.md. The
@@ -27,7 +30,7 @@ pantographs, lamps) so they match the rest of the stock; written the same
 way (asset.toml by country_vehicles.vehicle_toml); the tram-train also says
 `tram_train = true` (#1263). The game mirrors glTF X:
 the right-hand side of a vehicle facing +Z is -x, so the Hong Kong car's
-doors, on its left, are at +x. Deterministic, original work, MIT.
+doors, on its left, are at +x and Toronto's, on its right, at -x. Deterministic, original work, MIT.
 """
 
 import argparse
@@ -38,7 +41,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
-from europe_vehicles import check_doors, door, spin_wheel  # noqa: E402
+from europe_vehicles import bellows, check_doors, door, sections_toml, spin_wheel, split  # noqa: E402
 import country_vehicles as cv  # noqa: E402
 
 PACK_ID = "core.vehicles-trams"
@@ -56,6 +59,8 @@ MATERIALS.update({
     # Melbourne's W-class green and cream.
     "mel_green": (0.16, 0.36, 0.22, 0.2, 0.5),
     "mel_cream": (0.91, 0.84, 0.64, 0.1, 0.5),
+    # Toronto's streetcar red.
+    "tor_red": (0.74, 0.06, 0.09, 0.2, 0.45),
     "varnish": (0.45, 0.28, 0.14, 0.1, 0.6),
 })
 
@@ -63,6 +68,7 @@ MATERIALS.update({
 SOURCES = {
     "tram-train": (22.0, "Stadler, CITYLINK VDV TramTrain data sheet (2025): smallest traversable curve radius 22 m"),
     "hk-double-deck-tram": (11.0, "Hong Kong Government report (1967), as quoted on railforums.co.uk: cars designed for 36 ft (11.0 m) radius curves"),
+    "ca-toronto-streetcar": (10.97, "Transit Toronto, car 4506: minimum horizontal curve radius 10,973 mm (36 ft)"),
     "au-w-class-tram": (15.0, "estimate: Melbourne's street corners predate the 25 m of Yarra Trams' standard CE-019-ST-0006 for new track"),
 }
 
@@ -125,7 +131,7 @@ def tt_section(m, z0, z1, W, door_zs, cab_front=None, cab_back=None):
     cv.side_boxes(m, "tt_red", W, 0.25, TT_FLOOR - 0.1, a + 0.05, b - 0.05)       # skirt
     m.box("paint_black", -bw / 2 + 0.3, bw / 2 - 0.3, 0.3, TT_FLOOR - 0.1, a + 0.3, b - 0.3)
     gaps = [(z - 0.9, z + 0.9) for z in door_zs]
-    cv.side_boxes(m, "paint_black", W, TT_FLOOR + 0.75, TT_ROOF - 0.35, a + 0.15, b - 0.15, proud=0.01)  # the band
+    cv.side_boxes(m, "paint_black", W - 0.02, TT_FLOOR + 0.75, TT_ROOF - 0.35, a + 0.15, b - 0.15, proud=0.01)  # the band, behind the panes and doors
     cv.window_row(m, W, a + 0.2, b - 0.2, TT_FLOOR + 0.85, TT_ROOF - 0.45, gaps, pane=1.7)
     cv.doors_both_sides(m, W, door_zs, 1.3, TT_FLOOR - 0.25, TT_FLOOR + 2.0, leaf="glass", frame="paint_black")
     # Roof equipment: resistors, converter and the transformer's cooler for the AC system.
@@ -133,16 +139,19 @@ def tt_section(m, z0, z1, W, door_zs, cab_front=None, cab_back=None):
 
 
 def tram_train(m):
-    hl = TT_L / 2
-    sections = [(hl - 14.0, hl), (-4.6, 4.6), (-hl, -hl + 14.0)]
-    tt_section(m, sections[0][0] + 0.05, sections[0][1], TT_W, [hl - 4.0, hl - 10.2], cab_front=True)
-    tt_section(m, sections[1][0] + 0.05, sections[1][1] - 0.05, TT_W, [])
-    tt_section(m, sections[2][0], sections[2][1] - 0.05, TT_W, [-hl + 4.0, -hl + 10.2], cab_back=True)
-    for z in (4.6, -4.6):  # the bellows at the joints
-        m.box("paint_black", -TT_W / 2 + 0.15, TT_W / 2 - 0.15, TT_FLOOR, TT_ROOF - 0.1, z - 0.06, z + 0.06)
-    for z in (hl - 2.6, 4.6, -4.6, -hl + 2.6):
-        cv.bogie_at(m, z, 1435, r=0.29, base=1.8)
-    cv.pantograph(m, 0.0, TT_ROOF + 0.45, 5.0)
+    # Two end sections and a middle one that share the bogies under the joints (#1330).
+    hl, joint, gap = TT_L / 2, 4.6, cv.TRAM_GAP
+    end = hl - 2.6
+    front, middle, rear = split(m, [joint, -joint], [[end, joint], [joint, -joint], [-joint, -end]])
+    tt_section(front, joint + gap / 2, hl, TT_W, [hl - 4.0, hl - 10.2], cab_front=True)
+    tt_section(middle, -joint + gap / 2, joint - gap / 2, TT_W, [])
+    tt_section(rear, -hl, -joint - gap / 2, TT_W, [-hl + 4.0, -hl + 10.2], cab_back=True)
+    for n, z in ((1, joint), (2, -joint)):
+        b = bellows(m, n, z, gap, TT_W / 2 - 0.15, TT_FLOOR, TT_ROOF - 0.1)
+        cv.bogie_at(b.child("bogie", (0, 0, z)), 0.0, 1435, r=0.29, base=1.8)  # turns half-way between its two sections
+    cv.bogie_at(front, end, 1435, r=0.29, base=1.8)
+    cv.bogie_at(rear, -end, 1435, r=0.29, base=1.8)
+    cv.pantograph(middle, 0.0, TT_ROOF + 0.45, 5.0)
 
 
 add("tram-train", "Dual-system tram-train",
@@ -204,6 +213,7 @@ def hk_tram(m):
         m.box("paint_black", -0.45, 0.45, mid + 0.02, mid + 0.32, za - sgn * 0.01, zb)            # destination blind
         lamps(m, sgn, z + sgn * 0.03, 1.25, 0.6)
     # One truck of two axles, 2.9 m apart.
+    split(m, [], [[1.45, -1.45]])  # in one piece on its two axles (#1330)
     g = HK_GAUGE / 1000.0
     m.box("paint_black", -g / 2 - 0.2, g / 2 + 0.2, 0.22, 0.5, -1.9, 1.9)
     for z in (-1.45, 1.45):
@@ -261,6 +271,7 @@ def w_class(m):
     cv.doors_both_sides(m, W, [-0.8, 0.8], 1.4, drop - 0.2, top - 0.45, leaf="varnish", frame="paint_black")
     m.taper("paint_grey", bw, bw - 0.6, top - 0.15, top + 0.1, -hl + 0.15, hl - 0.15, -hl + 0.5, hl - 0.5)
     m.box("paint_grey", -W / 4, W / 4, top + 0.1, top + 0.3, -hl + 1.5, hl - 1.5)             # clerestory
+    split(m, [], [[hl - 3.0, -hl + 3.0]])  # in one piece, both bogies on the track (#1330)
     for z in (-hl + 3.0, hl - 3.0):
         cv.bogie_at(m, z, 1435, r=0.34, base=1.5)
     cv.pantograph(m, 0.0, top + 0.3, 5.2)
@@ -276,12 +287,116 @@ add("au-w-class-tram", "W-class tram, Melbourne",
 
 
 # =============================================================================
+# Toronto's low-floor streetcar (#1317)
+# =============================================================================
+#
+# Sourced: 30.20 m long, 2.54 m wide, 3.84 m high, 70 seats, 48.2 t, 70 km/h,
+# "multi-articulated, six-axle" (TTC, Operating Statistics 2014); 251 places
+# at a crush load, 132 at a service load, 36 ft curves (Transit Toronto, car
+# 4506); five sections, Bo'+Bo'+Bo', four doors on the right only, 600 V DC, a
+# trolley pole and a pantograph, in service from 31 August 2014 (Wikipedia,
+# "Flexity Outlook (Toronto)"); single-ended, grades of 8 % (the TTC's
+# specification of 2007, stevemunro.ca); about 6 million Canadian dollars a
+# car, some 4.1 million euros. Estimates: how the length divides between the
+# sections (the second and fourth are the long hung ones with the most
+# standing room), the places of the bogies, doors, pantograph and pole, and
+# the power, energy and upkeep.
+
+TOR_L, TOR_W, TOR_H, TOR_FLOOR, TOR_GAUGE = 30.2, 2.54, 3.84, 0.35, 1495
+TOR_ROOF = 3.35
+TOR_JOINTS = (8.0, 1.8, -1.8, -8.0)
+TOR_BOGIES = (10.2, 0.0, -10.2)
+
+
+def tor_body(m, z0, z1, door_zs, equipment=None):
+    """One section's body: dark skirt, red side with a white stripe under the black window band, red cantrail, grey roof."""
+    W, bw = TOR_W, TOR_W - 0.04
+    m.box("paint_black", -bw / 2 + 0.2, bw / 2 - 0.2, 0.22, TOR_FLOOR, z0 + 0.1, z1 - 0.1)
+    m.box("tor_red", -bw / 2, bw / 2, TOR_FLOOR - 0.05, TOR_ROOF - 0.25, z0, z1)
+    m.taper("paint_grey", bw, bw - 0.6, TOR_ROOF - 0.25, TOR_ROOF, z0, z1, z0 + 0.08, z1 - 0.08)
+    cv.side_boxes(m, "livery_charcoal", W, 0.22, TOR_FLOOR + 0.05, z0 + 0.04, z1 - 0.04, proud=0.01)
+    cv.side_boxes(m, "paint_white", W - 0.02, 0.98, 1.10, z0 + 0.02, z1 - 0.02, proud=0.01)
+    cv.side_boxes(m, "paint_black", W - 0.02, 1.10, 2.72, z0 + 0.04, z1 - 0.04, proud=0.01)
+    gaps = [(z - w / 2 - 0.12, z + w / 2 + 0.12) for z, w in door_zs]
+    cv.window_row(m, W, z0 + 0.12, z1 - 0.12, 1.2, 2.6, gaps, pane=1.5)
+    x = W / 2
+    for g0, g1 in gaps:  # no doors on the left (+x): the windows run on
+        m.box("glass", x - 0.03, x, 1.2, 2.6, g0 + 0.08, g1 - 0.08)
+    for z, w in door_zs:
+        if w > 1.0:
+            door(m, -(W / 2 - 0.006), z, w, TOR_FLOOR, TOR_FLOOR + 2.15, leaf="glass", frame="tor_red")
+        else:  # a single leaf, sliding back
+            m.box("paint_black", -x + 0.004, -x + 0.036, TOR_FLOOR, TOR_FLOOR + 2.15, z - w / 2, z + w / 2)
+            c = m.child("door-z", (-x + 0.006, TOR_FLOOR + 1.075, z))
+            c.box("tor_red", -0.0035, 0.012, -1.075, 1.075, -w / 2, w / 2)
+            c.box("glass", -0.005, 0.01, -0.95, 0.92, -w / 2 + 0.08, w / 2 - 0.08)
+    if equipment:
+        a, b = equipment
+        m.taper("livery_charcoal", 1.7, 1.5, TOR_ROOF, TOR_H - 0.1, a, b, a + 0.1, b - 0.1)
+
+
+def toronto_streetcar(m):
+    hl, gap, bw = TOR_L / 2, cv.TRAM_GAP, TOR_W - 0.04
+    carried = [[TOR_BOGIES[0]], [], [TOR_BOGIES[1]], [], [TOR_BOGIES[2]]]
+    cab, second, middle, fourth, tail = split(m, TOR_JOINTS, carried)
+    nose, stern = 1.3, 0.7
+    j = TOR_JOINTS
+    tor_body(cab, j[0] + gap / 2, hl - nose, [(hl - 2.05, 0.9)], equipment=(8.8, 12.4))
+    tor_body(second, j[1] + gap / 2, j[0] - gap / 2, [(4.9, 1.3)], equipment=(2.6, 7.2))
+    tor_body(middle, j[2] + gap / 2, j[1] - gap / 2, [])
+    tor_body(fourth, j[3] + gap / 2, j[2] - gap / 2, [(-4.9, 1.3)])
+    tor_body(tail, -hl + stern, j[3] - gap / 2, [(-hl + 2.6, 1.3)], equipment=(-12.6, -8.8))
+    # The front: a red dash, the deep raked windscreen in a black mask, the destination display over it.
+    z, tip = hl - nose, hl - 0.02
+    cv.loft(cab, "tor_red", z, bw, TOR_FLOOR - 0.05, 1.15, tip, bw - 0.8, TOR_FLOOR, 1.05)
+    cv.loft(cab, "paint_white", z, bw + 0.01, 0.98, 1.10, tip + 0.005, bw - 0.79, 0.90, 1.0)
+    cv.loft(cab, "livery_charcoal", z, bw - 0.05, 0.22, TOR_FLOOR - 0.04, tip - 0.1, bw - 0.9, 0.25, TOR_FLOOR)
+    cv.loft(cab, "glass", z, bw - 0.03, 1.14, TOR_ROOF - 0.45, tip - 0.35, bw - 0.95, 1.04, TOR_ROOF - 0.7)
+    cv.loft(cab, "tor_red", z, bw, TOR_ROOF - 0.45, TOR_ROOF - 0.1, tip - 0.45, bw - 0.9, TOR_ROOF - 0.7, TOR_ROOF - 0.3)
+    cab.box("paint_black", -0.75, 0.75, TOR_ROOF - 0.62, TOR_ROOF - 0.36, tip - 0.5, tip - 0.4)
+    for sx in (-1, 1):
+        head = cab.child("headlight+z", (sx * 0.62, 0.72, tip))
+        head.box("light_head", -0.12, 0.12, -0.07, 0.07, -0.004, 0.018)
+        rear = tail.child("taillight-z", (sx * 0.78, 1.3, -hl + 0.02))
+        rear.box("light_tail", -0.08, 0.08, -0.16, 0.16, -0.018, 0.004)
+        # A mirror arm on each side of the cab.
+        cab.beam("paint_black", (sx * (bw / 2 - 0.12), 2.45, z + 0.25), (sx * (bw / 2 - 0.03), 2.3, z + 0.5), 0.04)
+    # The back: upright and only a little rounded, with a rear window and no cab.
+    z, tip = -hl + stern, -hl + 0.02
+    cv.loft(tail, "tor_red", z, bw, TOR_FLOOR - 0.05, TOR_ROOF - 0.1, tip, bw - 0.5, TOR_FLOOR, TOR_ROOF - 0.3)
+    tail.box("glass", -0.75, 0.75, 1.55, 2.6, tip - 0.015, tip + 0.02)
+    tail.box("paint_white", -bw / 2 + 0.26, bw / 2 - 0.26, 0.98, 1.10, tip - 0.01, tip + 0.02)
+    tail.box("paint_black", -0.6, 0.6, TOR_ROOF - 0.62, TOR_ROOF - 0.4, tip - 0.015, tip + 0.02)
+    for n, zj in enumerate(j):
+        bellows(m, n + 1, zj, gap, bw / 2 - 0.1, TOR_FLOOR + 0.05, TOR_ROOF - 0.08)
+    for s, zb in ((cab, TOR_BOGIES[0]), (middle, TOR_BOGIES[1]), (tail, TOR_BOGIES[2])):
+        for dz in (0.9, -0.9):
+            for sx in (-1, 1):
+                spin_wheel(s, "steel", sx * TOR_GAUGE / 2000.0, 0.3, zb + dz, 0.3, 0.12)
+        s.box("paint_black", -0.95, 0.95, 0.2, TOR_FLOOR - 0.06, zb - 1.3, zb + 1.3)
+    cv.pantograph(middle, 0.0, TOR_ROOF, 5.2)
+    # The trolley pole, hooked down along the roof of the fourth section.
+    fourth.box("paint_black", -0.25, 0.25, TOR_ROOF, TOR_ROOF + 0.2, -3.3, -2.5)
+    fourth.beam("paint_black", (0, TOR_ROOF + 0.25, -2.9), (0, TOR_H - 0.06, -7.6), 0.06)
+    fourth.box("paint_black", -0.2, 0.2, TOR_ROOF, TOR_H - 0.09, -7.4, -7.3)   # its hook
+
+
+add("ca-toronto-streetcar", "Low-floor streetcar, Toronto",
+    "A 30 m five-section low-floor streetcar in red for Toronto's 1495 mm track: it turns on curves of 11 m, its doors "
+    "are on the right only and it has one cab, so it turns on loops; a pantograph, and a trolley pole for older wires.",
+    70, toronto_streetcar, cabs=1, seats=70, standing=181, wheelchair=2, crew=1, doors=4, boarding=1.5, step_free=True, max_units=1,
+    gauge=TOR_GAUGE, power=("600V DC",), kind="tram", acc=1.2, brake=1.2, emergency=2.8, power_kw=600,
+    empty=48.2, gross=67.0, axles=6, turn=10.97, grade=8.0, primary="overhead_wire", per_km=3.5,
+    price=4_100_000, life_y=30, life_km=2_500_000, maint_km=1.5, maint_y=30_000, mdbf=25_000, noise=76, available="2014")
+
+
+# =============================================================================
 # Writing
 # =============================================================================
 
-def asset_toml(v, lo, hi, parts):
+def asset_toml(v, lo, hi, parts, sections):
     """country_vehicles' asset.toml, named for this script, with the cabs, the tram-train key and the sourced tightest curve."""
-    text = cv.vehicle_toml(v, lo, hi, parts).replace("Tools/assets/country_vehicles.py", SCRIPT)
+    text = cv.vehicle_toml(v, lo, hi, parts, sections).replace("Tools/assets/country_vehicles.py", SCRIPT)
     lines = text.split("\n")
     at = next(i for i, line in enumerate(lines) if line.startswith("gauge_mm = "))
     extra = []
@@ -306,8 +421,8 @@ def manifest():
             f"# Generated by {SCRIPT}; see docs/ASSETS.md.\n"
             f'id = "{PACK_ID}"\n'
             'name = "Rolling stock: trams of the world"\n'
-            'description = "A dual-system tram-train for street wire and main lines, a Hong Kong double-deck tram and a '
-            'Melbourne W-class tram."\n'
+            'description = "A dual-system tram-train for street wire and main lines, a Hong Kong double-deck tram, a '
+            'Melbourne W-class tram and a Toronto low-floor streetcar."\n'
             'author = "OpenSquare"\n'
             f'version = "{PACKAGE_VERSION}"\n'
             'game = ">=0.1"\n'
@@ -339,7 +454,7 @@ def write_pack(out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(asset_toml(v, lo, hi, cv.moving_parts(m)))
+            f.write(asset_toml(v, lo, hi, cv.moving_parts(m), sections_toml(m)))
         if listing:
             print(f"{v['id']:22} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  {m.triangles():6d} tris")
     write_metas(out)

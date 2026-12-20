@@ -573,6 +573,48 @@ joints (`joints_m = []`, `carried_m = [[4.0, -4.0]]`), and then needs no
 section nodes: it keeps both its bogies on the track through a curve
 instead of turning with the track at its front.
 
+### The shipped vehicles in sections (#1330)
+
+Every articulated tram, bus and lorry of the base packages is built in
+sections, and every tram has the table, the one-piece ones with one section.
+
+| Vehicles | Sections | Carried by |
+|---|---|---|
+| `core.europe-vehicles`: the long modern tram | 3 | two axles under each end section, the middle one hung |
+| its articulated bus and trolleybus (and their left-hand twins) | 2 | road: the front section's two axles, then the trailing one |
+| its bi-articulated bus | 3 | road, as above, one axle for each trailing section |
+| its articulated lorry and timber lorry | 2, no bellows | road: a tractor of three axles and a semi-trailer of three, turning about the kingpin |
+| `cn-tram`, `de-tram`, `es-tram`, `it-tram`, `jp-tram`, `pt-tram`, `uk-tram` | 5 | three bogies, sections 2 and 4 hung |
+| `fr-tram`, `ch-tram`, `pt-light-metro` | 7 | four bogies, every second section hung |
+| `ca-toronto-streetcar` (#1317) | 5 | three bogies, sections 2 and 4 hung |
+| `us-streetcar` | 3 | two bogies, the middle section hung |
+| `us-light-rail` | 2 | three bogies, the middle one shared under the joint |
+| `pt-lisbon-articulated-tram` | 3 | three bogies, one to a section |
+| `fr-articulated-bus` | 2 | road |
+| `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
+| Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
+| the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
+
+The joints and bogies are where the drawing has them; where a real type's
+drawing was not to hand, their places are estimates. What types like these
+have: Siemens' Combino alternates wheeled and suspended sections, five
+modules on three bogies in Poznań; CAF's Urbos of five cars stands on three
+bogies; Porto's seven-module Eurotram stands on eight axles (Wikipedia,
+"Siemens Combino", "CAF Urbos", "Socimi Eurotram"). So `axles` in some
+files was corrected to two for each bogie drawn: 6 for `es-tram`, `uk-tram` and
+`cn-tram` (were 10), 8 for `ch-tram` (was 14), 4 for `us-streetcar`
+(was 6) and 2 for `pt-lisbon-two-axle-tram` (was 4). The semi-trailer's
+kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
+trailer's rear and 2.04 m from it to any point of the trailer's front.
+
+In the generators, `europe_vehicles.split(m, joints, carried)` makes the
+section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them;
+`vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
+stops the generator at a part outside the sections, a section that does not
+reach its joints or is carried outside its body, or a door outside its own
+section. `ArticulatedVehiclePackTests`
+checks the table, the model's nodes and the axles of each.
+
 ### Car parks, depots and stops
 
 Car parks, bus and tram depots and stops add a `[transport]` table with what they
@@ -2317,7 +2359,8 @@ dark bellows, twin tyres on each axle 1.7 m apart over the tyre paths, the
 guide wheels in a V over the rail, and the pantograph on the middle
 passenger module. White with a dark glazing band and grey skirts, as the
 Paris trams run; no operator's logo or name. How many modules each length
-has is a drawing choice, not the maker's.
+has is a drawing choice, not the maker's. Each module is a body section of
+its own (#1330), so an STE3 bends at six places and an STE6 at twelve.
 
 ## Trams of the world (#1264)
 
@@ -2333,6 +2376,7 @@ packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
 | `tram-train` | the Karlsruhe-type dual-system tram-trains (GT8-100D/2S-M, Stadler CITYLINK VDV TramTrain) | 37.2 × 2.65 m, three sections, 4 doors a side, 100 km/h | 1435 mm; 750 V DC and 15 kV 16.7 Hz | 22 m |
 | `hk-double-deck-tram` | Hong Kong Island's double-deck trams | 8.84 × 1.9 m, two decks (4.25 m roof), one two-axle truck, a trolley pole | 1067 mm; 550 V DC (600 V too) | 11.0 m |
 | `au-w-class-tram` | Melbourne's W-class (W5/W6) | 14.6 × 2.74 m, drop centre, two bogies, a pantograph | 1435 mm; 600 V DC | 15 m (estimate) |
+| `ca-toronto-streetcar` | Toronto's low-floor streetcars (Flexity Outlook), #1317 | 30.2 × 2.54 m, five sections on three bogies, 4 doors on the right, a pantograph and a trolley pole | 1495 mm; 600 V DC | 10.97 m |
 
 - Every one sets `min_curve_radius_m` in `[vehicle_performance]`, the tightest curve
   it takes (#1258 reads it and refuses a corner tighter than the vehicle).
@@ -2356,6 +2400,17 @@ packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
 - The Hong Kong car has its doors on its left only (+x in glTF, which the
   game mirrors: the right of a vehicle facing +Z is -x), so it is
   single-ended (`cabs = 1`) and turns on loops, as Hong Kong's do.
+- Toronto's streetcar (#1317) is for 1495 mm track, whose curves may be 11 m
+  (docs/TRANSIT.md, "What a gauge allows"); the standard-gauge trams also
+  built to 1495 mm need wider ones. Its doors are on its right only (-x in glTF) and it has one cab, so a
+  line of it needs a loop at each end. Sources: Transit Toronto's page on
+  car 4506 (smallest horizontal curve 10,973 mm) and the Toronto Transit
+  Commission's operating statistics of 2014, with Wikipedia ("Flexity
+  Outlook (Toronto)") and the 2007 specification as quoted on
+  stevemunro.ca: 30.20 × 2.54 × 3.84 m, 48.2 t empty, 70 seats, 251
+  places at crush load, grades of 8 %, 70 km/h. Estimates: the length of each
+  section, the places of bogies, doors and pantograph, 600 kW, energy
+  and upkeep.
 - The other figures (power, masses, costs, energy) are estimates in the
   manner of the country packs.
 

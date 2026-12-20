@@ -45,7 +45,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, write_metas  # noqa: E402
-from europe_vehicles import check_doors, door, fnum, spin_wheel  # noqa: E402
+from europe_vehicles import bellows, check_doors, door, fnum, sections_toml, spin_wheel, split  # noqa: E402
 import country_vehicles as cv  # noqa: E402  (its parts: loft, window_row, side_boxes, pantograph; its toml writer)
 
 PACKAGE_ID = "core.vehicles-guided-trams"
@@ -64,6 +64,7 @@ TYRE_R = 0.34          # twin tyres under the floor's wheel housings
 TYRE_X = 0.85          # tyre paths 1.7 m apart (CentralRail.TyrePathOffset)
 CAB = 4.4              # a cab module, nose included
 AXLE_MODULE = 1.6      # a short module over an axle, between passenger modules
+JOINT_GAP = 0.4        # between two modules' bodies at a joint, bridged by the bellows (#1330)
 
 LIVERY = dict(body="paint_white", band="glass", lower="paint_grey", roof="paint_grey", front="paint_white", mask="paint_black")
 
@@ -128,9 +129,14 @@ def cab(m, z0, z1, sgn, W, H, liv):
     m.box(liv["mask"], -tip_w / 2, tip_w / 2, FLOOR + 0.85, tip_top, za, zb)
     za, zb = sorted((outer - sgn * 0.006, outer))
     m.box("glass", -tip_w / 2 + 0.08, tip_w / 2 - 0.08, FLOOR + 0.98, tip_top - 0.08, za, zb)
-    cv.window_row(m, W, a + 0.3, b - 0.2, FLOOR + 0.9, H - 0.6, [], pane=1.4)
+    cv.window_row(m, W, a + 0.2, b - 0.2, FLOOR + 0.9, H - 0.6, [], pane=1.4)
     lamps(m, outer, sgn, bw - 0.5)
-    axle(m, (inner + body_end) / 2 + sgn * 0.2)
+    axle(m, cab_axle(outer, sgn))
+
+
+def cab_axle(outer, sgn):
+    """The axle of a cab module whose nose ends at `outer`: 0.2 m ahead of the middle of its straight body."""
+    return outer - sgn * ((CAB + 1.1) / 2 - 0.2)
 
 
 def passenger(m, z0, z1, W, H, liv):
@@ -140,22 +146,23 @@ def passenger(m, z0, z1, W, H, liv):
     m.taper(liv["roof"], bw, bw - 0.5, H - 0.3, H, z0, z1, z0 + 0.1, z1 - 0.1)
     cv.side_boxes(m, liv["lower"], W, FLOOR, FLOOR + 0.5, z0 + 0.05, z1 - 0.05)
     mid = (z0 + z1) / 2
-    cv.window_row(m, W, z0 + 0.25, z1 - 0.25, FLOOR + 0.9, H - 0.6, [(mid - 0.85, mid + 0.85)], pane=1.4)
+    cv.window_row(m, W, z0 + 0.1, z1 - 0.1, FLOOR + 0.9, H - 0.6, [(mid - 0.85, mid + 0.85)], pane=1.4)
     for sx in (-1, 1):
         door(m, sx * (W / 2 - 0.006), mid, 1.3, FLOOR, FLOOR + 2.05, leaf="glass", frame="paint_grey")
 
 
 def axle_module(m, z0, z1, W, H, liv):
-    """A short module over an axle: the articulation, a dark band each side, the axle under it."""
+    """A short module over an axle, between the bellows to its neighbours."""
     bw = W - 0.04
-    m.box(liv["body"], -bw / 2, bw / 2, FLOOR, H - 0.3, z0 + 0.12, z1 - 0.12)
-    m.box("paint_black", -bw / 2 + 0.03, bw / 2 - 0.03, FLOOR + 0.1, H - 0.35, z0, z1)   # the gangway's bellows
-    m.taper(liv["roof"], bw, bw - 0.5, H - 0.3, H, z0 + 0.12, z1 - 0.12, z0 + 0.2, z1 - 0.2)
+    m.box(liv["body"], -bw / 2, bw / 2, FLOOR, H - 0.3, z0, z1)
+    m.taper(liv["roof"], bw, bw - 0.5, H - 0.3, H, z0, z1, z0 + 0.08, z1 - 0.08)
     axle(m, (z0 + z1) / 2)
 
 
 def translohr(total, modules, H, liv):
-    """The whole tram, front (+Z) first, centred on z = 0, with its pantograph on the middle module."""
+    """The whole tram, front (+Z) first, centred on z = 0, with its pantograph on the middle module. Each module is
+    a body section of its own (#1330): the cabs and the short modules on their guided axles, which keep them along
+    the rail, the passenger modules hung between them."""
     parts = lengths(total, modules)
 
     def build(m):
@@ -165,18 +172,24 @@ def translohr(total, modules, H, liv):
             spans.append((z - length, z))
             z -= length
         last = len(spans) - 1
-        for i, (z0, z1) in enumerate(spans):
+        axles = [[] if i % 2 == 1 else [(z0 + z1) / 2] for i, (z0, z1) in enumerate(spans)]
+        axles[0], axles[last] = [cab_axle(total / 2, 1)], [cab_axle(-total / 2, -1)]
+        sections = split(m, [z0 for z0, _ in spans[:-1]], axles)
+        half = JOINT_GAP / 2
+        for i, (s, (z0, z1)) in enumerate(zip(sections, spans)):
             if i == 0:
-                cab(m, z0, z1, 1, WIDTH, H, liv)
+                cab(s, z0 + half, z1, 1, WIDTH, H, liv)
             elif i == last:
-                cab(m, z0, z1, -1, WIDTH, H, liv)
+                cab(s, z0, z1 - half, -1, WIDTH, H, liv)
             elif i % 2 == 1:
-                passenger(m, z0, z1, WIDTH, H, liv)
+                passenger(s, z0 + half, z1 - half, WIDTH, H, liv)
             else:
-                axle_module(m, z0, z1, WIDTH, H, liv)
+                axle_module(s, z0 + half, z1 - half, WIDTH, H, liv)
+        for i, (z0, _) in enumerate(spans[:-1]):
+            bellows(m, i + 1, z0, JOINT_GAP, WIDTH / 2 - 0.05, FLOOR + 0.1, H - 0.2, rings=4)
         # The pantograph on the passenger module nearest the middle.
-        middle = min((s for i, s in enumerate(spans) if 0 < i < last and i % 2 == 1), key=lambda s: abs(s[0] + s[1]))
-        cv.pantograph(m, (middle[0] + middle[1]) / 2, H, H + 0.8)
+        middle = min((i for i in range(1, last, 2)), key=lambda i: abs(spans[i][0] + spans[i][1]))
+        cv.pantograph(sections[middle], (spans[middle][0] + spans[middle][1]) / 2, H, H + 0.8)
 
     return build
 
@@ -217,9 +230,9 @@ def figures(vid, length, modules, seats, standing, available):
         available=available)
 
 
-def asset_toml(v, lo, hi, parts):
+def asset_toml(v, lo, hi, parts, sections):
     """country_vehicles' vehicle file, from this generator: no gauge (the central rail has none), and the tightest curve (#1258)."""
-    text = cv.vehicle_toml(v, lo, hi, parts)
+    text = cv.vehicle_toml(v, lo, hi, parts, sections)
     text = text.replace("# Generated by Tools/assets/country_vehicles.py:", "# Generated by Tools/assets/guided_trams.py:")
     # country_vehicles writes every tram's tightest curve after its grade (#1258): this generator places its own.
     lines = [line for line in text.split("\n") if not line.startswith(("gauge_mm = ", "min_curve_radius_m = "))]
@@ -275,7 +288,7 @@ def main():
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), vid)
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(asset_toml(v, lo, hi, cv.moving_parts(m)))
+            f.write(asset_toml(v, lo, hi, cv.moving_parts(m), sections_toml(m)))
         if args.list:
             print(f"{vid:16} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  {m.triangles():6d} tris")
     write_metas(out)
