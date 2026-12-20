@@ -344,6 +344,7 @@ DATES = {
     "level-crossing": ("1961", None),           # automatic half barriers
     "rail-signal": ("1920", None),              # colour-light signals
     "shunting-signal": ("1930", None),
+    "shuttle-terminal": ("1930", None),         # car-shuttle terminals: Alpine car trains (#1197)
     "signal-box": ("1860", None),
     "signal-gantry": ("1930", None),
     "train-depot": ("1950", None),

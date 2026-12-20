@@ -639,6 +639,8 @@ namespace OpenSquare.Core.Transport
                 problems.Add($"an underground car park needs level_height above 0 and at most {TransportCatalog.MaxUndergroundLevels} levels");
             if (t.Kind == TransportFacilityKind.RailStation && !(t.PlatformMetres > 0f))
                 problems.Add("a rail station needs platform_metres");
+            if ((t.ShuttleBooths > 0 || t.ShuttleLaneMetres > 0 || t.ShuttleLoadingLanes > 0) && !t.IsShuttleTerminal)
+                problems.Add("a car-shuttle terminal is a rail station with shuttle_booths, shuttle_lane_metres and shuttle_loading_lanes all above 0 (#1197)");
             if (t.IsUndergroundDepot && !(t.PlatformMetres > 0f))
                 problems.Add("an underground depot needs platform_metres (the length of its stabling roads)");
             Transit.DepotYards.Check(t, problems);

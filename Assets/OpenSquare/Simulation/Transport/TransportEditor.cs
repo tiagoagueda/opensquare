@@ -664,6 +664,17 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
+                if (type.IsShuttleTerminal)
+                {
+                    // A car-shuttle terminal's road gate and check-in are on the back, away from the railway (#1197).
+                    float2 back = facility.LorryGate(type);
+                    if (RoadNetworkEditor.FindSegment(em, new float3(back.x, position.y, back.y), EntranceReach, out _, TrackNetwork.Road) == Entity.Null)
+                    {
+                        // TRANSLATORS: refusal when placing a car-shuttle terminal (where road vehicles drive onto trains): its check-in faces away from the track.
+                        return Translations.Mark("Its road gate, on the side away from the railway, must face a road.");
+                    }
+                }
+
                 if (type.IsUnderground)
                 {
                     return UndergroundClash(em, type, position, yaw, levels, out _);

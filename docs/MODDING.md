@@ -1137,6 +1137,11 @@ for the day pass tourists buy (docs/TRANSIT.md, "Ski lifts and runs"). Any
 facility may give `power_kw` (what it draws from the city's grid) and a
 surface one `noise_db` (its sound power); a rail station `airlocks` (a vacuum
 tube's pods call only where there are some).
+A rail station with `shuttle_booths`, `shuttle_lane_metres` and
+`shuttle_loading_lanes` (all above 0) is a car-shuttle terminal (issue
+#1197): its check-in booths, metres of queueing lanes and the vehicles that
+drive on or off at once; road vehicles board car shuttles only there
+(docs/TRANSIT.md, "Car shuttles").
 
 A `tunnel-profiles` file sets any of the figures, by table (`[circular]`
 `lining_share`, `min_lining`, `annulus_gap`; `[box]` `wall`, `gallery`,
