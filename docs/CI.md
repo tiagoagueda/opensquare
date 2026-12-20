@@ -459,7 +459,10 @@ Timing: checkout 45 s, tests 2080 s, playmode 74 s, build 1290 s, screenshots 11
 
 Each part notes its start in `timing-marks.csv` in the run's results folder
 (`Tools/ci/run-timing.ps1`), and lasts until the next one starts; uploads count
-with the part before them. `Tools/ci/check.sh` prints the machine's processor
+with the part before them. A part that is much longer than the times in Unity's
+own log is waiting for something: until issue #1304 the build counted 18
+minutes after Unity had finished, because `unity.ps1` also waited for a process
+that Unity left behind. It now waits for Unity only. `Tools/ci/check.sh` prints the machine's processor
 count first and each check's time last. For many runs at once:
 
 ```
