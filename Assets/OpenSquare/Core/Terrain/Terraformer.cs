@@ -1059,9 +1059,11 @@ namespace OpenSquare.Core.Terrain
         /// no sample of it is skipped. Earth moved is |change| x the ground a
         /// sample stands for, priced like any terraforming. Layer 1 is not
         /// touched: write it first if a coarse change goes with this one.
+        /// <paramref name="rows"/>: only these cells of the area (<see cref="TerrainDetail.Plan"/>), for a long narrow shape with a
+        /// sharp edge lying aslant; the cells beside a sample it changes are then as fine as its own.
         /// </summary>
         public static TerraformResult GradeDetail(TerrainMap map, float4 area, int spacing, Func<float2, float, float> shape,
-            TerraformContext context, double budget = double.PositiveInfinity, bool apply = true)
+            TerraformContext context, double budget = double.PositiveInfinity, bool apply = true, Action<int, List<(int first, int last)>> rows = null)
         {
             TerrainDetail detail = map.Detail;
             if (!detail.Allows(spacing))
@@ -1097,7 +1099,7 @@ namespace OpenSquare.Core.Terrain
                 changes.Add((point.Grid, point.Sx, point.Sz, ground + change, point.Spacing, point.CellX, point.CellZ));
                 volume += math.abs(change) * point.Footprint;
                 if (change > 0f) fill += change * point.Footprint;
-            });
+            }, null, rows);
             changes = TerrainDetail.CoarseFirst(changes, c => c.grid);
 
             var result = new TerraformResult { Volume = volume, Cost = Price(volume, context), Cut = volume - fill, Fill = fill };
@@ -1108,10 +1110,17 @@ namespace OpenSquare.Core.Terrain
 
             // Blocks first go to the spacing the plan chose for their cell, while they still read as before,
             // so a sample on a coarse grid never leaves its block coarser than asked.
-            foreach ((int _, int _, int _, float _, int cellSpacing, int cellX, int cellZ) in changes)
+            foreach ((int grid, int sx, int sz, float _, int cellSpacing, int cellX, int cellZ) in changes)
             {
                 float2 inCell = CellCentre(detail, cellX, cellZ);
                 detail.RefineAt(inCell.x, inCell.y, cellSpacing);
+                if (rows == null) continue;
+                // A step along a cell's edge: the cells across that edge as fine, or their coarse samples would spread it over them.
+                const float side = TerrainDetail.CellHalves * 0.5f;
+                bool west = cellX > 0 && sx * grid == cellX, south = cellZ > 0 && sz * grid == cellZ;
+                if (west) detail.RefineAt(inCell.x - side, inCell.y, cellSpacing);
+                if (south) detail.RefineAt(inCell.x, inCell.y - side, cellSpacing);
+                if (west && south) detail.RefineAt(inCell.x - side, inCell.y - side, cellSpacing);
             }
 
             foreach ((int grid, int sx, int sz, float height, int _, int _, int _) in changes)
