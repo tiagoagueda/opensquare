@@ -227,9 +227,9 @@ namespace OpenSquare.Tests
         [Test]
         public void ATramThatTurnsBackJustPastSingleTrackDoesNotWaitForItself()
         {
-            TrafficNetwork network = Along(-500f, (0f, RoadPresets.TramTrack), (200f, RoadPresets.TramSingleTrack), (900f, RoadPresets.TramTrack));
+            TrafficNetwork network = Along(-500f, (0f, RoadPresets.TramTrack), (200f, RoadPresets.TramSingleTrack), (223f, RoadPresets.TramTrack));
             var sim = new TrafficSim(network);
-            // Just out of a stop's reach of the single track (30 m), or it would stop on that; the end of the 30 m tram is on it.
+            // The stop is at the end of the track, so the 30 m tram cannot go on to stand centred on it (#1322): its tail is on the single track.
             BusService service = Started(sim, Line(1, "tram.lowfloor", 1, 60, new float2(-480, -8), new float2(-400, -5), new float2(221.4f, -8)));
             BusService.Run run = service.Lines[0].Runs[0];
             bool kept = false;
@@ -353,7 +353,8 @@ namespace OpenSquare.Tests
         [Test]
         public void ATramTrainThatStopsJustPastTheRailwayKeepsTheTrackUnderItsTail()
         {
-            TrafficNetwork Track() => Along(-400f, (-150f, RoadPresets.TramTrack), (0f, RoadPresets.TramSingleTrack), (600f, Railway(RailKind.Commuter)));
+            TrafficNetwork Track() => Along(-400f, (-150f, RoadPresets.TramTrack), (-30f, RoadPresets.TramSingleTrack), (0f, RoadPresets.TramSingleTrack), (600f, Railway(RailKind.Commuter)));
+            // The street is in two pieces that meet at the stop, so the tram-train does not go on to stand centred on it (#1322).
             // Just out of a stop's reach of the railway (30 m), or it would stop on that; the last half metre of the 30 m tram is on it.
             BusLineInput Home() => Line(2, "tram-train", 1, 120, new float2(-380, -8), new float2(-29.5f, 6), new float2(300, 6));
             var sim = new TrafficSim(Track());

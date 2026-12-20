@@ -96,7 +96,7 @@ namespace OpenSquare.Tests
                 Assert.That(LaneNetworkSystem.Get(w.Em).StreetStopStamp, Is.Not.EqualTo(stamp), "the lanes are built round the longer platform");
                 BusService.Line run = w.Transport.Buses.LineByNumber(line.Number);
                 Lane track = w.Traffic.Sim.Network.Lanes[run.Round[0].Lane];
-                Assert.That(math.abs(track.Path.PointAt(run.Round[0].Distance).x - At(w, central).x), Is.EqualTo(21.5f).Within(0.5f), "it stands along the platform, its middle at the stop's");
+                Assert.That(math.abs(track.Path.PointAt(run.Round[0].Distance).x - At(w, central).x), Is.EqualTo(run.Profile.Length * 0.5f).Within(0.5f), "it stands along the platform, its middle at the stop's");
             }
             finally
             {

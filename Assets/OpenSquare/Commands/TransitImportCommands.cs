@@ -294,6 +294,13 @@ namespace OpenSquare.Commands
 
             if (stops.Count < 2) return Translations.Mark("Its stops could not be placed.");
 
+            // Its stops for the way back stand before its depot is built, which would else take the room of one (#1321);
+            // those it does not call at in the end are taken away again (RemoveUnusedStops).
+            if (planned.Back.Count >= 2 && !rail && !TransitSystems.Of(mode).CoachStops)
+            {
+                foreach (NVector2 p in planned.Back) StopAt(em, p, mode, planned.Stops);
+            }
+
             // The whole line, else the longest part of it nothing cuts (#1272), from the first depot that gets to it.
             TransportFacilityKind depotKind = rail ? TransportFacilityKind.RailDepot : DepotKindOf(mode);
             Entity line = Entity.Null;

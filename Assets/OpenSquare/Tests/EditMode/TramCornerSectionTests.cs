@@ -89,9 +89,12 @@ namespace OpenSquare.Tests
             var traffic = TrafficNetworkAdapter.Build(n).Network;
             var tightFor25 = OpenSquare.Simulation.Transport.BusService.TightTurns(traffic, 25f);
             var tightFor10 = OpenSquare.Simulation.Transport.BusService.TightTurns(traffic, 10f);
-            Assert.That(tightFor10 == null || !traffic.Turns.Any(t => tightFor10.Contains(t.Id) && t.TrackRadius <= radius + 0.5f), Is.True,
-                "the Lisbon two-axle car takes the corner");
-            Assert.That(tightFor25, Is.Not.Null.And.Not.Empty, "a tram needing 25 m is kept off it");
+            // Not the turn from the west that shares the node, which no tram makes: see LisbonCorner.
+            // Traffic takes a tram's turn to be as wide as its track is laid, never less than it is drawn (#1272).
+            var corner = traffic.Turns.Where(t => t.TrackRadius >= radius && t.TrackRadius < 25f).ToList();
+            Assert.That(corner.Count, Is.EqualTo(1), "the corner's curve is in the traffic");
+            Assert.That(tightFor10 == null || !corner.Any(t => tightFor10.Contains(t.Id)), Is.True, "the Lisbon two-axle car takes the corner");
+            Assert.That(tightFor25, Is.Not.Null.And.Member(corner[0].Id), "a tram needing 25 m is kept off it");
         }
     }
 }

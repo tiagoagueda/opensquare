@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Modding;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
@@ -128,12 +130,26 @@ namespace OpenSquare.Tests
         [TestCase("<tag k=\"guide_rail\" v=\"centre\"/>", "guided", TestName = "AGuidedTramLineOnItsOwnTrackRuns")]
         public void ATramLineOnItsOwnTrackRuns(string tags, string what)
         {
-            TramWays(tags);
-            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-300f, 1.5f), (0f, 1.5f), (300f, 1.5f)));
-            Assert.That(command.Opened, Is.EqualTo(1), what + ": " + Why(command));
-            Assert.That(command.Shortened, Is.Zero, what);
-            Assert.That(command.StopsPlaced, Is.EqualTo(3), what);
-            Assert.That(command.LeftOut, Is.Empty, what);
+            // Guided trams are in a package, on sale since 2007: today's calendar, and the package open.
+            using EntityQuery clock = Em.CreateEntityQuery(typeof(SimClock));
+            Em.SetComponentData(clock.GetSingletonEntity(), SimClock.Create(7, OpenSquare.Core.Calendar.GameCalendar.DefaultStartMs));
+            AssetCatalog before = AssetCatalog.Current;
+            using ModPackage package = ModPackage.Open(System.IO.Path.Combine(UnityEngine.Application.streamingAssetsPath, "Packages", "core.vehicles-guided-trams"));
+            try
+            {
+                AssetCatalog.Current = AssetCatalog.Build(new[] { package });
+                TramWays(tags);
+                ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-300f, 1.5f), (0f, 1.5f), (300f, 1.5f)));
+                Assert.That(command.Opened, Is.EqualTo(1), what + ": " + Why(command));
+                Assert.That(command.Shortened, Is.Zero, what);
+                Assert.That(command.StopsPlaced, Is.EqualTo(3), what);
+                Assert.That(command.LeftOut, Is.Empty, what);
+            }
+            finally
+            {
+                AssetCatalog.Current = before;
+                TransitVehicleCatalog.Refresh(before);
+            }
         }
 
         [TestCase(TransitMode.Bus, RoadPresets.LocalStreet, TestName = "ABusLineCallsAtItsOwnStopsEachWay")]
