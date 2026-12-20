@@ -508,7 +508,17 @@ where there is no joint, a bogie beyond the ends.
 The game slides each bogie the few centimetres along the track that keep
 every joint closed, so joints meet exactly on the tightest street corner,
 and bends the vehicle up and down the same way over crests and dips
-(#1331). Distant vehicles may be drawn rigid.
+(#1331). On the road the turn is worked out afresh from the way behind the
+front, so a vehicle looks the same at every game speed. Over 1.5 km from the
+camera it is drawn rigid, and after a crash too. `-osmotiondemo` shows every
+vehicle with sections bent round a tight corner that climbs.
+
+**Vehicles on slopes (#1331).** A vehicle in one piece tilts by the height of
+the road under its first and its last `wheel` nodes, so give them their true
+places along z; without wheel nodes the game takes 30 % of the length on each
+side of the middle. Each car of a train tilts for itself, an `articulated`
+one by its two ends. Doors, lamps, pantographs, loads and a cyclist on the
+bicycle tilt with it, and a tilting train's lean comes on top.
 
 **Example: a five-section tram**, 32 m, three carried sections and two
 hung between them:
