@@ -167,6 +167,7 @@ namespace OpenSquare.Presentation.Roads
             m_Materials = CreateRoadMaterials();
             m_ChunkRoot = new GameObject("Road Chunks").transform;
             m_ChunkRoot.SetParent(transform, false);
+            m_Ribbons.SetCurrent(true);
         }
 
         TerrainMap m_DrapedOn;
@@ -666,7 +667,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Builder.Clear();
-                if (m_Ribbons.AddCrossroads(em, entities[i], m_Builder))
+                if (m_Ribbons.AddCrossroads(entities[i], m_Builder))
                 {
                     // Nodes of one crossroads, metres apart (#1250): one surface under the roads' ends, at the first of them.
                     Apply(view);
@@ -1026,6 +1027,7 @@ namespace OpenSquare.Presentation.Roads
 
         void OnDestroy()
         {
+            m_Ribbons.SetCurrent(false);
             ClearAll();
             foreach (Material material in m_SnowMaterials.Values) Destroy(material);
             m_SnowMaterials.Clear();

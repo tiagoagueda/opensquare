@@ -124,6 +124,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\NodeGeometryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionCornersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\JunctionPlateTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\MotorwayRibbonLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MotorwayRibbonsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FireServiceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeteorTests.cs" />

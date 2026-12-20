@@ -10,10 +10,11 @@ namespace OpenSquare.Presentation.Roads
 {
     /// <summary>
     /// The ribbons of the imported motorways and trunk roads (#1250, #1251, <see cref="MotorwayRibbons"/>), for the road
-    /// meshes: reads those roads from the world, lays them all out when one of them changed, and gives each segment its
-    /// ribbon and each fork its paint. Other roads are not looked at, so a city without imported motorways pays
-    /// nothing and an edit to another street lays nothing out again. While an import is still building its streets the
-    /// layout waits (<see cref="End"/>), and is worked out once after it. Only the drawing changes.
+    /// meshes and all that stands or drives on those roads: reads them from the world, lays out those near an edit
+    /// (<see cref="MotorwayRibbonLayout"/>), and gives each segment its ribbon and each fork its paint. Other roads are not
+    /// looked at, so a city without imported motorways pays nothing and an edit to another street lays nothing out again.
+    /// While an import is still building its streets the layout waits (<see cref="End"/>), and is worked out once after it.
+    /// Only the drawing changes.
     /// </summary>
     public sealed class MotorwayRibbonDrawing
     {
@@ -26,30 +27,56 @@ namespace OpenSquare.Presentation.Roads
         }
 
         readonly Dictionary<Entity, Known> m_Known = new Dictionary<Entity, Known>();
-        readonly List<(Entity segment, RoadSegment data)> m_Mine = new List<(Entity, RoadSegment)>(), m_Others = new List<(Entity, RoadSegment)>();
-        readonly Dictionary<Entity, int> m_PieceOf = new Dictionary<Entity, int>(), m_NodeOf = new Dictionary<Entity, int>();
-        readonly List<bool> m_Decks = new List<bool>(), m_StationDecks = new List<bool>();
-        MotorwayRibbons m_Ribbons;
-        int m_Stamp, m_Solved;
+        readonly List<(Entity segment, RoadSegment data)> m_Others = new List<(Entity, RoadSegment)>();
+        readonly MotorwayRibbonLayout m_Layout = new MotorwayRibbonLayout();
+        readonly List<bool> m_StationDecks = new List<bool>();
+
+        /// <summary>The ribbons the roads are drawn with now; null while no roads are drawn.</summary>
+        public static MotorwayRibbonDrawing Current { get; private set; }
+
+        /// <summary>Changes each time roads are laid out: what stands on them is placed again.</summary>
+        public static int Version => Current == null ? 0 : Current.m_Layout.Version;
+
+        /// <summary>Makes these the ones the roads are drawn with (the road presenter's), or no longer.</summary>
+        public void SetCurrent(bool on)
+        {
+            if (on) Current = this;
+            else if (Current == this) Current = null;
+        }
+
+        /// <summary>
+        /// Where a place on or beside a road is drawn: its built place, moved as the road there is (on the ground plane, its
+        /// height kept). Any other road's is left as it is.
+        /// </summary>
+        public static float3 Drawn(Entity segment, float3 at)
+        {
+            MotorwayRibbons.Ribbon ribbon = Current?.Of(segment);
+            if (ribbon != null && ribbon.Moved) at.xz = ribbon.Lay(at.xz);
+            return at;
+        }
 
         /// <summary>Whether the roads have changed since they were laid out (an import was still building).</summary>
-        public bool Waiting => m_Stamp != m_Solved;
+        public bool Waiting => m_Layout.Waiting;
+
+        /// <summary>Whether any road is laid here at all.</summary>
+        public bool Any => m_Layout.Count > 0;
+
+        static long Number(Entity e) => ((long)e.Version << 32) | (uint)e.Index;
 
         /// <summary>Forgets everything (another world).</summary>
         public void Clear()
         {
             m_Known.Clear();
-            m_PieceOf.Clear();
-            m_NodeOf.Clear();
-            m_Ribbons = null;
-            m_Stamp = m_Solved = 0;
+            m_Others.Clear();
+            m_Layout.Clear();
         }
 
         /// <summary>Starts reading the roads: <see cref="Add"/> for every segment, then <see cref="End"/>.</summary>
         public void Begin()
         {
-            m_Mine.Clear();
             m_Others.Clear();
+            m_Layout.Side = RoadTaperLayout.Side;
+            m_Layout.Begin();
         }
 
         /// <summary>One road segment of the world.</summary>
@@ -64,92 +91,57 @@ namespace OpenSquare.Presentation.Roads
                 m_Known[segment] = known;
             }
 
-            (known.Section != null ? m_Mine : m_Others).Add((segment, data));
+            if (known.Section == null)
+            {
+                m_Others.Add((segment, data));
+                return;
+            }
+
+            if (!m_Layout.Add(Number(segment), data.Revision, out MotorwayRibbonLayout.Road road)) return;
+            road.Start = Number(data.Start);
+            road.End = Number(data.End);
+            road.StartAt = em.GetComponentData<RoadNode>(data.Start).Position;
+            road.EndAt = em.GetComponentData<RoadNode>(data.End).Position;
+            road.Piece = new MotorwayRibbons.Piece
+            {
+                Curve = data.Curve, Length = math.max(0.1f, data.Length), Section = known.Section, OffGround = data.Vertical.Elevates() || data.Vertical.Tunnels(),
+                Deck = data.Vertical.Elevates(), StartTrim = data.StartTrim, EndTrim = data.EndTrim,
+            };
         }
 
-        /// <summary>Lays the roads out again where one changed, unless <paramref name="wait"/> (an import is still building them).</summary>
+        /// <summary>Lays out again the roads near those that changed, unless <paramref name="wait"/> (an import is still building them).</summary>
         public void End(EntityManager em, bool wait)
         {
-            int stamp = 17;
-            foreach ((Entity segment, RoadSegment data) in m_Mine) stamp = unchecked((stamp * 31 + segment.Index) * 31 + (int)data.Revision);
-            m_Stamp = m_Mine.Count == 0 ? 0 : stamp == 0 ? 1 : stamp;
-            if (wait || m_Stamp == m_Solved) return;
-            m_Solved = m_Stamp;
-            m_PieceOf.Clear();
-            m_NodeOf.Clear();
-            m_Decks.Clear();
-            if (m_Known.Count > 2 * (m_Mine.Count + m_Others.Count) + 64) Forget();
-            m_Ribbons = null;
-            if (m_Mine.Count == 0) return;
-            var ribbons = new MotorwayRibbons { Side = RoadTaperLayout.Side };
-            foreach ((Entity segment, RoadSegment data) in m_Mine)
-            {
-                m_PieceOf[segment] = ribbons.Pieces.Count;
-                m_Decks.Add(data.Vertical.Elevates());
-                ribbons.Pieces.Add(new MotorwayRibbons.Piece
-                {
-                    Start = NodeOf(em, ribbons, data.Start), End = NodeOf(em, ribbons, data.End), Curve = data.Curve,
-                    Length = math.max(0.1f, data.Length), Section = m_Known[segment].Section, OffGround = data.Vertical.Elevates() || data.Vertical.Tunnels(),
-                    StartTrim = data.StartTrim, EndTrim = data.EndTrim,
-                });
-            }
+            if (!m_Layout.Read() || wait) return;
+            if (m_Known.Count > 2 * (m_Layout.Count + m_Others.Count) + 64) m_Known.Clear();
+            m_Layout.Lay(OtherEnds());
+        }
 
+        IEnumerable<long> OtherEnds()
+        {
             foreach ((Entity _, RoadSegment data) in m_Others)
             {
-                CountOther(ribbons, data.Start);
-                CountOther(ribbons, data.End);
+                yield return Number(data.Start);
+                yield return Number(data.End);
             }
-
-            ribbons.Solve();
-            m_Ribbons = ribbons;
         }
 
-        /// <summary>Drops what is known of segments that are gone.</summary>
-        void Forget()
-        {
-            var kept = new Dictionary<Entity, Known>(m_Mine.Count + m_Others.Count);
-            foreach ((Entity segment, RoadSegment _) in m_Mine) kept[segment] = m_Known[segment];
-            foreach ((Entity segment, RoadSegment _) in m_Others) kept[segment] = m_Known[segment];
-            m_Known.Clear();
-            foreach (KeyValuePair<Entity, Known> kv in kept) m_Known[kv.Key] = kv.Value;
-        }
+        /// <summary>The roads a segment was laid with and its piece among them; false for a road that is drawn as it is built.</summary>
+        public bool TryPiece(Entity segment, out MotorwayRibbons ribbons, out int piece) => m_Layout.TryRoad(Number(segment), out ribbons, out piece);
 
-        int NodeOf(EntityManager em, MotorwayRibbons ribbons, Entity node)
-        {
-            if (m_NodeOf.TryGetValue(node, out int n)) return n;
-            n = ribbons.Nodes.Count;
-            ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = em.GetComponentData<RoadNode>(node).Position });
-            m_NodeOf[node] = n;
-            return n;
-        }
-
-        void CountOther(MotorwayRibbons ribbons, Entity node)
-        {
-            if (!m_NodeOf.TryGetValue(node, out int n)) return;
-            MotorwayRibbons.Node at = ribbons.Nodes[n];
-            at.Others++;
-            ribbons.Nodes[n] = at;
-        }
+        bool TryNode(Entity node, out MotorwayRibbons ribbons, out int n) => m_Layout.TryNode(Number(node), out ribbons, out n);
 
         /// <summary>How a segment is laid; null as it is.</summary>
-        public MotorwayRibbons.Ribbon Of(Entity segment) =>
-            m_Ribbons != null && m_PieceOf.TryGetValue(segment, out int piece) ? m_Ribbons.Ribbons[piece] : null;
+        public MotorwayRibbons.Ribbon Of(Entity segment) => TryPiece(segment, out MotorwayRibbons ribbons, out int piece) ? ribbons.Ribbons[piece] : null;
 
         /// <summary>Whether no plate is drawn at a node: its roads' own meshes meet there.</summary>
-        public bool IsOpen(Entity node) => m_Ribbons != null && m_NodeOf.TryGetValue(node, out int n) && m_Ribbons.Open[n];
-
-        /// <summary>The fork at a node; null for none.</summary>
-        MotorwayRibbons.ForkPlan ForkAt(Entity node) => m_Ribbons != null && m_NodeOf.TryGetValue(node, out int n) ? m_Ribbons.Forks[n] : null;
+        public bool IsOpen(Entity node) => TryNode(node, out MotorwayRibbons ribbons, out int n) && ribbons.Open[n];
 
         /// <summary>The crossroads a node is part of (<see cref="MotorwayRibbons.Crossroads"/>), -1 for none.</summary>
-        int CrossroadsOf(Entity node, out int n)
-        {
-            n = -1;
-            return m_Ribbons != null && m_NodeOf.TryGetValue(node, out n) ? m_Ribbons.Crossroads[n] : -1;
-        }
+        int CrossroadsOf(Entity node, out MotorwayRibbons ribbons, out int n) => TryNode(node, out ribbons, out n) ? ribbons.Crossroads[n] : -1;
 
         /// <summary>Whether nothing of a segment is drawn: it lies within a crossroads' surface.</summary>
-        public bool Within(Entity segment) => m_Ribbons != null && m_PieceOf.TryGetValue(segment, out int piece) && m_Ribbons.Within(piece);
+        public bool Within(Entity segment) => TryPiece(segment, out MotorwayRibbons ribbons, out int piece) && ribbons.Within(piece);
 
         /// <summary>Changes when the segment must be drawn again.</summary>
         public int SegmentStamp(Entity segment) => Of(segment)?.Stamp ?? (Within(segment) ? 2 : 0);
@@ -157,8 +149,9 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Changes when the node must be drawn again.</summary>
         public int NodeStamp(Entity node)
         {
-            if (IsOpen(node)) return ForkAt(node)?.Stamp ?? 1;
-            return CrossroadsOf(node, out _) < 0 ? 0 : 2 + m_Stamp;
+            if (!TryNode(node, out MotorwayRibbons ribbons, out int n)) return 0;
+            if (ribbons.Open[n]) return ribbons.Forks[n]?.Stamp ?? 1;
+            return ribbons.Crossroads[n] < 0 ? 0 : 2 + ribbons.Generation;
         }
 
         readonly List<System.Numerics.Vector2> m_Corners = new List<System.Numerics.Vector2>();
@@ -167,24 +160,24 @@ namespace OpenSquare.Presentation.Roads
         /// For a node of a crossroads: at its first node, one surface from the ends of all the roads that lead into the
         /// group; nothing at the others. False for any other node.
         /// </summary>
-        public bool AddCrossroads(EntityManager em, Entity node, RoadMeshBuilder builder)
+        public bool AddCrossroads(Entity node, RoadMeshBuilder builder)
         {
-            int group = CrossroadsOf(node, out int own);
+            int group = CrossroadsOf(node, out MotorwayRibbons ribbons, out int own);
             if (group < 0) return false;
             if (group != own) return true;
             m_Corners.Clear();
             int surface = RoadMeshBuilder.AsphaltSubMesh;
-            for (int i = 0; i < m_Mine.Count; i++)
+            for (int i = 0; i < ribbons.Pieces.Count; i++)
             {
-                MotorwayRibbons.Piece piece = m_Ribbons.Pieces[i];
-                if (m_Ribbons.Within(i)) continue;
+                MotorwayRibbons.Piece piece = ribbons.Pieces[i];
+                if (ribbons.Crossroads[piece.Start] != group && ribbons.Crossroads[piece.End] != group || ribbons.Within(i)) continue;
                 foreach (bool atStart in new[] { true, false })
                 {
-                    if (m_Ribbons.Crossroads[atStart ? piece.Start : piece.End] != group) continue;
-                    RoadSegment s = em.GetComponentData<RoadSegment>(m_Mine[i].segment);
+                    if (ribbons.Crossroads[atStart ? piece.Start : piece.End] != group) continue;
                     // A little way under the road's end, so no crack shows between the two.
-                    float under = 0.5f / math.max(1f, s.Length), t = atStart ? math.min(1f, s.StartT + under) : math.max(0f, s.EndT - under);
-                    float3 at = s.Curve.Position(t), across = s.Curve.Right(t) * piece.Section.HalfWidth;
+                    float t = math.saturate(((atStart ? piece.StartTrim : piece.EndTrim) + 0.5f) / piece.Length);
+                    if (!atStart) t = 1f - t;
+                    float3 at = piece.Curve.Position(t), across = piece.Curve.Right(t) * piece.Section.HalfWidth;
                     m_Corners.Add(new System.Numerics.Vector2(at.x - across.x, at.z - across.z));
                     m_Corners.Add(new System.Numerics.Vector2(at.x + across.x, at.z + across.z));
                     surface = RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(piece.Section));
@@ -208,7 +201,7 @@ namespace OpenSquare.Presentation.Roads
                 DropPushes(builder, s.Curve.A.xz);
                 if (ribbon.StartTaper != null) builder.Tapers.Add(new RoadMeshBuilder.TaperEnd { AtStart = true, Plan = ribbon.StartTaper, Length = ribbon.StartTaperLength });
             }
-            else if (CrossroadsOf(s.Start, out _) >= 0)
+            else if (CrossroadsOf(s.Start, out _, out _) >= 0)
             {
                 startTrim = s.StartTrim;
                 DropPushes(builder, s.Curve.A.xz);
@@ -220,7 +213,7 @@ namespace OpenSquare.Presentation.Roads
                 DropPushes(builder, s.Curve.D.xz);
                 if (ribbon.EndTaper != null) builder.Tapers.Add(new RoadMeshBuilder.TaperEnd { AtStart = false, Plan = ribbon.EndTaper, Length = ribbon.EndTaperLength });
             }
-            else if (CrossroadsOf(s.End, out _) >= 0)
+            else if (CrossroadsOf(s.End, out _, out _) >= 0)
             {
                 endTrim = s.EndTrim;
                 DropPushes(builder, s.Curve.D.xz);
@@ -235,11 +228,11 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>What is drawn at an open node in place of its plate: a fork's paint, nothing where two pieces meet in line.</summary>
         public void AddNode(Entity node, RoadMeshBuilder builder)
         {
-            MotorwayRibbons.ForkPlan fork = ForkAt(node);
+            MotorwayRibbons.ForkPlan fork = TryNode(node, out MotorwayRibbons ribbons, out int n) ? ribbons.Forks[n] : null;
             if (fork == null) return;
             m_StationDecks.Clear();
-            foreach (MotorwayRibbons.Station station in fork.Stations) m_StationDecks.Add(m_Decks[station.Piece]);
-            builder.AddMotorwayFork(fork, m_StationDecks, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(m_Ribbons.Pieces[fork.MainPiece].Section)));
+            foreach (MotorwayRibbons.Station station in fork.Stations) m_StationDecks.Add(ribbons.Pieces[station.Piece].Deck);
+            builder.AddMotorwayFork(fork, m_StationDecks, RoadMeshBuilder.SurfaceSubMesh(RoadMeshBuilder.CarriagewaySurface(ribbons.Pieces[fork.MainPiece].Section)));
         }
     }
 }
