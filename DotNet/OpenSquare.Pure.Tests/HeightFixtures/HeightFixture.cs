@@ -77,6 +77,12 @@ namespace OpenSquare.Tests.HeightFixtures
             };
         }
 
+        /// <summary>Half the width of a piece's road, as the import builds it.</summary>
+        public float HalfWidth(OsmStreetPiece piece) => m_Sections.For(piece.Profile)?.HalfWidth ?? 6f;
+
+        /// <summary>Whether a piece is a slip road.</summary>
+        public bool IsLink(OsmStreetPiece piece) => m_Sections.For(piece.Profile)?.Link ?? false;
+
         /// <summary>How high a lifted street stands over the ground per level, as the import has it (ImportHeights).</summary>
         static double LiftOfALevel()
         {
