@@ -9,7 +9,7 @@ built. Decisions are dated; open points are marked **Open**.
 - The player is local government: mayor, or regional authority over a
   small municipality. Never central government.
 - Elections on a real fixed term (4 years in the Portuguese default) and
-  local referendums for contested projects; only cheats override them (rule by decree, or god mode for what the state decides).
+  local referendums for contested projects; only cheats override them (the `RuleByDecree` cheat, "Rule by decree", or god mode for what the state decides).
 - Losing an election is not game over: an AI mayor or another player
   governs, and the player keeps doing politics and can be re-elected.
 - The land-use plan changes in game only through politics. The

@@ -169,10 +169,10 @@ namespace OpenSquare.Tests
             WorldSaver.Restore(world.EntityManager, chunks, sections, new List<string>());
             Assert.That(GameSetup.Current.RailCountry, Is.EqualTo("RU"));
 
-            // Version 7 ended before the country (here three bytes: its length and "RU").
+            // Version 7 ended before the country (here four bytes: its length and "RU", then version 9's console-tool flag, #894).
             int at = chunks.FindIndex(c => c.Id == sections[0].Id);
             SaveChunk game = chunks[at];
-            byte[] old = new byte[game.Data.Length - 3];
+            byte[] old = new byte[game.Data.Length - 4];
             System.Array.Copy(game.Data, old, old.Length);
             var older = new List<SaveChunk>(chunks);
             older[at] = new SaveChunk(game.Id, 7, old);

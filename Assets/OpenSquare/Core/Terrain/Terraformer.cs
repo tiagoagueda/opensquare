@@ -90,6 +90,14 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Largest change one application may make to a sample, in metres.</summary>
         public const float MaxStepPerApplication = 5f;
 
+        /// <summary>Largest change one application may make with the free-earthworks cheat (issue #894), in metres.</summary>
+        public const float FreeStepPerApplication = 20f;
+
+        static bool FreeEarthworks => OpenSquare.Core.Setup.GameSetup.Current?.Has(OpenSquare.Core.Setup.Cheats.FreeTerraform) ?? false;
+
+        /// <summary>The largest change one application may make now: the usual step, or the cheat's.</summary>
+        static float MaxStep => FreeEarthworks ? FreeStepPerApplication : MaxStepPerApplication;
+
         public static TerraformResult Estimate(TerrainMap map, in TerraformBrush brush, TerraformContext context) =>
             Run(map, brush, context, double.PositiveInfinity, apply: false);
 
@@ -98,7 +106,7 @@ namespace OpenSquare.Core.Terrain
             Run(map, brush, context, budget, apply: true);
 
         public static double Price(double volume, TerraformContext context) =>
-            context == TerraformContext.ScenarioEditor ? 0.0 : volume * GameCostPerCubicMetre;
+            context == TerraformContext.ScenarioEditor || FreeEarthworks ? 0.0 : volume * GameCostPerCubicMetre;
 
         /// <summary>
         /// Widest brush the terraformer runs, in metres: the same as
@@ -268,7 +276,7 @@ namespace OpenSquare.Core.Terrain
                     default: change = 0f; break;
                 }
 
-                return ground + math.clamp(change, -MaxStepPerApplication, MaxStepPerApplication);
+                return ground + math.clamp(change, -MaxStep, MaxStep);
             }, context, budget, apply);
         }
 
@@ -316,7 +324,7 @@ namespace OpenSquare.Core.Terrain
                     float weight = 1f - math.smoothstep(brush.Radius * 0.5f, brush.Radius, distance);
                     float ground = map.BaseSample(0, i, j) + delta;
                     float change = Change(map, brush, i, j, ground, delta, weight);
-                    change = math.clamp(change, -MaxStepPerApplication, MaxStepPerApplication);
+                    change = math.clamp(change, -MaxStep, MaxStep);
                     newDelta[index] = delta + change;
                     volume += math.abs(change) * cell * cell;
                     if (change > 0f) fill += change * cell * cell;

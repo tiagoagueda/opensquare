@@ -1081,5 +1081,33 @@ namespace OpenSquare.Tests
             Assert.That(w.ResourceNeeded(c.Industry("farm")), Is.Null, "industries without a resource are unchanged");
             Assert.That(w.Services.Sites.TryFindSite(quarry.LandUse, quarry.PollutionClass, 100, w.ResourceNeeded(quarry), new MapPoint(0, 0), out _), Is.True);
         }
+
+        [Test]
+        public void TheNoDebtLimitCheatLetsLoansPassTheLimitAndTheMoneyGrantCreditsTheBudget()
+        {
+            // Issue #894.
+            var prior = OpenSquare.Core.Setup.GameSetup.Current;
+            try
+            {
+                OpenSquare.Core.Setup.GameSetup.Current = new OpenSquare.Core.Setup.GameSetup();
+                var rules = new FixedFiscalRules { StartingCashCents = 1_000_000_00 };
+                var b = new MunicipalBudget(rules, Start) { MinimumDebtLimitCents = 2_000_000_00 };
+                Assert.That(b.TakeLoan(3_000_000_00, 10, Start), Is.Not.Null, "over the limit without the cheat");
+
+                OpenSquare.Core.Setup.GameSetup.Current.Cheats = OpenSquare.Core.Setup.Cheats.NoDebtLimit;
+                Assert.That(b.TakeLoan(3_000_000_00, 10, Start), Is.Null, "the cheat lifts the limit");
+                Assert.That(b.DebtCents, Is.EqualTo(3_000_000_00));
+
+                long before = b.BalanceCents;
+                b.Grant(500_00);
+                Assert.That(b.BalanceCents, Is.EqualTo(before + 500_00));
+                b.Grant(-1);
+                Assert.That(b.BalanceCents, Is.EqualTo(before + 500_00), "a grant is never negative");
+            }
+            finally
+            {
+                OpenSquare.Core.Setup.GameSetup.Current = prior;
+            }
+        }
     }
 }

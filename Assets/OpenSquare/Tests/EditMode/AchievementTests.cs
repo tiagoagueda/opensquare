@@ -116,6 +116,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AConsoleToolUsedTurnsOffEveryAchievementWhateverItAllows()
+        {
+            // Issue #894: the latch is no cheat flag, so "allows_cheats = all" does not forgive it.
+            Assert.That(AchievementTracker.BlockedBy(Cheats.None, ModKind.None, true), Is.EqualTo(AchievementBlock.Console));
+            Assert.That(AchievementTracker.BlockedBy(Cheats.UnlimitedMoney, ModKind.Assets, true),
+                Is.EqualTo(AchievementBlock.Cheats | AchievementBlock.Mods | AchievementBlock.Console));
+            var errors = new List<string>();
+            AchievementCatalog catalog = Catalog("[a]\nname = \"A\"\ncondition = \"population >= 1\"\nallows_cheats = [\"all\"]\n", errors);
+            Achievement any = catalog.All.Single();
+            Assert.That(any.CountsWith(Cheats.FullDemand, ModKind.None), Is.True);
+            Assert.That(any.CountsWith(Cheats.FullDemand, ModKind.None, usedConsoleTools: true), Is.False);
+            Assert.That(any.BlockedBy(Cheats.None, ModKind.None, true), Is.EqualTo(AchievementBlock.Console));
+        }
+
+        [Test]
         public void EveryCheatHasANameAndTheAllMaskCoversThemAll()
         {
             // Issue #894: a new flag must be named in allows_cheats and be in "all".

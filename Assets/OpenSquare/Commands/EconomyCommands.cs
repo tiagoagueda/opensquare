@@ -116,6 +116,31 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// The money grant (issue #894): credits a one-off sum to the budget. A cheat's action like the console's
+    /// tools, the host's or the scenario editor's to give, and it marks the game as cheated
+    /// (<see cref="OpenSquare.Core.Setup.GameSetup.UsedConsoleTools"/>).
+    /// </summary>
+    public sealed class AddMoneyCommand : EconomyCommand
+    {
+        /// <summary>Most one grant may be: ten million units.</summary>
+        public const long MaxCents = 1_000_000_000L;
+
+        public readonly long AmountCents;
+
+        public AddMoneyCommand(long amountCents)
+        {
+            AmountCents = amountCents;
+        }
+
+        protected override string Run(EconomyWorld world)
+        {
+            if (AmountCents <= 0 || AmountCents > MaxCents) return Translations.T("The amount must be above zero.");
+            world.Budget.Grant(AmountCents);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Borrows from a bank. While politics runs, a player's loan goes through
     /// it first (decision kind <c>loan</c>, the tier for the amount): where the
     /// ruleset wants a vote, the command becomes a proposal and its approved
@@ -145,8 +170,8 @@ namespace OpenSquare.Commands
         protected override string Run(EconomyWorld world)
         {
             MunicipalBudget budget = world.Budget;
-            bool allowed = AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && budget.DebtCents + AmountCents <= budget.DebtLimitCents
-                && !budget.UnderOversight;
+            bool allowed = AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && (budget.DebtCents + AmountCents <= budget.DebtLimitCents || MunicipalBudget.NoDebtLimit)
+                && (!budget.UnderOversight || MunicipalBudget.NoDebtLimit);
             if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, budget))
             {
                 Proposed = true;

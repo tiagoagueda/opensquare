@@ -341,7 +341,7 @@ namespace OpenSquare.Core.Politics
             {
                 HouseholdOpinion o = m_Opinions[i];
                 VoterHousehold v = m_Voters[i];
-                o.ApprovalBp = ApprovalOf(o, v, world).Approval;
+                o.ApprovalBp = world.AlwaysPopular ? 10_000 : ApprovalOf(o, v, world).Approval; // the always-popular cheat (#894)
 
                 int e = Math.Max(0, v.Electors);
                 total += e;

@@ -909,6 +909,13 @@ namespace OpenSquare.UI
             Cheats.FullDemand => Translations.T("Full demand"),
             // TRANSLATORS: Name of a cheat in the cheats list: every building, vehicle and tool is available at once.
             Cheats.UnlockEverything => Translations.T("Unlock everything"),
+            Cheats.AlwaysPopular => Translations.T("Always popular"),
+            Cheats.NoDebtLimit => Translations.T("No debt limit"),
+            Cheats.IgnoreDesignRules => Translations.T("Ignore the design rules"),
+            Cheats.IgnorePlanningLimits => Translations.T("Ignore planning limits"),
+            Cheats.FreeTerraform => Translations.T("Free earthworks"),
+            Cheats.NoFires => Translations.T("No fires"),
+            Cheats.UtilitiesEverywhere => Translations.T("Utilities everywhere"),
             _ => cheat.ToString(),
         };
 
@@ -927,6 +934,13 @@ namespace OpenSquare.UI
             Cheats.StateGrantsRequests => Translations.T("The state grants every request you lobby for at once, without scores or money checks. You do not become the state."),
             Cheats.FullDemand => Translations.T("Developers build whatever the zones allow, whatever the demand says."),
             Cheats.UnlockEverything => Translations.T("Features and assets that achievements or the scenario keep locked are open."),
+            Cheats.AlwaysPopular => Translations.T("Households always approve of the mayor, and no party loses the town's trust."),
+            Cheats.NoDebtLimit => Translations.T("Loans may go past the legal debt limit, and while the state oversees the budget."),
+            Cheats.IgnoreDesignRules => Translations.T("Roads and railways may be steeper and tighter than the design rules allow."),
+            Cheats.IgnorePlanningLimits => Translations.T("Height limits, such as airport approaches and protected views, and protected areas refuse no building or zone."),
+            Cheats.FreeTerraform => Translations.T("Earthworks cost nothing, and each stroke may move more ground."),
+            Cheats.NoFires => Translations.T("Buildings never catch fire by themselves."),
+            Cheats.UtilitiesEverywhere => Translations.T("Every building has power, water, sewage and drainage, whatever the networks reach."),
             _ => string.Empty,
         };
 
