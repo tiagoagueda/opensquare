@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads.Osm;
 
 namespace OpenSquare.Core.Transit
@@ -76,6 +77,19 @@ namespace OpenSquare.Core.Transit
         public int DroppedStops;
     }
 
+    /// <summary>A real line that runs on the map but could not be opened there (#1327), and why: a marked text, translated where it is shown.</summary>
+    public readonly struct LeftOutLine
+    {
+        public readonly RealLine Line;
+        public readonly string Reason;
+
+        public LeftOutLine(RealLine line, string reason)
+        {
+            Line = line;
+            Reason = reason;
+        }
+    }
+
     /// <summary>What <see cref="RealLines.Plan"/> made of a set of lines.</summary>
     public sealed class RealLinePlan
     {
@@ -83,6 +97,12 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Lines left out: a mode the game does not run, fewer than two stops on the map, or the same line again.</summary>
         public int Unsupported, OffMap, Duplicates;
+
+        /// <summary>
+        /// The lines left out although they have two stops or more on the map, and why (#1327): a mode the game does not
+        /// run, or no track or street near their stops. Lines really outside the map and repeats are only counted.
+        /// </summary>
+        public readonly List<LeftOutLine> LeftOut = new List<LeftOutLine>();
     }
 
     /// <summary>
@@ -118,6 +138,71 @@ namespace OpenSquare.Core.Transit
             TransitSystem s = TransitSystems.Of(mode);
             return s.Guideway == Guideway.Road || s.StreetTrack || s.Track != null;
         }
+
+        /// <summary>What a line is called in a notice or the log: its label, else its name, else its id.</summary>
+        public static string NameOf(RealLine line) =>
+            !string.IsNullOrEmpty(line.Label) ? line.Label : !string.IsNullOrEmpty(line.Name) ? line.Name : line.Id ?? "?";
+
+        /// <summary>Most lines a notice names for one reason; the rest are counted.</summary>
+        public const int MostNamed = 12;
+
+        /// <summary>The lines' names in a row for a notice ("T5, T6"), in order, each once, at most <see cref="MostNamed"/> of them and then "and 3 more".</summary>
+        public static string NamesOf(IEnumerable<RealLine> lines)
+        {
+            var names = new List<string>();
+            foreach (RealLine line in lines)
+            {
+                string name = NameOf(line);
+                if (!names.Contains(name)) names.Add(name);
+            }
+
+            if (names.Count <= MostNamed) return string.Join(", ", names);
+            return Translations.T("{0} and {1} more", string.Join(", ", names.GetRange(0, MostNamed)), names.Count - MostNamed);
+        }
+
+        /// <summary>
+        /// The lines that could not run, for a notice (#1327): each reason once, in the order first met, after the names of
+        /// its lines ("T5, T6: There is no tram track near its stops."). Empty when there are none.
+        /// </summary>
+        public static string Describe(IReadOnlyList<LeftOutLine> lines)
+        {
+            var reasons = new List<string>();
+            foreach (LeftOutLine l in lines)
+            {
+                if (!reasons.Contains(l.Reason)) reasons.Add(l.Reason);
+            }
+
+            var parts = new List<string>();
+            foreach (string reason in reasons)
+            {
+                var of = new List<RealLine>();
+                foreach (LeftOutLine l in lines)
+                {
+                    if (l.Reason == reason) of.Add(l.Line);
+                }
+
+                parts.Add(Translations.T("{0}: {1}", NamesOf(of), Translations.T(reason)));
+            }
+
+            return string.Join(" ", parts);
+        }
+
+        /// <summary>Why a line with stops on the map keeps fewer than two of them there (#1327), by what its vehicles run on.</summary>
+        static string NoWayReason(TransitMode mode, int placed)
+        {
+            if (placed >= 2) return Translations.Mark("Its stops on the map are too close together to be a line.");
+            if (TransitSystems.Of(mode).StreetTrack) return Translations.Mark("There is no tram track near its stops on the map.");
+            return TrainRoutes.KindOf(mode) != null
+                ? Translations.Mark("There is no railway near its stops on the map.")
+                : Translations.Mark("There is no street near its stops on the map.");
+        }
+
+        /// <summary>
+        /// The other mode a tram or light rail line may be laid as (#1327): real networks mix them, and a map may draw a light
+        /// rail line's track as tram track (or a tram's as light rail), where only the other mode's stops can stand. Null for other modes.
+        /// </summary>
+        public static TransitMode? OtherTramMode(TransitMode mode) =>
+            mode == TransitMode.Tram ? TransitMode.LightRail : mode == TransitMode.LightRail ? TransitMode.Tram : (TransitMode?)null;
 
         /// <summary>The mode of a GTFS <c>route_type</c>, basic or extended, from the systems' <c>gtfs_route_types</c> (#434); null for those no system takes (funiculars, monorails...).</summary>
         public static TransitMode? ModeOfGtfs(int routeType) => TransitSystems.Current.OfGtfs(routeType)?.Mode;
@@ -285,9 +370,11 @@ namespace OpenSquare.Core.Transit
                 if (!Supported(line.Mode))
                 {
                     plan.Unsupported++;
+                    if (LongestRunInside(line.Stops, min, max).Count >= 2) plan.LeftOut.Add(new LeftOutLine(line, Translations.Mark("The game does not run lines of its kind.")));
                     continue;
                 }
 
+                FitMode(line, min, max, snap);
                 string key = line.Mode + "|" + (line.Label ?? string.Empty);
                 if (!string.IsNullOrEmpty(line.Label) && seen.Contains(key))
                 {
@@ -301,13 +388,10 @@ namespace OpenSquare.Core.Transit
                 bool rail = TrainRoutes.KindOf(line.Mode) != null;
                 bool tram = TransitSystems.Of(line.Mode).StreetTrack;
                 float radius = ShareRadius(line.Mode);
+                int placed = 0;
                 foreach (RealStop stop in run)
                 {
-                    var place = new RealStopPlace
-                    {
-                        Position = stop.Position, HasPlatform = stop.HasPlatform, Platform = stop.Platform,
-                        Travel = RealStopSides.TravelAt(line.Stops, line.Stops.IndexOf(stop), line.Shape == LineShape.Loop),
-                    };
+                    RealStopPlace place = PlaceOf(line, stop);
                     bool withBuses = tram && !string.IsNullOrEmpty(stop.Id) && busStops.Contains(line.Source + "|" + stop.Id);
                     Vector2? snapped = snap != null ? snap(place, withBuses ? busMode : line.Mode) : stop.Position;
                     if (snapped == null && withBuses)
@@ -322,6 +406,7 @@ namespace OpenSquare.Core.Transit
                         continue;
                     }
 
+                    placed++;
                     Vector2 at = Share(shared, snapped.Value, rail, tram, !rail && (!tram || withBuses), radius);
                     if (planned.Stops.Count > 0 && Vector2.Distance(planned.Stops[planned.Stops.Count - 1], at) < MinStopSpacing)
                     {
@@ -341,7 +426,9 @@ namespace OpenSquare.Core.Transit
 
                 if (planned.Stops.Count < 2)
                 {
-                    plan.OffMap++;
+                    // Only a line with fewer than two stops on the map is outside it; another is named, with why (#1327).
+                    if (run.Count < 2) plan.OffMap++;
+                    else plan.LeftOut.Add(new LeftOutLine(line, NoWayReason(line.Mode, placed)));
                     continue;
                 }
 
@@ -358,6 +445,27 @@ namespace OpenSquare.Core.Transit
             }
 
             return plan;
+        }
+
+        static RealStopPlace PlaceOf(RealLine line, RealStop stop) => new RealStopPlace
+        {
+            Position = stop.Position, HasPlatform = stop.HasPlatform, Platform = stop.Platform,
+            Travel = RealStopSides.TravelAt(line.Stops, line.Stops.IndexOf(stop), line.Shape == LineShape.Loop),
+        };
+
+        /// <summary>Lays a tram line as light rail, or a light rail line as a tram (#1327), when more of its stops on the map stand beside the other's track.</summary>
+        static void FitMode(RealLine line, Vector2 min, Vector2 max, Func<RealStopPlace, TransitMode, Vector2?> snap)
+        {
+            if (snap == null || !(OtherTramMode(line.Mode) is TransitMode other) || !Supported(other)) return;
+            int own = 0, others = 0;
+            foreach (RealStop stop in LongestRunInside(line.Stops, min, max))
+            {
+                RealStopPlace place = PlaceOf(line, stop);
+                if (snap(place, line.Mode) != null) own++;
+                if (snap(place, other) != null) others++;
+            }
+
+            if (others >= 2 && others > own) line.Mode = other;
         }
 
         /// <summary>A stop planned so far: where, for trains or not, and whether trams and buses call there.</summary>

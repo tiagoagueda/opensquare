@@ -10,6 +10,7 @@ using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Transport;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using NVector2 = System.Numerics.Vector2;
@@ -69,7 +70,7 @@ namespace OpenSquare.Commands
 
         public readonly IReadOnlyList<RealLine> Lines;
 
-        /// <summary>Lines opened and refused; stops and depots placed; what planning left out.</summary>
+        /// <summary>Lines opened and refused (those with no track or street near their stops too, #1327); stops and depots placed; what planning left out.</summary>
         public int Opened { get; private set; }
         public int Refused { get; private set; }
 
@@ -81,6 +82,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why lines were refused, each reason once, untranslated (marked).</summary>
         public readonly List<string> Reasons = new List<string>();
+
+        /// <summary>Every line that runs on the map and could not be opened, with why (#1327): for the notices. Not lines really outside the map.</summary>
+        [Net.NotSent] public List<LeftOutLine> LeftOut { get; private set; } = new List<LeftOutLine>();
 
         /// <summary>Posts what it did as a notification (asked for from the console; the city import posts its own).</summary>
         public bool Notify;
@@ -111,6 +115,8 @@ namespace OpenSquare.Commands
             float2 min = MapSession.Current.Definition.Min, max = MapSession.Current.Definition.Max;
             EntityManager em = entityManager;
             Plan = RealLines.PlanPlaces(Lines, new NVector2(min.x + 1f, min.y + 1f), new NVector2(max.x - 1f, max.y - 1f), (place, mode) => Snap(em, place, mode));
+            LeftOut = new List<LeftOutLine>();
+            foreach (LeftOutLine left in Plan.LeftOut) LeaveOut(left.Line, left.Reason);
             foreach (PlannedLine planned in Plan.Lines)
             {
                 string reason = Open(em, planned);
@@ -120,19 +126,25 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
-                Refused++;
-                if (!Reasons.Contains(reason)) Reasons.Add(reason);
-                // Each line's own reason in the log (issue #1112: the audit saw only how many could not run).
-                UnityEngine.Debug.Log($"OpenSquare: real {planned.Line.Mode} line {planned.Line.Label ?? planned.Line.Name ?? planned.Line.Id} could not run: {reason}"); // i18n-ignore: log line
+                LeaveOut(planned.Line, reason);
             }
 
             if (Notify)
             {
                 string body = Translations.T("{0} public transport lines opened, {1} could not run.", Opened, Refused);
-                if (Reasons.Count > 0) body += " " + string.Join(" ", Reasons.ConvertAll(r => Translations.T(r)));
+                if (LeftOut.Count > 0) body += " " + RealLines.Describe(LeftOut);
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(entityManager), NotificationArea.Planning, Importance.Notable,
                     Translations.T("Real public transport lines"), body, source: "import");
             }
+        }
+
+        void LeaveOut(RealLine line, string reason)
+        {
+            Refused++;
+            LeftOut.Add(new LeftOutLine(line, reason));
+            if (!Reasons.Contains(reason)) Reasons.Add(reason);
+            // Each line's own reason in the log (issue #1112: the audit saw only how many could not run).
+            UnityEngine.Debug.Log($"OpenSquare: real {line.Mode} line {RealLines.NameOf(line)} could not run: {reason}"); // i18n-ignore: log line
         }
 
         static bool Rail(TransitMode mode) => TrainRoutes.KindOf(mode) != null;
@@ -159,6 +171,8 @@ namespace OpenSquare.Commands
             Entity segment = rail
                 ? RoadNetworkEditor.FindSegment(em, point, TrackReach, out t, TrackNetwork.Rail)
                 : RoadNetworkEditor.FindSegment(em, point, RoadReach, out t);
+            // A tram's stop goes to tram track, also where a street without any runs nearer to it (#1327: track beside a road).
+            if (tram && (segment == Entity.Null || !TransportEditor.HasTramTrack(em, segment))) segment = NearestTramTrack(em, point, RoadReach, out t);
             if (segment == Entity.Null) return null;
             if (!rail && TransportEditor.IsRailway(em, segment)) return null;
             if (tram && !TransportEditor.HasTramTrack(em, segment)) return null;
@@ -176,6 +190,35 @@ namespace OpenSquare.Commands
             else reach = TransportEditor.HasTramTrack(em, segment) ? pavement : math.clamp(metres, 1f, 8f);
             float2 xz = on + new float2(along.y, -along.x) * (side * reach);
             return new NVector2(xz.x, xz.y);
+        }
+
+        /// <summary>The nearest segment with tram track, its own or in a street, within <paramref name="radius"/> metres; of two as near, the one that starts further west, then south.</summary>
+        static Entity NearestTramTrack(EntityManager em, float3 p, float radius, out float t)
+        {
+            t = 0f;
+            Entity best = Entity.Null;
+            float bestDistance = radius;
+            float2 bestStart = default;
+            using EntityQuery query = em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity e in entities)
+            {
+                Bezier3 curve = em.GetComponentData<RoadSegment>(e).Curve;
+                float4 bounds = curve.BoundsXZ();
+                if (p.x < bounds.x - radius || p.x > bounds.z + radius || p.z < bounds.y - radius || p.z > bounds.w + radius) continue;
+                float at = curve.ClosestT(p);
+                float d = math.distance(curve.Position(at).xz, p.xz);
+                float2 start = curve.A.xz;
+                bool nearer = best == Entity.Null ? d <= radius
+                    : d < bestDistance || (d == bestDistance && (start.x < bestStart.x || (start.x == bestStart.x && start.y < bestStart.y)));
+                if (!nearer || !TransportEditor.HasTramTrack(em, e)) continue;
+                best = e;
+                bestDistance = d;
+                bestStart = start;
+                t = at;
+            }
+
+            return best;
         }
 
         /// <summary>The way along a street its trams (or its buses) may run: +1 or -1 when only one, 0 for both.</summary>

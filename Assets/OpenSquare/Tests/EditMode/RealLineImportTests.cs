@@ -102,6 +102,60 @@ namespace OpenSquare.Tests
             Assert.That(command.DepotsPlaced, Is.EqualTo(1), "one on its own track");
         }
 
+        /// <summary>Builds a tram line's two tracks as the city import does from OpenStreetMap: two one-way tram ways 3 m apart, no street beside them (#1327).</summary>
+        void TramWays(string extraTags)
+        {
+            var osm = new System.Text.StringBuilder("<osm version=\"0.6\">");
+            for (int track = 0; track < 2; track++)
+            {
+                string lat = track == 0 ? "0" : "0.000027";
+                osm.Append($"<node id=\"{track * 2 + 1}\" lat=\"{lat}\" lon=\"-0.0045\"/><node id=\"{track * 2 + 2}\" lat=\"{lat}\" lon=\"0.0045\"/>");
+                (int from, int to) = track == 0 ? (1, 2) : (4, 3); // eastwards on the south track
+                osm.Append($"<way id=\"{track + 1}\"><nd ref=\"{from}\"/><nd ref=\"{to}\"/><tag k=\"railway\" v=\"tram\"/><tag k=\"oneway\" v=\"yes\"/><tag k=\"electrified\" v=\"contact_line\"/>{extraTags}</way>");
+            }
+
+            osm.Append("</osm>");
+            var network = Core.Roads.Osm.OsmStreetNetwork.Read(new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(osm.ToString())), 0, 0,
+                new System.Numerics.Vector2(-1000, -1000), new System.Numerics.Vector2(1000, 1000), false);
+            var build = new ImportStreetsCommand(network);
+            build.Apply(Em, 0);
+            RoadWorksSystem.FinishAll(Em);
+            Assert.That(build.Refused, Is.Zero);
+            Assert.That(build.Segments, Is.GreaterThan(0));
+        }
+
+        [TestCase("", "steel", TestName = "ATramLineOnItsOwnTrackRuns")]
+        [TestCase("<tag k=\"guide_rail\" v=\"centre\"/>", "guided", TestName = "AGuidedTramLineOnItsOwnTrackRuns")]
+        public void ATramLineOnItsOwnTrackRuns(string tags, string what)
+        {
+            TramWays(tags);
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-300f, 1.5f), (0f, 1.5f), (300f, 1.5f)));
+            Assert.That(command.Opened, Is.EqualTo(1), what + ": " + Why(command));
+            Assert.That(command.Shortened, Is.Zero, what);
+            Assert.That(command.StopsPlaced, Is.EqualTo(3), what);
+            Assert.That(command.LeftOut, Is.Empty, what);
+        }
+
+        [Test]
+        public void ATramStopGoesToItsTrackAndNotToANearerStreet()
+        {
+            Street(RoadPresets.TramTrack, -400f, 400f, 0f);
+            Street(RoadPresets.LocalStreet, -400f, 400f, 20f);
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-250f, 12f), (250f, 12f)));
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+        }
+
+        [Test]
+        public void ALineWithNoTrackOnTheMapIsNamedWithTheReason()
+        {
+            Street(RoadPresets.LocalStreet, -400f, 400f, 0f);
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-250f, 0f), (250f, 0f)));
+            Assert.That(command.Opened, Is.Zero);
+            Assert.That(command.Refused, Is.EqualTo(1));
+            Assert.That(command.LeftOut.Count, Is.EqualTo(1));
+            Assert.That(command.LeftOut[0].Reason, Is.EqualTo("There is no tram track near its stops on the map."));
+        }
+
         [Test]
         public void ARealStopStandsOnARoadDrawnWithoutAPavement()
         {

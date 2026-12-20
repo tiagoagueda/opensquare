@@ -24,14 +24,71 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>The cross-section of a profile; already laid out for its traffic side, so it is not mirrored again.</summary>
         public CrossSection For(OsmStreetProfile profile)
         {
-            string key = profile.Rail != null
+            bool tram = IsTramTrack(profile);
+            string key = tram
+                ? string.Join(" ", "tram", profile.Rail.TrackCount, profile.Rail.GaugeMm, profile.Rail.Electrification, profile.TramCentralRail, profile.TrackDirection,
+                    profile.TrackSurface, profile.Rail.SpeedLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                : profile.Rail != null
                 ? "rail " + profile.Rail.Id + " " + profile.Rail.SpeedLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : profile.ToString();
             if (m_Made.TryGetValue(key, out CrossSection made)) return made;
-            made = profile.Rail != null ? MakeRail(profile.Rail, RailSides) : Make(profile);
+            made = tram ? MakeTramTrack(profile, RailSides) : profile.Rail != null ? MakeRail(profile.Rail, RailSides) : Make(profile);
             m_Made[key] = made;
             return made;
         }
+
+        /// <summary>
+        /// Whether a profile is a tram way off the street (<c>railway=tram</c>), laid as tram track of its own rather
+        /// than as a railway (#1327). Light rail, metro and main lines (<c>railway=light_rail</c> and the rest) stay
+        /// railways, with stations, signals and level crossings; trams and tram-trains run on onto light-rail track.
+        /// </summary>
+        public static bool IsTramTrack(OsmStreetProfile profile) => profile?.Rail != null && profile.Highway == OsmStreetNetwork.TramHighway;
+
+        /// <summary>The fastest a track on grass is usual at, km/h: faster line lies on ballast, as the two presets do.</summary>
+        const float GrassKmh = 50f;
+
+        /// <summary>
+        /// Tram track of its own from an OSM tram way (#1327), as the tram track presets lay it: tram stops stand beside
+        /// it, guided trams run on it, and where it crosses a street there are no railway barriers. On the way's own
+        /// surface, else a guided line's on concrete, a fast line's on ballast and the rest on grass. One track runs
+        /// both ways unless OSM gives its direction.
+        /// </summary>
+        public static CrossSection MakeTramTrack(OsmStreetProfile profile, TrafficSides sides)
+        {
+            RailCrossSection rail = profile.Rail;
+            int tracks = System.Math.Max(1, System.Math.Min(4, rail.TrackCount));
+            Surface surface = profile.TrackSurface ?? (profile.TramCentralRail ? Surface.Concrete : rail.SpeedLimit * 3.6f > GrassKmh + 0.5f ? Surface.Ballast : Surface.Grass);
+            bool ballast = surface == Surface.Ballast;
+            float width = profile.TramCentralRail ? CentralRail.LaneMetres : ballast ? 3.3f : LaneType.LightRail.DefaultWidth();
+            LaneSpec Edge() => surface == Surface.Grass
+                ? new LaneSpec(LaneType.Planting, LaneDirection.Both, 0.8f)
+                : new LaneSpec(LaneType.Buffer, LaneDirection.Both, 0.8f, surface);
+
+            var lanes = new List<LaneSpec> { Edge() };
+            for (int i = 0; i < tracks; i++)
+            {
+                LaneDirection direction = tracks == 1
+                    ? profile.TrackDirection > 0 ? LaneDirection.Forward : profile.TrackDirection < 0 ? LaneDirection.Backward : LaneDirection.Both
+                    : 2 * i + 1 < tracks ? LaneDirection.Backward : 2 * i + 1 > tracks ? LaneDirection.Forward : LaneDirection.Both;
+                // The lanes keep the trams' running side by turning round where it is not the road's (LaneNetworkBuilder):
+                // a one-way track is turned here first, so it ends as OSM has it.
+                if (tracks == 1 && sides.Tram != sides.Road) direction = Opposite(direction);
+                lanes.Add(new LaneSpec(LaneType.LightRail, direction, width, surface));
+            }
+
+            lanes.Add(Edge());
+            string id = tracks == 1 ? RoadPresets.TramSingleTrack : ballast ? RoadPresets.TramTrackBallast : RoadPresets.TramTrack;
+            string name = tracks == 1 ? Translations.Mark("Single tram track from OpenStreetMap") : Translations.Mark("Tram track from OpenStreetMap");
+            var section = new CrossSection(id, name, RoadClass.Local, rail.SpeedLimit, lanes)
+            {
+                Overhead = rail.Electrification == Electrification.None ? OverheadWires.None : OverheadWires.TramCatenary,
+                TrackGaugeMm = profile.TramCentralRail ? CentralRail.GaugeMm : rail.GaugeMm,
+            };
+            return sides.Road == TrafficSide.Right ? section : section.Mirrored();
+        }
+
+        static LaneDirection Opposite(LaneDirection d) =>
+            d == LaneDirection.Forward ? LaneDirection.Backward : d == LaneDirection.Backward ? LaneDirection.Forward : d;
 
         /// <summary>
         /// A railway's cross-section (issue #206): its formation from OSM as a

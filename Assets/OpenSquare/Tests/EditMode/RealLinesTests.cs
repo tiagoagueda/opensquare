@@ -397,7 +397,48 @@ namespace OpenSquare.Tests
             RealLinePlan plan = RealLines.Plan(new[] { a, b }, Min, Max, Snap);
             Assert.That(plan.Lines.Single().Line, Is.SameAs(a));
             Assert.That(plan.Lines[0].Stops[1], Is.EqualTo(new Vector2(300, 5)), "where the road is");
-            Assert.That(plan.OffMap, Is.EqualTo(1));
+            Assert.That(plan.OffMap, Is.Zero, "line 2 is on the map, only without a road (#1327)");
+            Assert.That(plan.LeftOut.Single().Line, Is.SameAs(b));
+            Assert.That(plan.LeftOut[0].Reason, Is.EqualTo("There is no street near its stops on the map."));
+        }
+
+        [Test]
+        public void LinesLeftOutOnTheMapAreNamedWithWhyAndThoseOutsideItAreNot()
+        {
+            // #1327: Paris T5 and T6 were left out without a word.
+            RealLine t5 = Line(TransitMode.Tram, "T5", (0, 0), (300, 0));
+            RealLine t6 = Line(TransitMode.Tram, "T6", (0, 500), (300, 500));
+            RealLine metro = Line(TransitMode.Metro, "M13", (0, 0), (600, 0));
+            RealLine ferry = Line(TransitMode.Ferry, "F", (0, 0), (500, 0));
+            RealLine outside = Line(TransitMode.Tram, "T9", (0, 0), (3000, 0));
+            RealLinePlan plan = RealLines.Plan(new[] { t5, t6, metro, ferry, outside }, Min, Max, (p, m) => (Vector2?)null);
+            Assert.That(plan.Lines, Is.Empty);
+            Assert.That(plan.OffMap, Is.EqualTo(1), "one stop on the map is no line there");
+            Assert.That(plan.LeftOut.Select(l => l.Line), Is.EqualTo(new[] { t5, t6, metro, ferry }));
+            Assert.That(RealLines.Describe(plan.LeftOut), Is.EqualTo(
+                "T5, T6: There is no tram track near its stops on the map. M13: There is no railway near its stops on the map. F: The game does not run lines of its kind."));
+        }
+
+        [Test]
+        public void ANoticeNamesOnlyTheFirstLines()
+        {
+            var many = Enumerable.Range(1, RealLines.MostNamed + 3).Select(i => Line(TransitMode.Bus, "B" + i)).ToList();
+            Assert.That(RealLines.NamesOf(many), Does.StartWith("B1, B2, ").And.EndsWith("B12 and 3 more"));
+        }
+
+        [Test]
+        public void ALightRailLineOnTramTrackRunsAsATramAndTheOtherWayRound()
+        {
+            // Tram track along y = 0, a light railway along y = 500 (#1327).
+            Vector2? Snap(Vector2 p, TransitMode m) => (m == TransitMode.Tram) == (p.Y < 250) ? p : (Vector2?)null;
+            RealLine light = Line(TransitMode.LightRail, "A", (0, 0), (300, 0), (600, 500));
+            RealLine tram = Line(TransitMode.Tram, "B", (0, 500), (300, 500));
+            RealLine own = Line(TransitMode.Tram, "C", (0, 0), (300, 500));
+            RealLinePlan plan = RealLines.Plan(new[] { light, tram, own }, Min, Max, Snap);
+            Assert.That(light.Mode, Is.EqualTo(TransitMode.Tram), "two of its three stops are by tram track");
+            Assert.That(tram.Mode, Is.EqualTo(TransitMode.LightRail));
+            Assert.That(own.Mode, Is.EqualTo(TransitMode.Tram), "no better as the other");
+            Assert.That(plan.Lines.Count, Is.EqualTo(2));
         }
 
         [Test]

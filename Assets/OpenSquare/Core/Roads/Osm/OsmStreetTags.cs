@@ -110,6 +110,16 @@ namespace OpenSquare.Core.Roads.Osm
         public bool TramCentralRail;
 
         /// <summary>
+        /// A tram way's one direction (#1327): +1 along the way (<c>oneway=yes</c>, or
+        /// <c>railway:preferred_direction=forward</c>), -1 against it, 0 for both or unknown. It counts while the
+        /// way is a single track; folded into a double line, each track has its direction from the running side.
+        /// </summary>
+        public sbyte TrackDirection;
+
+        /// <summary>What a tram way's track lies in, from its <c>surface</c> tag (#1327); null where it has none the game knows.</summary>
+        public Surface? TrackSurface;
+
+        /// <summary>
         /// Metres to the right (looking along the way) from the OSM line to the
         /// middle of the street (issue #566, <c>placement</c>): the line is drawn
         /// along one lane's edge or middle rather than the carriageway's middle.

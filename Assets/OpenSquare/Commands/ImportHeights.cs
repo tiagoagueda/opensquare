@@ -55,7 +55,8 @@ namespace OpenSquare.Commands
                 MaxGrade = piece =>
                 {
                     if (grades.TryGetValue(piece.Profile, out double grade)) return grade;
-                    grade = GradeOf(sections.For(piece.Profile));
+                    // Tram track of its own is planned within its trams' grade (#1327), not its street class's.
+                    grade = OsmStreetSections.IsTramTrack(piece.Profile) ? Core.Rail.RailRules.Current.MaxGradeOf(piece.Profile.Rail) : GradeOf(sections.For(piece.Profile));
                     grades[piece.Profile] = grade;
                     return grade;
                 },

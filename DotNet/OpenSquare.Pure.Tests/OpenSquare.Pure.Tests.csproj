@@ -615,6 +615,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ImportJoinRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmStreetsUnderBridgesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCornerFixtureTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OwnTramTrackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramGaugeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrackGaugesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramCurvesTests.cs" />

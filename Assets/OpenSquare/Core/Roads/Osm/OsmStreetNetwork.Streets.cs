@@ -1047,7 +1047,7 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 Highway = p.Highway, Class = p.Class, SpeedLimit = p.SpeedLimit, Bridge = p.Bridge, Tunnel = p.Tunnel, Movable = p.Movable,
                 Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, TramGaugeMm = p.TramGaugeMm, TramCentralRail = p.TramCentralRail, PlacementOffset = p.PlacementOffset,
-                ServiceTrack = p.ServiceTrack, Viaduct = p.Viaduct,
+                ServiceTrack = p.ServiceTrack, Viaduct = p.Viaduct, TrackDirection = p.TrackDirection, TrackSurface = p.TrackSurface,
             };
             c.Lanes.AddRange(p.Lanes);
             return c;

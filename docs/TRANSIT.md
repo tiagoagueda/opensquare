@@ -1142,7 +1142,7 @@ mode) say what is there and what the city import makes of it today:
   could be built then. It is now the figure for tram track under 1000 mm (#1276).
 - The two tram ways (one a direction) do not keep within 4 m of one street,
   so they are not folded into the streets: they are laid as 900 mm, 600 V
-  light rail of their own (#1120), over the streets, and the streets get no
+  tram track of their own (#1120, #1327), over the streets, and the streets get no
   tram option.
 - The corner is a crossroads. Both tram ways pass through the streets' node,
   so one node joins four street arms and four track arms.
@@ -2805,7 +2805,7 @@ the Translohr type only: no tram that leaves its rail and runs as a bus
   Venice-Mestre are, with `rollway=roadway`; `center`, `central` and
   `rubber_tires=yes` are read too, `CentralRail.IsGuidedWay`) gives the
   street it runs in, or the street it is, central-rail track, and a way laid
-  as track of its own (#1120) light rail with a central rail (#1283). A
+  as track of its own (#1120) tram track with a central rail (#1283, #1327). A
   street drawn as two carriageways has it when either is tagged.
 - **Lines OSM does not tag** (#1282). Paris T5 and T6, Clermont-Ferrand and
   Medellín carry no such tag (checked on 19 Dec 2026: their ways have
@@ -5003,6 +5003,23 @@ three tram lines and five bus lines were refused. What holds now, on any map:
   them give a hill 60 % where it has 13 %. Streets the player draws keep the limit.
 - A street shorter than its two junctions keeps its lanes joined, and one whose
   tram way cuts the corner at its end keeps its track.
+
+**Lines on track of their own, and lines left out (#1327).** Paris T5 and T6 were
+left out without a word: their track is off the street, was laid as a light railway,
+and a tram stop stands only beside tram track. Tram ways off the street are now
+tram track (ROADS.md, "Tram tracks"), so such lines, guided or not, open as those in streets do. Also:
+
+- A tram's stop goes to the nearest tram track within 60 m, also where a street without
+  any runs nearer to it.
+- A map may call a line a tram and its track light rail, or the other way round. Such a line
+  opens as whichever of the two has track at more of its stops (`RealLines.FitMode`).
+- Every line with two stops or more on the map that does not open is named with its
+  reason in the notice (the city import's and `transit import`'s, at most twelve names a reason), in the log and in the
+  network audit's summary: no tram track, railway or street near its stops, a kind of line the game does not run, or
+  what the line tool says. Lines really outside the map are not named, nor repeats of one.
+
+A tram does not yet call at a station on light-rail (railway) track: a tram line partly on such track
+runs over it and calls only at its stops beside tram track.
 
 **Not yet.** A line keeps the game's number, not its real `ref` (lines have
 no label of their own yet); the return direction is the outbound one

@@ -920,6 +920,7 @@ namespace OpenSquare.UI
             Line("  {0} pieces built ({1} segments), {2} refused, {3} rail system links; landmark decks: {4} ways left out, {5} cut, {6} joined",
                 record.StreetsBuilt, record.Segments, record.StreetsRefused, record.SystemLinks, record.DecksDropped, record.DecksCut, record.DecksJoined);
             Line("  {0} buildings; {1} transport lines opened, {2} could not run", record.Buildings, record.LinesOpened, record.LinesRefused);
+            foreach (Core.Transit.LeftOutLine left in record.LinesLeftOut) Line("  line {0} could not run: {1}", Core.Transit.RealLines.NameOf(left.Line), left.Reason); // #1327
             foreach (string problem in record.Problems) Line("  problem: " + problem);
 
             foreach (Commands.StreetRefusal r in record.Refusals)

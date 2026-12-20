@@ -2469,7 +2469,14 @@ there, with its signals, or a crossing over one of its two arms.
 **Tram tracks** in the street: a street tagged `railway=tram` or
 `embedded_rails=tram`, or one a `railway=tram` way runs along (most of the
 street's nodes within 4 m of it), is built with the street's tram option
-(`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as overhead light-rail track of its own (#1120).
+(`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as tram track of its own (#1120), since #1327 as the tram track presets lay it rather than as a light railway
+(`OsmStreetSections.MakeTramTrack`): tram stops stand beside it, guided trams run on it, and where its track meets a street
+there are tram signals, not a railway's barriers, lights and crossing slabs (as stood in the middle of Melbourne's tram
+junctions). Two tracks side by side are one double line; one track runs the way OSM gives it (`oneway`, else
+`railway:preferred_direction`), or both ways. It lies in the way's `surface` (grass, ballast, concrete, asphalt, setts),
+else a guided line in concrete, a line faster than 50 km/h on ballast and the rest on grass. It is built as mapped over its
+grade and curve limits as streets are, its heights planned within its trams' grade. Ways tagged `railway=light_rail` stay
+railways, with stations and level crossings: light rail trains call there, and trams and tram-trains run on onto them.
 
 **Dual carriageways** (`OsmStreetNetwork.MergeDualCarriageways`): two
 one-way ways of the same class, level and name, running opposite ways at
