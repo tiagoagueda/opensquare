@@ -701,6 +701,34 @@ namespace OpenSquare.Tests
             Assert.That(unseen, Is.GreaterThan(15), "the wagons that carry what cannot be seen");
         }
 
+        /// <summary>
+        /// Every freight wagon that carries what cannot be seen has doors or hatches that open while it loads (#944): the covered
+        /// wagons' and boxcars' sliding doors and walls, the tank wagons' dome lids and the covered hoppers' roof hatches. Only the
+        /// works flat, which has nothing to open, has none.
+        /// </summary>
+        [Test]
+        public void EveryWagonThatHidesItsLoadOpensWhileItLoads()
+        {
+            string[] hidden = { "-tank-wagon", "-tank-car", "-covered-wagon", "-covered-hopper", "-boxcar", "-cargowaggon" };
+            int opening = 0;
+            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future" }))
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
+                foreach (AssetDefinition w in ReadAssets(package).Where(FreightTrains.IsWagon))
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{w.Id}/{w.Model}"));
+                    int parts = model.NodeNames.Count(n => ModelMotion.FromNodeName(n) is PartMotion.DoorPlusZ or PartMotion.DoorMinusZ or PartMotion.HingeX);
+                    if (hidden.Any(k => w.Id.EndsWith(k, StringComparison.Ordinal)))
+                    {
+                        Assert.That(parts, Is.GreaterThan(0), $"{w.Id}: doors or hatches open while it loads");
+                        opening++;
+                    }
+                }
+            }
+
+            Assert.That(opening, Is.GreaterThan(20), "the wagons whose doors or hatches open");
+        }
+
         /// <summary>A stanchion wagon's load in four layers, each named for the share of a full load it shows from (#939).</summary>
         static void Layers(ModPackage package, AssetDefinition w)
         {

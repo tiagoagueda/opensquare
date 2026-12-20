@@ -3359,7 +3359,9 @@ load (`load-*` parts, docs/ASSETS.md "Moving parts", #939) are drawn as full
 as the goods aboard make them, filled one after another from the wagon behind
 the locomotive as it leaves the yard; at a call they are drawn emptied and
 filled wagon by wagon over the handling time (`WagonLoads`; the call is kept
-by the run, `Run.FreightCall`, and not saved).
+by the run, `Run.FreightCall`, and not saved). A wagon whose load changes at a call also opens its doors or
+hatches (sliding doors, tank lids, roof hatches) a few seconds before the yard works it and shuts them after
+(#944, `WagonLoads.Working`).
 
 **Later**: goods by commodity in the right wagons (tank and
 hopper wagons are in the pack); trains run to demand rather than to a fixed

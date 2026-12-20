@@ -109,5 +109,27 @@ namespace OpenSquare.Tests
             Assert.That(WagonLoads.AtCall(default, 0, 500), Is.EqualTo(0f), "no call known");
             Assert.That(default(FreightCall).IsSet, Is.False);
         }
+
+        [Test]
+        public void ADoorOpensForTheWagonBeingWorkedAndShutsAfterIt()
+        {
+            // As above: the last loaded wagon is emptied first (each over 400 s after the shunting), then the one before it, then the first.
+            const int perWagon = 400;
+            long off = 150_000;
+            var call = new FreightCall(0, off, off, 0, Wagon, perWagon, 1, 0);
+            Assert.That(WagonLoads.Working(call, 2, Shunt + 200), Is.EqualTo(1f), "worked now");
+            Assert.That(WagonLoads.Working(call, 0, Shunt + 200), Is.EqualTo(0f), "its turn is not yet");
+            Assert.That(WagonLoads.Working(call, 0, Shunt + 800 + 200), Is.EqualTo(1f), "the first one, last");
+            Assert.That(WagonLoads.Working(call, 2, Shunt - WagonLoads.DoorEaseSeconds / 2), Is.EqualTo(0.5f).Within(1e-5f), "opening before the yard starts on it");
+            Assert.That(WagonLoads.Working(call, 2, Shunt + perWagon + WagonLoads.DoorEaseSeconds / 2), Is.EqualTo(0.5f).Within(1e-5f), "shutting after it");
+            Assert.That(WagonLoads.Working(call, 2, Shunt + perWagon + 10), Is.EqualTo(0f), "shut once done");
+            Assert.That(WagonLoads.Working(call, 3, Shunt + 200), Is.EqualTo(0f), "a wagon beyond the load is not worked");
+
+            // Nothing to work, no call known, the locomotive: shut.
+            var none = new FreightCall(0, 90_000, 0, 0, Wagon, perWagon, 1, 0);
+            Assert.That(WagonLoads.Working(none, 0, Shunt + 10), Is.EqualTo(0f));
+            Assert.That(WagonLoads.Working(default, 0, 500), Is.EqualTo(0f));
+            Assert.That(WagonLoads.Working(call, -1, Shunt + 200), Is.EqualTo(0f));
+        }
     }
 }
