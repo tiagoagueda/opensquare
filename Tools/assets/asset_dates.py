@@ -366,6 +366,27 @@ DATES = {
     "tram-curve-pull-off": ("1895", None),
     "trolleybus-bracket-pole": ("1930", None),
     "trolleybus-span-pole": ("1930", None),
+    # The catenary families (#967): the first lines of each system on masts of this kind.
+    "ac-16hz7-rail-cantilever-mast": ("1960", None),     # spun-concrete masts with swivel cantilevers, Germany
+    "ac-16hz7-rail-twin-cantilever-mast": ("1960", None),
+    "ac-16hz7-rail-portal-2-track": ("1960", None),
+    "ac-16hz7-rail-portal-4-track": ("1960", None),
+    "ac-16hz7-rail-tension-mast": ("1960", None),
+    "dc-3kv-rail-cantilever-mast": ("1920", None),        # lattice masts, the Italian and Belgian 3 kV lines
+    "dc-3kv-rail-twin-cantilever-mast": ("1920", None),
+    "dc-3kv-rail-portal-2-track": ("1920", None),
+    "dc-3kv-rail-portal-4-track": ("1920", None),
+    "dc-3kv-rail-tension-mast": ("1920", None),
+    "dc-1500v-rail-cantilever-mast": ("1925", None),      # steel-pipe poles and beams, the Japanese and Dutch 1.5 kV lines
+    "dc-1500v-rail-twin-cantilever-mast": ("1925", None),
+    "dc-1500v-rail-portal-2-track": ("1925", None),
+    "dc-1500v-rail-portal-4-track": ("1925", None),
+    "dc-1500v-rail-tension-mast": ("1925", None),
+    "us-bridge-rail-cantilever-mast": ("1907", None),     # the New Haven's catenary bridges, 1907
+    "us-bridge-rail-twin-cantilever-mast": ("1907", None),
+    "us-bridge-rail-portal-2-track": ("1907", None),
+    "us-bridge-rail-portal-4-track": ("1907", None),
+    "us-bridge-rail-tension-mast": ("1907", None),
 
     # --- core.europe-airports ---------------------------------------------------
     "airship-mast": ("1997", None),

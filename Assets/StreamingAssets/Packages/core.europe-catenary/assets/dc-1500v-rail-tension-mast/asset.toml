@@ -12,6 +12,7 @@ depth_m = 3.35
 height_m = 9.15
 storeys = 1
 icon = "cable"
+available = "1925"
 
 [capacity]
 households = 0
