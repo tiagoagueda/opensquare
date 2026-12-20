@@ -101,7 +101,7 @@ namespace OpenSquare.UI
             List<int> goods = map.GoodsOnTheWay;
             yield return new MapLegend.Entry
             {
-                Colour = Color.white,
+                Colour = UiColours.FromRgb(0xFFFFFF),
                 // TRANSLATORS: Legend row of the goods map; clicking it goes through the kinds of goods one at a time. {0} is the kind of goods shown.
                 Name = goodName != null ? Translations.T("Only {0}", goodName) : Translations.T("All kinds of goods"),
                 Id = "cargo-good",
