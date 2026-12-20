@@ -596,6 +596,8 @@ namespace OpenSquare.Core.Roads.Osm
             Lap("streets side by side");
             FollowMovedJunctions(ways, positions, unmoved);   // OsmStreetNetwork.Junctions.cs
             Lap("streets follow moved junctions");
+            KeepLevelsApart(ways, positions);   // slip roads side by side at different heights (#1205), OsmStreetNetwork.TwoLevels.cs
+            Lap("slip roads at different heights");
 
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;

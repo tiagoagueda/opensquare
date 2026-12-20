@@ -2615,6 +2615,15 @@ retaining walls kept under the upper road's segment (`WaterWall.RoadId`, see
 [MAPS.md](MAPS.md)): saved, split and removed with it, and free. The player's roads
 get them only with the walls switch above.
 
+A slip road on the ground that passes under another slip road, and the slip road
+that the other goes on as, are moved out from the carriageway beside them before
+the network is built (`OsmStreetNetwork.KeepLevelsApart`, #1205), each until its
+edge is 0.6 m (a wall's thickness) from the carriageway's or the other slip road's,
+by at most 10 m, turning off OSM's line by at most 0.12 m a metre. Where they meet
+a carriageway they stay; where two slip roads join they are one surface. At the
+Eixo Norte-Sul in Lumiar the lower one was drawn 2.2 m into the carriageway, at a
+different height, and slid under its edge in a trench.
+
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it
 wins over `width=*`), and a two-way street's `divider` puts a median
