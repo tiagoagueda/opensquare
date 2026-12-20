@@ -595,14 +595,20 @@ def timber_bed(m, z0, z1, bed, W, post, pairs, stacks, crane_z):
                 rr = d / 2 * (0.88 + 0.04 * ((i * 3 + layer * 5 + s * 7) % 4))
                 node.tube("bark", (x, y, zc - length / 2), (x, y, zc + length / 2), rr, rr, seg=6)
     # The crane, folded: outriggers in, a column on the frame, the inner boom stowed forward over the stanchions,
-    # the outer boom folded back on it, the grapple hanging from its end.
+    # the outer boom folded back on it, the grapple hanging from its end. Each moves as a hinge node inside the
+    # one before (#943): the inner boom lifts by 25 degrees, the outer unfolds by 110 more to point forward and
+    # down, and the grapple turns back by 135 so that it hangs from it, while the lorry loads (hinge-x, by how
+    # open its doors are; a vehicle driving has them shut).
     ytop = top + post + 0.35
     m.box("paint_orange", -0.4, 0.4, top, top + 0.5, crane_z - 0.45, crane_z + 0.45)  # pedestal
     m.tube("paint_orange", (0, top + 0.5, crane_z), (0, ytop, crane_z), 0.2, 0.17, seg=8)  # column
-    m.beam("paint_orange", (0, ytop, crane_z), (0, ytop, crane_z + 3.0), 0.2)  # inner boom
-    m.beam("paint_orange", (0, ytop + 0.22, crane_z + 3.0), (0, ytop + 0.22, crane_z + 0.9), 0.15)  # outer boom, folded back
-    m.beam("paint_black", (0, ytop + 0.22, crane_z + 0.9), (0, ytop - 0.1, crane_z + 0.9), 0.04)  # grapple chain
-    m.box("paint_black", -0.3, 0.3, ytop - 0.35, ytop - 0.08, crane_z + 0.8, crane_z + 1.0)  # grapple
+    inner = m.child("hinge-x-25", (0.0, ytop, crane_z))
+    inner.beam("paint_orange", (0, 0, 0), (0, 0, 3.0), 0.2)  # inner boom
+    outer = inner.child("hinge-x-110", (0.0, 0.22, 3.0))
+    outer.beam("paint_orange", (0, 0, 0), (0, 0, -2.1), 0.15)  # outer boom, folded back
+    grapple = outer.child("hinge-x+135", (0.0, 0.0, -2.1))
+    grapple.beam("paint_black", (0, 0, 0), (0, -0.32, 0), 0.04)  # grapple chain
+    grapple.box("paint_black", -0.3, 0.3, -0.57, -0.3, -0.1, 0.1)  # grapple
     for sx in (-1, 1):
         m.box("paint_orange", sx * (hw - 0.05) - 0.1, sx * (hw - 0.05) + 0.1, bed - 0.2, bed + 0.05, crane_z - 0.3, crane_z + 0.3)  # outrigger beams
 
@@ -806,8 +812,9 @@ def electric_locomotive(m):
 @vehicle("container-wagon", "Container flat wagon", "A 60 ft flat wagon carrying a 40 ft and a 20 ft container.", "rail", 120, cargo=60.0)
 def container_wagon(m):
     m.box("paint_grey", -1.4, 1.4, 1.0, 1.2, -9.85, 9.85)
-    m.box("blue_paint", -1.22, 1.22, 1.2, 3.79, -8.6, 3.59)  # 40 ft, 12.19 m
-    m.box("paint_orange", -1.22, 1.22, 1.2, 3.79, 3.8, 9.86)  # 20 ft, 6.06 m
+    # Each container a load node (#944): the 40 ft from a quarter of a full load, the 20 ft from three quarters.
+    m.child("load-25", (0.0, 0.0, 0.0)).box("blue_paint", -1.22, 1.22, 1.2, 3.79, -8.6, 3.59)  # 40 ft, 12.19 m
+    m.child("load-75", (0.0, 0.0, 0.0)).box("paint_orange", -1.22, 1.22, 1.2, 3.79, 3.8, 9.86)  # 20 ft, 6.06 m
     bogie(m, -7.5, 1.435, 0.46, 1.8)
     bogie(m, 7.5, 1.435, 0.46, 1.8)
 
@@ -818,16 +825,39 @@ def tank_wagon(m):
     m.tube("paint_black", (0, 2.6, -7.6), (0, 2.6, 7.6), 1.5, 1.5, seg=12)
     for z in (-7.6, 7.6):
         m.tube("paint_black", (0, 2.6, z), (0, 2.6, z + (0.35 if z > 0 else -0.35)), 1.5, 1.1, seg=12)
-    m.box("paint_grey", -0.5, 0.5, 4.1, 4.3, -0.5, 0.5)
+    m.box("steel", -0.4, 0.4, 4.095, 4.105, -0.4, 0.4)  # the manway under its lid
+    lid = m.child("hinge-x-100", (0.0, 4.1, -0.5))  # the dome's lid lifts while the wagon loads (#944)
+    lid.box("paint_grey", -0.5, 0.5, 0.0, 0.2, 0.0, 1.0)
     bogie(m, -5.5, 1.435, 0.46, 1.8)
     bogie(m, 5.5, 1.435, 0.46, 1.8)
+
+
+HEAP_LAYERS = 4
+
+
+def heap(m, mat, x0, x1, z0, z1, y0, rise, crown=0.5, layers=HEAP_LAYERS):
+    """A heap in `layers` load nodes (load-25 to load-100), each a slab narrower than the one below, so the pile peaks as it grows (#944)."""
+    dy = rise / layers
+    wx, wz = x1 - x0, z1 - z0
+    for k in range(layers):
+        node = m.child(f"load-{round(100 * (k + 1) / layers)}", (0.0, 0.0, 0.0))
+        f0 = 1.0 - (1.0 - crown) * k / layers
+        f1 = 1.0 - (1.0 - crown) * (k + 1) / layers
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        node.taper(mat, wx * f0, wx * f1, y0 + k * dy, y0 + (k + 1) * dy, cz - wz * f0 / 2, cz + wz * f0 / 2,
+                   cz - wz * f1 / 2, cz + wz * f1 / 2, cx=cx)
 
 
 @vehicle("hopper-wagon", "Hopper wagon", "An open bogie hopper wagon for aggregates, coal or grain.", "rail", 100, cargo=65.0)
 def hopper_wagon(m):
     m.box("paint_grey", -1.3, 1.3, 1.0, 1.25, -7.0, 7.0)
-    m.taper("paint_orange", 2.2, 3.0, 1.25, 4.0, -5.5, 5.5, -6.9, 6.9)
+    m.taper("paint_orange", 2.2, 3.0, 1.25, 3.7, -5.5, 5.5, -6.9, 6.9)
     m.taper("paint_orange", 1.0, 2.2, 0.6, 1.25, -2.5, 2.5, -5.5, 5.5)
+    for sx in (-1, 1):  # the rim above the funnel, with the heap inside it (#944)
+        m.box("paint_orange", sx * 1.45 - 0.05, sx * 1.45 + 0.05, 3.7, 4.0, -6.9, 6.9)
+    for sz in (-1, 1):
+        m.box("paint_orange", -1.5, 1.5, 3.7, 4.0, sz * 6.85 - 0.05, sz * 6.85 + 0.05)
+    heap(m, "paint_black", -1.4, 1.4, -6.8, 6.8, 3.7, 0.3)
     bogie(m, -5.0, 1.435, 0.46, 1.8)
     bogie(m, 5.0, 1.435, 0.46, 1.8)
 

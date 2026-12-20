@@ -119,6 +119,19 @@ def side_boxes(m, mat, W, y0, y1, z0, z1, proud=0.02):
         m.box(mat, min(x, x - sx * proud * 2), max(x, x - sx * proud * 2), y0, y1, z0, z1)
 
 
+def sliding_leaf(m, mat, W, y0, y1, z0, z1, name, proud=0.025):
+    """A sliding door or wall panel on both sides of a wagon (#944), a dark opening behind it: a `door+z` or `door-z` node
+    that the game slides its own depth along the body while the wagon is worked at a yard."""
+    zc, h, hw = (z0 + z1) / 2, (y1 - y0) / 2, (z1 - z0) / 2
+    for sx in (-1, 1):
+        x = sx * W / 2
+        a, b = sorted((x - sx * 0.05, x - sx * 0.04))
+        m.box("paint_black", a, b, y0, y1, z0, z1)
+        leaf = m.child(name, (x, (y0 + y1) / 2, zc))
+        a, b = sorted((-sx * proud * 2, 0.0))
+        leaf.box(mat, a, b, -h, h, -hw, hw)
+
+
 def window_row(m, W, z0, z1, y0, y1, gaps, pane=1.5, mat="glass"):
     """Windows along both sides from z0 to z1, leaving out the (start, end) gaps (doors)."""
     spans = [(z0, z1)]
@@ -3084,7 +3097,7 @@ def covered_wagon(L, W, deck, H, gauge, coupling, liv, panels=4, door=None, inse
         m.box(liv["body"], -bw / 2, bw / 2, deck, H - 0.3, z0, z1)
         m.taper(liv.get("roof", "paint_grey"), bw, bw - 0.6, H - 0.3, H, z0, z1, z0 + 0.1, z1 - 0.1)
         if door:
-            side_boxes(m, liv.get("door", liv["body"]), W, deck + 0.05, H - 0.45, -door / 2, door / 2, proud=0.025)
+            sliding_leaf(m, liv.get("door", liv["body"]), W, deck + 0.05, H - 0.45, -door / 2, door / 2, "door+z")  # slides open at the yard (#944)
             for k in range(1, 9):  # the side posts of a steel boxcar
                 z = z0 + (z1 - z0) * k / 9
                 if abs(z) > door / 2 + 0.2:
@@ -3093,6 +3106,11 @@ def covered_wagon(L, W, deck, H, gauge, coupling, liv, panels=4, door=None, inse
             for k in range(1, panels):
                 z = z0 + (z1 - z0) * k / panels
                 side_boxes(m, "paint_black", W, deck + 0.1, H - 0.35, z - 0.04, z + 0.04, proud=0.012)
+            # The walls slide: the middle panel, or the two middle ones apart, open while the wagon loads at the yard (#944).
+            step = (z1 - z0) / panels
+            slides = [(panels // 2 - 1, "door-z"), (panels // 2, "door+z")] if panels % 2 == 0 else [(panels // 2, "door+z")]
+            for k, name in slides:
+                sliding_leaf(m, liv.get("door", liv["body"]), W, deck + 0.1, H - 0.4, z0 + step * k + 0.06, z0 + step * (k + 1) - 0.06, name, proud=0.03)
         if liv.get("band"):
             side_boxes(m, liv["band"], W, deck, deck + 0.22, z0 + 0.05, z1 - 0.05, proud=0.015)
     return build
@@ -3109,7 +3127,10 @@ def tank_wagon(L, W, deck, R, gauge, coupling, liv, inset=2.6, r=0.46, spacing=1
             m.tube(liv["body"], (0, cy, z), (0, cy, z + s * 0.32), R, R * 0.7, seg=12)
         for z in (z0 + 1.6, z1 - 1.6):
             m.box("paint_black", -R * 0.75, R * 0.75, deck, cy - R * 0.55, z - 0.2, z + 0.2)
-        m.frustum(liv.get("dome", "paint_grey"), 0, 0, 0.42, 0.38, cy + R - 0.15, cy + R + 0.28, seg=8)
+        m.frustum(liv.get("dome", "paint_grey"), 0, 0, 0.42, 0.39, cy + R - 0.15, cy + R + 0.22, seg=8)
+        m.frustum("paint_black", 0, 0, 0.3, 0.3, cy + R + 0.22, cy + R + 0.23, seg=8)  # the manway
+        lid = m.child("hinge-x-100", (0.0, cy + R + 0.22, -0.4))  # the dome's lid lifts while the wagon loads (#944)
+        lid.frustum(liv.get("dome", "paint_grey"), 0, 0.4, 0.39, 0.39, 0.0, 0.06, seg=8)
         m.box("paint_grey", -0.45, 0.45, cy + R - 0.05, cy + R + 0.03, z0 + 0.6, -0.5)  # walkway to the dome
         if liv.get("band"):
             m.tube(liv["band"], (0, cy, -0.6), (0, cy, 0.6), R + 0.01, R + 0.01, seg=12)
@@ -3132,7 +3153,9 @@ def hopper_wagon(L, W, deck, H, gauge, coupling, liv, covered=False, chutes=2, i
             m.taper(liv.get("roof", liv["body"]), W - 0.04, W - 0.8, H, H + 0.3, z0, z1, z0 + 0.2, z1 - 0.2)
             for k in range(4):
                 zh = z0 + (z1 - z0) * (k + 0.5) / 4
-                m.box("paint_grey", -0.35, 0.35, H + 0.3, H + 0.4, zh - 0.5, zh + 0.5)
+                m.box("paint_black", -0.3, 0.3, H + 0.3, H + 0.305, zh - 0.45, zh + 0.45)
+                hatch = m.child("hinge-x-100", (0.0, H + 0.3, zh - 0.5))  # the roof hatches lift while the wagon loads (#944)
+                hatch.box("paint_grey", -0.35, 0.35, 0.0, 0.1, 0.0, 1.0)
         else:
             hx = (W - 0.3) / 2
             m.box(liv.get("load", "paint_black"), -hx, hx, top, top + 0.01, z0 + 0.15, z1 - 0.15)  # the empty hopper's floor
