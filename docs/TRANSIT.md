@@ -1157,9 +1157,34 @@ far end to the first stop (`BusLineReturnStop`, saved). Call it last: changing
 the line's stops (`SetLineStops`) drops them again. While its vehicles cannot
 run them the line finds its own.
 
-**Not yet (#1286).** Wires and their poles do not follow tracks spread round a
-central platform; parking places beside a cape are still used; lanes keep their
-speed limit through the tapers; platforms are always 30 m long.
+**Round a platform (#1322).**
+
+- *Length*: a platform in the street (island, cape, central) is as long as the
+  longest tram that calls there, of any line and of the types a line mixes, on
+  the way out or back, in steps of 5 m (`TramStops.PlatformLength`). Never under
+  30 m, the length of the models and of a stop no line has yet, nor over 80 m
+  (two 40 m trams coupled), nor longer than its street has room for: 15 m stay
+  clear before the junction at either side of it. The last doors of a longer tram
+  then stop short of it. Changing a line's trams builds the street and the
+  platform again. A cape's slab is drawn at its length; an island and a central
+  platform keep their model in the middle of the same raised paving
+  (`TransportView.DrawLonger`). A platform leans with the street over its length.
+- *Where trams stand*: centred on the stop, as trains on a station, at stops on
+  the pavement as well (`BusService.CentreOnPlatforms`).
+- *Speed*: the bends off a lane's line and back onto it have the speed of their
+  radius (`TramStopShape.Tapers`, put in `Lane.Curves`). Trams go by the rule for
+  curves (#1308), some 23 km/h round a full taper; cars and buses by a push of
+  2 m/s², some 32 km/h, and never under 15 km/h where a short street leaves a short
+  taper. They brake before it and are up to speed again beside the platform
+  (`TrafficSim.Tapers.cs`). Bicycles and route choice do not count it.
+- *Parking*: no bays along a cape, nor beside its tapers once the traffic is 1 m
+  away from its lane; nor where an island or a platform leaves the parking strip
+  narrower than 1.8 m (`TramStopShape.NoParking`).
+- *Wires*: the contact wires, a trolleybus's too, run over the lanes as they
+  bend, with supports where the tracks start to spread and where they are clear
+  of the platform, the arms reaching them there. None stands on a platform up to
+  40 m long; on a longer one two do, away from the shelter
+  (`ContactWireLine.AroundStops`).
 
 **Termini.** Tram track that ends at a junction where the street goes on
 without it ends in a turning loop (a U-turn from the arriving track onto
