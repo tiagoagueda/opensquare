@@ -18,7 +18,8 @@ namespace OpenSquare.Commands
     /// roads on the ground is set to their planned height (a pad of a few metres, as a track bed graded there); a
     /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). A motorway's or trunk road's piece on the ground
     /// has the ground along its whole planned line graded to it first (#1254, <see cref="ImportHeightPlan.Beds"/>), as
-    /// the road editor grades a player's road: cuttings and embankments. Part of <see cref="ImportStreetsCommand"/>.
+    /// the road editor grades a player's road: cuttings and embankments. Before all of it, the humps roofs make under
+    /// ordinary streets are graded away (#1319, <see cref="ImportStreetGround"/>). Part of <see cref="ImportStreetsCommand"/>.
     /// </summary>
     public static class ImportHeights
     {
@@ -63,6 +64,16 @@ namespace OpenSquare.Commands
                 LiftPerLevel = _ => LiftOfALevel(),
             };
 
+            // First the roofs' humps go from under the ordinary streets (#1319), so the plan reads the ground they leave.
+            long roofs = ImportPhases.Start();
+            foreach (ImportStreetGround.Cut cut in ImportStreetGround.Make(pieces, rules.Ground, rules.Existing).Cuts)
+            {
+                var line = new float3[cut.X.Length];
+                for (int k = 0; k < line.Length; k++) line[k] = new float3((float)cut.X[k], (float)cut.Height[k], (float)cut.Z[k]);
+                RoadGrading.GradeProfile(map, line, null, (float)cut.HalfWidth, TerraformContext.ScenarioEditor, apply: true);
+            }
+
+            ImportPhases.Stop("batch: roofs taken out from under streets", roofs);
             s_Plan = ImportHeightPlan.Make(pieces, rules);
 
             // Each motorway's and trunk road's piece on the ground keeps to its planned line between its ends too (#1254):
