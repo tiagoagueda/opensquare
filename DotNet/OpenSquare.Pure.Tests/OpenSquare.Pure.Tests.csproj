@@ -612,6 +612,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportJunctionTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportJoinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AuditLaneEndsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\FacingEndsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportForkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportSmoothJoinTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OsmImportPlacementTests.cs" />

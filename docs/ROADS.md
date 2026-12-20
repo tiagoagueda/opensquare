@@ -3032,6 +3032,8 @@ What it checks:
   service radius on slow station and yard track, as the import holds it);
   under what its line speed needs, trains only slow for it
   (`rail-curve-slows`, info) (#1116).
+- The ends of bridges: ground over the road there, which hides it
+  (`deck-under-ground`, a warning, #1238).
 - Nodes: arms that do not match the segments, nodes with no segment, many
   arms, arms at a sharp angle (not at a gore, where three one-way roads meet,
   one in and two out or two in and one out: those meet sharply by design,
@@ -3039,7 +3041,11 @@ What it checks:
   60), dead ends (at the map's edge; where OSM joins two or more pieces and
   the game has one: `dead-end-lost-join`; where the piece that goes on was
   refused by the import, whose `import-refused-*` warning says why:
-  `dead-end-refused`, #1211), a junction OSM does not have, where the
+  `dead-end-refused`, #1211), two road ends that point at each other at most
+  40 m apart, traffic of one able to run on into the other
+  (`road-cut-in-two`, a warning; where OSM's pieces end there too, a road
+  between them of a class the import was told to leave out, as a roundabout
+  over a motorway's tunnel, #1238), a junction OSM does not have, where the
   import's streets cross on two levels and the game has a node with arms
   along both (`joined-not-in-osm`, a warning with the OSM way on top; no
   route check sees it, as it joins too much, #1205, #1206), railways of

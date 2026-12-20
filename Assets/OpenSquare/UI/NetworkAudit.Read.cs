@@ -9,6 +9,7 @@ using OpenSquare.Core.Roads.Audit;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Presentation.Roads;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
 using Unity.Collections;
@@ -93,6 +94,9 @@ namespace OpenSquare.UI
         // Where the OSM pieces end, by square metre: two or more ends at a place is a join in OSM.
         AuditEnds<bool> m_OsmEnds;
         FalseJoins m_FalseJoins;
+
+        /// <summary>The road ends nothing else meets, the caller's number their node's (#1238).</summary>
+        FacingEnds m_RoadEnds;
 
         // Where the pieces the import refused end, with the editor's reason (#1211): a dead end there is the refusal's.
         AuditEnds<string> m_RefusedEnds;
@@ -568,6 +572,11 @@ namespace OpenSquare.UI
                 Report("viaduct-without-spans", AuditSeverity.Warning, id, p.X, p.Y, p.Z, $"{RoadEngineering.ViaductFrom} m or more above the ground with no bridge span (no piers); {Describe(s)}");
             }
 
+            if (seg.Vertical.Elevates() && !seg.Vertical.Tunnels() && !landmarkDeck && GroundOverDeck(seg, length, out float covers, out float3 covered))
+            {
+                Report("deck-under-ground", AuditSeverity.Warning, id, covered.x, covered.y, covered.z, $"the ground lies {F(covers)} m over the road near the end of its bridge; {Describe(s)}");
+            }
+
             if (inTunnel && !hasTunnel)
             {
                 Report("tunnel-without-record", AuditSeverity.Info, id, mid.X, mid.Y, mid.Z, "runs in a tunnel with no RoadTunnel (drawn and checked as recommended); " + Describe(s));
@@ -594,11 +603,36 @@ namespace OpenSquare.UI
             m_Lines.Add(surface, carried, m_SegStart[s], m_SegEnd[s]);
         }
 
+        /// <summary>How far from a bridge's ends the ground over it is looked for, and how often, metres.</summary>
+        const float DeckEndReach = 10f, DeckEndStep = 0.5f;
+
+        /// <summary>The ground over a bridge's first or last metres (#1238), where it hides the road: the most it covers it by, and where.</summary>
+        bool GroundOverDeck(in RoadSegment seg, float length, out float covers, out float3 at)
+        {
+            covers = 0f;
+            at = default;
+            for (float d = DeckEndStep; d <= math.min(DeckEndReach, length * 0.5f); d += DeckEndStep)
+            {
+                for (int end = 0; end < 2; end++)
+                {
+                    float t = d / math.max(length, 0.1f);
+                    float3 p = seg.Curve.Position(end == 0 ? t : 1f - t);
+                    float over = m_Map.HeightAt(p.xz) - p.y - RoadMeshBuilder.AsphaltY;
+                    if (over <= covers) continue;
+                    covers = over;
+                    at = p;
+                }
+            }
+
+            return covers > 0f;
+        }
+
         // ---------- Nodes ----------
 
         IEnumerator CheckNodes()
         {
             BuildOsmEnds();
+            m_RoadEnds = new FacingEnds();
             var dx = new List<float>(8);
             var dz = new List<float>(8);
             var arms = new List<int>(8);
@@ -611,6 +645,8 @@ namespace OpenSquare.UI
                 degrees[Math.Min(m_NodeDegree[n], ManyArms + 1)]++;
             }
 
+            ReportCutRoads();
+            m_RoadEnds = null;
             m_OsmEnds = null;
             m_FalseJoins = null;
             m_RefusedEnds = null;
@@ -738,7 +774,7 @@ namespace OpenSquare.UI
             if (degree == 1)
             {
                 deadEnds++;
-                DeadEnd(n, arms[0]);
+                DeadEnd(n, arms[0], dx[0], dz[0]);
                 return;
             }
 
@@ -774,13 +810,37 @@ namespace OpenSquare.UI
             CheckRailNode(n, arms);
         }
 
-        void DeadEnd(int n, int arm)
+        /// <summary>Roads cut in two (#1238, <see cref="FacingEnds"/>): the gap between two ends that point at each other.</summary>
+        void ReportCutRoads()
+        {
+            foreach ((FacingEnds.End a, FacingEnds.End b, float gap) in m_RoadEnds.Pairs())
+            {
+                int other = m_NodeEntity[b.Id].Index;
+                bool osm = OsmEndsNear(a.X, a.Z) == 1 && OsmEndsNear(b.X, b.Z) == 1;
+                Report("road-cut-in-two", AuditSeverity.Warning, m_NodeEntity[a.Id].Index, (a.X + b.X) * 0.5f, m_NodePos[a.Id].y, (a.Z + b.Z) * 0.5f,
+                    $"two road ends point at each other {F(gap)} m apart, nodes {m_NodeEntity[a.Id].Index} and {other}" +
+                    (osm ? "; OSM's pieces end there too: look for a road between them of a class the import left out" : string.Empty));
+            }
+        }
+
+        void DeadEnd(int n, int arm, float intoX, float intoZ)
         {
             float3 p = m_NodePos[n];
             int id = m_NodeEntity[n].Index;
             float2 min = m_Map.Definition.Min, max = m_Map.Definition.Max;
             string what = Describe(arm);
             bool edge = p.x - min.x < MapEdge || max.x - p.x < MapEdge || p.z - min.y < MapEdge || max.y - p.z < MapEdge;
+            if (!edge && m_SegNet[arm] == TrackNetwork.Road)
+            {
+                CrossSection section = SegmentCrossSection.Read(m_Em, m_SegEntity[arm]);
+                int forward = section.Count(LaneType.Driving, LaneDirection.Forward), backward = section.Count(LaneType.Driving, LaneDirection.Backward);
+                bool starts = m_Seg[arm].Start == m_NodeEntity[n];
+                m_RoadEnds.Add(new FacingEnds.End
+                {
+                    Id = n, X = p.x, Z = p.z, OnX = -intoX, OnZ = -intoZ, Arrives = (starts ? backward : forward) > 0, Leaves = (starts ? forward : backward) > 0,
+                });
+            }
+
             int osm = edge ? 0 : OsmEndsNear(p.x, p.z);
             string refused = null;
             int refusedEnds = edge || m_RefusedEnds == null || !m_RefusedEnds.TryNear(p.x, p.z, out refused) ? 0 : m_RefusedEnds.CountNear(p.x, p.z);
