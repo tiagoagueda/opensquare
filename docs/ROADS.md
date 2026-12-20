@@ -1319,13 +1319,20 @@ Players' roads are never among them.
 - **Lanes gained or dropped**: both pieces taper to the strips they share
   (`LaneTaper.Meet`), whatever strips lie beyond the lanes; a strip only one
   of them has runs out to nothing. The line beside the lane that ends goes on
-  until the lane is too narrow to use.
+  until the lane is too narrow to use. Where the first piece is too short for
+  the taper, it runs on over the next ones. Lanes that open and close again
+  within 100 m are not opened, so the road does not swell and pinch back.
+- **Bends**: two one-way pieces that meet at a corner (35 to 140 degrees) are
+  laid round one curve, up to 45 m along each, with no plate.
+- **One-way roads into a two-way one**: where one or two end at a two-way slip
+  road, each is led into the half with its own way over 28 m.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
   on the ground, are one plain surface, with no islands or scraps of road.
 
 These nodes have no plate and no junction paint. A node keeps its plate where
 another kind of road meets, where four or more roads meet, where the slip
-road leaves at over 50 degrees, or where the road turns by over 35. Where
+road leaves at over 50 degrees (75 for one of a single lane), or where the road
+turns by over 35 with no room for a curve. Where
 traffic keeps left, all is the mirror image. While an import is building, the
 roads are drawn plainly; they are laid out once when it ends. The network
 audit marks the forks `junction-fork-piece` (info).
@@ -2635,7 +2642,10 @@ off the ground, points the two share and those within twice that gap of one
 (a fork, which the road meshes draw as one), points within 3 m of the other
 (one street drawn twice: merged as twins), level crossings, a point pushed
 opposite ways from both sides, and a point that would move onto a railway on
-the far side, which moves only as far as there is room. The moves are found
+the far side, which moves only as far as there is room. A motorway or trunk
+carriageway is not pushed towards the opposite one either (#1250): pushed off a
+slip road that joins beside it, it lay over the other and the two became one
+junction. The moves are found
 from the lines as OSM drew them and made together, in the order of the
 ways, so the result depends only on the data. Where OSM draws two
 carriageways closer than their widths allow by more than 10 m (a 4-lane
@@ -2644,6 +2654,11 @@ carriageways side by side, a collector road beside the motorway), or within
 3 m of each other, they stay where OSM drew them and still overlap. On the
 #1188 test's 78 km of motorways this leaves about a quarter of the overlap
 there was when pairs were merged.
+
+**One surface** (#1250, `OsmStreetNetwork.Surfaces.cs`): a stretch of a
+one-way motorway or trunk carriageway under 100 m whose `surface` is not that of
+the road before and after it, which is the same on both sides, is given theirs.
+Bridges and tunnels keep their own.
 
 **Streets over each other** (#1114, #1115; `OsmStreetNetwork.Overlaps.cs`):
 two streets between the same two junctions whose lines stay within 3 m of
