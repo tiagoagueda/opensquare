@@ -31,17 +31,19 @@ namespace OpenSquare.Tests.HeightFixtures
         readonly double[,] m_Heights;
         readonly OsmStreetSections m_Sections = new OsmStreetSections();
 
-        public HeightFixture(string name)
+        /// <summary>From <see cref="Folder"/>, or another folder with a clip and its ground.</summary>
+        public HeightFixture(string name, string folder = null)
         {
             Name = name;
-            string clip = Path.Combine(Folder, name + ".osm");
+            folder ??= Folder;
+            string clip = Path.Combine(folder, name + ".osm");
             ReadBounds(clip, out double south, out double west, out double north, out double east);
             m_CentreLatitude = (south + north) * 0.5;
             m_CentreLongitude = (west + east) * 0.5;
             NVector2 min = OsmStreetNetwork.Project(m_CentreLatitude, m_CentreLongitude, west, south);
             NVector2 max = OsmStreetNetwork.Project(m_CentreLatitude, m_CentreLongitude, east, north);
             Streets = OsmStreetNetwork.Load(clip, m_CentreLatitude, m_CentreLongitude, min, max, leftHandTraffic: false);
-            m_Heights = ReadGround(Path.Combine(Folder, name + ".ground"), out m_South, out m_West, out m_StepLat, out m_StepLon);
+            m_Heights = ReadGround(Path.Combine(folder, name + ".ground"), out m_South, out m_West, out m_StepLat, out m_StepLon);
 
             var grades = new Dictionary<OsmStreetProfile, double>();
             Rules = new ImportHeightPlan.Rules

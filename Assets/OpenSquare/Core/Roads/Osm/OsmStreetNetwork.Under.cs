@@ -108,12 +108,11 @@ namespace OpenSquare.Core.Roads.Osm
                             if (length < 1e-3f) continue;
                             Vector2 direction = (o1 - o0) / length;
                             Vector2 at = o0 + (o1 - o0) * Fraction(o0, o1, line[s - 1], line[s]);
-                            float half = (other.Profile.Rail != null ? other.Profile.Rail.TotalWidth : other.Profile.TotalWidth) * 0.5f;
                             under.Add((q, segment, new OsmStreetUnder
                             {
                                 A = at - direction * UnderReach,
                                 D = at + direction * UnderReach,
-                                HalfWidth = Math.Max(0.5f, half),
+                                HalfWidth = HalfWidthOf(other),
                             }));
                         }
                     }
@@ -126,6 +125,8 @@ namespace OpenSquare.Core.Roads.Osm
                 StreetsUnderBridges += under.Count;
             }
         }
+
+        static float HalfWidthOf(OsmStreetPiece p) => Math.Max(0.5f, (p.Profile.Rail != null ? p.Profile.Rail.TotalWidth : p.Profile.TotalWidth) * 0.5f);
 
         /// <summary>A piece's OSM line, or its chord when it has none.</summary>
         static Vector2[] LineOf(OsmStreetPiece p) => p.Points != null && p.Points.Length >= 2 ? p.Points : new[] { p.A, p.D };

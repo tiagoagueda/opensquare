@@ -6,3 +6,4 @@ steep-a1-alverca	38.893014	-9.048352	400	A1 at Alverca: approach to a layer 2 br
 # ends-sacavem-ic2, ends-almada-ponte (#1207): where wave 5 left the worst steps at bridge ends, 14.7 m (way 405372536) and 9.2 m, each dug by a later road's cutting.
 ends-sacavem-ic2	38.790963	-9.114412	350	A1 and IC2 at Sacavém: carriageways at different heights beside their bridges
 ends-almada-ponte	38.665898	-9.171903	350	A2 at the Almada roundabout: roads passing under a bridge beside its abutments
+sunk-links-roundabout-almada	38.66657	-9.16719	150	two sunk trunk links (OSM layer -1) pass 7 m under the roundabout east of the Almada interchange and the road off it (#1205: the wave 5b run refused way 438727666, which lay in the cutting dug for the link)

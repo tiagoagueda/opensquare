@@ -1205,6 +1205,91 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         /// <summary>
+        /// A bed without the places where its road passes over a sunk street in an open cutting (<see cref="ImportPasses.OverOpenCut"/>):
+        /// a deck carries the road there, and its ground is the cutting's. Graded and kept as the road's bed it filled the
+        /// cutting up, with the street under it buried. Itself where there is none; a structure goes on from each end at a cutting.
+        /// </summary>
+        public static List<Bed> WithoutCuts(Bed bed)
+        {
+            var beds = new List<Bed>();
+            List<(double From, double To)> cuts = null;
+            double[] along = null;
+            foreach (OsmStreetPass pass in bed.Piece?.Passes ?? Array.Empty<OsmStreetPass>())
+            {
+                if (!ImportPasses.OverOpenCut(pass)) continue;
+                if (along == null)
+                {
+                    along = new double[bed.Count];
+                    for (int k = 1; k < along.Length; k++) along[k] = along[k - 1] + Math.Sqrt(Square(bed.X[k] - bed.X[k - 1]) + Square(bed.Z[k] - bed.Z[k - 1]));
+                }
+
+                double at = 0, best = double.MaxValue;
+                for (int k = 1; k < along.Length; k++)
+                {
+                    double dx = bed.X[k] - bed.X[k - 1], dz = bed.Z[k] - bed.Z[k - 1], l = dx * dx + dz * dz;
+                    double t = l < 1e-9 ? 0 : Math.Min(1, Math.Max(0, ((pass.At.X - bed.X[k - 1]) * dx + (pass.At.Y - bed.Z[k - 1]) * dz) / l));
+                    double off = Square(bed.X[k - 1] + dx * t - pass.At.X) + Square(bed.Z[k - 1] + dz * t - pass.At.Y);
+                    if (off >= best) continue;
+                    best = off;
+                    at = along[k - 1] + (along[k] - along[k - 1]) * t;
+                }
+
+                double reach = ImportPasses.CutReach(pass.Along, pass.Other, pass.OtherHalfWidth);
+                (cuts ??= new List<(double, double)>()).Add((at - reach, at + reach));
+            }
+
+            if (cuts == null)
+            {
+                beds.Add(bed);
+                return beds;
+            }
+
+            cuts.Sort();
+            double done = 0, length = along[along.Length - 1];
+            foreach ((double from, double to) in cuts)
+            {
+                Keep(done, from, true);
+                done = Math.Max(done, to);
+            }
+
+            Keep(done, length, false);
+            return beds;
+
+            void Keep(double from, double to, bool cutAfter)
+            {
+                if (to - from < LeastBed) return;
+                var points = new List<double> { from };
+                foreach (double a in along)
+                {
+                    if (a > from + 0.5 && a < to - 0.5) points.Add(a);
+                }
+
+                points.Add(to);
+                var part = new Bed
+                {
+                    Piece = bed.Piece, X = new double[points.Count], Z = new double[points.Count], Height = new double[points.Count],
+                    StructureAtStart = from > 0 || bed.StructureAtStart, StructureAtEnd = cutAfter || bed.StructureAtEnd,
+                };
+                int k = 1;
+                for (int i = 0; i < points.Count; i++)
+                {
+                    while (k < along.Length - 1 && along[k] < points[i]) k++;
+                    double run = along[k] - along[k - 1], t = run < 1e-9 ? 0 : (points[i] - along[k - 1]) / run;
+                    part.X[i] = bed.X[k - 1] + (bed.X[k] - bed.X[k - 1]) * t;
+                    part.Z[i] = bed.Z[k - 1] + (bed.Z[k] - bed.Z[k - 1]) * t;
+                    part.Height[i] = bed.Height[k - 1] + (bed.Height[k] - bed.Height[k - 1]) * t;
+                }
+
+                beds.Add(part);
+            }
+        }
+
+        /// <summary>The shortest stretch of bed kept beside a cutting, metres.</summary>
+        const double LeastBed = 2;
+
+        static double Square(double v) => v * v;
+
+        /// <summary>
         /// The stretches of a bed the ground is graded to before the batch is built (#1254), as first and last point:
         /// where the planned line stands off the ground by more than <see cref="Rules.RoadPadTolerance"/>, with a point either
         /// side so the graded ground meets the ground left as it is. A point off it by more than <see cref="Rules.RoadMostPad"/>

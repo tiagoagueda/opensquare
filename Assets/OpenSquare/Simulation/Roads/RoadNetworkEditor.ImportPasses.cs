@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Globalization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 using NVector2 = System.Numerics.Vector2;
@@ -71,6 +73,77 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return any;
+        }
+
+        /// <summary>The audit's words for two streets OSM has on two levels that stand too near each other where they cross, no deck between.</summary>
+        static string TooNearDetail(EntityManager em, Entity segment, float tOnSegment, float tOnRoad, float3 point, float startHeight, float endHeight, RoadVerticalMode mode)
+        {
+            float mine = mode != RoadVerticalMode.FollowTerrain ? math.lerp(startHeight, endHeight, tOnRoad)
+                : MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
+            return string.Format(CultureInfo.InvariantCulture, "{0:0.##} m between two streets on two levels, not joined",
+                math.abs(mine - em.GetComponentData<RoadSegment>(segment).Curve.Position(tOnSegment).y));
+        }
+
+        /// <summary>
+        /// The streets already built that a piece passes over with room for a deck (<see cref="ImportLimits.LeastHeadroom"/> and the deck)
+        /// between them and its <paramref name="line"/> (its height at a fraction of it), not in a real tunnel, whose roof carries
+        /// it: where they cross it and how far their cuttings reach. Null for none. In the order of the piece's crossings.
+        /// </summary>
+        public static List<ImportPasses.Cut> CutsPassedOver(EntityManager em, in Bezier3 curve, IReadOnlyList<OsmStreetPass> passes, System.Func<float, float> line)
+        {
+            List<ImportPasses.Cut> cuts = null;
+            if (passes == null) return null;
+            float length = curve.Length();
+            foreach (OsmStreetPass pass in passes)
+            {
+                if (!pass.Over) continue;
+                var one = new[] { pass };
+                var at = new float3(pass.At.X, 0f, pass.At.Y);
+                float mine = curve.ClosestT(at);
+                foreach ((Entity under, RoadSegment data) in SegmentsNear(em, new float4(at.x - 1f, at.z - 1f, at.x + 1f, at.z + 1f)))
+                {
+                    float t = data.Curve.ClosestT(at);
+                    float3 on = data.Curve.Position(t), way = data.Curve.Direction(t);
+                    if (!ImportPasses.Find(one, new NVector2(on.x, on.z), new NVector2(way.x, way.z), out _)) continue;
+                    if (line(mine) - on.y < ImportLimits.LeastHeadroom + RoadEngineering.DeckDepth) continue;
+                    float ground = MapSession.HasMap ? MapSession.Current.HeightAt(on.xz) : 0f;
+                    if (data.InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(em, under))) continue;
+                    cuts ??= new List<ImportPasses.Cut>();
+                    cuts.Add(new ImportPasses.Cut(mine * length, ImportPasses.CutReach(pass.Along, pass.Other, SegmentCrossSection.HalfWidth(em, under))));
+                }
+            }
+
+            return cuts;
+        }
+
+        /// <summary>
+        /// Notes on each crossing of a piece over a sunk street already built whether that street lies in a tunnel there or in an open
+        /// cutting (<see cref="OsmStreetPass.OtherSunk"/>): a short tunnel between two links on the ground is never as deep as its
+        /// OSM level has it, and is built as a cutting (Almada). One not built yet keeps its OSM level.
+        /// </summary>
+        public static void NoteCuttings(EntityManager em, IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            if (pieces == null || !MapSession.HasMap) return;
+            foreach (OsmStreetPiece piece in pieces)
+            {
+                if (piece?.Passes == null) continue;
+                for (int i = 0; i < piece.Passes.Length; i++)
+                {
+                    OsmStreetPass pass = piece.Passes[i];
+                    if (!pass.Over || pass.OtherSunk >= 0f) continue;
+                    var one = new[] { pass };
+                    var at = new float3(pass.At.X, 0f, pass.At.Y);
+                    foreach ((Entity under, RoadSegment data) in SegmentsNear(em, new float4(at.x - 1f, at.z - 1f, at.x + 1f, at.z + 1f)))
+                    {
+                        float t = data.Curve.ClosestT(at);
+                        float3 on = data.Curve.Position(t), way = data.Curve.Direction(t);
+                        if (!ImportPasses.Find(one, new NVector2(on.x, on.z), new NVector2(way.x, way.z), out _)) continue;
+                        piece.Passes[i].OtherSunk = data.InTunnelAt(t, MapSession.Current.HeightAt(on.xz), UndergroundTunnels.TunnelFrom(em, under))
+                            ? ImportPasses.Tunnelled : ImportPasses.Cutting;
+                        break;
+                    }
+                }
+            }
         }
 
         /// <summary>

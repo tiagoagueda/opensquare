@@ -2248,6 +2248,18 @@ planned. The order stays: built the other way round, a street on the
 ground would fix the height of the junction it shares with the bridge's
 approach, and the bridge would come down to it.
 
+An imported tunnel is sunk a level under the ground at its ends and runs on one
+even grade between them. Where the ground between lies a little lower it was
+not deep enough for a tunnel, and that part was built as an open cutting with a
+portal each side, once in the middle of a roundabout. Its ends are now sunk up to
+3 m deeper so that all of it is in the tunnel (`ImportSinks`, #1205); under a deeper dip
+it still comes out. Where a street on the ground does pass over an open
+cutting, a deck carries it from bank to bank at its own height
+(`StreetImportCommands.Cuts.cs`), and neither its bed nor its ends' mounds fill
+the cutting. Two streets on two levels with too little room between them are
+still built, not joined, with an `import-built-over-limit` warning; only where a
+real deck stands over lanes is a piece refused for its headroom.
+
 Two streets that cross on different OSM levels (`bridge`, `tunnel`,
 `layer`) with no node in common are never joined (#1205, #1206). The road
 editor tells a junction from a flyover by the heights, as it must for a

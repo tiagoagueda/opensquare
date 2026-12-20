@@ -55,6 +55,9 @@ namespace OpenSquare.Core.Roads.Osm
         public int EdgeStartLevel, EdgeEndLevel;
         public float EdgeLength, StartAlong, EndAlong;
 
+        /// <summary>How much deeper than its level a tunnel's two ends are sunk, so all of it lies in the tunnel (<see cref="ImportSinks"/>, #1205), metres.</summary>
+        public float SinkStart, SinkEnd;
+
         public float ChordLength => Vector2.Distance(A, D);
 
         /// <summary>

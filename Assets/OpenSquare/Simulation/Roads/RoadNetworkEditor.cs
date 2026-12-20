@@ -647,6 +647,10 @@ namespace OpenSquare.Simulation.Roads
 
                         if (s_ImportThrough) NoteLowDeck(em, plan, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point, start.y, end.y, section, mode);
                         break;
+                    case CrossingKind.Through:
+                        plan.GradeSeparations++;
+                        LetThrough(plan, RoadPlan.Problem.CrossingHeight, TooNearDetail(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point, start.y, end.y, mode));
+                        break;
                     case CrossingKind.NoLevelCrossing:
                         plan.Issue = RoadPlan.Problem.LevelCrossing;
                         break;
@@ -927,6 +931,8 @@ namespace OpenSquare.Simulation.Roads
             Junction,
             Separate,
             Refused,
+            /// <summary>Two streets of an import on two levels, with too little room but no deck over lanes: built, not joined, with a warning (#1205).</summary>
+            Through,
             /// <summary>Level, but a railway there forbids level crossings.</summary>
             NoLevelCrossing,
             /// <summary>Level, but a motorway or expressway there never meets track on the level.</summary>
@@ -982,7 +988,10 @@ namespace OpenSquare.Simulation.Roads
             if (Passes(existing.Curve, tOnSegment, point, out bool passesOver))
             {
                 float room = CrossingHeadroom(RoadEngineering.MinClearance(passesOver ? below : section.Class)) + RoadEngineering.DeckDepth;
-                return (passesOver ? over : -over) >= room ? CrossingKind.Separate : CrossingKind.Refused;
+                if ((passesOver ? over : -over) >= room) return CrossingKind.Separate;
+                // Too little room: refused only where a real deck stands over lanes. Else a refusal would cut the street for nothing.
+                bool deck = passesOver ? mode.Elevates() && mine - ground >= RoadEngineering.ViaductFrom : existingOnStructure;
+                return !deck && (s_ImportThrough || mode == RoadVerticalMode.FollowTerrain) ? CrossingKind.Through : CrossingKind.Refused;
             }
 
             // On the viaduct only a road carried on structures too, level with it there, joins it: in the air (#164).
@@ -1311,7 +1320,7 @@ namespace OpenSquare.Simulation.Roads
                 if (crossed == Entity.Null && PassesAt(crossing.point)) continue;   // a street it passes over or under, split since (#1205)
                 if (crossed != Entity.Null &&
                     DecideCrossing(em, crossed, tCrossed, crossing.tOnRoad, crossing.point,
-                        startHeight, endHeight, section, mode, out _) == CrossingKind.Separate)
+                        startHeight, endHeight, section, mode, out _) is CrossingKind.Separate or CrossingKind.Through)
                 {
                     continue;
                 }

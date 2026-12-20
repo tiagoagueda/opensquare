@@ -43,6 +43,7 @@ namespace OpenSquare.Commands
         {
             if (!MapSession.HasMap || pieces == null || pieces.Count == 0) return;
             TerrainMap map = MapSession.Current;
+            ImportStreetsCommand.SinkTunnels(pieces);   // #1205
             long phase = ImportPhases.Start();
             ImportHeightPlan.PlanWhole(pieces, RulesFor(em, map, new OsmStreetSections { RailSides = Core.Setup.GameSetup.Current.TrafficSides },
                 (x, z) => map.BaseHeightAt(new float2((float)x, (float)z))));
@@ -71,10 +72,14 @@ namespace OpenSquare.Commands
             // Each motorway's and trunk road's piece on the ground keeps to its planned line between its ends too (#1254):
             // the ground is graded to it where it stands off it, so the road editor, which follows the ground, finds it there.
             long phase = ImportPhases.Start();
-            foreach (ImportHeightPlan.Bed bed in s_Plan.Beds) s_Beds.Add(StripOf(bed, sections));
-            for (int b = 0; b < s_Plan.Beds.Count; b++)
+            // Not where a deck carries the road over a sunk street's cutting (StreetImportCommands.Cuts.cs): that ground is the cutting's.
+            RoadNetworkEditor.NoteCuttings(em, pieces);
+            var beds = new List<ImportHeightPlan.Bed>();
+            foreach (ImportHeightPlan.Bed bed in s_Plan.Beds) beds.AddRange(ImportHeightPlan.WithoutCuts(bed));
+            foreach (ImportHeightPlan.Bed bed in beds) s_Beds.Add(StripOf(bed, sections));
+            for (int b = 0; b < beds.Count; b++)
             {
-                ImportHeightPlan.Bed bed = s_Plan.Beds[b];
+                ImportHeightPlan.Bed bed = beds[b];
                 KeptBeds keep = null;
                 bool read = false;
                 foreach ((int from, int to) in ImportHeightPlan.GradedRuns(bed, rules))
@@ -89,8 +94,18 @@ namespace OpenSquare.Commands
             }
 
             ImportPhases.Stop("batch: motorway and trunk beds graded to their planned heights", phase);
+            List<OsmStreetPass> cuts = null;
+            foreach (OsmStreetPiece piece in pieces)
+            {
+                foreach (OsmStreetPass pass in piece?.Passes ?? System.Array.Empty<OsmStreetPass>())
+                {
+                    if (ImportPasses.OverOpenCut(pass)) (cuts ??= new List<OsmStreetPass>()).Add(pass);
+                }
+            }
+
             foreach (ImportHeightPlan.Pad pad in s_Plan.Pads)
             {
+                if (pad.Road && InCut(cuts, pad)) continue;
                 float y = (float)pad.Height;
                 var at = new float2((float)pad.X, (float)pad.Z);
                 var along = new float2((float)pad.DirX, (float)pad.DirZ) * PadReach;
@@ -107,6 +122,19 @@ namespace OpenSquare.Commands
                 float half = pad.Road ? RoadPadHalfWidth : PadHalfWidth;
                 RoadGrading.GradeProfile(map, profile, null, half, TerraformContext.ScenarioEditor, apply: true, keep: RoadNetworkEditor.KeptBeside(em, StripOf(profile, half, pad.Abutment), s_Beds));
             }
+        }
+
+        /// <summary>Whether a road's end lies in the cutting of a sunk street under it: a deck carries it, with no mound under it.</summary>
+        static bool InCut(List<OsmStreetPass> cuts, in ImportHeightPlan.Pad pad)
+        {
+            if (cuts == null) return false;
+            foreach (OsmStreetPass pass in cuts)
+            {
+                NVector2 off = new NVector2((float)pad.X, (float)pad.Z) - pass.At;
+                if (math.abs(off.X * pass.Other.Y - off.Y * pass.Other.X) < pass.OtherHalfWidth + ImportPasses.CutMargin && off.Length() < ImportPasses.Most) return true;
+            }
+
+            return false;
         }
 
         static ImportHeightPlan.Rules RulesFor(EntityManager em, TerrainMap map, OsmStreetSections sections, System.Func<double, double, double> ground)

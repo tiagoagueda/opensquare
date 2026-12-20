@@ -18,6 +18,12 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>This piece passes over the other street; else under it.</summary>
         public bool Over;
+
+        /// <summary>The level the other street stands at there when it is sunk (a tunnel or a street sunk under others): 0 on the ground, -1 a whole level down; 0 for any other.</summary>
+        public float OtherSunk;
+
+        /// <summary>Half the other street's width, metres.</summary>
+        public float OtherHalfWidth;
     }
 
     /// <summary>
@@ -99,8 +105,8 @@ namespace OpenSquare.Core.Roads.Osm
                             if (JoinedNear(edges, piece.Edge, other.Edge, where, ref at)) continue;
                             Vector2 along = Vector2.Normalize(b - a), across = Vector2.Normalize(d - c);
                             bool over = OsmLevel(piece) > OsmLevel(other);
-                            bool kept = Keep(p, new OsmStreetPass { At = where, Along = along, Other = across, Over = over });
-                            kept &= Keep(q, new OsmStreetPass { At = where, Along = across, Other = along, Over = !over });
+                            bool kept = Keep(p, PassOf(where, along, across, over, other));
+                            kept &= Keep(q, PassOf(where, across, along, !over, piece));
                             if (kept) PassesMarked++;
                         }
                     }
@@ -124,6 +130,34 @@ namespace OpenSquare.Core.Roads.Osm
                 list.Add(pass);
                 return true;
             }
+        }
+
+        static OsmStreetPass PassOf(Vector2 at, Vector2 along, Vector2 across, bool over, OsmStreetPiece other) =>
+            new OsmStreetPass { At = at, Along = along, Other = across, Over = over, OtherSunk = SunkAt(other, at), OtherHalfWidth = HalfWidthOf(other) };
+
+        /// <summary>The level a sunk street stands at by a point of it, on the even grade between its street's ends; 0 for a street that is not sunk.</summary>
+        static float SunkAt(OsmStreetPiece p, Vector2 at)
+        {
+            if (!p.Tunnel && !(p.Lifted && OsmLevel(p) < 0)) return 0f;
+            Vector2[] line = LineOf(p);
+            float along = p.StartAlong, best = float.MaxValue, found = along;
+            for (int i = 1; i < line.Length; i++)
+            {
+                Vector2 d = line[i] - line[i - 1];
+                float length = d.Length();
+                float t = length < 1e-3f ? 0f : Math.Min(1f, Math.Max(0f, Vector2.Dot(at - line[i - 1], d) / (length * length)));
+                float off = Vector2.Distance(at, line[i - 1] + d * t);
+                if (off < best)
+                {
+                    best = off;
+                    found = along + t * length;
+                }
+
+                along += length;
+            }
+
+            float share = p.EdgeLength > 0f ? Math.Min(1f, found / p.EdgeLength) : 0f;
+            return Math.Min(0f, p.EdgeStartLevel + (p.EdgeEndLevel - p.EdgeStartLevel) * share);
         }
 
         static void Cells(Vector2 a, Vector2 b, float cell, out int x0, out int z0, out int x1, out int z1)
