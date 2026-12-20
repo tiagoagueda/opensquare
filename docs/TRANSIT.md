@@ -4998,9 +4998,12 @@ three tram lines and five bus lines were refused. What holds now, on any map:
   the widest arc the mapped streets leave room for), not by the tight curve a
   short piece of street is drawn with: 10 m trams were banned from corners they
   turn every day.
-- Track of a street imported from OpenStreetMap is climbed whatever its slope
-  (`Traction.ClimbsTrack`): trams do run there, and surface heights with roofs in
-  them give a hill 60 % where it has 13 %. Streets the player draws keep the limit.
+- Track that came with a city import is climbed whatever its slope
+  (`Traction.ClimbsTrack`): trams do run there, and surface heights are coarse.
+  Only that track (#1319): each strip knows whether the import laid it
+  (`LaneSpec.Mapped`, saved by core.roads since version 11), and track the player
+  adds to an imported street, or copies from one, keeps the limit like any other.
+  In older saves all track of imported streets counts as imported.
 - A street shorter than its two junctions keeps its lanes joined, and one whose
   tram way cuts the corner at its end keeps its track.
 

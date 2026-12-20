@@ -84,6 +84,7 @@ namespace OpenSquare.Core.Roads.Osm
                 Overhead = rail.Electrification == Electrification.None ? OverheadWires.None : OverheadWires.TramCatenary,
                 TrackGaugeMm = profile.TramCentralRail ? CentralRail.GaugeMm : rail.GaugeMm,
             };
+            section = section.WithMappedTracks(true); // #1319
             return sides.Road == TrafficSide.Right ? section : section.Mirrored();
         }
 
@@ -116,7 +117,7 @@ namespace OpenSquare.Core.Roads.Osm
             section.Link = profile.Link;
             // Tram tracks in the street (issue #566): the street's own tram option, as the road tool adds it.
             if (!profile.Tram || profile.Class == RoadClass.Motorway || profile.Class == RoadClass.Footway) return section;
-            section = section.WithTramTracks(true);
+            section = section.WithTramTracks(true).WithMappedTracks(true); // #1319
             // Guided trams (#1261): the tram track has a central rail, kept as its gauge.
             if (profile.TramCentralRail) return section.WithTrackGauge(CentralRail.GaugeMm);
             // The gauge of the tram way folded into the street (issue #1260); none known: standard gauge.

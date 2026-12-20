@@ -148,7 +148,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         Kerb = spec.Type == LaneType.Parking ? seg.Section.KerbOf(i) : default, // each side's own (#585)
                         Overhead = seg.Section.Overhead,
                         GaugeMm = spec.Type.IsTrack() ? seg.Section.TrackGaugeMm : Rail.TrackGauges.Unset,
-                        MappedTrack = spec.Type == LaneType.LightRail && seg.Section.Id == Osm.OsmStreetSections.Id,
+                        MappedTrack = spec.Type == LaneType.LightRail && spec.Mapped, // #1319
                         RailKind = spec.Type == LaneType.Rail && RailSections.RailOf(seg.Section) is Rail.RailCrossSection rail ? (byte)(rail.Kind + 1) : (byte)0,
                         GaugeChanger = spec.Type == LaneType.Rail && RailSections.IsGaugeChanger(seg.Section),
                         ChangerSecondMm = spec.Type == LaneType.Rail && Rail.GaugeChangers.TryParse(seg.Section.Id, out _, out int changerSecond) ? changerSecond : 0, // #1151

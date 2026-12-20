@@ -43,6 +43,27 @@ namespace OpenSquare.Tests
         static LaneDirection[] Tracks(CrossSection section) => section.Lanes.Where(l => l.Type == LaneType.LightRail).Select(l => l.Direction).ToArray();
 
         [Test]
+        public void OnlyTheTrackTheImportLaidCountsAsImported()
+        {
+            // #1319: the exemption from the tram grade limit stays on the imported track, and only there.
+            CrossSection plain = RoadPresets.Get(RoadPresets.TramStreet), imported = plain.WithMappedTracks(true);
+            int Mapped(CrossSection s) => s.Lanes.Count(l => l.Mapped);
+            Assert.That((Mapped(plain), Mapped(imported)), Is.EqualTo((0, 2)));
+            Assert.That(Mapped(imported.Mirrored()), Is.EqualTo(2));
+            Assert.That(Mapped(Laid(Way("railway", "tram"))), Is.EqualTo(1));
+
+            // The player rebuilds an imported street: its track stays imported, in another surface too;
+            // track laid in one that had none, pasted there, or taken out and laid again does not.
+            Assert.That(Mapped(imported.WithMappedTracksOf(imported)), Is.EqualTo(2));
+            Assert.That(Mapped(imported.WithTramTracks(true, Surface.Grass).WithMappedTracksOf(imported)), Is.EqualTo(2));
+            Assert.That(Mapped(imported.WithMappedTracksOf(plain)), Is.Zero);
+            Assert.That(Mapped(imported.WithTramTracks(false).WithTramTracks(true).WithMappedTracksOf(imported)), Is.Zero);
+
+            // It changes nothing in what the road is or costs.
+            Assert.That(imported.Lanes, Is.EqualTo(plain.Lanes));
+        }
+
+        [Test]
         public void ATramWayIsTramTrackAndLightRailARailway()
         {
             CrossSection tram = Laid(Way("railway", "tram"));

@@ -116,13 +116,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TrackOfAMappedStreetIsClimbedWhateverItsSlope()
+        public void ImportedTrackIsClimbedWhateverItsSlopeAndAPlayersIsNot()
         {
             // 30 m up in 100 m: a survey with the roofs in it, where real trams run.
-            CrossSection street = RoadPresets.Get(RoadPresets.TramStreet), mapped = street.Clone();
-            mapped.Id = Core.Roads.Osm.OsmStreetSections.Id;
+            // Track a player adds to an imported street keeps the limit (#1319).
+            CrossSection street = RoadPresets.Get(RoadPresets.TramStreet), mapped = street.WithMappedTracks(true), added = street.Clone();
+            mapped.Id = added.Id = Core.Roads.Osm.OsmStreetSections.Id;
             var climber = new Core.Transit.TransitVehicleType { MaxGradientPermille = 135 };
-            foreach (CrossSection section in new[] { street, mapped })
+            foreach (CrossSection section in new[] { street, mapped, added })
             {
                 var input = new NetworkInput();
                 float3 a = float3.zero, b = new float3(100f, 30f, 0f);

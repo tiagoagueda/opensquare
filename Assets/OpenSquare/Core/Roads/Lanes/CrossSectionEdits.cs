@@ -55,6 +55,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 // its own when the two kinds are paved alike (setts stay setts from car to bus lane), else the usual one.
                 bool pavedAlike = lane.Type.DefaultSurface() == type.DefaultSurface();
                 lane.TramForm = Rail.TramStripForm.AsPreset;
+                lane.Mapped = false; // #1319
                 lane.Type = type;
                 lane.Width = type == LaneType.Parking ? KerbParking.StripWidth(section.KerbOf(index).Layout) : type.DefaultWidth();
                 IReadOnlyList<Surface> surfaces = LaneStripChoices.Surfaces(type);
@@ -614,7 +615,58 @@ namespace OpenSquare.Core.Roads.Lanes
         public static CrossSection WithTramTracks(this CrossSection section, bool on, Surface surface)
         {
             CrossSection laid = section.LayTramTracks(on);
+            if (on && section.Lanes.Exists(l => l.Mapped)) laid = laid.WithMappedTracks(true); // imported track laid again in another surface (#1319)
             return on && laid.Has(LaneType.LightRail) ? laid.WithTramSurface(surface) : laid;
+        }
+
+        /// <summary>Its tram track, marked as come with a city import (#1319, <see cref="LaneSpec.Mapped"/>), or as laid by a player.</summary>
+        public static CrossSection WithMappedTracks(this CrossSection section, bool mapped)
+        {
+            CrossSection copy = section.Clone();
+            for (int i = 0; i < copy.Lanes.Count; i++)
+            {
+                LaneSpec lane = copy.Lanes[i];
+                lane.Mapped = mapped && lane.Type == LaneType.LightRail;
+                copy.Lanes[i] = lane;
+            }
+
+            return copy;
+        }
+
+        /// <summary>
+        /// The cross-section as a player rebuilds the road <paramref name="old"/> (#1319): the imported tracks it had
+        /// stay imported, and no more than those. Track added to the road, or copied from an imported street, is the
+        /// player's.
+        /// </summary>
+        public static CrossSection WithMappedTracksOf(this CrossSection section, CrossSection old)
+        {
+            int had = 0;
+            if (old != null)
+            {
+                foreach (LaneSpec lane in old.Lanes)
+                {
+                    if (lane.Mapped) had++;
+                }
+            }
+
+            int has = 0;
+            foreach (LaneSpec lane in section.Lanes)
+            {
+                if (lane.Mapped) has++;
+            }
+
+            if (has <= had) return section;
+            CrossSection copy = section.Clone();
+            for (int i = copy.Lanes.Count - 1; i >= 0 && has > had; i--)
+            {
+                LaneSpec lane = copy.Lanes[i];
+                if (!lane.Mapped) continue;
+                lane.Mapped = false;
+                copy.Lanes[i] = lane;
+                has--;
+            }
+
+            return copy;
         }
 
         static CrossSection LayTramTracks(this CrossSection section, bool on)

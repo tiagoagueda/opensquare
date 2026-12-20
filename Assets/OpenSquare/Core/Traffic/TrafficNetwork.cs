@@ -246,7 +246,7 @@ namespace OpenSquare.Core.Traffic
         public int GaugeMm { get; internal set; } = Rail.TrackGauges.Unset;
 
         /// <summary>
-        /// Tram track in a street from OpenStreetMap (#1272): the real trams climb it, whatever slope its ground has here.
+        /// Tram track that came with a city import (#1272, #1319): the real trams climb it, whatever slope its ground has here.
         /// A mapped city's heights are a surface 30 m coarse with its roofs in it, so a street between houses comes out
         /// two or three times as steep as it is.
         /// </summary>
@@ -1311,7 +1311,7 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);
 
-        /// <summary>Marks a lane as under a live wire, its track gauge (none given: standard) and whether it is tram track of a mapped street (<see cref="Lane.MappedTrack"/>).</summary>
+        /// <summary>Marks a lane as under a live wire, its track gauge (none given: standard) and whether it is tram track that came with a city import (<see cref="Lane.MappedTrack"/>).</summary>
         public void SetTraction(int lane, bool wired, int gaugeMm = Rail.TrackGauges.Unset, bool mapped = false)
         {
             Lane l = m_Network.LaneList[lane];
