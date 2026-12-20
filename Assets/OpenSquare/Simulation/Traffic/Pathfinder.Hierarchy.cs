@@ -165,7 +165,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
-            float exitCost = lane.Length / v;
+            float exitCost = LaneSeconds(lane, 0f, lane.Length, v, mode);
             IReadOnlyList<int> turns = lane.TurnsAtEnd;
             for (int i = 0; i < turns.Count; i++)
             {
@@ -445,7 +445,7 @@ namespace OpenSquare.Simulation.Traffic
             {
                 m_LeaveLevel = level;
                 Lane lane = m_Network.Lanes[laneId];
-                Expand(state, laneId, true, g + lane.Length / LaneSpeed(lane, speed, mode), mode, speed, maxSpeed, goal, null, cell);
+                Expand(state, laneId, true, g + LaneSeconds(lane, 0f, lane.Length, LaneSpeed(lane, speed, mode), mode), mode, speed, maxSpeed, goal, null, cell);
                 ExpandChanges(state, laneId, g, mode, maxSpeed, goal, false, cell);
             }
 

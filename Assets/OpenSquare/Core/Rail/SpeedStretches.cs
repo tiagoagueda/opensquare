@@ -64,5 +64,25 @@ namespace OpenSquare.Core.Rail
 
             return Math.Min(free, metres / seconds);
         }
+
+        /// <summary>
+        /// Seconds from <paramref name="from"/> to <paramref name="to"/> at <paramref name="free"/>, and at each
+        /// stretch's own speed on it where that is lower (#1316): what a curve costs a route, braking and the
+        /// vehicle's length left out, so it needs no vehicle and adds up over the parts of a way.
+        /// </summary>
+        public static float Seconds(IReadOnlyList<SpeedStretch> stretches, float from, float to, float free)
+        {
+            free = Math.Max(0.1f, free);
+            float seconds = Math.Max(0f, to - from) / free;
+            for (int i = 0; stretches != null && i < stretches.Count; i++)
+            {
+                SpeedStretch s = stretches[i];
+                float metres = Math.Min(to, s.To) - Math.Max(from, s.From);
+                if (metres <= 0f || s.Speed >= free) continue;
+                seconds += metres / Math.Max(0.1f, s.Speed) - metres / free;
+            }
+
+            return seconds;
+        }
     }
 }

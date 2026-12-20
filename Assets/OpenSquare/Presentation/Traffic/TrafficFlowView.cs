@@ -287,7 +287,7 @@ namespace OpenSquare.Presentation.Traffic
                 free *= sim.WeatherSpeedFactor;
             }
 
-            return math.max(0.5f, free);
+            return sim.FreeInCurves(agent, trav, math.max(0.5f, free)); // a tram in a curve goes as fast as it can (#1316)
         }
 
         /// <summary>One ribbon per drawn lane, in pieces of at most <see cref="Piece"/> metres; on the ground unless the lane is up on a viaduct.</summary>
