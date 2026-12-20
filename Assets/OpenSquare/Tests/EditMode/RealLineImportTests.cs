@@ -186,6 +186,26 @@ namespace OpenSquare.Tests
             Assert.That(command.Opened, Is.EqualTo(1), Why(command));
         }
 
+        [TestCase(0.2f, TestName = "ATramStopGoesToItsTrackWhereARoadRunsRightAlongIt")]
+        [TestCase(-0.5f, TestName = "ATramStopGoesToItsTrackWhereARoadOverlapsItsEdge")]
+        public void ATramStopGoesToItsTrackWhereARoadRunsAlongIt(float gap)
+        {
+            // As Paris T5 has it: the place for the stop, beside the track, is on the road next to it.
+            float track = RoadPresets.Get(RoadPresets.TramTrack).HalfWidth, street = RoadPresets.Get(RoadPresets.LocalStreet).HalfWidth;
+            Street(RoadPresets.TramTrack, -400f, 400f, 0f);
+            Street(RoadPresets.LocalStreet, -400f, 400f, track + gap + street);
+            float z = track + TransportEditor.StopSetback;
+            ImportTransitLinesCommand command = Import(Line(TransitMode.Tram, (-250f, z), (0f, z), (250f, z)));
+            Assert.That(command.Opened, Is.EqualTo(1), Why(command));
+            Assert.That(command.Shortened, Is.Zero);
+            Assert.That(command.StopsPlaced, Is.EqualTo(3));
+            foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(Em))
+            {
+                if (TransportCatalog.Type(f.Type.ToString())?.Kind != TransportFacilityKind.BusStop) continue;
+                Assert.That(TransportEditor.BesideTramTrack(Em, e), Is.True, $"the stop at {f.Position}");
+            }
+        }
+
         [Test]
         public void ALineWithNoTrackOnTheMapIsNamedWithTheReason()
         {

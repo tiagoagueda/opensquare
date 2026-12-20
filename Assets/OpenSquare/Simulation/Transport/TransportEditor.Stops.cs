@@ -77,17 +77,18 @@ namespace OpenSquare.Simulation.Transport
         /// by place and height (<see cref="BusStopRules.PickScore"/>), within
         /// <paramref name="radius"/> metres across: a road buses run on before any
         /// footway or cycle track, never a railway. t is the nearest point on it.
+        /// With <paramref name="tramTrack"/> only tram track, its own or in a street, counts (#1327).
         /// </summary>
-        public static Entity FindStopRoad(EntityManager em, float3 p, float radius, out float t)
+        public static Entity FindStopRoad(EntityManager em, float3 p, float radius, out float t, bool tramTrack = false)
         {
             using var query = em.CreateEntityQuery(typeof(RoadSegment));
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
-            return PickStopRoad(em, entities, segments, null, p, radius, out t);
+            return PickStopRoad(em, entities, segments, null, p, radius, out t, tramTrack);
         }
 
         /// <summary>As <see cref="FindStopRoad"/>, from a list of the roads already read (with the bounds of their curves, for asking often).</summary>
-        static Entity PickStopRoad(EntityManager em, System.ReadOnlySpan<Entity> entities, System.ReadOnlySpan<RoadSegment> segments, float4[] boxes, float3 p, float radius, out float t)
+        static Entity PickStopRoad(EntityManager em, System.ReadOnlySpan<Entity> entities, System.ReadOnlySpan<RoadSegment> segments, float4[] boxes, float3 p, float radius, out float t, bool tramTrack = false)
         {
             Entity best = Entity.Null;
             float bestScore = float.MaxValue;
@@ -111,7 +112,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
-                if (section.Network == TrackNetwork.Rail)
+                if (section.Network == TrackNetwork.Rail || (tramTrack && !section.Has(LaneType.LightRail)))
                 {
                     continue;
                 }

@@ -400,8 +400,7 @@ namespace OpenSquare.Commands
             }
 
             // A station its trains do not fit is passed over (#209): a longer one goes beside it.
-            Entity stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)) && ThisWays(e));
-            if (stop != Entity.Null && tram && !TransportEditor.BesideTramTrack(em, stop)) stop = Entity.Null;
+            Entity stop = TransportEditor.FindFacility(em, At(p), share, (e, t) => t.Kind == stopKind && (!rail || RailStations.Fits(t, firstTrain)) && (!tram || TransportEditor.BesideTramTrack(em, e)) && ThisWays(e));
             if (stop != Entity.Null && !rail && !tram && !TransportEditor.BusesCallAt(em, stop))
             {
                 // A tram's island or cape is no stop for buses (#1271): the nearest one they call at, else a new one on the pavement.
@@ -411,10 +410,10 @@ namespace OpenSquare.Commands
             if (stop != Entity.Null) return stop;
             stop = PlaceStop(em, p, rail, mode);
             if (stop == Entity.Null) return Entity.Null;
-            if (!rail && !tram && !TransportEditor.BusesCallAt(em, stop))
+            if (!rail && (tram ? !TransportEditor.BesideTramTrack(em, stop) : !TransportEditor.BusesCallAt(em, stop)))
             {
                 // The stop tool made it a tram's island (#1271: a crossing street's track was nearer than the pavement):
-                // the bus line goes without this stop rather than not at all.
+                // the bus line goes without this stop rather than not at all. So does a tram line whose stop faces another road.
                 if (TransportEditor.Remove(em, stop) != null) StopsPlaced--;
                 return Entity.Null;
             }
@@ -448,7 +447,8 @@ namespace OpenSquare.Commands
             {
                 // Place snaps a stop beside the road itself. A real stop is there whether or not the map draws the way people
                 // walk to it (#1272): a bus station's service road, or a country road, has no pavement in OpenStreetMap's data.
-                placed = TransportEditor.Place(em, TransportCatalog.Type("bus.stop"), At(p), 0f, 0, true, out _, out _, waived: StopRefusal.NoPedestrians);
+                // A tram's goes to its track, also where a road runs right along it and the stop stands on that road's side (#1327).
+                placed = TransportEditor.Place(em, TransportCatalog.Type("bus.stop"), At(p), 0f, 0, true, out _, out _, waived: StopRefusal.NoPedestrians, tramTrack: TransitSystems.Of(mode).StreetTrack);
             }
 
             if (placed != Entity.Null) StopsPlaced++;

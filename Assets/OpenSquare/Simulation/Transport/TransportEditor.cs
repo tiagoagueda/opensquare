@@ -323,14 +323,15 @@ namespace OpenSquare.Simulation.Transport
         /// traffic lanes a boarding cape, the pavement brought out to the track;
         /// within an island's width of the track an island beside it (#193); between
         /// the tracks a central platform. Those in the street face the track.
+        /// With <paramref name="tramTrack"/> it goes beside the nearest tram track, also where another road is nearer (#1327).
         /// </summary>
-        public static bool SnapStop(EntityManager em, float3 p, out float3 position, out float yaw)
+        public static bool SnapStop(EntityManager em, float3 p, out float3 position, out float yaw, bool tramTrack = false)
         {
             position = p;
             yaw = 0f;
             float3 cursor = p;
             if (MapSession.HasMap) cursor.y = math.max(cursor.y, MapSession.GroundHeight(p.x, p.z));
-            Entity segment = FindStopRoad(em, cursor, StopSnapRadius, out float t);
+            Entity segment = FindStopRoad(em, cursor, StopSnapRadius, out float t, tramTrack);
             if (segment == Entity.Null)
             {
                 return false;
@@ -371,9 +372,9 @@ namespace OpenSquare.Simulation.Transport
         /// bays are off the carriageway (<see cref="TransportFacilityType.OffStreet"/>) set back
         /// behind them, its front a lay-by's width from the road (#194).
         /// </summary>
-        public static bool SnapStop(EntityManager em, TransportFacilityType type, float3 p, out float3 position, out float yaw)
+        public static bool SnapStop(EntityManager em, TransportFacilityType type, float3 p, out float3 position, out float yaw, bool tramTrack = false)
         {
-            if (!SnapStop(em, p, out position, out yaw))
+            if (!SnapStop(em, p, out position, out yaw, tramTrack))
             {
                 return false;
             }
@@ -977,12 +978,12 @@ namespace OpenSquare.Simulation.Transport
         /// not asked (<see cref="StopRefusal"/>, a real stop imported: #1272).
         /// </summary>
         public static Entity Place(EntityManager em, TransportFacilityType type, float3 position, float yaw, int levels, bool editor, out string reason, out long costCents,
-            Core.Underground.GroundMitigation mitigation = Core.Underground.GroundMitigation.Auto, StopRefusal waived = StopRefusal.None)
+            Core.Underground.GroundMitigation mitigation = Core.Underground.GroundMitigation.Auto, StopRefusal waived = StopRefusal.None, bool tramTrack = false)
         {
             costCents = 0;
             if (type != null && type.Kind == TransportFacilityKind.BusStop)
             {
-                if (!SnapStop(em, type, position, out position, out yaw))
+                if (!SnapStop(em, type, position, out position, out yaw, tramTrack))
                 {
                     reason = Translations.Mark("A stop stands beside a road.");
                     return Entity.Null;
