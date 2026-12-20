@@ -1298,9 +1298,9 @@ covers them once, and a painted gore opens from that point until it is
 Imported motorways and trunk roads are laid as ribbons (#1250, #1251;
 `MotorwayRibbons`, `MotorwayRibbonDrawing`, `RoadMeshBuilder.MotorwayForks.cs`),
 so that each one-way piece ends on the same points as the next, however short
-the pieces are. Only the drawing moves: cars keep to the lanes as built, up to
-a few metres beside the drawn lane where a fork and a jog meet. Players' roads
-are never among them.
+the pieces are. Only the drawing moves, by under 1 m mostly and at worst 5.5 m
+where six lanes split; the simulation keeps the roads and lanes as built.
+Players' roads are never among them.
 
 - **The carriageway** is one smooth line through all its pieces and forks. At
   a fork its edge away from the slip road runs on, although the two pieces are
@@ -1328,6 +1328,24 @@ road leaves at over 50 degrees, or where the road turns by over 35. Where
 traffic keeps left, all is the mirror image. While an import is building, the
 roads are drawn plainly; they are laid out once when it ends. The network
 audit marks the forks `junction-fork-piece` (info).
+
+What goes with the drawn road (`MotorwayRibbonDrawing.Drawn`):
+
+- **Vehicles** are drawn in the middle of the painted lanes (`PaintedLanes`,
+  `PaintedTraffic`), within 0.2 m. From a lane that runs out they move over to
+  the lane beside it before it is under 2.5 m wide, and a turn that changes
+  lanes at a fork takes up to 60 m over it. The simulation knows nothing of
+  this. The cameras, the inspector, the sounds, the route lines and the traffic
+  flow view ask the same place.
+- **Street and tunnel lamps, noise walls, signs, bollards, tunnel portals,
+  bridge decks and piers** stand by the drawn road.
+- **Not moved**, so off by as much as the road is: the levelled ground under
+  the road (the road is draped, so it tips a little where it lies on the bank),
+  tunnel tubes and shafts, lane signals, what the mouse picks, the minimap,
+  street names and the noise the walls keep out.
+
+An edit lays out again only the roads within 700 m of it along the roads
+(`MotorwayRibbonLayout`); the result is the same as laying out all.
 
 Two pieces of a road in line (within 30 degrees) of different widths, a
 lane more or fewer, meet without a step (#1200): the wider is drawn from 8
