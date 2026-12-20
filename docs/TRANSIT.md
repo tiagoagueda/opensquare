@@ -1359,7 +1359,8 @@ Trams turn street corners as real track does in narrow streets:
   the kerb corners inside it; where the track's tightest curve still comes
   nearer, the junction card warns that the body sweeps over the kerb.
   The kerb is not cut back for it yet: on narrow streets a 25 m
-  standard-gauge curve still crosses the pavement corner.
+  standard-gauge curve still crosses the pavement corner, and so does a
+  10.5 m narrow-gauge one where the streets meet at about 60° or less (#1325).
   `TramSweep` runs a car's body (8.4 m long, 2.65 m wide, its axles 2 m
   apart) along the track through the curve, its ends swinging out before and
   after it (#1291). No car parks where it passes over a parking lane, at a
