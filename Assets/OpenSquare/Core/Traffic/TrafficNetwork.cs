@@ -252,6 +252,9 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public bool MappedTrack { get; internal set; }
 
+        /// <summary>A tram's turning loop beyond the map's edge (#1323, <see cref="Roads.Lanes.TramEdgeLinks"/>): run through, never stopped on.</summary>
+        public bool EdgeLoop { get; internal set; }
+
         /// <summary>Railway track: the kind of line it is (<see cref="Rail.RailKind"/> + 1), 0 for anything else.</summary>
         public byte RailKind { get; internal set; }
 
@@ -1255,6 +1258,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].PocketOf = parentLane;
             m_Network.LaneList[lane].PocketChangeFrom = math.max(0f, changeFrom);
         }
+
+        /// <summary>Marks a lane as a tram's turning loop beyond the map's edge (<see cref="Lane.EdgeLoop"/>, #1323).</summary>
+        public void SetEdgeLoop(int lane) => m_Network.LaneList[lane].EdgeLoop = true;
 
         /// <summary>Sets the lower limit heavy goods vehicles and buses keep to on a lane, m/s (0: the lane's own).</summary>
         public void SetHeavySpeedLimit(int lane, float speedLimit) => m_Network.LaneList[lane].HeavySpeedLimit = math.max(0f, speedLimit);

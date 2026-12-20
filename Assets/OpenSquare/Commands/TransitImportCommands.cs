@@ -407,7 +407,7 @@ namespace OpenSquare.Commands
 
         /// <summary>
         /// Opens a line through <paramref name="stops"/> from a depot its vehicles get to them from (#1272): one there already
-        /// (<see cref="RealLineFit.DepotOrder"/>), else a new one near its first or last stop, with as many of its
+        /// (<see cref="RealLineFit.DepotOrder"/>), else a new one near its first or last stop, or with no room there beside any of its stops (#1323), with as many of its
         /// <paramref name="vehicles"/> as the depot has room for. Entity.Null with the reason and the leg that is cut.
         /// </summary>
         Entity OpenPart(EntityManager em, TransportFacilityKind depotKind, List<float3> stops, int vehicles, TransitMode mode, out string reason, out LineCut cut)
@@ -460,9 +460,15 @@ namespace OpenSquare.Commands
             bool room = false;
             int built = 0;
             var cutOff = new List<float3>();
-            foreach (TransportFacilityType type in DepotTypes(depotKind))
+            var tries = new List<(TransportFacilityType type, IReadOnlyList<float3> near)>();
+            foreach (TransportFacilityType type in DepotTypes(depotKind)) tries.Add((type, ends));
+            // With no room near its ends, beside any other part of it (#1323): a line cut by the map's edge often ends in dense streets.
+            int nearEnds = tries.Count;
+            if (stops.Count > 2) foreach (TransportFacilityType type in DepotTypes(depotKind)) tries.Add((type, stops));
+            for (int k = 0; k < tries.Count && !(k >= nearEnds && room); k++)
             {
-                foreach ((float3 position, float yaw) in TransportEditor.DepotPlaces(em, type, ends, MostDepotPlaces))
+                (TransportFacilityType type, IReadOnlyList<float3> near) = tries[k];
+                foreach ((float3 position, float yaw) in TransportEditor.DepotPlaces(em, type, near, MostDepotPlaces))
                 {
                     if (built >= MostDepotsBuilt) break;
                     if (cutOff.Exists(p => math.distance(p.xz, position.xz) < SameWayMetres)) continue;

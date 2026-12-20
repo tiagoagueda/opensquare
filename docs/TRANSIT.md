@@ -5024,6 +5024,15 @@ tram track (ROADS.md, "Tram tracks"), so such lines, guided or not, open as thos
 **Stops no line uses (#1318).** When its lines are in, an import takes away the stops and stations it placed that no
 line calls at: a refused line's, and those outside the part a shortened line runs. Stops that were there before stay.
 
+**Tram track that leaves the map (#1323).** A real line's two tracks are often two one-way tracks, and where the map
+cuts them nothing could come back: such a line was shortened. Where a one-way tram track leads out within 40 m of the
+map's edge and another of the same gauge leads in within 60 m of it, the two are joined by a turning loop beyond the
+edge (`TramEdgeLinks`, the lane `Lane.EdgeLoop`), as if the line had its loop out there. It is there for imported track
+and a player's alike, only in the traffic: nothing is built, drawn or paid for, and no stop or depot is found on it. Double track
+and tracks joined on the map have a way back of their own; trams on single track worked both ways change ends at a
+stop. A line with no room for a depot near its first or last stop now gets one beside any other of its stops. Not yet:
+a depot beyond the map, for a line with no room for one anywhere.
+
 A tram does not yet call at a station on light-rail (railway) track: a tram line partly on such track
 runs over it and calls only at its stops beside tram track.
 
