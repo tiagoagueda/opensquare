@@ -114,6 +114,29 @@ namespace OpenSquare.Core.Transit
         /// <summary>Length of a platform in the street (island, cape or central), metres: as long as their models.</summary>
         public const float PlatformMetres = 30f;
 
+        /// <summary>The longest platform in the street, metres: two 40 m trams coupled.</summary>
+        public const float LongestPlatformMetres = 80f;
+
+        /// <summary>Platforms come in lengths this far apart, metres, so a tram a little longer does not rebuild the street.</summary>
+        const float PlatformStep = 5f;
+
+        /// <summary>
+        /// How long a platform in the street is built (#1322): as long as the longest tram that calls
+        /// (<paramref name="tramMetres"/>, 0 for none yet), every door at the platform, and never shorter than
+        /// <see cref="PlatformMetres"/> nor longer than <see cref="LongestPlatformMetres"/>. Shorter where the street is:
+        /// <paramref name="room"/> metres from the stop to the nearer of its ends (its junctions' edges) leave the
+        /// tapers clear (<see cref="PlatformEndRoom"/>); the last doors of a longer tram stay shut there.
+        /// </summary>
+        public static float PlatformLength(float tramMetres, float room)
+        {
+            double wanted = Math.Ceiling(tramMetres / PlatformStep - 1e-3) * PlatformStep;
+            double fits = Math.Floor((room - PlatformEndRoom) * 2f / PlatformStep) * PlatformStep;
+            return (float)Math.Max(PlatformMetres, Math.Min(LongestPlatformMetres, Math.Min(wanted, fits)));
+        }
+
+        /// <summary>The least left between a lengthened platform and its street's end, metres: the shortest taper and a margin.</summary>
+        public const float PlatformEndRoom = 15f;
+
         /// <summary>Width of a central platform between two tracks, metres: the tracks spread round it where the median is narrower.</summary>
         public const float CentralPlatformMetres = 3f;
 

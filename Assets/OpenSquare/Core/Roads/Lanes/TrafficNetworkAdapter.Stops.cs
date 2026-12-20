@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
 using Unity.Mathematics;
 
 namespace OpenSquare.Core.Roads.Lanes
@@ -34,7 +36,10 @@ namespace OpenSquare.Core.Roads.Lanes
                     paths.Add((trafficLane[i], path));
                     if (!lane.Pocket) bent[lane.Index] = path;
                     if (reverseLane[i] >= 0) paths.Add((reverseLane[i], path.Reversed()));
+                    if (!lane.Pocket) SlowInTapers(shape, lane, path, network.Lanes[trafficLane[i]], reverseLane[i] < 0 ? null : network.Lanes[reverseLane[i]]);
                 }
+
+                KeepKerbsClear(shape, lanes, network, trafficLane, first, end);
 
                 foreach (TramStopShape.Stretch stretch in shape.Stretches)
                 {
@@ -56,6 +61,76 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             if (paths.Count > 0) network.BendLanes(paths, shared);
+        }
+
+        /// <summary>The sideways push of a taper that a driver takes without a thought, m/s²: 32 km/h round <see cref="TramStopShape.LaneRadius"/> (#1322).</summary>
+        const float TaperPush = 2f;
+
+        /// <summary>The slowest a taper makes road traffic, m/s: 15 km/h, where a short street leaves it short (#1322).</summary>
+        const float SlowestTaper = 15f / 3.6f;
+
+        /// <summary>
+        /// A lane's bends off its line and back round a stop are run at the speed of their radius (#1322), like a bend of the
+        /// street (<see cref="Lane.Curves"/>): trams by <see cref="TramCurves.CurveSpeed"/>, cars and buses by
+        /// <see cref="TaperPush"/>. Bicycles keep their speed.
+        /// </summary>
+        static void SlowInTapers(TramStopShape shape, in NetLane lane, Polyline path, Lane forth, Lane back)
+        {
+            if (forth.Kind != LaneKind.Tram && forth.Kind != LaneKind.Driving && forth.Kind != LaneKind.Bus) return;
+            List<(float from, float to, float radius)> tapers = shape.Tapers(lane.Index);
+            if (tapers.Count == 0) return;
+            List<SpeedStretch> there = null, returning = null;
+            foreach ((float from, float to, float radius) in tapers)
+            {
+                float speed = forth.Kind == LaneKind.Tram
+                    ? TramCurves.CurveSpeed(radius, lane.GaugeMm, forth.SpeedLimit)
+                    : math.min(forth.SpeedLimit, math.max(SlowestTaper, math.sqrt(TaperPush * radius)));
+                if (speed >= forth.SpeedLimit) continue;
+                float a = AlongAt(shape, lane, path, from), b = AlongAt(shape, lane, path, to);
+                (there ??= new List<SpeedStretch>()).Add(new SpeedStretch(math.min(a, b), math.max(a, b), speed));
+                if (back != null) (returning ??= new List<SpeedStretch>()).Add(new SpeedStretch(path.Length - math.max(a, b), path.Length - math.min(a, b), speed));
+            }
+
+            forth.Curves = WithCurves(forth.Curves, there);
+            if (back != null) back.Curves = WithCurves(back.Curves, returning);
+        }
+
+        static IReadOnlyList<SpeedStretch> WithCurves(IReadOnlyList<SpeedStretch> curves, List<SpeedStretch> tapers)
+        {
+            if (tapers == null) return curves;
+            if (curves != null) tapers.AddRange(curves);
+            tapers.Sort((a, b) => a.From != b.From ? a.From.CompareTo(b.From) : a.To.CompareTo(b.To));
+            return tapers.ToArray();
+        }
+
+        /// <summary>No bays where a stop takes a parking lane or leads the traffic away from it (#1322, <see cref="TramStopShape.NoParking"/>), besides those closed already.</summary>
+        static void KeepKerbsClear(TramStopShape shape, LaneNetwork lanes, TrafficNetwork network, int[] trafficLane, int first, int end)
+        {
+            for (int i = first; i < end; i++)
+            {
+                NetLane lane = lanes.Lanes[i];
+                if (lane.Type != LaneType.Parking || trafficLane[i] < 0 || lane.Index >= shape.StripCount) continue;
+                List<float2> closed = shape.NoParking(lane.Index, LaneType.Parking.MinWidth());
+                if (closed.Count == 0) continue;
+                Lane kerb = network.Lanes[trafficLane[i]];
+                var stretches = new List<KerbStretch>();
+                if (kerb.NoParking != null) stretches.AddRange(kerb.NoParking);
+                foreach (float2 c in closed)
+                {
+                    float a = AlongAt(shape, lane, kerb.Path, c.x), b = AlongAt(shape, lane, kerb.Path, c.y);
+                    stretches.Add(new KerbStretch(math.min(a, b), math.max(a, b)));
+                }
+
+                stretches.Sort((a, b) => a.From.CompareTo(b.From));
+                for (int k = stretches.Count - 1; k > 0; k--)
+                {
+                    if (stretches[k].From > stretches[k - 1].To) continue;
+                    stretches[k - 1] = new KerbStretch(stretches[k - 1].From, math.max(stretches[k - 1].To, stretches[k].To));
+                    stretches.RemoveAt(k);
+                }
+
+                kerb.NoParking = stretches;
+            }
         }
 
         /// <summary>Whether a lane's line runs against its street's curve.</summary>

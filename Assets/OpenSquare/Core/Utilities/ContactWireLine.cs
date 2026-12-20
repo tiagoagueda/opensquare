@@ -272,6 +272,66 @@ namespace OpenSquare.Core.Utilities
             return Normalise(Vector2.Lerp(part.Rights[i], part.Rights[i + 1], f), part.Rights[i]);
         }
 
+        /// <summary>
+        /// How far a wire's own path lies to the right of its usual line, from the distance along the line and the wire's
+        /// offset, metres (#1322): where the tracks spread round a platform. Null where they run straight on. Not asked for
+        /// in a junction.
+        /// </summary>
+        public Func<float, float, float> Aside;
+
+        /// <summary>Where the given piece starts and ends along the line; false when it has no part in it.</summary>
+        public bool PieceSpan(int piece, out float start, out float end)
+        {
+            foreach (Part part in m_Parts)
+            {
+                if (part.Join || part.Piece != piece) continue;
+                start = part.Start;
+                end = part.Start + part.Length;
+                return true;
+            }
+
+            start = end = 0f;
+            return false;
+        }
+
+        /// <summary>Added supports and those there already stand no nearer to each other than this, metres.</summary>
+        const float LeastApart = 5f;
+
+        /// <summary>
+        /// The supports with those round tram stops whose tracks spread (#1322): one where the tracks start to bend, where
+        /// they are clear of the platform, and the same at its other end, so the wires between follow them. None on the
+        /// platform, but for one longer than a span and a half: two there, a third of the way from each end, clear of the
+        /// shelter in its middle. <paramref name="stops"/> in metres along the line; the line's own ends stay.
+        /// </summary>
+        public List<float> AroundStops(IReadOnlyList<float> stations, IReadOnlyList<(float start, float from, float to, float end)> stops, float spacing)
+        {
+            var result = new List<float>(stations);
+            if (result.Count == 0 || stops == null) return result;
+            var order = new List<(float start, float from, float to, float end)>(stops);
+            order.Sort((a, b) => a.start.CompareTo(b.start));
+            float first = result[0], last = Closed ? float.NaN : result[result.Count - 1], done = float.NegativeInfinity;
+            foreach ((float start, float from, float to, float end) in order)
+            {
+                if (start < done) continue;
+                done = end;
+                var places = new List<float> { start, from, to, end };
+                if (to - from > spacing * 1.5f)
+                {
+                    places.Add(from + (to - from) / 3f);
+                    places.Add(to - (to - from) / 3f);
+                }
+
+                result.RemoveAll(s => s != first && s != last && ((s > from && s < to) || places.Exists(p => Math.Abs(p - s) < LeastApart)));
+                foreach (float place in places)
+                {
+                    if (place > 0f && place < Length && !result.Exists(s => Math.Abs(s - place) < LeastApart)) result.Add(place);
+                }
+            }
+
+            result.Sort();
+            return result;
+        }
+
         /// <summary>Which of the given pieces a distance along the line falls on; in a junction turn, the piece before it.</summary>
         public int PieceAt(float along) => m_Parts.Count == 0 ? 0 : m_Parts[PartAt(along, out _)].Piece;
 
@@ -304,6 +364,7 @@ namespace OpenSquare.Core.Utilities
         {
             if (m_Parts.Count == 0) return Vector3.Zero;
             Part part = m_Parts[PartAt(along, out float local)];
+            if (Aside != null && !part.Join) offset += Aside(along, offset);
             Vector3 result;
             if (!part.Join || Math.Abs(offset) < 1e-4f)
             {

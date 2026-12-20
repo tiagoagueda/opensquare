@@ -18,6 +18,12 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Metres from the centre line, positive to the right.</summary>
         public float Across;
+
+        /// <summary>Its platform's length, metres (#1322, <see cref="TramStops.PlatformLength"/>); 0 for a platform as long as its model.</summary>
+        public float Length;
+
+        /// <summary>The platform's length it is built with, metres.</summary>
+        public float Platform => Length > 0f ? Length : TramStops.PlatformMetres;
     }
 
     /// <summary>
@@ -148,7 +154,7 @@ namespace OpenSquare.Core.Transit
             {
                 if (TramStops.Layout(section, road, tram, stop.Across, out TramStopLayout layout))
                 {
-                    shape.Add(section, layout, shape.MetresAt(math.saturate(stop.T)), low, high);
+                    shape.Add(section, layout, shape.MetresAt(math.saturate(stop.T)), stop.Platform, low, high);
                 }
             }
 
@@ -210,6 +216,79 @@ namespace OpenSquare.Core.Transit
             return shift;
         }
 
+        /// <summary>Where a strip's lane runs aside of its usual line (#1322): metres along the centre line where it starts to bend, is clear, starts back and is back.</summary>
+        public List<(float start, float from, float to, float end)> Bends(int strip)
+        {
+            var bends = new List<(float start, float from, float to, float end)>();
+            foreach (Zone z in m_Zones)
+            {
+                if (strip < z.Path.Length && math.abs(z.Path[strip]) >= 0.01f) bends.Add((z.Start, z.From, z.To, z.End));
+            }
+
+            return bends;
+        }
+
+        /// <summary>
+        /// The bends of a strip's lane off its usual line and back onto it (#1322): metres along the centre line and the
+        /// radius at their tightest, where each taper starts and ends. In order along the street.
+        /// </summary>
+        public List<(float from, float to, float radius)> Tapers(int strip)
+        {
+            var tapers = new List<(float from, float to, float radius)>();
+            foreach (Zone z in m_Zones)
+            {
+                float shift = strip < z.Path.Length ? math.abs(z.Path[strip]) : 0f;
+                if (shift < 0.01f) continue;
+                // The ramp 3x² - 2x³ over a taper of length L bends at most 6 shift / L².
+                tapers.Add((z.Start, z.From, z.In * z.In / (6f * shift)));
+                tapers.Add((z.To, z.End, z.Out * z.Out / (6f * shift)));
+            }
+
+            tapers.Sort((a, b) => a.from.CompareTo(b.from));
+            return tapers;
+        }
+
+        /// <summary>The traffic has left a kerb lane's side once it is this much further from it, metres: nobody parks there (#1322).</summary>
+        const float LeavesKerb = 1f;
+
+        /// <summary>
+        /// Where no car parks in a parking strip because of the stops (#1322): along a cape, which takes the strip, and beside
+        /// the tapers once the lane next to it is away from it; and where an island or a platform leaves the strip narrower
+        /// than a parked car. Metres along the centre line, in order, apart from each other.
+        /// </summary>
+        public List<float2> NoParking(int strip, float leastWidth)
+        {
+            var closed = new List<float2>();
+            foreach (Zone z in m_Zones)
+            {
+                float away = 0f, gone = 1f; // the ramp at which it is closed
+                if (z.Layout.Form == TramStopForm.Cape && strip < z.Path.Length && (strip > z.Layout.Track) == (z.Layout.Far > z.Layout.Near))
+                {
+                    foreach (float path in z.Path) away = math.max(away, math.abs(path));
+                    gone = math.saturate(LeavesKerb / math.max(away, LeavesKerb));
+                }
+                else
+                {
+                    float usual = m_Right[strip] - m_Left[strip], left = z.Right[strip] - z.Left[strip];
+                    if (left >= math.min(usual, leastWidth) - 1e-3f) continue;
+                    gone = math.saturate((usual - leastWidth) / math.max(usual - left, 1e-3f));
+                }
+
+                float share = Unsmooth(gone);
+                closed.Add(new float2(z.Start + z.In * share, z.End - z.Out * share));
+            }
+
+            closed.Sort((a, b) => a.x.CompareTo(b.x));
+            for (int i = closed.Count - 1; i > 0; i--)
+            {
+                if (closed[i].x > closed[i - 1].y) continue;
+                closed[i - 1] = new float2(closed[i - 1].x, math.max(closed[i - 1].y, closed[i].y));
+                closed.RemoveAt(i);
+            }
+
+            return closed;
+        }
+
         /// <summary>Strips of the street it was made for.</summary>
         public int StripCount => m_Left.Length;
 
@@ -262,7 +341,7 @@ namespace OpenSquare.Core.Transit
             }
         }
 
-        void Add(CrossSection section, TramStopLayout layout, float at, float low, float high)
+        void Add(CrossSection section, TramStopLayout layout, float at, float platform, float low, float high)
         {
             int n = m_Left.Length;
             var zone = new Zone
@@ -288,7 +367,7 @@ namespace OpenSquare.Core.Transit
 
             if (taper <= 0f) return; // nothing moves
             taper = math.max(taper, LeastTaper);
-            float half = TramStops.PlatformMetres * 0.5f + Margin;
+            float half = platform * 0.5f + Margin;
             zone.In = math.clamp(at - half - low, LeastTaper, taper);
             zone.Out = math.clamp(high - at - half, LeastTaper, taper);
             zone.From = math.max(at - half, low + zone.In);

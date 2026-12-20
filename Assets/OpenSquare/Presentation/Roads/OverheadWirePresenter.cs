@@ -365,6 +365,7 @@ namespace OpenSquare.Presentation.Roads
                 if (wires.Count > 0) lines[i] = wires;
             }
 
+            ReadStopShapes(lanes);
             CountCatenary(segments, sections, lines);
             FindLevelCrossings(segments, sections);
             List<WireLine> wireLines = FindLines(em, entities, segments, sections, lines);
@@ -867,10 +868,11 @@ namespace OpenSquare.Presentation.Roads
             int first = line.Segments[0];
             // The same wires run along every segment of the line: across its own direction of travel, as the first segment has them.
             List<(float offset, float height, float stagger)> wires = Along(lines[first], !line.Reversed[0]);
+            List<(float start, float from, float to, float end)> stops = FollowStops(path, line, entities, segments, sections, lines); // #1322
             float lowest = float.MaxValue;
             foreach ((float _, float h, float _) in wires) lowest = math.min(lowest, h);
             bool rail = sections[first].Network == TrackNetwork.Rail;
-            List<float> stations = path.PullOffs(path.Stations(rail ? RailSpacing(path) : MastSpacing, lowest, MaxAddedMasts), Contact(wires), Sweep(sections[first]));
+            List<float> stations = path.PullOffs(path.AroundStops(path.Stations(rail ? RailSpacing(path) : MastSpacing, lowest, MaxAddedMasts), stops, MastSpacing), Contact(wires), Sweep(sections[first]));
             // At a level crossing the masts nearest the road stand just clear of it and its pavements, the wires spanning it (#1141).
             List<float> feet = rail && !line.Closed ? MastFeet(sections[first], line.Reversed[0]) : null;
             bool clearAtFirst = true, clearAtLast = true;
@@ -907,10 +909,101 @@ namespace OpenSquare.Presentation.Roads
                                              (k == stations.Count - 1 && m_LevelCrossings.Contains(line.Last) && !clearAtLast))) continue;
 
                 // A segment's own cross-section lies across its own direction: the line's left where it runs the segment backward.
-                AddSupport(sections[i], centre, line.Reversed[p] ? -right : right, mounts[k], rail && TensionAt(line, stations, k, anchors), lines[i]);
+                AddSupport(sections[i], centre, line.Reversed[p] ? -right : right, mounts[k], rail && TensionAt(line, stations, k, anchors), lines[i],
+                    StopShapeOf(entities[i]), StreetMetres(path, line, p, segments[i], StopShapeOf(entities[i]), along));
             }
 
             DrawWires(path, stations, wires, mounts);
+        }
+
+        /// <summary>The shapes of the streets rebuilt round their tram stops (#1286), by segment; none for the others.</summary>
+        readonly Dictionary<Entity, OpenSquare.Core.Transit.TramStopShape> m_StopShapes = new();
+
+        OpenSquare.Core.Transit.TramStopShape StopShapeOf(Entity segment) => m_StopShapes.TryGetValue(segment, out OpenSquare.Core.Transit.TramStopShape shape) ? shape : null;
+
+        void ReadStopShapes(LaneNetworkSingleton lanes)
+        {
+            m_StopShapes.Clear();
+            OpenSquare.Core.Transit.TramStopShape[] shapes = lanes?.Network?.StopShapes;
+            for (int s = 0; shapes != null && s < shapes.Length && s < lanes.Segments.Length; s++)
+            {
+                if (shapes[s] != null) m_StopShapes[lanes.Segments[s]] = shapes[s];
+            }
+        }
+
+        /// <summary>Metres along a street's centre line, as its stops' shape counts them, at a distance along the wires' line on its piece <paramref name="p"/>.</summary>
+        static float StreetMetres(ContactWireLine path, WireLine line, int p, in RoadSegment segment, OpenSquare.Core.Transit.TramStopShape shape, float along)
+        {
+            if (shape == null || !path.PieceSpan(p, out float start, out float end)) return 0f;
+            float share = math.saturate((along - start) / math.max(1e-3f, end - start));
+            return math.lerp(shape.MetresAt(segment.StartT), shape.MetresAt(segment.EndT), line.Reversed[p] ? 1f - share : share);
+        }
+
+        /// <summary>
+        /// Has a line's wires keep over their tracks and lanes where those run aside round a tram stop (#1322):
+        /// a central platform's tracks, a trolleybus's lane past an island or a cape. Returns where they do, metres along the line.
+        /// </summary>
+        List<(float start, float from, float to, float end)> FollowStops(ContactWireLine path, WireLine line, NativeArray<Entity> entities, NativeArray<RoadSegment> segments,
+            CrossSection[] sections, List<(float offset, float height, float stagger)>[] lines)
+        {
+            if (m_StopShapes.Count == 0) return null;
+            List<(float start, float from, float to, float end)> stops = null;
+            var strips = new Dictionary<int, List<int>>(); // the wired strips that move, by piece
+            var streets = new Dictionary<int, RoadSegment>();
+            for (int p = 0; p < line.Segments.Count; p++)
+            {
+                int i = line.Segments[p];
+                OpenSquare.Core.Transit.TramStopShape shape = StopShapeOf(entities[i]);
+                if (shape == null || shape.StripCount != sections[i].Lanes.Count || !path.PieceSpan(p, out float start, out float end)) continue;
+                float m0 = shape.MetresAt(segments[i].StartT), m1 = shape.MetresAt(segments[i].EndT);
+                if (m1 - m0 < 1f) continue;
+                float Along(float metres)
+                {
+                    float share = math.saturate((metres - m0) / (m1 - m0));
+                    return math.lerp(start, end, line.Reversed[p] ? 1f - share : share);
+                }
+
+                foreach ((float offset, float _, float _) in lines[i])
+                {
+                    int strip = StripAt(shape, offset);
+                    if (strip < 0) continue;
+                    foreach ((float s, float from, float to, float e) in shape.Bends(strip))
+                    {
+                        if (!strips.TryGetValue(p, out List<int> moved)) strips[p] = moved = new List<int>();
+                        if (!moved.Contains(strip)) moved.Add(strip);
+                        streets[p] = segments[i];
+                        (float, float, float, float) stop = line.Reversed[p] ? (Along(e), Along(to), Along(from), Along(s)) : (Along(s), Along(from), Along(to), Along(e));
+                        stops ??= new List<(float start, float from, float to, float end)>();
+                        if (!stops.Contains(stop)) stops.Add(stop);
+                    }
+                }
+            }
+
+            if (stops == null) return null;
+            path.Aside = (along, offset) =>
+            {
+                int p = path.PieceAt(along);
+                if (!strips.TryGetValue(p, out List<int> moved)) return 0f;
+                OpenSquare.Core.Transit.TramStopShape shape = StopShapeOf(entities[line.Segments[p]]);
+                float own = line.Reversed[p] ? -offset : offset; // across the street's own way
+                int strip = StripAt(shape, own);
+                if (strip < 0 || !moved.Contains(strip)) return 0f;
+                float shift = shape.PathShift(strip, StreetMetres(path, line, p, streets[p], shape, along));
+                return line.Reversed[p] ? -shift : shift;
+            };
+            return stops;
+        }
+
+        /// <summary>The strip a wire hangs over where no stop moves it.</summary>
+        static int StripAt(OpenSquare.Core.Transit.TramStopShape shape, float offset)
+        {
+            for (int strip = 0; strip < shape.StripCount; strip++)
+            {
+                float2 edges = shape.Usual(strip);
+                if (offset > edges.x && offset < edges.y) return strip;
+            }
+
+            return -1;
         }
 
         /// <summary>
@@ -1113,7 +1206,8 @@ namespace OpenSquare.Presentation.Roads
         /// masts with a span wire between them; a bracket on a tunnel's roof.
         /// <paramref name="across"/> is the segment's own right there.
         /// </summary>
-        void AddSupport(CrossSection section, float3 centre, float3 across, Mount mount, bool tension, List<(float offset, float height, float stagger)> lines)
+        void AddSupport(CrossSection section, float3 centre, float3 across, Mount mount, bool tension, List<(float offset, float height, float stagger)> lines,
+            OpenSquare.Core.Transit.TramStopShape shape = null, float metres = 0f)
         {
             if (mount == Mount.Tunnel)
             {
@@ -1142,7 +1236,7 @@ namespace OpenSquare.Presentation.Roads
             // A side whose pavement is too narrow for a pole has its span wire fixed to the building's front (#1264), where one stands (#1281).
             bool wallLeft = WallAnchored(section, mount, -1f, centre - across * section.HalfWidth, -across, out float3 frontLeft);
             bool wallRight = WallAnchored(section, mount, 1f, centre + across * section.HalfWidth, across, out float3 frontRight);
-            if (tramPoles && !wallLeft && !wallRight && AddTramPoles(centre, across, section, footLeft, footRight))
+            if (tramPoles && !wallLeft && !wallRight && AddTramPoles(centre, across, section, footLeft, footRight, shape, metres))
             {
                 return;
             }
@@ -1329,8 +1423,10 @@ namespace OpenSquare.Presentation.Roads
         /// models are missing or a bracket would have to stretch too far: the
         /// station then gets span-wire masts.
         /// </summary>
-        bool AddTramPoles(float3 centre, float3 across, CrossSection section, float footLeft, float footRight)
+        bool AddTramPoles(float3 centre, float3 across, CrossSection section, float footLeft, float footRight, OpenSquare.Core.Transit.TramStopShape shape, float metres)
         {
+            // Where a track runs aside round a platform, the arms reach it there (#1322).
+            float OffsetOf(int track) => section.LaneOffset(track) + (shape?.PathShift(track, metres) ?? 0f);
             var tracks = new List<int>();
             for (int i = 0; i < section.Lanes.Count; i++)
             {
@@ -1341,7 +1437,7 @@ namespace OpenSquare.Presentation.Roads
             float yawAcross = AssetModels.YawOf(across.xz);
             if (m_TramCentreKey != 0 && tracks.Count == 2 && OnReservation(section, tracks[0], tracks[1]))
             {
-                float o0 = section.LaneOffset(tracks[0]), o1 = section.LaneOffset(tracks[1]);
+                float o0 = OffsetOf(tracks[0]), o1 = OffsetOf(tracks[1]);
                 float stretch = math.abs(o1 - o0) * 0.5f / CentreArm;
                 if (stretch >= CentreStretchMin && stretch <= CentreStretchMax)
                 {
@@ -1357,7 +1453,7 @@ namespace OpenSquare.Presentation.Roads
             bool leftTaken = false, rightTaken = false;
             foreach (int track in tracks)
             {
-                float o = section.LaneOffset(track);
+                float o = OffsetOf(track);
                 bool nearerLeft = math.abs(o - footLeft) <= math.abs(o - footRight);
                 // One bracket per pole: a second track on the same side takes the far pole if it reaches.
                 if (nearerLeft ? leftTaken : rightTaken) nearerLeft = !nearerLeft;
