@@ -180,5 +180,117 @@ namespace OpenSquare.Tests
             Assert.That(MaglevGuideway.EndBlockOverhang, Is.GreaterThan(0f));
             Assert.That(MaglevGuideway.EndBlockLength, Is.InRange(1f, 6f));
         }
+            // ------------------------------------------------------------ the trough, platforms and levels of detail (#1178)
+
+        [Test]
+        public void TheTroughIsAUWithItsFloorAtTheRunningHeight()
+        {
+            (float X, float Y)[] u = MaglevGuideway.TroughOutline(elevated: true);
+            Assert.That(u.Length, Is.EqualTo(8));
+            for (int i = 0; i < u.Length; i++)
+            {
+                Assert.That(u[i].X, Is.EqualTo(-u[u.Length - 1 - i].X).Within(1e-5f), "the same either side");
+                Assert.That(u[i].Y, Is.EqualTo(u[u.Length - 1 - i].Y).Within(1e-5f));
+            }
+
+            Assert.That(u[3].Y, Is.EqualTo(MaglevGuideway.RunningHeight), "the floor where the beam's top is");
+            Assert.That(u[1].Y, Is.EqualTo(MaglevGuideway.TroughWallTop));
+            Assert.That(u[0].Y, Is.EqualTo(MaglevGuideway.RunningHeight - MaglevGuideway.BeamDepth), "a box beam under it in the air");
+            Assert.That(MaglevGuideway.TroughOutline(elevated: false)[0].Y, Is.EqualTo(0f), "on the formation on the ground");
+
+            // About 4.2 m across over its walls, which rise about a metre over the floor (Yamanashi's is so).
+            Assert.That(2f * MaglevGuideway.TroughOuterHalfWidth, Is.InRange(3.8f, 4.6f));
+            Assert.That(MaglevGuideway.TroughWallRise, Is.InRange(0.8f, 1.4f));
+            Assert.That(MaglevGuideway.HalfWidth(true), Is.EqualTo(MaglevGuideway.TroughOuterHalfWidth));
+            Assert.That(MaglevGuideway.HalfWidth(false), Is.EqualTo(MaglevGuideway.TopHalfWidth));
+
+            // The coils face into the trough on each wall, within its height.
+            foreach (int side in new[] { -1, 1 })
+            {
+                (float X, float Y)[] coil = MaglevGuideway.CoilPanel(side);
+                Assert.That(coil.Length, Is.EqualTo(2));
+                Assert.That(Math.Abs(coil[0].X), Is.LessThan(MaglevGuideway.TroughInnerHalfWidth));
+                Assert.That(Math.Sign(coil[0].X), Is.EqualTo(side));
+                foreach ((float _, float y) in coil) Assert.That(y, Is.InRange(MaglevGuideway.RunningHeight, MaglevGuideway.TroughWallTop));
+            }
+        }
+
+        [Test]
+        public void FarOffABeamIsOnePlainBoxAsWideAsItsWidestPart()
+        {
+            foreach (bool trough in new[] { false, true })
+            {
+                (float X, float Y)[] box = MaglevGuideway.CoarseOutline(elevated: true, trough);
+                Assert.That(box.Length, Is.EqualTo(4));
+                Assert.That(box[2].X, Is.EqualTo(MaglevGuideway.HalfWidth(trough)));
+                Assert.That(box[1].Y, Is.EqualTo(trough ? MaglevGuideway.TroughWallTop : MaglevGuideway.RunningHeight));
+                Assert.That(box[0].Y, Is.EqualTo(MaglevGuideway.RunningHeight - MaglevGuideway.BeamDepth));
+                Assert.That(MaglevGuideway.CoarseOutline(elevated: false, trough)[0].Y, Is.EqualTo(0f));
+            }
+
+            Assert.That(MaglevGuideway.CoarseStep, Is.GreaterThan(3f), "coarser than the near sweep");
+        }
+
+        [Test]
+        public void PlatformsStandAtTheCarsFloorClearOfTheGuideway()
+        {
+            // A railway platform is 0.55 m over the track's line; a maglev's stands at its cars' floor.
+            Assert.That(MaglevGuideway.PlatformLift(0.55f), Is.EqualTo(MaglevGuideway.CarFloorHeight - 0.55f).Within(1e-5f));
+            Assert.That(MaglevGuideway.PlatformLift(5f), Is.EqualTo(0f), "never lowered");
+            Assert.That(MaglevGuideway.CarFloorHeight, Is.GreaterThan(MaglevGuideway.FormationOverLine + MaglevGuideway.RunningHeight),
+                "the floor is over the running surface");
+            Assert.That(MaglevGuideway.PlatformEdgeOffset(true), Is.GreaterThan(MaglevGuideway.TroughOuterHalfWidth));
+            Assert.That(MaglevGuideway.PlatformEdgeOffset(false), Is.GreaterThan(MaglevGuideway.TopHalfWidth));
+        }
+
+        [Test]
+        public void MaglevTrackComesAsATroughAndTroughTrainsKeepToIt()
+        {
+            RailRules rules = RailRules.Default();
+            RailRules.Current = rules;
+            try
+            {
+                Assert.That(RailPresets.OffersTrough(RailKind.Maglev, rules), Is.True);
+                Assert.That(RailPresets.OffersTrough(RailKind.HighSpeed, rules), Is.False);
+                Assert.That(RailPresets.OffersTrough(RailKind.Metro, rules), Is.False);
+
+                RailCrossSection beam = RailPresets.Compose(RailKind.Maglev, 2, Electrification.None, rules);
+                RailCrossSection trough = RailPresets.Compose(RailKind.Maglev, 2, Electrification.None, rules, trough: true);
+                Assert.That(beam.Trough, Is.False);
+                Assert.That(trough.Trough, Is.True);
+                Assert.That(trough.Id, Is.EqualTo(beam.Id + "-" + RailPresets.TroughWord));
+                Assert.That(trough.Clone().Trough, Is.True);
+                Assert.That(RailPresets.Compose(RailKind.HighSpeed, 2, Electrification.Overhead, rules, trough: true).Trough, Is.False, "only maglev");
+
+                RailPresets.ResetToBuiltIn();
+                Assert.That(RailPresets.Get(trough.Id)?.Trough, Is.True, "a preset, so a segment keeps it through its id");
+                Assert.That(RailPicker.With(beam, rules, trough: true), Is.EqualTo(trough.Id));
+                Assert.That(RailPicker.With(trough, rules, trough: false), Is.EqualTo(beam.Id));
+                Assert.That(RailPicker.With(trough, rules, tracks: 1), Does.EndWith("-" + RailPresets.TroughWord), "a change of tracks keeps it");
+
+                OpenSquare.Core.Transit.TransitVehicleType onBeam = new OpenSquare.Core.Transit.TransitVehicleType { Id = "test.beam", Mode = OpenSquare.Core.Transit.TransitMode.Maglev, GaugeMm = RailRules.StandardGaugeMm };
+                Assert.That(onBeam.Trough, Is.False);
+                byte lane = (byte)(RailKind.Maglev + 1);
+                int g = RailRules.StandardGaugeMm;
+                Assert.That(OpenSquare.Core.Transit.TrainRoutes.CanRun(onBeam, g, lane, g, false, false, false), Is.True);
+                Assert.That(OpenSquare.Core.Transit.TrainRoutes.CanRun(onBeam, g, lane, g, false, false, false, default, false, troughTrack: true), Is.False, "a T-beam train cannot wrap round a trough");
+                var inTrough = new OpenSquare.Core.Transit.TransitVehicleType
+                {
+                    Id = "test.trough", Mode = OpenSquare.Core.Transit.TransitMode.Maglev, GaugeMm = g,
+                    Spec = new OpenSquare.Core.Assets.VehicleSpec { RunningGear = OpenSquare.Core.Assets.RunningGear.Trough },
+                };
+                Assert.That(inTrough.Trough, Is.True);
+                Assert.That(OpenSquare.Core.Transit.TrainRoutes.CanRun(inTrough, g, lane, g, false, false, false, default, false, troughTrack: true), Is.True);
+                Assert.That(OpenSquare.Core.Transit.TrainRoutes.CanRun(inTrough, g, lane, g, false, false, false), Is.False, "nor a trough train on a T-beam");
+                Assert.That(OpenSquare.Core.Assets.AssetDefinition.Parse("id = \"jp\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\nwidth_m = 2.9\ndepth_m = 24.0\nheight_m = 4.5\n"
+                    + "[vehicle]\nmode = \"rail\"\nmax_speed_kmh = 500\npassengers = 80\nrole = \"train\"\nrunning_gear = \"trough\"\n").Spec.RunningGear,
+                    Is.EqualTo(OpenSquare.Core.Assets.RunningGear.Trough), "the key a vehicle's file names it by");
+            }
+            finally
+            {
+                RailRules.Current = null;
+                RailPresets.ResetToBuiltIn();
+            }
+        }
     }
 }

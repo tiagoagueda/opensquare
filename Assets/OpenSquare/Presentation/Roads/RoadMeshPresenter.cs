@@ -719,13 +719,15 @@ namespace OpenSquare.Presentation.Roads
             if (!anyRoad && look == OpenSquare.Core.Rail.TrackLook.Guideway)
             {
                 m_GuidewayTurns.Clear();
+                bool trough = false;
                 for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
                 {
                     NetTurn turn = m_LanesFor.Turns[t];
                     if (m_LanesFor.Lanes[turn.From].Type == LaneType.Rail && m_LanesFor.Lanes[turn.To].Type == LaneType.Rail) m_GuidewayTurns.Add((turn.Curve, turn.Diverging));
+                    trough |= m_LanesFor.Lanes[turn.From].Trough;   // a trough's switch (#1178)
                 }
 
-                m_Builder.AddMaglevThrough(m_GuidewayTurns, deck);
+                m_Builder.AddMaglevThrough(m_GuidewayTurns, deck, trough);
                 return;
             }
 
@@ -876,7 +878,22 @@ namespace OpenSquare.Presentation.Roads
             public GameObject GameObject;
             public Mesh Mesh;
             public MeshRenderer Renderer;
+
+            /// <summary>
+            /// Its far level of detail (#1178), only while one of its roads draws parts near and far
+            /// differently (a maglev's guideway): a child renderer of the plain stand-ins, and the
+            /// group that switches between the two by the chunk's size on the screen.
+            /// </summary>
+            public Mesh FarMesh;
+            public MeshRenderer FarRenderer;
+            public LODGroup Lod;
         }
+
+        /// <summary>
+        /// Below this share of the screen's height a chunk with levels of detail draws its far mesh (#1178): a 256 m chunk
+        /// about 1.5 km off with the default camera, scaled by the graphics settings' object detail (<c>QualitySettings.lodBias</c>).
+        /// </summary>
+        const float FarChunkScreenHeight = 0.12f;
 
         /// <summary>While a city import's streets are coming, its chunks are put together at most this often, seconds (issue #1100).</summary>
         const float HeldChunkSeconds = 1f;
@@ -943,14 +960,69 @@ namespace OpenSquare.Presentation.Roads
             m_ChunkVertices.Clear();
             m_ChunkNormals.Clear();
             m_ChunkUvs.Clear();
-            foreach (List<int> part in m_Parts.Values) part.Clear();
+            bool levels = false;
             for (int m = 0; m < members.Count; m++)
             {
                 RoadMeshPiece piece = members[m].Piece;
-                int first = m_ChunkVertices.Count;
                 m_ChunkVertices.AddRange(piece.Vertices);
                 m_ChunkNormals.AddRange(piece.Normals);
                 m_ChunkUvs.AddRange(piece.Uvs);
+                levels |= piece.LodRuns.Length > 0;
+            }
+
+            // Near (or the only level), then the far one where a road has levels of detail (#1178).
+            FillParts(members, far: false);
+            WriteChunkMesh(chunk.Mesh, chunk.Renderer);
+            if (levels)
+            {
+                if (chunk.FarRenderer == null)
+                {
+                    var far = new GameObject("Far");
+                    far.transform.SetParent(chunk.GameObject.transform, false);
+                    chunk.FarMesh = new Mesh { name = chunk.GameObject.name + " far" };
+                    chunk.FarMesh.MarkDynamic();
+                    far.AddComponent<MeshFilter>().sharedMesh = chunk.FarMesh;
+                    chunk.FarRenderer = far.AddComponent<MeshRenderer>();
+                    chunk.FarRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    chunk.Lod = chunk.GameObject.AddComponent<LODGroup>();
+                }
+
+                FillParts(members, far: true);
+                WriteChunkMesh(chunk.FarMesh, chunk.FarRenderer);
+                chunk.FarRenderer.gameObject.SetActive(true);
+                chunk.Lod.enabled = true;
+                chunk.Lod.SetLODs(new[]
+                {
+                    new LOD(FarChunkScreenHeight, new Renderer[] { chunk.Renderer }),
+                    new LOD(0f, new Renderer[] { chunk.FarRenderer }),
+                });
+                chunk.Lod.RecalculateBounds();
+            }
+            else if (chunk.Lod != null)
+            {
+                // No road here draws levels of detail any more: the near mesh alone, always.
+                chunk.Lod.SetLODs(new[] { new LOD(0f, new Renderer[] { chunk.Renderer }) });
+                chunk.Lod.enabled = false;
+                chunk.FarRenderer.gameObject.SetActive(false);
+                chunk.FarMesh.Clear();
+                chunk.Renderer.enabled = true;
+            }
+
+            ChunksBuilt++;
+        }
+
+        /// <summary>
+        /// Gathers the members' triangles into <see cref="m_Parts"/>, a part for each material (the carriageways under
+        /// snow in their step's part), as drawn near or far off (#1178: a piece's runs for the other level left out).
+        /// </summary>
+        void FillParts(IReadOnlyList<View> members, bool far)
+        {
+            foreach (List<int> part in m_Parts.Values) part.Clear();
+            int first = 0;
+            for (int m = 0; m < members.Count; m++)
+            {
+                RoadMeshPiece piece = members[m].Piece;
+                bool runs = piece.LodRuns.Length > 0;
                 for (int k = 0; k < piece.SubMeshes.Length; k++)
                 {
                     int surface = piece.SubMeshes[k];
@@ -958,10 +1030,22 @@ namespace OpenSquare.Presentation.Roads
                     int partKey = surface * 16 + step;
                     if (!m_Parts.TryGetValue(partKey, out List<int> part)) m_Parts[partKey] = part = new List<int>();
                     int[] triangles = piece.Triangles[k];
-                    for (int t = 0; t < triangles.Length; t++) part.Add(first + triangles[t]);
+                    for (int t = 0; t < triangles.Length; t += 3)
+                    {
+                        if (runs && !piece.DrawnAt(k, t, far)) continue;
+                        part.Add(first + triangles[t]);
+                        part.Add(first + triangles[t + 1]);
+                        part.Add(first + triangles[t + 2]);
+                    }
                 }
-            }
 
+                first += piece.Vertices.Length;
+            }
+        }
+
+        /// <summary>The chunk's vertices and <see cref="m_Parts"/> into one mesh, a submesh for each material, and the renderer's materials.</summary>
+        void WriteChunkMesh(Mesh chunkMesh, MeshRenderer renderer)
+        {
             m_PartKeys.Clear();
             foreach (KeyValuePair<int, List<int>> pair in m_Parts)
             {
@@ -969,7 +1053,6 @@ namespace OpenSquare.Presentation.Roads
             }
 
             m_PartKeys.Sort();
-            Mesh chunkMesh = chunk.Mesh;
             chunkMesh.Clear();
             chunkMesh.indexFormat = m_ChunkVertices.Count > 65000
                 ? UnityEngine.Rendering.IndexFormat.UInt32
@@ -989,14 +1072,14 @@ namespace OpenSquare.Presentation.Roads
             }
 
             chunkMesh.RecalculateBounds();
-            chunk.Renderer.sharedMaterials = materials;
-            ChunksBuilt++;
+            renderer.sharedMaterials = materials;
         }
 
         static void DestroyChunk(Chunk chunk)
         {
             Destroy(chunk.GameObject);
             Destroy(chunk.Mesh);
+            if (chunk.FarMesh != null) Destroy(chunk.FarMesh);
         }
 
         void ClearAll()

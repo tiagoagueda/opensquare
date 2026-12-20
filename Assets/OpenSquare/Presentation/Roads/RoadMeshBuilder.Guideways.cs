@@ -26,12 +26,12 @@ namespace OpenSquare.Presentation.Roads
                 ? RailRules.Current.LookOf(rail.Kind) : TrackLook.Ballasted;
 
         /// <summary>One track's guideway or tube along a section, centred <paramref name="middle"/> to the right of its centre line.</summary>
-        void AddGuidewayTrack(in Bezier3 centre, float length, float middle, TrackLook look)
+        void AddGuidewayTrack(in Bezier3 centre, float length, float middle, TrackLook look, bool trough = false)
         {
-            // A maglev's beam (#1178, RoadMeshBuilder.Maglev.cs): a box where it is in the air, standing on the formation on the ground.
+            // A maglev's beam or trough (#1178, RoadMeshBuilder.Maglev.cs): a box where it is in the air, standing on the formation on the ground.
             if (look == TrackLook.Guideway)
             {
-                AddMaglevBeam(centre, length, middle, elevated: m_OnDeck, MaglevSpeed(RailKind.Maglev));
+                AddMaglevBeam(centre, length, middle, elevated: m_OnDeck, MaglevSpeed(RailKind.Maglev), trough: trough);
                 return;
             }
 
