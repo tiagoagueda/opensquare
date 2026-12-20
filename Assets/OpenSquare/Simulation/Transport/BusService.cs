@@ -921,6 +921,12 @@ namespace OpenSquare.Simulation.Transport
                     }
                 }
 
+                // A coach crosses where there is no road by a car shuttle that takes coaches (#1197, BusService.Shuttles.cs).
+                if (arrivals.Count == 0 && line.Mode == TransitMode.Coach && CoachBridge != null && CoachBridge(from.Position, to.Position))
+                {
+                    foreach ((int lane, float along) q in to.Candidates) arrivals.Add(q);
+                }
+
                 return arrivals.Count > 0;
             }
 
@@ -1301,8 +1307,8 @@ namespace OpenSquare.Simulation.Transport
             var g = new TransitGraph();
             foreach (Line line in m_Lines)
             {
-                // Freight trains take nobody (#207).
-                if (line.Freight) continue;
+                // Freight trains take nobody (#207); car shuttles' passengers ride in their vehicles (#1197).
+                if (line.Freight || CarriesVehicles(line)) continue;
                 foreach (Point p in line.Round)
                 {
                     // The map edge is no stop people in town walk to (riders from outside: #212).
@@ -2255,7 +2261,11 @@ namespace OpenSquare.Simulation.Transport
                 m_Sim.SetVehicleHeld(agent, -1);
                 m_NoRailwayPast.Remove(agent);
                 if (arrived) Arrived(line, run, agent); // metres run, and the track its tail still stands on
-                if (arrived && run.ShortLeg)
+                if (arrived && CoachAtGate(line, run, tick))
+                {
+                    // A coach at a car-shuttle terminal: checked in, it waits for the train (#1197, BusService.Shuttles.cs).
+                }
+                else if (arrived && run.ShortLeg)
                 {
                     // At a passing place short of its stop (#204): it waits there, doors shut, and goes on as soon as the single track ahead is its own.
                     run.Lane = run.NextLane;
@@ -2280,6 +2290,7 @@ namespace OpenSquare.Simulation.Transport
                 }
                 else
                 {
+                    ForgetCoachLeg(line, run); // #1197
                     Strand(run.Load.Riders, tick);
                     run.Load.Riders.Clear();
                     run.At = -1;
@@ -2440,6 +2451,13 @@ namespace OpenSquare.Simulation.Transport
                 {
                     CrossOver(line, from, to, ref fromLane, ref fromDistance);
                 }
+            }
+
+            // A coach whose way is by car shuttle drives to the terminal instead (#1197, BusService.Shuttles.cs).
+            if (!goingOn && CoachToShuttle(line, run, fromLane, fromDistance, to, tick))
+            {
+                if (leavesTerminus) LeaveTerminus(line, run, tick, hour);
+                return;
             }
 
             m_HeldBack = false;
@@ -2656,7 +2674,7 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         bool QueueOutsideRiders(Line line, int index, ulong tick, int hour)
         {
-            if (line.OutsideIndex < 0 || index < 0 || index >= line.Round.Count)
+            if (line.OutsideIndex < 0 || index < 0 || index >= line.Round.Count || CarriesVehicles(line)) // a car shuttle's come by car (#1197)
             {
                 return false;
             }

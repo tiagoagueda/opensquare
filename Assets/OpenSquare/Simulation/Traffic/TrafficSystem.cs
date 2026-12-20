@@ -145,6 +145,9 @@ namespace OpenSquare.Simulation.Traffic
                 WindowAt = DeliveryWindowAt,
                 Calendar = CalendarNow,
             };
+            // Lorries by car shuttle where one beats the road (#1197, CarShuttleSystem.TakeLorry).
+            Freight.Shuttle = (shipment, vehicle, handling, from, to, tick) =>
+                !DemoActive && (OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(shipment, vehicle, handling, from, to, TravelTimes, tick) ?? false);
             m_ClockQuery = GetEntityQuery(typeof(SimClock));
             TravelTimes = new TrafficTravelTimes(() => Sim)
             {

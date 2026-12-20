@@ -99,6 +99,8 @@ namespace OpenSquare.Simulation.Transport
             // Taxi rides that ended (issue #184): dropped off, or no taxi came.
             TaxiSystem taxis = TaxiSystem.Of(World);
             taxis?.TakeOutcomes(inbox, buses?.Book.Modes);
+            // Car trips by car shuttle that ended (issue #1197): driven off the train and on to where they went.
+            CarShuttleSystem.Of(World)?.TakeOutcomes(inbox);
             // Shared bikes and scooters (issue #175): the stations' stock as it is now.
             BikeShareFleet sharing = BikeShareSystem.Of(World)?.Fleet;
             // Car ferries (issue #215): a way over the water for drivers.
@@ -165,6 +167,12 @@ namespace OpenSquare.Simulation.Transport
 
                 // Their car or bike is at a park-and-ride site: back there by public transport, then home in it (issue #180).
                 if (ParkAndRideHome(t, routeCosts, fares, graph, members, day, buses, movers, clock, inbox))
+                {
+                    continue;
+                }
+
+                // In or out of the map by a car shuttle to beyond its edge (issue #1197): people from outside who came by it go home by it.
+                if (ShuttleBeyond(t, clock.Tick))
                 {
                     continue;
                 }
@@ -312,10 +320,9 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                if (choice.Mode == TripMode.Car && shuttleCar.Ok && TakeShuttle(shuttleCar, weight, clock.Tick, buses))
+                if (choice.Mode == TripMode.Car && shuttleCar.Ok && TakeShuttle(shuttleCar, t, weight, clock.Tick, buses))
                 {
-                    // On a car shuttle: the cars queue, ride and drive off in the shuttle's terminals and trains, not driven through traffic on the roads to and from them; the trip takes its planned time.
-                    inbox.Add(Outcome(t, TravelMode.Car, (int)math.ceil(shuttleCar.Seconds), true));
+                    // On a car shuttle: driven to the terminal through traffic, queued, carried and driven on; it reports back when it gets there (CarShuttleSystem.TakeOutcomes above).
                     continue;
                 }
 
