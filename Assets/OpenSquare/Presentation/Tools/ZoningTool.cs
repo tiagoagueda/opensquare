@@ -199,12 +199,19 @@ namespace OpenSquare.Presentation.Tools
             return "\n" + note;
         }
 
+        // The main use of each zone value, kept while the zone stays the same (the plots near the pointer are checked every frame).
+        static readonly ZoneRules[] s_UseOf = new ZoneRules[256];
+        static readonly BuildingUse[] s_Use = new BuildingUse[256];
+
         /// <summary>The use a zone mostly grows (as the developers weigh it), whose steepest plot decides whether anything grows.</summary>
-        static BuildingUse MainUse(ZoneRules zone)
+        static BuildingUse MainUse(byte value, ZoneRules zone)
         {
+            if (s_UseOf[value] == zone) return s_Use[value];
             long[] weights = DevelopmentSystem.UseWeights(zone);
             int use = 0;
             for (int u = 1; u < weights.Length; u++) if (weights[u] > weights[use]) use = u;
+            s_UseOf[value] = zone;
+            s_Use[value] = (BuildingUse)use;
             return (BuildingUse)use;
         }
 
@@ -220,7 +227,7 @@ namespace OpenSquare.Presentation.Tools
             use = BuildingUse.Housing;
             ZoneRules zone = ZoneCatalog.FromValue(plot.Zone);
             if (zone == null || !zone.AllowsBuildings) return false;
-            use = MainUse(zone);
+            use = MainUse(plot.Zone, zone);
             max = SlopedSite.MaxSlope((int)use);
             SlopeSurvey ground = BuildingPlacement.Survey(map, plot.Area);
             slope = ground.Slope;
