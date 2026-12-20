@@ -69,14 +69,21 @@ tool this machine lacks is skipped with a line saying what to install
 `--strict`, a missing tool fails it instead. It needs no Unity. The workflow
 calls the same script, so the two cannot drift.
 
-With `--jobs N` up to N checks run at once (CI passes the machine's processor
-count): those that need the built solution start after it, `format` runs last,
+With `--jobs N` up to N checks run at once (CI: four): those that need the built solution start after it, `format` runs last,
 and each check's output is printed whole, in the usual order. Each test run
 writes a `.trx` of its own to `DotNet/TestResults`: `dotnet-results`,
 `dotnet-results-pt-PT`, `strings-results`, `strings-results-pt-PT`. The same
 tests therefore run in two processes at once. Each has a temporary folder of
 its own, but **a test that opens a port asks for any free one** (port 0), and
 one that writes anywhere else takes a name of its own.
+
+**Memory sets the number, not processors.** CI's container has 3 GB and no
+swap. Six at once went over it, and Linux then killed a process: a test run
+ended with "Test host process crashed", or a check that only warns lost its
+result without failing the job. With more than one job, .NET therefore leaves
+no compiler waiting after a build (about 1 GB). In a container the summary
+says how much memory was in use at most, and the job fails if any process was
+killed for memory.
 
 An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
@@ -219,7 +226,7 @@ Rules for keeping it working:
 `node:22-bookworm` container, as Postulo's CI does, installs Git LFS, checks
 out with the LFS files, sets up .NET 10 and runs `Tools/ci/check.sh`
 ([Checking a change](#checking-a-change-as-ci-does)): `DotNet/OpenSquare.Pure.sln`,
-then again under pt-PT, and the other checks below, as many at once as the machine has processors. The test results (`.trx`, one per run) are an
+then again under pt-PT, and the other checks below, four at once. The test results (`.trx`, one per run) are an
 artifact of the run. Last, it runs `Tools/assets/check_generated.py`, which
 fails when an asset generator writes a package file other than the
 committed one (a generator that is not byte-stable across machines, or a

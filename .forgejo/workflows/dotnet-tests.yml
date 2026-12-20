@@ -63,7 +63,7 @@ jobs:
       - name: Check the change
         # The same script a contributor runs (Tools/ci/check.sh, issues #1033
         # and #1035), so the two cannot drift. It runs every check even when
-        # an earlier one failed, as many at once as there are processors,
+        # an earlier one failed, four at once (the container has 3 GB),
         # prints a summary and fails if any did. In
         # order: the build, the tests twice (the second under pt-PT, issue #525), the
         # translation template (warnings only, issue #594), the Unity-free
@@ -78,9 +78,9 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           if [ "$REF" = refs/heads/weblate ]; then
-            bash Tools/ci/check.sh --jobs "$(nproc)" --only strings,strings-pt,i18n,secrets
+            bash Tools/ci/check.sh --jobs 4 --only strings,strings-pt,i18n,secrets
           else
-            bash Tools/ci/check.sh --jobs "$(nproc)" --skip powershell
+            bash Tools/ci/check.sh --jobs 4 --skip powershell
           fi
       - name: Upload test results
         if: always()
