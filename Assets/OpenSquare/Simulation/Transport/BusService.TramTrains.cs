@@ -111,7 +111,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Hold(run, under);
-            if (!onRailway)
+            HoldTail(run);
+            if (!onRailway && !InTramSection(run, agent))
             {
                 run.Onward.Clear(); // in the street: it asks for the railway again
                 return;
@@ -163,12 +164,13 @@ namespace OpenSquare.Simulation.Transport
                 m_TramWay.NextStretch(step, out int now, out int until);
                 List<long> mine = m_TramWay.Blocks(now, until);
                 if (!mine.TrueForAll(run.Blocks.Contains)) Hold(run, mine);
+                run.Onward.RemoveAll(mine.Contains); // claimed before its last stop in the street (#1310): now its leg's
                 from = until + 1;
             }
 
             if (!m_TramWay.NextStretch(from, out int first, out int last))
             {
-                m_Sim.SetVehicleHeld(run.Agent, -1);
+                if (!HeldForRailwayPastStop(line, run, agent, step, tick, ask)) m_Sim.SetVehicleHeld(run.Agent, -1);
                 return;
             }
 
@@ -186,6 +188,12 @@ namespace OpenSquare.Simulation.Transport
             int toIndex = run.FromDepot || run.At < 0 ? 0 : (run.At + 1) % line.Round.Count;
             int endLane = m_TramWay.Leaves(last) ? -1 : agent.Route.Steps[last].Traversable;
             List<long> claim = ClaimFor(line, way, endLane, agent.Route.EndOffset, toIndex, line.Profile, out List<long> onward, out _);
+            ClaimRailway(line, run, claim, onward, tick);
+        }
+
+        /// <summary>A tram-train at a signal in the street takes the railway it asks for and goes, or waits its turn and asks again shortly. Whether it goes.</summary>
+        bool ClaimRailway(Line line, Run run, List<long> claim, List<long> onward, ulong tick)
+        {
             if (Free(claim, run) && !Yields(line, run, claim, tick))
             {
                 Hold(run, claim);
@@ -194,13 +202,94 @@ namespace OpenSquare.Simulation.Transport
                 run.WaitingSince = NotWaiting;
                 run.Wants.Clear();
                 m_Sim.SetVehicleHeld(run.Agent, -1);
-                return;
+                return true;
             }
 
             if (run.WaitingSince == NotWaiting) run.WaitingSince = tick;
             run.Wants.Clear();
             run.Wants.AddRange(claim);
             run.ReadyTick = tick + (ulong)BlockWaitTicks;
+            return false;
+        }
+
+        /// <summary>Whether a tram-train stands or runs in a single-track tram section of the street.</summary>
+        bool InTramSection(Run run, TrafficAgent agent)
+        {
+            int lane = run.Agent < 0 ? run.Lane : -1;
+            if (agent != null && agent.Spawned)
+            {
+                int t = agent.CurrentStep.Traversable;
+                lane = m_Sim.Network.IsTurnTraversable(t) ? m_Sim.Network.Turns[m_Sim.Network.TurnOf(t)].ToLane : t;
+            }
+
+            return m_Sim.SingleTrackSections.SectionOfLane(lane) >= 0;
+        }
+
+        /// <summary>Trams whose stop in a single-track section leads to no railway before others can pass: their trip and its end lane. Worked out from the tracks, so not saved.</summary>
+        readonly Dictionary<int, int> m_NoRailwayPast = new Dictionary<int, int>();
+
+        /// <summary>
+        /// A tram-train whose leg ends at a stop inside a single-track section that leads on to the railway
+        /// (#1310): it is let into the section only with the railway beyond it claimed too, as a train that stops
+        /// in single track is (<see cref="ClaimFor"/>). Otherwise it would stand there waiting for the railway
+        /// while the tram on it waits for the section. Whether it is held before the section.
+        /// </summary>
+        bool HeldForRailwayPastStop(Line line, Run run, TrafficAgent agent, int step, ulong tick, bool ask)
+        {
+            int wait = m_TramWay.WaitBeforeEndSection(step);
+            if (wait < 0 || run.Onward.Count > 0 || (agent.Spawned && agent.Granted && wait == step + 1)) return false;
+            if (MetresTo(agent, step, wait) > TramSignals.DetectorMetres) return false; // not at the signal yet
+            int turn = m_Sim.Network.TurnOf(agent.Route.Steps[wait].Traversable);
+            if (ask && tick < run.ReadyTick && m_Sim.VehicleHeldAt(run.Agent) == turn) return true; // asked a moment ago
+            if (m_NoRailwayPast.TryGetValue(run.Agent, out int end) && end == agent.EndLane) return false;
+            List<long> claim = RailwayPastStop(line, run, agent);
+            if (claim == null)
+            {
+                m_NoRailwayPast[run.Agent] = agent.EndLane;
+                return false;
+            }
+
+            m_Sim.SetVehicleHeld(run.Agent, turn);
+            return !ask || tick < run.ReadyTick || !ClaimRailway(line, run, claim, claim, tick);
+        }
+
+        /// <summary>
+        /// The railway a tram-train needs after the stop it is going to, when the line's way on from there comes to
+        /// it on single track all the way, past any other stops in it: the blocks it would claim there
+        /// (<see cref="ClaimFor"/>). Null when trams can pass before it, or it does not go to the railway.
+        /// </summary>
+        List<long> RailwayPastStop(Line line, Run run, TrafficAgent agent)
+        {
+            int at = run.FromDepot || run.At < 0 ? 0 : (run.At + 1) % line.Round.Count;
+            int lane = agent.EndLane;
+            float along = agent.EndDistance;
+            for (int legs = 0; legs < line.Round.Count; legs++)
+            {
+                int next = (at + 1) % line.Round.Count;
+                Point to = line.Round[next];
+                if (!to.Reachable) return null;
+                if (ReverseHere(line, at)) CrossOver(line, line.Round[at], to, ref lane, ref along);
+                Route route = Best(line.Travel, line.Profile, lane, along, to, out int endLane, out float endAlong);
+                if (route == null) return null;
+                LayOutWay(route);
+                bool railway = m_TramWay.NextStretch(0, out int first, out int last);
+                for (int i = 0; i < (railway ? first : route.Steps.Count); i++)
+                {
+                    if (!m_Sim.Network.IsTurnTraversable(route.Steps[i].Traversable) && m_TramWay.SectionOf(i) < 0) return null;
+                }
+
+                if (railway)
+                {
+                    int stopsOn = m_TramWay.Leaves(last) ? -1 : route.Steps[last].Traversable;
+                    return ClaimFor(line, m_TramWay.Blocks(first, last), stopsOn, route.EndOffset, next, line.Profile, out _, out _);
+                }
+
+                lane = endLane;
+                along = endAlong;
+                at = next;
+            }
+
+            return null;
         }
 
         /// <summary>Metres from a vehicle's front to the start of step <paramref name="to"/> of its route.</summary>
