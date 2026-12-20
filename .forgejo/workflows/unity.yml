@@ -115,12 +115,7 @@ jobs:
           $code = $LASTEXITCODE
           Copy-Item (Join-Path $dir 'Logs\ci-editmode.log') $out -ErrorAction SilentlyContinue
           if (Test-Path $xml) {
-            $run = ([xml](Get-Content $xml -Raw)).'test-run'
-            "Tests ($tier): $($run.total) total, $($run.passed) passed, $($run.failed) failed, $($run.skipped) skipped"
-            foreach ($t in ([xml](Get-Content $xml -Raw)).SelectNodes("//test-case[@result='Failed']")) {
-              "FAILED $($t.fullname)"
-              "  $($t.failure.message.InnerText.Trim())"
-            }
+            & (Join-Path $dir 'Tools\ci\test-summary.ps1') $xml "Tests ($tier)"
           } else {
             'No test results: Unity did not run the tests. Last lines of its log:'
             Get-Content (Join-Path $dir 'Logs\ci-editmode.log') -Tail 80 -ErrorAction SilentlyContinue
@@ -167,12 +162,7 @@ jobs:
           $code = $LASTEXITCODE
           Copy-Item (Join-Path $dir 'Logs\ci-playmode.log') $out -ErrorAction SilentlyContinue
           if (Test-Path $xml) {
-            $run = ([xml](Get-Content $xml -Raw)).'test-run'
-            "Play-mode tests: $($run.total) total, $($run.passed) passed, $($run.failed) failed, $($run.skipped) skipped"
-            foreach ($t in ([xml](Get-Content $xml -Raw)).SelectNodes("//test-case[@result='Failed']")) {
-              "FAILED $($t.fullname)"
-              "  $($t.failure.message.InnerText.Trim())"
-            }
+            & (Join-Path $dir 'Tools\ci\test-summary.ps1') $xml "Play-mode tests"
           } else {
             'No play-mode test results: Unity did not run the tests. Last lines of its log:'
             Get-Content (Join-Path $dir 'Logs\ci-playmode.log') -Tail 80 -ErrorAction SilentlyContinue

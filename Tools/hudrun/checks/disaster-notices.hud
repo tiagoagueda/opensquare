@@ -11,8 +11,6 @@ press newgame.layout.any
 set newgame.year 2026
 press newgame.start
 waitcity
-# As fast as the machine can: the strikes are hours of game time after their warnings (issue #1304).
-key Period
 key Period
 key Period
 key Period
