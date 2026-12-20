@@ -563,6 +563,47 @@ joints (`joints_m = []`, `carried_m = [[4.0, -4.0]]`), and then needs no
 section nodes: it keeps both its bogies on the track through a curve
 instead of turning with the track at its front.
 
+### The shipped vehicles in sections (#1330)
+
+Every articulated tram, bus and lorry of the base packages is built in
+sections, and every tram has the table, the one-piece ones with one section.
+
+| Vehicles | Sections | Carried by |
+|---|---|---|
+| `core.europe-vehicles`: the long modern tram | 3 | two axles under each end section, the middle one hung |
+| its articulated bus and trolleybus (and their left-hand twins) | 2 | road: the front section's two axles, then the trailing one |
+| its bi-articulated bus | 3 | road, as above, one axle for each trailing section |
+| its articulated lorry and timber lorry | 2, no bellows | road: a tractor of three axles and a semi-trailer of three, turning about the kingpin |
+| `cn-tram`, `de-tram`, `es-tram`, `it-tram`, `jp-tram`, `pt-tram`, `uk-tram` | 5 | three bogies, sections 2 and 4 hung |
+| `fr-tram`, `ch-tram`, `pt-light-metro` | 7 | four bogies, every second section hung |
+| `us-streetcar` | 3 | two bogies, the middle section hung |
+| `us-light-rail` | 2 | three bogies, the middle one shared under the joint |
+| `pt-lisbon-articulated-tram` | 3 | three bogies, one to a section |
+| `fr-articulated-bus` | 2 | road |
+| `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
+| Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
+| the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
+
+The joints and bogies are where the drawing has them; where a real type's
+drawing was not to hand, their places are estimates. What types like these
+have: Siemens' Combino alternates wheeled and suspended sections, five
+modules on three bogies in Poznań; CAF's Urbos of five cars stands on three
+bogies; Porto's seven-module Eurotram stands on eight axles (Wikipedia,
+"Siemens Combino", "CAF Urbos", "Socimi Eurotram"). So `axles` in some
+files was corrected to two for each bogie drawn: 6 for `es-tram`, `uk-tram` and
+`cn-tram` (were 10), 8 for `ch-tram` (was 14), 4 for `us-streetcar`
+(was 6) and 2 for `pt-lisbon-two-axle-tram` (was 4). The semi-trailer's
+kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
+trailer's rear and 2.04 m from it to any point of the trailer's front.
+
+In the generators, `europe_vehicles.split(m, joints, carried)` makes the
+section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them;
+`vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
+stops the generator at a part outside the sections, a section that does not
+reach its joints or is carried outside its body, or a door outside its own
+section. `ArticulatedVehiclePackTests`
+checks the table, the model's nodes and the axles of each.
+
 ### Car parks, depots and stops
 
 Car parks, bus and tram depots and stops add a `[transport]` table with what they
@@ -2307,7 +2348,8 @@ dark bellows, twin tyres on each axle 1.7 m apart over the tyre paths, the
 guide wheels in a V over the rail, and the pantograph on the middle
 passenger module. White with a dark glazing band and grey skirts, as the
 Paris trams run; no operator's logo or name. How many modules each length
-has is a drawing choice, not the maker's.
+has is a drawing choice, not the maker's. Each module is a body section of
+its own (#1330), so an STE3 bends at six places and an STE6 at twelve.
 
 ## Trams of the world (#1264)
 
