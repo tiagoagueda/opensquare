@@ -11,6 +11,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation;
+using Unity.Entities;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -261,6 +262,8 @@ namespace OpenSquare.UI
             if (buildingsError != null) m_Problems.Add(Translations.T("Could not read the map's buildings: {0}", buildingsError));
             else if (m_Buildings.Count == 0 && m_ResumeStage <= 2) m_Problems.Add(Translations.T("This map has no buildings: it was made before they were downloaded. Build the place again to import them."));
 
+            World planWorld = World.DefaultGameObjectInjectionWorld;
+            if (planWorld != null && planWorld.IsCreated) ImportHeights.PlanWhole(planWorld.EntityManager, m_Pieces); // every road's heights at once, before the batches (#1207)
             ApplyResumePlan(); // finishing an interrupted import (#1089): only what is left (CityImport.Resume.cs)
             Progress.Plan(CityImportProgress.Stage.Streets, m_Pieces.Count, CityImportProgress.StreetPieceWeight);
             Progress.Plan(CityImportProgress.Stage.Buildings, m_Buildings.Count, CityImportProgress.BuildingWeight);

@@ -52,7 +52,8 @@ namespace OpenSquare.Commands
                 int a = math.max(0, from - 1), d = math.min(steps, to + 1);
                 var run = new float3[d - a + 1];
                 for (int k = a; k <= d; k++) run[k - a] = new float3(line[k].x, dug[k], line[k].z);
-                RoadGrading.GradeProfile(map, run, null, section.HalfWidth, TerraformContext.ScenarioEditor, apply: true);
+                RoadGrading.GradeProfile(map, run, null, section.HalfWidth, TerraformContext.ScenarioEditor, apply: true,
+                    keep: ImportHeights.KeptAlong(em, run, section.HalfWidth));
                 from = to;
             }
 

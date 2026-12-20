@@ -498,15 +498,16 @@ namespace OpenSquare.Core.Terrain
         /// ground between its samples never rises over the pavement); the
         /// detail layer, at <see cref="GradingSpacing"/>, only half a detail
         /// sample beyond them, so its cuttings and embankments start at the kerb.
+        /// <paramref name="keep"/> (null for none): the roads beside it whose ground it must leave as it is (#1207).
         /// </summary>
         public static TerraformResult GradeRoadBed(TerrainMap map, float3[] path, bool[] onStructure, float structureDepth,
-            float halfWidth, TerraformContext context, double budget = double.PositiveInfinity, bool apply = true, bool walls = false)
+            float halfWidth, TerraformContext context, double budget = double.PositiveInfinity, bool apply = true, bool walls = false, KeptBeds keep = null)
         {
             int spacing = GradingSpacing(map);
             float coarseFlat = halfWidth + map.Definition.CellSize * 0.5f;
             float detailFlat = spacing > 0 ? halfWidth + TerrainDetail.Metres(spacing) * 0.5f : coarseFlat;
             // Past the road's ends the bed does not go on flat, so it leaves the next piece's bed alone (#1207, CorridorShape).
-            return Corridor(map, path, onStructure, structureDepth, coarseFlat, detailFlat, context, budget, apply, walls, kerb: halfWidth, ends: true);
+            return Corridor(map, path, onStructure, structureDepth, coarseFlat, detailFlat, context, budget, apply, walls, kerb: halfWidth, ends: true, keep: keep);
         }
 
         /// <summary>
@@ -518,7 +519,7 @@ namespace OpenSquare.Core.Terrain
         /// <see cref="Waterworks.MaxStepWallM"/>; a higher step keeps its slope).
         /// </summary>
         static float CorridorHeight(float3[] path, bool[] onStructure, float structureDepth, float flatHalfWidth, float reach,
-            float2 xz, float ground, bool walls, List<int> candidates = null, bool ends = false)
+            float2 xz, float ground, bool walls, List<int> candidates = null, bool ends = false, KeptBeds keep = null)
         {
             float best = float.MaxValue, level = 0f, past = 0f, across = 0f;
             bool structure = false;
@@ -549,11 +550,12 @@ namespace OpenSquare.Core.Terrain
             }
 
             float slack = CorridorShape.Slack(best, across, past, flatHalfWidth);
-            return CorridorShape.Height(ground, level, slack, structure, structureDepth);
+            float graded = CorridorShape.Height(ground, level, slack, structure, structureDepth);
+            return keep == null || graded == ground ? graded : keep.Height(xz.x, xz.y, ground, graded, structure || past > KeptBeds.Seam ? float.MaxValue : past > 0f ? across : best);
         }
 
         static TerraformResult Corridor(TerrainMap map, float3[] path, bool[] onStructure, float structureDepth,
-            float flatHalfWidth, float detailFlatHalfWidth, TerraformContext context, double budget, bool apply, bool walls = false, float kerb = 0f, bool ends = false)
+            float flatHalfWidth, float detailFlatHalfWidth, TerraformContext context, double budget, bool apply, bool walls = false, float kerb = 0f, bool ends = false, KeptBeds keep = null)
         {
             MapDefinition d = map.Definition;
             float cell = d.CellSize;
@@ -582,7 +584,7 @@ namespace OpenSquare.Core.Terrain
                     float2 xz = d.Min + new float2(i, j) * cell;
                     float delta = map.Delta(i, j);
                     float ground = map.BaseSample(0, i, j) + delta;
-                    float graded = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, xz, ground, walls, null, ends);
+                    float graded = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, xz, ground, walls, null, ends, keep);
                     if (math.abs(graded - ground) < 0.01f)
                     {
                         continue;
@@ -606,7 +608,7 @@ namespace OpenSquare.Core.Terrain
 
             long detailClock = ImportPhases.Start();
             List<DetailTarget> fine = spacing > 0
-                ? CorridorDetail(map, path, onStructure, structureDepth, detailFlatHalfWidth, detailReach, math.max(reach, detailReach) + cell * 1.5f, spacing, walls, coarseChanged, kerb, ends)
+                ? CorridorDetail(map, path, onStructure, structureDepth, detailFlatHalfWidth, detailReach, math.max(reach, detailReach) + cell * 1.5f, spacing, walls, coarseChanged, kerb, ends, keep)
                 : null;
             ImportPhases.Stop("grading: detail samples worked out", detailClock);
             if (fine != null)
@@ -734,7 +736,7 @@ namespace OpenSquare.Core.Terrain
         /// stands a step off the ground beside it (issue #1083, <see cref="KerbCell"/>).
         /// </summary>
         static List<DetailTarget> CorridorDetail(TerrainMap map, float3[] path, bool[] onStructure, float structureDepth,
-            float flatHalfWidth, float reach, float pin, int spacing, bool walls = false, HashSet<long> coarseChanged = null, float kerb = 0f, bool ends = false)
+            float flatHalfWidth, float reach, float pin, int spacing, bool walls = false, HashSet<long> coarseChanged = null, float kerb = 0f, bool ends = false, KeptBeds keep = null)
         {
             TerrainDetail detail = map.Detail;
             int pieces = path.Length - 1;
@@ -822,7 +824,7 @@ namespace OpenSquare.Core.Terrain
                 if (near.Count == 0) continue; // beyond every piece's pin: left as it is
                 float coarse = map.CoarseHeightAt(p);
                 float before = map.HeightOver(p, coarse); // map.HeightAt(p), the coarse ground read once
-                float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near, ends);
+                float target = CorridorHeight(path, onStructure, structureDepth, flatHalfWidth, reach, p, before, walls, near, ends, keep);
                 targets.Add(new DetailTarget { Grid = point.Grid, Sx = point.Sx, Sz = point.Sz, Spacing = point.Spacing, Footprint = point.Footprint, Target = target, Before = before, CoarseBefore = coarse, CellX = point.CellX, CellZ = point.CellZ });
             }
 

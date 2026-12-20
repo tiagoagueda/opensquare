@@ -146,6 +146,8 @@ namespace OpenSquare.Commands
             if (!MapSession.HasMap) return null;
             OsmStreetNetwork network = LoadForMap(MapSession.Folder, MapSession.Current.Definition, GameSetup.Current.TrafficSides.Road, options);
             if (network == null || network.Pieces.Count == 0) return null;
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world != null && world.IsCreated) ImportHeights.PlanWhole(world.EntityManager, network.Pieces);   // #1207
             var command = new ImportStreetsCommand(network);
             CommandQueue.EnqueueFromRules(command);
             return command;
@@ -205,7 +207,8 @@ namespace OpenSquare.Commands
             ImportHeights.Prepare(entityManager, Pieces, sections);   // railways' and bridges' heights, the batch as a whole (#1113, ImportHeights.cs)
             ImportPhases.Stop("batch: railway and bridge heights planned", phase);
             int[] order = OsmStreetNetwork.BuildOrder(Pieces);   // a ramp down from a structure from its end back (#1211)
-            return RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
+            // Each road's grading leaves the motorways' and trunk roads' beds beside it alone (#1207, RoadNetworkEditor.KeptBeds.cs).
+            return RoadNetworkEditor.WithKeptBeds(ImportHeights.Beds, () => RoadNetworkEditor.WithEndpointSnap(JoinRadius, () =>
             {
                 foreach (int index in order)
                 {
@@ -296,7 +299,7 @@ namespace OpenSquare.Commands
                 ImportPhases.Stop("batch: signals and crossings", controls);
                 RoadNetworkEditor.LayImportedCrossovers(entityManager, Pieces);   // OSM's crossovers inside a formation (#1116)
                 return 0;
-            });
+            }));
         }
 
         /// <summary>What the audit is told of a piece built through a landmark's pier or tower as mapped (#1212).</summary>

@@ -2518,10 +2518,10 @@ slope of any grade is kept as it is. The road keeps to that ground no
 steeper than 85 % of its grade limit (a slip road its own), cutting through
 what is left of a bump, but never more than 3 m under its ground: where the
 real ground is steeper than its grade it follows the ground, which a road on
-the ground may. Before a piece is built the ground along its whole planned
+the ground may, at no more than twice its grade (#1207): a cliff is climbed in
+a deeper cutting. Before a piece is built the ground along its whole planned
 line is graded to it, with cuttings and embankments as the road editor makes
-for a player's road (12 m wide; the road editor then grades the rest of the
-road's width), wherever the line stands more than 25 cm off the ground and no
+for a player's road, as wide as the road, wherever the line stands more than 25 cm off the ground and no
 more than 20 m: the road, which follows the ground, keeps to the plan between
 its ends as well as at them, and its approach to a bridge climbs on an
 embankment at its grade instead of jumping up at the bridge's end. Its ends'
@@ -2533,6 +2533,23 @@ carried on past it, and the end stands as the rest of the road does rather
 than a few metres into a slope. A bridge ends where the road's ground is, not
 on the deck the surface model shows; a bridge or lifted street that crosses
 one of these roads is raised until it clears it by a level.
+
+All the motorways and trunk roads of an import are planned together before its
+first batch (#1207, `ImportHeightPlan.PlanWhole`), from the map's own ground, and
+each piece carries its heights to the batch that builds it
+(`OsmStreetPiece.Heights`), so a road built long before its bridge already
+climbs to it. Lines that run side by side and touch (a slip road still beside its
+carriageway) stand at one height; where only their edges touch, the slip road
+keeps to the carriageway and not the other way round. A bridge built before its approach has the
+ground cut to its end where that lies under the ground.
+
+The cuttings and embankments of one such road leave the beds of the others alone
+(`KeptBeds`, only during an import; a player's road is graded as before). On
+ground that lies in two beds, the road that leads to a bridge or tunnel has it
+within 40 m of the structure, else a carriageway before a slip road, else the road
+whose bed the point lies further inside. Ground is never raised above another
+road's deck. Before, the last road graded dug away or buried the others' beds,
+up to 14.7 m at a bridge's end.
 
 Each lane takes its own width from `width:lanes` (and `:forward`,
 `:backward`, in the drivers' order, kept to its type's least and 5 m; it

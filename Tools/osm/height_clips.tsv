@@ -3,3 +3,6 @@
 # steep-a1-alverca: the worst piece built over its grade in the wave 2 boxes (#1238): way 22940976, a motorway link built at 174 % where it meets the A1 next to a bridge of OSM layer 2.
 name	lat	lon	half_m	what
 steep-a1-alverca	38.893014	-9.048352	400	A1 at Alverca: approach to a layer 2 bridge, links built at 108-174 % in wave 2
+# ends-sacavem-ic2, ends-almada-ponte (#1207): where wave 5 left the worst steps at bridge ends, 14.7 m (way 405372536) and 9.2 m, each dug by a later road's cutting.
+ends-sacavem-ic2	38.790963	-9.114412	350	A1 and IC2 at Sacavém: carriageways at different heights beside their bridges
+ends-almada-ponte	38.665898	-9.171903	350	A2 at the Almada roundabout: roads passing under a bridge beside its abutments
