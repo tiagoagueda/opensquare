@@ -1255,6 +1255,10 @@ namespace OpenSquare.Core.Terrain
             return plans;
         }
 
+        /// <summary>The wall between two roads side by side at different heights (#1205, <see cref="Roads.SideWalls"/>): the import's, so it costs nothing. Null where none stands it.</summary>
+        public static WallPlan PlanSideWall(Roads.SideWalls.Wall wall, IGroundModel geology) =>
+            StepWall(wall.Xs, wall.Zs, wall.Tops, wall.Feet, 0, wall.Count, wall.RoadLeft, geology ?? new StandInGround(), true);
+
         static WallPlan StepWall(float[] xs, float[] zs, float[] inner, float[] outer, int from, int to, bool highLeft, IGroundModel geology, bool free)
         {
             int m = to - from;

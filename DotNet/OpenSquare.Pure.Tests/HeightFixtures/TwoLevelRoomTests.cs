@@ -168,7 +168,8 @@ namespace OpenSquare.Tests.HeightFixtures
             OsmStreetPass pass = deck.Passes.Single(p => p.Over);
             OsmStreetPiece under = fixture.Streets.Pieces.Where(p => p.WayId == 115227260).OrderBy(p => NVector2.Distance(OsmStreetNetwork.Bezier(p.A, p.B, p.C, p.D, (float)Along(p, pass.At)), pass.At)).First();
             double ground = fixture.Ground(pass.At.X, pass.At.Y);
-            Assert.That(Height(fixture, under, pass.At), Is.EqualTo(ground).Within(2.0));
+            // Moved out from the carriageway beside it (#1205), it passes nearer the viaduct's end, and is dug in a little to clear it.
+            Assert.That(Height(fixture, under, pass.At), Is.EqualTo(ground).Within(3.0));
             Assert.That(Height(fixture, deck, pass.At), Is.LessThan(ground + 8.5));
         }
 

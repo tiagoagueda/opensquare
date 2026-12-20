@@ -79,6 +79,7 @@ namespace OpenSquare.Presentation.Roads
             Ribbon = null;
             RibbonCuts = true;
             SurfaceBias = 0f;
+            Shelf.Clear();
             m_PlateKind = NoPlate;
             foreach (List<int> list in m_Triangles)
             {
@@ -1124,9 +1125,9 @@ namespace OpenSquare.Presentation.Roads
                     return;
                 }
 
-                p0.y += MapSession.GroundHeight(p0.x, p0.z);
-                p1.y += MapSession.GroundHeight(p1.x, p1.z);
-                p2.y += MapSession.GroundHeight(p2.x, p2.z);
+                p0.y += Ground(p0);
+                p1.y += Ground(p1);
+                p2.y += Ground(p2);
             }
 
             Emit(subMesh, p0, p1, p2, normal);
@@ -1138,7 +1139,14 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>A surface on the ground is split in four at most this many times over (64 pieces), where the ground bulges up under it.</summary>
         const int MaxDrapeSplits = 3;
 
-        static float Ground(float3 p) => MapSession.GroundHeight(p.x, p.z);
+        /// <summary>The retaining walls that hold the road being drawn up (#1205): its surface keeps its level out to them. Cleared with the mesh.</summary>
+        public readonly RoadShelf Shelf = new RoadShelf();
+
+        float Ground(float3 p)
+        {
+            if (Shelf.Count > 0) p.xz = Shelf.Under(p.xz);
+            return MapSession.GroundHeight(p.x, p.z);
+        }
 
         /// <summary>How far the ground at a midpoint stands above the straight line between its two ends' ground.</summary>
         static float Bulge(float middle, float a, float b) => middle - (a + b) * 0.5f;
@@ -1150,7 +1158,7 @@ namespace OpenSquare.Presentation.Roads
         /// How far the ground stands above the straight line between two ends a quarter of the way from each. A narrow ridge beside
         /// the middle of a long edge passed it, and showed as slivers of grass across the lanes (#1250).
         /// </summary>
-        static float Ridge(float3 a, float3 b, float ga, float gb) =>
+        float Ridge(float3 a, float3 b, float ga, float gb) =>
             math.distancesq(a.xz, b.xz) < DrapeProbe * DrapeProbe ? 0f
                 : math.max(Ground(math.lerp(a, b, 0.25f)) - math.lerp(ga, gb, 0.25f), Ground(math.lerp(a, b, 0.75f)) - math.lerp(ga, gb, 0.75f));
 

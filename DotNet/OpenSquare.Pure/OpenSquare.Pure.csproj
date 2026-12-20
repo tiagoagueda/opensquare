@@ -89,6 +89,7 @@
     <Compile Include="$(OsDir)Core\Roads\MotorwayRibbons.Beds.cs" />
     <Compile Include="$(OsDir)Core\Roads\PaintedLanes.cs" />
     <Compile Include="$(OsDir)Core\Roads\CrossingBarriers.cs" />
+    <Compile Include="$(OsDir)Core\Roads\SideWalls.cs" />
     <Compile Include="$(OsDir)Core\Roads\CentralReserve.cs" />
     <Compile Include="$(OsDir)Core\Roads\CentralReserve.Book.cs" />
     <Compile Include="$(OsDir)Core\Roads\DrawnSurfaces.cs" />
@@ -122,6 +123,7 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Turnouts.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Junctions.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Apart.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.TwoLevels.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Surfaces.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Joins.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Weaves.cs" />

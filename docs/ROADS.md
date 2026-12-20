@@ -2605,8 +2605,34 @@ that stood above it lay over the bridge's first metres, a strip of grass across
 all lanes (#1238). Every other road's and railway's bed stays as it is, and the
 new slopes end at theirs. Nothing is filled where water stands, nor further under a
 bridge than its abutment. Before, a slip road that joined just before a bridge
-hung down the abutment, by 8.6 m at Almada. Two roads so close that their beds
-overlap at different heights still share the ground between them.
+hung down the abutment, by 8.6 m at Almada.
+
+**Walls between roads at different heights** (`SideWalls`,
+`RoadNetworkEditor.BuildSideWalls`, #1205). Two roads side by side with no room
+for a 1:1.5 slope between them, such as a slip road going down into a cutting a metre from
+its carriageway, meet in a step. Roads are laid on the ground, and the ground has
+a grid (2 m beside a road), so where the step ran aslant to it both roads' edges
+climbed up and down it: a white sawtooth up to 7.5 m high at Almada. Now, last of all, a
+retaining wall is built along the upper road's edge as drawn wherever the step
+is 0.75 m or more, going on while it is 0.3 m or more and up to 10 m. Where
+there is room for part of a slope, the slope goes up to the wall's foot. The ground is
+the lower road's as far as 0.75 m behind the wall, under the upper road, at 0.5 m
+detail, so its step is hidden and no ground stands above either road; the upper
+road's surface keeps its level out to its edge (`RoadShelf`), and a central reserve
+there lies at the wall's foot. Where the two surfaces are drawn over each other, by up to
+1.7 m, the wall stands under the upper one. The walls are ordinary
+retaining walls kept under the upper road's segment (`WaterWall.RoadId`, see
+[MAPS.md](MAPS.md)): saved, split and removed with it, and free. The player's roads
+get them only with the walls switch above.
+
+A slip road on the ground that passes under another slip road, and the slip road
+that the other goes on as, are moved out from the carriageway beside them before
+the network is built (`OsmStreetNetwork.KeepLevelsApart`, #1205), each until its
+edge is 0.6 m (a wall's thickness) from the carriageway's or the other slip road's,
+by at most 10 m, turning off OSM's line by at most 0.12 m a metre. Where they meet
+a carriageway they stay; where two slip roads join they are one surface. At the
+Eixo Norte-Sul in Lumiar the lower one was drawn 2.2 m into the carriageway, at a
+different height, and slid under its edge in a trench.
 
 These stretches are graded many at once (`Terraformer.GradeBeds`, #1238): the
 ground is worked out every 2 m and along every kerb first, and only the 2 m

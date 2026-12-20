@@ -5,6 +5,7 @@ using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Underground;
+using OpenSquare.Simulation.Utilities;
 using Unity.Collections;
 using Unity.Entities;
 using UnityEngine;
@@ -292,6 +293,23 @@ namespace OpenSquare.Presentation.Roads
             return new DrawnSurfaces.Piece(owner, b.min.x, b.min.z, b.max.x, b.max.z, into => Fill(into, vertices, normals, parts, triangles));
         }
 
+        /// <summary>The walls that hold a road up beside a lower one (#1205).</summary>
+        readonly RoadShelf m_Held = new RoadShelf();
+
+        /// <summary>
+        /// A cross-section where a wall stands between the two carriageways (#1205, <see cref="SideWalls"/>): the strip lies at its foot, at
+        /// the lower one's height, not aslant through it.
+        /// </summary>
+        CentralReserve.Sample AtFoot(CentralReserve.Sample s)
+        {
+            if (m_Held.Count == 0 || s.Deck || Mathf.Abs(s.Left.Y - s.Right.Y) < SideWalls.GoesOnTo) return s;
+            System.Numerics.Vector3 high = s.Left.Y > s.Right.Y ? s.Left : s.Right;
+            var at = new Unity.Mathematics.float2(high.X, high.Z);
+            if (m_Held.Under(at).Equals(at)) return s;
+            s.Left.Y = s.Right.Y = Mathf.Min(s.Left.Y, s.Right.Y);
+            return s;
+        }
+
         /// <summary>Draws one square of the map's strips anew.</summary>
         void DrawTile((int X, int Z) tile, TerrainMap map)
         {
@@ -300,6 +318,12 @@ namespace OpenSquare.Presentation.Roads
                 m_Vertices[i].Clear();
                 m_Normals[i].Clear();
                 m_Triangles[i].Clear();
+            }
+
+            m_Held.Clear();
+            foreach (WaterWall wall in WaterworksSession.Current?.Walls ?? (IReadOnlyList<WaterWall>)System.Array.Empty<WaterWall>())
+            {
+                if (wall.RoadId != 0 && wall.Kind == WallKind.Retaining) m_Held.Add(wall.Xs, wall.Zs, wall.HighSideLeft);
             }
 
             foreach (CentralReserve.Run run in m_Book.Tile(tile)) Draw(run, map);
@@ -399,6 +423,7 @@ namespace OpenSquare.Presentation.Roads
             CentralReserve.Section section = run.Section;
             List<CentralReserve.Sample> s = section.Samples.GetRange(run.From, run.To - run.From + 1);
             int n = s.Count;
+            for (int k = 0; k < n; k++) s[k] = AtFoot(s[k]);
             System.Func<float, float, float> ground = null;
             if (!section.Deck) ground = (x, z) => map.HeightAt(new Unity.Mathematics.float2(x, z));
             var profiles = new CentralReserve.Profile[n];
