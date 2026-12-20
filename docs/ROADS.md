@@ -1322,6 +1322,8 @@ Players' roads are never among them.
   until the lane is too narrow to use. Where the first piece is too short for
   the taper, it runs on over the next ones. Lanes that open and close again
   within 100 m are not opened, so the road does not swell and pinch back.
+  Lanes open on the side the lane network opens them, one at each side where
+  a road widens about its middle, so vehicles run straight on over the joint.
 - **Bends**: two one-way pieces that meet at a corner (35 to 140 degrees) are
   laid round one curve, up to 45 m along each, with no plate. Two slip-road
   pieces get the curve at any sharper angle too.

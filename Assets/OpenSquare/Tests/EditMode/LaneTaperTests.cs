@@ -258,5 +258,23 @@ namespace OpenSquare.Tests
             Assert.That(routes.All(r => r.route != null), Is.True, "every lane gets through");
             Assert.That(routes.Any(r => TurnsOf(built.Network, r.route).Any(t => t.LaneEnds)), Is.True, "the lane that ends merges at the node");
         }
+
+        [Test]
+        public void TwoLanesGainedOnARoadInTheMiddleOpenOneAtEachSide()
+        {
+            // Four lanes into six about one centre line: the lane network runs the four on into the middle four, so the paint does too.
+            CrossSection four = Motorway(4), six = Motorway(6);
+            Assert.That(LaneTaper.Meet(four, six, TrafficSide.Right, out _, out LaneTaper taper), Is.True);
+            int first = 0;
+            while (!LaneTaper.Moving(six.Lanes[first].Type)) first++;
+            for (int k = 0; k < 6; k++)
+            {
+                bool ends = k == 0 || k == 5;
+                Assert.That(taper.Ends(first + k), Is.EqualTo(ends), $"lane {k}");
+                float2 own = six.LaneEdges(first + k), at = taper.Target[first + k];
+                if (ends) Assert.That(at.y - at.x, Is.EqualTo(0f).Within(1e-3f));
+                else Assert.That(math.distance(own, at), Is.LessThan(1e-3f), $"lane {k} stays where it is");
+            }
+        }
     }
 }

@@ -643,18 +643,19 @@ namespace OpenSquare.Core.Roads
             return math.lerp(r.To[k], r.To[k + 1], u) + math.normalizesafe(math.lerp(r.ToRight[k], r.ToRight[k + 1], u)) * across;
         }
 
+        /// <summary>Whether a lane is on its way to nothing: too narrow to drive in at an end of the taper, which may be one piece's part of a longer one.</summary>
         static bool RunsOut(LaneTaper taper, int strip) =>
-            taper.Target[strip].y - taper.Target[strip].x < 0.5f || taper.From != null && taper.From[strip].y - taper.From[strip].x < 0.5f;
+            taper.Target[strip].y - taper.Target[strip].x < PaintedLanes.Drivable || taper.From != null && taper.From[strip].y - taper.From[strip].x < PaintedLanes.Drivable;
 
-        /// <summary>The driving lane that goes on nearest to one that runs out; -1 for none.</summary>
+        /// <summary>The lane that goes on nearest to one that runs out, of its own kind if there is one (as the lane network leads it on); -1 for none.</summary>
         static int LaneBeside(CrossSection section, LaneTaper taper, int strip)
         {
             int best = -1;
-            float bestD = float.MaxValue, at = taper.Target[strip].x;
+            float bestD = float.MaxValue, at = (taper.Target[strip].x + taper.Target[strip].y) * 0.5f;
             for (int i = 0; i < section.Lanes.Count; i++)
             {
                 if (i == strip || !LaneTaper.Moving(section.Lanes[i].Type) || RunsOut(taper, i) || section.Lanes[i].Direction != section.Lanes[strip].Direction) continue;
-                float d = math.abs((taper.Target[i].x + taper.Target[i].y) * 0.5f - at) + 0.001f * math.abs(i - strip);
+                float d = math.abs((taper.Target[i].x + taper.Target[i].y) * 0.5f - at) + 0.001f * math.abs(i - strip) + (section.Lanes[i].Type != section.Lanes[strip].Type ? 1000f : 0f);
                 if (d >= bestD) continue;
                 bestD = d;
                 best = i;
