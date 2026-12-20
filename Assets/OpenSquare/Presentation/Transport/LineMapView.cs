@@ -62,6 +62,9 @@ namespace OpenSquare.Presentation.Transport
             public readonly List<(float x, float z)> Ground = new List<(float x, float z)>();
             public readonly List<float3> Stops = new List<float3>();
 
+            /// <summary>The stops across the street it calls at the other way (#1321), and the number of the player's stop each goes with (0 for an imported line's own).</summary>
+            public readonly List<(float3 at, int number)> Across = new List<(float3, int)>();
+
             /// <summary>A running bus, tram or rail line's legs, in round order (#674); empty for others and lines not running.</summary>
             public readonly List<DrawnLeg> Legs = new List<DrawnLeg>();
 
@@ -357,6 +360,7 @@ namespace OpenSquare.Presentation.Transport
                 if (running != null && running.Round.Count > 0)
                 {
                     drawn.Path.AddRange(service.RoutePath(running, drawn.LegStarts));
+                    AddAcross(drawn, running);
                     AddLegs(drawn, running);
                 }
                 else
@@ -373,6 +377,24 @@ namespace OpenSquare.Presentation.Transport
             AddOtherKinds(em);
             ReadFigures(service);
             BuildMesh();
+        }
+
+        /// <summary>The stops a running line calls at besides those it was given (#1321): across the street, on its way back.</summary>
+        static void AddAcross(DrawnLine drawn, BusService.Line running)
+        {
+            if (running.Named == null) return;
+            var done = new HashSet<long>(running.Named);
+            void Add(BusService.Point p, int number)
+            {
+                if (done.Add(p.Key)) drawn.Across.Add((new float3(p.Position.x, p.DeckHeight ?? MapSession.GroundHeight(p.Position.x, p.Position.y), p.Position.y), number));
+            }
+
+            for (int i = 0; i < running.Named.Length; i++)
+            {
+                if (running.OtherStop(i) is BusService.Point other) Add(other, i + 1);
+            }
+
+            foreach (BusService.Point p in running.Round) Add(p, 0);
         }
 
         /// <summary>A running line's legs (#674): the stops each runs between, by where they stand, and its stretch of the path.</summary>
@@ -401,6 +423,11 @@ namespace OpenSquare.Presentation.Transport
             for (int i = 0; i < drawn.Stops.Count; i++)
             {
                 if (math.distancesq(drawn.Stops[i].xz, at) < 9f) return i + 1;
+            }
+
+            foreach ((float3 across, int number) in drawn.Across)
+            {
+                if (math.distancesq(across.xz, at) < 9f) return number;
             }
 
             return 0;
@@ -506,6 +533,14 @@ namespace OpenSquare.Presentation.Transport
                 {
                     builder.AddDisc(0, stop, StopRadius, lift + 0.05f);
                     builder.AddDisc(1 + i, stop, StopRadius * 0.6f, lift + 0.1f);
+                }
+
+                // The stop across the street the line calls at the other way (#1321): smaller, a ring.
+                foreach ((float3 stop, int _) in line.Across)
+                {
+                    builder.AddDisc(0, stop, StopRadius * 0.8f, lift + 0.05f);
+                    builder.AddDisc(1 + i, stop, StopRadius * 0.6f, lift + 0.1f);
+                    builder.AddDisc(0, stop, StopRadius * 0.35f, lift + 0.15f);
                 }
             }
 

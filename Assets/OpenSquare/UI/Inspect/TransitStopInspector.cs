@@ -74,9 +74,7 @@ namespace OpenSquare.UI
             int calling = 0;
             foreach ((Entity e, BusLine line) in lines)
             {
-                bool here = false;
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) here |= s.Stop == stop;
-                if (!here) continue;
+                if (!TransportEditor.CallsAt(em, e, line, stop)) continue;
                 calling++;
                 (float r, float g, float b) = LineColours.Rgb(line.ColourRgb);
                 string label = LineLabels.Of(line.Number.ToString(Translations.Culture), TransitLineNames.Get(em, e));
@@ -116,14 +114,10 @@ namespace OpenSquare.UI
                 var l = new StopLine { Line = line.Number, HeadwaySeconds = running == null || running.Suspended ? 0 : running.HeadwayNow };
                 entities[line.Number] = e;
                 colours[line.Number] = line;
-                bool calls = false;
+                bool calls = TransportEditor.CallsAt(em, e, line, stop); // either way (#1321)
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
                 {
-                    if (s.Stop == stop)
-                    {
-                        calls = true;
-                    }
-                    else if (!nearby.ContainsKey(s.Stop) && em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
+                    if (s.Stop != stop && !nearby.ContainsKey(s.Stop) && em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
                         float3 at = em.GetComponentData<TransportFacility>(s.Stop).Position;
                         nearby[s.Stop] = new NearbyStop { X = at.x, Z = at.z, InsideSeconds = StairSeconds(em, service, s.Stop), Lines = new List<StopLine>() };
@@ -221,9 +215,7 @@ namespace OpenSquare.UI
             var shown = new Dictionary<int, (Entity e, BusLine line, BusService.Line running)>();
             foreach ((Entity e, BusLine line) in lines)
             {
-                bool here = false;
-                foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) here |= s.Stop == stop;
-                if (!here) continue;
+                if (!TransportEditor.CallsAt(em, e, line, stop)) continue;
                 BusService.Line running = service.LineByNumber(line.Number);
                 if (running == null || running.Suspended)
                 {
