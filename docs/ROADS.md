@@ -2723,22 +2723,35 @@ road are then checked). The bridge obstacle and roundabout searches are
 indexed (#592).
 
 **The central reserve** (#1253, #1206, #1207). Where two one-way motorway or
-trunk carriageways of one street (the same name, or both unnamed) run side
-by side, opposite ways, with 0.4 to 15 m between their edges for at least
-12 m, the strip between them is drawn: one concrete barrier on paving where it
+trunk carriageways of one street (a name in common, or both unnamed) run side
+by side, opposite ways, with 0.4 to 15 m between their drawn edges for at least
+12 m (slip roads: up to 4 m), the strip between them is drawn: one concrete barrier on paving where it
 is up to 4 m wide (a barrier filling the gap where it is under 0.6 m), and
 on wider ground a grass verge, graded from one edge's height to the other's
 and a little lower in the middle, with a steel rail along each edge. On a
 bridge (both carriageways on a structure) it is a paved deck with a slab
-under it, and a tunnel is left out. Where the carriageways part (a slip
-road leaves, a junction begins) the strip stops square across the gap.
+under it, and a tunnel is left out. The strip is bounded by the road
+surfaces as drawn, 0.1 m inside each edge: from each point of a carriageway a
+line is cast square across, and the gap is what lies between the end of the
+surface it stands on and the next one (`Core/Roads/DrawnSurfaces.cs`, filled
+from `RoadMeshPresenter.TakeDrawn`). So it follows tapers, forks and plates, and
+never lies over a lane. The pieces of a carriageway are strung together
+through their nodes, so the strip runs on through a plain join, a lane gained
+or dropped, and a slip road on the outer side. Where the gap closes, the
+carriageways part, or another road lies in the gap at road level (a slip road,
+a third carriageway, a crossing), it stops square across. It is made narrow
+or wide for at least 40 m at a time, and lies on the ground where that
+stands higher than the roads.
 Drawing only: it changes no road and no traffic. It takes the one-way
 motorway and trunk segments whoever built them, so a player's dual
 carriageway made of two one-way roads gets one too; a two-way road with a
 median strip of its own is not touched. The pairing and the outline are
 `Core/Roads/CentralReserve.cs`; the drawing is
-`Presentation/Roads/CentralReservePresenter.cs`, rebuilt when the roads or
-the ground change. Not yet: carriageways whose edges overlap (under 0.4 m
+`Presentation/Roads/CentralReservePresenter.cs`. An edit works out again only
+the pieces of carriageway within reach of what was drawn anew
+(`CentralReserve.Book`), for about 4 ms a frame (12 ms after a map is loaded
+or imported), and redraws only the 256 m squares that differ; during a city
+import it waits for the last batch. Not yet: carriageways whose edges overlap (under 0.4 m
 apart) are drawn as they are; the strip does not cut the ground under it.
 
 ## Construction and roadworks

@@ -22,6 +22,9 @@ namespace OpenSquare.Simulation.Roads
     /// <summary>Reads and writes street names on segments; only commands and the importer change them.</summary>
     public static class StreetNameEditor
     {
+        /// <summary>Goes up with every name given, changed or taken off: for views that follow names (a rename leaves the road network's version as it is).</summary>
+        public static uint Changes { get; private set; }
+
         /// <summary>The segment's name, empty for none.</summary>
         public static string Get(EntityManager em, Entity segment) =>
             segment != Entity.Null && em.Exists(segment) && em.HasComponent<RoadName>(segment) ? em.GetComponentData<RoadName>(segment).Value.ToString() : string.Empty;
@@ -36,6 +39,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (!has) return false;
                 em.RemoveComponent<RoadName>(segment);
+                Changes++;
                 return true;
             }
 
@@ -50,6 +54,7 @@ namespace OpenSquare.Simulation.Roads
                 em.AddComponentData(segment, value);
             }
 
+            Changes++;
             return true;
         }
 

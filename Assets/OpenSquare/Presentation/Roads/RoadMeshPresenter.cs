@@ -30,6 +30,10 @@ namespace OpenSquare.Presentation.Roads
         {
             /// <summary>Its mesh, as arrays: put together with its chunk's (<see cref="m_Book"/>).</summary>
             public readonly RoadMeshPiece Piece = new RoadMeshPiece();
+
+            /// <summary>The road or junction it draws, and which of the two.</summary>
+            public Entity Entity;
+            public bool Segment;
             public uint Revision;
             public bool Seen;
 
@@ -74,6 +78,30 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>The chunks put together again since this started (issue #1124: for the network audit).</summary>
         public long ChunksBuilt { get; private set; }
+
+        /// <summary>The roads (<c>Segment</c> true) and junctions drawn anew or gone since <see cref="TakeDrawn"/>, each once.</summary>
+        readonly HashSet<(Entity Entity, bool Segment)> m_DrawnAnew = new HashSet<(Entity Entity, bool Segment)>();
+        bool m_Emptied = true;
+
+        /// <summary>
+        /// The roads (<c>Segment</c> true) and junctions drawn anew since the last call, each with its mesh as it is
+        /// now, or null where it is gone; for the one view bounded by the drawn roads
+        /// (<see cref="CentralReservePresenter"/>). False when everything was cleared since (another world): what
+        /// was taken before is void, and this is all there is.
+        /// </summary>
+        public bool TakeDrawn(List<(Entity Entity, bool Segment, RoadMeshPiece Piece)> into)
+        {
+            into.Clear();
+            bool goesOn = !m_Emptied;
+            m_Emptied = false;
+            foreach ((Entity entity, bool segment) in m_DrawnAnew)
+            {
+                into.Add((entity, segment, (segment ? m_Segments : m_Nodes).TryGetValue(entity, out View view) ? view.Piece : null));
+            }
+
+            m_DrawnAnew.Clear();
+            return goesOn;
+        }
 
         public static Material[] CreateRoadMaterials() => WithSettsPattern(new[]
         {
@@ -352,7 +380,7 @@ namespace OpenSquare.Presentation.Roads
             CollectPockets(em);
             for (int i = 0; i < entities.Length; i++)
             {
-                View view = GetOrCreate(m_Segments, entities[i]);
+                View view = GetOrCreate(m_Segments, entities[i], segment: true);
                 view.Seen = true;
                 int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
                 if (view.Revision == segments[i].Revision && view.Revision != 0 && view.Pockets == pockets)
@@ -569,7 +597,7 @@ namespace OpenSquare.Presentation.Roads
             bool newLanes = RefreshJunctions(em);
             for (int i = 0; i < entities.Length; i++)
             {
-                View view = GetOrCreate(m_Nodes, entities[i]);
+                View view = GetOrCreate(m_Nodes, entities[i], segment: false);
                 view.Seen = true;
                 ulong lanes = view.Lanes;
                 if (newLanes || view.Revision == 0 || view.Revision != nodes[i].Revision)
@@ -806,6 +834,7 @@ namespace OpenSquare.Presentation.Roads
         void Apply(View view)
         {
             m_Builder.ToPiece(view.Piece);
+            m_DrawnAnew.Add((view.Entity, view.Segment));
             if (view.Piece.Empty)
             {
                 m_Book.Remove(view);
@@ -816,14 +845,14 @@ namespace OpenSquare.Presentation.Roads
             m_Book.Place(view, centre.x, centre.z);
         }
 
-        static View GetOrCreate(Dictionary<Entity, View> views, Entity entity)
+        static View GetOrCreate(Dictionary<Entity, View> views, Entity entity, bool segment)
         {
             if (views.TryGetValue(entity, out View view))
             {
                 return view;
             }
 
-            view = new View();
+            view = new View { Entity = entity, Segment = segment };
             views.Add(entity, view);
             return view;
         }
@@ -843,8 +872,10 @@ namespace OpenSquare.Presentation.Roads
 
             foreach (Entity entity in s_Remove)
             {
-                m_Book.Remove(views[entity]);
+                View view = views[entity];
+                m_Book.Remove(view);
                 views.Remove(entity);
+                m_DrawnAnew.Add((entity, view.Segment));
             }
         }
 
@@ -991,6 +1022,8 @@ namespace OpenSquare.Presentation.Roads
             m_Segments.Clear();
             m_Nodes.Clear();
             m_Snowy.Clear();
+            m_DrawnAnew.Clear();
+            m_Emptied = true;
         }
 
         void OnDestroy()
