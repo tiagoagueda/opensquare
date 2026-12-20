@@ -368,6 +368,8 @@ namespace OpenSquare.Simulation.Roads
                     Section = closed.TryGetValue(segment, out bool[] strips) ? ClosedForWorks(section, strips) : section,
                     // A tunnelled road: traffic keeps its lane and longer gaps (TunnelRules), the whole segment for now.
                     Tunnel = data.Vertical.Tunnels(),
+                    // On the ground, which its curve only comes near (#1329); a landmark's deck is where its curve is.
+                    OnSurface = data.Vertical == RoadVerticalMode.FollowTerrain && !em.HasComponent<LandmarkDeck>(segment),
                     // Heavy-traffic bans on the road or its district (issue #167).
                     Lorries = LorryBanOf(em, segment, section),
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,

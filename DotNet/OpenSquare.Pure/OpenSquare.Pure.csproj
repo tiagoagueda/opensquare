@@ -386,6 +386,7 @@
     <Compile Include="MathematicsShim.cs" />
     <Compile Include="EntitiesShim.cs" />
     <Compile Include="$(OsDir)Core\Roads\Bezier3.cs" />
+    <Compile Include="$(OsDir)Core\Roads\SurfaceFit.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadVerticalMode.cs" />

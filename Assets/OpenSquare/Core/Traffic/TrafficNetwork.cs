@@ -344,6 +344,12 @@ namespace OpenSquare.Core.Traffic
             }
         }
 
+        /// <summary>
+        /// The lane's road lies on the ground (#1329), which <see cref="Path"/>'s heights only come near on a long road
+        /// over a hill: traffic is drawn on the ground. Where it is off the ground (a deck, a tunnel) the path's heights hold.
+        /// </summary>
+        public bool OnSurface { get; internal set; }
+
         /// <summary>Length over which <see cref="GradePermille"/> is measured, metres.</summary>
         public const float GradeWindowMetres = 20f;
 
@@ -561,6 +567,15 @@ namespace OpenSquare.Core.Traffic
 
         public Polyline PathOf(int traversable) =>
             traversable < LaneList.Count ? LaneList[traversable].Path : TurnList[traversable - LaneList.Count].Path;
+
+        /// <summary>Whether a lane lies on the ground (<see cref="Lane.OnSurface"/>), or a turn between two that do (#1329).</summary>
+        public bool OnSurface(int traversable)
+        {
+            if (traversable < 0 || traversable >= LaneList.Count + TurnList.Count) return false;
+            if (traversable < LaneList.Count) return LaneList[traversable].OnSurface;
+            Turn turn = TurnList[traversable - LaneList.Count];
+            return LaneList[turn.FromLane].OnSurface && LaneList[turn.ToLane].OnSurface;
+        }
 
         public float LengthOf(int traversable) => PathOf(traversable).Length;
 
@@ -1267,6 +1282,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Forbids changing lanes into or out of a lane (a solid line, as in tunnels).</summary>
         public void SetNoLaneChange(int lane, bool noChange = true) => m_Network.LaneList[lane].NoLaneChange = noChange;
+
+        /// <summary>Says a lane's road lies on the ground (<see cref="Lane.OnSurface"/>, #1329).</summary>
+        public void SetOnSurface(int lane) => m_Network.LaneList[lane].OnSurface = true;
 
         /// <summary>Forbids changing out of a lane to one side or both, as its drivers see them (change:lanes, issue #566).</summary>
         public void SetChangeBan(int lane, Roads.Lanes.LaneChangeBan ban) => m_Network.LaneList[lane].ChangeBan = ban;
