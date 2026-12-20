@@ -123,6 +123,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ANodeBuiltOnAViaductLeavesTheGroundUnderTheStreetUpToIt()
+        {
+            // A slip road on the ground up to a viaduct's end (#1350), which the import marks NaN: the ground under it
+            // is not graded up to the viaduct; the import builds the link up to it as steep as it may, or over its limit.
+            double Ground(double x, double z) => 0.0;
+            OsmStreetPiece link = Piece(0f, 0f, 0f, 140f);
+            ImportStreetGround made = ImportStreetGround.Make(new[] { link }, Ground, (x, z) => z < 1.0 ? double.NaN : (double?)null);
+            Assert.That(made.Cuts, Is.Empty);
+        }
+
+        [Test]
         public void OnlyOrdinaryStreetsAreCleaned()
         {
             double Ground(double x, double z) => 10.0 + Roof(x, 100.0, 12.0);

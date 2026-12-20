@@ -69,7 +69,8 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>
         /// What to grade under a batch's ordinary streets. <paramref name="ground"/> is the height at a place
-        /// (x, z), <paramref name="existing"/> that of a road node already built there, or null.
+        /// (x, z), <paramref name="existing"/> that of a road node already built there, or null; NaN for one on a
+        /// structure (a viaduct's end): a street meets it as it climbs or drops to it, and leaves the ground as it is (#1350).
         /// </summary>
         public static ImportStreetGround Make(IReadOnlyList<OsmStreetPiece> pieces, Func<double, double, double> ground, Func<double, double, double?> existing)
         {
@@ -123,7 +124,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             double NodeHeight(Vector2 p, double raw)
             {
-                if (existing?.Invoke(p.X, p.Y) is double built) return built;
+                if (existing?.Invoke(p.X, p.Y) is double built) return double.IsNaN(built) ? raw : built;
                 (int, int) key = OsmStreetNetwork.NodeKey(p);
                 return !fixedNodes.Contains(key) && nodes.TryGetValue(key, out double height) ? height : raw;
             }

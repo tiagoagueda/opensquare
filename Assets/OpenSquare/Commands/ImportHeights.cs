@@ -29,6 +29,9 @@ namespace OpenSquare.Commands
         /// <summary>How far to each side of a motorway's or trunk road's end its pad reaches, metres (#1254): a carriageway, not a track.</summary>
         public const float RoadPadHalfWidth = 6f;
 
+        /// <summary>A road node already built this far above or below the ground under it stands on a structure, metres.</summary>
+        public const double OffGround = 2.0;
+
         /// <summary>The batch being applied's plan; null outside one.</summary>
         static ImportHeightPlan s_Plan;
 
@@ -66,7 +69,15 @@ namespace OpenSquare.Commands
 
             // First the roofs' humps go from under the ordinary streets (#1319), so the plan reads the ground they leave.
             long roofs = ImportPhases.Start();
-            foreach (ImportStreetGround.Cut cut in ImportStreetGround.Make(pieces, rules.Ground, rules.Existing).Cuts)
+            // A node already built well off the ground stands on a viaduct or in a cutting's tunnel mouth: the
+            // streets meeting it keep the ground under them, as the plan builds them up or down to it (#1350).
+            double? NodeOnTheGround(double x, double z)
+            {
+                if (!(rules.Existing(x, z) is double built)) return null;
+                return System.Math.Abs(built - rules.Ground(x, z)) > OffGround ? double.NaN : built;
+            }
+
+            foreach (ImportStreetGround.Cut cut in ImportStreetGround.Make(pieces, rules.Ground, NodeOnTheGround).Cuts)
             {
                 var line = new float3[cut.X.Length];
                 for (int k = 0; k < line.Length; k++) line[k] = new float3((float)cut.X[k], (float)cut.Height[k], (float)cut.Z[k]);
