@@ -1411,6 +1411,12 @@ slower, in a bend of the street and in a junction turn by one rule
   or a slower street in the same way. A tram moved by events, away from every
   view, takes as long over the lane. Nothing is saved: it is worked out from
   the road.
+- **The route counts it** (#1316). The route search adds the seconds each
+  curve costs (`SpeedStretches.Seconds`, `Pathfinder.LaneSeconds`; braking
+  and the tram's length left out), so of two ways a tram takes the one that is
+  quicker with its curves, and the time it is expected to take is right. The
+  traffic colours compare a tram with what it could go in the curve
+  (`TrafficSim.FreeInCurves`): one at the curve's speed is not slow traffic.
 
 Railways, light rail on its own formation included, keep the railway rule
 (canted curves, the whole lane at its tightest curve's speed); where
@@ -1501,10 +1507,36 @@ Unity-free):
   from the street onto the railway included, and closes the level crossings
   of the railway track it runs on. It does not stop at their barriers itself.
 
-On light-rail track every tram still runs on sight: it takes no blocks there.
+- **A stop in single tram track before the railway** (#1310). A tram-train
+  stops there only with the railway beyond claimed too, as a train that stops
+  in single track is let in. Until then it waits before the single track, so
+  the one coming off the railway can pass.
+
+On light-rail track every tram still runs on sight: it takes no railway blocks
+there. **Single light-rail track** is a single-track section like any in the
+street (#1313), and light-rail trains hold it as trams do, so a tram and a
+train never meet on it ("Single-track signals" below). The train also keeps
+its railway blocks, and asks for no route past a section it has still to be
+let into.
+
 The blocks held and the wait are saved with the line's vehicles, in the same
 fields as a train's. In a save from before this, a tram-train found on the
 railway takes the track it is on.
+
+### The track under the tail (#1311)
+
+A train longer than the track it stops on, or a tram-train that stops in the
+street just past the railway, still stands with its tail on the track behind.
+It keeps those blocks while it stands and on its next leg until its tail has
+left them (`BusService.Tails.cs`, `Run.Tail`). They are saved with the runs
+and kept over a road edit. A train does not wait at a passing place too short
+for it: its tail would stand on the single track behind. Where two trains
+longer than their loop meet all the same, the one waiting for track that only
+a standing train's tail is on goes after five minutes (`TailWaitTicks`), so
+neither stands there for good.
+
+A road edit while a vehicle is between stops leaves it its platform (#1309):
+where its leg ends is read again from its trip.
 
 ## Tram signals (#1259)
 
@@ -1525,7 +1557,8 @@ first come, first served across the ends. Its signal shows proceed until it
 is on the section's track, then stop again, with the call lamp lit while a
 tram waits. The tram leaves the block once its tail is off the section. A
 tram that stops at a stop inside a section keeps it while it stands there,
-and its next trip from that stop takes the hold over, so a tram coming the
+and its next trip from that stop takes the hold over, also when it changes ends
+and leaves on the other track, so a tram coming the
 other way cannot run in on it (a hold left by a tram that does not set off
 again goes after 30 minutes). A tram found on a section it does not hold
 (it set off there, the track was rebuilt round it, or a save from before
@@ -2440,6 +2473,22 @@ scaled units; nothing while fares are free.
 
 Not yet: the figure in the planner before a line is built.
 
+### Departures from a terminus (#1332)
+
+A vehicle leaves its terminus a headway after the one before it, once its
+layover is over. The vehicles standing there leave in the order they came
+(`Core/Transit/TerminusQueue.cs`). The headway is the one of the hour it is
+now: when the hour changes, those waiting ask again, so a night's or a
+Sunday's long headway does not hold them into the morning peak. Headways are
+seconds of movement, while the hours pass at the calendar's pace: in a new
+game a day is two minutes of movement, so one headway spans several days.
+
+A departure counts, and those who came while it stood get on, only when the
+vehicle has really left (#1312). One held at its terminus by a signal asks
+again after 5 s, leaves as soon as the track is free, and counts once.
+
+When a rest is over is saved with the runs (`transport.runs` version 6).
+
 ### Headway balancing (issue #718)
 
 Vehicles of a bus, trolleybus, tram, light rail, metro, commuter or heavy rail line spread out rather than
@@ -2450,7 +2499,9 @@ the two are alike (`Core/Transit/HeadwayBalancing.cs`,
 seconds along the round its line's legs give; the hold is half the
 difference between the gap behind and the gap ahead, never more than 60 s
 nor a quarter of the even headway, and nothing under 5 s. At a terminus the hold
-comes after the layover, on top of the timetable's headway. It applies only to
+comes after the layover, on top of the timetable's headway. On the way to a
+terminus nobody is held for a vehicle that stands there until its departure
+(#1332). It applies only to
 vehicles in service, and not to high-speed, rack, maglev or tube trains,
 ferries or freight. The hold is not
 counted in the leg times the line learns. It reads only the vehicles' saved

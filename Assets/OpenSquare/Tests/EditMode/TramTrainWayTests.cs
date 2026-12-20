@@ -63,6 +63,34 @@ namespace OpenSquare.Tests
             Assert.That(way.WaitBefore(6, 4), Is.EqualTo(5));
         }
 
+        /// <summary>#1310: its leg ends at a stop in the single track before the railway.</summary>
+        [Test]
+        public void AStopInSingleTrackIsWaitedForBeforeThatTrack()
+        {
+            var way = new TramTrainWay();
+            way.Add(S);
+            way.Add(T);
+            way.Add(S);
+            way.Add(T);
+            way.Add(S, 5);
+            way.Add(T);
+            way.Add(S, 5);
+            Assert.That(way.WaitBeforeEndSection(0), Is.EqualTo(3), "before the single track, where trams pass");
+            Assert.That(way.WaitBeforeEndSection(2), Is.EqualTo(3));
+            Assert.That(way.WaitBeforeEndSection(3), Is.EqualTo(-1), "on the turn into it: it is going in");
+            Assert.That(way.WaitBeforeEndSection(4), Is.EqualTo(-1), "in it");
+            Assert.That(way.SectionOf(4), Is.EqualTo(5));
+            Assert.That(way.SectionOf(2), Is.EqualTo(-1));
+            Assert.That(way.SectionOf(99), Is.EqualTo(-1));
+            Assert.That(Way(S, T, S).WaitBeforeEndSection(0), Is.EqualTo(-1), "a stop where trams pass");
+
+            var off = new TramTrainWay();
+            off.Add(10);
+            off.Add(T);
+            off.Add(S, 5);
+            Assert.That(off.WaitBeforeEndSection(0), Is.EqualTo(-1), "off the railway into the stop: nothing to wait for");
+        }
+
         [Test]
         public void ABlockRunTwiceCountsOnce()
         {

@@ -631,6 +631,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TramSignalsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramStageEditTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TramTrainWayTests.cs" />
+    <!-- Who leaves a terminus next, and the time curves take (#1332, #1316). -->
+    <Compile Include="$(OsDir)Tests\EditMode\TerminusQueueTests.cs" />
     <!-- Reversible lanes and roads taken in turns (#926). -->
     <Compile Include="$(OsDir)Tests\EditMode\LaneControlTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadSpatialGridTests.cs" />
