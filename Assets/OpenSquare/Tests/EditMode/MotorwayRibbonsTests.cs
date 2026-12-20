@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Audit;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Roads.Osm;
+using OpenSquare.Core.Setup;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// Imported motorways and trunk roads laid as ribbons (#1250, #1251, <see cref="MotorwayRibbons"/>), without Unity:
+    /// the pieces at a fork, a lane drop and a jog of the map's line end on the same points, the slip road keeps off the
+    /// carriageway's lanes however short the pieces are, left-hand traffic is the mirror image, and other nodes keep
+    /// their plates.
+    /// </summary>
+    public class MotorwayRibbonsTests
+    {
+        const float Lane = 3.5f;
+
+        /// <summary>Two roads' edges count as one where they are this near, metres.</summary>
+        const float Same = 0.01f;
+
+        static CrossSection Road(int lanes, bool link = false, float shoulder = 2.5f)
+        {
+            var strips = new List<LaneSpec>();
+            if (!link) strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 1f));
+            for (int i = 0; i < lanes; i++) strips.Add(new LaneSpec(LaneType.Driving, LaneDirection.Forward, Lane));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, link ? 1.5f : shoulder));
+            return new CrossSection(OsmStreetSections.Id, "test", RoadClass.Motorway, (link ? 60f : 120f) / 3.6f, strips) { Link = link };
+        }
+
+        /// <summary>Builds a network of one-way pieces; <c>Left</c> mirrors it all (east for west) for left-hand traffic.</summary>
+        sealed class Net
+        {
+            public readonly MotorwayRibbons Ribbons = new MotorwayRibbons();
+            readonly bool m_Left;
+
+            public Net(bool left = false)
+            {
+                m_Left = left;
+                Ribbons.Side = left ? TrafficSide.Left : TrafficSide.Right;
+            }
+
+            public int Node(float x, float z, int others = 0)
+            {
+                Ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = new float3(m_Left ? -x : x, 0f, z), Others = others });
+                return Ribbons.Nodes.Count - 1;
+            }
+
+            public int Piece(int from, int to, CrossSection section)
+            {
+                Bezier3 curve = Bezier3.Line(Ribbons.Nodes[from].Position, Ribbons.Nodes[to].Position);
+                Ribbons.Pieces.Add(new MotorwayRibbons.Piece { Start = from, End = to, Curve = curve, Length = curve.Length(), Section = m_Left ? section.Mirrored() : section });
+                return Ribbons.Pieces.Count - 1;
+            }
+        }
+
+        /// <summary>A piece's driving edges at one end as laid: left and right looking along it.</summary>
+        static (float2 left, float2 right) EndEdges(MotorwayRibbons ribbons, int piece, bool atStart)
+        {
+            MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+            CrossSection section = ribbons.Pieces[piece].Section;
+            LaneTaper taper = atStart ? r.StartTaper : r.EndTaper;
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (!LaneTaper.Moving(section.Lanes[i].Type)) continue;
+                float2 e = taper != null ? taper.Target[i] : section.LaneEdges(i);
+                low = math.min(low, e.x);
+                high = math.max(high, e.y);
+            }
+
+            int k = atStart ? 0 : r.To.Length - 1;
+            return (r.To[k] + r.ToRight[k] * low, r.To[k] + r.ToRight[k] * high);
+        }
+
+        /// <summary>Four lanes come up from the south; three go on and one leaves to the kerb side. The first pieces after the node are <paramref name="first"/> metres long.</summary>
+        static Net Diverge(float first, out int stem, out int main, out int link, bool left = false)
+        {
+            var net = new Net(left);
+            int south = net.Node(0f, -300f), node = net.Node(0f, 0f);
+            stem = net.Piece(south, node, Road(4));
+            int mainEnd = net.Node(0f, first), linkEnd = net.Node(first * 0.05f, first);
+            main = net.Piece(node, mainEnd, Road(3));
+            link = net.Piece(node, linkEnd, Road(1, link: true));
+            int north = net.Node(0f, 400f), east = net.Node(20f, 300f);
+            net.Piece(mainEnd, north, Road(3));
+            net.Piece(linkEnd, east, Road(1, link: true));
+            net.Ribbons.Solve();
+            return net;
+        }
+
+        [TestCase(150f)]
+        [TestCase(12f)]
+        [TestCase(6f)]
+        public void AtADivergeTheThreeRoadsShareTheirEdgesHoweverShortTheFirstPiecesAre(float first)
+        {
+            MotorwayRibbons ribbons = Diverge(first, out int stem, out int main, out int link).Ribbons;
+            Assert.That(ribbons.Open[1], Is.True, "no plate");
+            Assert.That(ribbons.Forks[1], Is.Not.Null);
+            (float2 stemLeft, float2 stemRight) = EndEdges(ribbons, stem, false);
+            (float2 mainLeft, float2 mainRight) = EndEdges(ribbons, main, true);
+            (float2 linkLeft, float2 linkRight) = EndEdges(ribbons, link, true);
+            Assert.That(math.distance(stemLeft, mainLeft), Is.LessThan(Same), "the edge away from the slip road runs on");
+            Assert.That(math.distance(stemRight, linkRight), Is.LessThan(Same), "the slip road's outer edge starts on the single carriageway's");
+            Assert.That(math.distance(mainRight, linkLeft), Is.LessThan(Same), "the slip road lies against the carriageway");
+        }
+
+        [TestCase(150f)]
+        [TestCase(12f)]
+        public void TheSlipRoadIsNotLaidOverTheCarriagewaysLanes(float first)
+        {
+            MotorwayRibbons ribbons = Diverge(first, out _, out int main, out int link).Ribbons;
+            for (int piece = link; piece < ribbons.Pieces.Count; piece++)
+            {
+                if (!ribbons.Pieces[piece].Section.Link) continue;
+                MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+                for (int k = 0; k < r.To.Length; k++)
+                {
+                    if (r.To[k].y > first) break;
+                    // Straight main along x = its laid centre: its right driving edge.
+                    float2 at = r.To[k] - r.ToRight[k] * Lane * 0.5f;
+                    float edge = EndEdges(ribbons, main, r.To[k].y < first * 0.5f).right.x;
+                    if (at.x < edge - 0.05f) Assert.That(r.Cuts, Is.Not.Empty, "what would lie over a lane is cut away");
+                }
+            }
+
+            foreach (MotorwayRibbons.Cut cut in ribbons.Ribbons[link].Cuts)
+            {
+                float2 edge = EndEdges(ribbons, main, true).right;
+                Assert.That(cut.Beyond(edge + new float2(-1f, 1f)), Is.LessThan(0f), "over the carriageway: cut");
+                Assert.That(cut.Beyond(edge + new float2(1f, 1f)), Is.GreaterThan(0f), "beside it: kept");
+            }
+        }
+
+        [Test]
+        public void TheSlipRoadEmergesFromTheEdgeWhereTheCarriagewayHasNoLaneForIt()
+        {
+            // Three lanes into three and a slip road: it starts at nothing and only ever goes outwards.
+            var net = new Net();
+            int south = net.Node(0f, -300f), node = net.Node(0f, 0f), north = net.Node(0f, 300f), east = net.Node(25f, 250f);
+            net.Piece(south, node, Road(3));
+            net.Piece(node, north, Road(3));
+            int link = net.Piece(node, east, Road(1, link: true));
+            net.Ribbons.Solve();
+            MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[link];
+            float last = float.MinValue;
+            for (int k = 0; k < r.To.Length; k++)
+            {
+                float outer = (r.To[k] + r.ToRight[k] * Lane * 0.5f).x;
+                Assert.That(outer, Is.GreaterThanOrEqualTo(math.max(last, Lane * 1.5f) - 0.03f));
+                last = outer;
+            }
+        }
+
+        [Test]
+        public void AtAMergeTheEdgesMeetToo()
+        {
+            var net = new Net();
+            int south = net.Node(0f, -300f), node = net.Node(0f, 0f), north = net.Node(0f, 300f), east = net.Node(20f, -250f);
+            int main = net.Piece(south, node, Road(2)), stem = net.Piece(node, north, Road(3)), link = net.Piece(east, node, Road(1, link: true));
+            net.Ribbons.Solve();
+            (float2 stemLeft, float2 stemRight) = EndEdges(net.Ribbons, stem, true);
+            (float2 mainLeft, float2 mainRight) = EndEdges(net.Ribbons, main, false);
+            (float2 linkLeft, float2 linkRight) = EndEdges(net.Ribbons, link, false);
+            Assert.That(math.distance(stemLeft, mainLeft), Is.LessThan(Same));
+            Assert.That(math.distance(stemRight, linkRight), Is.LessThan(Same));
+            Assert.That(math.distance(mainRight, linkLeft), Is.LessThan(Same));
+            Assert.That(net.Ribbons.Forks[node].Diverge, Is.False);
+        }
+
+        [Test]
+        public void ADroppedLaneEndsOnTheNextPiecesEdgesEvenBesideOtherStrips()
+        {
+            // The narrower piece has a pavement the wider one lacks: there was no taper at all, only bare asphalt.
+            CrossSection one = Road(1, link: true);
+            one.Lanes.Add(new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 2f));
+            var net = new Net();
+            int a = net.Node(0f, 0f), b = net.Node(0f, 70f), c = net.Node(0f, 200f);
+            int wide = net.Piece(a, b, Road(3, link: true)), narrow = net.Piece(b, c, one);
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Open[b], Is.True);
+            Assert.That(net.Ribbons.Ribbons[wide].EndTaper, Is.Not.Null);
+            (float2 wideLeft, float2 wideRight) = EndEdges(net.Ribbons, wide, false);
+            (float2 narrowLeft, float2 narrowRight) = EndEdges(net.Ribbons, narrow, true);
+            Assert.That(math.distance(wideLeft, narrowLeft), Is.LessThan(Same));
+            Assert.That(math.distance(wideRight, narrowRight), Is.LessThan(Same));
+            float2[] pavement = net.Ribbons.Ribbons[narrow].StartTaper.Target;
+            Assert.That(pavement[pavement.Length - 1].y - pavement[pavement.Length - 1].x, Is.EqualTo(0f).Within(1e-4f), "the pavement runs out to nothing");
+        }
+
+        [Test]
+        public void AJogOfTheMapsLineIsSpreadOut()
+        {
+            // 2 m aside over 10 m, as maps have it where the lanes change.
+            var net = new Net();
+            int a = net.Node(0f, -200f), b = net.Node(0f, 0f), c = net.Node(2f, 10f), d = net.Node(2f, 210f);
+            int[] run = { net.Piece(a, b, Road(4)), net.Piece(b, c, Road(4)), net.Piece(c, d, Road(4)) };
+            net.Ribbons.Solve();
+            float steepest = 0f, furthest = 0f;
+            foreach (int piece in run)
+            {
+                MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[piece];
+                for (int k = 1; k < r.To.Length; k++)
+                {
+                    float2 step = r.To[k] - r.To[k - 1];
+                    steepest = math.max(steepest, math.abs(step.x / step.y));
+                    furthest = math.max(furthest, math.distance(r.To[k], r.From[k]));
+                }
+            }
+
+            Assert.That(steepest, Is.LessThan(0.06f), "1 in 5 on the map");
+            Assert.That(furthest, Is.LessThan(1.2f), "and it stays near the map's line");
+            Assert.That(net.Ribbons.Ribbons[run[0]].To[0].x, Is.EqualTo(0f).Within(1e-3f));
+        }
+
+        [Test]
+        public void ARealBendStaysWhereItIs()
+        {
+            // A loop of 50 m radius in pieces of a quarter circle.
+            var net = new Net();
+            const float R = 50f, K = 0.5523f * R;
+            int a = net.Node(0f, -100f), b = net.Node(0f, 0f), c = net.Node(R, R), d = net.Node(R + 100f, R);
+            net.Piece(a, b, Road(1, link: true));
+            int bend = net.Piece(b, c, Road(1, link: true));
+            net.Piece(c, d, Road(1, link: true));
+            MotorwayRibbons.Piece p = net.Ribbons.Pieces[bend];
+            p.Curve = new Bezier3(new float3(0f, 0f, 0f), new float3(0f, 0f, K), new float3(R - K, 0f, R), new float3(R, 0f, R));
+            p.Length = p.Curve.Length();
+            net.Ribbons.Solve();
+            MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[bend];
+            for (int k = 0; k < r.To.Length; k++) Assert.That(math.distance(r.To[k], r.From[k]), Is.LessThan(0.8f));
+        }
+
+        [Test]
+        public void LeftHandTrafficIsTheMirrorImage()
+        {
+            MotorwayRibbons right = Diverge(12f, out _, out _, out _).Ribbons, left = Diverge(12f, out _, out _, out _, left: true).Ribbons;
+            Assert.That(left.Forks[1].Side, Is.EqualTo(-right.Forks[1].Side));
+            for (int i = 0; i < right.Pieces.Count; i++)
+            {
+                MotorwayRibbons.Ribbon r = right.Ribbons[i], l = left.Ribbons[i];
+                for (int k = 0; k < r.To.Length; k++)
+                {
+                    Assert.That(l.To[k].x, Is.EqualTo(-r.To[k].x).Within(2e-3f));
+                    Assert.That(l.To[k].y, Is.EqualTo(r.To[k].y).Within(2e-3f));
+                }
+            }
+        }
+
+        [Test]
+        public void APointOfTheEndsLineAcrossIsLaidOnTheLaidEnd()
+        {
+            MotorwayRibbons ribbons = Diverge(12f, out int stem, out int main, out _).Ribbons;
+            foreach ((int piece, bool atStart) in new[] { (stem, false), (main, true), (main, false) })
+            {
+                MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+                int k = atStart ? 0 : r.From.Length - 1;
+                foreach (float across in new[] { -8f, -2f, 0f, 5f, 9f })
+                {
+                    Assert.That(math.distance(r.Lay(r.From[k] + r.FromRight[k] * across), r.To[k] + r.ToRight[k] * across), Is.LessThan(2e-3f));
+                }
+            }
+        }
+
+        [Test]
+        public void NodesOfOneCrossroadsAreOneSurface()
+        {
+            var net = new Net();
+            int a = net.Node(0f, 0f), b = net.Node(14f, 0f), far = net.Node(100f, 0f);
+            int scrap = net.Piece(a, b, Road(2));
+            net.Piece(b, far, Road(2));
+            foreach (float x in new[] { 0f, 14f })
+            {
+                int at = x == 0f ? a : b;
+                net.Piece(net.Node(x, -90f), at, Road(2));
+                net.Piece(at, net.Node(x, 90f), Road(2));
+            }
+
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Open[a] || net.Ribbons.Open[b], Is.False);
+            Assert.That(net.Ribbons.Crossroads[a], Is.EqualTo(a));
+            Assert.That(net.Ribbons.Crossroads[b], Is.EqualTo(a));
+            Assert.That(net.Ribbons.Within(scrap), Is.True);
+            Assert.That(net.Ribbons.Within(scrap + 1), Is.False);
+            Assert.That(net.Ribbons.Crossroads[far], Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void ANodeWithAnotherRoadKeepsItsPlateAndItsPlace()
+        {
+            var net = new Net();
+            int a = net.Node(0f, -100f), b = net.Node(0f, 0f, others: 1), c = net.Node(0f, 100f);
+            int before = net.Piece(a, b, Road(3));
+            net.Piece(b, c, Road(2));
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Open[b], Is.False);
+            Assert.That(net.Ribbons.Ribbons[before], Is.Null, "drawn as it is");
+        }
+
+        [Test]
+        public void TheJunctionPassKnowsAFork()
+        {
+            int motorway = (int)RoadClass.Motorway;
+            var diverge = new[] { new JunctionArm(4, 0, motorway), new JunctionArm(0, 3, motorway), new JunctionArm(0, 1, motorway, link: true) };
+            Assert.That(JunctionCoverage.IsMotorwayFork(diverge), Is.True);
+            var merge = new[] { new JunctionArm(0, 3, motorway), new JunctionArm(2, 0, motorway), new JunctionArm(1, 0, motorway, link: true) };
+            Assert.That(JunctionCoverage.IsMotorwayFork(merge), Is.True);
+
+            // A carriageway splitting (no slip road), a player's junction, an avenue's slip road.
+            Assert.That(JunctionCoverage.IsMotorwayFork(new[] { new JunctionArm(4, 0, motorway), new JunctionArm(0, 3, motorway), new JunctionArm(0, 1, motorway) }), Is.False);
+            Assert.That(JunctionCoverage.IsMotorwayFork(new[] { new JunctionArm(1, 1, motorway), new JunctionArm(1, 1, motorway), new JunctionArm(0, 1, motorway, link: true) }), Is.False);
+            int arterial = (int)RoadClass.Arterial;
+            Assert.That(JunctionCoverage.IsMotorwayFork(new[] { new JunctionArm(4, 0, arterial), new JunctionArm(0, 3, arterial), new JunctionArm(0, 1, arterial, link: true) }), Is.False);
+        }
+    }
+}

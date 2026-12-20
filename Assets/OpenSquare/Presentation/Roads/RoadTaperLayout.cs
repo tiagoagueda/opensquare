@@ -39,14 +39,16 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>
         /// The tapers of a segment drawn <paramref name="drawnLength"/> metres long (one per end at such a node where
-        /// it is the wider piece), into <paramref name="into"/>. False when it has none.
+        /// it is the wider piece), into <paramref name="into"/>, but at an end whose taper is the road's ribbon's
+        /// (<paramref name="startTaken"/>, <paramref name="endTaken"/>). False when it has none.
         /// </summary>
-        public bool Segment(EntityManager em, Entity segment, in RoadSegment s, float drawnLength, List<RoadMeshBuilder.TaperEnd> into)
+        public bool Segment(EntityManager em, Entity segment, in RoadSegment s, float drawnLength, List<RoadMeshBuilder.TaperEnd> into, bool startTaken = false, bool endTaken = false)
         {
             bool any = false;
             for (int end = 0; end < 2; end++)
             {
                 bool atStart = end == 0;
+                if (atStart ? startTaken : endTaken) continue;
                 NodeTaper plan = PlanOf(em, atStart ? s.Start : s.End);
                 if (plan == null || plan.Wide != segment || plan.WideAtStart != atStart) continue;
                 float length = plan.Plan.FittedLength(drawnLength);

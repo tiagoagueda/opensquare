@@ -80,12 +80,15 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>On an imported motorway (<see cref="Ribbon"/>) the line of a lane that ends goes on until this share of the taper is left, where the lane has grown too narrow to use.</summary>
+        const float LineGoesOn = 0.6f;
+
         /// <summary>The stretch of the segment (as t) the line between strips k - 1 and k is drawn along: short of each taper it stops at.</summary>
         void LineSpan(int k, float length, out float t0, out float t1)
         {
             t0 = 0f;
             t1 = 1f;
-            float l = math.max(length, 1e-3f);
+            float l = math.max(length, 1e-3f) / (Ribbon != null ? LineGoesOn : 1f);
             foreach (TaperEnd taper in Tapers)
             {
                 if (taper.Plan == null || !taper.Plan.LineEnds(k)) continue;

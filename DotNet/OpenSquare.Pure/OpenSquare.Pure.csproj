@@ -82,7 +82,7 @@
     <Compile Include="$(OsDir)Core\Roads\ImportJoinRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\StripJoints.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadForks.cs" />
-    <Compile Include="$(OsDir)Core\Roads\MotorwayForkPiece.cs" />
+    <Compile Include="$(OsDir)Core\Roads\MotorwayRibbons.cs" />
     <Compile Include="$(OsDir)Core\Roads\CrossingBarriers.cs" />
     <Compile Include="$(OsDir)Core\Roads\CentralReserve.cs" />
     <Compile Include="$(OsDir)Core\Roads\CentralReserve.Book.cs" />

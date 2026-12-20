@@ -101,7 +101,8 @@ namespace OpenSquare.Core.Roads
             s != null && s.Network == TrackNetwork.Road && s.Id == Osm.OsmStreetSections.Id &&
             (s.Class == RoadClass.Motorway || s.Class == RoadClass.Trunk);
 
-        static bool Moving(LaneType t) => t == LaneType.Driving || t == LaneType.Bus;
+        /// <summary>A strip cars and buses drive along.</summary>
+        public static bool Moving(LaneType t) => t == LaneType.Driving || t == LaneType.Bus;
 
         /// <summary>
         /// The taper of <paramref name="wide"/> where it meets <paramref name="narrow"/> (already turned into
@@ -193,6 +194,198 @@ namespace OpenSquare.Core.Roads
             int i = Math.Max(0, Math.Min(wide.Lanes.Count - 1, r));
             bool forward = wide.Lanes[i].Direction != LaneDirection.Backward;
             return (side != TrafficSide.Left) == forward;
+        }
+
+        // ---------------------------------------------------------------- two pieces meeting in what they share
+
+        /// <summary>The outer edges of a road's driving lanes, as offsets to the right of its centre line (0, 0 without any).</summary>
+        public static float2 DrivingEdges(CrossSection section)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (!Moving(section.Lanes[i].Type)) continue;
+                float2 e = section.LaneEdges(i);
+                low = Math.Min(low, e.x);
+                high = Math.Max(high, e.y);
+            }
+
+            return low <= high ? new float2(low, high) : new float2(0f, 0f);
+        }
+
+        /// <summary>The first and last of a road's driving lanes; false where it has none or other strips lie between them.</summary>
+        static bool DrivingRun(CrossSection section, out int first, out int last)
+        {
+            first = last = -1;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (!Moving(section.Lanes[i].Type)) continue;
+                if (first < 0) first = i;
+                else if (last != i - 1) return false;
+                last = i;
+            }
+
+            return first >= 0;
+        }
+
+        /// <summary>
+        /// How two one-way pieces end to end both taper to one cross-section where they meet (both given in one frame): the
+        /// driving lanes they share, half way between where each has them, and on each side the strips both have, outward from the lanes,
+        /// kind for kind. Lanes and strips only one has run out to nothing along it. So their edges at the node
+        /// are the same offsets. A taper is null where that piece ends as it is; false where the two do not go together.
+        /// </summary>
+        public static bool Meet(CrossSection a, CrossSection b, TrafficSide side, out LaneTaper forA, out LaneTaper forB)
+        {
+            forA = forB = null;
+            if (a == null || b == null || !DrivingRun(a, out int a0, out int a1) || !DrivingRun(b, out int b0, out int b1)) return false;
+            int na = a1 - a0 + 1, nb = b1 - b0 + 1, shared = Math.Min(na, nb), extra = Math.Abs(na - nb);
+            CrossSection wide = na >= nb ? a : b, narrow = na >= nb ? b : a;
+            int w0 = na >= nb ? a0 : b0, n0 = na >= nb ? b0 : a0;
+
+            // The lanes that end: the run that leaves the others nearest the other piece's; on a tie the one at the kerb.
+            int ends = 0;
+            float best = float.MaxValue;
+            for (int r = 0; extra > 0 && r <= shared; r++)
+            {
+                float cost = 0f;
+                for (int j = 0; j < shared; j++) cost += Math.Abs(Middle(wide.LaneEdges(w0 + (j < r ? j : j + extra))) - Middle(narrow.LaneEdges(n0 + j)));
+                bool better = cost < best - Tie || cost <= best + Tie && (KerbHigh(wide, side, w0 + Math.Min(r, shared)) ? r > ends : r < ends);
+                if (!better) continue;
+                best = Math.Min(best, cost);
+                ends = r;
+            }
+
+            var lines = new float[shared + 1];
+            for (int j = 0; j <= shared; j++)
+            {
+                lines[j] = 0.5f * (BoundaryOf(wide, w0, shared, ends, extra, j) + BoundaryOf(narrow, n0, shared, shared, 0, j));
+            }
+
+            float2[] ta = Targets(a, b, a0, a1, b0, b1, lines, na >= nb ? ends : shared, na >= nb ? extra : 0);
+            float2[] tb = Targets(b, a, b0, b1, a0, a1, lines, na >= nb ? shared : ends, na >= nb ? 0 : extra);
+            forA = Make(a, ta, na > nb ? a0 + ends : 0, na > nb ? extra : 0);
+            forB = Make(b, tb, nb > na ? b0 + ends : 0, nb > na ? extra : 0);
+            return true;
+        }
+
+        /// <summary>The line before shared lane <paramref name="j"/> (after the last for j = shared) in one piece, the mean of its two sides where the ending lanes lie between.</summary>
+        static float BoundaryOf(CrossSection s, int first, int shared, int ends, int extra, int j)
+        {
+            float before = j > 0 ? s.LaneEdges(first + (j - 1 < ends ? j - 1 : j - 1 + extra)).y : float.NaN;
+            float after = j < shared ? s.LaneEdges(first + (j < ends ? j : j + extra)).x : float.NaN;
+            return float.IsNaN(before) ? after : float.IsNaN(after) ? before : 0.5f * (before + after);
+        }
+
+        /// <summary>Where each strip of <paramref name="s"/> ends: its lanes on <paramref name="lines"/>, its outer strips as wide as the mean of the two where the other piece has them too, else nothing.</summary>
+        static float2[] Targets(CrossSection s, CrossSection other, int s0, int s1, int o0, int o1, float[] lines, int ends, int extra)
+        {
+            var target = new float2[s.Lanes.Count];
+            for (int i = s0; i <= s1; i++)
+            {
+                int k = i - s0;
+                if (k < ends) target[i] = new float2(lines[k], lines[k + 1]);
+                else if (k < ends + extra) target[i] = new float2(lines[ends], lines[ends]);
+                else target[i] = new float2(lines[k - extra], lines[k - extra + 1]);
+            }
+
+            float at = lines[0];
+            bool same = true;
+            for (int i = s0 - 1, o = o0 - 1; i >= 0; i--, o--)
+            {
+                same &= o >= 0 && other.Lanes[o].Type == s.Lanes[i].Type;
+                float width = same ? 0.5f * (s.Lanes[i].Width + other.Lanes[o].Width) : 0f;
+                target[i] = new float2(at - width, at);
+                at -= width;
+            }
+
+            at = lines[lines.Length - 1];
+            same = true;
+            for (int i = s1 + 1, o = o1 + 1; i < s.Lanes.Count; i++, o++)
+            {
+                same &= o < other.Lanes.Count && other.Lanes[o].Type == s.Lanes[i].Type;
+                float width = same ? 0.5f * (s.Lanes[i].Width + other.Lanes[o].Width) : 0f;
+                target[i] = new float2(at, at + width);
+                at += width;
+            }
+
+            return target;
+        }
+
+        static LaneTaper Make(CrossSection s, float2[] target, int endsFrom, int endsCount)
+        {
+            var plan = new LaneTaper { Target = target, EndsFrom = endsFrom, EndsCount = endsCount, m_Moving = new bool[target.Length] };
+            for (int i = 0; i < target.Length; i++)
+            {
+                float2 own = s.LaneEdges(i);
+                plan.m_Moving[i] = Moving(s.Lanes[i].Type);
+                plan.Shift = Math.Max(plan.Shift, Math.Max(Math.Abs(own.x - target[i].x), Math.Abs(own.y - target[i].y)));
+            }
+
+            if (plan.Shift < 0.005f) return null;
+            plan.Length = Math.Max(plan.Shift, 0.25f) * Ratio(RoadCurves.DesignSpeedKmh(s.Class, s.SpeedLimit * 3.6f, s.Link));
+            return plan;
+        }
+
+        /// <summary>
+        /// How the carriageway's two pieces at a fork end, seen looking out along the one that goes on (<paramref name="main"/>,
+        /// the single carriageway <paramref name="stem"/> turned to match) with the slip road on side
+        /// <paramref name="linkSide"/> (+1 right): lanes the main has beyond the single carriageway's, and lanes the single
+        /// carriageway has beyond the main's and the slip road's together, run out at the slip road's side; on the other side
+        /// the strips beyond the lanes are those both have. False where a piece's lanes are not all together.
+        /// </summary>
+        public static bool MeetAtFork(CrossSection main, CrossSection stem, CrossSection link, int linkSide, out LaneTaper forMain, out LaneTaper forStem)
+        {
+            forMain = forStem = null;
+            if (!DrivingRun(main, out int m0, out int m1) || !DrivingRun(stem, out int s0, out int s1) || !DrivingRun(link, out int l0, out int l1)) return false;
+            int nm = m1 - m0 + 1, ns = s1 - s0 + 1, nl = l1 - l0 + 1;
+            forMain = AtFork(main, stem, m0, m1, s0, s1, linkSide, Math.Max(0, nm - ns));
+            forStem = AtFork(stem, main, s0, s1, m0, m1, linkSide, Math.Max(0, ns - nm - nl));
+            return true;
+        }
+
+        static LaneTaper AtFork(CrossSection s, CrossSection other, int s0, int s1, int o0, int o1, int linkSide, int ending)
+        {
+            int n = s.Lanes.Count;
+            var target = new float2[n];
+            for (int i = 0; i < n; i++) target[i] = s.LaneEdges(i);
+
+            // The far side's strips: those both pieces have, as wide as the mean of the two.
+            bool same = true;
+            int step = -linkSide;
+            float at = linkSide > 0 ? target[s0].x : target[s1].y;
+            for (int i = linkSide > 0 ? s0 - 1 : s1 + 1, o = linkSide > 0 ? o0 - 1 : o1 + 1; i >= 0 && i < n; i += step, o += step)
+            {
+                same &= o >= 0 && o < other.Lanes.Count && other.Lanes[o].Type == s.Lanes[i].Type;
+                float width = same ? 0.5f * (s.Lanes[i].Width + other.Lanes[o].Width) : 0f;
+                target[i] = step < 0 ? new float2(at - width, at) : new float2(at, at + width);
+                at += step * width;
+            }
+
+            // The lanes that end lie at the slip road's side, the strips beyond them move in with them.
+            int from = linkSide > 0 ? s1 - ending + 1 : s0;
+            if (ending > 0)
+            {
+                float line = linkSide > 0 ? target[from].x : target[s0 + ending - 1].y;
+                float moved = line - (linkSide > 0 ? target[s1].y : target[s0].x);
+                for (int i = from; i < from + ending; i++) target[i] = new float2(line, line);
+                for (int i = linkSide > 0 ? s1 + 1 : s0 - 1; i >= 0 && i < n; i += linkSide) target[i] = new float2(target[i].x + moved, target[i].y + moved);
+            }
+
+            return Make(s, target, ending > 0 ? from : 0, ending);
+        }
+
+        /// <summary>The same taper of the same piece seen from its other end: the strips the other way round, left for right.</summary>
+        public LaneTaper Reversed()
+        {
+            int n = Target.Length;
+            var turned = new LaneTaper { Target = new float2[n], m_Moving = new bool[n], EndsFrom = EndsCount > 0 ? n - EndsFrom - EndsCount : 0, EndsCount = EndsCount, Shift = Shift, Length = Length };
+            for (int i = 0; i < n; i++)
+            {
+                turned.Target[i] = new float2(-Target[n - 1 - i].y, -Target[n - 1 - i].x);
+                turned.m_Moving[i] = m_Moving != null && m_Moving[n - 1 - i];
+            }
+
+            return turned;
         }
 
         static float Middle(float2 e) => (e.x + e.y) * 0.5f;

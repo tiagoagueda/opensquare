@@ -1,0 +1,179 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Traffic;
+using OpenSquare.Simulation.Traffic;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests.JunctionFixtures
+{
+    /// <summary>
+    /// The junction fixtures laid as the road meshes lay them (#1250, #1251, <see cref="MotorwayRibbons"/>): at every node
+    /// without a plate the pieces' edges are the same points, no road's edge steps aside there, and nothing is moved far
+    /// from the lanes the cars follow.
+    /// </summary>
+    [TestFixture]
+    public class MotorwayRibbonFixtureTests
+    {
+        static MotorwayRibbons Lay(ImportedJunction j)
+        {
+            var ribbons = new MotorwayRibbons { Side = TrafficSide.Right };
+            foreach (NetworkInput.Node n in j.Input.Nodes) ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = n.Position });
+            for (int i = 0; i < j.Input.Segments.Count; i++)
+            {
+                NetworkInput.Segment s = j.Input.Segments[i];
+                if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _))
+                {
+                    foreach (int n in new[] { s.Start, s.End })
+                    {
+                        MotorwayRibbons.Node at = ribbons.Nodes[n];
+                        at.Others++;
+                        ribbons.Nodes[n] = at;
+                    }
+
+                    continue;
+                }
+
+                ribbons.Pieces.Add(new MotorwayRibbons.Piece
+                {
+                    Start = s.Start, End = s.End, Curve = s.Curve, Length = s.Curve.Length(), Section = s.Section, StartTrim = s.StartTrim, EndTrim = s.EndTrim,
+                    OffGround = s.Tunnel || j.SegmentPiece[i].StartLevel != 0 || j.SegmentPiece[i].EndLevel != 0,
+                });
+            }
+
+            ribbons.Solve();
+            return ribbons;
+        }
+
+        /// <summary>The outer edges (hard shoulders and all) of a piece at one end as laid, left and right looking away from the node, and its driving edges.</summary>
+        static void End(MotorwayRibbons ribbons, int piece, bool atStart, out float2 left, out float2 right, out float2 away)
+        {
+            MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+            CrossSection section = ribbons.Pieces[piece].Section;
+            LaneTaper taper = atStart ? r.StartTaper : r.EndTaper;
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                if (!LaneTaper.Moving(section.Lanes[i].Type)) continue;
+                float2 e = taper != null ? taper.Target[i] : section.LaneEdges(i);
+                low = math.min(low, e.x);
+                high = math.max(high, e.y);
+            }
+
+            int k = atStart ? 0 : r.To.Length - 1;
+            left = r.To[k] + r.ToRight[k] * low;
+            right = r.To[k] + r.ToRight[k] * high;
+            away = math.normalizesafe(atStart ? r.To[1] - r.To[0] : r.To[k - 1] - r.To[k]);
+            if (!atStart) (left, right) = (right, left);
+        }
+
+        [Test]
+        public void PiecesMeetOnTheSameEdgesAtEveryNodeWithNoPlate()
+        {
+            int forks = 0, inLine = 0, open = 0, plated = 0;
+            var wrong = new List<string>();
+            foreach (string name in ImportedJunction.Names())
+            {
+                MotorwayRibbons ribbons = Lay(ImportedJunction.Of(name));
+                for (int n = 0; n < ribbons.Nodes.Count; n++)
+                {
+                    var arms = new List<(int piece, bool atStart)>();
+                    for (int i = 0; i < ribbons.Pieces.Count; i++)
+                    {
+                        if (ribbons.Pieces[i].Start == n) arms.Add((i, true));
+                        if (ribbons.Pieces[i].End == n) arms.Add((i, false));
+                    }
+
+                    if (!ribbons.Open[n])
+                    {
+                        if (arms.Count == 2 || arms.Count == 3) plated++;
+                        continue;
+                    }
+
+                    open++;
+                    MotorwayRibbons.ForkPlan fork = ribbons.Forks[n];
+                    (int piece, bool atStart) a = fork == null ? arms[0] : arms.Find(x => x.piece == fork.MainPiece), b = fork == null ? arms[1] : arms.Find(x => x.piece == fork.StemPiece);
+                    End(ribbons, a.piece, a.atStart, out float2 aLeft, out float2 aRight, out float2 aAway);
+                    End(ribbons, b.piece, b.atStart, out float2 bLeft, out float2 bRight, out float2 bAway);
+                    float gap = fork == null ? math.max(math.distance(aLeft, bRight), math.distance(aRight, bLeft))
+                        : fork.Side > 0 ? math.distance(aLeft, bRight) : math.distance(aRight, bLeft);
+                    if (gap > 0.02f) wrong.Add($"{name} node {n}: {gap:0.00} m between the edges");
+                    if (fork == null)
+                    {
+                        inLine++;
+                        continue;
+                    }
+
+                    forks++;
+                    // The slip road begins no further out than the single carriageway's edge.
+                    (int piece, bool atStart) l = arms.Find(x => x.piece == fork.LinkPiece);
+                    End(ribbons, l.piece, l.atStart, out float2 lLeft, out float2 lRight, out _);
+                    float out1 = fork.Side > 0 ? math.distance(lRight, bLeft) : math.distance(lLeft, bRight);
+                    if (out1 > 0.1f) TestContext.WriteLine($"{name} node {n}: the slip road starts {out1:0.00} m off the edge");
+                }
+            }
+
+            TestContext.WriteLine($"{forks} forks, {inLine} in line, {open} open, {plated} of two or three arms with a plate");
+            Assert.That(wrong, Is.Empty);
+            Assert.That(forks, Is.GreaterThan(50));
+            Assert.That(inLine, Is.GreaterThan(100));
+        }
+
+        [Test]
+        public void NoCarriagewayStepsAsideAtANode()
+        {
+            // How much a carriageway's laid line turns over two steps (4 m at most), along it and through the nodes it goes on through.
+            var wrong = new List<string>();
+            float furthest = 0f, sharpest = 0f;
+            void Turn(string where, float2 was, float2 now, float onTheMap)
+            {
+                float turned = math.abs(was.x * now.y - was.y * now.x);
+                sharpest = math.max(sharpest, turned);
+                if (turned > Sharp + onTheMap) wrong.Add($"{where}: turns {turned:0.00}");
+            }
+
+            foreach (string name in ImportedJunction.Names())
+            {
+                MotorwayRibbons ribbons = Lay(ImportedJunction.Of(name));
+                for (int i = 0; i < ribbons.Pieces.Count; i++)
+                {
+                    MotorwayRibbons.Ribbon r = ribbons.Ribbons[i];
+                    if (r == null || ribbons.Pieces[i].Section.Link) continue;
+                    for (int k = 0; k < r.To.Length; k++)
+                    {
+                        furthest = math.max(furthest, math.distance(r.To[k], r.From[k]));
+                        if (k < 2) continue;
+                        Turn($"{name} piece {i} at {r.From[k].x:0},{r.From[k].y:0}", math.normalizesafe(r.To[k - 1] - r.To[k - 2]), math.normalizesafe(r.To[k] - r.To[k - 1]),
+                            math.abs(r.FromRight[k].x * r.FromRight[k - 2].y - r.FromRight[k].y * r.FromRight[k - 2].x) * 0.5f);
+                    }
+                }
+
+                for (int n = 0; n < ribbons.Nodes.Count; n++)
+                {
+                    if (!ribbons.Open[n]) continue;
+                    var arms = new List<(int piece, bool atStart)>();
+                    for (int i = 0; i < ribbons.Pieces.Count; i++)
+                    {
+                        if (ribbons.Pieces[i].Section.Link || ribbons.Forks[n] != null && ribbons.Forks[n].LinkPiece == i) continue;
+                        if (ribbons.Pieces[i].Start == n) arms.Add((i, true));
+                        if (ribbons.Pieces[i].End == n) arms.Add((i, false));
+                    }
+
+                    if (arms.Count != 2) continue;
+                    End(ribbons, arms[0].piece, arms[0].atStart, out _, out _, out float2 a);
+                    End(ribbons, arms[1].piece, arms[1].atStart, out _, out _, out float2 b);
+                    Turn($"{name} node {n}", -a, b, 0f);
+                }
+            }
+
+            TestContext.WriteLine($"moved {furthest:0.00} m at most, turns {sharpest:0.000} at most");
+            Assert.That(wrong, Is.Empty);
+            Assert.That(furthest, Is.LessThan(6f), "where several forks follow each other within metres; elsewhere under half of that");
+        }
+
+        /// <summary>A carriageway may turn this much more in 2 m than the map's own line does there (as a sine): it comes near that only where six lanes split four and two at the map's edge.</summary>
+        const float Sharp = 0.1f;
+    }
+}

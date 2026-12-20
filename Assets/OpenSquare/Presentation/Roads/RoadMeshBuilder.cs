@@ -76,6 +76,8 @@ namespace OpenSquare.Presentation.Roads
             m_PatternAlong = new float2(0f, 1f);
             ForkWarps.Clear();
             Tapers.Clear();
+            Ribbon = null;
+            RibbonCuts = true;
             SurfaceBias = 0f;
             m_PlateKind = NoPlate;
             foreach (List<int> list in m_Triangles)
@@ -598,6 +600,7 @@ namespace OpenSquare.Presentation.Roads
         void AddLaneSlice(float3 p0, float3 r0, float3 p1, float3 r1, float2 edge0, float2 edge1, bool raised,
             bool leftRaised, bool rightRaised, bool outerLeft, bool outerRight, int subMesh)
         {
+            m_Raised = raised;
             float y = raised ? PavementY : AsphaltY;
             AddQuadUp(subMesh,
                 p0 + r0 * edge0.x + Up(y), p0 + r0 * edge0.y + Up(y),
@@ -630,6 +633,8 @@ namespace OpenSquare.Presentation.Roads
                     AddWall(p0 + r0 * edge0.y, p1 + r1 * edge1.y, right, EdgeBottom, AsphaltY);
                 }
             }
+
+            m_Raised = false;
         }
 
         void AddMarking(in Bezier3 centre, float t0, float t1, float offset = 0f)
@@ -1128,6 +1133,19 @@ namespace OpenSquare.Presentation.Roads
                 p2 = Warp(p2);
             }
 
+            // An imported motorway's piece is laid and cut as its ribbon says (#1250, RoadMeshBuilder.MotorwayForks.cs).
+            if (Ribbon != null)
+            {
+                AddRibbonTriangle(subMesh, p0, p1, p2, normal);
+                return;
+            }
+
+            Place(subMesh, p0, p1, p2, normal);
+        }
+
+        /// <summary>A triangle where it belongs on the ground plane, laid on the ground (or at its own heights on a deck).</summary>
+        void Place(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
+        {
             if (!m_OnDeck)
             {
                 if (normal.y > 0.5f && MapSession.HasMap)

@@ -5,129 +5,161 @@ using Unity.Mathematics;
 namespace OpenSquare.Presentation.Roads
 {
     /// <summary>
-    /// A motorway or trunk road's diverge or merge drawn as a piece of its own (#1250, <see cref="MotorwayForkPiece"/>):
-    /// beside the main carriageway's edge, the auxiliary lane (tapering in, then full width), then the painted gore with
-    /// chevrons opening between the main and the slip road, to the nose. The carriageways run through the node with
-    /// their own meshes and lane lines; the node gets no plate (<see cref="MotorwayForkDrawing"/>).
+    /// Imported motorways and trunk roads laid as ribbons (#1250, #1251, <see cref="MotorwayRibbons"/>): while
+    /// <see cref="Ribbon"/> is set, every point of the mesh is laid where the ribbon has it and the surface is cut at the
+    /// edges the ribbon names, so a slip road comes out from under its carriageway's edge and no piece lies over another's
+    /// lanes. The paint between a carriageway and its slip road, the lane line and the gore with its chevrons, is
+    /// <see cref="AddMotorwayFork"/>'s.
     /// </summary>
     public sealed partial class RoadMeshBuilder
     {
-        /// <summary>One cross-section of a fork piece, from the node out along the main carriageway.</summary>
-        public struct ForkPieceStation
+        /// <summary>How the segment being drawn is laid; null as it is. Cleared with the mesh.</summary>
+        public MotorwayRibbons.Ribbon Ribbon;
+
+        /// <summary>Whether the ribbon's cuts are made (not for what stands under a deck).</summary>
+        public bool RibbonCuts = true;
+
+        /// <summary>The strip being drawn is raised (a pavement, a verge): it is cut at the ribbon's <see cref="MotorwayRibbons.Ribbon.RaisedCuts"/> too.</summary>
+        bool m_Raised;
+
+        /// <summary>The gore's surface keeps this far off the edge lines beside it, metres.</summary>
+        const float GoreInset = 0.1f;
+
+        /// <summary>The slip road is marked off from the carriageway once it is this wide, metres; both edge lines lie within <see cref="LinesHalf"/> of the carriageway's edge.</summary>
+        const float LaneLineFrom = 1f, LinesHalf = 0.32f;
+
+        readonly List<float3> m_CutA = new List<float3>(8), m_CutB = new List<float3>(8);
+
+        /// <summary>A triangle of a piece laid as a ribbon: each corner moved, then what lies beyond the ribbon's cuts taken away.</summary>
+        void AddRibbonTriangle(int subMesh, float3 p0, float3 p1, float3 p2, float3 normal)
         {
-            /// <summary>The main carriageway's edge on the slip road's side (its driving lanes' edge), as its mesh is drawn: on the ground (y 0) or at the deck's height.</summary>
-            public float3 Edge;
+            p0.xz = Ribbon.Lay(p0.xz);
+            p1.xz = Ribbon.Lay(p1.xz);
+            p2.xz = Ribbon.Lay(p2.xz);
+            if (!RibbonCuts || (Ribbon.Cuts.Count == 0 && !(m_Raised && Ribbon.RaisedCuts.Count > 0)))
+            {
+                Place(subMesh, p0, p1, p2, normal);
+                return;
+            }
 
-            /// <summary>Unit direction across the main, towards the slip road.</summary>
-            public float3 Out;
+            m_CutA.Clear();
+            m_CutA.Add(p0);
+            m_CutA.Add(p1);
+            m_CutA.Add(p2);
+            // Over the carriageway's edge line by a little, so the line between the two roads is the fork's own.
+            foreach (MotorwayRibbons.Cut cut in Ribbon.Cuts) CutBy(cut, MotorwayRibbons.Lap);
+            if (m_Raised)
+            {
+                foreach (MotorwayRibbons.Cut cut in Ribbon.RaisedCuts) CutBy(cut, 0.02f);
+            }
 
-            /// <summary>The gore's width between the main's edge and the auxiliary lane, metres.</summary>
-            public float Gap;
-
-            /// <summary>The auxiliary lane's width, metres.</summary>
-            public float Width;
+            for (int i = 2; i < m_CutA.Count; i++)
+            {
+                Place(subMesh, m_CutA[0], m_CutA[i - 1], m_CutA[i], normal);
+            }
         }
 
-        /// <summary>How far the auxiliary lane's surface reaches over the main's edge, metres: over its edge line, so the lane line between them is the dashed one drawn here.</summary>
-        const float ForkPieceOverlap = 0.15f;
+        /// <summary>Keeps the part of the polygon in <see cref="m_CutA"/> that lies on a cut's kept side, or within <paramref name="lap"/> metres of its edge.</summary>
+        void CutBy(MotorwayRibbons.Cut cut, float lap)
+        {
+            int n = m_CutA.Count;
+            if (n < 3) return;
+            m_CutB.Clear();
+            float3 previous = m_CutA[n - 1];
+            float before = cut.Beyond(previous.xz) + lap;
+            for (int i = 0; i < n; i++)
+            {
+                float3 p = m_CutA[i];
+                float beyond = cut.Beyond(p.xz) + lap;
+                if (beyond >= 0f != before >= 0f) m_CutB.Add(math.lerp(previous, p, before / (before - beyond)));
+                if (beyond >= 0f) m_CutB.Add(p);
+                previous = p;
+                before = beyond;
+            }
+
+            m_CutA.Clear();
+            m_CutA.AddRange(m_CutB);
+        }
 
         /// <summary>
-        /// The piece along its stations (two at least, from the node out): the auxiliary lane's surface in the main's
-        /// surface (<paramref name="surfaceSubMesh"/>) with its outer edge line and the dashed line between it and the
-        /// main, the gore's surface with its edge line and chevrons; on a deck (<paramref name="deck"/>, stations at the
-        /// deck's height), the deck under it and its outer side. <paramref name="joint"/>, when given (four points: the
-        /// stem's end and the main's, each from its left to its right looking away from the node), fills the sliver
-        /// between the two carriageways' square ends at the node.
+        /// The paint of a diverge or merge, in place of a plate: along the carriageway's edge, the dashed lane line
+        /// while the slip road runs beside it, then the gore opening between the two, paved, with chevrons, until it is
+        /// <see cref="MotorwayRibbons.NoseWidth"/> wide. <paramref name="decks"/> says for each station whether the
+        /// carriageway is on a deck there (the station's own height).
         /// </summary>
-        public void AddMotorwayForkPiece(IReadOnlyList<ForkPieceStation> stations, bool deck, int surfaceSubMesh, IReadOnlyList<float3> joint = null)
+        public void AddMotorwayFork(MotorwayRibbons.ForkPlan fork, IReadOnlyList<bool> decks, int surfaceSubMesh)
         {
-            int n = stations?.Count ?? 0;
-            if (n < 2) return;
+            List<MotorwayRibbons.Station> stations = fork.Stations;
+            if (stations.Count < 2) return;
             bool onDeck = m_OnDeck;
-            m_OnDeck = deck;
+            float bias = SurfaceBias;
+            SurfaceBias = fork.Lift;
             try
             {
-                PatternAlong(stations[n - 1].Edge - stations[0].Edge);
-                if (joint != null && joint.Count == 4)
+                PatternAlong(stations[stations.Count - 1].Edge - stations[0].Edge);
+                float sinceChevron = ChevronSpacing * 0.5f, along = 0f;
+                for (int i = 1; i < stations.Count; i++)
                 {
-                    // The stem's left meets the main's right: around the sliver, stem left, stem right, main left, main right.
-                    AddQuadUp(surfaceSubMesh, PieceLevel(joint[0]) + Up(AsphaltY), PieceLevel(joint[1]) + Up(AsphaltY), PieceLevel(joint[2]) + Up(AsphaltY), PieceLevel(joint[3]) + Up(AsphaltY));
-                }
-
-                float sinceChevron = ChevronSpacing * 0.5f, dashed = 0f;
-                for (int i = 1; i < n; i++)
-                {
-                    ForkPieceStation a = stations[i - 1], b = stations[i];
+                    MotorwayRibbons.Station a = stations[i - 1], b = stations[i];
+                    m_OnDeck = decks[i - 1] && decks[i];
+                    float3 outA = new float3(a.Out.x, 0f, a.Out.y), outB = new float3(b.Out.x, 0f, b.Out.y);
                     float3 ea = PieceLevel(a.Edge), eb = PieceLevel(b.Edge);
-                    float3 ia = ea + a.Out * a.Gap, ib = eb + b.Out * b.Gap;
-                    float3 oa = ia + a.Out * a.Width, ob = ib + b.Out * b.Width;
-                    bool lane = a.Width > 0.01f || b.Width > 0.01f;
-                    bool gore = a.Gap > 0.01f || b.Gap > 0.01f;
-                    if (lane)
+                    float length = math.distance(ea.xz, eb.xz);
+                    if (length < 1e-3f) continue;
+                    if (b.Near <= MotorwayRibbons.Lap)
                     {
-                        // Over the main's edge line where the lane runs beside it, so the line between them is the dashed one.
-                        float3 ca = a.Gap > 0.01f ? ia : ia - a.Out * ForkPieceOverlap, cb = b.Gap > 0.01f ? ib : ib - b.Out * ForkPieceOverlap;
-                        AddQuadUp(surfaceSubMesh, ca + Up(AsphaltY), oa + Up(AsphaltY), ob + Up(AsphaltY), cb + Up(AsphaltY));
-                        AddMarkingLine(oa, ob);
+                        // Beside the carriageway: the two roads' edge lines give way to one lane line between them, dashed as a segment's.
+                        if (b.Far > LaneLineFrom) AddQuadUp(surfaceSubMesh, ea - outA * LinesHalf + Up(AsphaltY), ea + outA * LinesHalf + Up(AsphaltY), eb + outB * LinesHalf + Up(AsphaltY), eb - outB * LinesHalf + Up(AsphaltY));
+                        float from = along, to = along + length, period = DashLength + DashGap;
+                        for (float start = math.floor(from / period) * period; start < to && b.Far > LaneLineFrom; start += period)
+                        {
+                            float d0 = math.max(start, from), d1 = math.min(start + DashLength, to);
+                            if (d1 - d0 < 0.05f) continue;
+                            AddMarkingLine(math.lerp(ea, eb, (d0 - from) / length), math.lerp(ea, eb, (d1 - from) / length));
+                        }
                     }
-
-                    if (gore)
+                    else
                     {
-                        AddQuadUp(surfaceSubMesh, ea + Up(AsphaltY), ia + Up(AsphaltY), ib + Up(AsphaltY), eb + Up(AsphaltY));
-                        AddMarkingLine(ea, eb);
-                        AddMarkingLine(ia, ib);
-                        sinceChevron += math.distance((ea + ia).xz * 0.5f, (eb + ib).xz * 0.5f);
-                        float width = math.distance(eb.xz, ib.xz);
-                        if (sinceChevron >= ChevronSpacing && width > 0.6f)
+                        float na = math.max(0f, a.Near), nb = b.Near;
+                        float ia = math.min(GoreInset, na * 0.5f), ib = math.min(GoreInset, nb * 0.5f);
+                        float3 a0 = ea + outA * ia, a1 = ea + outA * (na - ia), b0 = eb + outB * ib, b1 = eb + outB * (nb - ib);
+                        AddQuadUp(surfaceSubMesh, a0 + Up(AsphaltY), a1 + Up(AsphaltY), b1 + Up(AsphaltY), b0 + Up(AsphaltY));
+                        if (m_OnDeck)
+                        {
+                            float3 down = Up(-RoadEngineering.DeckDepth);
+                            AddTriangleDown(PavementSubMesh, a0 + down, a1 + down, b1 + down);
+                            AddTriangleDown(PavementSubMesh, a0 + down, b1 + down, b0 + down);
+                        }
+
+                        sinceChevron += length;
+                        if (sinceChevron >= ChevronSpacing && nb > 0.6f)
                         {
                             // A chevron pointing back to the node: from each edge out to the middle further on.
                             sinceChevron = 0f;
-                            float3 middle = (eb + ib) * 0.5f;
-                            AddMarkingLine(math.lerp(ea, eb, 0.2f), middle, MarkingHalfWidth * 2f);
-                            AddMarkingLine(math.lerp(ia, ib, 0.2f), middle, MarkingHalfWidth * 2f);
+                            float3 middle = (b0 + b1) * 0.5f;
+                            AddMarkingLine(math.lerp(a0, b0, 0.2f), middle, MarkingHalfWidth * 2f);
+                            AddMarkingLine(math.lerp(a1, b1, 0.2f), middle, MarkingHalfWidth * 2f);
                         }
                     }
-                    else if (lane)
-                    {
-                        // The lane line between the main and the auxiliary lane, dashed as a segment's.
-                        float length = math.distance(ea.xz, eb.xz);
-                        float from = dashed, to = dashed + length;
-                        float period = DashLength + DashGap;
-                        for (float start = math.floor(from / period) * period; start < to; start += period)
-                        {
-                            float d0 = math.max(start, from), d1 = math.min(start + DashLength, to);
-                            if (d1 - d0 < 0.05f || length < 1e-4f) continue;
-                            AddMarkingLine(math.lerp(ea, eb, (d0 - from) / length), math.lerp(ea, eb, (d1 - from) / length));
-                        }
 
-                        dashed = to;
-                    }
-
-                    if (deck && (lane || gore))
-                    {
-                        // The deck under the lane and the gore, and its outer side.
-                        float3 down = Up(-RoadEngineering.DeckDepth);
-                        AddTriangleDown(PavementSubMesh, ea + down, oa + down, ob + down);
-                        AddTriangleDown(PavementSubMesh, ea + down, ob + down, eb + down);
-                        AddWall(oa, ob, a.Out, -RoadEngineering.DeckDepth, AsphaltY);
-                    }
-                }
-
-                // The nose: across the gore where the slip road goes its own way.
-                ForkPieceStation last = stations[n - 1];
-                if (last.Gap > 0.01f)
-                {
-                    float3 e = PieceLevel(last.Edge);
-                    AddMarkingLine(e, e + last.Out * last.Gap);
+                    along += length;
                 }
             }
             finally
             {
                 m_OnDeck = onDeck;
+                SurfaceBias = bias;
             }
         }
 
-        /// <summary>A point as the piece lays it: at its own height on a deck, else on the ground.</summary>
+        /// <summary>A plain surface on the ground within a convex ring of points, for a crossroads drawn as one; the roads' own ends lie over it.</summary>
+        public void AddSurface(IReadOnlyList<System.Numerics.Vector2> ring, int surfaceSubMesh)
+        {
+            float3 At(int i) => new float3(ring[i].X, AsphaltY, ring[i].Y);
+            for (int i = 2; i < ring.Count; i++) AddTriangleUp(surfaceSubMesh, At(0), At(i - 1), At(i));
+        }
+
+        /// <summary>A point as a fork lays it: at its own height on a deck, else on the ground.</summary>
         float3 PieceLevel(float3 p) => m_OnDeck ? p : Flat(p);
     }
 }
