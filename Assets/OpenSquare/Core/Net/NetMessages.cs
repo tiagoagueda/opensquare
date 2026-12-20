@@ -40,10 +40,10 @@ namespace OpenSquare.Core.Net
         /// <summary>The answer to a Probe, then the connection closes: the game's version, kind, players and packages (<see cref="SessionInfoMessage"/>).</summary>
         SessionInfo = 26,
 
-        /// <summary>The coordinator's answer to a Hello it needs proof for (#1058, #1049): a fresh nonce, and whether the game has a password.</summary>
+        /// <summary>The coordinator's answer to a Hello it needs proof for (#1058, #1049): the game's salt, and its SPAKE2 shares for the password and the admin secret it has (protocol 9, #1164).</summary>
         Challenge = 27,
 
-        /// <summary>The joiner's answer to a Challenge: proofs of the password and the admin secret, and a returning player's rejoin token (#1058, #1049).</summary>
+        /// <summary>The joiner's answer to a Challenge: its SPAKE2 shares and confirmations for the password and the admin secret (protocol 9, #1164), and a returning player's rejoin token (#1058, #1049).</summary>
         Proof = 28,
 
         /// <summary>
@@ -329,8 +329,9 @@ namespace OpenSquare.Core.Net
 
         /// <summary>
         /// After a password proof (protocol 5): the coordinator's own proof of
-        /// the password on this connection (<see cref="LockstepSession.HostProof"/>),
-        /// so the joiner knows it reached the game it meant; empty otherwise.
+        /// the password on this connection, from protocol 9 its SPAKE2
+        /// confirmation (<see cref="Spake2.Keys.ConfirmB"/>, #1164), so the
+        /// joiner knows it reached the game it meant; empty otherwise.
         /// </summary>
         public byte[] HostProof = Array.Empty<byte>();
 
@@ -457,63 +458,90 @@ namespace OpenSquare.Core.Net
 
     /// <summary>
     /// The coordinator's answer to a Hello that needs proof (#1058, #1049): a
-    /// game with a password or an admin secret, or a player coming back. The
-    /// joiner answers with a <see cref="ProofMessage"/> on the same connection.
+    /// game with a password or an admin secret, or a player coming back. From
+    /// protocol 9 (#1164) it opens a SPAKE2 exchange (<see cref="Spake2"/>) for
+    /// each secret the game has: the game's salt and the coordinator's share
+    /// (pB). The joiner answers with a <see cref="ProofMessage"/> on the same
+    /// connection.
     /// </summary>
     public sealed class ChallengeMessage : NetMessage
     {
-        public const int NonceBytes = 16;
-
         public override NetMessageKind Kind => NetMessageKind.Challenge;
-        public byte[] Nonce = Array.Empty<byte>();
+
+        /// <summary>The game's salt for the secrets' scalars (<see cref="Spake2.SecretScalar"/>), <see cref="Spake2.SaltBytes"/> bytes.</summary>
+        public byte[] Salt = Array.Empty<byte>();
+
+        /// <summary>The coordinator's share for the password: the game has one, prove it. Empty without.</summary>
+        public byte[] PasswordShare = Array.Empty<byte>();
+
+        /// <summary>The coordinator's share for a dedicated server's admin secret; empty when it has none.</summary>
+        public byte[] AdminShare = Array.Empty<byte>();
 
         /// <summary>The game has a password: prove it.</summary>
-        public bool PasswordNeeded;
+        public bool PasswordNeeded => PasswordShare.Length > 0;
 
         internal override void Write(NetWriter w)
         {
-            w.Bytes(Nonce, NonceBytes);
-            w.Bool(PasswordNeeded);
+            w.Bytes(Salt, Spake2.SaltBytes);
+            w.Bytes(PasswordShare, Spake2.ElementBytes);
+            w.Bytes(AdminShare, Spake2.ElementBytes);
         }
 
         internal static ChallengeMessage Read(NetReader r)
         {
-            var m = new ChallengeMessage { Nonce = r.Bytes(NonceBytes), PasswordNeeded = r.Bool() };
-            if (m.Nonce.Length != NonceBytes)
+            var m = new ChallengeMessage { Salt = r.Bytes(Spake2.SaltBytes), PasswordShare = r.Bytes(Spake2.ElementBytes), AdminShare = r.Bytes(Spake2.ElementBytes) };
+            if (m.Salt.Length != Spake2.SaltBytes || !ShareOrNone(m.PasswordShare) || !ShareOrNone(m.AdminShare))
             {
-                throw new NetProtocolException("bad nonce");
+                throw new NetProtocolException("bad challenge");
             }
 
             return m;
         }
+
+        internal static bool ShareOrNone(byte[] share) => share.Length == 0 || share.Length == Spake2.ElementBytes;
     }
 
     /// <summary>
-    /// A joiner's answer to a <see cref="ChallengeMessage"/>: HMACs of the
-    /// nonce under the password and the admin secret (empty when it has
-    /// none; <see cref="LockstepSession.PasswordProof"/>), and, coming back,
-    /// its rejoin token, which only the coordinator sees (#1049).
+    /// A joiner's answer to a <see cref="ChallengeMessage"/>: for the password
+    /// and the admin secret, its SPAKE2 share (pA) and confirmation (cA),
+    /// empty when it has none (protocol 9, #1164); and, coming back, its
+    /// rejoin token, which only the coordinator sees (#1049).
     /// </summary>
     public sealed class ProofMessage : NetMessage
     {
         public override NetMessageKind Kind => NetMessageKind.Proof;
-        public byte[] Password = Array.Empty<byte>();
-        public byte[] Admin = Array.Empty<byte>();
+        public byte[] PasswordShare = Array.Empty<byte>();
+        public byte[] PasswordConfirm = Array.Empty<byte>();
+        public byte[] AdminShare = Array.Empty<byte>();
+        public byte[] AdminConfirm = Array.Empty<byte>();
         public byte[] Token = Array.Empty<byte>();
 
         internal override void Write(NetWriter w)
         {
-            w.Bytes(Password, NetLimits.MaxTokenBytes);
-            w.Bytes(Admin, NetLimits.MaxTokenBytes);
+            w.Bytes(PasswordShare, Spake2.ElementBytes);
+            w.Bytes(PasswordConfirm, Spake2.ConfirmBytes);
+            w.Bytes(AdminShare, Spake2.ElementBytes);
+            w.Bytes(AdminConfirm, Spake2.ConfirmBytes);
             w.Bytes(Token, NetLimits.MaxTokenBytes);
         }
 
-        internal static ProofMessage Read(NetReader r) => new ProofMessage
+        internal static ProofMessage Read(NetReader r)
         {
-            Password = r.Bytes(NetLimits.MaxTokenBytes),
-            Admin = r.Bytes(NetLimits.MaxTokenBytes),
-            Token = r.Bytes(NetLimits.MaxTokenBytes),
-        };
+            var m = new ProofMessage
+            {
+                PasswordShare = r.Bytes(Spake2.ElementBytes),
+                PasswordConfirm = r.Bytes(Spake2.ConfirmBytes),
+                AdminShare = r.Bytes(Spake2.ElementBytes),
+                AdminConfirm = r.Bytes(Spake2.ConfirmBytes),
+                Token = r.Bytes(NetLimits.MaxTokenBytes),
+            };
+            if (!ChallengeMessage.ShareOrNone(m.PasswordShare) || !ChallengeMessage.ShareOrNone(m.AdminShare))
+            {
+                throw new NetProtocolException("bad proof");
+            }
+
+            return m;
+        }
     }
 
     /// <summary>A message with no body (Linked, Ready).</summary>
@@ -893,7 +921,7 @@ namespace OpenSquare.Core.Net
     public static class NetCodec
     {
         /// <summary>Bump when any message changes; peers of different versions refuse each other at Hello.</summary>
-        public const int ProtocolVersion = 8; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069); 6: proofs keyed by the password stretched with PBKDF2, a password flag in SessionInfo (#1079); 7: the PeerHello's link proof bound to the connection (#1090); 8: track gauges in commands are real millimetres, 0 the central guide rail (#1307)
+        public const int ProtocolVersion = 9; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069); 6: proofs keyed by the password stretched with PBKDF2, a password flag in SessionInfo (#1079); 7: the PeerHello's link proof bound to the connection (#1090); 8: track gauges in commands are real millimetres, 0 the central guide rail (#1307); 9: SPAKE2 (RFC 9382) for the password and the admin secret, the game's salt and shares in Challenge and Proof (#1164)
 
         /// <summary>Turns beyond this are refused (about 29 000 years at 100 ms).</summary>
         public const long MaxTurn = 1L << 42;
