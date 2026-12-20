@@ -2030,8 +2030,13 @@ drawn under the ring (`SetTrackRestrictionCommand` with a radius).
 stretch is entered at another speed than the railways it comes from, a
 board of its speed beside the track a little in, on the side trains run on,
 facing them (`TrackRestrictions.NeedsBoard`, drawn by the junction
-furniture). The road speed signs' look stands in for rail boards until a
-region's pack has some; a speed it has no sign for is not drawn.
+furniture). The board is a rail speed board of its own (#1002): a plain white
+board with black figures, in km/h or, where the player reads miles, in mph
+(`Core/Rail/RailBoardStyles.cs`, tested by `RailBoardStylesTests` in .NET;
+the models in `core.europe-signs`, docs/ASSETS.md). A region kit may name
+boards of its own (`[rail_boards]`; the United States kit's are the plain
+board in mph). A speed with no board of its own, such as a 120 km/h line read
+in mph, shows the highest board below it; nothing is drawn below the lowest.
 
 **On a line.** The lines panel shows a train line's top speed beside its
 units, a step lower and a step higher (`SetLineTopSpeedCommand`), below
@@ -2039,8 +2044,8 @@ the fastest of its trains; its trains' profiles keep to it, so running
 times and the timetable's vehicles follow. Saved with the line
 (`transport.facilities` version 16).
 
-**Later.** Rail speed boards of their own in the region packs; trains
-keeping to a restriction until their last car has left it.
+**Later.** Warning boards ahead of a restriction; boards of other
+national looks (Germany's Lf 7, for one) in region kits.
 
 **Platforms beside the track** (#1121). A surface station's platforms are
 laid in 20 m sections along its front, each beside the railway that runs

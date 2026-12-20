@@ -1302,6 +1302,11 @@ limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
 # zone_prefix = "...", zone_limits = [...]   plates for entering a speed zone
 # lane_signs = true                           a sign for each lane signed otherwise than its road
 
+[rail_boards]                    # lineside speed boards on railway track (RailBoardStyle, #1002); optional
+id = "us-rail"                   # left out: the kit's id
+model_prefix = "core.europe-signs/rail-speed-mph-"   # the board of a speed is this plus its figure, in the kit's units
+limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125]
+
 [markings]                       # road markings (RoadMarkingStyle); every key is optional
 centre_colour = "yellow"         # "white" or "yellow"; lane_colour the same
 dash_length = 3.0                # metres; dash_gap, fast_dash_length, fast_dash_gap, fast_from (m/s)
@@ -1322,7 +1327,9 @@ price_scale = 1.1                # how many of it one unit of the simulation's m
   A kit that asks for a package that is not loaded is kept, and the missing package is logged.
 - **What a kit registers.** Its signs and markings are added ahead of the game's own for the same
   units (`SpeedSignStyles.Register`, `RoadMarkingStyles.Register`) when content loads, and taken away
-  when it reloads. The region's markings share the signs' id. The shipped US kit says in data what
+  when it reloads. So are its rail speed boards (#1002, `RailBoardStyles.Register`): a speed with no
+  board of its own shows the highest board below it; a kit without `[rail_boards]` uses the game's
+  plain board for its units. The region's markings share the signs' id. The shipped US kit says in data what
   the built-in US style says in code, so loading it changes nothing.
 - **Choosing a kit** for a map's place, a ruleset's country or the player's choice is the region
   rules' job (#962, not built yet): `RegionKitCatalog.Current.ForCountry("US")` finds the kit, and

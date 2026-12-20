@@ -46,6 +46,9 @@ namespace OpenSquare.Core.Regions
         /// <summary>The speed signs of the region; null: the game's own for its units.</summary>
         public SpeedSignStyle Signs { get; private set; }
 
+        /// <summary>The rail speed boards of the region (#1002, <c>[rail_boards]</c>); null: the game's own plain board for its units.</summary>
+        public Rail.RailBoardStyle RailBoards { get; private set; }
+
         /// <summary>The road markings of the region (its id is the signs' id, or the kit's); null: the game's own.</summary>
         public RoadMarkingStyle Markings { get; private set; }
 
@@ -70,12 +73,15 @@ namespace OpenSquare.Core.Regions
         static readonly HashSet<string> s_Keys = new HashSet<string>(StringComparer.Ordinal)
         {
             "id", "name", "countries", "units", "culture", "buildings", "ruleset", "packages", "signs", "markings", "currency",
+            "rail_boards", // #1002
         };
 
         static readonly HashSet<string> s_SignKeys = new HashSet<string>(StringComparer.Ordinal)
         {
             "id", "model_prefix", "limits", "zone_prefix", "zone_limits", "lane_signs",
         };
+
+        static readonly HashSet<string> s_RailBoardKeys = new HashSet<string>(StringComparer.Ordinal) { "id", "model_prefix", "limits" }; // #1002
 
         static readonly HashSet<string> s_CurrencyKeys = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -189,7 +195,59 @@ namespace OpenSquare.Core.Regions
                 if (kit.Currency == null) return Fail(bad);
             }
 
+            if (root.TryGetValue("rail_boards", out object railBoards))
+            {
+                kit.RailBoards = ParseRailBoards(railBoards, kit.Id, kit.Units, out bad);
+                if (kit.RailBoards == null) return Fail(bad);
+            }
+
             return kit;
+        }
+
+        /// <summary>A kit's rail speed boards (#1002): <c>model_prefix</c> and <c>limits</c>, in the kit's units, and an optional <c>id</c>.</summary>
+        static Rail.RailBoardStyle ParseRailBoards(object table, string kitId, UnitSystem units, out string bad)
+        {
+            bad = null;
+            if (!(table is Dictionary<string, object> boards))
+            {
+                bad = "[rail_boards] must be a table";
+                return null;
+            }
+
+            foreach (string key in boards.Keys)
+            {
+                if (!s_RailBoardKeys.Contains(key))
+                {
+                    bad = $"[rail_boards] has an unknown key '{key}'";
+                    return null;
+                }
+            }
+
+            string id = kitId;
+            if (boards.TryGetValue("id", out object idValue))
+            {
+                if (!(idValue is string idText) || !IsId(idText))
+                {
+                    bad = "[rail_boards] 'id' must be lower case letters, digits and '-'";
+                    return null;
+                }
+
+                id = idText;
+            }
+
+            if (!Text(boards, "model_prefix", out string prefix, 200, required: true, out bad))
+            {
+                bad = "[rail_boards] " + bad;
+                return null;
+            }
+
+            if (!boards.TryGetValue("limits", out object limitsValue) || !Ints(limitsValue, out int[] limits) || limits.Length == 0 || limits.Any(l => l <= 0))
+            {
+                bad = "[rail_boards] 'limits' must be a list of whole speeds above 0, such as [10, 20, 30]";
+                return null;
+            }
+
+            return new Rail.RailBoardStyle(id, units, prefix, limits);
         }
 
         /// <summary>What a kit asks of the packages that are loaded: one text a problem. Empty when the kit is whole.</summary>
@@ -505,6 +563,7 @@ namespace OpenSquare.Core.Regions
         readonly List<RegionKit> m_Order = new List<RegionKit>();
         readonly List<SpeedSignStyle> m_Signs = new List<SpeedSignStyle>();
         readonly List<RoadMarkingStyle> m_Markings = new List<RoadMarkingStyle>();
+        readonly List<Rail.RailBoardStyle> m_RailBoards = new List<Rail.RailBoardStyle>();
 
         /// <summary>The running game's kits; empty until its packages are loaded.</summary>
         public static RegionKitCatalog Current { get; private set; } = new RegionKitCatalog();
@@ -599,6 +658,12 @@ namespace OpenSquare.Core.Regions
                     RoadMarkingStyles.Register(kit.Markings);
                     m_Markings.Add(kit.Markings);
                 }
+
+                if (kit.RailBoards != null)
+                {
+                    Rail.RailBoardStyles.Register(kit.RailBoards);
+                    m_RailBoards.Add(kit.RailBoards);
+                }
             }
         }
 
@@ -606,6 +671,8 @@ namespace OpenSquare.Core.Regions
         {
             foreach (SpeedSignStyle style in m_Signs) SpeedSignStyles.Unregister(style);
             foreach (RoadMarkingStyle style in m_Markings) RoadMarkingStyles.Unregister(style);
+            foreach (Rail.RailBoardStyle style in m_RailBoards) Rail.RailBoardStyles.Unregister(style);
+            m_RailBoards.Clear();
             m_Signs.Clear();
             m_Markings.Clear();
         }
