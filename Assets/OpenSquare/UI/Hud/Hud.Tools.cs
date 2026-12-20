@@ -824,7 +824,18 @@ namespace OpenSquare.UI
             RailPickerOptions.Register(presetId =>
             {
                 bool walls = OnTrack() && RoadSupplements.Has(RoadTool.Section, RoadSupplement.NoiseWalls);
+                // The conductor rail's side and contact the player chose stay through a change of another axis (#1177).
+                byte railSide = RoadTool.Section?.ThirdRailSideChoice ?? 0, railContact = RoadTool.Section?.ThirdRailContactChoice ?? 0;
                 Pick(presetId);
+                if ((railSide != 0 || railContact != 0) && ThirdRailChoices.Offers(RoadTool.Section))
+                {
+                    CrossSection kept = RoadTool.Section.Clone();
+                    kept.ThirdRailContactChoice = railContact;
+                    kept.ThirdRailSideChoice = railSide;
+                    // A side that no longer fits between the tracks (fewer tracks, closer) goes back to the kind's rule.
+                    if (railSide != 0 && ThirdRailChoices.Refusal(kept, ThirdRailChoices.SideOf(railSide), ThirdRailChoices.Contact(kept)) != null) kept.ThirdRailSideChoice = 0;
+                    RoadTool.Section = kept;
+                }
                 if (walls && !RoadSupplements.Has(RoadTool.Section, RoadSupplement.NoiseWalls))
                 {
                     CrossSection walled = RoadSupplements.Toggle(RoadTool.Section, RoadSupplement.NoiseWalls);

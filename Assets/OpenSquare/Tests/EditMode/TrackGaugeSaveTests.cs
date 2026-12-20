@@ -103,8 +103,10 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                // The street is the chunk's last: its gauge, then its kerb (8 bytes), walls (5), lamps, kerb per side, centre line, return rail and link.
-                var data = (byte[])c.Data.Clone();
+                // The street is the chunk's last: its gauge, then its kerb (8 bytes), walls (5), lamps, kerb per side, centre line, return rail and link,
+                // and (version 15, #1177) its conductor rail's side and contact, which a version 13 save had not.
+                var data = new byte[c.Data.Length - 2];
+                System.Array.Copy(c.Data, data, data.Length);
                 int at = data.Length - 20;
                 Assert.That(data[at] | (data[at + 1] << 8), Is.EqualTo(1000), "the gauge's place");
                 data[at] = (byte)written;

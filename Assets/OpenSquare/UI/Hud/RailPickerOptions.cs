@@ -95,6 +95,41 @@ namespace OpenSquare.UI
                     rail => rail.RubberTyred == rubberTyred, pick, era);
             }
 
+            // Third-rail track (#1177): which side of its tracks the conductor rail lies, and how the shoes touch it.
+            // Each changes only the track in hand; a side that does not fit between its tracks is greyed with the reason.
+            foreach (ThirdRailPlacement s in (ThirdRailPlacement[])Enum.GetValues(typeof(ThirdRailPlacement)))
+            {
+                ThirdRailPlacement side = s;
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "track.rail.third-rail-side." + ThirdRailLayout.SideWord(side), Group = Group, Row = "rail-third-rail-side", Order = 142 + (int)side,
+                    Name = ThirdRailSideName(side), LucideIcon = ThirdRailSideIcon(side),
+                    Shown = ThirdRailInHand,
+                    IsSelected = () => ThirdRailInHand() && ThirdRailChoices.Side(RoadTool.Section) == side,
+                    Refusal = () => ThirdRailInHand() ? ThirdRailChoices.Refusal(RoadTool.Section, side, ThirdRailChoices.Contact(RoadTool.Section)) : null,
+                    Select = () =>
+                    {
+                        if (ThirdRailInHand()) RoadTool.Section = RoadTool.Section.WithThirdRailSide(side);
+                    },
+                });
+            }
+
+            foreach (ThirdRailContact c in new[] { ThirdRailContact.Top, ThirdRailContact.Side, ThirdRailContact.Bottom })
+            {
+                ThirdRailContact contact = c;
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "track.rail.third-rail-contact." + ThirdRailLayout.ContactWord(contact), Group = Group, Row = "rail-third-rail-contact", Order = 147 + (int)contact,
+                    Name = ThirdRailContactName(contact), LucideIcon = ThirdRailContactIcon(contact),
+                    Shown = ThirdRailInHand,
+                    IsSelected = () => ThirdRailInHand() && ThirdRailChoices.Contact(RoadTool.Section) == contact,
+                    Select = () =>
+                    {
+                        if (ThirdRailInHand()) RoadTool.Section = RoadTool.Section.WithThirdRailContact(contact);
+                    },
+                });
+            }
+
             // Every region's gauges too (#1151): a button shows only where the rules in force offer it.
             List<(int gauge, int second)> gauges = RailPicker.GaugesAnywhere(rules);
             for (int i = 0; i < gauges.Count; i++)
@@ -194,6 +229,46 @@ namespace OpenSquare.UI
         }
 
         static int Gauge(CrossSection section) => TrackGauges.OrStandard(section.TrackGaugeMm);
+
+        /// <summary>Third-rail track in hand, with a conductor rail to choose for (#1177).</summary>
+        static bool ThirdRailInHand() => ThirdRailChoices.Offers(RoadTool.Section);
+
+        /// <summary>A conductor rail side's name, on mouse-over (#1177); the lane editor shows the same.</summary>
+        public static string ThirdRailSideName(ThirdRailPlacement side) => side switch
+        {
+            // TRANSLATORS: Tracks menu and lane editor, third-rail track: the buttons that choose which side of the running rails the conductor rail (the live third rail) lies.
+            ThirdRailPlacement.Inner => Translations.Mark("Conductor rail between the tracks"),
+            ThirdRailPlacement.Left => Translations.Mark("Conductor rail on the left of the way the track was drawn"),
+            ThirdRailPlacement.Right => Translations.Mark("Conductor rail on the right of the way the track was drawn"),
+            ThirdRailPlacement.AwayFromPlatform => Translations.Mark("Conductor rail on the side away from the platforms at stations, else outside"),
+            _ => Translations.Mark("Conductor rail outside the tracks, away from the next one"),
+        };
+
+        /// <summary>A conductor rail side's pictogram (#1177).</summary>
+        public static string ThirdRailSideIcon(ThirdRailPlacement side) => side switch
+        {
+            ThirdRailPlacement.Inner => "fold-horizontal",
+            ThirdRailPlacement.Left => "os-turn-left",
+            ThirdRailPlacement.Right => "os-turn-right",
+            ThirdRailPlacement.AwayFromPlatform => "flip-horizontal-2",
+            _ => "unfold-horizontal",
+        };
+
+        /// <summary>A conductor rail contact's name, on mouse-over (#1177).</summary>
+        public static string ThirdRailContactName(ThirdRailContact contact) => contact switch
+        {
+            ThirdRailContact.Side => Translations.Mark("Side contact: the shoes press on the conductor rail's side, a board over its top"),
+            ThirdRailContact.Bottom => Translations.Mark("Bottom contact: the shoes run under a conductor rail hooded all round"),
+            _ => Translations.Mark("Top contact: the shoes slide on the conductor rail's top, a board held over it"),
+        };
+
+        /// <summary>A conductor rail contact's pictogram (#1177).</summary>
+        public static string ThirdRailContactIcon(ThirdRailContact contact) => contact switch
+        {
+            ThirdRailContact.Side => "move-right",
+            ThirdRailContact.Bottom => "arrow-up-from-line",
+            _ => "arrow-down-to-line",
+        };
 
         /// <summary>The central-rail button's label (#1261).</summary>
         // TRANSLATORS: Tracks and Roads menus, the gauge row of tram track: the button for track with one guide rail in the middle and no gauge (guided trams on rubber tyres, as Paris T5 and T6). Keep it short.

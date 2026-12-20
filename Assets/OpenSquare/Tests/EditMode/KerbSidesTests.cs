@@ -147,7 +147,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 12];
+                var data = new byte[c.Data.Length - 14]; // and (version 15, #1177) the conductor rail's side and contact
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 8, data));
             }
