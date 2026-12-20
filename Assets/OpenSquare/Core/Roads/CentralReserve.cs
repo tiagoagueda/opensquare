@@ -45,6 +45,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>The two edges, and anything else at road level between them, lie within this height of each other, metres; a road further above or below passes over or under.</summary>
         public const float LevelMetres = 4.5f;
 
+        /// <summary>A stretch shorter than <see cref="MinMakeMetres"/> whose edges come nowhere this near each other in height has no reserve, metres: where one carriageway climbs away from the other, loose pieces stood beside the wall between them.</summary>
+        public const float ShortLevelMetres = 3f;
+
         /// <summary>Two pieces of one carriageway go on from each other at a node within this many degrees of straight on.</summary>
         public const float MaxBendDegrees = 35f;
 
@@ -185,6 +188,20 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>A stretch made otherwise than its neighbours is at least this long, metres.</summary>
         const float MinMakeMetres = 40f;
+
+        /// <summary>Whether an unbroken stretch is worth a reserve: long enough, and not a loose piece between carriageways at unlike heights.</summary>
+        static bool Worth(List<Sample> run)
+        {
+            if (run.Count < 2) return false;
+            float length = Length(run, 0, run.Count - 1);
+            if (length >= MinMakeMetres || length < MinLengthMetres) return length >= MinLengthMetres;
+            foreach (Sample s in run)
+            {
+                if (Math.Abs(s.Left.Y - s.Right.Y) <= ShortLevelMetres) return true;
+            }
+
+            return false;
+        }
 
         /// <summary>Cuts an unbroken stretch where it goes onto or off a structure, and where it changes between narrow and wide for good.</summary>
         static void Split(long first, long second, List<Sample> run, List<Section> into)

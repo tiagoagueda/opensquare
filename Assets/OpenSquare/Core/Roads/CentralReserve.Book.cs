@@ -794,7 +794,7 @@ namespace OpenSquare.Core.Roads
 
             static void Close(Chain chain, Chain other, List<Sample> run)
             {
-                if (run.Count >= 2 && Length(run, 0, run.Count - 1) >= MinLengthMetres) Split(chain.Id, other.Id, run, chain.Sections);
+                if (Worth(run)) Split(chain.Id, other.Id, run, chain.Sections);
                 run.Clear();
             }
         }

@@ -61,6 +61,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WhereOneCarriagewayClimbsAwayNoLoosePieceIsLeft()
+        {
+            // As at Lumiar (#1238): the second climbs past the height a reserve still spans, dips under it for 20 m, and climbs on.
+            CentralReserve.Carriageway a = Along(1, 0, 0, 200), b = Along(2, 10, 200, 0);
+            for (int i = 0; i < b.Line.Length; i++)
+            {
+                float z = b.Line[i].Z;
+                b.Line[i].Y = 10f + (z < 100f ? z * 0.048f : z > 119f && z < 141f ? 4.2f : 5.5f);
+            }
+
+            List<CentralReserve.Section> s = Find(a, b);
+            Assert.AreEqual(1, s.Count, "one stretch, and no piece on its own beyond its end");
+            Assert.Less(s[0].Samples[s[0].Samples.Count - 1].Left.Z, 100f);
+            Assert.Greater(s[0].Length, 80f);
+        }
+
+        [Test]
         public void SameDirectionDoesNotPair() =>
             Assert.IsEmpty(Find(Along(1, 0, 0, 200), Along(2, 17, 0, 200)));
 
