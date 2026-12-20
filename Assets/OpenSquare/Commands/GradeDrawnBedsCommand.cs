@@ -70,6 +70,15 @@ namespace OpenSquare.Commands
                     var all = new List<RoadNetworkEditor.DrawnStrip>(Beside);
                     all.AddRange(Beds);
                     RoadNetworkEditor.GradeDrawnBeds(entityManager, Beds, all);
+                    if (!MoreToCome)
+                    {
+                        // With the last of them, once all the ground is graded: the walls where two of the roads lie side by side
+                        // at different heights (#1205, RoadNetworkEditor.SideWalls.cs), as an import with no beds to send builds them.
+                        long walls = ImportPhases.Start();
+                        RoadNetworkEditor.BuildSideWalls(entityManager);
+                        ImportPhases.Stop("import: walls between roads at different heights", walls);
+                    }
+
                     return 0;
                 }, keep: MoreToCome);
             }
