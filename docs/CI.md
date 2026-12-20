@@ -366,7 +366,9 @@ How the Unity jobs work, and why:
   self-check ok` or `FAILED`; a failure is a `FAIL` step in the summary.
 - **Checks in a running game:** the same script, `Tools/hudrun/screens.ps1`, also plays
   the scripts in `Tools/hudrun/checks/` (Esc and the quit buttons, bus stops on decks,
-  disaster notices; see [UI.md](UI.md), "Checks in a running game"). They play once, at
+  disaster notices; see [UI.md](UI.md), "Checks in a running game"). Pictures and checks
+  play two players at once on a machine with four cores or more, one on frigg
+  (`-Parallel`, issue #1304). The checks play once, at
   the first size, **after all the pictures**, on a time of their own
   (`-CheckMinutes`, 15 a player, and `-CheckBudget`, 40 minutes in all; CI uses both),
   so they cannot starve the pictures of their 30 minutes; the step's limit is 100
@@ -399,7 +401,7 @@ How the Unity jobs work, and why:
   built against the player's `OpenSquare_Data\Managed` after the checks
   (issue #1014), so a change to the plugin API that breaks it turns the run
   red. It needs the .NET 10 SDK on the runner (`global.json` asks for it); on a runner without
-  one the step prints a warning and passes (both pegasus and frigg have it).
+  one the step prints a warning and passes (pegasus, frigg and okeanos all have it, checked 20 December 2026).
   Its packages are restored first, up to three times; when NuGet cannot be
   reached the step fails saying so, not that the plugin API changed.
 - **One job at a time:** each runner takes one job at a time, and a newer push
