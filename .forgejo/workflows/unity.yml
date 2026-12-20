@@ -294,8 +294,11 @@ jobs:
             else {
               # An earlier run's pictures must not pass for this run's.
               Remove-Item $shots -Recurse -Force -ErrorAction SilentlyContinue
-              Write-StepLog "Playing $script against $exe into $shots"
-              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Log $log -TimingMarks (Join-Path $results 'timing-marks.csv')
+              # Two players at once where there are four cores; frigg has two (issue #1304).
+              $cores = [int](Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum
+              $parallel = if ($cores -ge 4) { 2 } else { 1 }
+              Write-StepLog "Playing $script against $exe into $shots, $parallel at once ($cores cores)"
+              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Parallel $parallel -Log $log -TimingMarks (Join-Path $results 'timing-marks.csv')
               Write-StepLog "screens.ps1 exited with $LASTEXITCODE"
               $summary = Join-Path $shots 'summary.txt'
               if (Test-Path $summary) {
