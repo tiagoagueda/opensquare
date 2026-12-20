@@ -173,7 +173,10 @@ namespace OpenSquare.Core.Roads.Lanes
             return empty;
         }
 
-        /// <summary>How far a platform's edge stands from the middle of a railway, metres: 1.7 m beyond the outer track's centre.</summary>
+        /// <summary>
+        /// How far a platform's edge stands from the middle of a railway, metres: 1.7 m beyond the outer track's centre;
+        /// beside a maglev's guideway, just clear of its beam or trough and the cars round it (#1178, <see cref="MaglevGuideway.PlatformEdgeOffset"/>).
+        /// </summary>
         public static float PlatformEdge(CrossSection section)
         {
             float outer = 0f;
@@ -182,6 +185,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (section.Lanes[i].Type != LaneType.Rail) continue;
                 float2 edges = section.LaneEdges(i);
                 outer = math.max(outer, math.abs((edges.x + edges.y) * 0.5f));
+            }
+
+            if (RailOf(section) is RailCrossSection rail && RailRules.Current.LookOf(rail.Kind) == TrackLook.Guideway)
+            {
+                return outer + MaglevGuideway.PlatformEdgeOffset(rail.Trough);   // #1178
             }
 
             return outer + 1.7f;
