@@ -2517,7 +2517,8 @@ first batch (#1207, `ImportHeightPlan.PlanWhole`), from the map's own ground, an
 each piece carries its heights to the batch that builds it
 (`OsmStreetPiece.Heights`), so a road built long before its bridge already
 climbs to it. Lines that run side by side and touch (a slip road still beside its
-carriageway) stand at one height. A bridge built before its approach has the
+carriageway) stand at one height; where only their edges touch, the slip road
+keeps to the carriageway and not the other way round. A bridge built before its approach has the
 ground cut to its end where that lies under the ground.
 
 The cuttings and embankments of one such road leave the beds of the others alone

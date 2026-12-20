@@ -179,7 +179,14 @@ namespace OpenSquare.Core.Roads.Osm
                                 double ex = w.X - v.X, ez = w.Z - v.Z, across = Math.Abs(ex * dz - ez * dx), along = Math.Abs(ex * dx + ez * dz);
                                 if (along > m_Rules.Spacing || across > half + otherHalf + SideGap) continue;
                                 double grade = Math.Max(1e-4, m_Rules.MaxGrade(piece) * m_Rules.GradeShare);
-                                Link(line[k], j, grade * along + SideSlope * across);
+                                double cost = grade * along + SideSlope * across;
+                                // Where only their edges touch, a slip road keeps to its carriageway and not the other way round:
+                                // one that climbs to a bridge beside it leaves the motorway down. Once its centre line is on the
+                                // motorway's bed they can only climb together.
+                                bool merged = across <= Math.Max(half, otherHalf);
+                                bool link = piece.Profile.Link, otherLink = m_RoadPieces[other].Item1.Profile.Link;
+                                if (merged || link || !otherLink) m_Vertices[j].Links.Add((line[k], cost));
+                                if (merged || otherLink || !link) m_Vertices[line[k]].Links.Add((j, cost));
                             }
                         }
                     }

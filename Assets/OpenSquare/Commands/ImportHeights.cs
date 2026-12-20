@@ -155,6 +155,10 @@ namespace OpenSquare.Commands
             };
         }
 
+        /// <summary>The beds near a line about to be graded while a batch is built, which that grading leaves alone (#1207); null for none.</summary>
+        public static KeptBeds KeptAlong(EntityManager em, float3[] line, float halfWidth) =>
+            RoadNetworkEditor.KeptBeside(em, StripOf(line, halfWidth, structure: false), s_Beds);
+
         static KeptBeds.Strip StripOf(float3[] line, float halfWidth, bool structure) => new KeptBeds.Strip
         {
             X = System.Array.ConvertAll(line, p => p.x),
