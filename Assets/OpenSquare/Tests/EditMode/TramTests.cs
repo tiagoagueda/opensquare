@@ -156,6 +156,74 @@ namespace OpenSquare.Tests
             Assert.That(trams.Stats.Lost, Is.EqualTo(0));
         }
 
+        /// <summary>Double track, single track, a passing loop, and single track to a dead end at x = 500 (#1263).</summary>
+        static TrafficNetwork LineWithALoop()
+        {
+            (float from, float to, string preset)[] pieces =
+            {
+                (-600f, 0f, Lanes.RoadPresets.TramTrack), (0f, 200f, Lanes.RoadPresets.TramSingleTrack),
+                (200f, 340f, Lanes.RoadPresets.TramTrack), (340f, 500f, Lanes.RoadPresets.TramSingleTrack),
+            };
+            var input = new Lanes.NetworkInput();
+            input.Nodes.Add(new Lanes.NetworkInput.Node { Position = new float3(pieces[0].from, 0, 0) });
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                input.Nodes.Add(new Lanes.NetworkInput.Node { Position = new float3(pieces[i].to, 0, 0) });
+                input.Segments.Add(new Lanes.NetworkInput.Segment
+                {
+                    Key = (ulong)(i + 1), Start = i, End = i + 1, Curve = Bezier3.Line(input.Nodes[i].Position, input.Nodes[i + 1].Position),
+                    Section = Lanes.RoadPresets.Get(pieces[i].preset),
+                });
+            }
+
+            input.ShapeJunctions();
+            return Lanes.TrafficNetworkAdapter.Build(Lanes.LaneNetworkBuilder.Build(input)).Network;
+        }
+
+        /// <summary>The line tool refused a line that ends on single track: no way round there, but its trams change ends and come back.</summary>
+        [Test]
+        public void ALineThatEndsOnSingleTrackRunsThereAndBack()
+        {
+            BusLineInput Line(LineShape shape)
+            {
+                var line = new BusLineInput { Number = 1, Shape = shape, Timetable = Timetable.Every(180), VehicleType = "tram.lowfloor", Depot = (1, new float2(-590, 8)), Buses = 2 };
+                line.Stops.AddRange(new List<(long, float2)> { (2, new float2(-450, 7)), (3, new float2(270, 7)), (4, new float2(470, 6)) });
+                return line;
+            }
+
+            var sim = new TrafficSim(LineWithALoop());
+            Assert.That(BusService.Reachable(sim, Line(LineShape.Loop), out long from, out _), Is.False, "no way round at a dead end of single track");
+            Assert.That(from, Is.EqualTo(4));
+            Assert.That(BusService.Reachable(sim, Line(LineShape.TwoWay), out _, out _), Is.True);
+
+            var trams = new BusService();
+            trams.Rebuild(sim, new[] { Line(LineShape.TwoWay) }, 0);
+            ulong tick = 0;
+            bool passed = false;
+            for (int i = 0; i < 60 * 60 * SimConstants.TicksPerSecond; i++)
+            {
+                sim.Step(++tick);
+                trams.Update(tick, Noon);
+                int there = 0, back = 0;
+                foreach (int id in sim.Active)
+                {
+                    TrafficAgent agent = sim.Agents[id];
+                    if (!agent.Spawned || agent.Finished || sim.Network.IsTurnTraversable(agent.CurrentStep.Traversable)) continue;
+                    Lane lane = sim.Network.Lanes[agent.CurrentStep.Traversable];
+                    if (lane.Kind != LaneKind.Tram) continue;
+                    if (lane.Path.End.x > lane.Path.Start.x) there++;
+                    else back++;
+                }
+
+                passed |= there > 0 && back > 0;
+            }
+
+            Assert.That(trams.Stats.NoRoute, Is.EqualTo(0));
+            Assert.That(trams.Stats.Lost, Is.EqualTo(0));
+            Assert.That(trams.Stats.StopCalls, Is.GreaterThanOrEqualTo(24), "both trams went up and down the line all hour");
+            Assert.That(passed, Is.True, "with two trams out, one goes there while the other comes back");
+        }
+
         [Test]
         public void AMetreGaugeTramRunsOnlyOnMetreGaugeTrack()
         {

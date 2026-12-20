@@ -1234,7 +1234,16 @@ namespace OpenSquare.Simulation.Transport
                         {
                             // There and back as it will run (its double-ended vehicles may turn at the ends); else round.
                             if (TransitSystems.Of(m).TwoWay && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null) run = LineShape.TwoWay;
-                            else why = CannotReach(em, depot, stops, built.Id, LineShape.Loop, out reached, out at);
+                            else
+                            {
+                                why = CannotReach(em, depot, stops, built.Id, LineShape.Loop, out reached, out at);
+                                // A tram line that ends on single track has no way round: its double-ended trams go there and back (#1263).
+                                if (why != null && m == TransitMode.Tram && CannotReach(em, depot, stops, built.Id, LineShape.TwoWay) == null)
+                                {
+                                    why = null;
+                                    run = LineShape.TwoWay;
+                                }
+                            }
                         }
 
                         if (why == null)
