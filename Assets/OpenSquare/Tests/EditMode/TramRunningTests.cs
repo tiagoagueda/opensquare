@@ -227,9 +227,10 @@ namespace OpenSquare.Tests
         [Test]
         public void ATramThatTurnsBackJustPastSingleTrackDoesNotWaitForItself()
         {
-            TrafficNetwork network = Along(-500f, (0f, RoadPresets.TramTrack), (200f, RoadPresets.TramSingleTrack), (340f, RoadPresets.TramTrack));
+            TrafficNetwork network = Along(-500f, (0f, RoadPresets.TramTrack), (200f, RoadPresets.TramSingleTrack), (900f, RoadPresets.TramTrack));
             var sim = new TrafficSim(network);
-            BusService service = Started(sim, Line(1, "tram.lowfloor", 1, 60, new float2(-480, -8), new float2(-400, -5), new float2(215, -5)));
+            // Just out of a stop's reach of the single track (30 m), or it would stop on that; the end of the 30 m tram is on it.
+            BusService service = Started(sim, Line(1, "tram.lowfloor", 1, 60, new float2(-480, -8), new float2(-400, -5), new float2(221.4f, -8)));
             BusService.Run run = service.Lines[0].Runs[0];
             bool kept = false;
             int longest = 0, waited = 0;
@@ -320,20 +321,20 @@ namespace OpenSquare.Tests
 
         /// <summary>
         /// Double tram track, then single tram track with a stop in it, then a single-track railway whose far end has
-        /// one platform. Two tram-trains meet there: the one that goes out may stop in the single track only with the
-        /// railway beyond it, or both stand for good.
+        /// one platform. Three tram-trains meet there: the one that goes out may stop in the single track only with the
+        /// railway beyond it, or two stand for good.
         /// </summary>
         [Test]
-        public void TwoTramTrainsPassAStopInSingleTrackBeforeASingleTrackRailway()
+        public void TramTrainsPassAStopInSingleTrackBeforeASingleTrackRailway()
         {
             var sim = new TrafficSim(Along(-700f, (-300f, RoadPresets.TramTrack), (0f, RoadPresets.TramSingleTrack), (600f, Railway(RailKind.Commuter))));
-            BusService service = Started(sim, Line(1, "tram-train", 2, 120, new float2(-680, -8), new float2(-550, -5), new float2(-120, -4), new float2(450, -6)));
-            var reached = new int[2];
-            var at = new[] { -1, -1 };
+            BusService service = Started(sim, Line(1, "tram-train", 3, 120, new float2(-680, -8), new float2(-550, -5), new float2(-120, -4), new float2(450, -6)));
+            var reached = new int[3];
+            var at = new[] { -1, -1, -1 };
             for (int i = 0; i < 90 * 60 * SimConstants.TicksPerSecond; i++)
             {
                 Step(sim, service);
-                for (int r = 0; r < 2; r++)
+                for (int r = 0; r < 3; r++)
                 {
                     BusService.Run run = service.Lines[0].Runs[r];
                     if (run.Agent < 0 && run.At == 2 && at[r] != 2) reached[r]++;
@@ -343,7 +344,7 @@ namespace OpenSquare.Tests
 
             Assert.That(service.Stats.NoRoute, Is.Zero);
             Assert.That(service.Stats.Lost, Is.Zero);
-            Assert.That(reached.Min(), Is.GreaterThanOrEqualTo(3), $"both keep reaching the far end: {string.Join(" ", reached)} times");
+            Assert.That(reached.Min(), Is.GreaterThanOrEqualTo(2), $"all keep reaching the far end: {string.Join(" ", reached)} times");
         }
 
         // ---------------------------------------------------------------- the track under the tail (#1311)
