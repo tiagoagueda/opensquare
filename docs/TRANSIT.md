@@ -866,7 +866,9 @@ place and height (`TransportEditor.FindStopRoad`): where roads cross or stack,
 the one at the cursor's level. Pointing at a bridge, viaduct or landmark deck
 picks the deck under the pointer. A command that gives a height below the
 ground (0) means the ground. On a deck or in a tunnel the stop stands at the
-road's height; else on the ground. Buses and trams pull in on the lane at
+road's height; else on the ground. A road that follows the terrain is always
+on the ground there, however far its curve runs from it over a hill (#1328); a
+tram platform, island or cape leans with the street's slope. Buses and trams pull in on the lane at
 the stop's level, not on a road below or above it, and riders reach a stop on
 a deck or in a tunnel through the walking network at its level, never straight
 through the air. A lay-by or interchange needs ground beside the road, so it
@@ -875,7 +877,8 @@ is refused on a deck or in a tunnel.
 **Older games.** Loading a game saved before this (`transport.facilities`
 below version 11) moves each kerb stop left below a deck or above a tunnel to
 it when both rules pass there; a notification counts those moved, and those
-left where they were, with why.
+left where they were, with why. On every load, a stop that stands off the
+ground beside a road that follows the terrain goes back onto it (#1328).
 
 A landmark's `[deck-*]` table in its `asset.toml` may set `stopping = true` or
 `false` to override the stopping rule of its road preset; the saves keep it
