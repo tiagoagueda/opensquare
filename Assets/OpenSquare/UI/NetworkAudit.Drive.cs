@@ -7,8 +7,10 @@ using System.IO;
 using System.Text;
 using OpenSquare.Core;
 using OpenSquare.Core.Roads.Audit;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Presentation.Debugging;
 using OpenSquare.Simulation;
+using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -74,6 +76,7 @@ namespace OpenSquare.UI
         IEnumerator DrivePass()
         {
             int wanted = DriveCount();
+            m_DriveSegments = null;
             var watch = Stopwatch.StartNew();
             TrafficSim sim = TrafficSystem.Of(m_Em.World);
             if (sim == null)
@@ -260,6 +263,7 @@ namespace OpenSquare.UI
                 if (agent != null && report.Outcome == DriveOutcome.NotLeft && agent.Spawned && !agent.Finished)
                 {
                     report.Outcome = still.IsStuck(report.Index, end) && !agent.Standing ? DriveOutcome.Stuck : DriveOutcome.Moving;
+                    NoteLastPlace(report, agent, sim);
                 }
 
                 report.StillSeconds = Math.Max(still.StillFor(report.Index), still.StillSince(report.Index, end));
@@ -278,6 +282,43 @@ namespace OpenSquare.UI
                 stopped ?? "ran to the game time asked (-osnetauditdrivetime) or until every car was done", drawn);
             Line("  the reasons a car was removed are the traffic's own counters (traffic stats); with two kinds in one look, which car got which is a guess");
             Timed("drive", watch);
+        }
+
+        /// <summary>Where a car still on the road at the end is: its place, lane or turn, and road segment.</summary>
+        void NoteLastPlace(DriveCar report, TrafficAgent agent, TrafficSim sim)
+        {
+            if (agent.Route == null || agent.Step < 0 || agent.Step >= agent.Route.Steps.Count) return;
+            TrafficNet network = sim.Network;
+            int on = agent.Route.Steps[agent.Step].Traversable;
+            float3 at = network.PathOf(on).PointAt(math.clamp(sim.CurrentDistance(agent), 0f, network.LengthOf(on)));
+            report.OnRoad = true;
+            report.OnTurn = network.IsTurnTraversable(on);
+            report.LastX = at.x;
+            report.LastY = at.y;
+            report.LastZ = at.z;
+            report.LastLane = report.OnTurn ? network.Turns[on - network.LaneTraversable(network.Lanes.Count)].ToLane : on;
+            report.LastSegment = SegmentEntityOf(report.LastLane, network.Lanes.Count);
+        }
+
+        // The road segment of each traffic lane, read when the first car left on the road asks.
+        int[] m_DriveSegments;
+
+        /// <summary>The road segment a traffic lane is of, as audit.tsv numbers them; -1 when the roads have changed since the traffic was built.</summary>
+        int SegmentEntityOf(int lane, int lanes)
+        {
+            if (m_DriveSegments == null)
+            {
+                LaneNetworkSingleton singleton = LaneNetworkSystem.Get(m_Em);
+                int[] roadLanes = singleton?.Network == null ? Array.Empty<int>() : TrafficNetworkAdapter.Build(singleton.Network).RoadLane;
+                m_DriveSegments = new int[roadLanes.Length];
+                for (int i = 0; i < roadLanes.Length; i++)
+                {
+                    int segment = roadLanes[i] < 0 ? -1 : singleton.Network.Lanes[roadLanes[i]].Segment;
+                    m_DriveSegments[i] = segment >= 0 && segment < singleton.Segments.Length ? singleton.Segments[segment].Index : -1;
+                }
+            }
+
+            return lane >= 0 && m_DriveSegments.Length == lanes ? m_DriveSegments[lane] : -1;
         }
 
         /// <summary>Metres a route drives, from where it starts on its first step to where it ends on its last.</summary>

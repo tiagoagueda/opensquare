@@ -3165,7 +3165,11 @@ cars managing it.
 - **`drive.tsv`**, one row a car: the lanes and places, the route (`found` or
   `none`), the outcome, why a car was removed, when it left, the seconds it took,
   the pathfinder's free-flow estimate for its first route, their ratio, the
-  route's metres and the longest time it stood still.
+  route's metres and the longest time it stood still. For a car still on the
+  road at the end, stuck or moving, also where it is (`last_x`, `last_y`,
+  `last_z`), whether on a `lane` or a `turn`, the lane (a turn's is the lane it
+  goes to) and the road segment, numbered as in `audit.tsv`: sort by them to
+  find a jam.
 - **Outcomes.** `arrived`; `stuck`, still on the road at the end and not moving
   for 120 game seconds or more (a car that stood still that long and moved on
   again is not stuck, but its `still_s` shows it); `removed`, taken off by the

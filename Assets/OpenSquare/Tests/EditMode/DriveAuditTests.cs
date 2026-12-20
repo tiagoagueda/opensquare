@@ -153,6 +153,24 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACarLeftOnTheRoadSaysWhereItIs()
+        {
+            string[] names = DriveTsv.Header.Split('\t');
+            var stuck = new DriveCar
+            {
+                Index = 5, RouteFound = true, Outcome = DriveOutcome.Stuck, OnRoad = true, OnTurn = true,
+                LastX = 1442.25f, LastY = 40f, LastZ = -157.4f, LastLane = 31, LastSegment = 383,
+            };
+            string[] cells = DriveTsv.Line(stuck).Split('\t');
+            Assert.That(cells[System.Array.IndexOf(names, "last_z")], Is.EqualTo("-157.4"));
+            Assert.That(cells[System.Array.IndexOf(names, "last_on")], Is.EqualTo("turn"));
+            Assert.That(cells[System.Array.IndexOf(names, "last_lane")], Is.EqualTo("31"));
+            Assert.That(cells[System.Array.IndexOf(names, "last_segment")], Is.EqualTo("383"));
+            cells = DriveTsv.Line(Arrived(1, 120, 100)).Split('\t');
+            Assert.That(cells[System.Array.IndexOf(names, "last_segment")], Is.EqualTo("-"));
+        }
+
+        [Test]
         public void ThePercentileIsBetweenNeighbours()
         {
             var sorted = new List<double> { 1, 2, 3, 4, 5 };
