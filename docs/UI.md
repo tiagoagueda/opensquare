@@ -3065,11 +3065,14 @@ the highlighted button while there is no save to continue.
   **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Then the shape of
   the land (issue #960): sliders for **Terrain scale** (1.5 to 10 km,
   `newgame.scale`) and **Base elevation** (0 to 1,500 m, `newgame.base`;
-  greyed with its reason on mouse-over for a map laid out by side), and two
+  for every layout since #960), and two
   rows of buttons, **Coast** (beach, cliffs, rocky, inlets, `newgame.coast`)
   and **River width** (with the water, narrow, medium, wide,
   `newgame.rivers`), then **Woods** (bare, some, much, `newgame.woods`;
-  issue #956). Every change redraws the preview. The choices last while the page is open; see
+  issue #956) and **Nature reserves** (none, a few, many,
+  `newgame.reserves`; a few by default; issue #956). Every change redraws
+  the preview; since #960 the pictures of the sea sides show the coast
+  chosen. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips
