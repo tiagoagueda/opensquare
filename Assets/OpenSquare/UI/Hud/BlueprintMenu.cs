@@ -66,14 +66,14 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudMenuOption
             {
                 Id = Prefix + "copy-text", Group = group, Row = ActionRow, Order = order + 1, Name = "Copy the copy held as text, to share it",
-                LucideIcon = "clipboard-copy",
+                LucideIcon = "file-up",
                 Refusal = () => tool.Held == null ? Translations.Mark("Copy something first: click or drag with the copy tool.") : null,
                 Select = () => CopyText(tool),
             });
             HudRegistry.Register(new HudMenuOption
             {
                 Id = Prefix + "paste-text", Group = group, Row = ActionRow, Order = order + 2, Name = "Hold a blueprint pasted as text",
-                LucideIcon = "clipboard-paste",
+                LucideIcon = "scroll-text",
                 Select = () => PasteText(tool),
             });
             HudRegistry.Register(new HudMenuOption
