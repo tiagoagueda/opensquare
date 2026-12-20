@@ -3957,8 +3957,33 @@ it on the ground, steel heads on their own columns in the air); a crossover
 is a switch beam on each track. A dead end is closed by a concrete end
 block on the last 3 m of each beam, standing 0.9 m over the running
 surface, and gets no buffer stop (`TrackEnds.EndPieceFor`; a package can
-still set one). Not yet: the Japanese trough guideway, and lower levels of
-detail (the road meshes have none yet). **Airlocks:** a
+still set one).
+
+**Trough guideway** (#1178, `MaglevGuideway.TroughOutline`,
+`RoadMeshBuilder.AddMaglevTrough`): maglev track also comes laid as a
+U-shaped trough, after Japan's superconducting maglev (Yamanashi, the Chūō
+Shinkansen): a channel 4.2 m across whose walls rise 1.1 m over its floor,
+the levitation, guidance and propulsion coils as dark panels on their inner
+faces. Its floor is at the beam's running surface, so piers, decks and
+trains stand as they do for the beam; in the air it is a U-shaped box beam
+on the same piers, with wider crossheads. The track menu's guideway row
+(beam or trough) picks it; its presets are the maglev ones with `-trough`
+on the end, and a package's rail preset can say `trough = true`. Each
+maglev names its guideway in its file (`running_gear = "trough"` for one
+that floats in a trough; the default wraps round a T-beam): the Japanese
+maglev runs only in a trough, the Chinese one and the others only on a
+T-beam (`TrainRoutes.CanRun`), as with rubber-tyred metros. **Far off**
+(#1178) each maglev beam or trough is drawn as one plain box swept in 12 m
+steps, without stators, rails, coils, joints or drives: the road meshes'
+chunks that hold maglev track get a second, coarse mesh and a LOD group
+that swaps it in below 12 % of the screen's height (`RoadMeshPiece.LodRuns`,
+`RoadMeshPresenter`). **Platforms** (#1178) beside maglev track stand at
+the cars' floor, 1.7 m over the track's line (`MaglevGuideway.CarFloorHeight`,
+the height the generated maglev cars are built to), clear of the beam's
+train or the trough's walls (`MaglevGuideway.PlatformEdgeOffset`), on
+columns where they stand a metre or more over the ground. Not yet: levels
+of detail for other track and roads; platforms the player draws (#1346).
+**Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
