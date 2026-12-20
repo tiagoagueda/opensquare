@@ -75,6 +75,8 @@ namespace OpenSquare.I18n
         readonly string m_Root;
         readonly List<(string method, int index, string name, string context)> m_LocalisedParameters = new List<(string, int, string, string)>();
         readonly Dictionary<(string type, string member), string> m_LocalisedMembers = new Dictionary<(string, string), string>();
+        // Every string constant's value by name, filled in pass 1: looking one up must not read the whole game again (issue #1302).
+        readonly Dictionary<string, string> m_Constants = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly List<(string path, SyntaxTree tree, string[] lines)> m_Files = new List<(string, SyntaxTree, string[])>();
 
         public List<FoundText> Texts { get; } = new List<FoundText>();
@@ -116,6 +118,7 @@ namespace OpenSquare.I18n
             Texts.Clear();
             Findings.Clear();
             Unclear.Clear();
+            m_Constants.Clear();
             foreach ((string _, SyntaxTree tree, string[] _) in m_Files)
             {
                 CollectLocalisedMembers(tree.GetRoot());
@@ -151,20 +154,7 @@ namespace OpenSquare.I18n
                 name = name.Substring(dot + 1);
             }
 
-            foreach ((string _, SyntaxTree tree, string[] _) in m_Files)
-            {
-                foreach (VariableDeclaratorSyntax v in tree.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>())
-                {
-                    if (v.Identifier.ValueText == name && v.Initializer?.Value is LiteralExpressionSyntax lit &&
-                        lit.IsKind(SyntaxKind.StringLiteralExpression) && v.Parent?.Parent is FieldDeclarationSyntax f &&
-                        f.Modifiers.Any(SyntaxKind.ConstKeyword))
-                    {
-                        return lit.Token.ValueText;
-                    }
-                }
-            }
-
-            return null;
+            return m_Constants.TryGetValue(name, out string value) ? value : null;
         }
 
         void ResolveContexts()
@@ -229,6 +219,12 @@ namespace OpenSquare.I18n
                     case LocalFunctionStatementSyntax f:
                         CollectParameters(f.Identifier.ValueText, f.ParameterList);
                         break;
+                    case VariableDeclaratorSyntax v when v.Initializer?.Value is LiteralExpressionSyntax lit &&
+                                                         lit.IsKind(SyntaxKind.StringLiteralExpression) && v.Parent?.Parent is FieldDeclarationSyntax f &&
+                                                         f.Modifiers.Any(SyntaxKind.ConstKeyword):
+                        // The first declaration of a name wins, in the order the files were added.
+                        m_Constants.TryAdd(v.Identifier.ValueText, lit.Token.ValueText);
+                        break;
                     case FieldDeclarationSyntax field when HasLocalised(field.AttributeLists, out string fc):
                         foreach (VariableDeclaratorSyntax v in field.Declaration.Variables)
                         {
@@ -272,6 +268,7 @@ namespace OpenSquare.I18n
             readonly string m_Path;
             readonly string[] m_Lines;
             readonly HashSet<SyntaxNode> m_Handled = new HashSet<SyntaxNode>();
+            bool? m_UsesTranslationsStatic; // Whether this file has "using static ...Translations", once asked.
 
             public Walker(StringScanner scanner, string path, string[] lines)
             {
@@ -374,8 +371,8 @@ namespace OpenSquare.I18n
 
                 // Unqualified T(...) inside Translations itself, or with "using static".
                 return m_Path.EndsWith("Localization/Translations.cs", StringComparison.Ordinal) ||
-                       inv.SyntaxTree.GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>()
-                           .Any(u => u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) && u.Name.ToString().EndsWith("Translations", StringComparison.Ordinal));
+                       (m_UsesTranslationsStatic ??= inv.SyntaxTree.GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>()
+                           .Any(u => u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) && u.Name.ToString().EndsWith("Translations", StringComparison.Ordinal)));
             }
 
             static ExpressionSyntax Argument(ArgumentListSyntax args, int index, string name)

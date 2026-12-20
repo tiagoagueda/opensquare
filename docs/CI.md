@@ -1,7 +1,7 @@
 # Continuous integration
 
-**Status: running** (issue #379, 28 November 2026). Every push and pull
-request runs the plain .NET tests on the shared Linux runner, twice (the
+**Status: running** (issue #379, 28 November 2026). Every push, and every pull
+request from a fork, runs the plain .NET tests on the shared Linux runner, twice (the
 second time under the pt-PT culture). Every push to this repository runs the
 Unity edit-mode tests on a Windows runner labelled `unity` (pegasus or
 frigg); pushes to `main` (and manual runs) also build the Windows player
@@ -53,18 +53,31 @@ Tools/ci/check.sh            # Linux, macOS, Git Bash
 .\Tools\ci\check.ps1         # Windows (calls check.sh with Git's bash)
 Tools/ci/check.sh --list     # the checks' names
 Tools/ci/check.sh --only ruff,format
+Tools/ci/check.sh --jobs 4   # up to four checks at once
 ```
 
-It runs what the Unity-free job of `dotnet-tests.yml` runs, in order, each
+It runs what the Unity-free job of `dotnet-tests.yml` runs, each
 check even when an earlier one failed, and ends with a summary and a
-non-zero exit when any failed: the .NET tests (twice, the second time under
+non-zero exit when any failed: one build of the .NET solution, its tests
+(`tests`, and `strings` for the string tools; each twice, the second time under
 pt-PT), the translation template, the asset generators, the mirror's README,
 the workflows' guard, the release and health-check tools' tests, the Bitcoin
 QR code, the website, and the [static checks](#static-checks). A check whose
 tool this machine lacks is skipped with a line saying what to install
 ([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
 `--strict`, a missing tool fails it instead. It needs no Unity. The workflow
-calls the same script, so the two cannot drift. An optional `pre-push` hook
+calls the same script, so the two cannot drift.
+
+With `--jobs N` up to N checks run at once (CI passes the machine's processor
+count): those that need the built solution start after it, `format` runs last,
+and each check's output is printed whole, in the usual order. Each test run
+writes a `.trx` of its own to `DotNet/TestResults`: `dotnet-results`,
+`dotnet-results-pt-PT`, `strings-results`, `strings-results-pt-PT`. The same
+tests therefore run in two processes at once. Each has a temporary folder of
+its own, but **a test that opens a port asks for any free one** (port 0), and
+one that writes anywhere else takes a name of its own.
+
+An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
 
 ## Running it locally
@@ -204,7 +217,7 @@ Rules for keeping it working:
 `node:22-bookworm` container, as Postulo's CI does, installs Git LFS, checks
 out with the LFS files, sets up .NET 10 and runs `Tools/ci/check.sh`
 ([Checking a change](#checking-a-change-as-ci-does)): `DotNet/OpenSquare.Pure.sln`,
-then again under pt-PT, and the other checks below. The test results (`.trx`, one per run) are an
+then again under pt-PT, and the other checks below, as many at once as the machine has processors. The test results (`.trx`, one per run) are an
 artifact of the run. Last, it runs `Tools/assets/check_generated.py`, which
 fails when an asset generator writes a package file other than the
 committed one (a generator that is not byte-stable across machines, or a
@@ -417,6 +430,13 @@ prints, per workflow, kind of ref (a branch, `main`, a pull request, `weblate`)
 and runner: how many runs, how long they ran and waited (median and 90th
 percentile), the runner-hours, and the median of each part. It reads the
 Forgejo API and the public job logs, so it needs no token.
+
+**One Unity-free run per commit** (issue #1302): the job skips a pull request
+whose branch is in this repository, since the push of the same commit already
+ran it; the commit's `(push)` status is the one to read. Pull requests from a
+fork, and AGit ones, which push no branch, still run. Pushes to `weblate`
+change only translation files, so they run only `strings`, `strings-pt`, `i18n`
+and `secrets`.
 
 ## Pull requests and the Unity runner
 
