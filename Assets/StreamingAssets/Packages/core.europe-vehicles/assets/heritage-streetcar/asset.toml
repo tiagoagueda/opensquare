@@ -69,3 +69,7 @@ maintenance_growth_pct_per_year = 2.0
 mdbf_km = 9000.0
 wear_pct_per_year = 0.9
 wear_pct_per_100k_km = 1.2
+
+[vehicle_sections]
+joints_m = []
+carried_m = [[4.1, -4.1]]
