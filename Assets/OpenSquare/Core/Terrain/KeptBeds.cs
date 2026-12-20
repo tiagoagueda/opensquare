@@ -32,6 +32,9 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public const float Seam = 3f;
 
+        /// <summary>The detail layer's 2 m: the ground at a kerb is read between samples up to this far beyond the bed, metres.</summary>
+        const float Sample = 2f;
+
         /// <summary>As far inside two beds: either has it, metres.</summary>
         const float Tie = 0.01f;
 
@@ -75,8 +78,19 @@ namespace OpenSquare.Core.Terrain
         readonly List<Strip> m_Strips = new List<Strip>();
         readonly Dictionary<(int, int), List<(int Strip, int Piece)>> m_Cells = new Dictionary<(int, int), List<(int, int)>>();
 
-        /// <summary>For the road being graded; add the others with <see cref="Add"/>.</summary>
-        public KeptBeds(Strip own) => m_Own = own;
+        /// <summary>How far beyond the other beds the slopes beside them hold too, metres; 0 for the beds alone.</summary>
+        readonly float m_Slopes;
+
+        /// <summary>
+        /// For the road being graded; add the others with <see cref="Add"/>. With <paramref name="slopes"/>, for a bed graded
+        /// when all the roads stand, its embankments and cuttings end at the slopes of the roads within that many metres,
+        /// as if those were graded after it: else they would end in a cliff at the other road's kerb.
+        /// </summary>
+        public KeptBeds(Strip own, float slopes = 0f)
+        {
+            m_Own = own;
+            m_Slopes = slopes;
+        }
 
         public int Count => m_Strips.Count;
 
@@ -85,7 +99,7 @@ namespace OpenSquare.Core.Terrain
             if (strip?.X == null || strip.X.Length < 2) return;
             int index = m_Strips.Count;
             m_Strips.Add(strip);
-            float reach = strip.HalfWidth + Margin;
+            float reach = strip.HalfWidth + Margin + (strip.Deck ? 0f : m_Slopes);
             for (int k = 1; k < strip.X.Length; k++)
             {
                 int x0 = CellOf(Math.Min(strip.X[k - 1], strip.X[k]) - reach), x1 = CellOf(Math.Max(strip.X[k - 1], strip.X[k]) + reach);
@@ -114,13 +128,23 @@ namespace OpenSquare.Core.Terrain
             // How far beyond its own kerb: negative on its own bed.
             float own = m_Own == null || distance == float.MaxValue ? float.MaxValue : distance - m_Own.HalfWidth;
             int ownRank = -1;
+            float least = float.MinValue, most = float.MaxValue;
             foreach ((int index, int k) in near)
             {
                 Strip s = m_Strips[index];
                 float from = CorridorShape.Locate(x, z, s.X[k - 1], s.Z[k - 1], s.X[k], s.Z[k], k == 1, k == s.X.Length - 1, out float t, out float past, out float across);
                 if (past > 0f && (s.Deck || past > Shelf || !(t <= 0f ? s.StructureAtStart : s.StructureAtEnd))) continue;
                 if (past > 0f) from = across;
-                if (from > s.HalfWidth + Margin) continue;
+                float beyond = from - s.HalfWidth - Margin;
+                if (beyond > 0f)
+                {
+                    if (beyond >= m_Slopes || s.Deck || past > 0f) continue;
+                    float level = s.Y[k - 1] + (s.Y[k] - s.Y[k - 1]) * t, slope = beyond * CorridorShape.EmbankmentSlope;
+                    most = Math.Min(most, level + slope);
+                    least = Math.Max(least, level - slope);
+                    continue;
+                }
+
                 if (!s.Deck)
                 {
                     // On both beds the higher rank has it; otherwise the road whose bed the point lies further inside, or is
@@ -143,6 +167,13 @@ namespace OpenSquare.Core.Terrain
 
                 float deck = s.Y[k - 1] + (s.Y[k] - s.Y[k - 1]) * t;
                 if (graded > deck && ground < deck + DeckUnder) graded = deck;
+            }
+
+            // Clear of its own bed no further up or down than the other roads' slopes, and never past the ground as it is.
+            if (own > Margin + Sample)
+            {
+                if (graded > ground) graded = Math.Max(ground, Math.Min(graded, most));
+                else if (graded < ground) graded = Math.Min(ground, Math.Max(graded, least));
             }
 
             return graded;

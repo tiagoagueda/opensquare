@@ -86,6 +86,7 @@
     <Compile Include="$(OsDir)Core\Roads\MotorwayRibbonLayout.cs" />
     <Compile Include="$(OsDir)Core\Roads\MotorwayRibbons.cs" />
     <Compile Include="$(OsDir)Core\Roads\MotorwayRibbons.Joins.cs" />
+    <Compile Include="$(OsDir)Core\Roads\MotorwayRibbons.Beds.cs" />
     <Compile Include="$(OsDir)Core\Roads\PaintedLanes.cs" />
     <Compile Include="$(OsDir)Core\Roads\CrossingBarriers.cs" />
     <Compile Include="$(OsDir)Core\Roads\CentralReserve.cs" />

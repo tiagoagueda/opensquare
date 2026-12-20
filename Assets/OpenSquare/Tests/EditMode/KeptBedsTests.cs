@@ -63,6 +63,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABedGradedLastEndsItsSlopesAtThoseOfTheRoadsBesideIt()
+        {
+            // Own road 40 m to the side and 12 m up; the other's bed reaches to 8 m, its cutting rises 1:1.5 from there.
+            var keep = new KeptBeds(Road(40f, 17f), 45f);
+            keep.Add(Road(0f, 5f));
+            Assert.That(keep.Height(38f, 50f, 5f, 17f, 2f), Is.EqualTo(17f), "its own bed is level");
+            Assert.That(keep.Height(11f, 50f, 5f, 10f, 29f), Is.EqualTo(7f).Within(0.01f), "near the other road no higher than its cutting's side");
+            Assert.That(keep.Height(11f, 50f, 8f, 10f, 29f), Is.EqualTo(8f), "nor is the ground there dug away");
+            Assert.That(keep.Height(7.5f, 50f, 5f, 9f, 32.5f), Is.EqualTo(5f), "the other's bed stays");
+            Assert.That(Beside(Road(40f, 17f), Road(0f, 5f)).Height(11f, 50f, 5f, 10f, 29f), Is.EqualTo(10f), "a road graded in its turn slopes as it did");
+        }
+
+        [Test]
         public void TheGroundNeverRisesOverADeck()
         {
             KeptBeds keep = Beside(Road(20f, 15f), Road(0f, 10f, deck: true));

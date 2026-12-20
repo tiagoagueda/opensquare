@@ -45,7 +45,7 @@ namespace OpenSquare.Tests.JunctionFixtures
                 ribbons.Pieces.Add(new MotorwayRibbons.Piece
                 {
                     Start = s.Start, End = s.End, Curve = s.Curve, Length = s.Curve.Length(), Section = s.Section, StartTrim = s.StartTrim, EndTrim = s.EndTrim,
-                    OffGround = s.Tunnel || j.SegmentPiece[i].StartLevel != 0 || j.SegmentPiece[i].EndLevel != 0,
+                    OffGround = s.Tunnel || j.SegmentPiece[i].Bridge || j.SegmentPiece[i].Lifted,   // a road that leads up to a bridge is on the ground
                 });
             }
 

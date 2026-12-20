@@ -84,10 +84,7 @@ namespace OpenSquare.Presentation.Roads
         {
             if (!m_Known.TryGetValue(segment, out Known known) || known.Revision != data.Revision)
             {
-                CrossSection section = SegmentCrossSection.Read(em, segment);
-                bool mine = section.Id == OsmStreetSections.Id && (MotorwayForks.OneWayCarriageway(section, out _, out _) || MotorwayRibbons.IsTwoWay(section)) &&
-                            !RoundaboutDesign.IsRing(section) && !RoadNetworkEditor.IsLandmarkDeck(em, segment);
-                known = new Known { Revision = data.Revision, Section = mine ? section : null };
+                known = new Known { Revision = data.Revision, Section = RoadNetworkEditor.RibbonSection(em, segment) };
                 m_Known[segment] = known;
             }
 
@@ -100,13 +97,7 @@ namespace OpenSquare.Presentation.Roads
             if (!m_Layout.Add(Number(segment), data.Revision, out MotorwayRibbonLayout.Road road)) return;
             road.Start = Number(data.Start);
             road.End = Number(data.End);
-            road.StartAt = em.GetComponentData<RoadNode>(data.Start).Position;
-            road.EndAt = em.GetComponentData<RoadNode>(data.End).Position;
-            road.Piece = new MotorwayRibbons.Piece
-            {
-                Curve = data.Curve, Length = math.max(0.1f, data.Length), Section = known.Section, OffGround = data.Vertical.Elevates() || data.Vertical.Tunnels(),
-                Deck = data.Vertical.Elevates(), StartTrim = data.StartTrim, EndTrim = data.EndTrim,
-            };
+            RoadNetworkEditor.FillRibbonRoad(em, road, data, known.Section);
         }
 
         /// <summary>Lays out again the roads near those that changed, unless <paramref name="wait"/> (an import is still building them).</summary>
