@@ -804,6 +804,9 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         readonly HashSet<List<long>> m_GuidedTramLines = new HashSet<List<long>>();
 
+        /// <summary>Which way trams run along each folded tram way (#1327): its nodes' way (1), against it (-1) or not said (0); or both, a track each way.</summary>
+        readonly Dictionary<List<long>, (sbyte way, bool both)> m_TramRuns = new Dictionary<List<long>, (sbyte way, bool both)>();
+
         /// <summary>Tram ways laid with a central guide rail because the ruleset lists their line, not because of their tags (#1282).</summary>
         public int KnownGuidedWays;
 
@@ -895,6 +898,7 @@ namespace OpenSquare.Core.Roads.Osm
                 alongGauges.Add(tram.Profile.TramCentralRail ? TrackGauges.Unset : tram.Profile.Rail.GaugeMm); // a guide rail has no gauge to weigh: MarkTrams marks it apart
                 if (TrackGauges.IsSet(tram.Profile.TramGaugeMm)) m_GaugeTaggedTramLines.Add(nodes); // #1275
                 if (tram.Profile.TramCentralRail) m_GuidedTramLines.Add(nodes); // #1261: the street's track gets its central rail
+                m_TramRuns[nodes] = (tram.Profile.TrackDirection, tram.Profile.Rail.TrackCount > 1); // #1327
             }
 
             if (folded.Count == 0)

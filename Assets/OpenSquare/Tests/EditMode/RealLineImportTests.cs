@@ -207,6 +207,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AStopIsItsTracksAlsoWhereAnotherRoadsCentreLineIsNearer()
+        {
+            // As Paris T6 has it: a street drawn over the track's edge, its middle close to the stop.
+            float track = RoadPresets.Get(RoadPresets.TramTrack).HalfWidth;
+            Street(RoadPresets.TramTrack, -400f, 400f, 0f);
+            var beside = new float3(0f, 0f, track + TransportEditor.StopSetback);
+            Entity stop = TransportEditor.Place(Em, TransportCatalog.Type("bus.stop"), beside, 0f, 0, true, out string reason, out _);
+            Assert.That(reason, Is.Null);
+            // Built elsewhere and moved there: the road tool would not lay it over the track, as the import does.
+            Street(RoadPresets.LocalStreet, -400f, 400f, 300f);
+            Entity e = RoadNetworkEditor.FindSegment(Em, new float3(0f, 0f, 300f), 5f, out float _);
+            RoadSegment moved = Em.GetComponentData<RoadSegment>(e);
+            moved.Curve = Bezier3.Line(new float3(-400f, 0f, track + 1f), new float3(400f, 0f, track + 1f));
+            Em.SetComponentData(e, moved);
+            Assert.That(TransportEditor.FindStopRoad(Em, new float3(0f, 0f, track), TransportEditor.StopSnapRadius, out _), Is.EqualTo(e), "its middle is the nearer");
+            Assert.That(TransportEditor.BesideTramTrack(Em, stop), Is.True);
+        }
+
+        [Test]
         public void ALineWithNoTrackOnTheMapIsNamedWithTheReason()
         {
             Street(RoadPresets.LocalStreet, -400f, 400f, 0f);

@@ -95,6 +95,12 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Tram;
 
         /// <summary>
+        /// On a one-way street with tram track: trams run against its traffic, on a track of their own, and (<see cref="TramWith"/>)
+        /// with it too. From the one-way tram ways along it (#1327); neither: one track, the traffic's way.
+        /// </summary>
+        public bool TramAgainst, TramWith;
+
+        /// <summary>
         /// The gauge of the tram track in the street, millimetres (issue #1260): that of the tram way folded
         /// into it, the commonest by length where several run along it; else the street's own <c>gauge</c> tag where
         /// the street is tagged as having tram track (issue #1275). <see cref="TrackGauges.Unset"/> for none known: standard gauge.
@@ -218,6 +224,7 @@ namespace OpenSquare.Core.Roads.Osm
             if (Tram) text.Append(" +tram");
             if (Tram && TrackGauges.IsSet(TramGaugeMm)) text.Append(' ').Append(TramGaugeMm).Append("mm");   // #1260
             if (Tram && TramCentralRail) text.Append(" central-rail"); // #1261
+            if (Tram && TramAgainst) text.Append(TramWith ? " both-ways" : " against"); // #1327
             if (Link) text.Append(" link");
             if (Lit.HasValue) text.Append(" lit:").Append(Lit.Value);
             return text.ToString();

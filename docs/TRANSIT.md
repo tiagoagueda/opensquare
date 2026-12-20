@@ -5196,6 +5196,10 @@ tram track (ROADS.md, "Tram tracks"), so such lines, guided or not, open as thos
 
 - A tram's stop goes to the nearest tram track within 60 m, also where a street without
   any runs nearer to it.
+- A stop belongs to the road or track it was put beside, also where another road, drawn over the track's edge, has its
+  middle nearer to the stop (Paris T6). An imported tram's stop is put beside tram track even there.
+- Trams may run against a one-way street, as 15E and 25E do at Praça do Comércio, Lisbon. The street then gets a track
+  against the traffic, with or without one along with it, as the one-way tram ways along it say.
 - A map may call a line a tram and its track light rail, or the other way round. Such a line
   opens as whichever of the two has track at more of its stops (`RealLines.FitMode`).
 - Every line with two stops or more on the map that does not open is named with its

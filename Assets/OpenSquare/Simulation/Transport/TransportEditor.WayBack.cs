@@ -90,8 +90,10 @@ namespace OpenSquare.Simulation.Transport
                     for (int i = 0; i < segments.Length; i++) m_Roads.Bounds[i] = segments[i].Curve.BoundsXZ();
                 }
 
-                float2 kerb = f.Position.xz + new float2(math.sin(f.Yaw), math.cos(f.Yaw)) * StopSetback;
-                return PickStopRoad(m_Em, m_Roads.Entities, m_Roads.Segments, m_Roads.Bounds, new float3(kerb.x, f.Position.y, kerb.y), StopSnapRadius, out _);
+                var forward = new float2(math.sin(f.Yaw), math.cos(f.Yaw));
+                float2 kerb = f.Position.xz + forward * StopSetback;
+                return PickStopRoad(m_Em, m_Roads.Entities, m_Roads.Segments, m_Roads.Bounds, new float3(kerb.x, f.Position.y, kerb.y), StopSnapRadius, out _,
+                    standing: new StandingStop { Position = f.Position, Forward = forward, Reach = StopSetback });
             }
 
             FacingStop Facing(long key, TransportFacility f, float halfWidth) => new FacingStop

@@ -87,12 +87,16 @@ namespace OpenSquare.Simulation.Transport
             return PickStopRoad(em, entities, segments, null, p, radius, out t, tramTrack);
         }
 
-        /// <summary>As <see cref="FindStopRoad"/>, from a list of the roads already read (with the bounds of their curves, for asking often).</summary>
-        static Entity PickStopRoad(EntityManager em, System.ReadOnlySpan<Entity> entities, System.ReadOnlySpan<RoadSegment> segments, float4[] boxes, float3 p, float radius, out float t, bool tramTrack = false)
+        /// <summary>
+        /// As <see cref="FindStopRoad"/>, from a list of the roads already read (with the bounds of their curves, for asking often).
+        /// For a stop that stands there already (<paramref name="standing"/>) the road it was put beside comes before one whose
+        /// centre line is nearer: where a road overlaps tram track's edge, both are under the kerb the stop faces (#1327).
+        /// </summary>
+        static Entity PickStopRoad(EntityManager em, System.ReadOnlySpan<Entity> entities, System.ReadOnlySpan<RoadSegment> segments, float4[] boxes, float3 p, float radius, out float t, bool tramTrack = false, in StandingStop standing = default)
         {
             Entity best = Entity.Null;
             float bestScore = float.MaxValue;
-            bool bestCarries = false;
+            bool bestCarries = false, bestItsOwn = false;
             t = 0f;
             for (int i = 0; i < segments.Length; i++)
             {
@@ -120,17 +124,43 @@ namespace OpenSquare.Simulation.Transport
                 on = SurfaceOf(em, entities[i], segments[i].Vertical, on);
                 bool carries = BusStopRules.CarriesBuses(section);
                 float score = BusStopRules.PickScore(across, section.HalfWidth, p.y - on.y);
-                if (best == Entity.Null || (carries && !bestCarries) ||
-                    (carries == bestCarries && (score < bestScore || (score == bestScore && entities[i].Index < best.Index))))
+                bool itsOwn = standing.Reach > 0f && StandsBeside(em, entities[i], section, on, curve.Direction(at), standing);
+                if (best == Entity.Null || (carries && !bestCarries) || (carries == bestCarries && ((itsOwn && !bestItsOwn) ||
+                    (itsOwn == bestItsOwn && (score < bestScore || (score == bestScore && entities[i].Index < best.Index))))))
                 {
                     best = entities[i];
                     bestScore = score;
                     bestCarries = carries;
+                    bestItsOwn = itsOwn;
                     t = at;
                 }
             }
 
             return best;
+        }
+
+        /// <summary>A stop that stands somewhere: where, the way it faces and how far in front of it its road's edge is (0: none).</summary>
+        struct StandingStop
+        {
+            public float3 Position;
+            public float2 Forward;
+            public float Reach;
+        }
+
+        /// <summary>How far off the place the stop tool gives it beside a road a stop may stand and still be that road's, metres.</summary>
+        const float ItsOwnWithin = 0.1f;
+
+        /// <summary>Whether a stop stands just where the stop tool puts one beside this road: facing it from its edge, or on an island or cape of its tram track.</summary>
+        static bool StandsBeside(EntityManager em, Entity segment, CrossSection section, float3 on, float3 direction, in StandingStop stop)
+        {
+            if (math.abs(stop.Position.y - on.y) > BusStopRules.HeightSlack) return false;
+            float2 towards = on.xz - stop.Position.xz;
+            float metres = math.length(towards);
+            if (math.abs(metres - section.HalfWidth - stop.Reach) <= ItsOwnWithin) return math.dot(towards, stop.Forward) > 0.98f * metres;
+            if (metres >= section.HalfWidth) return false;
+            float2 along = math.normalizesafe(direction.xz, new float2(1f, 0f));
+            float across = -math.dot(towards, new float2(along.y, -along.x));
+            return LayoutAcross(em, segment, across, out TramStopLayout layout) && !TramStops.BusesCall(layout.Form) && math.abs(across - layout.Offset) <= ItsOwnWithin;
         }
 
         /// <summary>The road a stop standing at <paramref name="position"/> and facing <paramref name="yaw"/> serves: the one in front of it at its height.</summary>
@@ -139,7 +169,11 @@ namespace OpenSquare.Simulation.Transport
             float reach = type != null && type.OffStreet ? LayByWidth + type.Depth * 0.5f : StopSetback;
             float2 forward = new float2(math.sin(yaw), math.cos(yaw));
             float2 kerb = position.xz + forward * reach;
-            return FindStopRoad(em, new float3(kerb.x, position.y, kerb.y), StopSnapRadius, out t);
+            using var query = em.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            return PickStopRoad(em, entities, segments, null, new float3(kerb.x, position.y, kerb.y), StopSnapRadius, out t,
+                standing: new StandingStop { Position = position, Forward = forward, Reach = reach });
         }
 
         static Entity StopRoadOf(EntityManager em, Entity stop, out float t)
