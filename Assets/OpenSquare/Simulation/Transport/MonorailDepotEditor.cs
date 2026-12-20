@@ -239,7 +239,8 @@ namespace OpenSquare.Simulation.Transport
                 List<MonorailSupport> o = MonorailEditor.Supports(em, e);
                 MonorailType ot = MonorailCatalog.Type(other.TypeId);
                 float clearance = ((ot?.BeamGaugeM ?? 4f) + t.BeamGaugeM) * 0.5f + 2f;
-                for (int j = 1; j < o.Count; j++)
+                // What a line shares with the ones it starts and ends on is theirs, checked with them.
+                for (int j = other.Shared + 1; j < o.Count - other.EndShared; j++)
                 {
                     float2 oa = new float2(o[j - 1].X, o[j - 1].Z), ob = new float2(o[j].X, o[j].Z);
                     // Its own line's beam it leaves: only the yard is checked against it, past the switch.
