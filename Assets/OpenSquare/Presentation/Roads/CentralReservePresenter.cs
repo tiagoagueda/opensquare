@@ -15,8 +15,9 @@ namespace OpenSquare.Presentation.Roads
     /// The central reserve between two close one-way carriageways of one motorway or trunk road
     /// (#1253, #1206, #1207): the strip between their inner edges (paving or a graded verge), a barrier
     /// or a rail along each edge on it, and a slab under it on a bridge, so there is no grass sliver or
-    /// hole between them. Which carriageways pair, and the strip's outline, is <see cref="CentralReserve"/>.
-    /// Display only: the network is read, never changed. Rebuilt when the roads or the ground change.
+    /// hole between them. Which carriageways pair, and the strip's outline, is <see cref="CentralReserve"/>,
+    /// which bounds it by the road meshes as <see cref="RoadMeshPresenter"/> drew them, so it never lies over one.
+    /// Display only: the network is read, never changed. Rebuilt when a road is drawn anew or the ground changes.
     /// Players' two-way roads and any road that is not a one-way motorway or trunk carriageway are left alone.
     /// </summary>
     public sealed class CentralReservePresenter : MonoBehaviour
@@ -34,7 +35,12 @@ namespace OpenSquare.Presentation.Roads
         readonly List<int>[] m_Triangles = { new List<int>(), new List<int>(), new List<int>(), new List<int>() };
         readonly Material[] m_Materials = new Material[Buckets];
         readonly Mesh[] m_Meshes = new Mesh[Buckets];
-        uint m_BuiltVersion = uint.MaxValue;
+        RoadMeshPresenter m_Roads;
+        uint m_BuiltStamp;
+        bool m_Built;
+
+        /// <summary>The drawn roads' surfaces, by owner, kept while their mesh is the same one.</summary>
+        Dictionary<long, (Vector3[] Mesh, DrawnSurfaces.Piece Surface)> m_Surfaces = new Dictionary<long, (Vector3[] Mesh, DrawnSurfaces.Piece Surface)>();
         readonly GroundWatch m_Ground = new GroundWatch();
 
         void Awake()
@@ -68,12 +74,14 @@ namespace OpenSquare.Presentation.Roads
             }
 
             EntityManager em = world.EntityManager;
-            uint version = RoadNetworkEditor.GetVersion(em);
+            if (m_Roads == null) m_Roads = FindAnyObjectByType<RoadMeshPresenter>();
+            if (m_Roads == null) return;
             TerrainMap map = MapSession.Current;
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
-            if ((version != m_BuiltVersion || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
+            if ((!m_Built || m_Roads.DrawnStamp != m_BuiltStamp || m_Ground.Moved(map)) && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
-                m_BuiltVersion = version;
+                m_Built = true;
+                m_BuiltStamp = m_Roads.DrawnStamp;
                 using (m_Ground.Watching(map)) Rebuild(em, map);
             }
 
@@ -103,7 +111,7 @@ namespace OpenSquare.Presentation.Roads
                 }
             }
 
-            foreach (CentralReserve.Section section in CentralReserve.Find(roads)) Draw(section);
+            foreach (CentralReserve.Section section in CentralReserve.Find(roads, Surfaces())) Draw(section, map);
 
             for (int i = 0; i < Buckets; i++)
             {
@@ -118,6 +126,49 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>Every road and junction as drawn, as surfaces seen from above.</summary>
+        DrawnSurfaces Surfaces()
+        {
+            var surfaces = new DrawnSurfaces();
+            var kept = new Dictionary<long, (Vector3[] Mesh, DrawnSurfaces.Piece Surface)>(m_Surfaces.Count);
+            foreach ((Entity entity, bool isSegment, RoadMeshPiece mesh) in m_Roads.Drawn())
+            {
+                if (mesh.Empty) continue;
+                long owner = isSegment ? entity.Index : CentralReserve.NodeOwner(entity.Index);
+                if (!m_Surfaces.TryGetValue(owner, out (Vector3[] Mesh, DrawnSurfaces.Piece Surface) known) || known.Mesh != mesh.Vertices)
+                {
+                    Vector3[] vertices = mesh.Vertices, normals = mesh.Normals;
+                    int[] parts = mesh.SubMeshes;
+                    int[][] triangles = mesh.Triangles;
+                    Bounds b = mesh.Bounds;
+                    known = (vertices, new DrawnSurfaces.Piece(owner, b.min.x, b.min.z, b.max.x, b.max.z, into => Fill(into, vertices, normals, parts, triangles)));
+                }
+
+                kept[owner] = known;
+                surfaces.Add(known.Surface);
+            }
+
+            m_Surfaces = kept;
+            return surfaces;
+        }
+
+        /// <summary>A road mesh's upward triangles, its paint and rails left out (they lie on the surface under them).</summary>
+        public static void Fill(DrawnSurfaces.Piece into, Vector3[] vertices, Vector3[] normals, int[] parts, int[][] triangles)
+        {
+            for (int part = 0; part < parts.Length; part++)
+            {
+                if (parts[part] == RoadMeshBuilder.MarkingSubMesh || parts[part] == RoadMeshBuilder.YellowMarkingSubMesh || parts[part] == RoadMeshBuilder.RailSubMesh) continue;
+                int[] list = triangles[part];
+                for (int i = 0; i + 2 < list.Length; i += 3)
+                {
+                    if (normals[list[i]].y <= 0.5f) continue;
+                    into.Add(ToCore(vertices[list[i]]), ToCore(vertices[list[i + 1]]), ToCore(vertices[list[i + 2]]));
+                }
+            }
+        }
+
+        static System.Numerics.Vector3 ToCore(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
+
         /// <summary>A motorway or trunk segment with traffic one way only, as a carriageway going the way its traffic goes; null for any other.</summary>
         static CentralReserve.Carriageway Read(EntityManager em, TerrainMap map, Entity e)
         {
@@ -127,9 +178,8 @@ namespace OpenSquare.Presentation.Roads
             if (!section.IsOneWay) return null;
             bool forward = section.Count(LaneType.Driving, LaneDirection.Forward) > 0;
             RoadSegment segment = em.GetComponentData<RoadSegment>(e);
-            float t0 = segment.StartT, t1 = segment.EndT;
-            float length = segment.Length * (t1 - t0);
-            if (!(length > 1f)) return null;
+            float length = segment.Length;
+            if (!(length > 0.1f) || segment.Start == segment.End) return null;
 
             float tunnelFrom = UndergroundTunnels.TunnelFrom(em, e);
             int pieces = Mathf.Clamp(Mathf.CeilToInt(length / SampleMetres), 1, 400);
@@ -139,7 +189,8 @@ namespace OpenSquare.Presentation.Roads
             for (int k = 0; k <= pieces; k++)
             {
                 // In the direction of travel: from the end back to the start for traffic that runs backward.
-                float t = Mathf.Lerp(t0, t1, (forward ? k : pieces - k) / (float)pieces);
+                // Node to node: the pieces join there, and what is drawn over the junction's trims bounds the reserve.
+                float t = (forward ? k : pieces - k) / (float)pieces;
                 Unity.Mathematics.float3 p = segment.Curve.Position(t);
                 float ground = map.HeightAt(p.xz);
                 line[k] = new System.Numerics.Vector3(p.x, p.y, p.z);
@@ -151,6 +202,9 @@ namespace OpenSquare.Presentation.Roads
             {
                 Id = e.Index,
                 Name = StreetNameEditor.Get(em, e),
+                FromNode = (forward ? segment.Start : segment.End).Index,
+                ToNode = (forward ? segment.End : segment.Start).Index,
+                Link = info.Link,
                 HalfWidth = info.HalfWidth,
                 Line = line,
                 Deck = deck,
@@ -158,16 +212,18 @@ namespace OpenSquare.Presentation.Roads
             };
         }
 
-        void Draw(CentralReserve.Section section)
+        void Draw(CentralReserve.Section section, TerrainMap map)
         {
             List<CentralReserve.Sample> s = section.Samples;
             int n = s.Count;
+            System.Func<float, float, float> ground = null;
+            if (!section.Deck) ground = (x, z) => map.HeightAt(new Unity.Mathematics.float2(x, z));
             var profiles = new CentralReserve.Profile[n];
             var cross = new (float Across, float Y)[n][];
             for (int k = 0; k < n; k++)
             {
-                profiles[k] = CentralReserve.ProfileFor(s[k].Gap, s[k].Deck);
-                cross[k] = CentralReserve.Cross(s[k], profiles[k]);
+                profiles[k] = CentralReserve.ProfileFor(s[k].Gap, section.Deck, section.Wide);
+                cross[k] = CentralReserve.Cross(s[k], profiles[k], ground);
             }
 
             for (int k = 0; k + 1 < n; k++)
@@ -189,7 +245,7 @@ namespace OpenSquare.Presentation.Roads
                 }
             }
 
-            for (int b = 0; b < 2; b++) DrawBarrier(s, profiles, b);
+            for (int b = 0; b < 2; b++) DrawBarrier(s, profiles, cross, b);
         }
 
         static Vector3 Pt(in CentralReserve.Sample sample, (float Across, float Y) at)
@@ -199,7 +255,7 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>One barrier (the first or second of each sample's profile) along the whole section, a box from sample to sample, closed at both ends.</summary>
-        void DrawBarrier(List<CentralReserve.Sample> s, CentralReserve.Profile[] profiles, int which)
+        void DrawBarrier(List<CentralReserve.Sample> s, CentralReserve.Profile[] profiles, (float Across, float Y)[][] cross, int which)
         {
             int n = s.Count;
             var left = new Vector3[n];
@@ -212,9 +268,7 @@ namespace OpenSquare.Presentation.Roads
                 if (p.Barriers <= which) continue;
                 have[k] = true;
                 float across = which == 0 ? p.Barrier0 : p.Barrier1;
-                float gap = s[k].Gap;
-                float f = gap > 1e-4f ? across / gap : 0.5f;
-                float y = Mathf.Lerp(s[k].Left.Y, s[k].Right.Y, f) - (p.Dip > 0f ? p.Dip * (1f - Mathf.Abs(2f * f - 1f)) : 0f);
+                float y = CentralReserve.HeightAt(cross[k], across);
                 System.Numerics.Vector3 a = CentralReserve.PointAt(s[k], across - p.BarrierWidth * 0.5f, y);
                 System.Numerics.Vector3 c = CentralReserve.PointAt(s[k], across + p.BarrierWidth * 0.5f, y);
                 left[k] = new Vector3(a.X, y - Footing, a.Z);

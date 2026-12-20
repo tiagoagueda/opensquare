@@ -75,6 +75,16 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The chunks put together again since this started (issue #1124: for the network audit).</summary>
         public long ChunksBuilt { get; private set; }
 
+        /// <summary>Changes whenever a road or junction is drawn otherwise than before: what is bounded by the drawn roads follows it (<see cref="CentralReservePresenter"/>).</summary>
+        public uint DrawnStamp { get; private set; }
+
+        /// <summary>Every road's (<c>Segment</c> true) and junction's mesh as drawn now, in no fixed order.</summary>
+        public IEnumerable<(Entity Entity, bool Segment, RoadMeshPiece Piece)> Drawn()
+        {
+            foreach (KeyValuePair<Entity, View> pair in m_Segments) yield return (pair.Key, true, pair.Value.Piece);
+            foreach (KeyValuePair<Entity, View> pair in m_Nodes) yield return (pair.Key, false, pair.Value.Piece);
+        }
+
         public static Material[] CreateRoadMaterials() => WithSettsPattern(new[]
         {
             CityMaterials.Lit(new Color(0.22f, 0.22f, 0.24f)),
@@ -806,6 +816,7 @@ namespace OpenSquare.Presentation.Roads
         void Apply(View view)
         {
             m_Builder.ToPiece(view.Piece);
+            DrawnStamp++;
             if (view.Piece.Empty)
             {
                 m_Book.Remove(view);
@@ -845,6 +856,7 @@ namespace OpenSquare.Presentation.Roads
             {
                 m_Book.Remove(views[entity]);
                 views.Remove(entity);
+                DrawnStamp++;
             }
         }
 
@@ -991,6 +1003,7 @@ namespace OpenSquare.Presentation.Roads
             m_Segments.Clear();
             m_Nodes.Clear();
             m_Snowy.Clear();
+            DrawnStamp++;
         }
 
         void OnDestroy()
