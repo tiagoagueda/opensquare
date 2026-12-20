@@ -87,7 +87,7 @@ namespace OpenSquare.Tests
         {
             int made = RoadNetworkEditor.BuildRoad(Em, Line(new NVector2(x, from), new NVector2(x, to)), null, mode, TerraformContext.ScenarioEditor,
                 out _, out _, shape: new RoadShape(BridgeStyle.Auto, up, up));
-            Assume.That(made, Is.GreaterThan(0));
+            Assert.That(made, Is.GreaterThan(0), "the road built first");
         }
 
         [Test]
@@ -129,9 +129,10 @@ namespace OpenSquare.Tests
         public void ARoadOverACuttingIsCarriedOverItAndTheCuttingStaysOpen()
         {
             // Almada's slip roads: a tunnel too short to be as deep as its level, built as an open cutting.
-            Built(0f, RoadVerticalMode.ConstantSlopeElevated, -7f);
+            // Only a mode that tunnels starts below the ground (RoadShape.StartElevation).
+            Built(0f, RoadVerticalMode.ConstantSlopeTunnel, -7f);
             float floor = MapSession.Current.HeightAt(new float2(0f, 0f));
-            Assume.That(floor, Is.LessThan(-5f), "an open cutting");
+            Assert.That(floor, Is.LessThan(-5f), "an open cutting");
             Import(OverASunkStreet());
             Assert.That(RoadNetworkEditor.FindNode(Em, default, 2f), Is.EqualTo(Entity.Null), "no junction over the cutting");
             Assert.That(MapSession.Current.HeightAt(new float2(0f, 0f)), Is.EqualTo(floor).Within(0.3f), "the cutting is not filled up");
@@ -150,7 +151,8 @@ namespace OpenSquare.Tests
         public void TwoRoadsTooNearEachOtherAreBothBuiltAndNotJoined()
         {
             // 3 m: too little for a deck over the cutting. A refusal would cut the road for nothing.
-            Built(0f, RoadVerticalMode.ConstantSlopeElevated, -3f);
+            Built(0f, RoadVerticalMode.ConstantSlopeTunnel, -3f);
+            Assert.That(MapSession.Current.HeightAt(new float2(0f, 0f)), Is.LessThan(-2f), "an open cutting");
             Import(OverASunkStreet());
             Assert.That(RoadNetworkEditor.FindNode(Em, default, 2f), Is.EqualTo(Entity.Null), "not joined");
             Assert.That(RoadNetworkEditor.FindNode(Em, new float3(-200f, 0f, 0f), 1f), Is.Not.EqualTo(Entity.Null));
