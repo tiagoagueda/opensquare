@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Core.Roads.Osm
 {
@@ -43,7 +44,8 @@ namespace OpenSquare.Core.Roads.Osm
         /// points every <see cref="ApartStep"/> where it moves. A motorway moves only off another motorway
         /// (<see cref="ApartFromRank"/>), and off the ground only motorway and trunk carriageways move, off
         /// those on the same level, bridge or tunnel as them (issue #1201: two carriageways side by side on
-        /// twin viaducts). Left alone: slip roads and railways, other streets off the ground, points two
+        /// twin viaducts), and never towards the opposite carriageway (#1250: pushed off a slip road that
+        /// joins beside it, it lay over the other one, and the two were built as one junction). Left alone: slip roads and railways, other streets off the ground, points two
         /// streets share and those within
         /// twice that distance of one (a fork, drawn as one by the road meshes), points closer than
         /// <see cref="TwinReach"/> (one street drawn twice, merged later as twins), level crossings, and
@@ -107,28 +109,34 @@ namespace OpenSquare.Core.Roads.Osm
             var inserts = new List<(Way Way, int After, long Id, Vector2 At)>();
             var nearby = new List<int>();
             var majors = new List<int>();
+            var facing = new List<int>();   // carriageways that run the other way beside a carriageway
             var near = new Dictionary<int, (int From, int To)>();   // the pieces of each that come near enough
             for (int i = 0; i < lines.Count; i++)
             {
                 (Way minor, Vector2[] line, float half, int rank) = lines[i];
                 if (minor.Profile.Rail != null || IsLink(minor.Profile)) continue;
                 bool motorway = rank < ApartFromRank;   // moved only off another motorway (issue #1201)
-                float reach = half + widest + ApartGap;
+                bool carriageway = OneWay(minor.Profile, out bool onward);
+                float reach = half + widest + ApartGap + (carriageway ? ApartMost : 0f);
                 Box(line, out Vector2 min, out Vector2 max);
                 grid.Query(min.X - reach, min.Y - reach, max.X + reach, max.Y + reach, nearby);
                 nearby.Sort();
 
                 // The streets and railways that outrank it near enough to touch it: most streets have none.
                 majors.Clear();
+                facing.Clear();
                 near.Clear();
                 foreach (int j in nearby)
                 {
                     if (j == i) continue;
                     (Way major, Vector2[] _, float otherHalf, int otherRank) = lines[j];
                     if (major.Id == minor.Id || !SameDeck(major.Profile, minor.Profile)) continue;
-                    if (motorway && (major.Profile.Rail != null || otherRank != rank || IsLink(major.Profile))) continue;
-                    if (!Outranks(otherRank, otherHalf, major, rank, half, minor)) continue;
-                    float grow = half + otherHalf + ApartGap;
+                    bool outranks = !(motorway && (major.Profile.Rail != null || otherRank != rank || IsLink(major.Profile))) &&
+                        Outranks(otherRank, otherHalf, major, rank, half, minor);
+                    bool beside = carriageway && OneWay(major.Profile, out _);
+                    if (!outranks && !beside) continue;
+                    // The opposite carriageway is clear of this one now: looked for as far off as this one may be pushed.
+                    float grow = half + otherHalf + ApartGap + (beside ? ApartMost : 0f);
                     (Vector2 bmin, Vector2 bmax) = boxes[j];
                     if (bmin.X - grow > max.X || bmax.X + grow < min.X || bmin.Y - grow > max.Y || bmax.Y + grow < min.Y) continue;
                     // Only its pieces near this street's box are searched: a long avenue has hundreds.
@@ -143,7 +151,8 @@ namespace OpenSquare.Core.Roads.Osm
                     }
 
                     if (from < 0) continue;
-                    majors.Add(j);
+                    if (outranks) majors.Add(j);
+                    if (beside) facing.Add(j);
                     near[j] = (from, to);
                 }
 
@@ -212,6 +221,17 @@ namespace OpenSquare.Core.Roads.Osm
                             float now = Vector2.Distance(p, NearestOnLine(p, otherLine, near[j], out _));
                             float then = Vector2.Distance(to, NearestOnLine(to, otherLine, near[j], out _));
                             if (then < need - 0.01f && then < now && !NearFork(j, p, 2f * need)) return false;
+                        }
+
+                        // Nor onto the opposite carriageway: the slip road it is pushed off goes its own way, and is drawn beside it.
+                        foreach (int j in facing)
+                        {
+                            (Way other, Vector2[] otherLine, float otherHalf, int _) = lines[j];
+                            float need = half + otherHalf + ApartGap, now = Vector2.Distance(p, NearestOnLine(p, otherLine, near[j], out Vector2 direction));
+                            if (now > need + ApartMost || !OneWay(other.Profile, out bool otherOnward)) continue;
+                            if (Vector2.Dot(along, direction) * (onward == otherOnward ? 1f : -1f) > -ApartCosine) continue;
+                            float then = Vector2.Distance(to, NearestOnLine(to, otherLine, near[j], out _));
+                            if (then < need - 0.01f && then < now) return false;
                         }
 
                         return true;
@@ -324,6 +344,13 @@ namespace OpenSquare.Core.Roads.Osm
             if (majorRank != minorRank) return majorRank < minorRank;
             if (Math.Abs(majorHalf - minorHalf) > 0.01f) return majorHalf > minorHalf;
             return major.Id < minor.Id;
+        }
+
+        /// <summary>Whether a street is one carriageway of a motorway or trunk road, and whether its traffic goes along its points.</summary>
+        static bool OneWay(OsmStreetProfile p, out bool onward)
+        {
+            onward = p.Count(LaneType.Driving, LaneDirection.Forward) > 0;
+            return p.Rail == null && KeptAsCarriageways(p.Class) && !IsLink(p) && onward != p.Count(LaneType.Driving, LaneDirection.Backward) > 0;
         }
 
         /// <summary>Whether two ways lie on the same deck: both on the ground, or on the same level and both bridges or both tunnels.</summary>

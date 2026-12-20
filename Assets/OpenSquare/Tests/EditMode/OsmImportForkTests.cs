@@ -185,6 +185,45 @@ namespace OpenSquare.Tests
             Assert.That(slip.Min(TightestRadius), Is.GreaterThan(60f), "no sharp bend where it leaves");
         }
 
+        [Test]
+        public void ACarriagewayIsNotPushedOffASlipRoadOntoTheOppositeOne()
+        {
+            // #1250: a motorway slip road runs in beside a trunk carriageway, 4 m off its line, for 100 m. Pushed clear of it,
+            // the carriageway lay over the opposite one 10 m away, and the two were built as one junction.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, -300), [2] = new Vector2(0, 300), [3] = new Vector2(-10, 300), [4] = new Vector2(-10, -300),
+                [5] = new Vector2(4.4f, -100), [6] = new Vector2(4.4f, 100), [7] = new Vector2(60, 250),
+            };
+            OsmStreetProfile trunk = Street("highway", "trunk", "oneway", "yes", "lanes", "2");
+            OsmStreetNetwork n = Network(positions,
+                (60L, trunk, new long[] { 1, 2 }), (61L, trunk, new long[] { 3, 4 }),
+                (62L, Street("highway", "motorway_link", "oneway", "yes", "lanes", "2"), new long[] { 5, 6, 7 }));
+            float need = trunk.TotalWidth + OsmStreetNetwork.ApartGap;
+            Assert.That(CurveGap(n, 60, 61, 20f), Is.GreaterThan(Math.Min(10f, need) - 0.3f), "the two carriageways stay clear of each other");
+        }
+
+        static Surface[] SurfacesOf(OsmStreetNetwork n, long way) =>
+            n.Pieces.Where(p => p.WayId == way).SelectMany(p => p.Profile.Lanes).Where(l => l.Type == LaneType.Driving).Select(l => l.Surface).Distinct().ToArray();
+
+        [TestCase("trunk", 60f, false, Surface.Concrete)]
+        [TestCase("trunk", 300f, false, Surface.Asphalt)]
+        [TestCase("trunk", 60f, true, Surface.Asphalt)]
+        [TestCase("residential", 60f, false, Surface.Asphalt)]
+        public void AShortPatchOfAnotherSurfaceInACarriagewayIsLaidLikeTheRest(string kind, float length, bool bridge, Surface expected)
+        {
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, -200), [2] = new Vector2(0, 0), [3] = new Vector2(0, length), [4] = new Vector2(0, length + 200),
+            };
+            OsmStreetProfile concrete = Street("highway", kind, "oneway", "yes", "lanes", "2", "surface", "concrete");
+            OsmStreetProfile patch = bridge ? Street("highway", kind, "oneway", "yes", "lanes", "2", "bridge", "yes")
+                : Street("highway", kind, "oneway", "yes", "lanes", "2");
+            OsmStreetNetwork n = Network(positions, (60L, concrete, new long[] { 1, 2 }), (61L, patch, new long[] { 2, 3 }), (62L, concrete, new long[] { 3, 4 }));
+            Assert.That(SurfacesOf(n, 61), Is.EqualTo(new[] { expected }));
+            Assert.That(SurfacesOf(n, 60), Is.EqualTo(new[] { Surface.Concrete }));
+        }
+
         // ---------------------------------------------------------------- #1115: Alcântara
 
         [Test]
