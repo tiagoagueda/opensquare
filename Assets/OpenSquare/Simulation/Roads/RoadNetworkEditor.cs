@@ -942,7 +942,7 @@ namespace OpenSquare.Simulation.Roads
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
-            height = existing.Curve.Position(tOnSegment).y;
+            height = RoadHeight(em, segment, existing, tOnSegment);
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
             float over = mine - height;
 
@@ -1692,9 +1692,8 @@ namespace OpenSquare.Simulation.Roads
 
                 result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply);
 
-                // Keep the curve's inner control points at the profile's heights.
-                data.Curve.B.y = profile[profile.Length / 3].y;
-                data.Curve.C.y = profile[profile.Length * 2 / 3].y;
+                // The curve runs as near the profile as a cubic can (#1329).
+                data.Curve = SurfaceFit.Heights(data.Curve, profile);
                 if (apply) em.SetComponentData(segment, data);
             }
             else
@@ -2072,7 +2071,7 @@ namespace OpenSquare.Simulation.Roads
             // The level the new road joins the crossed one at: that road's height there. A node within reach at another
             // level (a flyover near a gore, a ramp's far end) is not this junction (#1248); with no segment to read it from, any node is.
             float level = em.Exists(segment) && em.HasComponent<RoadSegment>(segment)
-                ? em.GetComponentData<RoadSegment>(segment).Curve.Position(t).y
+                ? RoadHeight(em, segment, em.GetComponentData<RoadSegment>(segment), t)
                 : float.NaN;
 
             // Another crossing (for example the four arms of an existing junction)
@@ -2098,7 +2097,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            level = data.Curve.Position(t).y;
+            level = RoadHeight(em, segment, data, t);
             if (JoinsAt(em, data.Start, point, level))
             {
                 return data.Start;
@@ -2123,6 +2122,26 @@ namespace OpenSquare.Simulation.Roads
             if (d2 >= RoadSpec.JunctionMergeRadius * RoadSpec.JunctionMergeRadius) return false;
             return d2 < RoadSpec.MinSegmentLength * RoadSpec.MinSegmentLength || float.IsNaN(height) ||
                    ImportJoinRules.SameLevel(Position(em, node).y, height, RoadEngineering.JoinTolerance);
+        }
+
+        /// <summary>
+        /// The height of a road's surface at t (#1329): the ground's where the road follows the terrain, which its curve
+        /// only comes near; its curve's on a deck, in a tunnel, over water and with no map.
+        /// </summary>
+        static float RoadHeight(EntityManager em, Entity segment, in RoadSegment data, float t)
+        {
+            float3 p = data.Curve.Position(t);
+            return data.Vertical == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !MapSession.Current.IsWater(p.xz)
+                ? MapSession.Current.HeightAt(p.xz)
+                : p.y;
+        }
+
+        /// <summary>A curve between two nodes on the ground, its inner heights fitted to the ground between them (<see cref="SurfaceFit"/>).</summary>
+        static Bezier3 FitToGround(in Bezier3 curve)
+        {
+            float3[] ground = RoadGrading.CurveProfile(curve);
+            for (int k = 1; k + 1 < ground.Length; k++) ground[k].y = MapSession.Current.HeightAt(ground[k].xz);
+            return SurfaceFit.Heights(curve, ground);
         }
 
         /// <summary>Height of the ground for a new free-standing node, or 0 with no map.</summary>
@@ -2181,6 +2200,15 @@ namespace OpenSquare.Simulation.Roads
         {
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             data.Curve.Split(t, out Bezier3 left, out Bezier3 right);
+            // The new node of a road on the ground stands on the ground, not at its curve's height metres off it (#1329).
+            float onRoad = RoadHeight(em, segment, data, t);
+            if (onRoad != left.D.y)
+            {
+                left.D.y = right.A.y = onRoad;
+                left = FitToGround(left);
+                right = FitToGround(right);
+            }
+
             // Both pieces keep the road's lanes and utility lines; splits keep its direction.
             CrossSection section = SegmentCrossSection.Read(em, segment);
             bool dated = em.HasComponent<RoadBuilt>(segment);

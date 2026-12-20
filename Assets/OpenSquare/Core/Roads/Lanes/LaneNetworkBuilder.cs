@@ -163,6 +163,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         HeavySpeedLimit = spec.Type.IsTrack() ? 0f : laneHeavy,
                         CurveSpeed = spec.Type.IsTrack() ? float.PositiveInfinity : curveSpeed,
                         Tunnel = seg.Tunnel,
+                        OnSurface = seg.OnSurface, // #1329
                         Class = seg.Section.Class, // issue #431
                         DangerousGoods = seg.DangerousGoods, // issue #235
                         FromJunction = backward ? seg.End : seg.Start,

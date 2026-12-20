@@ -445,6 +445,134 @@ source, missing consumption or range, and a missing price, life or
 reliability. The asset editor edits every one of these fields (see "Using
 it") and shows the checks as you type.
 
+### Body sections of articulated vehicles (#1330)
+
+A multi-section tram, a bendy bus, a lorry and its semi-trailer are each
+one asset, one model and one vehicle to the simulation, with one length,
+one set of doors and one cost. To bend at its joints when drawn, the model
+keeps each body section in a node of its own and `asset.toml` says where
+the joints are and what carries each section. A model without the table
+is drawn in one rigid piece, as it always was. (A train whose cars are
+models of their own uses `train_cars` and `articulated` instead; a car of
+such a train may itself have sections, as each car of two coupled
+articulated trams does.)
+
+**The nodes.** Build the vehicle straight, standing where it always
+stood: its middle at the origin, the front towards +Z.
+
+| Node | Holds |
+|---|---|
+| `section-1`, `section-2`, ... | One body section each, `section-1` at the front (+Z). Everything that belongs to the section is inside its node, at any depth: body, glass, `wheel` and `bogie` nodes, door leaves, lamps, `mirror+z`, the `pantograph` with its arms, `load-*` parts. They keep their own motions and move with their section |
+| `bellows-1`, `bellows-2`, ... | The gangway bellows at each joint, `bellows-1` between sections 1 and 2, beside the section nodes and not inside one. Give the node several thin rings along z (child nodes of any name, or nodes called `bellows-1.1`, `bellows-1.2`...): each ring turns by its place between the two ends of the bellows, the first with the section in front and the last with the one behind, so they fan out on a curve. One solid block turns half-way between the two sections. Bellows are optional; leave 0.3 to 0.6 m between the bodies for them |
+
+- A section node may have any transform; what counts is where its meshes
+  are in the whole model. Generators leave it at the origin, so every
+  place inside it is the same as before: `m.child("section-1", (0, 0, 0))`
+  and then build in it with the coordinates of the whole vehicle.
+- Blender's suffixes are ignored (`section-1.001` is also section 1), and
+  two nodes of the same number are one section.
+- A bogie that two sections share, under the joint, may sit in the
+  `bellows-N` node as a `bogie` node with its wheels: it then turns half-way
+  between them, as a real one does. Otherwise put it in one of the two.
+- Leave no mesh outside the sections and bellows. One that is goes with the
+  section its node's origin is in, and the checks warn of it.
+
+**The table**, in `asset.toml` after the `[vehicle_costs]` table. All
+places are z in metres in the model as built, and every list runs from the
+front (+z) to the back:
+
+```toml
+[vehicle_sections]
+joints_m = [10.0, 3.0, -3.0, -10.0]          # each joint: the turning point, in the middle of the gap; one fewer than the sections
+carried_m = [[12.8], [], [0.0], [], [-12.8]] # one list for each section: the centres of its bogies, or its axles
+```
+
+| What carries a section | Write | How it is placed |
+|---|---|---|
+| One bogie fixed under it (a low-floor tram's carried section) | `[12.8]` | The bogie's centre on the track, the body along the track there. Joined straight to the section in front with no hung one between: from that joint to its bogie |
+| Two bogies or axles | `[12.0, 4.0]` | Both on the track, the body along the line between them |
+| Nothing: hung between its neighbours (a suspended module) | `[]` | From joint to joint. Both neighbours must be carried; the first and the last section always are |
+| A bogie or guided axle shared with the next section, under the joint (Jacobs) | The joint's place, in both lists: `[[11.0, 0.0], [0.0, -11.0]]` | That joint is on the track |
+| Road: the front section | `[6.3, 0.4]`, its front axle first | The front axle follows the lane, the others trail behind it |
+| Road: each section behind a hinge | `[-6.8]`, or a trailer's `[-4.2, -5.5, -6.8]` | Towed by the hinge, its axles (their middle) trailing as real ones do, cutting the corner. On the road every section needs an axle |
+
+A bogie is written once, at its centre, whatever its number of axles; a
+two-axle tram's or a road vehicle's axles are written one by one. `axles`
+in `[vehicle_performance]` still counts every axle. `mode` decides which
+rules hold: `rail` follows the track, `road` trails. The file is refused
+when a section would have nothing to stand on (`VehicleSections.Problem`);
+the asset checks say when table and model disagree: a section node
+missing, numbered from the wrong end or not reaching its joint, bellows
+where there is no joint, a bogie beyond the ends.
+
+The game slides each bogie the few centimetres along the track that keep
+every joint closed, so joints meet exactly on the tightest street corner,
+and bends the vehicle up and down the same way over crests and dips
+(#1331). On the road the turn is worked out afresh from the way behind the
+front, so a vehicle looks the same at every game speed. Over 1.5 km from the
+camera it is drawn rigid, and after a crash too. `-osmotiondemo` shows every
+vehicle with sections bent round a tight corner that climbs.
+
+**Vehicles on slopes (#1331).** A vehicle in one piece tilts by the height of
+the road under its first and its last `wheel` nodes, so give them their true
+places along z; without wheel nodes the game takes 30 % of the length on each
+side of the middle. Each car of a train tilts for itself, an `articulated`
+one by its two ends. Doors, lamps, pantographs, loads and a cyclist on the
+bicycle tilt with it, and a tilting train's lean comes on top.
+
+**Example: a five-section tram**, 32 m, three carried sections and two
+hung between them:
+
+```python
+L, JOINTS = 32.0, (10.0, 3.0, -3.0, -10.0)
+ends = (L / 2,) + JOINTS + (-L / 2,)
+for i in range(5):
+    s = m.child(f"section-{i + 1}", (0, 0, 0))
+    z1 = ends[i] - (0.2 if i > 0 else 0)          # 0.4 m between bodies at each joint
+    z0 = ends[i + 1] + (0.2 if i < 4 else 0)
+    s.box("paint_white", -1.32, 1.32, 0.35, 3.2, z0, z1)   # in the whole tram's coordinates
+    if i in (0, 2, 4):
+        zb = {0: 12.8, 2: 0.0, 4: -12.8}[i]
+        bogie = s.child("bogie", (0, 0, zb))
+        for dz in (0.9, -0.9):
+            for sx in (-1, 1):
+                spin_wheel(bogie, "steel", sx * 0.72, 0.3, dz, 0.3, 0.12)
+        # doors, lamps, mirrors and the pantograph go in `s` too
+for j, z in enumerate(JOINTS):
+    b = m.child(f"bellows-{j + 1}", (0, 0, 0))
+    for k in range(4):                            # four rings, each a node of its own
+        ring = b.child("ring", (0, 0, z - 0.15 + 0.1 * k))
+        ring.box("rubber", -1.2, 1.2, 0.45, 3.0, -0.045, 0.045)
+```
+
+with the `[vehicle_sections]` table above.
+
+**Example: an articulated bus**, 18 m, its front part on two axles and its
+rear part on one, the hinge behind the middle axle:
+
+```python
+front, rear = m.child("section-1", (0, 0, 0)), m.child("section-2", (0, 0, 0))
+bus_body(front, -2.0, 9.0, "paint_teal", rear=False)
+bus_body(rear, -9.0, -2.6, "paint_teal", front=False)
+wheels(front, 2.55, (6.3, 0.4), 0.5, 0.3)         # the doors go in their own part too
+wheels(rear, 2.55, (-6.8,), 0.5, 0.3)
+```
+
+```toml
+[vehicle_sections]
+joints_m = [-2.3]
+carried_m = [[6.3, 0.4], [-6.8]]
+```
+
+A semi-trailer is the same: `section-1` the tractor with its front and
+drive axles, `section-2` the trailer, and the joint at the kingpin, which
+is over the drive axle, so the two bodies overlap along z.
+
+A rail vehicle in one piece may have the table with one section and no
+joints (`joints_m = []`, `carried_m = [[4.0, -4.0]]`), and then needs no
+section nodes: it keeps both its bogies on the track through a curve
+instead of turning with the track at its front.
+
 ### Car parks, depots and stops
 
 Car parks, bus and tram depots and stops add a `[transport]` table with what they
@@ -3317,6 +3445,7 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
+| `section-1`, `section-2`..., `bellows-1`... | A body section of an articulated vehicle with everything nested in it, and the bellows between two (#1330): see "Body sections of articulated vehicles" | Where its bogies, axles and joints are on its way |
 | `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon, a container, a layer of a heap or a car on the other freight wagons (#944): drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. A passenger train's cars with load parts (#1196: the Channel Tunnel shuttles' carrier wagons, the vehicles on their decks) show the vehicles aboard by its occupancy, passengers out of capacity, filling the carriers one after another from the leading end and skipping the cars without load parts; at a stop the vehicles drive off over the first half of the stop, the front carrier first, and drive on over the second half, filling from the front again (`CarrierLoads`). On a car shuttle (#1197, wagons with `carries_vehicles`) each carrier shows instead the road vehicles really on it, out of its places, as they drive off and on (`ShuttleRun.Fill`). Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 | `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |

@@ -91,8 +91,8 @@ namespace OpenSquare.UI
 
                 float t = Hit(ray, agent.Profile, agent.Mode, back =>
                 {
-                    sim.GetPoseBehind(agent, back, out float3 p, out float3 dir);
-                    return (p, dir);
+                    sim.GetPoseBehind(agent, back, out float3 p, out float3 dir, out int traversable);
+                    return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
                 });
 
                 if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
@@ -122,11 +122,12 @@ namespace OpenSquare.UI
                         }
 
                         Polyline path = sim.Network.Lanes[run.Lane].Path;
+                        bool onSurface = sim.Network.Lanes[run.Lane].OnSurface;
                         float front = math.clamp(run.Distance, 0f, path.Length);
                         float t = Hit(ray, line.Profile, line.Travel, back =>
                         {
                             float b = math.clamp(front - back, 0f, path.Length);
-                            return (path.PointAt(b), path.DirectionAt(b));
+                            return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
                         });
 
                         if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
@@ -155,7 +156,6 @@ namespace OpenSquare.UI
             for (int k = 0; k < cars; k++)
             {
                 (float3 at, float3 dir) = behind(k * car);
-                at = OnGround(at);
                 float2 f = math.normalizesafe(dir.xz, new float2(0f, 1f));
                 float2 c = at.xz - f * (car * 0.5f);
                 float t = InspectMaths.RayBox(o.x, o.y, o.z, d.x, d.y, d.z, c.x, c.y, f.x, f.y, width * 0.5f + PickSlack, car * 0.5f, at.y, at.y + height);
@@ -188,6 +188,10 @@ namespace OpenSquare.UI
             p.y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f ? p.y : ground;
             return p;
         }
+
+        /// <summary>As <see cref="OnGround(float3)"/>, always on the ground on a lane or turn that lies on it (#1329, as the traffic presenter draws it).</summary>
+        internal static float3 OnGround(float3 p, bool onSurface) =>
+            onSurface ? TrafficPresenter.OnGround(p, true) : OnGround(p);
 
         public bool Exists(EntityManager em, in InspectTarget target) => Locate(em.World, target.Id, out _);
 
@@ -222,7 +226,7 @@ namespace OpenSquare.UI
                     Polyline path = sim.Network.Lanes[run.Lane].Path;
                     float d = math.clamp(run.Distance, 0f, path.Length);
                     spot.Standing = true;
-                    spot.Front = OnGround(path.PointAt(d));
+                    spot.Front = OnGround(path.PointAt(d), sim.Network.Lanes[run.Lane].OnSurface);
                     spot.Forward = Level(path.DirectionAt(d));
                 }
                 else
@@ -254,7 +258,7 @@ namespace OpenSquare.UI
         static void Pose(TrafficSim sim, TrafficAgent agent, ref Spot spot)
         {
             sim.GetPose(agent, out float3 p, out float3 dir);
-            spot.Front = OnGround(p);
+            spot.Front = OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable));
             spot.Forward = Level(dir);
         }
 

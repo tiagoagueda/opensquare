@@ -689,8 +689,15 @@ namespace OpenSquare.Simulation.Traffic
         public void GetPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction) =>
             PoseBehind(agent, CurrentDistance(agent), back, out position, out direction);
 
+        /// <summary>As <see cref="GetPoseBehind(TrafficAgent, float, out float3, out float3)"/>, with the lane or turn it is on (#1329: whether that lies on the ground).</summary>
+        public void GetPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction, out int traversable) =>
+            PoseBehind(agent, CurrentDistance(agent), back, out position, out direction, out traversable);
+
         /// <summary><see cref="GetPoseBehind"/> from a front <paramref name="front"/> metres along the current step.</summary>
-        void PoseBehind(TrafficAgent agent, float front, float back, out float3 position, out float3 direction)
+        void PoseBehind(TrafficAgent agent, float front, float back, out float3 position, out float3 direction) =>
+            PoseBehind(agent, front, back, out position, out direction, out _);
+
+        void PoseBehind(TrafficAgent agent, float front, float back, out float3 position, out float3 direction, out int traversable)
         {
             int step = agent.Step;
             float d = front - back;
@@ -701,6 +708,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             RouteStep s = agent.Route.Steps[step];
+            traversable = s.Traversable;
             Polyline path = m_Network.PathOf(s.Traversable);
             d = math.clamp(d, 0f, path.Length);
             if (s.Forward)

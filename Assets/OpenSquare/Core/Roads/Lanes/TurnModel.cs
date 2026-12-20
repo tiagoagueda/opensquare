@@ -184,6 +184,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The lane's road runs in a tunnel (<see cref="NetworkInput.Segment.Tunnel"/>).</summary>
         public bool Tunnel;
 
+        /// <summary>The lane's road lies on the ground (<see cref="NetworkInput.Segment.OnSurface"/>, #1329).</summary>
+        public bool OnSurface;
+
         /// <summary>The class of the lane's road (a turn pocket's is its road's), for route preferences by class (#431).</summary>
         public RoadClass Class;
 

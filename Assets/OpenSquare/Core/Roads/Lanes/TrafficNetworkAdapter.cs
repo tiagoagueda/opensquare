@@ -111,6 +111,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
                     }
 
+                    if (lane.OnSurface) builder.SetOnSurface(reverseLane[i]); // #1329
                     roadLane.Add(i); // the traffic lane the other way is this lane's too (#1263: RoadLane keeps step with the traffic lanes)
                 }
 
@@ -118,6 +119,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 trafficLane[i] = builder.AddLane(kind, fromJunction, lane.ToJunction,
                     lane.Pocket ? PocketPath(lanes, lane) : ToPolyline(lane.Curve, lane.Length), speed, (long)lane.Key);
                 builder.SetCurves(trafficLane[i], tramCurves);
+                if (lane.OnSurface) builder.SetOnSurface(trafficLane[i]); // #1329
                 if (lane.Pocket && trafficLane[lane.PocketParent] >= 0)
                 {
                     // Vehicles change into it from the lane it widens out of, over its taper (#563).

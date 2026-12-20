@@ -868,7 +868,9 @@ picks the deck under the pointer. A command that gives a height below the
 ground (0) means the ground. On a deck or in a tunnel the stop stands at the
 road's height; else on the ground. A road that follows the terrain is always
 on the ground there, however far its curve runs from it over a hill (#1328); a
-tram platform, island or cape leans with the street's slope. Buses and trams pull in on the lane at
+tram platform, island or cape leans with the street's slope. Its traffic is drawn on
+the ground too (`Lane.OnSurface`, #1329), and a road that joins it in mid-block
+meets it on the ground. Buses and trams pull in on the lane at
 the stop's level, not on a road below or above it, and riders reach a stop on
 a deck or in a tunnel through the walking network at its level, never straight
 through the air. A lay-by or interchange needs ground beside the road, so it

@@ -190,6 +190,12 @@ namespace OpenSquare.Core.Assets
         /// </summary>
         public bool Articulated;
         /// <summary>
+        /// The body's sections, table <c>[vehicle_sections]</c> (#1330): a multi-section
+        /// tram, a bendy bus or a lorry and its trailer that is one model, bent at its
+        /// joints when drawn. Null for a vehicle in one piece.
+        /// </summary>
+        public VehicleSections Sections;
+        /// <summary>
         /// Rail only: a rack-only locomotive (issue #427), driven by its cogwheels
         /// alone with no adhesion drive, so its train keeps to rack track (the
         /// Brienz Rothorn's, the Schafberg's).
@@ -790,6 +796,7 @@ namespace OpenSquare.Core.Assets
             w.Set("mdbf_km", MdbfKm);
             w.Set("wear_pct_per_year", WearPercentPerYear);
             w.Set("wear_pct_per_100k_km", WearPercentPer100kKm);
+            Sections?.Write(w);
         }
     }
 }

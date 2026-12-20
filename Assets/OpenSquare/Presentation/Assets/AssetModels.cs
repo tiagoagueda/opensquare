@@ -47,10 +47,17 @@ namespace OpenSquare.Presentation.Assets
             /// <summary>A pantograph's arm or head (#919): its pantograph's hinges in the model, as modelled (<see cref="ModelMotion.FoldPantograph"/>).</summary>
             public readonly PantographRig Rig;
 
+            /// <summary>The body section an articulated vehicle's part is in, 0 at the front (#1330); for bellows the joint they bridge (-1 for no bellows) and how far from the section in front to the one behind the ring turns, 0 to 1.</summary>
+            public readonly int Section, Bellows;
+            public readonly float RingShare;
+
             public Part(Mesh mesh, int subMesh, Material material, Matrix4x4 local, PartMotion motion = PartMotion.None, float amount = 0f,
                 string node = null, AnimationDriver driver = AnimationDriver.Unknown, string outerNode = null, Matrix4x4 outerPivot = default,
-                PantographRig rig = default)
+                PantographRig rig = default, int section = 0, int bellows = -1, float ringShare = 0f)
             {
+                Section = section;
+                Bellows = bellows;
+                RingShare = ringShare;
                 Rig = rig;
                 Mesh = mesh;
                 SubMesh = subMesh;
@@ -63,6 +70,10 @@ namespace OpenSquare.Presentation.Assets
                 OuterNode = outerNode;
                 OuterPivot = outerPivot;
             }
+
+            /// <summary>The same part in this body section, or in the bellows behind it.</summary>
+            internal Part InSection(int section, int bellows, float ringShare) =>
+                new Part(Mesh, SubMesh, Material, Local, Motion, Amount, Node, Driver, OuterNode, OuterPivot, Rig, section, bellows, ringShare);
         }
 
         public CatalogAsset Asset { get; }
@@ -72,6 +83,10 @@ namespace OpenSquare.Presentation.Assets
 
         /// <summary>Whether any part is a load (<c>load-*</c>, #939): a wagon, or a passenger train's vehicle carrier (#1196, <see cref="Core.Transit.CarrierLoads"/>).</summary>
         public bool HasLoadParts { get; internal set; }
+
+        /// <summary>The places of the first and the last wheel parts along the model, metres (#1331); both 0 for a model without wheels.</summary>
+        public float FrontWheelZ { get; internal set; }
+        public float BackWheelZ { get; internal set; }
         public IReadOnlyList<Part> Parts => m_Parts;
         internal readonly List<Part> m_Parts = new List<Part>();
         internal GltfImport Import;
@@ -236,7 +251,7 @@ namespace OpenSquare.Presentation.Assets
     /// once and poses only the moving parts each frame.
     /// Presentation only: nothing here touches the simulation.
     /// </summary>
-    public static class AssetModels
+    public static partial class AssetModels
     {
         enum State
         {
@@ -378,16 +393,22 @@ namespace OpenSquare.Presentation.Assets
             foreach (AssetModel.Part part in model.Parts)
             {
                 if (posedOnly && !IsPosed(part)) continue;
-                // Headlights and tail lights only at the train's front and back ends (#932).
-                if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) continue;
-                // A load's layers only as full as the vehicle is (#939); its share is the part's amount.
-                if (part.Motion == PartMotion.Load && pose.LoadKnown && !ModelMotion.LoadShown(part.Amount, pose.Load)) continue;
-                // Snow on roofs (#387): only while it lies.
-                if (!snowShows && SeasonalModels.IsSnow(part.Material)) continue;
-                Material material = MaterialFor(part.Material, wear, fire);
-                if (material == null) continue;
-                Enqueue(part.Mesh, part.SubMesh, material, Pose(part, world, pose));
+                QueuePart(part, world, pose, wear, fire, snowShows);
             }
+        }
+
+        /// <summary>Queues one part of a model whose origin (or whose section's, #1330) is at <paramref name="world"/>.</summary>
+        static void QueuePart(in AssetModel.Part part, in Matrix4x4 world, in ModelPose pose, WearLook wear, FireMark fire, bool snowShows)
+        {
+            // Headlights and tail lights only at the train's front and back ends (#932).
+            if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) return;
+            // A load's layers only as full as the vehicle is (#939); its share is the part's amount.
+            if (part.Motion == PartMotion.Load && pose.LoadKnown && !ModelMotion.LoadShown(part.Amount, pose.Load)) return;
+            // Snow on roofs (#387): only while it lies.
+            if (!snowShows && SeasonalModels.IsSnow(part.Material)) return;
+            Material material = MaterialFor(part.Material, wear, fire);
+            if (material == null) return;
+            Enqueue(part.Mesh, part.SubMesh, material, Pose(part, world, pose));
         }
 
         /// <summary>A part's matrix in the world for this pose.</summary>
@@ -424,16 +445,17 @@ namespace OpenSquare.Presentation.Assets
         internal static void QueueLights(AssetModel model, in Matrix4x4 world, WearLook wear, List<Matrix4x4> lamps, List<Matrix4x4> beacons)
         {
             List<AssetLight> lights = model.Asset.Definition.Lights;
-            for (int i = 0; i < lights.Count; i++)
-            {
-                AssetLight l = lights[i];
-                // An abandoned building's lamps are out; aviation beacons stay on.
-                if (wear.Dark && l.Kind != AssetLightKind.Beacon) continue;
-                // glTF is right-handed and the importer turns it into Unity's left-handed space by negating X; so do the light points.
-                Vector3 at = world.MultiplyPoint3x4(new Vector3(-l.X, l.Y, l.Z));
-                (l.Kind == AssetLightKind.Beacon ? beacons : lamps).Add(Matrix4x4.TRS(at, Quaternion.identity,
-                    Vector3.one * (l.Kind == AssetLightKind.Beacon ? BeaconHalo : LampHalo)));
-            }
+            for (int i = 0; i < lights.Count; i++) QueueLight(lights[i], world, wear, lamps, beacons);
+        }
+
+        static void QueueLight(AssetLight l, in Matrix4x4 world, WearLook wear, List<Matrix4x4> lamps, List<Matrix4x4> beacons)
+        {
+            // An abandoned building's lamps are out; aviation beacons stay on.
+            if (wear.Dark && l.Kind != AssetLightKind.Beacon) return;
+            // glTF is right-handed and the importer turns it into Unity's left-handed space by negating X; so do the light points.
+            Vector3 at = world.MultiplyPoint3x4(new Vector3(-l.X, l.Y, l.Z));
+            (l.Kind == AssetLightKind.Beacon ? beacons : lamps).Add(Matrix4x4.TRS(at, Quaternion.identity,
+                Vector3.one * (l.Kind == AssetLightKind.Beacon ? BeaconHalo : LampHalo)));
         }
 
         /// <summary>Chimney smoke and steam (#382) and fountains' water (#386) from the asset's living effects.</summary>
@@ -1011,6 +1033,8 @@ namespace OpenSquare.Presentation.Assets
                 Matrix4x4 units = Matrix4x4.Scale(new Vector3(scale, scale, scale));
                 Matrix4x4 toModel = holder.transform.worldToLocalMatrix;
                 WindowUse windowUse = LitWindows.UseOf(asset.Definition.Type);
+                // Which body section of an articulated vehicle each part is in (#1330).
+                var sectionNodes = new List<(int part, int section, int bellows, bool bogie)>();
                 foreach (MeshFilter filter in holder.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var renderer = filter.GetComponent<MeshRenderer>();
@@ -1048,6 +1072,8 @@ namespace OpenSquare.Presentation.Assets
                     if (motion == PartMotion.Load) slot.Model.HasLoadParts = true;
                     // A pantograph's arm or head knows its pantograph's hinges (#919).
                     PantographRig rig = ModelMotion.IsPantographArm(motion) ? RigOf(filter.transform, holder.transform, units * toModel) : default;
+                    (int section, int bellows, bool bogie) = SectionOf(filter.transform, holder.transform);
+                    int firstPart = slot.Model.m_Parts.Count;
                     s_WindowSubMeshes.Clear();
                     for (int s = 0; s < mesh.subMeshCount; s++)
                     {
@@ -1066,8 +1092,11 @@ namespace OpenSquare.Presentation.Assets
                         }
                     }
 
+                    for (int p = firstPart; p < slot.Model.m_Parts.Count; p++) sectionNodes.Add((p, section, bellows, bogie));
                     SeedWindows(mesh, s_WindowSubMeshes);
                 }
+
+                SetSections(slot.Model, sectionNodes); // AssetModels.Sections.cs
 
                 SeasonalModels.AddSnowParts(slot.Model);
                 UnityEngine.Object.Destroy(holder);
