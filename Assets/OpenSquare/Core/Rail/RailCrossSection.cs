@@ -104,6 +104,14 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public bool RubberTyred;
 
+        /// <summary>
+        /// Maglev track laid as a U-shaped trough (issue #1178), as Japan's superconducting
+        /// maglev: the train floats between two side walls that carry its levitation and
+        /// guidance coils, instead of wrapping round a T-shaped beam. Only trough maglevs
+        /// run in it (<see cref="Transit.TrainRoutes.CanRun"/>); id ending "-trough".
+        /// </summary>
+        public bool Trough;
+
         public RailCrossSection()
         {
         }
@@ -120,7 +128,7 @@ namespace OpenSquare.Core.Rail
             Strips.AddRange(strips);
         }
 
-        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred };
+        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred, Trough = Trough };
 
         /// <summary>Width of the formation, cess to cess, in metres.</summary>
         public float TotalWidth

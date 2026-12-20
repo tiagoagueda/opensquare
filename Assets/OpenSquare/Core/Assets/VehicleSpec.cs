@@ -77,6 +77,13 @@ namespace OpenSquare.Core.Assets
         /// central rail (Rail.CentralRail), which nothing on steel wheels uses. Key "central_rail".
         /// </summary>
         CentralRail,
+        /// <summary>
+        /// A maglev that floats in a U-shaped trough guideway (#1178), its levitation and guidance
+        /// coils in the trough's side walls, as Japan's superconducting maglev: it runs only on
+        /// maglev track laid as a trough, and a maglev that wraps round a T-shaped beam (the
+        /// Transrapid type, the default) never in one. Key "trough".
+        /// </summary>
+        Trough,
     }
 
     /// <summary>How a vehicle loses value with age.</summary>
@@ -220,6 +227,7 @@ namespace OpenSquare.Core.Assets
         /// only on track equipped for rubber tyres (TrainRoutes.CanRun).
         /// "central_rail" (#1261): a guided tram on rubber tyres that runs only on
         /// tram track with a central guide rail (Traction.TramTrackFits).
+        /// "trough" (#1178): a maglev for a trough guideway, which keeps to maglev track laid so.
         /// </summary>
         public RunningGear RunningGear;
 

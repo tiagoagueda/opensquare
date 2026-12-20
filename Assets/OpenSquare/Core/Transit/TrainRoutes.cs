@@ -183,13 +183,17 @@ namespace OpenSquare.Core.Transit
         /// track counts as having a third rail of its power system.
         /// A guided tram on a central rail (<see cref="TransitVehicleType.CentralRail"/>, #1261)
         /// runs only on light rail with a central guide rail (#1283), and nothing else runs there.
+        /// A maglev for a trough guideway (<see cref="TransitVehicleType.Trough"/>, #1178) runs only on
+        /// maglev track laid as a trough (<paramref name="troughTrack"/>), and one that wraps round a
+        /// T-shaped beam never there.
         /// </summary>
         public static bool CanRun(TransitVehicleType type, int gaugeMm, byte laneRailKind, int trackGaugeMm, bool wired, bool thirdRail, bool gaugeChanger,
-            PowerSystem trackPower = default, bool rubberTyredTrack = false)
+            PowerSystem trackPower = default, bool rubberTyredTrack = false, bool troughTrack = false)
         {
             RailKind? train = KindOf(type);
             if (train == null) return false;
             if (!RunningGearFits(type.RubberTyred, rubberTyredTrack, gaugeChanger)) return false;
+            if (type.Trough != (troughTrack && !gaugeChanger)) return false;   // #1178: the two maglev guideways take only their own trains
             // A guided tram and track with a central rail are for each other only (#1261, #1283).
             if (type.CentralRail != (!gaugeChanger && Rail.CentralRail.Is(trackGaugeMm))) return false;
             thirdRail |= rubberTyredTrack;

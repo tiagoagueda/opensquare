@@ -125,6 +125,9 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public bool CentralRail => Spec != null && Spec.RunningGear == RunningGear.CentralRail;
 
+        /// <summary>Trains: a maglev for a trough guideway (<see cref="RunningGear.Trough"/>, issue #1178), so it keeps to maglev track laid as a trough (<see cref="TrainRoutes.CanRun"/>).</summary>
+        public bool Trough => Spec != null && Spec.RunningGear == RunningGear.Trough;
+
         /// <summary>Trains: cars coupled together; <see cref="LengthMetres"/> is the whole train's, <see cref="CarMetres"/> one car's.</summary>
         public int Cars = 1;
 

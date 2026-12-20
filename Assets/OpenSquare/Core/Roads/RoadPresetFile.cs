@@ -656,9 +656,20 @@ namespace OpenSquare.Core.Roads
                 }
             }
 
+            // A maglev's track laid as a trough (#1178).
+            bool trough = false;
+            if (table.TryGetValue("trough", out object troughValue))
+            {
+                trough = troughValue as bool? ?? throw new FormatException("trough must be true or false");
+                if (trough && kind != RailKind.Maglev)
+                {
+                    throw new FormatException("trough track needs kind = \"maglev\": it is a maglev's guideway");
+                }
+            }
+
             float clearance = table.ContainsKey("clearance") ? (float)Number(table, "clearance", true) : 0f;
             return new RailCrossSection(id, Text(table, "name", false) ?? id, kind, electrification, power,
-                (float)Number(table, "speed", true) * Kmh, clearance, strips) { RubberTyred = rubberTyred };
+                (float)Number(table, "speed", true) * Kmh, clearance, strips) { RubberTyred = rubberTyred, Trough = trough };
         }
 
         /// <summary>Reads "cess 4.5", "interspace 1.5" or "track forward main 4.5 1668" (a dual-gauge track "1668+1435").</summary>
