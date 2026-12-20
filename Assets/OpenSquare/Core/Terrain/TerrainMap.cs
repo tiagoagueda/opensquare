@@ -221,7 +221,11 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>Invents geology for this map where it has none from real data.</summary>
         public GeologyGen GeologyGenerator =>
-            m_GeologyGenerator ??= new GeologyGen(GeologyLayer.SeedFor(this), Definition.SeaLevel, (x, z) => BaseHeightAt(new float2(x, z)));
+            m_GeologyGenerator ??= new GeologyGen(GeologyLayer.SeedFor(this), Definition.SeaLevel, (x, z) => BaseHeightAt(new float2(x, z)))
+            {
+                // A plateau's uplands and mountains are reckoned from its base (#960), on maps made since.
+                Base = Source is ProceduralHeightSource invented && invented.Settings.Shape >= 3 ? Math.Max(0f, invented.Settings.BaseElevation) : 0f,
+            };
 
         CategoryLayer m_Resources;
 

@@ -552,8 +552,7 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
-                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959)
-                if (ground.Layout == MapLayout.Sides) ground.BaseElevation = 0f; // for maps laid out by the seed only (#960)
+                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959), laid out by side too
                 return ground;
             }
         }
@@ -634,6 +633,8 @@ namespace OpenSquare.UI
         {
             var textures = new List<Texture2D>();
             var sideButtons = new List<(MapSides side, SideKind kind, Button button)>();
+            var seaPictures = new List<(MapSides side, Image image)>(); // drawn again in the coast chosen (#960)
+            CoastKind picturedCoast = CoastKind.Beach;
 
             Button PictureButton(ProceduralSettings picture, int size, string name, string tooltip, Action clicked, string cls)
             {
@@ -657,6 +658,7 @@ namespace OpenSquare.UI
                         Translations.T("{0}: {1}", Translations.T(sideName), Translations.T(kindName)),
                         () => ChooseSide(s, k), "os-side-choice");
                     sideButtons.Add((side, kind, button));
+                    if (kind == SideKind.Sea) seaPictures.Add((side, button.Q<Image>()));
                     picker.Add(button);
                 }
 
@@ -689,14 +691,28 @@ namespace OpenSquare.UI
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
 
-            VisualElement baseRow = null; // the base elevation, for maps laid out by the seed only (#960)
             void Show()
             {
                 bool sides = m_GenGround.Layout == MapLayout.Sides;
-                if (baseRow != null)
+                if (m_GenGround.Coast != picturedCoast)
                 {
-                    baseRow.SetEnabled(!sides);
-                    baseRow.tooltip = sides ? Translations.T("Base elevation is only for maps laid out by the seed, not by side.") : string.Empty;
+                    // The sea sides' pictures show the coast chosen (#960): cliffs, a rocky shore or inlets.
+                    picturedCoast = m_GenGround.Coast;
+                    foreach ((MapSides side, Image image) in seaPictures)
+                    {
+                        if (image == null) continue;
+                        ProceduralSettings picture = SidePicture(side, SideKind.Sea);
+                        picture.Coast = picturedCoast;
+                        Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(picture, 28));
+                        if (image.image is Texture2D old)
+                        {
+                            textures.Remove(old);
+                            DropPicture(old);
+                        }
+
+                        textures.Add(texture);
+                        image.image = texture;
+                    }
                 }
 
                 any.SetSelected(!sides);
@@ -751,7 +767,7 @@ namespace OpenSquare.UI
             body.Add(Ui.Field("Terrain scale", SliderRow("newgame.scale", ProceduralSettings.MinFeatureSize, ProceduralSettings.MaxFeatureSize,
                 () => m_GenGround.FeatureSize, v => m_GenGround.FeatureSize = v, v => DisplayUnits.Length(Mathf.Round(v / 100f) * 100f))));
             // TRANSLATORS: label of a slider on the new-game page: how high a generated map's land stands above the sea, inland.
-            baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
+            VisualElement baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
                 () => m_GenGround.BaseElevation, v => m_GenGround.BaseElevation = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f)));
             body.Add(baseRow);
             VisualElement coast = Ui.Segmented(new List<(CoastKind, string)>
@@ -767,7 +783,7 @@ namespace OpenSquare.UI
             }, () => m_GenGround.Coast, v =>
             {
                 m_GenGround.Coast = v;
-                changed();
+                GroundChanged(); // the sea sides' pictures too
             });
             coast.name = "newgame.coast";
             // TRANSLATORS: label of a row of choices on the new-game page: what the generated map's shores are like (beach, cliffs...).
