@@ -37,8 +37,8 @@ namespace OpenSquare.Presentation.Roads
                 TaperEnd taper = Tapers[i];
                 if (taper.Plan?.Target == null || k >= taper.Plan.Target.Length) continue;
                 float fromEnd = (taper.AtStart ? t : 1f - t) * length;
-                if (fromEnd >= taper.Length) continue;
-                e = LaneTaper.EdgesAt(e, taper.Plan.Target[k], fromEnd, taper.Length);
+                if (fromEnd >= taper.Length && (taper.Plan.From == null || fromEnd > taper.Length + 0.01f)) continue;
+                e = taper.Plan.At(k, e, fromEnd, taper.Length);
             }
 
             return e;
@@ -91,9 +91,37 @@ namespace OpenSquare.Presentation.Roads
             float l = math.max(length, 1e-3f) / (Ribbon != null ? LineGoesOn : 1f);
             foreach (TaperEnd taper in Tapers)
             {
-                if (taper.Plan == null || !taper.Plan.LineEnds(k)) continue;
+                if (taper.Plan?.From != null && taper.Plan.BetweenLanes(k))
+                {
+                    WideEnough(taper, k, length, ref t0, ref t1);
+                    continue;
+                }
+
+                if (taper.Plan == null || taper.Plan.From != null || !taper.Plan.LineEnds(k)) continue;
                 if (taper.AtStart) t0 = math.max(t0, taper.Length / l);
                 else t1 = math.min(t1, 1f - taper.Length / l);
+            }
+        }
+
+        /// <summary>Along a taper that is part of a longer one, a lane line is drawn where the lanes on both its sides are wide enough to have one.</summary>
+        static void WideEnough(in TaperEnd taper, int k, float length, ref float t0, ref float t1)
+        {
+            for (int strip = k - 1; strip <= k; strip++)
+            {
+                float a = taper.Plan.Target[strip].y - taper.Plan.Target[strip].x, b = taper.Plan.From[strip].y - taper.Plan.From[strip].x;
+                if (a >= LaneTaper.LineLeast && b >= LaneTaper.LineLeast) continue;
+                // As shares of the piece from the taper's end: it is wide enough before or past this one.
+                float at = math.abs(b - a) < 1e-4f ? 2f : (LaneTaper.LineLeast - a) / (b - a) * taper.Length / math.max(length, 1e-3f);
+                bool pastIt = b > a;
+                if (at > 1f || at < 0f)
+                {
+                    if (math.max(a, b) >= LaneTaper.LineLeast) continue;
+                    t1 = t0;
+                    return;
+                }
+
+                if (pastIt == taper.AtStart) t0 = math.max(t0, taper.AtStart ? at : 1f - at);
+                else t1 = math.min(t1, taper.AtStart ? at : 1f - at);
             }
         }
 

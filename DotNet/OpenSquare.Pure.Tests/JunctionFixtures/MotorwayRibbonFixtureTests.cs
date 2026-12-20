@@ -29,7 +29,7 @@ namespace OpenSquare.Tests.JunctionFixtures
             {
                 NetworkInput.Segment s = j.Input.Segments[i];
                 pieceOf[i] = -1;
-                if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _))
+                if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _) && !MotorwayRibbons.IsTwoWay(s.Section))
                 {
                     foreach (int n in new[] { s.Start, s.End })
                     {
@@ -58,12 +58,14 @@ namespace OpenSquare.Tests.JunctionFixtures
         {
             MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
             CrossSection section = ribbons.Pieces[piece].Section;
-            LaneTaper taper = atStart ? r.StartTaper : r.EndTaper;
+            LaneTaper taper = atStart ? r.StartTaper : r.EndTaper, over = atStart ? r.EndTaper : r.StartTaper;
+            // A taper of several pieces may begin at this piece's other end and go on past this one.
+            if (over?.From == null || (atStart ? r.EndTaperLength : r.StartTaperLength) < ribbons.Pieces[piece].Length - 0.01f) over = null;
             float low = float.MaxValue, high = float.MinValue;
             for (int i = 0; i < section.Lanes.Count; i++)
             {
                 if (!LaneTaper.Moving(section.Lanes[i].Type)) continue;
-                float2 e = taper != null ? taper.Target[i] : section.LaneEdges(i);
+                float2 e = taper != null ? taper.Target[i] : over != null ? over.From[i] : section.LaneEdges(i);
                 low = math.min(low, e.x);
                 high = math.max(high, e.y);
             }
@@ -78,7 +80,7 @@ namespace OpenSquare.Tests.JunctionFixtures
         [Test]
         public void PiecesMeetOnTheSameEdgesAtEveryNodeWithNoPlate()
         {
-            int forks = 0, inLine = 0, open = 0, plated = 0;
+            int forks = 0, inLine = 0, open = 0, plated = 0, halves = 0;
             var wrong = new List<string>();
             foreach (string name in ImportedJunction.Names())
             {
@@ -99,6 +101,23 @@ namespace OpenSquare.Tests.JunctionFixtures
                     }
 
                     open++;
+                    (int piece, bool atStart) both = arms.Find(x => ribbons.Pieces[x.piece].TwoWay);
+                    if (ribbons.Pieces[both.piece].TwoWay)
+                    {
+                        // One-way roads into the halves of a two-way one: each ends on that road's edge on its own side.
+                        halves++;
+                        End(ribbons, both.piece, both.atStart, out float2 left, out float2 right, out _);
+                        foreach ((int piece, bool atStart) in arms)
+                        {
+                            if (piece == both.piece) continue;
+                            End(ribbons, piece, atStart, out float2 oneLeft, out float2 oneRight, out _);
+                            float off = math.min(math.distance(oneLeft, right), math.distance(oneRight, left));
+                            if (off > 0.02f) wrong.Add($"{name} node {n}: {off:0.00} m off the two-way road's edge");
+                        }
+
+                        continue;
+                    }
+
                     MotorwayRibbons.ForkPlan fork = ribbons.Forks[n];
                     (int piece, bool atStart) a = fork == null ? arms[0] : arms.Find(x => x.piece == fork.MainPiece), b = fork == null ? arms[1] : arms.Find(x => x.piece == fork.StemPiece);
                     End(ribbons, a.piece, a.atStart, out float2 aLeft, out float2 aRight, out float2 aAway);
@@ -121,7 +140,8 @@ namespace OpenSquare.Tests.JunctionFixtures
                 }
             }
 
-            TestContext.WriteLine($"{forks} forks, {inLine} in line, {open} open, {plated} of two or three arms with a plate");
+            TestContext.WriteLine($"{forks} forks, {inLine} in line, {open} open, {halves} into a two-way road, {plated} of two or three arms with a plate");
+            foreach (string w in wrong) TestContext.WriteLine(w);
             Assert.That(wrong, Is.Empty);
             Assert.That(forks, Is.GreaterThan(50));
             Assert.That(inLine, Is.GreaterThan(100));
@@ -133,6 +153,7 @@ namespace OpenSquare.Tests.JunctionFixtures
             // How much a carriageway's laid line turns over two steps (4 m at most), along it and through the nodes it goes on through.
             var wrong = new List<string>();
             float furthest = 0f, sharpest = 0f;
+            string place = null;
             void Turn(string where, float2 was, float2 now, float onTheMap)
             {
                 float turned = math.abs(was.x * now.y - was.y * now.x);
@@ -149,7 +170,8 @@ namespace OpenSquare.Tests.JunctionFixtures
                     if (r == null || ribbons.Pieces[i].Section.Link) continue;
                     for (int k = 0; k < r.To.Length; k++)
                     {
-                        furthest = math.max(furthest, math.distance(r.To[k], r.From[k]));
+                        float moved = math.distance(r.To[k], r.From[k]);
+                        if (moved > furthest) (furthest, place) = (moved, $"{name} piece {i} at {r.From[k].x:0},{r.From[k].y:0}");
                         if (k < 2) continue;
                         Turn($"{name} piece {i} at {r.From[k].x:0},{r.From[k].y:0}", math.normalizesafe(r.To[k - 1] - r.To[k - 2]), math.normalizesafe(r.To[k] - r.To[k - 1]),
                             math.abs(r.FromRight[k].x * r.FromRight[k - 2].y - r.FromRight[k].y * r.FromRight[k - 2].x) * 0.5f);
@@ -174,7 +196,8 @@ namespace OpenSquare.Tests.JunctionFixtures
                 }
             }
 
-            TestContext.WriteLine($"moved {furthest:0.00} m at most, turns {sharpest:0.000} at most");
+            TestContext.WriteLine($"moved {furthest:0.00} m at most ({place}), turns {sharpest:0.000} at most");
+            foreach (string w in wrong) TestContext.WriteLine(w);
             Assert.That(wrong, Is.Empty);
             Assert.That(furthest, Is.LessThan(6f), "where several forks follow each other within metres; elsewhere under half of that");
         }

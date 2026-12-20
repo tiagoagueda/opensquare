@@ -266,7 +266,10 @@ namespace OpenSquare.Core.Roads
 
         static bool LinkOnRight(IReadOnlyList<Arm> arms, in Fork fork, TrafficSide side)
         {
-            float across = RightOf(arms, fork.Link, fork.Main, Travel(arms, fork));
+            // Across the way the two roads run, not the stem's: their points ahead may be at unlike distances (a slip road's last
+            // piece is often a few metres long), and where the stem bends away that difference counted as one to the side.
+            float2 away = math.normalizesafe(arms[fork.Main].Direction + arms[fork.Link].Direction), travel = fork.Kind == ForkKind.Diverge ? away : -away;
+            float across = RightOf(arms, fork.Link, fork.Main, math.lengthsq(away) > 0.5f ? travel : Travel(arms, fork));
             if (math.abs(across) > SideTie)
             {
                 return across > 0f;
