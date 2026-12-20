@@ -23,6 +23,9 @@ namespace OpenSquare.Core.Services
         /// <summary>What one extension costs of the type's build cost, basis points.</summary>
         public const int WingCostBp = 4_000;
 
+        /// <summary>What taking an extension away gives back of what it cost, basis points (issue #740).</summary>
+        public const int RefundBp = 5_000;
+
         /// <summary>The type as a building with <paramref name="wings"/> extensions has it: capacity, staff, beds and upkeep scaled. The type itself with none.</summary>
         public static ServiceType Of(ServiceType type, int wings)
         {
@@ -43,11 +46,39 @@ namespace OpenSquare.Core.Services
         /// <summary>Whether a type's room is counted in a way an extension can add to: a service for homes' residents, households, pupils or infants.</summary>
         public static bool CanGrow(ServiceType type) =>
             type != null && type.Capacity > 0 && type.Warning == null && type.Demand is ServiceDemand.Residents or ServiceDemand.Households
-                or ServiceDemand.Pupils or ServiceDemand.PrimaryPupils or ServiceDemand.SecondaryPupils or ServiceDemand.Infants;
+                or ServiceDemand.Pupils or ServiceDemand.PrimaryPupils or ServiceDemand.SecondaryPupils or ServiceDemand.Infants
+                or ServiceDemand.Students or ServiceDemand.Cases or ServiceDemand.Inmates or ServiceDemand.Graves or ServiceDemand.Cremations;
 
         /// <summary>What the next extension costs, cents (before the city's share of it).</summary>
         public static long CostCents(ServiceType type) =>
             type == null ? 0 : type.BuildCostCents * WingCostBp / 10_000;
+
+        /// <summary>What taking an extension away gives back, cents: <see cref="RefundBp"/> of what it cost (before the city's share of it).</summary>
+        public static long RefundCents(ServiceType type) => CostCents(type) * RefundBp / 10_000;
+
+        /// <summary>Why a building with <paramref name="wings"/> extensions has none to take away (translatable), or null.</summary>
+        public static string RemovalRefusal(ServiceType type, int wings)
+        {
+            if (type == null) return Translations.Mark("There is no such public service.");
+            if (wings <= 0) return Translations.Mark("It has no extension to take away.");
+            return null;
+        }
+
+        /// <summary>
+        /// Where extension <paramref name="wing"/> (1 to <see cref="MaxWings"/>) of a building
+        /// stands, in the building's own frame: along its width, on alternate sides (right,
+        /// left, right), clear of the main body and of the wings before it. Metres.
+        /// </summary>
+        public static float WingOffsetX(float width, int wing)
+        {
+            int n = Math.Max(1, Math.Min(MaxWings, wing));
+            int steps = (n + 1) / 2;
+            float side = n % 2 == 1 ? 1f : -1f;
+            return side * (width * 0.5f + WingScale * width * (steps - 0.5f) + 0.02f * width * steps);
+        }
+
+        /// <summary>The size of one extension against the main building: this fraction of its width, depth and height.</summary>
+        public const float WingScale = 0.6f;
 
         /// <summary>Why a building with <paramref name="wings"/> extensions cannot be extended (translatable, <see cref="Translations.Mark"/>), or null.</summary>
         public static string Refusal(ServiceType type, int wings)

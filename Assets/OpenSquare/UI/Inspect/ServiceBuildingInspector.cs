@@ -232,6 +232,13 @@ namespace OpenSquare.UI
             expand.tooltip = refusal != null ? Translations.T(refusal) : Translations.T("Extend it: {0}", DisplayUnits.Money(price / 100.0));
             expand.SetEnabled(refusal == null);
             row.Add(expand);
+            // TRANSLATORS: Button on a service building's card: takes its last extension away and gives half its price back. A verb.
+            Button shrink = Ui.Button("Take one away", () => CommandQueue.Enqueue(new RemoveServiceWingCommand(id)));
+            string noWing = ServiceGrowth.RemovalRefusal(type, b.Wings);
+            // TRANSLATORS: Tooltip of the button that takes an extension off a service building. {0} is the money given back, with its currency.
+            shrink.tooltip = noWing != null ? Translations.T(noWing) : Translations.T("Take the last extension away: {0} back", DisplayUnits.Money(ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.RefundCents(type)) / 100.0));
+            shrink.SetEnabled(noWing == null);
+            row.Add(shrink);
         }
 
         /// <summary>A hospital's beds, the calls waiting and the month's numbers of the health service (issue #742).</summary>

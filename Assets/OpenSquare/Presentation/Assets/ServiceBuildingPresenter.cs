@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Services;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Rendering;
 using OpenSquare.Presentation.Tools;
@@ -114,6 +115,22 @@ namespace OpenSquare.Presentation.Assets
                     Matrix = Matrix4x4.TRS(new Vector3(b.Position.x, y, b.Position.y), Quaternion.Euler(0f, b.Yaw, 0f), Vector3.one),
                     Size = size, Position = b.Position, BaseY = y, Yaw = b.Yaw,
                 });
+
+                // Extensions (issue #740): smaller copies of the building beside it, on alternate sides.
+                Quaternion turn = Quaternion.Euler(0f, b.Yaw, 0f);
+                for (int w = 1; w <= System.Math.Min(b.Wings, ServiceGrowth.MaxWings); w++)
+                {
+                    Vector3 at = turn * new Vector3(ServiceGrowth.WingOffsetX(size.x, w), 0f, 0f);
+                    float2 pos = new float2(b.Position.x + at.x, b.Position.y + at.z);
+                    float3 small = size * ServiceGrowth.WingScale;
+                    float wy = ServiceTool.BaseHeight(small, pos, b.Yaw);
+                    m_Instances.Add(new Instance
+                    {
+                        Key = b.AssetKey,
+                        Matrix = Matrix4x4.TRS(new Vector3(pos.x, wy, pos.y), turn, Vector3.one * ServiceGrowth.WingScale),
+                        Size = small, Position = pos, BaseY = wy, Yaw = b.Yaw,
+                    });
+                }
             }
 
             m_StandInsDirty = true;

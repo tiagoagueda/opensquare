@@ -319,6 +319,57 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Takes the last extension off a service building (issue #740): its room,
+    /// staff and running cost go back, and the city gets
+    /// <see cref="ServiceGrowth.RefundBp"/> of what the extension cost.
+    /// Needs <c>services.build</c> (<c>state.services</c> for a state-run service).
+    /// </summary>
+    public sealed class RemoveServiceWingCommand : ISimCommand, IWorldGovernedCommand, IPlacedCommand
+    {
+        public readonly int Id;
+
+        public bool Done { get; private set; }
+
+        /// <summary>Why it was refused (translatable, <see cref="Translations.Mark"/>), or null.</summary>
+        public string Reason { get; private set; }
+
+        public long RefundCents { get; private set; }
+
+        public RemoveServiceWingCommand(int id) => Id = id;
+
+        public string PermissionIn(EntityManager em) => ServiceOwnership.BuildPermission(ServiceCommandTypes.Of(em, Id));
+
+        public System.Collections.Generic.IEnumerable<float2> PlacesIn(EntityManager em) => ServiceCommandTypes.PlaceOf(em, Id);
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            if (!ServiceBuildings.TryFind(entityManager, Id, out _, out ServiceBuilding b))
+            {
+                Reason = Translations.Mark("There is no such building.");
+                return;
+            }
+
+            if (!ServiceCommandTypes.PlayerRuns(entityManager, Id))
+            {
+                Reason = Translations.Mark("The state runs this service.");
+                return;
+            }
+
+            ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+            Reason = ServiceGrowth.RemovalRefusal(type, b.Wings);
+            if (Reason != null) return;
+            Done = ServiceBuildings.RemoveWing(entityManager, Id);
+            long refund = GameSession.IsScenarioEditor ? 0 : ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.RefundCents(type));
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            if (Done && budget != null && refund > 0)
+            {
+                RefundCents = refund;
+                budget.Receive("refund:services", refund);
+            }
+        }
+    }
+
+    /// <summary>
     /// Opens or closes a service building, by its id. A closed one serves
     /// nobody and costs nothing. Running a service: needs <c>services.level</c>
     /// (<c>state.services</c> for a state-run service).
