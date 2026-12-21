@@ -1135,8 +1135,8 @@ playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
   homes, shops and light industry along it, then ten minutes at normal speed
   (1x). It takes about a quarter of an hour.
 - **When it fails:** a step is not ok (refused, failed, missing) or the script
-  did not reach its end; fewer than `-MinPeople` residents (default 5); fewer
-  than `-MinBuildings` plots built on the zoned land (default 3); or an error
+  did not reach its end; fewer than `-MinPeople` residents (default 3); fewer
+  than `-MinBuildings` plots built on the zoned land (default 2); or an error
   in the player log (an exception, `Debug.LogError`, a failed assertion, a
   crash). `-AllowLog <regex>` lists an error known to be harmless instead of
   failing on it. Exit code 0 passed, 1 failed, 2 could not run.

@@ -46,11 +46,14 @@ namespace OpenSquare.Simulation.People
             }
 
             CompleteDependency();
-            RunMonth(EntityManager, clock);
+            // A town under EarlyNewcomers.SmallTownResidents gets its newcomers every day (EarlyNewcomerSystem, #975):
+            // the month leaves them out, so a month's share is not counted twice.
+            int residents = EntityManager.GetComponentData<PopulationStats>(PeopleWorld.Ensure(EntityManager)).Residents;
+            RunMonth(EntityManager, clock, !EarlyNewcomers.Applies(residents));
         }
 
-        /// <summary>One month of household decisions. Public so tests and commands can run it.</summary>
-        public static void RunMonth(EntityManager em, SimClock clock)
+        /// <summary>One month of household decisions. Public so tests and commands can run it; <paramref name="newcomers"/> false leaves the month's arrivals out (the daily phase of a small town, #975).</summary>
+        public static void RunMonth(EntityManager em, SimClock clock, bool newcomers = true)
         {
             Entity singleton = PeopleWorld.Ensure(em);
             PeopleSettings settings = em.GetComponentData<PeopleSettings>(singleton);
@@ -218,8 +221,8 @@ namespace OpenSquare.Simulation.People
             stats.HouseholdsLeftThisMonth += leaving.Count;
             em.SetComponentData(singleton, stats);
 
-            int newcomers = NewcomerHouseholds(em, settings, qualityCount > 0 ? (int)(qualitySum / qualityCount) : 50);
-            int arrived = HouseholdOps.Settle(em, newcomers, true, today, seed, month, out int arrivedHouseholds);
+            int newcomerCount = newcomers ? NewcomerHouseholds(em, settings, qualityCount > 0 ? (int)(qualitySum / qualityCount) : 50) : 0;
+            int arrived = HouseholdOps.Settle(em, newcomerCount, true, today, seed, month, out int arrivedHouseholds);
             stats = em.GetComponentData<PopulationStats>(singleton);
             stats.ArrivalsThisMonth += arrived;
             stats.ArrivalsThisYear += arrived;
@@ -526,6 +529,15 @@ namespace OpenSquare.Simulation.People
                 return 0;
             }
 
+            return NewcomerHouseholds(em, settings, qualityOfLife, vacant, out _, out _);
+        }
+
+        /// <summary>
+        /// The month's newcomers; also, through the outs, the month's share before the minimum of one and the
+        /// city's attraction, which the daily phase of a small town cuts into days (#975).
+        /// </summary>
+        internal static int NewcomerHouseholds(EntityManager em, in PeopleSettings settings, int qualityOfLife, int vacant, out int monthlyShare, out int attraction)
+        {
             Entity singleton = PeopleWorld.Ensure(em);
             PopulationStats stats = em.GetComponentData<PopulationStats>(singleton);
             int openJobs = 0;
@@ -534,11 +546,12 @@ namespace OpenSquare.Simulation.People
                 openJobs += CityMarkets.Jobs.OpenJobs((SkillLevel)s);
             }
 
-            int attraction = Attraction(settings, stats.UnemploymentPermille, qualityOfLife, openJobs, stats.JobSeekers);
+            attraction = Attraction(settings, stats.UnemploymentPermille, qualityOfLife, openJobs, stats.JobSeekers);
             // A quarter of the homes that would attract someone fill each month.
             // The game's difficulty says how many want to come (#645).
             int wanted = (int)OpenSquare.Core.Setup.Difficulty.Scale((long)vacant * attraction / 100 / 4,
                 OpenSquare.Core.Setup.GameSetup.Current.DemandPercent);
+            monthlyShare = wanted;
             if (attraction >= 30)
             {
                 wanted = math.max(wanted, 1);

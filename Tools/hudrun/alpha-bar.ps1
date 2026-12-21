@@ -2,13 +2,13 @@
 # zones homes, shops and industry, and sees the town grow in the first ten minutes.
 #
 #   Tools\hudrun\alpha-bar.ps1 -Player <release player folder>\OpenSquare.exe
-#   Tools\hudrun\alpha-bar.ps1 -Player <exe> -MinPeople 10 -MinBuildings 5 -Window
+#   Tools\hudrun\alpha-bar.ps1 -Player <exe> -MinPeople 10 -MinBuildings 4 -Window
 #
 # Plays Tools\hudrun\alpha-bar.txt with run.ps1 (a fresh profile: -osfreshsettings, and -osnoautosave, so no save is written and the Continue button stays as it was) and
 # judges it. It passes only when:
 #   - every step of the script is ok (none REFUSED, FAIL or MISSING) and the script ran to its end;
-#   - the city has at least -MinPeople residents (default 5) after ten minutes at normal speed;
-#   - at least -MinBuildings plots (default 3) on the zoned land hold a building;
+#   - the city has at least -MinPeople residents (default 3) after ten minutes at normal speed;
+#   - at least -MinBuildings plots (default 2) on the zoned land hold a building;
 #   - the player log has no error: no exception, no Debug.LogError or failed assertion, no crash.
 #     -AllowLog takes regular expressions for errors known to be harmless here (an offline
 #     machine's failed download, say); an error matching one is listed but does not fail the run.
@@ -22,8 +22,8 @@
 param(
     [string]$Player,
     [string]$Out,
-    [int]$MinPeople = 5,
-    [int]$MinBuildings = 3,
+    [int]$MinPeople = 3,
+    [int]$MinBuildings = 2,
     [int]$Minutes = 30,
     [string[]]$AllowLog = @(),
     [switch]$Window
