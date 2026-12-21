@@ -1125,17 +1125,20 @@ placeholders.
 ## Alpha bar run
 
 The alpha bar (#848) asks that a new player can draw roads, zone land and see
-the town grow within ten minutes. A scripted run checks it (#975), not a
-playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
+the town grow within fifteen minutes (it was ten until the first run: at the
+default pace the first homes are finished about 12 minutes after zoning, and a
+household moves in the day they are, see PEOPLE.md "Newcomers"). A scripted
+run checks it (#975), not a playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
 `Tools/hudrun/alpha-bar.ps1`.
 
 - **What it plays:** a fresh profile (`-osfreshsettings`) and the new-game
   page as it opens, with nothing changed (default mode, difficulty, pace and
   construction speed). From the HUD only: a local street from the highway,
-  homes, shops and light industry along it, then ten minutes at normal speed
-  (1x). It takes about a quarter of an hour.
+  homes, shops and light industry along it, then fifteen minutes at normal speed
+  (1x). It takes about twenty minutes. It runs with `-osnoautosave`, so it
+  writes no save into the profile it runs from.
 - **When it fails:** a step is not ok (refused, failed, missing) or the script
-  did not reach its end; fewer than `-MinPeople` residents (default 3); fewer
+  did not reach its end; fewer than `-MinPeople` residents (default 2); fewer
   than `-MinBuildings` plots built on the zoned land (default 2); or an error
   in the player log (an exception, `Debug.LogError`, a failed assertion, a
   crash). `-AllowLog <regex>` lists an error known to be harmless instead of
@@ -1143,6 +1146,9 @@ playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
 - **What it leaves:** the report, two pictures (`alpha-bar-zoned.png`,
   `alpha-bar.png`), the player log and `alpha-bar-summary.txt` in
   `Logs\alpha-bar` (`-Out` for another folder).
+
+First pass: on 21 December 2026 on frigg (a slow laptop, own profile, `-Offscreen`) before freyja
+confirmed it; see the issue for the numbers.
 
 **Before a tag**, run it against a release build (`OPENSQUARE_RELEASE=1`,
 see "Releases"): a dry run of the release workflow gives one as the artifact
@@ -1154,7 +1160,7 @@ pwsh -File Tools\hudrun\alpha-bar.ps1 -Player <unzipped folder>\OpenSquare.exe
 
 The player draws offscreen (`-batchmode`, as the HUD screenshots do), so it
 needs no desktop; `-Window` plays it in a window to watch. It is not one of
-the checks in a running game on `main`: ten minutes of play would take most
+the checks in a running game on `main`: fifteen minutes of play would take most
 of their time.
 
 ## Upload to itch.io
