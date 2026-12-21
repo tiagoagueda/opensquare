@@ -479,6 +479,21 @@ namespace OpenSquare.Simulation.Traffic
                 Stats.Vehicles[(int)load.Vehicle]++;
             }
 
+            if (shipment.Mode == TransportMode.Road && Shuttle != null && !NoRoadFreight)
+            {
+                // Lorries that cross by car shuttle (#1197): to the terminal, on the train, and on from the other end.
+                // Not under the no-traffic cheat (#894): no lorries drive, so none board the shuttle either.
+                var byRoad = new List<DeliveryLoad>(loads.Count);
+                foreach (DeliveryLoad load in loads)
+                {
+                    float handling = Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.FromFirm, shipment.LinkId)) + Deliveries.HandlingSeconds(load, cargo, BayKindOf(shipment.ToFirm, shipment.LinkId));
+                    if (!Shuttle(shipment.Id, load.Vehicle, handling, shipment.From, shipment.To, now)) byRoad.Add(load);
+                }
+
+                if (byRoad.Count == 0) return;
+                loads = byRoad;
+            }
+
             if (shipment.Mode == TransportMode.Road && m_Bound != null && m_Locator != null && !NoRoadFreight)
             {
                 float2 from = new(shipment.From.X, shipment.From.Z);
@@ -833,6 +848,23 @@ namespace OpenSquare.Simulation.Traffic
         {
             Sea.Read(r);
             Sea.Book.KeepLorries(agent => m_InTransit.ContainsKey(agent));
+        }
+
+        /// <summary>
+        /// Car shuttles (#1197): asked for each lorry's load of a road shipment (shipment, vehicle,
+        /// seconds of loading and unloading, from, to, the tick); true when it takes the load (its part
+        /// is then delivered through <see cref="ShuttleArrivals"/>). Null: none.
+        /// </summary>
+        public Func<long, DeliveryVehicle, float, MapPoint, MapPoint, ulong, bool> Shuttle { get; set; }
+
+        /// <summary>Loads that crossed by car shuttle and were unloaded (#1197): each is a part of its shipment, delivered at its tick.</summary>
+        public void ShuttleArrivals(List<OpenSquare.Simulation.Transport.ShuttleFreightArrival> arrivals)
+        {
+            foreach (OpenSquare.Simulation.Transport.ShuttleFreightArrival a in arrivals)
+            {
+                if (!m_Remaining.ContainsKey(a.Shipment)) continue; // the shipment was settled already (a load or a new game)
+                m_Arrivals.Add((a.Tick, m_Sequence++, a.Shipment));
+            }
         }
 
         public void CollectDelivered(long calendarMs, List<long> deliveredIds)

@@ -5077,8 +5077,9 @@ Alpine car trains, the Sylt shuttle and the old motorail trains work the
 same way. Code: `Core/Transit/CarShuttles.cs` (the carriers, terminals,
 queues, loading and unloading, quotes and the save; tested by
 `CarShuttleTests`), `Simulation/Transport/CarShuttleSystem.cs`,
-`CarShuttleSaveSection.cs`, `TransitDemandSystem.Shuttles.cs`, console
-`shuttle`.
+`CarShuttleSaveSection.cs`, `TransitDemandSystem.Shuttles.cs`,
+`CarShuttleJourneys.cs`, `BusService.Shuttles.cs`,
+`UI/Inspect/ShuttleTerminalCard.cs`, console `shuttle`.
 
 **The line.** Any two-way rail line whose trains have vehicle carriers is a
 car shuttle: wagons whose asset lists `carries_vehicles`
@@ -5117,8 +5118,8 @@ running or a train that does not take cars gives no quote, with its reason.
 A trip that takes the shuttle books its cars (the sampled trip's weight) at
 the terminal, arriving after the drive there, and pays the fare (EUR 30 a
 car, 150 a coach, 120 a lorry, people included) to the line
-(`BusService.ChargeFare`, the line's operator's terms). Its trip reports back
-at once with the quoted time, as a car ferry's does.
+(`BusService.ChargeFare`, the line's operator's terms). Since #1197's
+terminals its trip reports back when it arrives (below), not at once.
 
 **Saves and multiplayer.** The queues, the vehicles on each train's carriers
 and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
@@ -5128,15 +5129,74 @@ shuttle trains (removed, given other trains) is closed after 30 seconds and
 its vehicles left behind (counted). Undoing the line's removal opens a new
 shuttle with empty queues.
 
-**Not yet.** No terminal building or tool of its own (the terminal is the
-line's end station; its check-in, lanes and ramps are figures, not drawn);
-the drives to and from the terminals are not driven through traffic (the
-vehicles appear in the lanes and leave the train without road vehicles on
-the streets); coaches and lorries do not book shuttles yet (only people's
-car trips do; the queues and trains take them); no panel or map layer shows
-the queues (console `shuttle` lists them); a train's dwell does not wait for
-its loading; fares and terminal figures are the same everywhere, not set by
-the ruleset.
+**Terminals (#1197).** Vehicles board only at a car-shuttle terminal: the
+facility `rail.shuttle.terminal` (Rail, "Car shuttles" in the HUD; model
+`core.europe-railways/shuttle-terminal`, from 1930), a rail station with
+an 800 m platform whose `shuttle_booths`, `shuttle_lane_metres` and
+`shuttle_loading_lanes` (6, 2 500 m, 2) set its check-in, its queueing
+lanes and how many vehicles drive on or off at once
+(`TransportFacilityType.IsShuttleTerminal`; a type that sets some of them
+but not all, or is not a rail station, is refused with its reason). Its
+road gate, on the side away from the railway, must face a road. Both ends
+of a line must be terminals: a shuttle train between a terminal and an
+ordinary station runs empty, and vehicles waiting at an end rebuilt as an
+ordinary station are left behind. Terminals are not ordinary stations for
+the people on foot (`RailStations.Surface` leaves them out). Clicking
+anywhere on a terminal opens its card (`ShuttleTerminalCard`): pictures of
+the cars, coaches and lorries queueing, the booths and lanes, and each
+train standing or under way with how full it is and which way it goes,
+the numbers on mouse-over.
+
+**Driven through traffic (#1197).** Every vehicle that takes a shuttle
+drives there and on: a journey (`CarShuttleJourneys`, one ticket each) is
+a traffic agent from where it starts to the terminal's road gate, is
+booked there with its ticket (check-in, lanes), rides, and when the last
+of its vehicles drives off at the other end (`ShuttleRelease`) drives on
+from that terminal's gate to where it was going. The ticket follows the
+vehicles onto their carrier (`ShuttleRun.Tickets`), so a booking is
+released only when its own vehicles are off. A car trip then reports back
+with the whole time it took (the people model's car time and charge), not
+the quote. Vehicles left behind (a train taken off, the line closed, an
+end no longer a terminal) end their journey there: the trip reports as
+failed; a lorry's load is still delivered then (it goes the long way, as
+an estimate would).
+
+**Lorries and coaches (#1197).** A freight shipment's road load
+(`TrafficFreightCarrier`) takes a lorry shuttle when its quote, the fare at
+the value of time, beats the road; vans never do. It drives to the
+terminal as a lorry, rides, and is unloaded where it was going after the
+drive on; the shipment counts it delivered then. A coach line whose way
+crosses a shuttle (its stops on either side of a line that takes coaches)
+drives its coaches on: the coach leaves its stop for the terminal's gate,
+waits there until it is through check-in and carried, and goes on from the
+far terminal to its next stop (`BusService.Shuttles.cs`). The coach line's
+routing counts the crossing as a leg (`BusService.CoachBridge`). The coach
+pays the coach fare to the shuttle's line.
+
+**Beyond the map edge (#1197).** A shuttle line whose far end is beyond the
+map (a line out of the map, `OutsideIndex`) needs a terminal only on the
+map; the far one is the rules'. While a train is away beyond, what it
+carried there has left the map and what waited there comes in on it
+(`CarShuttles.CarryBeyond`). Its terminal's road gate is a road gateway for
+the outside world: visitors from beyond whose car trip starts or ends at it
+come and go by the shuttle
+(`OutsideVisitorSystem`, `CarShuttleSystem.TakeBeyond`). Trips across the
+map do not take such a line.
+
+**Boarding closes (#1197).** At a terminus the train leaves at its
+timetable's time; boarding closes `boarding_closes_seconds` (120) before,
+and vehicles through check-in after that wait for the next train.
+
+**Ruleset (#1197).** The `[car_shuttles]` table of a ruleset
+([RULESETS.md](RULESETS.md)) sets `check_in_seconds`, `drive_on_seconds`,
+`drive_off_seconds`, `boarding_closes_seconds` and the fares `car_fare`,
+`coach_fare`, `lorry_fare` (euros a vehicle). The terminal's booths, lanes and loading
+lanes are its facility type's.
+
+**Not yet.** A train's dwell does not wait for its loading (it leaves on
+time, boarding closing before); the terminal's ramps and lanes are drawn
+on its model but the vehicles queueing are not shown in them (the card
+counts them); vehicles from beyond the map are not drawn on the train.
 
 ## Real lines from GTFS and OpenStreetMap
 

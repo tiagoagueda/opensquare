@@ -55,13 +55,13 @@ namespace OpenSquare.Core.Transit
             station == null || station.Kind != TransportFacilityKind.RailStation || !(TrainRoutes.KindOf(mode) is Rail.RailKind kind) ||
             !Rail.RailRules.Current.NeedsAirlocks(kind) || station.Airlocks > 0;
 
-        /// <summary>The surface rail stations of the catalog, shortest platform first (ties in catalog order).</summary>
+        /// <summary>The surface rail stations of the catalog, shortest platform first (ties in catalog order); car-shuttle terminals are built on purpose, never picked (#1197).</summary>
         public static List<TransportFacilityType> Surface()
         {
             var list = new List<TransportFacilityType>();
             foreach (TransportFacilityType t in TransportCatalog.Types)
             {
-                if (t.Kind == TransportFacilityKind.RailStation && !t.BelowGround && t.PlatformMetres > 0f && t.Airlocks == 0) list.Add(t);
+                if (t.Kind == TransportFacilityKind.RailStation && !t.BelowGround && t.PlatformMetres > 0f && t.Airlocks == 0 && !t.IsShuttleTerminal) list.Add(t); // not a car-shuttle terminal (#1197)
             }
 
             // A stable insertion sort: the catalog's order among equal platforms.

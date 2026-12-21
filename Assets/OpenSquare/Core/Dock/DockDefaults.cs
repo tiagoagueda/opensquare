@@ -108,6 +108,8 @@ namespace OpenSquare.Core.Dock
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Rail, "freight", "Freight", "warehouse", 2, new[] { "freight" }, "transport.rail.freight.*", "transport.rail.goods.*");
             DockSectionOf(dock, Rail, "future", "Maglev and vacuum tube", "wind", 3, new[] { "maglev", "vacuum-tube" }, "transport.maglev.*", "transport.tube.*");
+            // Car shuttles (#1197): the terminal where road vehicles drive onto the trains.
+            DockSectionOf(dock, Rail, "shuttles", "Car shuttles", "car", 4, null, "transport.rail.shuttle.*");
 
             DockTab metro = DockTabOf(Transport, Metro, "Metro and light rail", "zap", 1);
             metro.Also.AddRange(shared);

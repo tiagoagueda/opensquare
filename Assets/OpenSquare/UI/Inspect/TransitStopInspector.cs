@@ -41,6 +41,14 @@ namespace OpenSquare.UI
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                 float d = math.distance(f.Position.xz, new float2(p.x, p.z));
+                if (type != null && type.IsShuttleTerminal)
+                {
+                    // A car-shuttle terminal is 800 m long (#1197): anywhere on its site picks it.
+                    float2 off = new float2(p.x, p.z) - f.Position.xz;
+                    float along = math.dot(off, f.Forward), across = math.dot(off, new float2(f.Forward.y, -f.Forward.x));
+                    if (math.abs(across) <= type.Width * 0.5f && math.abs(along) <= type.Depth * 0.5f) d = math.min(d, PickRadius * 0.5f);
+                }
+
                 if (type != null && type.IsStop && d < best)
                 {
                     best = d;
@@ -67,6 +75,7 @@ namespace OpenSquare.UI
             view.GoTo(facility.Position);
             view.Lens("transit.lines");
             NeedsChecklist.Transport(em, stop, facility, type, view);   // issue #609
+            ShuttleTerminalCard.Fill(em, stop, type, view);              // a car-shuttle terminal's queue (#1197)
 
             view.Section(IconKind.BusLine, Translations.T("Lines calling here"));
             List<(Entity e, BusLine line)> lines = TransportEditor.Lines(em);

@@ -455,6 +455,26 @@ airlocks = 4
 jobs = 20
 power_kw = 600
 
+# A car-shuttle terminal (#1197): road vehicles check in at its booths, wait in its marshalling
+# lanes and drive up its ramps onto the carriers of a train standing at its 800 m platform (a
+# Channel Tunnel shuttle is 775 m). Smaller than Folkestone or Coquelles (about 30 lanes each) and
+# larger than an Alpine car-train terminal: 6 booths, ten 250 m lanes, two loading lanes.
+["rail.shuttle.terminal"]
+name = "Car-shuttle terminal, 800 m platform"
+first_year = 1930
+group = "rail"
+kind = "rail-station"
+needs = ["depot", "line"]
+asset_id = "core.europe-railways/shuttle-terminal"
+cost_key = "shuttle_terminal"
+width = 810.0
+depth = 70.0
+platform_metres = 800.0
+shuttle_booths = 6
+shuttle_lane_metres = 2500
+shuttle_loading_lanes = 2
+jobs = 60
+
 # Freight yards (issue #208): the sidings hold a whole freight train off the running line, worked by reach stackers.
 ["rail.freight.sidings"]
 name = "Freight sidings, 4 roads of 120 m"

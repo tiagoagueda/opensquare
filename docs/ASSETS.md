@@ -2924,6 +2924,12 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   at z = 0, facing +Z, the game stands it on a post), its lenses dark: the
   game lights them itself where Core's `TramSignals.ShapeOf` puts the lamps
   (docs/design/TRAFFIC.md, "Tram signals").
+  It also carries the car-shuttle terminal of #1197, `shuttle-terminal`
+  (810 by 70 m, from 1930): six check-in booths under a canopy at the road
+  gate (the back, -Z), ten marshalling lanes, a service road and concrete
+  ramps at both ends of the 800 m platform, symmetric about X; the facility
+  `rail.shuttle.terminal` places it ([TRANSIT.md](TRANSIT.md), "Car
+  shuttles").
 - **`core.europe-landmarks`** (`europe_landmarks.py`): fourteen original,
   generic landmarks for any map, placed by hand: gothic cathedral,
   romanesque church, ruined abbey, hilltop castle, town walls and gate,

@@ -321,6 +321,12 @@
     "core.europe-vehicles/high-speed-power-car": "484a2653ab14f31d84805808335432ca76cfa6fb225393e3fe3a512e6d44dfc5"
    }
   },
+  "dock/transport/rail/shuttles": {
+   "models": {
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789",
+    "core.vehicles-channel-tunnel/ct-pax-sd-carrier": "f0e296cb48acaf940e015921907a37cadc54e771c03046497f2cb1412c02cf15"
+   }
+  },
   "dock/transport/trams": {
    "models": {
     "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
