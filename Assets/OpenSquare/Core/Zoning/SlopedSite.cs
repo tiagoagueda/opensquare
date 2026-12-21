@@ -104,12 +104,14 @@ namespace OpenSquare.Core.Zoning
         /// <summary>
         /// The steepest plot each main use builds on, rise over run, indexed by
         /// <see cref="BuildingUse"/>: houses and flats step up hillsides
-        /// (45 %, on stepped bases, issue #1170), shops and offices want easier
-        /// ground, sheds and factories need near-level floors for their loading bays.
+        /// (60 %: split-level, on bases stepped down the slope whose
+        /// lower-ground floors are homes too, issue #1170), shops and offices
+        /// want easier ground, sheds and factories need near-level floors for
+        /// their loading bays.
         /// </summary>
         public static readonly float[] MaxSlopeByUse =
         {
-            0.45f, // Housing
+            0.60f, // Housing
             0.25f, // Shops
             0.30f, // Offices
             0.15f, // Industry
@@ -196,6 +198,38 @@ namespace OpenSquare.Core.Zoning
         /// <summary>Full lower-ground storeys a strip shows above its ground (0 when it is only a plinth).</summary>
         public static int LowerFloors(in BaseStep step, float groundLevel) =>
             Math.Max(0, (int)MathF.Floor((groundLevel - step.Bottom + 0.2f) / LowerStorey));
+
+        /// <summary>
+        /// Floor area of the lower-ground storeys a stepped base shows on the
+        /// low side (issue #1170), square metres: for each strip
+        /// (<see cref="Steps"/>), its full storeys (<see cref="LowerFloors"/>)
+        /// times its share of <paramref name="floorPlate"/>, the area of one
+        /// floor. These are the split-level floors drawn with windows; on a
+        /// home they are lived in.
+        /// </summary>
+        public static float LowerGroundArea(in SlopeSurvey ground, float groundLevel, float floorPlate)
+        {
+            if (floorPlate <= 0f || BaseFor(ground, groundLevel) != SlopeBase.Stepped) return 0f;
+            Span<BaseStep> steps = stackalloc BaseStep[MaxSteps];
+            int count = Steps(ground, groundLevel, steps);
+            float area = 0f;
+            for (int k = 0; k < count; k++) area += LowerFloors(steps[k], groundLevel) * (steps[k].To - steps[k].From) * floorPlate;
+            return area;
+        }
+
+        /// <summary>
+        /// The homes in a building once its lower-ground floors
+        /// (<see cref="LowerGroundArea"/>) are lived in (issue #1170): a house
+        /// (one home) stays one bigger house; a block of flats gains a flat for
+        /// each <paramref name="flatArea"/> of them. They count beyond the
+        /// zone's floor area ratio, as many planning codes leave floors set
+        /// into the hill out of it.
+        /// </summary>
+        public static int HomesWithLowerGround(int homes, float lowerArea, float flatArea)
+        {
+            if (homes <= 1 || lowerArea <= 0f || flatArea <= 0f) return homes;
+            return homes + (int)MathF.Floor(lowerArea / flatArea);
+        }
 
         /// <summary>
         /// Steps from the pavement up to the entrance: as many as the rise

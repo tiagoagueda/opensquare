@@ -229,7 +229,7 @@ the game does not read as European:
 | After the flood | River valley; 4 000 residents, the low town flooded the week before | France | `damaged_buildings == 0` and residents back to 4 000 within 3 years; no debt | `trigger_disaster` threatens a second flood in year 2 if no levee stands |
 | Rail town | Flat plain; a main-line railway crosses, with a halt and 300 residents | generic (Indian, Japanese, American railway towns) | 5 000 residents and a commuter line leaving the map within 5 years; `commute_minutes <= 30` | Roads to the outside are poor (one rural road); rail is the way in |
 | The island | Island layout; 1 500 residents on the island, the outside road on the headland | Portugal (Azores-like) | 4 000 residents and `water_supplied >= 0.98` within 4 years; a ferry line | Bridges locked (choice 6); the town lives by the ferry |
-| Mill town | Generated, river; 5 000 residents, the big works closed last month | generic (Rust Belt, Ruhr, Northern England, Brazilian ABC) | `unemployment_rate <= 0.08` and `abandoned_buildings <= 40` within 5 years | Heavy industry zones locked; offices and tourism open |
+| Mill town | Generated, river; 8 000 residents (#1170), the big works closed last month | generic (Rust Belt, Ruhr, Northern England, Brazilian ABC) | `unemployment_rate <= 0.08` and `abandoned_buildings <= 40` within 5 years | Heavy industry zones locked; offices and tourism open |
 
 **Where in the HUD.** The existing scenario list on the new-game screen, now
 with pictures. A new `picture` key in the scenario file points to a PNG in

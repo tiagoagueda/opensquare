@@ -1323,6 +1323,7 @@ change.
 | Traffic | By month: trips by road vehicle, by bike, on foot and by public transport; the average trip; speed against the limit; trips given up and gridlocks. Now: moving, waiting to leave, average trip, tolls; how trips ended since the game began (arrived, no route, gridlock, stuck, flooded, road works) | `NetworkHistory.Traffic` (`TrafficMonth`, ten years, saved), `TrafficSim.Stats` |
 | Utilities | Now: share of demand met for power, water, sewers, treatment, gas, heat and fibre; buildings not connected, with a problem, flooded. By month: share of demand met for each utility asked for; lines tripped, loads shed, buildings without water, buildings with a supply problem, at their worst. Electricity and water against capacity: by month (average and highest demand, average capacity) and the ten years ahead at the recent growth ([NETWORKS.md](design/NETWORKS.md), "Demand against capacity", #746) | `UtilityStatus`, `NetworkHistory.Utilities` (`UtilityMonth`, ten years, saved), `DemandOutlook` |
 | Services | Emergency response times, the city's and each district's by service, with a chart by district (#741, also the Emergency response times map mode); waste: collection coverage, waste waiting, trucks free, where waste has gone since the game began, how full each facility is (#743) ([SERVICES.md](design/SERVICES.md)) | `ServiceDispatcher.Responses`, `WasteGlance` |
+| Growth | The timelapse of the city (#712): the whole map with the land built by each month laid over it, played back (below) | `CityGrowth` (`statistics.growth`), `GrowthPlayback`, `UI/Hud/GrowthMap.cs` |
 | Before and after | The day after a mark, played without and with the player's changes, side by side | `BeforeAfterSession`, below |
 
 Traffic and the utilities' history (issue #590) is kept by
@@ -1336,6 +1337,27 @@ trips walked through traffic that arrived (`HouseholdTrafficStats.WalksArrived`,
 saved with them in `people.trips-in-traffic` version 4); trips by road vehicle
 are the arrivals that were neither bike rides nor on foot. Months from before
 history version 3 show no trips on foot (a gap in the chart).
+
+### The timelapse of the city
+
+The Growth tab (issue #712) plays the city's growth back on a map of the
+whole map, north up, its ground and water drawn as the minimap draws them.
+At the start of each month the game notes where finished buildings stand
+(`Simulation/Chronicle/CityGrowthSystem.cs`): the map is cut into 128 by
+128 squares and each remembers the month a building first stood in it, with
+the number of buildings standing each month, up to 1 200 months
+(`Core/Chronicle/CityGrowth.cs`, saved as `statistics.growth`). The tab
+opens on the city now. Play runs from the first month recorded to the last,
+at least six months a second and never more than twenty seconds in all,
+holds the last month a moment and starts again; the slider goes to any
+month and pauses. Land built in the last twelve months of the month shown
+is orange, fading to sand (`Core/Chronicle/GrowthPlayback.cs`). Beside the
+map: the month and the buildings standing then. A square stays built after
+its buildings are pulled down: the timelapse shows how far the city
+reached. A save from before the timelapse starts it at the next month; one
+from layout 1 (64 squares on a map taken as 4 km square) is read into the
+new squares. Not yet: pictures of the city itself each month, and the
+timelapse in the year in review.
 
 ### Events marked on the charts
 

@@ -56,7 +56,11 @@ namespace OpenSquare.Simulation.Chronicle
                 zs[i] = buildings[i].Footprint.Centre.y;
             }
 
-            CityGrowthSession.Current.Observe((int)GameCalendar.MonthNumber(clock.CalendarMs), xs, zs, buildings.Length, SimConstants.MapSizeMetres);
+            // The squares cover the map as it is (#1348: a fixed 4 km piled a bigger map's buildings on the edge squares).
+            Core.Terrain.TerrainMap map = Core.Terrain.MapSession.Current;
+            float width = map != null ? map.Definition.Width : SimConstants.MapSizeMetres;
+            float length = map != null ? map.Definition.Length : SimConstants.MapSizeMetres;
+            CityGrowthSession.Current.Observe((int)GameCalendar.MonthNumber(clock.CalendarMs), xs, zs, buildings.Length, width, length);
         }
     }
 

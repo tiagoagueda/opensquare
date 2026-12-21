@@ -1347,6 +1347,13 @@ it stopped. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
 `Assets/StreamingAssets/Packages/core.scenarios/` and let the editor make
 their `.meta` files.
 
+Mill town (issue #1170) plans 8 000 residents again: on 16 December 2026
+its valley held 4 968, for its steep plots stayed empty; homes now take
+hillsides up to 60 %, split-level, with their lower-ground floors lived in,
+and dense zones grow denser buildings. Every town is rebuilt after such a
+change. If Mill town's rebuild falls more than 15 % short of its plan, its
+plan and its scenario's text are cut to what it reached.
+
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is
 locked no road, street or track may be drawn over water: the road tool
