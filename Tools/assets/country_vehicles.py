@@ -5000,7 +5000,7 @@ def per_car_energy(vehicles):
         between = list(f["formation"]) or ([f["middle"]] * (cars - end_cars) if f["middle"] else [])
         trains.append((v, f, end_cars, between))
         # A middle car of its own carries the share of the train it is in (the smallest, where trains of several lengths share it).
-        for car in set(between):
+        for car in dict.fromkeys(between):
             share = {k: round(f[k] / cars, digits[k]) for k in SHARED_KEYS}
             if car not in middles or share["per_km"] < middles[car][1]["per_km"]:
                 middles[car] = (v, share)
