@@ -1,4 +1,5 @@
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using System.Globalization;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
@@ -26,6 +27,8 @@ namespace OpenSquare.Presentation.Terrain
     ///                                  wanted, and the import goes on with what is cached (issue #1239)
     ///   -osextract file.osm.pbf        every street and rail query is answered from this file: no list of regions, no download, no age check
     ///   -osrealmaphighways motorway,trunk  with -osrealmap, only these highway classes (and their links) become streets; railways are left out unless the list names rail (motorway,trunk,rail)
+    ///   -osroadside left|right          a game started from the command line drives on this side (trams, light rail and metro with it)
+    ///   -osrailside left|right          and its heavy rail runs on this side (#1238 phase 4.2)
     ///
     /// After -osmap or -osrealmap, <see cref="CommandLineMapOpened"/> is raised: the UI starts
     /// the import of the existing city there when -osimportcity asks (issue #1098).
@@ -58,6 +61,7 @@ namespace OpenSquare.Presentation.Terrain
         static void ApplyImportSwitches()
         {
             s_SwitchesWrong = false;
+            if (!ApplySideSwitches()) return;
             bool offline = DevCommandLine.Has("-osoffline");
             string extract = DevCommandLine.Value("-osextract");
             string highways = DevCommandLine.Value("-osrealmaphighways");
@@ -71,6 +75,36 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             Debug.Log($"OpenSquare: import switches: offline={offline}, extract={extract ?? "none"}, highways={(RealMapHighways.Current != null ? RealMapHighways.Current.Describe() : "all (rails in)")}");
+        }
+
+        /// <summary>
+        /// Puts -osroadside and -osrailside in force (#1238 phase 4.2): the sides a game started from the command
+        /// line drives and runs on, in <see cref="GameSetup.Current"/> before the map and city are made, so the import,
+        /// lanes, traffic and furniture follow them (the new-game screen sets its own). A wrong value is logged and the
+        /// game quits with exit code 2. The sides used are logged whenever a map or an import switch is on the command line.
+        /// </summary>
+        static bool ApplySideSwitches()
+        {
+            string road = DevCommandLine.Value("-osroadside");
+            string rail = DevCommandLine.Value("-osrailside");
+            TrafficSides sides = GameSetup.Current.TrafficSides;
+            if (!TrafficSideSwitches.TryApply(road, rail, ref sides, out string error))
+            {
+                Debug.LogError($"OpenSquare: {error}");
+                s_SwitchesWrong = true;
+                Application.Quit(2);
+                return false;
+            }
+
+            GameSetup.Current.TrafficSides = sides;
+            if (road != null || rail != null || DevCommandLine.Value("-osrealmap") != null || DevCommandLine.Value("-osmap") != null ||
+                DevCommandLine.Value("-osnewmap") != null || DevCommandLine.Has("-osoffline") || DevCommandLine.Value("-osextract") != null)
+            {
+                Debug.Log($"OpenSquare: traffic sides: {TrafficSideSwitches.Describe(sides)}" +
+                          (road != null || rail != null ? " (-osroadside/-osrailside)" : " (the default)"));
+            }
+
+            return true;
         }
 
         void Awake()

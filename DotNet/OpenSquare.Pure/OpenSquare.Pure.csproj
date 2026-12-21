@@ -160,6 +160,7 @@
     <Compile Include="$(OsDir)Core\Setup\Currency.cs" />
     <Compile Include="$(OsDir)Core\Setup\NameUnits.cs" />
     <Compile Include="$(OsDir)Core\Setup\GameSetup.cs" />
+    <Compile Include="$(OsDir)Core\Setup\TrafficSideSwitches.cs" />
     <Compile Include="$(OsDir)Core\Setup\CareerMilestones.cs" />
     <Compile Include="$(OsDir)Core\Setup\CityImportProgress.cs" />
     <Compile Include="$(OsDir)Core\Sky\*.cs" />
