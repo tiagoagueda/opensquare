@@ -748,6 +748,82 @@ namespace OpenSquare.Tests
             Assert.That(right.x, Is.EqualTo(1.8f + 3f * Lane).Within(Same), "and it ends on its half of the deck");
         }
 
+        /// <summary>A piece's outer edges (all its strips) at one point as laid: offsets left and right of its own line, and that line.</summary>
+        static (float2 at, float2 right, float left, float rightEdge) Laid(MotorwayRibbons ribbons, int piece, float z)
+        {
+            MotorwayRibbons.Piece p = ribbons.Pieces[piece];
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < p.Section.Lanes.Count; i++)
+            {
+                float2 e = p.Section.LaneEdges(i);
+                low = math.min(low, e.x);
+                high = math.max(high, e.y);
+            }
+
+            MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+            if (r == null) return (p.Curve.Position(math.unlerp(p.Curve.A.z, p.Curve.D.z, z)).xz, new float2(1f, 0f), low, high);
+            int best = 0;
+            for (int k = 1; k < r.To.Length; k++) if (math.abs(r.To[k].y - z) < math.abs(r.To[best].y - z)) best = k;
+            return (r.To[best], r.ToRight[best], low, high);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ASlipRoadBesideACarriagewayIsKeptClearOfItButNotMovedOntoARampOnItsOtherSide(bool ramp)
+        {
+            // Lumiar: a slip road on the ground runs beside a carriageway, meeting it nowhere near, laid a metre over its edge; its wall
+            // stood in the carriageway's roadway. It is moved aside, eased in and out, to leave a gap between their edges; but not onto
+            // a ramp beside it on its other side, where there is no room.
+            var net = new Net();
+            CrossSection main = Road(3), slip = Road(2, link: true);
+            float overlap = 1f;
+            float apart = -LeftEdge(slip) + RightEdge(main) - overlap;
+            int south = net.Node(0f, -300f, others: 1), middle = net.Node(0f, 0f), north = net.Node(0f, 300f, others: 1);
+            int carriageway = net.Piece(south, middle, main);
+            net.Piece(middle, north, main);
+            int s0 = net.Node(apart, -150f, others: 1), s1 = net.Node(apart, 0f), s2 = net.Node(apart, 150f, others: 1);
+            int slipRoad = net.Piece(s0, s1, slip);
+            net.Piece(s1, s2, slip);
+            int other = -1;
+            float rampAt = apart + RightEdge(slip) + 0.6f - LeftEdge(slip);
+            if (ramp)
+            {
+                int r0 = net.Node(rampAt, -250f, others: 1), r1 = net.Node(rampAt, 250f, others: 1);
+                other = net.Piece(r0, r1, slip);
+            }
+
+            net.Ribbons.Solve();
+
+            // Halfway along the slip road's first piece, 75 m from its start: well clear of the carriageway, or as far as the ramp lets it.
+            var cw = Laid(net.Ribbons, carriageway, -75f);
+            var s = Laid(net.Ribbons, slipRoad, -75f);
+            float gap = (s.at.x + s.left) - (cw.at.x + cw.rightEdge);
+            if (!ramp)
+            {
+                Assert.That(gap, Is.GreaterThanOrEqualTo(0.45f), "a gap between the slip road's edge and the carriageway's");
+                return;
+            }
+
+            var o = Laid(net.Ribbons, other, -75f);
+            float room = (o.at.x + o.left) - (s.at.x + s.rightEdge);
+            Assert.That(room, Is.GreaterThanOrEqualTo(0.5f - Same), "moved towards the ramp beside it no nearer than the gap kept");
+            Assert.That(gap, Is.GreaterThan(-overlap + 0.05f), "but moved aside as far as the room lets it");
+
+            float LeftEdge(CrossSection section)
+            {
+                float low = float.MaxValue;
+                for (int i = 0; i < section.Lanes.Count; i++) low = math.min(low, section.LaneEdges(i).x);
+                return low;
+            }
+
+            float RightEdge(CrossSection section)
+            {
+                float high = float.MinValue;
+                for (int i = 0; i < section.Lanes.Count; i++) high = math.max(high, section.LaneEdges(i).y);
+                return high;
+            }
+        }
+
         [Test]
         public void ASlipRoadsShortLastPieceDoesNotPutItOnTheWrongSide()
         {
