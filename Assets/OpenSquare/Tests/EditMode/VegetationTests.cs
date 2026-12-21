@@ -49,7 +49,7 @@ rain = [0, 250]
         {
             Biome t = Catalog().Get("temperate");
             Assert.That(t.Name, Is.EqualTo("Temperate woods"));
-            Assert.That(t.Models(WildRole.Conifer), Has.Count.EqualTo(2));
+            Assert.That(t.Models(WildRole.Conifer).Count, Is.EqualTo(2), "two conifers");
             Assert.That(t.Models(WildRole.Conifer), Has.Member("core.nature/wild-spruce"));
             Assert.That(t.Models(WildRole.Broadleaf), Has.Member("core.nature/wild-oak"));
             Assert.That(t.Models(WildRole.Reed), Is.Empty, "none named: none drawn");
