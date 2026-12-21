@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Air
     /// What an airport built from parts needs to know of an aircraft (issue
     /// #1415, decision AN1; docs/AVIATION.md "Aircraft data"): its code letter,
     /// main gear, tail, approach speed, wake, size for the fire category, doors,
-    /// holds and fuel. From the asset's <c>[aircraft]</c> table
+    /// holds and fuel. From the asset's <c>[vehicle_aircraft]</c> table
     /// (<see cref="AircraftSpec"/>) where it gives a key, else derived from the
     /// model's size, its seats and its speeds, so a mod that gives none still
     /// works. Plain values, the same on every machine.
@@ -73,7 +73,7 @@ namespace OpenSquare.Core.Air
             var d = new AircraftDesign
             {
                 SpanM = spanM > 0 ? spanM : 34,
-                LengthM = lengthM > 0 ? lengthM : 38,
+                LengthM = spec != null && spec.LengthM > 0 ? spec.LengthM : lengthM > 0 ? lengthM : 38,
                 Seats = Math.Max(0, seats),
                 CargoTonnes = Math.Max(0, cargoTonnes),
             };
@@ -86,7 +86,7 @@ namespace OpenSquare.Core.Air
             d.Freighter = spec?.Freighter ?? false;
             if (!d.Freighter && d.Seats == 0 && d.CargoTonnes > 0) d.Freighter = true;
             int size = d.Seats > 0 ? d.Seats : (int)Math.Round(d.CargoTonnes * 3);
-            d.Doors = doors > 0 ? doors : size <= 100 ? 1 : size <= 250 ? 2 : 4;
+            d.Doors = spec != null && spec.BoardingDoors > 0 ? spec.BoardingDoors : doors > 0 ? doors : size <= 100 ? 1 : size <= 250 ? 2 : 4;
             d.Holds = spec != null && spec.Holds > 0 ? spec.Holds : size <= 100 ? 1 : size <= 250 ? 2 : 3;
             d.FuelLitresPerKm = spec != null && spec.FuelLitresPerKm > 0 ? spec.FuelLitresPerKm
                 : d.Freighter ? Math.Round(0.09 * d.CargoTonnes + 1.0, 2) : Math.Round(0.024 * d.Seats + 0.6, 2);

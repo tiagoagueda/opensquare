@@ -58,7 +58,7 @@ namespace OpenSquare.Core.Air
         public double CargoTonnes;
         public int Doors;
 
-        /// <summary>Its asset's <c>[aircraft]</c> data, when a test or mod gives it (not read from aircraft.toml).</summary>
+        /// <summary>Its asset's <c>[vehicle_aircraft]</c> data, when a test or mod gives it (not read from aircraft.toml).</summary>
         public Assets.AircraftSpec Spec;
     }
 

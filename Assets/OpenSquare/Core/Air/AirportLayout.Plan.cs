@@ -250,9 +250,9 @@ namespace OpenSquare.Core.Air
 
                 string asset = p.AssetId.Length > 0 ? p.AssetId : AirportPartCatalog.DefaultAsset(p.Kind, p);
                 (float sx, float sz) = AirportPartCatalog.Size(p);
-                (float dx, float dz) = AirportPartCatalog.DefaultSize(p);
+                (float dx, float dz) = AirportPartCatalog.ModelSize(p);
                 (float x, float z) = p.At;
-                // The model's own size is the kind's default; a drawn footprint stretches it.
+                // A footprint other than the model's stretches it.
                 AddPiece(kind, asset, x, z, p.HeadingDeg, dx > 0f ? sx / dx : 1f, dz > 0f ? sz / dz : 1f, p.Id);
             }
         }

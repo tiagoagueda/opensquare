@@ -52,7 +52,7 @@ namespace OpenSquare.Tests
                 Assert.That(errors, Is.Empty, string.Join("\n", errors));
                 Assert.That(c.Growables.Count, Is.GreaterThanOrEqualTo(12));
                 Assert.That(c.Props.Count, Is.GreaterThanOrEqualTo(15));
-                Assert.That(c.Vehicles.Count, Is.EqualTo(68), "63 vehicles (the articulated trolleybus, #429, the double-deck coach, #431, the BRT, autonomous, tanker and air taxi models of #421, #423, #425 and #428, and the two timber lorries of #943 among them) and the left-hand traffic versions of 5 buses");
+                Assert.That(c.Vehicles.Count, Is.EqualTo(71), "66 vehicles (the articulated trolleybus, #429, the double-deck coach, #431, the BRT, autonomous, tanker and air taxi models of #421, #423, #425 and #428, the two timber lorries of #943, and the wide-body, freighter and floatplane of #1425 among them) and the left-hand traffic versions of 5 buses");
                 CatalogAsset bus = c.Find("core.europe-vehicles/city-bus"), busLh = c.Find("core.europe-vehicles/city-bus-lh");
                 Assert.That(c.ForSide(bus, Core.Setup.TrafficSide.Left), Is.SameAs(busLh), "doors on the kerb side where traffic keeps left");
                 Assert.That(c.ForSide(busLh, Core.Setup.TrafficSide.Right), Is.SameAs(bus));

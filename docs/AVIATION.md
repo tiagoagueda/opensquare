@@ -20,7 +20,7 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | --- | --- |
 | `Core/Air/AerodromeCode.cs` | The ICAO Annex 14 code scale: letters A–F by span (FAA ADG I–VI accepted), numbers 1–4 by field length, runway and taxiway widths, separations (Table 3-1), holding positions (Table 3-2), stand sizes and clearances, the fire category (Table 9-1) |
 | `Core/Air/AerodromeRules.cs` | The `aerodrome_rules` table of the ruleset, with regional overrides |
-| `Core/Air/AircraftDesign.cs`, `Core/Assets/AircraftSpec.cs` | What the airport needs to know of an aircraft: from its asset's `[aircraft]` table, else derived |
+| `Core/Air/AircraftDesign.cs`, `Core/Assets/AircraftSpec.cs` | What the airport needs to know of an aircraft: from its asset's `[vehicle_aircraft]` table, else derived |
 | `Core/Air/RunwayPerformance.cs` | Field length corrected for elevation, heat and slope; crosswind usability from the climate's winds; frost days |
 | `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
 | `Core/Air/TaxiNetwork.cs` | The taxiway network: lines split where they cross, fillets, holding positions, routing, rapid exits |
@@ -54,27 +54,31 @@ instrument runway's (93 m from a visual one); a C stand is the span plus
 (`staging_strip_m`). Annex 14's preferred values warn and its limits refuse
 (decision AC3).
 
-### Aircraft data (the `[aircraft]` table)
+### Aircraft data (the `[vehicle_aircraft]` table)
 
-An air vehicle asset may give, in an `[aircraft]` table, what the airport
-checks need (`AircraftSpec`; issue #1425's models give them). Each key left
-out is derived from the model's size and seats (`AircraftDesign.Derive`, all [E]):
+An air vehicle asset gives what the airport checks need in a
+`[vehicle_aircraft]` table (`AircraftSpec`; the key names and units are also
+in [ASSETS.md](ASSETS.md) "Aircraft data"). The wingspan is the model's
+`width_m`. Each key left out is derived from the model's size, seats and
+cargo (`AircraftDesign.Derive`, all [E]):
 
 | Key | What | Derived default |
 | --- | --- | --- |
 | `code_letter` | `A` to `F` (or `I` to `VI`, `ADG-III`) | from the span |
-| `omgws_m` | outer main gear wheel span, m | the letter's typical (3, 4.6, 8, 10.5, 12.9, 14.3) |
+| `omgws_m`, `omgws_band` | outer main gear wheel span, m, and its band 1–4 | the letter's typical (3, 4.6, 8, 10.5, 12.9, 14.3) |
 | `tail_height_m` | m | 0.3 × length |
-| `approach_kt` | approach speed, knots | the vehicle's |
-| `wake` | `light`, `medium`, `heavy`, `super` | from the letter |
+| `approach_speed_kt` | approach speed, knots | the vehicle's |
+| `wake_category` | `L`, `M`, `H`, `J` | from the letter |
+| `length_m` | m | the model's depth |
 | `fuselage_width_m` | m (the fire category) | 1 m + 7.5 % of the length, 1.2 to 7.2 |
+| `boarding_doors` | doors a stand serves (not `[vehicle] doors`) | 1 up to 100 seats, 2 up to 250, else 4 |
 | `holds` | cargo holds | 1 up to 100 seats, 2 up to 250, else 3 |
-| `fuel_l_per_km` | burn, litres a km | 0.024 a seat + 0.6 (a freighter 0.09 a tonne + 1) |
-| `refuel_l_per_min` | the fastest it takes fuel | 1 250 up to C, 2 500 D, 4 000 E, 5 000 F |
-| `field_length_m` | take-off field length at sea level, ISA, full | the nearest planning class's take-off run |
-| `freighter` | true for a freighter | false |
-| `d_m`, `rd_m`, `heli_class` | a helicopter's D-value, rotor diameter and performance class (for #1423) | — |
-| `tod50_water_m`, `min_depth_m`, `amphibian` | a seaplane's take-off to 50 ft on water, the depth it needs, whether it also lands on land (for #1424) | — |
+| `fuel_l_per_km` | burn, litres a km (equal to `[vehicle_energy] primary_per_km`) | 0.024 a seat + 0.6 (a freighter 0.09 a tonne + 1) |
+| `refuel_l_per_min` | the fastest it takes fuel (the airports' own key; the base assets leave it out) | 1 250 up to C, 2 500 D, 4 000 E, 5 000 F |
+| `field_length_m` | take-off field length at sea level, ISA, full (the same) | the nearest planning class's take-off run |
+| `freighter` | true for a freighter (the same) | no seats and some cargo |
+| `d_m`, `rd_m`, `ucw_m`, `perf_class_capable`, `perf_class`, `rtod_m` | a helicopter's D-value, rotor diameter, undercarriage width, whether it can fly performance class 1, its class, rejected take-off distance (for #1423) | — |
+| `tod50_water_m`, `min_depth_m`, `max_wave_m`, `amphibian` | a seaplane's take-off to 50 ft on water, the depth and the waves it takes, whether it also lands on land (for #1424) | — |
 
 Checks: an ATR 72 comes out 3C, medium wake, fire category 5; an A320 4C,
 medium, 6; a 777-300ER 4E, heavy, 9.
@@ -103,7 +107,7 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `fire_preferred_s`, `fire_limit_s` | 120, 180 | the fire service's drive to the runway: warn over, and over the limit the category it may claim drops |
 | `fire_late_category` | 5 | the category a fire station claims past the limit |
 | `fire_to_midpoint` | false | time the drive to the runway's middle (the FAA's) instead of its far end (ICAO's) |
-| `fire_turn_out_s`, `fire_speed_kmh` | 30, 50 | the crew's turn-out and the tenders' speed |
+| `fire_turn_out_s`, `fire_speed_kmh` | 30, 80 | the crew's turn-out and the tenders' speed |
 | `deicing_delay_min` | 12 | minutes a departure is held on a frost day without a de-icing pad |
 | `fuel_with_passengers` | true | whether planes may be fuelled with passengers on board (a region may turn it off) |
 | `jet_fuel_cents_per_litre`, `avgas_cents_per_litre` | 70, 250 | the regional fuel prices |
@@ -318,8 +322,15 @@ The planning classes (core.transport's `aircraft.toml`):
 | `Turboprop` | `regional-turboprop` | 70 | 1 300 m | 30 min |
 | `NarrowBody` | `narrow-body-airliner` | 180 | 2 100 m | 45 min |
 
-(`WideBody` and `Freighter` classes exist for #1425's models; they are not
-in `aircraft.toml` until their models are.)
+Models and data for what is to come (#1425): `core.europe-vehicles` also has a code E
+`wide-body-airliner` (350 seats, 64.8 m span, 18.5 m tail) and `air-freighter` (the same airframe, about
+100 t), and a `floatplane`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
+letter, main gear span band, tail height, approach speed, wake category, length and width, doors, holds, fuel
+per km; helicopters `d_m`, `rd_m` and the performance class; seaplanes `tod50_water_m`, `min_depth_m` and
+`amphibian`), with the key names and units in [ASSETS.md](ASSETS.md) "Aircraft data". The apron's vehicles are
+`core.vehicles-airport`; navigation aids, the tower tiers, fuel parts, the cargo shed and the piers are in
+`core.europe-airports` ([ASSETS.md](ASSETS.md) "The base game's airport vehicles").
+
 
 An old airport's layout (`AirportLayout(type, runway, side)`) is worked out
 from its type, so none of it is saved: in its frame ("along" from the

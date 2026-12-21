@@ -68,8 +68,8 @@ namespace OpenSquare.Core.Air
         /// <summary>Where the response is measured to: every point of each runway (ICAO, false) or the middle of the farthest runway (FAA 14 CFR 139.319, true).</summary>
         public bool FireToMidpoint;
 
-        /// <summary>A fire tender's turn-out time before it drives, seconds, and its mean speed over airside paths, km/h [E: ≈ 80 km/h top, ≈ 50 on the route].</summary>
-        public double FireTurnOutS = 30, FireSpeedKmh = 50;
+        /// <summary>A fire tender's turn-out time before it drives, seconds, and its mean speed over airside paths, km/h [E: tenders reach 80 km/h in about 25 s and run faster on the runway; at 80 one station at the apron's end covers a 4.2 km runway in the 180 s].</summary>
+        public double FireTurnOutS = 30, FireSpeedKmh = 80;
 
         // ---------------------------------------------------------------- winter
 

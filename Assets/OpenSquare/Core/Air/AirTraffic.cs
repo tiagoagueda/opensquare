@@ -333,7 +333,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Time parked between landing and pushback, seconds of the movement clock.</summary>
         public double TurnaroundSeconds = 1800;
 
-        /// <summary>Seats and passenger doors (the asset's), cargo tonnes, and its <c>[aircraft]</c> data (issue #1415; null: none given).</summary>
+        /// <summary>Seats and passenger doors (the asset's), cargo tonnes, and its <c>[vehicle_aircraft]</c> data (issue #1415; null: none given).</summary>
         public int Seats, Doors;
         public double CargoTonnes;
         public AircraftSpec Spec;

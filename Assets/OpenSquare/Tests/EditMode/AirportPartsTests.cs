@@ -74,7 +74,7 @@ namespace OpenSquare.Tests
         [Test]
         public void AnAircraftAssetMayGiveItsDataAndBadValuesAreRefused()
         {
-            Dictionary<string, object> asset = TomlLite.Parse("[aircraft]\ncode_letter = \"D\"\nomgws_m = 9.3\nfield_length_m = 2600.0\nholds = 2\nfreighter = true\n");
+            Dictionary<string, object> asset = TomlLite.Parse("[vehicle_aircraft]\ncode_letter = \"D\"\nomgws_m = 9.3\nfield_length_m = 2600.0\nholds = 2\nboarding_doors = 3\nfreighter = true\nwake_category = \"H\"\n");
             AircraftSpec spec = AircraftSpec.Read("plane", asset);
             Assert.NotNull(spec);
             AircraftDesign d = AircraftDesign.Derive(47.6, 54.9, 0, 40, 140, 0, 0, spec);
@@ -83,9 +83,11 @@ namespace OpenSquare.Tests
             Assert.AreEqual(2_600, d.FieldLengthM, 1e-9);
             Assert.AreEqual(2, d.Holds);
             Assert.IsTrue(d.Freighter);
+            Assert.AreEqual(3, d.Doors);
+            Assert.AreEqual(WakeCategory.Heavy, d.Wake);
             Assert.IsNull(AircraftSpec.Read("plane", TomlLite.Parse("[other]\na = 1\n")));
-            Assert.Throws<ModException>(() => AircraftSpec.Read("plane", TomlLite.Parse("[aircraft]\ncode_letter = \"Z\"\n")));
-            Assert.Throws<ModException>(() => AircraftSpec.Read("plane", TomlLite.Parse("[aircraft]\nomgws_m = -2.0\n")));
+            Assert.Throws<ModException>(() => AircraftSpec.Read("plane", TomlLite.Parse("[vehicle_aircraft]\ncode_letter = \"Z\"\n")));
+            Assert.Throws<ModException>(() => AircraftSpec.Read("plane", TomlLite.Parse("[vehicle_aircraft]\nomgws_m = -2.0\n")));
         }
 
         // ---------------------------------------------------------------- the rules
@@ -281,6 +283,17 @@ namespace OpenSquare.Tests
             Assert.That(far.DriveSeconds, Is.GreaterThan(AerodromeRules.Current.FireLimitS));
             Assert.AreEqual(AerodromeRules.Current.FireLateCategory, far.Category);
             Assert.AreEqual(AircraftClass.Turboprop, a.Capacity.Aircraft, "category 5 takes the turboprop only");
+        }
+
+        [Test]
+        public void EveryPresetKeepsItsFireCategoryAtItsLongestRunway()
+        {
+            foreach (string id in new[] { "regional", "low-cost", "international", "hub-starter" })
+            {
+                AirportPreset p = AirportPresets.Find(id);
+                FireCover cover = AirportReview.Fire(Preset(id, p.MaxRunwayM).layout, long.MinValue);
+                Assert.AreEqual(p.FireCategory, cover.Category, id + ", " + cover.DriveSeconds.ToString("0") + " s to the far end");
+            }
         }
 
         [Test]
@@ -553,6 +566,42 @@ namespace OpenSquare.Tests
             Assert.That(f.TurnaroundSeconds(narrow, 0, 6), Is.GreaterThanOrEqualTo(s));
             var jumbo = new AircraftType { FullId = "jumbo", Wingspan = 68.4, Length = 76.3 };
             Assert.IsFalse(f.Admits(jumbo), "a code E plane at a code C airport");
+        }
+
+        /// <summary>The base game's wide-body and freighter (#1425, code E) as the flights see them: no code C airport takes them, a hub's code E stands do.</summary>
+        [Test]
+        public void TheWideBodyAndTheFreighterNeedCodeEStands()
+        {
+            string folder = null;
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+                for (string d = Path.GetFullPath(start); d != null && folder == null; d = Path.GetDirectoryName(d))
+                {
+                    string c = Path.Combine(d, "Assets", "StreamingAssets", "Packages", "core.europe-vehicles");
+                    if (Directory.Exists(c)) folder = c;
+                }
+            Assert.NotNull(folder, "core.europe-vehicles not found");
+            var errors = new List<string>();
+            List<AssetDefinition> assets;
+            using (ModPackage package = ModPackage.Open(folder)) assets = AssetDefinition.ReadAll(package, errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Airfield regional = Preset("regional").airport.ToAirfield();
+            Airfield lowCost = Preset("low-cost").airport.ToAirfield();
+            Airfield hub = Preset("hub-starter").airport.ToAirfield();
+            foreach (string id in new[] { "wide-body-airliner", "air-freighter" })
+            {
+                AssetDefinition a = assets.Find(x => x.Id == id);
+                Assert.NotNull(a, id);
+                Assert.NotNull(a.Aircraft, id + " has its [vehicle_aircraft] table");
+                var t = new AircraftType
+                {
+                    FullId = "core.europe-vehicles/" + id, Wingspan = a.WidthMetres, Length = a.DepthMetres,
+                    Seats = a.Spec?.Seats > 0 ? a.Spec.Seats : a.Passengers, CargoTonnes = a.CargoTonnes, Spec = a.Aircraft,
+                };
+                Assert.AreEqual(CodeLetter.E, t.Design.Letter, id);
+                Assert.IsFalse(regional.Admits(t), id + " at a regional (code C) airport");
+                Assert.IsFalse(lowCost.Admits(t), id + " at a low-cost (code C) airport");
+                Assert.IsTrue(hub.Admits(t), id + " at a hub's code E stands");
+            }
         }
     }
 }

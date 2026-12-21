@@ -27,8 +27,8 @@ namespace OpenSquare.Core.Air
             AirportPartKind.Apron => Pack + "apron-tile",
             AirportPartKind.Stand => Pack + "aircraft-stand",
             AirportPartKind.Terminal => Pack + (part != null && part.Value > 800 ? "terminal-large" : "terminal-small"),
-            AirportPartKind.Tower => Pack + "control-tower",
-            AirportPartKind.FireStation => Pack + "airport-fire-station",
+            AirportPartKind.Tower => Pack + (part != null && part.Value > 0 && part.Value <= SmallTowerM ? "control-tower-small" : "control-tower"),
+            AirportPartKind.FireStation => Pack + (part != null && part.Value > 0 && part.Value <= SmallFireCategory ? "airport-fire-station-small" : "airport-fire-station"),
             AirportPartKind.DeIcingPad => Pack + "deicing-pad",
             AirportPartKind.FuelFarm => Pack + "fuel-farm",
             AirportPartKind.HydrantLine => Pack + "hydrant-pit",
@@ -38,17 +38,30 @@ namespace OpenSquare.Core.Air
             _ => string.Empty,
         };
 
+        /// <summary>A tower up to this tall, metres, is drawn as the small tower (27 m), a fire station up to this category as the two-bay one (#1425's models).</summary>
+        public const int SmallTowerM = 30, SmallFireCategory = 5;
+
+        /// <summary>The footprint of the model a part is drawn with, metres (across its front, deep): a part of another footprint stretches it.</summary>
+        public static (float x, float z) ModelSize(AirportPart p) => p.Kind switch
+        {
+            AirportPartKind.Tower => p.Value > 0 && p.Value <= SmallTowerM ? (15.16f, 10.08f) : (21.91f, 14.08f),
+            AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
+            AirportPartKind.FuelFarm => (95f, 40f),
+            AirportPartKind.BowserBay => (26f, 12f),
+            _ => DefaultSize(p),
+        };
+
         /// <summary>A building part's footprint when it gives none, metres (across its front, deep): the models' sizes.</summary>
         public static (float x, float z) DefaultSize(AirportPart p) => p.Kind switch
         {
             AirportPartKind.Terminal => p.Value > 800 ? (244f, 75f) : (83f, 42f),
-            AirportPartKind.Tower => (21.91f, 14.08f),
-            AirportPartKind.FireStation => (48f, 34f),
+            AirportPartKind.Tower => p.Value > 0 && p.Value <= SmallTowerM ? (15.16f, 10.08f) : (21.91f, 14.08f),
+            AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
             AirportPartKind.Hangar => (153f, 61.6f),
             AirportPartKind.Windsock => (1.2f, 4.56f),
             AirportPartKind.DeIcingPad => (AerodromeCode.StandWidth(p.Letter) + 20f, AerodromeCode.StandDepth(p.Letter) + 20f),
             AirportPartKind.FuelFarm => FuelFarmSize(p.Value),
-            AirportPartKind.BowserBay => (40f, 25f),
+            AirportPartKind.BowserBay => (26f, 12f),
             _ => (0f, 0f),
         };
 
