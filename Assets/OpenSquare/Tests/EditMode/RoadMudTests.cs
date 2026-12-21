@@ -49,6 +49,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void MudDarkensDirtAndGravelButNotPavedSurfaces()
+        {
+            Assert.That(RoadMud.ColourFactor(0f, MudClass.Dirt), Is.EqualTo(1f));
+            Assert.That(RoadMud.ColourFactor(1f, MudClass.Dirt), Is.EqualTo(0.6f).Within(1e-5f));
+            Assert.That(RoadMud.ColourFactor(1f, MudClass.Gravel), Is.EqualTo(0.9f).Within(1e-5f), "gravel a quarter as dark");
+            Assert.That(RoadMud.ColourFactor(1f, MudClass.None), Is.EqualTo(1f));
+            Assert.That(RoadMud.ColourFactor(0.5f, MudClass.Dirt), Is.GreaterThan(RoadMud.ColourFactor(1f, MudClass.Dirt)));
+        }
+
+        [Test]
         public void WalkersAreSlowerOnDryDirtAndGravel()
         {
             Assert.That(RoadMud.DryWalkFactor(MudClass.Dirt), Is.EqualTo(0.8f));

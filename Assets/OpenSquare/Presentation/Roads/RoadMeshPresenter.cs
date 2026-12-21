@@ -56,6 +56,7 @@ namespace OpenSquare.Presentation.Roads
         EntityQuery m_NetworkQuery;
         EntityQuery m_SegmentQuery;
         EntityQuery m_NodeQuery;
+        EntityQuery m_WeatherQuery;
         uint m_BuiltVersion;
         Material[] m_Materials;
         Transform m_ChunkRoot;
@@ -227,8 +228,11 @@ namespace OpenSquare.Presentation.Roads
                 m_NetworkQuery = em.CreateEntityQuery(typeof(RoadNetwork));
                 m_SegmentQuery = em.CreateEntityQuery(typeof(RoadSegment));
                 m_NodeQuery = em.CreateEntityQuery(typeof(RoadNode), typeof(NodeSegment));
+                m_WeatherQuery = em.CreateEntityQuery(typeof(WeatherNow));
                 m_BuiltVersion = 0;
             }
+
+            TintMud();
 
             // The lanes are rebuilt a frame after a road edit: when they change, the junctions draw their track again.
             if (LaneNetworkSystem.Get(em)?.Network != m_LanesFor)
@@ -310,6 +314,45 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        // ------------------------------------------------------------ mud on unpaved surfaces (#1138)
+
+        Color m_DirtDry, m_GravelDry;
+        bool m_MudBased;
+        float m_MudLevel = -1f;
+
+        /// <summary>
+        /// Darkens the dirt and gravel materials by the mud level (<see cref="RoadMud.Level"/>, from the saved
+        /// weather): every dirt and gravel carriageway, path, plate and trail shares the one material each, so
+        /// they all go dark and wet together, gravel a quarter as much. The materials change in place, so
+        /// no mesh is built again; only when the level moves a step.
+        /// </summary>
+        void TintMud()
+        {
+            if (m_Materials == null || !m_WeatherQuery.TryGetSingleton(out WeatherNow now))
+            {
+                return;
+            }
+
+            if (!m_MudBased)
+            {
+                m_DirtDry = m_Materials[RoadMeshBuilder.DirtSubMesh].GetColor(BaseColorId);
+                m_GravelDry = m_Materials[RoadMeshBuilder.GravelSubMesh].GetColor(BaseColorId);
+                m_MudBased = true;
+            }
+
+            float level = RoadMud.Level(now.State);
+            if (level == m_MudLevel)
+            {
+                return;
+            }
+
+            m_MudLevel = level;
+            m_Materials[RoadMeshBuilder.DirtSubMesh].SetColor(BaseColorId, Wet(m_DirtDry, RoadMud.ColourFactor(level, MudClass.Dirt)));
+            m_Materials[RoadMeshBuilder.GravelSubMesh].SetColor(BaseColorId, Wet(m_GravelDry, RoadMud.ColourFactor(level, MudClass.Gravel)));
+        }
+
+        static Color Wet(Color dry, float factor) => new Color(dry.r * factor, dry.g * factor, dry.b * factor, dry.a);
+
         void SetSnow(View view, int step)
         {
             if (view.Snow == step) return;
@@ -327,6 +370,8 @@ namespace OpenSquare.Presentation.Roads
             // On the carriageway's own surface: gravel, setts and earth roads whiten too, not only asphalt (#589).
             Material bare = surface >= 0 && surface < m_Materials.Length ? m_Materials[surface] : m_Materials[0];
             Color colour = bare != null && bare.HasProperty(BaseColorId) ? bare.GetColor(BaseColorId) : AsphaltColor;
+            if (m_MudBased && surface == RoadMeshBuilder.DirtSubMesh) colour = m_DirtDry; // snow lies on dry colours, not the mud's
+            else if (m_MudBased && surface == RoadMeshBuilder.GravelSubMesh) colour = m_GravelDry;
             material = new Material(bare) { name = bare.name + " snow " + step };
             material.SetColor(BaseColorId, Color.Lerp(colour, SnowColor, 0.85f * SnowSteps.Cover(step)));
             m_SnowMaterials.Add(key, material);

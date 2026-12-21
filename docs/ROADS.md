@@ -94,7 +94,7 @@ or gravel is not step-free for wheelchairs and prams (`RoadMud.StepFree`): the
 lane editor's mouse-over on those surfaces for a pavement or cycle lane says
 so, and says it turns to mud (`LaneStripChoices.SurfaceHint`). No simulated
 person uses a wheelchair or pram yet, so step-free is a rule and a hint for
-now. Not yet: mud is not drawn on the road (a darker, wet dirt strip).
+now. Mud is drawn too: `RoadMeshPresenter.TintMud` darkens the dirt and gravel materials with the mud level (dirt to 0.6 of its colour in full mud, gravel to 0.9), so every dirt or gravel carriageway, path and junction plate goes dark and wet together, and dries with the ground; snow lies on the dry colours.
 
 
 junction's plate takes the best-made surface of the roads meeting there

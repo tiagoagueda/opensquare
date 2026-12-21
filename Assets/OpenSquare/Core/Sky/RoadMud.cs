@@ -56,6 +56,13 @@ namespace OpenSquare.Core.Sky
         /// <summary>People on foot keep this share of their speed on a dry unpaved path (dirt 0.8, gravel 0.9).</summary>
         public static float DryWalkFactor(MudClass surface) => surface == MudClass.Dirt ? 0.8f : surface == MudClass.Gravel ? 0.9f : 1f;
 
+        /// <summary>How dark a wet unpaved surface is drawn at full mud: this share of its dry colour is lost on dirt (gravel a quarter of it).</summary>
+        public const float FullMudDarkening = 0.4f;
+
+        /// <summary>The share of its dry colour a surface keeps in this much mud: 1 when dry, 0.6 on dirt in full mud, 0.9 on gravel (#1138).</summary>
+        public static float ColourFactor(float level, MudClass surface) =>
+            1f - FullMudDarkening * Math.Max(0f, Math.Min(1f, level)) * Share(surface);
+
         /// <summary>The mud class of a surface (<see cref="Roads.Lanes.Surface"/>).</summary>
         public static MudClass ClassOf(Roads.Lanes.Surface surface) =>
             surface == Roads.Lanes.Surface.Dirt ? MudClass.Dirt : surface == Roads.Lanes.Surface.Gravel ? MudClass.Gravel : MudClass.None;
