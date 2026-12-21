@@ -206,6 +206,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick) =>
             Reason = Ownership < 0 || Ownership > (int)AirportOwnership.Concession
+                // TRANSLATORS: refusal when a command names an airport owner that does not exist (city, private, concession).
                 ? Translations.Mark("Unknown owner.")
                 : AirportEditor.SetOwnership(entityManager, Number, (AirportOwnership)Ownership);
     }

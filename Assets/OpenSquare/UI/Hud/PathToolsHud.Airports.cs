@@ -128,6 +128,7 @@ namespace OpenSquare.UI
                 return a == null ? null : new AddAirportPartCommand(a.Number, make(points));
             },
             Result = c => c is AddAirportPartCommand add && (add.Added != 0 || add.Reason != null)
+                // TRANSLATORS: "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
                 ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Built.") + Cost(add.CostCents)
                 : null,
         };
