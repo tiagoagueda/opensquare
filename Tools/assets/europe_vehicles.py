@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
+import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
 
 PACKAGE_ID = "core.europe-vehicles"
 PACKAGE_VERSION = "1.4.0"
@@ -1772,7 +1773,8 @@ def spec_toml(v):
     lines += [
         f"doors = {doors}",
         f"boarding_s = {fnum(boarding)}",
-        f"step_free = {'true' if step_free else 'false'}",
+        f"step_free = {'true' if vehicle_boarding.step_free(vid, step_free) else 'false'}",
+    ] + vehicle_boarding.vehicle_lines(vehicle_boarding.resolve(vid, ROLES[vid], seats + standing)) + [  # #1382
         f"loading_min = {fnum(loading)}",
         f"max_units = {units}",
     ] + ([f"gauge_mm = {GAUGE.get(vid, 1435)}"] if v["mode"] == "rail" else []) + (

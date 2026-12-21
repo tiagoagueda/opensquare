@@ -27,6 +27,10 @@ cargo_m3 = 0.0
 doors = 3
 boarding_s = 1.5
 step_free = true
+floor_mm = 350
+door_width_mm = 1300
+door_height_mm = 2000
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 2
 gauge_mm = 900
@@ -73,6 +77,19 @@ wear_pct_per_100k_km = 1.8
 [vehicle_sections]
 joints_m = [3.0, -3.0]
 carried_m = [[7.05], [0.0], [-7.05]]
+
+[[vehicle_doors]]
+count = 1
+floor_mm = 350
+width_mm = 1300
+height_mm = 2000
+accessible = true
+
+[[vehicle_doors]]
+count = 2
+floor_mm = 800
+width_mm = 1000
+height_mm = 1900
 
 [animation]
 parts = ["pantograph:wire"]
