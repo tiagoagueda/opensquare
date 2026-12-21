@@ -54,9 +54,18 @@ namespace OpenSquare.Tests
             var mesh = new RoadMeshBuilder();
             mesh.AddSegment(Bezier3.Line(new float3(0f, 0f, 0f), new float3(0f, 0f, 60f)), 60f, Tube);
             Assert.That(mesh.TrianglesOf(RoadMeshBuilder.BallastSubMesh), Is.Empty, "no brown track bed");
+            // The tubes' collars are in the concrete sub-mesh too (a paler steel): the plinth is the concrete
+            // reaching out past the tubes' skins (and their collars, at most 0.22 m proud of the skin).
+            float skin = 0f;
+            foreach (int i in mesh.TrianglesOf(RoadMeshBuilder.RailSubMesh)) skin = math.max(skin, math.abs(mesh.Vertices[i].x));
             float top = float.MinValue;
-            foreach (int i in mesh.TrianglesOf(RoadMeshBuilder.ConcreteSubMesh)) top = math.max(top, mesh.Vertices[i].y);
-            Assert.That(top, Is.GreaterThan(RoadMeshBuilder.AsphaltY).And.LessThan(1f), "a low plinth");
+            foreach (int i in mesh.TrianglesOf(RoadMeshBuilder.ConcreteSubMesh))
+            {
+                if (math.abs(mesh.Vertices[i].x) > skin + 0.3f) top = math.max(top, mesh.Vertices[i].y);
+            }
+
+            Assert.That(skin, Is.GreaterThan(0f), "the tubes are drawn");
+            Assert.That(top, Is.GreaterThan(RoadMeshBuilder.AsphaltY).And.LessThan(1f), "a low plinth, standing clear of the ground");
             Assert.That(Footings(mesh), Is.EqualTo(0), "no pylons");
         }
 

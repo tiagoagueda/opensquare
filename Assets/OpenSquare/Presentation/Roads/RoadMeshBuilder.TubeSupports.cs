@@ -35,6 +35,13 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>The plinth reaches this far past the tubes on each side, metres.</summary>
         const float PlinthMargin = 0.4f;
 
+        /// <summary>
+        /// The plinth's top over the formation, metres: the round tubes' bottoms
+        /// (<see cref="TubeSize"/>, just under the formation) are bedded in it, so
+        /// it stands clear of the ground rather than lying buried under the tubes.
+        /// </summary>
+        const float PlinthRise = 0.3f;
+
         /// <summary>A pylon's cross-head and column, half their size along the line and the column's across, metres.</summary>
         const float PylonHalfAlong = 0.7f, ColumnHalfAcross = 0.9f;
 
@@ -204,7 +211,7 @@ namespace OpenSquare.Presentation.Roads
         void AddTubePlinth(in Bezier3 centre, float length, float lo, float hi, float underside)
         {
             int steps = math.max(1, (int)math.ceil(length / 3f));
-            float top = AsphaltY + underside;
+            float top = AsphaltY + math.max(underside, PlinthRise);
             for (int i = 0; i < steps; i++)
             {
                 float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;
