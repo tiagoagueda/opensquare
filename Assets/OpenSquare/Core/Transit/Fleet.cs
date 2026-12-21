@@ -226,8 +226,37 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public static class FleetEconomics
     {
-        /// <summary>A repair after a breakdown costs this share of the price (0.5 %: €1 400 for a city bus).</summary>
+        /// <summary>A repair after a breakdown costs this share of the price (0.5 %) when neither its asset nor its kind gives a sum (<see cref="RepairEuros"/>).</summary>
         public const int RepairBp = 50;
+
+        /// <summary>
+        /// A typical corrective repair after a breakdown, euros at 2024 prices, for a vehicle of this mode (for a whole train, a
+        /// set or a coupled unit once): a bus €1 500, a tram €6 000, a metro, monorail or commuter train €8 000, a locomotive-hauled
+        /// train €10 000, a high-speed, maglev or tube train and a ferry €20 000, and a wagon (by its asset's role) €800; 0 when the mode has no figure (#1374).
+        /// </summary>
+        public static double KindRepairEuros(TransitMode mode, string role)
+        {
+            if (role == "wagon") return 800;
+            switch (mode)
+            {
+                case TransitMode.Bus:
+                case TransitMode.Trolleybus:
+                case TransitMode.Coach: return 1_500;
+                case TransitMode.Tram:
+                case TransitMode.LightRail: return 6_000;
+                case TransitMode.Metro:
+                case TransitMode.CommuterRail:
+                case TransitMode.Monorail:
+                case TransitMode.RackRailway: return 8_000;
+                case TransitMode.HeavyRail:
+                case TransitMode.Freight: return 10_000;
+                case TransitMode.HighSpeedRail:
+                case TransitMode.Maglev:
+                case TransitMode.VacuumTube:
+                case TransitMode.Ferry: return 20_000;
+                default: return 0;
+            }
+        }
 
         /// <summary>Days in the workshop: one, plus one for each quarter of its condition gone.</summary>
         public static int RepairDays(int conditionBp) => 1 + (VehicleEconomics.FullBp - Math.Max(0, Math.Min(VehicleEconomics.FullBp, conditionBp))) / 2_500;
@@ -263,6 +292,13 @@ namespace OpenSquare.Core.Transit
             if (s.MaintenanceGrowthPercentPerYear <= 0) s.MaintenanceGrowthPercentPerYear = fill.MaintenanceGrowthPercentPerYear;
             if (s.WearPercentPerYear <= 0) s.WearPercentPerYear = fill.WearPercentPerYear > 0 ? fill.WearPercentPerYear : typical.WearPercentPerYear;
             if (s.WearPercentPer100kKm <= 0) s.WearPercentPer100kKm = fill.WearPercentPer100kKm > 0 ? fill.WearPercentPer100kKm : typical.WearPercentPer100kKm;
+            if (s.RepairEuros <= 0)
+            {
+                // The asset's own sum, else the kind's; a coupled train breaks as often as its units do, so each costs its own.
+                double repair = asset != null && asset.RepairEuros > 0 ? asset.RepairEuros : KindRepairEuros(type.Mode, catalog?.Find(type.AssetId)?.Definition?.Role);
+                s.RepairEuros = repair * Math.Max(1, type.Units);
+            }
+
             if (asset != null && asset.MdbfKm > 0 && s.Depreciation == DepreciationCurve.StraightLine)
             {
                 s.Depreciation = asset.Depreciation;
@@ -297,12 +333,25 @@ namespace OpenSquare.Core.Transit
             return VehicleEconomics.ValueCents(s, v.AgeDays(day));
         }
 
-        /// <summary>Its fixed costs for a year at its age, cents: yearly maintenance (growing with age) and insurance.</summary>
-        public static long YearlyFixedCents(FleetVehicle v, long day) =>
-            VehicleEconomics.MaintenanceCents(SpecOf(v), v.AgeDays(day), VehicleEconomics.DaysPerYear, 0) + TransitVehicleCatalog.InsuranceCentsPerYear;
+        /// <summary>
+        /// Its fixed costs for a year at its age, cents: yearly maintenance (growing with age), what that growth adds to the
+        /// per-km maintenance the lines' running costs charge as new (at the distance it has averaged a year; #1374), and insurance.
+        /// </summary>
+        public static long YearlyFixedCents(FleetVehicle v, long day)
+        {
+            VehicleSpec s = SpecOf(v);
+            long age = v.AgeDays(day);
+            long metresPerYear = v.Metres * VehicleEconomics.DaysPerYear / Math.Max(age, VehicleEconomics.DaysPerYear);
+            return VehicleEconomics.MaintenanceCents(s, age, VehicleEconomics.DaysPerYear, 0)
+                + VehicleEconomics.KmAgeingCents(s, age, metresPerYear) + TransitVehicleCatalog.InsuranceCentsPerYear;
+        }
 
-        /// <summary>A repair's cost, cents.</summary>
-        public static long RepairCents(FleetVehicle v) => v.PriceCents * RepairBp / VehicleEconomics.FullBp;
+        /// <summary>A repair's cost, cents: the asset's or the kind's sum (<see cref="VehicleSpec.RepairEuros"/>), else a share of the price.</summary>
+        public static long RepairCents(FleetVehicle v)
+        {
+            double euros = SpecOf(v).RepairEuros;
+            return euros > 0 ? (long)Math.Round(euros * 100) : v.PriceCents * RepairBp / VehicleEconomics.FullBp;
+        }
 
         /// <summary>Whether it has passed its service life, by age or by distance.</summary>
         public static bool IsPastLife(FleetVehicle v, long day) => VehicleEconomics.IsPastLife(SpecOf(v), v.AgeDays(day), v.Metres);

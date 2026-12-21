@@ -320,7 +320,7 @@ namespace OpenSquare.Core.Assets
         /// <summary>Sound level beside it in normal running, dB(A) at 7.5 m (road: passing at 50 km/h; aircraft at take-off power).</summary>
         public double NoiseDb;
 
-        // ---- [vehicle_costs] (euros at 2025 prices) ----
+        // ---- [vehicle_costs] (euros at 2024 prices) ----
 
         public double PriceEuros;
         /// <summary>Expected service life in years and in km: whichever comes first.</summary>
@@ -338,6 +338,11 @@ namespace OpenSquare.Core.Assets
         public double MaintenanceGrowthPercentPerYear;
         /// <summary>Reliability: mean distance between failures that take it out of service, km, when new and well kept.</summary>
         public double MdbfKm;
+        /// <summary>
+        /// One corrective repair after a breakdown, euros, for the whole vehicle (a whole train for a train); 0: the kind's
+        /// typical figure (<see cref="Transit.FleetEconomics.RepairEuros"/>, #1374).
+        /// </summary>
+        public double RepairEuros;
         /// <summary>Wear: condition lost per year of age and per 100 000 km, percent, when maintained (neglect multiplies it).</summary>
         public double WearPercentPerYear;
         public double WearPercentPer100kKm;
@@ -720,6 +725,7 @@ namespace OpenSquare.Core.Assets
             s.MaintenanceEurosPerYear = num(id, costs, "maintenance_eur_per_year", s.MaintenanceEurosPerYear);
             s.MaintenanceGrowthPercentPerYear = num(id, costs, "maintenance_growth_pct_per_year", s.MaintenanceGrowthPercentPerYear);
             s.MdbfKm = num(id, costs, "mdbf_km", s.MdbfKm);
+            s.RepairEuros = num(id, costs, "repair_eur", s.RepairEuros);
             s.WearPercentPerYear = num(id, costs, "wear_pct_per_year", s.WearPercentPerYear);
             s.WearPercentPer100kKm = num(id, costs, "wear_pct_per_100k_km", s.WearPercentPer100kKm);
             return s;
@@ -802,6 +808,7 @@ namespace OpenSquare.Core.Assets
             w.Set("maintenance_eur_per_year", MaintenanceEurosPerYear);
             w.Set("maintenance_growth_pct_per_year", MaintenanceGrowthPercentPerYear);
             w.Set("mdbf_km", MdbfKm);
+            if (RepairEuros > 0) w.Set("repair_eur", RepairEuros);
             w.Set("wear_pct_per_year", WearPercentPerYear);
             w.Set("wear_pct_per_100k_km", WearPercentPer100kKm);
             Sections?.Write(w);
