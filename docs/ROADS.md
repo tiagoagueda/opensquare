@@ -664,6 +664,10 @@ on both pieces. A road with an end on a road 6 m or more above the ground
 with, it is built as "constant slope, elevated where high", its free end on
 the ground, so it comes down at an even grade on structures and then on an
 embankment, never as earth piled under the deck (the road tool says so).
+The embankment reaches each span's abutment to within 0.25 m: the profile
+graded has a point at each end of a span and one just outside it
+(`RoadGrading.CurveProfile` with spans, issue #1238), where a point every
+4 m alone left up to 4 m of road in the air before the abutment.
 A ramp steeper than its class allows is refused, and the road tool says how
 long it must be (its rise over the grade limit). Where a bridge ends in the
 air, at a junction or a dead end, it stands on a pier rather than an

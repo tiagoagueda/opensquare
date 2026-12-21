@@ -1737,6 +1737,18 @@ namespace OpenSquare.Simulation.Roads
                         ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price, tunnel)
                         : WidenBridges(em, segment, map, profile, structureWidth, context, out price);
                     structures += price;
+                    // Graded right up to the abutments (#1238): a point at each end of each span, and one just outside it.
+                    if (em.HasBuffer<RoadBridgeSpan>(segment))
+                    {
+                        DynamicBuffer<RoadBridgeSpan> stored = em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true);
+                        var spans = new List<float2>(stored.Length);
+                        for (int i = 0; i < stored.Length; i++) spans.Add(new float2(stored[i].T0, stored[i].T1));
+                        if (spans.Count > 0)
+                        {
+                            profile = RoadGrading.CurveProfile(data.Curve, spans, out structure);
+                            if (tunnel != null) tunnel = UndergroundTunnels.InTunnel(em, segment, map, profile);
+                        }
+                    }
                 }
 
                 if (walls)

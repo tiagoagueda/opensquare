@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using Unity.Mathematics;
@@ -112,6 +113,56 @@ namespace OpenSquare.Simulation.Roads
             for (int k = 0; k < n; k++)
             {
                 points[k] = curve.Position(k / (float)(n - 1));
+            }
+
+            return points;
+        }
+
+        /// <summary>How far short of a bridge's span the ground under the road is graded, metres (#1238): the gap at its abutment.</summary>
+        public const float SpanEndGap = 0.25f;
+
+        /// <summary>
+        /// The profile of a segment as built (<see cref="CurveProfile(in Bezier3)"/>) with a point at each end of its bridges'
+        /// <paramref name="spans"/> (curve parameters, from and to) and one <see cref="SpanEndGap"/> outside it, and which points the
+        /// spans carry (#1238). The grading takes a piece of profile with a carried end as carried and leaves the ground under it
+        /// alone, so without these points the embankment stopped up to a <see cref="Step"/> short of the abutment, the road in the air there.
+        /// </summary>
+        public static float3[] CurveProfile(in Bezier3 curve, IReadOnlyList<float2> spans, out bool[] onStructure)
+        {
+            float length = math.max(curve.Length(), 1e-3f);
+            int n = math.max(2, (int)math.ceil(length / Step)) + 1;
+            var ts = new List<float>(n + 4 * (spans?.Count ?? 0));
+            for (int k = 0; k < n; k++) ts.Add(k / (float)(n - 1));
+            float gap = SpanEndGap / length;
+            if (spans != null)
+            {
+                foreach (float2 span in spans)
+                {
+                    float a = math.clamp(math.min(span.x, span.y), 0f, 1f), b = math.clamp(math.max(span.x, span.y), 0f, 1f);
+                    ts.Add(a);
+                    ts.Add(b);
+                    if (a - gap > 0f) ts.Add(a - gap);
+                    if (b + gap < 1f) ts.Add(b + gap);
+                }
+            }
+
+            ts.Sort();
+            var kept = new List<float>(ts.Count);
+            foreach (float t in ts)
+            {
+                if (kept.Count == 0 || t - kept[kept.Count - 1] > 1e-6f) kept.Add(t);
+            }
+
+            var points = new float3[kept.Count];
+            onStructure = new bool[kept.Count];
+            for (int k = 0; k < kept.Count; k++)
+            {
+                points[k] = curve.Position(kept[k]);
+                if (spans == null) continue;
+                foreach (float2 span in spans)
+                {
+                    if (kept[k] >= math.min(span.x, span.y) - 1e-6f && kept[k] <= math.max(span.x, span.y) + 1e-6f) onStructure[k] = true;
+                }
             }
 
             return points;
