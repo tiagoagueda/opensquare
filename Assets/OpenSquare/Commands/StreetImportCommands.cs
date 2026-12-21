@@ -316,8 +316,8 @@ namespace OpenSquare.Commands
                 foreach (OsmStreetPiece piece in Pieces)
                 {
                     if (piece.Points == null || piece.Points.Length < 2) continue;
-                    if (piece.StartControl != OsmStreetControl.None) ApplyControl(entityManager, piece.A, piece.Points[1], piece.StartControl);
-                    if (piece.EndControl != OsmStreetControl.None) ApplyControl(entityManager, piece.D, piece.Points[piece.Points.Length - 2], piece.EndControl);
+                    if (piece.StartControl != OsmStreetControl.None) ApplyControl(entityManager, piece.A, piece.Points[1], piece.StartControl, piece.Profile);
+                    if (piece.EndControl != OsmStreetControl.None) ApplyControl(entityManager, piece.D, piece.Points[piece.Points.Length - 2], piece.EndControl, piece.Profile);
                 }
 
                 ImportPhases.Stop("batch: signals and crossings", controls);
@@ -357,16 +357,30 @@ namespace OpenSquare.Commands
         /// <summary>Signals and crossings applied (issue #566).</summary>
         public int Controls { get; private set; }
 
+        /// <summary>Toll barriers and electronic tolls applied (#1369).</summary>
+        public int Tolls { get; private set; }
+
         /// <summary>
         /// OSM's control at a street's end (issue #566), mapped to the junction
         /// settings the player has: signals at the node (when it is still the
         /// game's choice), and a marked or unmarked crossing over the street's
         /// arm there (only one arm of a node of two, a crossing in mid-street).
+        /// A toll booth or gantry on a motorway or trunk road (#1369) is a toll
+        /// barrier or an electronic toll at its node, charging the ruleset's
+        /// default for the road's class, where the node joins two roads (a toll
+        /// is a point along one road): at a junction of three or more it is
+        /// left as it is, and the audit tells it (<c>toll-not-imported</c>).
         /// </summary>
-        void ApplyControl(EntityManager em, NVector2 end, NVector2 inward, OsmStreetControl control)
+        void ApplyControl(EntityManager em, NVector2 end, NVector2 inward, OsmStreetControl control, OsmStreetProfile profile)
         {
             Entity node = RoadNetworkEditor.FindNode(em, At(end), 1f);
             if (node == Entity.Null) return;
+            if ((control & OsmStreetControl.Toll) != 0 && OsmStreetNetwork.TakesTolls(profile) && JunctionEditor.Get(em, node).IsAuto &&
+                TollDefaults.Imported(control, profile.Class) is JunctionSettings toll &&
+                JunctionSettings.Allowed(toll.Control, JunctionArms.VehicleArms(em, node)))
+            {
+                if (JunctionEditor.Set(em, node, toll)) Tolls++;
+            }
             if ((control & OsmStreetControl.Signals) != 0 && JunctionEditor.Get(em, node).IsAuto &&
                 JunctionSettings.Allowed(IntersectionControl.Signal, JunctionArms.VehicleArms(em, node)))
             {

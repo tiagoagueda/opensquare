@@ -321,6 +321,14 @@ namespace OpenSquare.Scripting
         public long LinkMinCurveRadiusCm { get; internal set; }
 
         /// <summary>
+        /// What a toll imported on a road of this class charges until there is a toll policy (#1369), in cents, from
+        /// `toll` (euros, or the ruleset's currency); 0 when left out: nothing to pay. And how long a vehicle stops
+        /// at its toll barrier, in milliseconds, from `toll_stop` (seconds); 0 when left out: the game's 12 s.
+        /// </summary>
+        public long TollCents { get; internal set; }
+        public int TollStopMs { get; internal set; }
+
+        /// <summary>
         /// The game's own kind of road this class governs (`local`, `collector`,
         /// `arterial`, `rural`, `trunk`, `motorway` or `footway`), from `game_class`;
         /// empty when the class governs none. Its grade and clearance limits apply

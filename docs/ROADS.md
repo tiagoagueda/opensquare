@@ -2745,6 +2745,22 @@ zebra, `crossing=marked|uncontrolled`, or plain `highway=crossing`) or
 `Unmarked`. Further from a junction the street gets a node of its own
 there, with its signals, or a crossing over one of its two arms.
 
+**Tolls** (issue #1369) come from OSM's `barrier=toll_booth` and
+`highway=toll_gantry` nodes, asked for in a small query of each square of
+their own (`Cache/osm/tolls1_*.osm`, so squares cached before keep
+serving). On a motorway or trunk road or their slip roads, a booth is a
+toll barrier at its node (every vehicle stops and pays) and a gantry an
+electronic toll (vehicles pay without stopping). The street always gets a
+node of its own there, never the junction near it, as a toll is a point
+along one road; a booth on a node OSM already joins roads at is left where
+it is, and set only when that node joins two roads (`JunctionSettings`
+allows a toll nowhere else). Until there is a toll policy each charges the
+ruleset's default for its road's class (`toll` and `toll_stop` of the road
+classes, [RULESETS.md](RULESETS.md); Portugal's motorways 2 €), and the
+player changes any of them with the junction tool. A booth or gantry on
+any other road (a car park's booth on a service road) is left out. Nothing
+draws them yet (#1370).
+
 **Tram tracks** in the street: a street tagged `railway=tram` or
 `embedded_rails=tram`, or one a `railway=tram` way runs along (most of the
 street's nodes within 4 m of it), is built with the street's tram option
@@ -3154,7 +3170,11 @@ What it checks:
   40 m apart, traffic of one able to run on into the other
   (`road-cut-in-two`, a warning; where OSM's pieces end there too, a road
   between them of a class the import was told to leave out, as a roundabout
-  over a motorway's tunnel, #1238), a junction OSM does not have, where the
+  over a motorway's tunnel, #1238), tolls (a summary line counting OSM's
+  toll booths and gantries in the map against the game's toll barriers and
+  electronic tolls; `toll-not-imported`, a warning, for each of OSM's on a
+  motorway or trunk road with no toll of the game's within 3 m, with why;
+  `toll-left-out`, a note, for each on another road, #1369), a junction OSM does not have, where the
   import's streets cross on two levels and the game has a node with arms
   along both (`joined-not-in-osm`, a warning with the OSM way on top; no
   route check sees it, as it joins too much, #1205, #1206), railways of

@@ -107,6 +107,7 @@ namespace OpenSquare.Scripting
             Core.Transport.DeliveryWindows.RulesetDefault = ruleset?.Traffic?.LorryDeliveryWindow; // issue #182
             Core.Roads.RoadCurves.Set(ruleset == null ? null : RoadCurvesOf(ruleset));
             Core.Roads.RoadCurves.SetLinks(ruleset == null ? null : LinkCurvesOf(ruleset)); // issue #1244
+            Core.Roads.TollDefaults.Set(ruleset == null ? null : TollsOf(ruleset)); // issue #1369
             Core.Roads.Bridges.BridgeRules.Current = ruleset?.Bridges;
             Core.Traffic.TrafficPriorityRules.Current = ruleset == null ? null : TrafficPriorityRulesOf(ruleset);
             Core.Disasters.DisasterRules.Current = ruleset?.Disasters; // issue #342; null is the defaults
@@ -175,6 +176,19 @@ namespace OpenSquare.Scripting
             RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
             if (rule == null || rule.LinkDesignSpeedKmh <= 0) return null;
             return ((float)rule.LinkDesignSpeedKmh, rule.LinkMinCurveRadiusCm / 100f);
+        };
+
+        /// <summary>
+        /// What an imported toll charges on each kind of road (#1369), in cents, and its barrier's stop in milliseconds,
+        /// from the ruleset's road classes that name a <c>game_class</c> and a <c>toll</c> (the first class naming a kind
+        /// wins); null where none does.
+        /// </summary>
+        public static Func<Core.Roads.Lanes.RoadClass, (int cents, int stopMs)?> TollsOf(Ruleset ruleset) => roadClass =>
+        {
+            string wanted = roadClass.ToString();
+            RoadClassRule rule = ruleset.Traffic?.RoadClasses?.FirstOrDefault(c => string.Equals(c.GameClass, wanted, StringComparison.OrdinalIgnoreCase));
+            if (rule == null || rule.TollCents <= 0) return null;
+            return ((int)Math.Min(rule.TollCents, int.MaxValue), rule.TollStopMs);
         };
 
         /// <summary>

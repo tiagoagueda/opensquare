@@ -1039,7 +1039,10 @@ the railways of the same squares (`railway=rail|narrow_gauge|light_rail|subway`;
 issue #206). Streets and railways of a square come in one query, cached as
 `Cache/osm/streetsrail1_*.osm` (issue #1082); a square cached by an older
 build as `streets_*.osm` and `railways_*.osm` is used as it is. A map imported before then has
-no railways until it is imported again. When a new game imports the existing
+no railways until it is imported again. Each square's toll booths and gantries come
+in a small query of their own, cached as `Cache/osm/tolls1_*.osm`, and are
+merged in with the streets (issue #1369); a map built before then has no
+tolls until it is built again. When a new game imports the existing
 city (below), `CityImport` reads it (`OsmStreetNetwork`,
 same projection as water and land use) and builds the streets through the
 road editor, as if drawn by hand. How tags become lanes and how bridges,

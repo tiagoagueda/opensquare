@@ -287,6 +287,24 @@ namespace OpenSquare.Core.Roads.Osm
                 ? StreetsAndRailsFileName(west, south)
                 : string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}_hw-{3}.osm", west, south, TileDegrees, highways.FileKey);
 
+        /// <summary>
+        /// One query for a square's toll booths and gantries (#1369): the nodes alone, with their tags. The streets'
+        /// query gives its ways' geometry but no node tags but the signals' and crossings', and squares cached before
+        /// tolls were imported keep serving, so the tolls come in a small answer of their own, cached as
+        /// <see cref="TollsFileName"/> and merged with the streets (<see cref="Merge"/>). Every class's: a filter of
+        /// road classes keeps the ways out, and a toll on a way left out is never applied.
+        /// </summary>
+        public static string TollsQuery(double west, double south, double east, double north)
+        {
+            string box = Box(west, south, east, north);
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
+                   "(node[\"barrier\"=\"toll_booth\"]" + box + ";node[\"highway\"=\"toll_gantry\"]" + box + ";);out body;";
+        }
+
+        /// <summary>Cache file of a square's toll nodes (#1369), on the same grid as <see cref="StreetsAndRailsFileName(double, double)"/>.</summary>
+        public static string TollsFileName(double west, double south) =>
+            string.Format(CultureInfo.InvariantCulture, "tolls1_{0:0.000}_{1:0.000}_{2:0.###}.osm", west, south, TileDegrees);
+
         /// <summary>An Overpass bounding box (south, west, north, east).</summary>
         static string Box(double west, double south, double east, double north) =>
             string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
@@ -651,7 +669,11 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            // Tolls on motorways and trunk roads kept, the rest let go (#1369, OsmStreetNetwork.Tolls.cs).
+            SortTolls(ways, positions, controls, min, max);
+
             // Signals and crossings (issue #566): near a junction they are the junction's; elsewhere the game puts a node there.
+            // A toll is always a node of its own (#1369): a point along one road, never moved onto a junction near it.
             var junctionSignals = new HashSet<long>();
             var endCrossings = new Dictionary<(long way, long node, int side), OsmStreetControl>();
             if (controls.Count > 0)
@@ -663,6 +685,12 @@ namespace OpenSquare.Core.Roads.Osm
                     for (int i = 1; i < way.Nodes.Count - 1; i++)
                     {
                         if (!controls.TryGetValue(way.Nodes[i], out OsmStreetControl control) || uses[way.Nodes[i]] >= 2) continue;
+                        if ((control & OsmStreetControl.Toll) != 0)
+                        {
+                            forced.Add(way.Nodes[i]);
+                            continue;
+                        }
+
                         long junction = NearestJunction(way, i, uses, positions, out int side);
                         if (junction == 0)
                         {
@@ -680,7 +708,7 @@ namespace OpenSquare.Core.Roads.Osm
                     }
                 }
 
-                foreach (long n in forced) uses[n] += 2;
+                foreach (long n in forced) if (uses[n] < 2) uses[n] += 2;   // once, should two ways pass through it
             }
 
             Lap("junctions and controls");
@@ -780,6 +808,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             merged = MergedPositions(positions, parent, Root, nodeRanks);
+            PlaceTolls(merged, Root);
             Lap("merge close junctions");
 
             // Signals belong to the junction they were merged into; a crossing to the street it is on, at that end.

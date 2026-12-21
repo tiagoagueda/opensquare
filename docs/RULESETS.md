@@ -914,6 +914,15 @@ the class's slip roads' own limits (issue #1244): imported OSM `motorway_link`, 
 (left out: the class's `max_grade`), are designed for `link_design_speed` (left out: 60 km/h,
 never above the class's `design_speed`) and curve to `link_min_curve_radius` (left out: the
 standard radius of that speed).
+`toll` (in the ruleset's currency, 0 to 1000) and `toll_stop` (seconds, 0 to
+300) are what a toll imported from OSM on a road of that kind charges until
+there is a toll policy, and how long a vehicle stops at its barrier (issue
+#1369): a `barrier=toll_booth` node becomes a toll barrier, a
+`highway=toll_gantry` node an electronic toll that charges without
+stopping. Left out, an imported toll charges nothing and its barrier stops
+for the game's 12 s; the player sets any toll with the junction tool.
+Portugal's `autoestrada` charges 2 and its `en` 1, the default rules the
+same, France's `autoroute` 3 and its `rd` none (estimates).
 `lamps` (`"lit"`, `"auto"` or `"dark"`) gives new roads of that kind their
 street lamps (issue #1146): lit the whole way, automatic (lit through towns,
 near junctions and in tunnels, dark across open country) or none. Left out,
