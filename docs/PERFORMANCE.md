@@ -76,9 +76,20 @@ guaranteed-one-tick rule matters: the budget keeps the picture going, game time 
 the 16 ms worst tick of the budget table below. The cause is not known: issue #1361. The first tick after loading took 3 s
 and the first frames 18 s (a load).
 
-**Not yet measured:** the Reduced and Light simulation detail (#816). In this run the script could not find the pause menu's
-detail buttons in a loaded city (they were found in the demo town), so those stretches ran at Full detail; the table under
-"Simulation detail" is still design figures.
+**Simulation detail (#816), same town, same machine, 1x.** The menu button of the top bar opens the pause menu in a loaded
+city (Esc did not open it there, so the old script never found the detail buttons); the buttons are then found. The menu
+leaves the game paused, so the script presses 1x again. Each stretch lasts 40 s:
+
+| Detail | Ticks median / 95th | Ticks over 33 ms, per 10 s | Worst tick | Speed reached | Frames (median, rate) |
+| --- | --- | --- | --- | --- | --- |
+| Full | 1.5 to 2.5 ms / 21 to 31 ms | 5 to 10 | 0.57 to 2.7 s | 0.85 to 0.99x | 36 to 60 ms, 10 to 23 a second |
+| Reduced and Light | 1.7 ms / 26 to 31 ms | 6 to 16 | 0.69 to 1.6 s | 0.93 to 0.99x | 36 to 40 ms, 19 to 22 a second |
+
+On this town the lighter settings are not told apart from Full by the tick: the median is the same 1.5 to 2 ms and the slow
+ticks keep coming (#1361). The frame rate is a little steadier, within the spread of the Full stretches. Reduced and Light
+were not separated in the reading, as they gave the same figures. So the size table under "Simulation detail" stays a design
+figure: a city limited by its vehicles and people (tens of thousands of residents, not the shipped scenario) has not been
+measured yet.
 
 ### Texture, filtering and shadow quality (issue #1268)
 
@@ -217,7 +228,8 @@ as a command, so every machine of a shared game runs the same agents.
 | Reduced | One in 2 | Up to about 250,000 |
 | Light | One in 4 | Up to about 500,000 |
 
-The sizes are design figures, not yet measured: each step halves the
+The sizes are design figures; the shipped Congested town was measured at all three settings (see "Measured on
+frigg") and showed no difference, being too small. Each step halves the
 vehicles and people on the streets, so a city twice the size keeps them
 within the 20,000 agents of the targets above. The rest of the simulation
 (households, firms, the economy) does not shrink with it.
