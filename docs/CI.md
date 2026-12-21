@@ -1147,8 +1147,9 @@ run checks it (#975), not a playtest: `Tools/hudrun/alpha-bar.txt`, played and j
   `alpha-bar.png`), the player log and `alpha-bar-summary.txt` in
   `Logs\alpha-bar` (`-Out` for another folder).
 
-First pass: on 21 December 2026 on frigg (a slow laptop, own profile, `-Offscreen`) before freyja
-confirmed it; see the issue for the numbers.
+First pass: on 21 December 2026 on frigg (a slow laptop, own profile, `-Offscreen`, `-NoSave`) it passed
+in 15.8 minutes with 2 residents and 3 buildings (3 low residential) and no log errors. A run on freyja has not
+confirmed it yet, so frigg's pass is the only evidence for now.
 
 **Before a tag**, run it against a release build (`OPENSQUARE_RELEASE=1`,
 see "Releases"): a dry run of the release workflow gives one as the artifact

@@ -14,15 +14,19 @@ press status.speed.3
 wait 40
 note Reduced detail at 1x
 press status.speed.1
-note Esc opens the pause menu; in a loaded city a briefing or card may take the first Esc (#816)
-key-until Escape pause.detail.reduced 3
+note The menu button of the top bar opens the pause menu (Esc did not in a loaded scenario town, #816)
+press status.menu
 press pause.detail.reduced
 key Escape
+note Back to 1x: the pause menu leaves the game paused
+press status.speed.1
 wait 40
 note Light detail at 1x
-note Esc opens the pause menu; in a loaded city a briefing or card may take the first Esc (#816)
-key-until Escape pause.detail.light 3
+note The menu button of the top bar opens the pause menu (Esc did not in a loaded scenario town, #816)
+press status.menu
 press pause.detail.light
 key Escape
+note Back to 1x: the pause menu leaves the game paused
+press status.speed.1
 wait 40
 quit
