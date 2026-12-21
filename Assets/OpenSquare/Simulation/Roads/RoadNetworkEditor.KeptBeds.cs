@@ -111,6 +111,24 @@ namespace OpenSquare.Simulation.Roads
             return strip;
         }
 
+        /// <summary>
+        /// The beds an import's grading keeps of every road whose bounds meet <paramref name="box"/> (min x, min z, max x, max z),
+        /// with the segment each is of, as <see cref="KeptBeside"/> reads them: for the network audit's heights.tsv (#1238).
+        /// </summary>
+        public static List<(Entity Segment, KeptBeds.Strip Strip)> KeptNear(EntityManager em, float4 box)
+        {
+            var list = new List<(Entity, KeptBeds.Strip)>();
+            foreach ((Entity entity, RoadSegment data) in SegmentsNear(em, box))
+            {
+                if (!em.HasComponent<RoadCrossSectionInfo>(entity)) continue;
+                float half = em.GetComponentData<RoadCrossSectionInfo>(entity).HalfWidth;
+                if (Apart(data.Curve.BoundsXZ(), box, half)) continue;
+                foreach (KeptBeds.Strip strip in StripsOf(em, entity, data, half)) list.Add((entity, strip));
+            }
+
+            return list;
+        }
+
         enum Kept : byte { Ground, Deck, Tunnel }
 
         /// <summary>
