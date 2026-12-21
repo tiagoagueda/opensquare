@@ -281,6 +281,7 @@ namespace OpenSquare.Scripting
                 r.Bridges = ReadBridges(reader);
                 r.Tunnels = ReadTunnels(reader);
                 r.Transit = ReadTransit(reader);
+                r.ReadPlatformTables(reader); // #1384, #1385: platforms, price_factors and the part cost tables (RulesetPlatforms.cs)
                 r.SchoolCalendar = ReadSchoolCalendar(reader);
                 r.PublicHolidays = ReadPublicHolidays(reader);
                 r.Disasters = ReadDisasters(reader);
