@@ -786,9 +786,54 @@ namespace OpenSquare.Simulation.Transport
 
             m_NewlyCut.Clear();
             m_Restored.Clear();
+
+            foreach (int line in m_NewlyUnfed)
+            {
+                // TRANSLATORS: A text in the transport system. {0} is the line
+                NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} has no power feed", line),
+                    Translations.T("Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."));
+            }
+
+            m_NewlyUnfed.Clear();
         }
 
         readonly Dictionary<int, Entity> m_LineDepot = new Dictionary<int, Entity>();
+        readonly Dictionary<int, Entity> m_ThirdRailLines = new Dictionary<int, Entity>();
+        readonly Dictionary<int, int> m_ThirdRailMisses = new Dictionary<int, int>();
+        readonly List<int> m_NewlyUnfed = new List<int>();
+
+        /// <summary>Checks of a third-rail line's depot (every few seconds) without a feed before the line is told so.</summary>
+        const int ThirdRailChecksBeforeWarning = 3;
+
+        /// <summary>
+        /// Third-rail lines run whether or not their depot is connected to the city's grid (#1373, X19: old games' metros had no
+        /// feed to lose), but their depot draws like a wire's, so a depot that stays unconnected for a few checks is warned of
+        /// once, until it is connected.
+        /// </summary>
+        void CheckThirdRailFeeds(EntityManager em)
+        {
+            foreach (KeyValuePair<int, Entity> kv in m_ThirdRailLines)
+            {
+                if (DepotPowered(em, kv.Value))
+                {
+                    m_ThirdRailMisses.Remove(kv.Key);
+                    continue;
+                }
+
+                int misses = m_ThirdRailMisses.TryGetValue(kv.Key, out int n) ? n + 1 : 1;
+                m_ThirdRailMisses[kv.Key] = System.Math.Min(misses, ThirdRailChecksBeforeWarning + 1);
+                if (misses == ThirdRailChecksBeforeWarning) m_NewlyUnfed.Add(kv.Key);
+            }
+
+            // A line taken away forgets its count.
+            var gone = new List<int>();
+            foreach (int line in m_ThirdRailMisses.Keys)
+            {
+                if (!m_ThirdRailLines.ContainsKey(line)) gone.Add(line);
+            }
+
+            foreach (int line in gone) m_ThirdRailMisses.Remove(line);
+        }
         readonly Dictionary<Entity, (float3 at, long watts)> m_Traction = new Dictionary<Entity, (float3, long)>();
         ulong m_NextTractionTick;
 
@@ -807,6 +852,7 @@ namespace OpenSquare.Simulation.Transport
                 m_NextTractionTick = tick + (ulong)(5 * SimConstants.TicksPerSecond);
                 m_Traction.Clear();
                 m_LineDepot.Clear();
+                m_ThirdRailLines.Clear();
                 foreach ((Entity _, BusLine line) in TransportEditor.Lines(em))
                 {
                     TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleTypeId);
@@ -818,12 +864,15 @@ namespace OpenSquare.Simulation.Transport
                         m_Traction[line.Depot] = m_Traction.TryGetValue(line.Depot, out (float3 at, long watts) bd) ? (depotAt, bd.watts + plugs) : (depotAt, plugs);
                     }
 
-                    if (type == null || !type.UsesWire || !em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
+                    if (type == null || !type.DrawsFromGrid || !em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
                     {
                         continue;
                     }
 
-                    m_LineDepot[line.Number] = line.Depot;
+                    // A third-rail line loads the grid like a wire, but is not stopped by it (#1373): a loaded game's
+                    // metros have no feed to lose, so an unconnected depot gets a warning instead (CheckThirdRailFeeds).
+                    if (type.UsesWire) m_LineDepot[line.Number] = line.Depot;
+                    else if (!OnNationalGrid(em, line.Depot)) m_ThirdRailLines[line.Number] = line.Depot;
                     // A maglev's or vacuum tube's guideway (#420) is fed from the city's grid along it, whoever owns the line.
                     bool guideway = Traction.GuidewayWatts(type, 1) > 0;
                     if (!guideway && OnNationalGrid(em, line.Depot))
@@ -855,6 +904,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 TractionPower.SetLoads(loads);
+                CheckThirdRailFeeds(em);
             }
 
             foreach (KeyValuePair<int, Entity> kv in m_LineDepot)

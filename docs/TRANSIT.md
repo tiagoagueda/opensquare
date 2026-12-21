@@ -1015,6 +1015,24 @@ trolleybus), and in a shortage it is shed after homes and shops. While a
 depot has no power its trams stand where they are and its trolleybuses run
 on their batteries.
 
+**Third rail on the grid** (#1373). A metro or train on a third rail loads the
+city's grid like a wire: its depot draws its energy per km times 18 km/h for
+each vehicle out (`TransitVehicleType.DrawsFromGrid`, `Traction.LineWatts`), so a
+line of 4-car metro trains out is about 200 kW more. Unlike a tram, a
+third-rail line keeps running when its depot has no feed (a game saved before
+this had metros no substation to lose): a depot still not connected after a
+few checks gets one warning, "Line N has no power feed", until a power line
+reaches it. Railways of the state or region draw on the national grid, as
+before, not the city's. Not yet (#1379): the load follows each line's real
+average speed instead of 18 km/h; shunters are charged by the hour as well as
+the kilometre; hotel load, climate and regeneration.
+
+**Energy per car** (#1373). `primary_per_km` is one car's in every vehicle
+file, as its price and maintenance are, and a train adds its cars up
+(docs/ASSETS.md, "Vehicles"). The cost a km is maintenance plus energy at the
+ruleset's prices (`road_costs.energy`, docs/RULESETS.md), read when it is
+shown or charged, so a ruleset's prices reach vehicles made before it.
+
 **Depots.** A tram depot (`tram.depot`, 12 trams, or `tram.depot.small`, 4
 trams, with a smaller yard and a lower price a tram, about 1 million, for a first line) must have its gate on a
 street with tram track; tram stops are the ordinary bus stops, beside
@@ -2756,7 +2774,8 @@ Fares are charged as trips choose public transport. By the line's operator:
 | Authority (region, state) | not the municipality's | not the municipality's | none |
 
 Running costs come from the vehicle spec: maintenance and energy per km
-(diesel at €1.50 a litre, electricity at €0.15 a kWh), a driver at €28 an
+(diesel at €1.10 a litre on rails and €1.40 on roads, electricity at €0.14 a kWh,
+the ruleset's `road_costs.energy`, #1373), a driver at €28 an
 hour with overheads. The municipal company buys its vehicles and pays
 their yearly maintenance (growing with age) and €3 000 insurance each (see
 "Fleet"). Depots and stops keep their own upkeep (`transport.facilities`).

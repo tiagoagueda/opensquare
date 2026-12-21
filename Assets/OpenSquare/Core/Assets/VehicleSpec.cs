@@ -302,7 +302,7 @@ namespace OpenSquare.Core.Assets
         // ---- [vehicle_energy] ----
 
         public EnergySource Primary;
-        /// <summary>Primary energy drawn per km in normal service, in the source's unit (<see cref="UnitOf"/>).</summary>
+        /// <summary>Primary energy drawn per km in normal service, in the source's unit (<see cref="UnitOf"/>): per car, a train adds its cars up (#1373).</summary>
         public double PrimaryPerKm;
         /// <summary>Range on a full primary store, km; 0 when it is not stored (wires, rails, muscle, wind).</summary>
         public double PrimaryRangeKm;

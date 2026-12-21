@@ -403,7 +403,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// The freight train of a locomotive and its wagons: the consist's masses,
-        /// prices, upkeep and energy (the locomotive's), its length, the lower top
+        /// prices, upkeep and energy (each locomotive's), its length, the lower top
         /// speed of the two and of <see cref="RailFreight.MaxSpeedKmh"/>, and the
         /// wagons' payload. A two-ended locomotive (<see cref="TwoEnded"/>, #1228)
         /// is at each end, its wagons between; stock on track of its own (a vacuum
@@ -432,6 +432,12 @@ namespace OpenSquare.Core.Transit
             s.PriceEuros = l.Spec.PriceEuros * locos + ws.PriceEuros * wagons;
             s.MaintenanceEurosPerKm = l.Spec.MaintenanceEurosPerKm * locos + ws.MaintenanceEurosPerKm * wagons;
             s.MaintenanceEurosPerYear = l.Spec.MaintenanceEurosPerYear * locos + ws.MaintenanceEurosPerYear * wagons;
+            // Each locomotive draws its own energy a kilometre, as it costs its own price (#1373); wagons draw none.
+            s.PrimaryPerKm = l.Spec.PrimaryPerKm * locos;
+            s.SecondaryPerKm = l.Spec.SecondaryPerKm * locos;
+            s.Co2GramsPerKm = l.Spec.Co2GramsPerKm * locos;
+            s.NoxGramsPerKm = l.Spec.NoxGramsPerKm * locos;
+            s.ParticulatesMgPerKm = l.Spec.ParticulatesMgPerKm * locos;
 
             TransitVehicleType t = TransitVehicleCatalog.FromSpec(id, l.Name, TransitMode.Freight, loco.FullId, s);
             t.Cars = wagons + locos;
