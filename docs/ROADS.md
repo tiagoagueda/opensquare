@@ -1366,7 +1366,16 @@ Players' roads are never among them.
   keeps its edge and lane lines across it (dashed between lanes, solid beside
   a bus lane), so a road crossing the carriageways reads as crossing them
   (#1238: at Lumiar a slip road crosses the avenue's near carriageway on the
-  level to reach the far one, as OSM has it).
+  level to reach the far one, as OSM has it). A carriageway that turns
+  through it, crosses it over several of its nodes, or goes on as a road with
+  more lanes or fewer keeps its two edge lines, solid, round one smooth curve
+  from its end to the road it goes on on: it follows the one-way road that
+  turns least at each node (at most 120 degrees), over the short pieces, to
+  a road heading at most 110 degrees off its own, so a U-turn gets none; where
+  two come to the same road, only the one that turns less. No such edge is
+  drawn across the lines of a carriageway that runs straight on (#1238: at
+  Sacavém a dual carriageway turns a hard corner past a small turning loop,
+  all one surface, and its lines stopped at the surface's edge).
 
 These nodes have no plate and no junction paint. A node keeps its plate where
 another kind of road meets, where four or more roads meet, where the slip

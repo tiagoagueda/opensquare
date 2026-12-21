@@ -476,6 +476,7 @@ namespace OpenSquare.Core.Roads
         {
             var lines = new List<CrossLine>();
             if (Crossroads == null) return lines;
+            var straight = new HashSet<(int, int)>();
             for (int into = 0; into < Pieces.Count; into++)
             {
                 int n = Pieces[into].End;
@@ -501,12 +502,116 @@ namespace OpenSquare.Core.Roads
                             bool bus = between && (a.Lanes[la[k - 1]].Type == LaneType.Bus || a.Lanes[la[k]].Type == LaneType.Bus);
                             lines.Add(new CrossLine { A = pa + ra * oa, B = pb + rb * ob, Dashed = between && !bus, Speed = a.SpeedLimit });
                         }
+
+                        straight.Add((into, onto));
                     }
                 }
             }
 
+            TurningEdges(group, straight, lines);
             return lines;
         }
+
+        /// <summary>A carriageway is followed through a crossroads on the piece that turns least off it, up to this many degrees at each node.</summary>
+        const float FollowDegrees = 120f;
+
+        /// <summary>Its way out of the crossroads heads no more than this many degrees off its way in: further, it turns back (a U-turn).</summary>
+        const float TurnDegrees = 110f;
+
+        /// <summary>
+        /// The edges of each carriageway that turns through a crossroads, or crosses it over several nodes or onto a road with more lanes or
+        /// fewer (#1238, Sacavém: a dual carriageway turning a hard corner past a turning loop, drawn as one surface with no paint): its
+        /// two edge lines, round one smooth curve from its end to the road it goes on on. It goes on on the one-way road that turns least
+        /// at each node, over the crossroads' short pieces, so long as it ends up within <see cref="TurnDegrees"/> of its way in; where
+        /// two come to the same road, only the one that turns less. The lines between the lanes are drawn only where it runs straight on.
+        /// </summary>
+        void TurningEdges(int group, HashSet<(int, int)> straight, List<CrossLine> lines)
+        {
+            float follow = math.cos(math.radians(FollowDegrees)), most = math.cos(math.radians(TurnDegrees));
+            var best = new Dictionary<int, (int into, float turn)>();
+            for (int into = 0; into < Pieces.Count; into++)
+            {
+                if (Crossroads[Pieces[into].End] != group || Within(into) || !Carriageway(into)) continue;
+                int exit = -1;
+                float turn = most;
+                Follow(into, into, 0);
+                if (exit < 0 || straight.Contains((into, exit))) continue;
+
+                void Follow(int at, int from, int depth)
+                {
+                    int n = Pieces[at].End;
+                    float2 heading = -Away(at, false);
+                    for (int onto = 0; onto < Pieces.Count; onto++)
+                    {
+                        if (Pieces[onto].Start != n || onto == at || onto == from || !Carriageway(onto) || math.dot(heading, Away(onto, true)) < follow) continue;
+                        if (Within(onto))
+                        {
+                            if (depth < CrossroadsNodes) Follow(onto, at, depth + 1);
+                            continue;
+                        }
+
+                        float t = math.dot(-Away(into, false), Away(onto, true));
+                        if (t < turn) continue;
+                        turn = t;
+                        exit = onto;
+                    }
+                }
+
+                if (best.TryGetValue(exit, out (int into, float turn) had) && had.turn >= turn) continue;
+                best[exit] = (into, turn);
+            }
+
+            int across = lines.Count;
+            var path = new List<CrossLine>();
+            foreach (KeyValuePair<int, (int into, float turn)> pair in best)
+            {
+                path.Clear();
+                int into = pair.Value.into, exit = pair.Key;
+                CrossSection a = Pieces[into].Section, b = Pieces[exit].Section;
+                List<int> la = MovingLanes(a), lb = MovingLanes(b);
+                float ta = 1f - math.saturate(Pieces[into].EndTrim / math.max(0.1f, Pieces[into].Length)), tb = math.saturate(Pieces[exit].StartTrim / math.max(0.1f, Pieces[exit].Length));
+                float3 pa = Pieces[into].Curve.Position(ta), pb = Pieces[exit].Curve.Position(tb);
+                float3 ra = Flat(Pieces[into].Curve.Right(ta)), rb = Flat(Pieces[exit].Curve.Right(tb));
+                float3 da = Flat(Pieces[into].Curve.Direction(ta)), db = Flat(Pieces[exit].Curve.Direction(tb));
+                foreach (bool left in new[] { true, false })
+                {
+                    float oa = left ? a.LaneEdges(la[0]).x : a.LaneEdges(la[la.Count - 1]).y, ob = left ? b.LaneEdges(lb[0]).x : b.LaneEdges(lb[lb.Count - 1]).y;
+                    float3 from = pa + ra * oa, to = pb + rb * ob;
+                    float chord = math.distance(from.xz, to.xz);
+                    if (chord < 0.5f) continue;
+                    float angle = math.acos(math.clamp(math.dot(da.xz, db.xz), -1f, 1f));
+                    // The handles of a circle's arc between the two directions.
+                    float handle = angle < 1e-3f ? chord / 3f : 4f / 3f * math.tan(angle / 4f) * chord / (2f * math.sin(angle / 2f));
+                    var curve = new Bezier3(from, from + da * handle, to - db * handle, to);
+                    int parts = math.max(2, (int)math.ceil(chord / 1.5f));
+                    for (int k = 0; k < parts; k++)
+                        path.Add(new CrossLine { A = curve.Position(k / (float)parts), B = curve.Position((k + 1) / (float)parts), Speed = a.SpeedLimit });
+                }
+
+                // Not over the lines of a carriageway that runs straight on: a road crossing it reads as crossing it by the surface alone.
+                if (!CrossesAny(path, lines, across)) lines.AddRange(path);
+            }
+        }
+
+        static bool CrossesAny(List<CrossLine> path, List<CrossLine> lines, int count)
+        {
+            foreach (CrossLine p in path)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    if (Cross(p.A.xz, p.B.xz, lines[i].A.xz, lines[i].B.xz)) return true;
+                }
+            }
+
+            return false;
+
+            static float Side(float2 a, float2 b, float2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            static bool Cross(float2 a, float2 b, float2 c, float2 d) => Side(a, b, c) * Side(a, b, d) < 0f && Side(c, d, a) * Side(c, d, b) < 0f;
+        }
+
+        bool Carriageway(int piece) => MotorwayForks.OneWayCarriageway(Pieces[piece].Section, out _, out bool on) && on;
+
+        static float3 Flat(float3 v) => math.normalizesafe(new float3(v.x, 0f, v.z));
 
         /// <summary>Two roads at a node run straight on from one to the other within about 20 degrees.</summary>
         const float ThroughCos = -0.94f;

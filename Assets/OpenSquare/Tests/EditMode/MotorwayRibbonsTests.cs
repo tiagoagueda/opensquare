@@ -375,6 +375,55 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACarriagewayTurningThroughACrossroadsKeepsItsEdgesRoundTheTurn()
+        {
+            // Sacavem (#1238): a dual carriageway turns a hard corner from the east to the south past a little turning loop, all one surface;
+            // its lane lines stopped at the surface's edge. Now each carriageway's edges run on round the turn to the road it goes on on.
+            var net = new Net();
+            int a = net.Node(0f, 0f), b = net.Node(-14.5f, 5.4f), c = net.Node(-14f, -8.3f);
+            int west = net.Piece(net.Node(100f, 10f), a, Road(3));
+            net.Piece(a, b, Road(3));
+            net.Piece(b, c, Road(2));
+            int south = net.Piece(c, net.Node(-10f, -110f), Road(2));
+            net.Piece(c, a, Road(2));
+            int north = net.Piece(net.Node(2f, -100f), a, Road(2));
+            int east = net.Piece(a, net.Node(100f, -20f), Road(2));
+            net.Ribbons.Solve();
+            int group = net.Ribbons.Crossroads[a];
+            Assert.That(group, Is.Not.EqualTo(-1));
+            List<MotorwayRibbons.CrossLine> lines = net.Ribbons.CrossroadsLines(group);
+
+            float2 Edge(int piece, bool atStart, bool left)
+            {
+                MotorwayRibbons.Piece p = net.Ribbons.Pieces[piece];
+                float t = atStart ? 0f : 1f;
+                float2 at = p.Curve.Position(t).xz, right = math.normalizesafe(p.Curve.Right(t).xz), edges = LaneTaper.DrivingEdges(p.Section);
+                return at + right * (left ? edges.x : edges.y);
+            }
+
+            foreach ((int from, int to) in new[] { (west, south), (north, east) })
+            {
+                foreach (bool left in new[] { true, false })
+                {
+                    float2 start = Edge(from, false, left), end = Edge(to, true, left);
+                    var on = new List<MotorwayRibbons.CrossLine>();
+                    float2 at = start;
+                    for (int hops = 0; hops < 100; hops++)
+                    {
+                        int next = lines.FindIndex(l => math.distance(l.A.xz, at) < 0.01f);
+                        if (next < 0) break;
+                        Assert.That(lines[next].Dashed, Is.False, "an edge line is solid");
+                        at = lines[next].B.xz;
+                    }
+
+                    Assert.That(math.distance(at, end), Is.LessThan(0.01f), $"the {(left ? "left" : "right")} edge of piece {from} runs on to piece {to}'s, from {start} to {end}, but stops at {at}");
+                }
+            }
+
+            Assert.That(lines.TrueForAll(l => !l.Dashed), Is.True, "no lane lines round a turn");
+        }
+
+        [Test]
         public void TheOutsideOfABendThroughACrossroadsIsRoundedNotCutOff()
         {
             // As at Sacavem (#1238): the road from the east goes through three nodes metres apart and away to the south; the outside
