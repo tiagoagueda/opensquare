@@ -10,15 +10,17 @@ namespace OpenSquare.Tests
     public class KeptBedsTests
     {
         /// <summary>A road along z, 100 m long, 7 m to each side of x.</summary>
-        static KeptBeds.Strip Road(float x, float y, bool deck = false, bool link = false, bool bridgeAtEnd = false, float from = 0f) => new KeptBeds.Strip
+        static KeptBeds.Strip Road(float x, float y, bool deck = false, bool link = false, bool bridgeAtEnd = false, float from = 0f,
+            float halfWidth = 7f, bool followsGround = false) => new KeptBeds.Strip
         {
             X = new[] { x, x, x },
             Y = new[] { y, y, y },
             Z = new[] { from, from + 50f, from + 100f },
-            HalfWidth = 7f,
+            HalfWidth = halfWidth,
             Deck = deck,
             Link = link,
             StructureAtEnd = bridgeAtEnd,
+            FollowsGround = followsGround,
         };
 
         static KeptBeds Beside(KeptBeds.Strip own, params KeptBeds.Strip[] others)
@@ -120,6 +122,38 @@ namespace OpenSquare.Tests
             // At one height the approach has all the overlap, as before.
             KeptBeds.Strip level = Road(10f, 5f, link: true, bridgeAtEnd: true);
             Assert.That(Beside(plain, level).Height(3f, 95f, 5.2f, 5f, 3f), Is.EqualTo(5.2f));
+        }
+
+        [Test]
+        public void AtAnotherHeightANarrowRoadBesideAWideOneHasTheSideOfItsCentreLine()
+        {
+            // #1238, Campo Grande: a 4 m carriageway 3.5 m beside a 9 m one, 1.8 m lower. Its centre line lay further inside the wide
+            // road's bed than its own, so that road had it, and the narrow one was graded at its height and buried.
+            KeptBeds.Strip narrow = Road(0f, 98.4f, halfWidth: 4f), wide = Road(3.5f, 100.2f, halfWidth: 9f);
+            KeptBeds gradingNarrow = Beside(narrow, wide), gradingWide = Beside(wide, narrow);
+            Assert.That(gradingNarrow.Height(0f, 50f, 99.5f, 98.4f, 0f), Is.EqualTo(98.4f), "its centre line is its own");
+            Assert.That(gradingWide.Height(0f, 50f, 98.4f, 100.2f, 3.5f), Is.EqualTo(98.4f), "whichever is graded last");
+            Assert.That(gradingNarrow.Height(2.5f, 50f, 100.2f, 98.4f, 2.5f), Is.EqualTo(100.2f), "nearer the wide road's centre line the wide road has it");
+            Assert.That(gradingWide.Height(2.5f, 50f, 98.4f, 100.2f, 1f), Is.EqualTo(100.2f));
+
+            // At one height, the road the point lies further inside, as before.
+            Assert.That(Beside(narrow, Road(3.5f, 98.5f, halfWidth: 9f)).Height(0f, 50f, 98.5f, 98.4f, 0f), Is.EqualTo(98.5f));
+        }
+
+        [Test]
+        public void ARoadThatFollowsTheGroundLeavesItToOneWithHeightsOfItsOwn()
+        {
+            // #1238, Campo Grande: a slip road that sinks to a tunnel runs a metre beside the road on the ground it forks from,
+            // metres apart in height. The road on the ground took the overlap, and the slip road stood in the air.
+            KeptBeds.Strip slip = Road(0f, 70f, halfWidth: 4f), onGround = Road(1f, 74f, halfWidth: 4f, followsGround: true);
+            KeptBeds gradingSlip = Beside(slip, onGround), gradingGround = Beside(onGround, slip);
+            Assert.That(gradingSlip.Height(1f, 50f, 74f, 70f, 1f), Is.EqualTo(70f), "the slip road has even the other's centre line");
+            Assert.That(gradingGround.Height(0f, 50f, 70f, 74f, 1f), Is.EqualTo(70f), "whichever is graded last");
+            Assert.That(gradingGround.Height(6f, 50f, 70f, 74f, 5f), Is.EqualTo(74f), "past the slip road's bed the other has its own");
+
+            // At one height the usual rules hold: each has the side of its own centre line it lies further inside.
+            KeptBeds level = Beside(Road(1f, 70.2f, halfWidth: 4f, followsGround: true), slip);
+            Assert.That(level.Height(1.2f, 50f, 70f, 70.2f, 0.2f), Is.EqualTo(70.2f));
         }
     }
 }

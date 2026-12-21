@@ -134,7 +134,39 @@ namespace OpenSquare.Simulation.Roads
                 strips.Add(new DrawnStrip { Bed = strip.Thinned(), Road = OrderKey(em, segmentOf[bed.Piece]) });
             }
 
+            foreach (int i in laid) AddOpenStretches(em, map, all[i], strips);
             return Together(strips);
+        }
+
+        /// <summary>How far off the ground an elevated road's stretch on its embankment or in its cutting may be and not be graded again, metres.</summary>
+        const float OpenStretchOff = 0.25f;
+
+        /// <summary>
+        /// The stretches of an elevated or tunnelled road off its spans and out of its tunnels (<see cref="StripsOf"/>) whose ground is
+        /// not at its height, graded again with the drawn beds (#1238). Its own grading was done when it was built, and what came
+        /// after could leave it standing in the air or under the ground: the beds of the roads beside it graded later, or a stretch
+        /// on its spans then that is not now. Graded last, beside the others as they stand, it lies on its embankment again.
+        /// </summary>
+        static void AddOpenStretches(EntityManager em, TerrainMap map, Entity segment, List<DrawnStrip> strips)
+        {
+            RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+            // A road between retaining walls (#571) keeps them: graded with slopes, its cutting would open up behind them.
+            if (!data.Vertical.Elevates() || IsLandmarkDeck(em, segment) || em.HasComponent<SharedStructure>(segment) || IsWalled(em, segment)) return;
+            if (!em.HasComponent<RoadCrossSectionInfo>(segment)) return;
+            foreach (KeptBeds.Strip strip in StripsOf(em, segment, data, em.GetComponentData<RoadCrossSectionInfo>(segment).HalfWidth))
+            {
+                if (!strip.Deck && StandsOffTheGround(map, strip)) strips.Add(new DrawnStrip { Bed = strip.Thinned(), Road = OrderKey(em, segment) });
+            }
+        }
+
+        static bool StandsOffTheGround(TerrainMap map, KeptBeds.Strip strip)
+        {
+            for (int k = 0; k < strip.X.Length; k++)
+            {
+                if (math.abs(map.HeightAt(new float2(strip.X[k], strip.Z[k])) - strip.Y[k]) > OpenStretchOff) return true;
+            }
+
+            return false;
         }
 
         /// <summary>The stretches by the square of the map their middle lies in, row by row, else in their order.</summary>

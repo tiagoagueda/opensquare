@@ -99,6 +99,7 @@ namespace OpenSquare.Simulation.Roads
                 X = new float[n], Y = new float[n], Z = new float[n], HalfWidth = halfWidth, Deck = data.Vertical.Elevates(),
                 Link = em.HasComponent<RoadCrossSectionInfo>(segment) && em.GetComponentData<RoadCrossSectionInfo>(segment).Link,
                 StructureAtStart = StructureAt(em, data.Start, segment), StructureAtEnd = StructureAt(em, data.End, segment),
+                FollowsGround = data.Vertical == RoadVerticalMode.FollowTerrain,
             };
             for (int k = 0; k < n; k++)
             {

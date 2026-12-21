@@ -194,6 +194,7 @@ namespace OpenSquare.Commands
                 Link = section != null && section.Link,
                 StructureAtStart = bed.StructureAtStart,
                 StructureAtEnd = bed.StructureAtEnd,
+                FollowsGround = true,   // a piece on the ground, built to follow it
             };
         }
 

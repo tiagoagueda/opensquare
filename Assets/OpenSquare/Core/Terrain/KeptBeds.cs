@@ -11,8 +11,9 @@ namespace OpenSquare.Core.Terrain
     ///
     /// The ground on another road's bed stays as it is, whichever of the two is built first; where the two beds lie over
     /// each other the one of the higher rank has it (near a bridge's, viaduct's or tunnel's end the road that leads to it,
-    /// then a carriageway before a slip road), and between equals each has its own side. Ground is never raised above
-    /// another road's deck. Free of Unity: tested in .NET (<c>KeptBedsTests</c>).
+    /// then a carriageway before a slip road), and between equals each has its own side. Where their heights differ, a road
+    /// with heights of its own goes before one that follows the ground, and between equals each has the side of its own
+    /// centre line (#1238). Ground is never raised above another road's deck. Free of Unity: tested in .NET (<c>KeptBedsTests</c>).
     /// </summary>
     public sealed class KeptBeds
     {
@@ -66,6 +67,12 @@ namespace OpenSquare.Core.Terrain
             /// <summary>A structure goes on from its start, its end.</summary>
             public bool StructureAtStart, StructureAtEnd;
 
+            /// <summary>
+            /// A road that follows the ground (#1238): where two beds lie over each other at different heights, one with heights of its
+            /// own (on an embankment or in a cutting at an even grade) has the ground, as the other is drawn on whatever is graded.
+            /// </summary>
+            public bool FollowsGround;
+
             /// <summary>What it counts for at a point where two beds lie over each other: the higher has the ground.</summary>
             public int RankAt(float x, float z)
             {
@@ -91,6 +98,7 @@ namespace OpenSquare.Core.Terrain
                 {
                     X = new float[keep.Count], Y = new float[keep.Count], Z = new float[keep.Count],
                     HalfWidth = HalfWidth, Deck = Deck, Link = Link, StructureAtStart = StructureAtStart, StructureAtEnd = StructureAtEnd,
+                    FollowsGround = FollowsGround,
                 };
                 for (int k = 0; k < keep.Count; k++)
                 {
@@ -239,17 +247,32 @@ namespace OpenSquare.Core.Terrain
                     float other = from - s.HalfWidth;
                     if (own <= 0f && other <= 0f)
                     {
+                        bool apart = Math.Abs(s.Y[k - 1] + (s.Y[k] - s.Y[k - 1]) * t - graded) > RankLevels;
+                        if (apart && s.FollowsGround != m_Own.FollowsGround)
+                        {
+                            // A road with heights of its own has it from one that follows the ground, which lies on whatever is graded.
+                            if (m_Own.FollowsGround) return false;
+                            continue;
+                        }
+
                         if (ownRank < 0) ownRank = m_Own.RankAt(x, z);
                         int rank = s.RankAt(x, z);
                         if (ownRank != rank)
                         {
-                            bool apart = Math.Abs(s.Y[k - 1] + (s.Y[k] - s.Y[k - 1]) * t - graded) > RankLevels;
                             if (ownRank < rank)
                             {
                                 if (!apart || own > -m_Own.HalfWidth * 0.5f) return false;
                             }
                             else if (apart && other <= -s.HalfWidth * 0.5f) return false;
 
+                            continue;
+                        }
+
+                        // At different heights each has the side of its own centre line: a narrow road beside a wide one lay
+                        // further inside the wide one's bed than its own almost up to its centre line, and was buried or stood in the air.
+                        if (apart)
+                        {
+                            if (from < own + m_Own.HalfWidth - Tie) return false;
                             continue;
                         }
                     }

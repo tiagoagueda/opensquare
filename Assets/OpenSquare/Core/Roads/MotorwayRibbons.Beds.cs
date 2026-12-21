@@ -56,7 +56,7 @@ namespace OpenSquare.Core.Roads
             /// </summary>
             public KeptBeds.Strip Strip(Func<float, float, float> ground, bool link)
             {
-                var strip = new KeptBeds.Strip { HalfWidth = HalfWidth, Link = link, StructureAtStart = StructureAtStart, StructureAtEnd = StructureAtEnd };
+                var strip = new KeptBeds.Strip { HalfWidth = HalfWidth, Link = link, StructureAtStart = StructureAtStart, StructureAtEnd = StructureAtEnd, FollowsGround = true };
                 var line = new List<float3>(Middle.Length + 2);
                 for (int k = 0; k < Middle.Length; k++) line.Add(new float3(Middle[k].x, ground(Own[k].x, Own[k].y), Middle[k].y));
                 if (strip.StructureAtStart) Meet(line, StartDeck.x, fromEnd: false);
