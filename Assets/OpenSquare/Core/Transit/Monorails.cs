@@ -99,6 +99,13 @@ namespace OpenSquare.Core.Transit
         public int CrewPerTrain;
 
         /// <summary>
+        /// A train's own maintenance (#1374): cents per train-kilometre run (inspection, running gear and tyres) and per train a year
+        /// whether it runs or not (cleaning, checks), both new; the beam's and the stations' upkeep is separate.
+        /// </summary>
+        public long TrainMaintenanceCentsPerKm;
+        public long TrainMaintenanceYearCents;
+
+        /// <summary>
         /// A beam switch (issue #1145): the section of beam that slides or
         /// flexes sideways to line up with another (a straddle line), or the
         /// tongue inside the hanging rail (a suspended one). Its price built,
@@ -1138,6 +1145,22 @@ namespace OpenSquare.Core.Transit
             double energy = trains * kmPerTrain * type.EnergyKwhPerTrainKm * EnergyCentsPerKwh;
             return (long)trains * type.CrewPerTrain * CrewCentsPerHour + (long)Math.Round(energy);
         }
+
+        /// <summary>What an hour of service costs in the trains' maintenance, cents: their per-km part, run both ways once a cycle (#1374). The per-year part is in <see cref="TrainMaintenanceYearCents"/>.</summary>
+        public static long MaintenanceHourCents(MonorailType type, float beamMetres, double cycleSeconds, int trains)
+        {
+            if (type == null || trains <= 0 || cycleSeconds <= 0)
+            {
+                return 0;
+            }
+
+            double kmPerTrain = 2.0 * beamMetres / 1000.0 * 3600.0 / cycleSeconds;
+            return (long)Math.Round(trains * kmPerTrain * type.TrainMaintenanceCentsPerKm);
+        }
+
+        /// <summary>What the line's trains cost to maintain whether they run or not, a year, cents (#1374).</summary>
+        public static long TrainsYearCents(MonorailType type, int trains) =>
+            type == null ? 0 : Math.Max(0, trains) * type.TrainMaintenanceYearCents;
 
         /// <summary>
         /// The line as passengers see it: out through the stations and back
