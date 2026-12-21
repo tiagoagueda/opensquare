@@ -495,6 +495,14 @@ namespace OpenSquare.Commands
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
             CrossSection becomes = free || AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, Section);
             becomes = becomes.WithMappedTracksOf(old); // track added to an imported street follows the tram grade limit (#1319)
+            // No glass-topped vacuum tube in a tunnel (#1179), as the track tool refuses to lay one there.
+            if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
+                OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
+            {
+                Reason = Core.Rail.TubeView.GlazedUnderground;
+                return;
+            }
+
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the

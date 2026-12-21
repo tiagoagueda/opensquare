@@ -145,6 +145,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Railway track equipped for rubber-tyred trains (#1189), from its rail preset; false for anything else.</summary>
         public bool RubberTyred;
 
+        /// <summary>Railway track in a glass-topped vacuum tube (#1179), from its rail preset; false for anything else.</summary>
+        public bool Glazed;
+
         /// <summary>
         /// Railway track run one way that trains may also run the other way, under signals
         /// (wrong-line running, #1116): from a crossover between tracks that run opposite ways,

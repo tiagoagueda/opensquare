@@ -113,6 +113,13 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public bool RubberTyred;
 
+        /// <summary>
+        /// A vacuum tube whose upper half is glass, so its pods are seen running
+        /// (issue #1179; it costs more a metre); false for an ordinary closed tube
+        /// and for every other kind.
+        /// </summary>
+        public bool Glazed;
+
         public RailCrossSection()
         {
         }
@@ -130,7 +137,7 @@ namespace OpenSquare.Core.Rail
         }
 
         public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) {
-            RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred,
+            RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred, Glazed = Glazed,
             // The conductor rail's side and contact (#1177) and the mast family (#967), which a copy lost before.
             ThirdRailSide = ThirdRailSide, ThirdRailContact = ThirdRailContact, Catenary = Catenary,
         };

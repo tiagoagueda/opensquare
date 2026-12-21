@@ -728,6 +728,8 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   -- commuter = { catenary = "us-bridge" },                  -- the family of its catenary masts: auto (default, by the power system), ac-50hz, ac-16hz7, dc-3kv, dc-1500v or us-bridge (#967)
   -- commuter = { foot_crossings = true },                   -- footpaths may cross its third-rail track on the level, the rail gapped (Britain; #1150)
   vacuum_tube = { airlocks = true, available_from = 2045 },  -- calls only at stations with airlocks; offered from 2045
+  -- vacuum_tube = { glazed_premium = 0.5 },                 -- the glass-topped tube costs this share more to build and keep (#1179)
+  -- vacuum_tube = { track_spacing = 6.0 },                  -- between the twin tubes' centres: 4.4 m tubes, 1.6 m clear between them (#1179)
   -- Rack systems (#427), one rack preset each: retune or add (speed km/h, cost_premium a share of the track's price).
   rack_systems = { locher = { max_grade = 0.48, speed = 12, cost_premium = 0.8 }, abt = { max_grade = 0.25 } },
   -- Heaviest axle rolling stock may carry, tonnes, by the place its package is made for (#919).

@@ -18,6 +18,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\WaterBedTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ThirdRailLayoutTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ThirdRailChoicesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TubeLinePartsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FirstLaunchPrivacyTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PropSpaceTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AssetPicturesTests.cs" />
@@ -37,6 +38,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\LitWindowsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TrainRoutesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RubberTyredMetroTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GlassTopTubeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GuidedTramTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GuidedLineTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GuidedTramPackTests.cs" />
@@ -793,6 +795,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\SelfUpgradeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ScenarioTownsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TubeProfileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChallengeTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildProblemTextTests.cs" />
   </ItemGroup>

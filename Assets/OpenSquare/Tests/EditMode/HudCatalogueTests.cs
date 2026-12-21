@@ -194,6 +194,8 @@ namespace OpenSquare.Tests
                 foreach ((int gauge, int second) in RailPicker.Gauges(rules)) next.Add(RailPicker.With(from, rules, gauge: (gauge, second)));
                 // The running-gear row (#1189): steel rails, or rubber-tyred track where the rules offer it.
                 foreach (bool rubber in new[] { false, true }) next.Add(RailPicker.With(from, rules, rubberTyred: rubber));
+                // The tube row (#1179): a closed or glass-topped vacuum tube.
+                foreach (bool glass in new[] { false, true }) next.Add(RailPicker.With(from, rules, glazed: glass));
                 foreach (string id in next)
                 {
                     if (id != null && reached.Add(id)) open.Enqueue(id);

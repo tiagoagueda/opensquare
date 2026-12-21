@@ -161,12 +161,26 @@ namespace OpenSquare.Presentation.Tools
         /// The cross-section new roads are built with: a preset, maybe changed with
         /// <see cref="CrossSectionEdits"/>. Defaults to the default preset for the
         /// game's traffic side. Set by the road panel and the <c>road</c> console command.
+        /// Taking up a vacuum tube starts it elevated, 7 m up; leaving it for other
+        /// track gives back the slope mode and height from before (#1179, <see cref="Core.Rail.TubeLineParts.ToolOnPick"/>).
         /// </summary>
         public static CrossSection Section
         {
             get => s_Section ??= WithStarterLines(RoadNetworkEditor.DefaultCrossSection());
-            set => s_Section = value?.Clone();
+            set
+            {
+                bool wasTube = RoadMeshBuilder.IsTube(s_Section), isTube = RoadMeshBuilder.IsTube(value);
+                s_Section = value?.Clone();
+                if (wasTube == isTube) return;
+                (RoadVerticalMode mode, float elevation) = Core.Rail.TubeLineParts.ToolOnPick(wasTube, isTube, Vertical, s_Elevation, s_BeforeTube);
+                if (isTube) s_BeforeTube = (Vertical, s_Elevation);
+                if (mode != Vertical) SetVertical(mode);
+                s_Elevation = elevation;
+            }
         }
+
+        /// <summary>The slope mode and height before a vacuum tube was taken up, given back when it is left.</summary>
+        static (RoadVerticalMode mode, float elevation) s_BeforeTube;
 
         /// <summary>
         /// Whether a street picked from the roads menu comes with its starter
@@ -341,6 +355,7 @@ namespace OpenSquare.Presentation.Tools
             Bridge = BridgeStyle.Auto;
             Walls = false;
             s_Elevation = 0f;
+            s_BeforeTube = (RoadVerticalMode.FollowTerrain, 0f);
             Dig = null;
             Picked = default;
             PickChanged = null;

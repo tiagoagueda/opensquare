@@ -125,6 +125,7 @@ namespace OpenSquare.Tests
                 @"m_Materials[Steel] = CityMaterials.Lit(new Color(0.62f, 0.60f, 0.58f));",
                 @"m_Materials[Frog] = CityMaterials.Lit(new Color(0.33f, 0.31f, 0.30f));",
                 @"m_Materials[Machine] = CityMaterials.Lit(new Color(0.52f, 0.53f, 0.50f));",
+                @"m_TubeMaterial = CityMaterials.Lit(new Color(0.55f, 0.56f, 0.58f), 0.7f);",
             }),
             ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
             {
@@ -143,6 +144,7 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),",
                 @"static readonly Color AsphaltColor = new Color(0.22f, 0.22f, 0.24f);",
                 @"static readonly Color SnowColor = new Color(0.86f, 0.88f, 0.92f);",
+                @"if (shader == null) return CityMaterials.Lit(new Color(0.62f, 0.74f, 0.80f), 0.9f);",
             }),
             ["Sky/CursorSpotlight.cs"] = ("the light round the pointer at night", new[]
             {

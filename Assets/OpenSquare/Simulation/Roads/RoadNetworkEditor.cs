@@ -780,6 +780,13 @@ namespace OpenSquare.Simulation.Roads
                 plan.Grade = RoadGrading.SteepestGrade(plan.Profile.ToArray());
             }
 
+            // A glass-topped vacuum tube is never laid underground (#1179): glass is for the open air.
+            if (plan.Tunnel.Problem == null && RailSections.RailOf(section) is Core.Rail.RailCrossSection { Glazed: true } && plan.InTunnel.Contains(true))
+            {
+                plan.Tunnel.Problem = Core.Rail.TubeView.GlazedUnderground;
+                plan.Tunnel.Deeper = float.NaN;
+            }
+
             if (plan.Valid && plan.Tunnel.Problem != null)
             {
                 plan.Issue = RoadPlan.Problem.Tunnel;

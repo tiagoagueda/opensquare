@@ -162,9 +162,19 @@ namespace OpenSquare.Presentation.Traffic
                     continue;
                 }
 
+                // A pod in a closed vacuum tube or a tunnel is not seen (#1179, TrafficPresenter.Tubes.cs); it runs all the same.
+                bool closedTube = false;
+                bool tube = agent.IsVehicle && agent.Spawned && InTube(sim.Network, agent.CurrentStep.Traversable, out closedTube);
+                if (closedTube)
+                {
+                    if (m_Odometers.TryGetValue(id, out (double travelled, float3 last) kept)) m_OdometersNext[id] = kept;
+                    continue;
+                }
+
                 sim.GetDrawPose(agent, out float3 position, out float3 direction); // a queue's distances worked out once a frame (#554)
                 // On the ground, follow it; up on a viaduct or down in a tunnel, the lane's own height.
                 position = OnGround(position, sim.Network.OnSurface(agent.CurrentStep.Traversable));
+                if (tube) position = Lifted(position);   // a pod rides in the middle of its tube (#1179)
                 bool skewed = false;
                 if (agent.IsVehicle && sim.IsStoppedByIncident(agent)) direction = Wrecked(sim, agent, position, direction, out skewed); // TrafficPresenter.Wrecks.cs (#580)
                 var heading = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.z).normalized + new Vector3(0f, 0f, 1e-4f));
@@ -211,7 +221,8 @@ namespace OpenSquare.Presentation.Traffic
                         if (DrawConsist(agent.Profile, pushKey, back =>
                         {
                             sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir, out int traversable);
-                            return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
+                            float3 at = OnGround(p, sim.Network.OnSurface(traversable));
+                            return (tube ? Lifted(at) : at, dir);
                         }, pose, pans, agent.Speed, tilt, mirrors, loads, carrierShare)) continue;
                     }
 
@@ -407,9 +418,13 @@ namespace OpenSquare.Presentation.Traffic
                     Simulation.Transport.BusService.Run run = line.Runs[i];
                     if (run.Agent >= 0 || (run.At < 0 && !run.ShortLeg) || run.Lane < 0 || run.Lane >= lanes.Count || sim.Tick >= run.ReadyTick || line.IsAway(run)) continue;
                     Polyline path = lanes[run.Lane].Path;
+                    // A pod is seen docked at a station (#1179), but not waiting short of one in a closed tube.
+                    bool tube = lanes[run.Lane].InTube;
+                    if (tube && run.ShortLeg && lanes[run.Lane].ClosedTube) continue;
                     // In its bay in a row of them, or queuing behind for one (#194).
                     float d = math.clamp(run.Distance - buses.StandBack(line, run), 0f, path.Length);
                     float3 front = OnGround(path.PointAt(d), lanes[run.Lane].OnSurface);
+                    if (tube) front = Lifted(front);   // in the middle of its tube
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
                     // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
@@ -433,7 +448,8 @@ namespace OpenSquare.Presentation.Traffic
                         DrawConsist(profile, RunKey(line.Number, i), back =>
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
-                            return (OnGround(path.PointAt(b), lanes[run.Lane].OnSurface), path.DirectionAt(b));
+                            float3 at = OnGround(path.PointAt(b), lanes[run.Lane].OnSurface);
+                            return (tube ? Lifted(at) : at, path.DirectionAt(b));
                         }, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop);
                         continue;
                     }

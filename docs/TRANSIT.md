@@ -2908,7 +2908,8 @@ does not run on into it (`GaugeChangers`, preset id
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
 third rail), power system, steel or rubber-tyred (third-rail metro only,
-#1189, below), and gauge (the dual pairs among them). The
+#1189, below), a closed or glass-topped tube (the vacuum tube only, #1179,
+in "Maglev and vacuum tubes"), and gauge (the dual pairs among them). The
 gauges are the kind's own and those of the game's region (#1151: a game in
 Russia builds to 1520 mm and offers standard gauge and 1524 mm too; see
 RULESETS.md, "Railways"). A row
@@ -3993,8 +3994,8 @@ vehicle the calendar offers, so vacuum tubes come only in games from 2045
 2034.
 
 **Drawn** by the kind's look (`RailKindRules.Look`, `TrackLook`;
-`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a closed steel tube on
-saddles every 25 m, instead of rails on sleepers. A maglev's guideway
+`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a round tube
+(#1179), instead of rails on sleepers. A maglev's guideway
 (#1178, `MaglevGuideway`, `RoadMeshBuilder.Maglev.cs`) is a concrete beam
 for each track with a T-shaped top 2.8 m wide that the vehicle wraps round,
 the long-stator packs under the top's edges and the guidance rails on them;
@@ -4017,7 +4018,41 @@ is a switch beam on each track. A dead end is closed by a concrete end
 block on the last 3 m of each beam, standing 0.9 m over the running
 surface, and gets no buffer stop (`TrackEnds.EndPieceFor`; a package can
 still set one). Not yet: the Japanese trough guideway, and lower levels of
-detail (the road meshes have none yet). **Airlocks:** a
+detail (the road meshes have none yet).
+**The glass-topped tube (#1179).** Every vacuum-tube preset has a twin
+whose tube's upper half is glass, its id ending `-glazed`
+(`core.rail.vacuum-tube-double-none-standard-glazed`, named "Vacuum tube,
+glass-topped"; `RailPresets.OffersGlazed`: a kind drawn as a tube). It
+costs half as much again a metre to build and to keep
+(`RailKindRules.GlazedPremiumBp`, 5 000 basis points; the ruleset's
+`glazed_premium`). The Tracks menu's tube row (two pictograms, a closed
+tube and an eye) and the `rail` console command (`glazed`, `closed`) switch
+between them. The flag lives on the preset (`RailCrossSection.Glazed`), so
+a segment keeps it through its preset id: saves, undo and multiplayer
+carry it with no new field, and older saves load with closed tubes. A
+package's rail preset sets it with `glazed = true` (vacuum tube only).
+**Pods seen (#1179).** The pods are seen running through a glass-topped
+tube and docked at a station; in a closed tube they are not drawn, though
+they run all the same. Glass is for the open air: the track tool refuses a
+glass-topped tube in a tunnel, bored or dug, and where the slope mode would
+take it under the ground (`TubeView.GlazedUnderground`), and rebuilding a
+tunnelled tube as glass-topped is refused the same way; underground the
+line is a closed tube. Each lane is marked when the lanes are built
+(`TubeView.HidesPods`, `Lane.InTube`, `Lane.ClosedTube`), so the drawing
+reads one flag a vehicle a frame; the stock is modelled standing on the
+tube's floor at the running level, so it rides in the tube as drawn. A pod standing at a station is always drawn; one
+waiting short of it in a closed tube is not.
+**Station airlocks (#1179).** Where the tube meets a vacuum tube station,
+an airlock stands just beyond each end of the platform: a chamber wider
+than the tube, round the tube the platform serves and round its twin across
+the line, with a door at each end (`TubeView.AirlockCentres`,
+`TransportView.Airlocks.cs`, drawn instanced with the platforms). Between
+them the pod docks: a train stands centred on its station, so a pod
+lies wholly beside the 60 m platform (`TubeView.Docked`). There, between the
+airlocks, the tube is drawn with its upper half glass even on a closed line,
+so the docked pod is seen (`TubeView.DockOnCurve`, `RoadMeshBuilder.TubeDocks`;
+`RoadMeshPresenter.TubeDocks.cs` finds each station's stretch on the segments
+beside its platform, again when the stations or the railways change). **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
@@ -4034,6 +4069,49 @@ vacuum tubes from 2045. The track menu greys a preset before its year
 ("Not built anywhere yet in this year"; the scenario editor offers all);
 the road editor itself does not refuse one laid by the console or a
 script. The vehicles' dates gate the lines as before.
+
+**The vacuum tube's look (#1179).** Each track is a round steel tube
+(`TubeProfile`, `RoadMeshBuilder.Tubes.cs`): 4.4 m across (`Radius` 2.2 m),
+2.05 m clear inside (`InnerRadius`, what vehicles are checked against: a
+container on a flat wagon fits), its centre 1.9 m over the running level
+where the vehicles stand (`CentreHeight`), the twin tubes the rules' track
+spacing apart (`Spacing`, 6 m, leaving 1.6 m between them). Smooth, 16
+sides; a ring stiffener about every 6 m, a seam along the top, and an
+expansion joint, a wider collar, about every 300 m. The glass tube
+(`RailCrossSection.Glazed`) is glass over its upper half, with the
+stiffeners carried over it as frames, so the pods are seen running on its
+floor; an ordinary tube hides them. A dead end is closed by a domed cap,
+not a buffer stop (`TrackEnds.EndPieceFor` gives none for a tube). Where
+one tube branches into two, a widened tube holds both from the switch's
+toe until the tubes part, its length set by the switch's curve
+(`TubeSwitch`, drawn by `RailSwitchPresenter`; about 300 m on a 10 km
+curve). The road meshes have no levels of detail, so the tube has one, kept
+cheap: its rings share their vertices and stand only at the stiffeners,
+about 16 vertices a metre of twin tube.
+
+**Pylons and parts along the tube** (#1179). The track tool starts a
+vacuum tube elevated, 7 m above the ground (`TubeLineParts.ToolElevation`;
+the slope mode becomes "Constant slope, elevated where high" unless it
+already elevates or tunnels), so the line is a viaduct: roads pass under it
+(the 4.5 m clearance plus the 1.5 m deck fit under 7 m) and the ground
+beneath stays free. The player can still lower it to the ground or into a
+tunnel with [ and ]; taking up other track gives back the height and mode
+from before. The tube has no deck and no track bed: on a viaduct twin tubes
+rest in saddles on shared pylons (a cross-head on one column, or a portal
+under a pair wider than 14 m), standing where the bridge designer leaves
+room for piers, about every 25 to 30 m, each reaching its own ground, so on
+tilted ground they grow and shrink while the tube keeps its grade. A span
+of another type (a girder over a wide road, an arch, cables) keeps its own
+structure with a slab under the tubes. Near the ground the tubes lie on a
+low concrete plinth; in a round bored tunnel the lining's ring stands out of
+the portal round each bore. Along the line, a vacuum pump station (a small
+house beside the line, joined to the tube by a pipe) about every 4 km and
+an emergency exit (an airlock door with a stair down from the pylons, or a
+ladder down from the plinth) about every km, never within 40 m of a
+junction or station. Nothing is placed by the player: the parts are in the
+price a metre. Where they go is `TubeLineParts` (Unity-free, tested in
+`TubeLinePartsTests`); `RoadMeshBuilder.TubeSupports.cs` draws them in the
+segment's mesh, batched with the road chunks as piers are.
 
 
 ## Funiculars

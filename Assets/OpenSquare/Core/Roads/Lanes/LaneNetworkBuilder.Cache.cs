@@ -428,7 +428,7 @@ namespace OpenSquare.Core.Roads.Lanes
             a.Change == b.Change && Same(a.SpeedLimit, b.SpeedLimit) && a.Vehicles == b.Vehicles && a.TramForm == b.TramForm && a.Mapped == b.Mapped;
 
         /// <summary>The number of <see cref="NetLane"/> fields <see cref="SameLane"/> compares: a test checks it against the struct, so a new field is not forgotten.</summary>
-        public const int KeyedLaneFields = 39;
+        public const int KeyedLaneFields = 40;
 
         /// <summary>The number of <see cref="LaneSpec"/> fields <see cref="SameSpec"/> compares.</summary>
         public const int KeyedSpecFields = 10;
@@ -437,7 +437,7 @@ namespace OpenSquare.Core.Roads.Lanes
             a.Segment == b.Segment && a.Index == b.Index && a.Key == b.Key && a.Type == b.Type && a.Direction == b.Direction &&
             a.Surface == b.Surface && a.Allowed == b.Allowed && a.AccessOnly == b.AccessOnly && a.Vehicles == b.Vehicles &&
             a.Turns == b.Turns && a.Change == b.Change && a.Kerb.Equals(b.Kerb) && a.Overhead == b.Overhead && a.GaugeMm == b.GaugeMm &&
-            a.RailKind == b.RailKind && a.GaugeChanger == b.GaugeChanger && a.ChangerSecondMm == b.ChangerSecondMm && a.Power.Equals(b.Power) && a.RubberTyred == b.RubberTyred && a.WrongLine == b.WrongLine && a.Gauntlet == b.Gauntlet && a.MappedTrack == b.MappedTrack && Same(a.Curve, b.Curve) &&
+            a.RailKind == b.RailKind && a.GaugeChanger == b.GaugeChanger && a.ChangerSecondMm == b.ChangerSecondMm && a.Power.Equals(b.Power) && a.RubberTyred == b.RubberTyred && a.Glazed == b.Glazed && a.WrongLine == b.WrongLine && a.Gauntlet == b.Gauntlet && a.MappedTrack == b.MappedTrack && Same(a.Curve, b.Curve) &&
             Same(a.Length, b.Length) && Same(a.Width, b.Width) && Same(a.SpeedLimit, b.SpeedLimit) && Same(a.HeavySpeedLimit, b.HeavySpeedLimit) &&
             Same(a.CurveSpeed, b.CurveSpeed) && a.Tunnel == b.Tunnel && a.OnSurface == b.OnSurface && a.Class == b.Class && a.DangerousGoods == b.DangerousGoods &&
             a.Pocket == b.Pocket && a.PocketParent == b.PocketParent && Same(a.PocketTaper, b.PocketTaper) &&

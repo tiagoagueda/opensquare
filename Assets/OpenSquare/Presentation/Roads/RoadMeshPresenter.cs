@@ -24,7 +24,7 @@ namespace OpenSquare.Presentation.Roads
     /// one per segment and junction (about 27,000 on the 78 km motorway map).
     /// Reads simulation data, never writes it.
     /// </summary>
-    public sealed class RoadMeshPresenter : MonoBehaviour
+    public sealed partial class RoadMeshPresenter : MonoBehaviour
     {
         sealed class View
         {
@@ -89,7 +89,24 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),   // yellow markings
             CityMaterials.Lit(new Color(0.60f, 0.56f, 0.52f)),          // block pavers (#1134): warmer than concrete
             CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),          // calçada: pale limestone, its basalt in the pattern
+            TubeGlass(),                                                // the glass tube's glass (#1179)
         });
+
+        static Material s_TubeGlass;
+
+        /// <summary>
+        /// The glass tube's glass (#1179): see-through, tinted, more mirror-like at a grazing
+        /// look, so the pods are seen inside (Resources/Shaders/TubeGlass, kept in player builds
+        /// by Resources). A flat pale blue if the shader is missing.
+        /// </summary>
+        static Material TubeGlass()
+        {
+            if (s_TubeGlass != null) return s_TubeGlass;
+            Shader shader = Resources.Load<Shader>("Shaders/TubeGlass");
+            if (shader == null) return CityMaterials.Lit(new Color(0.62f, 0.74f, 0.80f), 0.9f);
+            s_TubeGlass = new Material(shader) { name = "Tube glass", enableInstancing = true };
+            return s_TubeGlass;
+        }
 
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static Texture2D s_Setts;
@@ -246,6 +263,12 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = 0;
             }
 
+            // A vacuum tube station built or gone (#1179): its tube is drawn again, glazed beside the platform.
+            if (TubeDocksChanged(em))
+            {
+                m_BuiltVersion = 0;
+            }
+
             if (!m_NetworkQuery.TryGetSingleton(out RoadNetwork network) || network.Version == m_BuiltVersion)
             {
                 TintSnow(false);
@@ -394,11 +417,13 @@ namespace OpenSquare.Presentation.Roads
             }
 
             CollectPockets(em);
+            CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
                 int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
+                pockets = pockets * 31 + DocksOf(entities[i]); // the tube's glazed docks (#1179)
                 // The tram stops its lanes run round (#1286): drawn again when one comes, goes or moves.
                 m_StopShapes.TryGetValue(entities[i], out OpenSquare.Core.Transit.TramStopShape stops);
                 if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
@@ -414,6 +439,7 @@ namespace OpenSquare.Presentation.Roads
                 if (m_PocketCuts.TryGetValue(entities[i], out List<RoadMeshBuilder.PocketCut> cuts)) m_Builder.Pockets.AddRange(cuts);
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
+                DocksTo(m_Builder, entities[i]);
                 // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
                 if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
                 {
@@ -445,6 +471,7 @@ namespace OpenSquare.Presentation.Roads
                     // A landmark's deck (#591): the landmark's model is the bridge, so nothing of the road is drawn.
                     m_Builder.Pockets.Clear();
                     m_Builder.DeckGaps.Clear();
+                    m_Builder.TubeDocks.Clear();
                     Apply(view);
                     view.Revision = math.max(1u, s.Revision);
                     continue;
@@ -489,6 +516,10 @@ namespace OpenSquare.Presentation.Roads
 
                         m_Builder.AddSharedDeck(path, spans, section.HalfWidth, share.Level, share.Offset, SegmentCrossSection.HalfWidth(em, share.Host));
                     }
+                    else if (RoadMeshBuilder.IsTube(section))
+                    {
+                        m_Builder.AddTubeBridges(path, spans, section); // a vacuum tube's pylons where piers would stand (#1179)
+                    }
                     else
                     {
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
@@ -497,6 +528,7 @@ namespace OpenSquare.Presentation.Roads
 
                 m_Builder.Pockets.Clear();
                 m_Builder.DeckGaps.Clear();
+                m_Builder.TubeDocks.Clear();
                 Apply(view);
                 view.Revision = math.max(1u, s.Revision);
             }
@@ -652,8 +684,9 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
-                // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837).
+                // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837); of glass where all its arms are (#1179).
                 OpenSquare.Core.Rail.TrackLook look = OpenSquare.Core.Rail.TrackLook.Ballasted;
+                bool glazed = buffer.Length > 0;
                 bool anyDeck = false, anyTrack = false;
                 float bias = 0f;
                 for (int k = 0; k < buffer.Length; k++)
@@ -664,6 +697,7 @@ namespace OpenSquare.Presentation.Roads
                     CrossSection section = SegmentCrossSection.Read(em, buffer[k].Segment);
                     OpenSquare.Core.Rail.TrackLook armLook = RoadMeshBuilder.TrackLookOf(section);
                     look = k == 0 || armLook == look ? armLook : OpenSquare.Core.Rail.TrackLook.Ballasted;
+                    glazed &= RoadMeshBuilder.GlazedOf(section);
                     float2 carriageway = section.CarriagewayEdges();
                     float half = section.HalfWidth;
                     anyTrack |= section.Network != TrackNetwork.Road;
@@ -706,7 +740,9 @@ namespace OpenSquare.Presentation.Roads
                 if (!inTheAir) m_Forks.AddGores(em, entities[i], m_Builder, m_Arms.Count);
                 if (m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int markedJunction)) m_Builder.AddJunctionMarkings(m_LanesFor, markedJunction, inTheAir);
                 // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
-                AddTrackThrough(entities[i], inTheAir, look);
+                AddTrackThrough(entities[i], inTheAir, look, glazed);
+                // A vacuum tube's dead end: a domed cap on each tube, not a buffer stop (#1179).
+                if (m_Arms.Count == 1 && look == OpenSquare.Core.Rail.TrackLook.Tube) m_Builder.AddTubeEnds(m_Arms[0].End, m_Arms[0].Direction, m_Arms[0].Section, inTheAir);
                 Apply(view);
                 view.Revision = math.max(1u, nodes[i].Revision);
                 view.Lanes = lanes;
@@ -750,7 +786,7 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>Rails (and sleepers, or crossing panels) along every railway and tram turn through the node's junction.</summary>
-        void AddTrackThrough(Entity node, bool deck, OpenSquare.Core.Rail.TrackLook look)
+        void AddTrackThrough(Entity node, bool deck, OpenSquare.Core.Rail.TrackLook look, bool glazed = false)
         {
             if (m_LanesFor == null || !m_JunctionOf.TryGetValue(node, out int j))
             {
@@ -836,7 +872,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
-                    deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted);
+                    deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted, glazed);
             }
         }
 

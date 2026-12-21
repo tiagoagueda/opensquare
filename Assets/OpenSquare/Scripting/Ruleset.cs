@@ -2292,6 +2292,7 @@ namespace OpenSquare.Scripting
                     ThirdRailPerTrackMetreCents = c.Fixed("third_rail_per_track_metre", 100, d.ThirdRailPerTrackMetreCents, 0, MaxCents),
                     UpkeepPerTrackKmCents = c.Fixed("upkeep_per_track_km", 100, d.UpkeepPerTrackKmCents, 0, MaxCents),
                     ElectrifiedUpkeepPremiumBp = (int)c.Fixed("electrified_upkeep_premium", 10_000, d.ElectrifiedUpkeepPremiumBp, 0, 100_000),
+                    GlazedPremiumBp = (int)c.Fixed("glazed_premium", 10_000, d.GlazedPremiumBp, 0, 100_000),   // the glass-topped tube's extra (#1179)
                     // What the kind is (issues #420, #427): kept from the defaults unless the ruleset says otherwise.
                     Electrifications = ReadElectrifications(c, d.Electrifications),
                     PoweredGuideway = c.Bool("powered_guideway", d.PoweredGuideway),

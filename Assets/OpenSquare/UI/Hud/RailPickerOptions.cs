@@ -12,7 +12,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// The rail picker's rows in the Tracks menu (issue #612): the number of
     /// tracks, the electrification, the power system, steel or rubber-tyred
-    /// track (#1189) and the gauge of the
+    /// track (#1189), a closed or glass-topped vacuum tube (#1179) and the gauge of the
     /// railway in hand, and the tram track's gauge (also in the Roads menu,
     /// for a street with tram track in it). A row offers only what the
     /// ruleset gives the kind of line (<see cref="RailPicker"/>), each choice a
@@ -129,6 +129,20 @@ namespace OpenSquare.UI
                         if (ThirdRailInHand()) RoadTool.Section = RoadTool.Section.WithThirdRailContact(contact);
                     },
                 });
+            }
+
+            // A closed or glass-topped tube (#1179): shown where the rules offer the kind both (the vacuum tube).
+            foreach (bool glass in new[] { false, true })
+            {
+                bool glazed = glass;
+                Axis(glazed ? "tube.glazed" : "tube.closed", "rail-tube", glazed ? 146 : 145,
+                    glazed
+                        ? Translations.Mark("Glass-topped tube: its upper half glass, so its pods are seen running; it costs more")
+                        : Translations.Mark("Closed steel tube: its pods are seen only at stations"),
+                    glazed ? "eye" : "cylinder",
+                    null, // a pictogram, named on mouse-over
+                    rail => RailPresets.OffersGlazed(rail.Kind, RailRules.Current) ? RailPicker.With(rail, RailRules.Current, glazed: glazed) : null,
+                    rail => rail.Glazed == glazed, pick, era);
             }
 
             // Every region's gauges too (#1151): a button shows only where the rules in force offer it.
