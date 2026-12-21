@@ -304,7 +304,7 @@ nox_g_per_km = 0.6
 pm_mg_per_km = 15.0
 noise_db = 77.0              # dB(A) at 7.5 m in normal running
 
-[vehicle_costs]              # euros at 2025 prices
+[vehicle_costs]              # euros at 2024 prices
 price_eur = 280000.0
 life_years = 15.0            # service life: years or km, whichever comes first
 life_km = 900000.0
@@ -314,6 +314,7 @@ maintenance_eur_per_km = 0.35
 maintenance_eur_per_year = 3000.0
 maintenance_growth_pct_per_year = 4.0  # of the new cost, for each year of age
 mdbf_km = 15000.0            # reliability: mean km between failures when new
+repair_eur = 1500.0          # optional: one repair after a breakdown; left out, the kind's typical sum
 wear_pct_per_year = 2.4      # condition lost with age...
 wear_pct_per_100k_km = 6.0   # ...and with distance, when maintained
 ```
@@ -328,6 +329,8 @@ and load (`AssetDefinition.GuessRole`): rail is `train` or `wagon`, water
 `ship`, air `aircraft`; on the road, narrow and short is a `bicycle` (or a
 `motorcycle` above 45 km/h), over 20 passengers a `bus` (`coach` when long and
 fast), 3 t of cargo a `lorry`, some cargo a `van`, else up to 5.5 m a `car`.
+
+**Maintenance and repairs (#1374).** `maintenance_eur_per_km` and `maintenance_eur_per_year` are routine maintenance of a new vehicle; `maintenance_growth_pct_per_year` grows both parts with age (of the new cost, for each year). `repair_eur` is one corrective repair after a breakdown, for the whole vehicle (a whole train for a train); left out, the kind's typical sum applies (`FleetEconomics.KindRepairEuros`: bus EUR 1 500, tram 6 000, metro, EMU and monorail 8 000, locomotive-hauled train 10 000, high-speed, maglev, tube train and ferry 20 000, wagon 800). `mdbf_km`, life and growth are per vehicle on the road and per **train** on rails: a train takes them from its lead car (its end car), whatever its length, and a coupled train breaks down as often as one unit. A train's maintenance is the sum of its cars' (an 8-car high-speed set is about EUR 3.5 a km and EUR 150 000 a year; a metro car EUR 0.6 and 20 000; a locomotive EUR 1.0 and 40 000, diesel 1.5 and 50 000; a shunter, which runs few km, EUR 0.2 and 60 000). Values are for Western Europe at 2024 prices (estimates; sources in #1346's maintenance research). Overhauls, refurbishment and battery replacement are not modelled yet (#1380).
 
 **Every key after `role` is optional.** One left out takes the default for
 the vehicle's role (`VehicleSpec.Defaults`: rough European typicals, mass
@@ -1851,7 +1854,7 @@ class is drawn with the model of its id (`BoatType.Model`). Sizes follow typical
 wide, 4 m high, 16.5 m articulated lorry, 18.75 m bus).
 
 Each also has generic European performance, energy, emissions and costs at
-2025 prices (the `CAPACITY`, `PERFORMANCE`, `ENERGY` and `COSTS` tables of
+2024 prices (the `CAPACITY`, `PERFORMANCE`, `ENERGY` and `COSTS` tables of
 the script): most road vehicles run on diesel or petrol, the estate car on a
 battery, the refuse lorry on CNG, the taxi and articulated bus are parallel
 hybrids with a self-charging battery, the trolleybus is dual-mode (wires,
