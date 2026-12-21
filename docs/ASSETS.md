@@ -252,9 +252,15 @@ wheelchair_spaces = 1
 crew = 1               # driver and staff on board: jobs for the operator
 cargo_m3 = 0.0         # cargo volume
 cargo_kind = "general" # only with cargo, see below
-doors = 3              # doors on the kerb or platform side, one boarding stream each
+doors = 3              # doorways on the kerb or platform side, whatever their leaves (#1371)
 boarding_s = 2.0       # seconds per passenger per door, boarding or alighting
-step_free = true       # low floor or level boarding
+step_free = true       # low floor or level boarding: today's answer (see "Boarding data" below)
+floor_mm = 320         # boarding (#1382): the floor at the doors above rail or road, mm, empty
+door_width_mm = 1250   # a doorway's clear width, mm: one boarding channel for each 650 mm
+door_height_mm = 2000  # a doorway's clear height, mm
+boarding_aid = "ramp"  # none, ramp, powered_ramp, bridge_plate, lift, sliding_step, gap_filler, or a list of them
+kneel_mm = 70          # buses: how far the body lowers at a stop (0 or left out if it does not kneel)
+# door_sides = "right"  # both (default), right or left: doors on one side only; a road vehicle's are on its kerb side
 loading_min = 0.0      # minutes to load or unload a full cargo
 max_units = 1          # rail: most cars of this kind in one train
 gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre, 0 with running_gear = "central_rail"); default 1435
@@ -317,6 +323,61 @@ mdbf_km = 15000.0            # reliability: mean km between failures when new
 wear_pct_per_year = 2.4      # condition lost with age...
 wear_pct_per_100k_km = 6.0   # ...and with distance, when maintained
 ```
+
+#### Boarding data (#1382, #1371)
+
+The platform tool and the boarding model compare a vehicle's doors with the
+platform or kerb it stops at (research and decisions on #1346, comments
+36433 and 36527). All in whole millimetres; heights above the top of rail
+for rail vehicles and above the road for road vehicles, empty, at the doors.
+
+- `doors` counts **doorways a side**: one doorway, however many leaves it
+  has. How many people pass it side by side comes from its width: boarding
+  channels = max(1, floor(`door_width_mm` ÷ 650)), so 800 mm gives 1,
+  1,300–1,900 mm 2 and 1,950 mm 3 (X15; `VehicleSpec.BoardingChannels`).
+  Today's dwell still counts `doors`; the boarding model of #1368 and #1393
+  will use the channels, and the door counts the research found wrong
+  (`Tools/assets/vehicle_boarding.py`, `DOORS_WITH_1368`) change with it,
+  so dwell times shift once (X16).
+- `floor_mm` is the floor at the doors. A file without it gets its role's
+  default (V4): bus and trolleybus 330, coach 370 (its first step), tram 350,
+  metro 1,100, train 1,150, a double-deck train (4.25 m or taller) 600, a
+  high-speed train (`line_kind = "high_speed"`) 1,250; other roles board at
+  no platform (0). Monorails, maglevs, funiculars and vacuum tubes have no
+  standard platform heights: their platforms follow the floor of the
+  vehicles on their track.
+- `boarding_aid` is what the vehicle carries: `ramp` (put out by the crew),
+  `powered_ramp`, `bridge_plate`, `lift`, `sliding_step` or `gap_filler`.
+  A file without it: buses and trolleybuses `ramp` with `kneel_mm = 70`,
+  everything else `none`. Coaches are never level; they are step-free only
+  with a `lift`.
+- `door_sides`: `both` unless only one side has doors (single-ended trams
+  such as Toronto's and Hong Kong's). A road vehicle's doors are on its kerb
+  side, from `traffic_side`, unless it says otherwise.
+- `[[vehicle_doors]]`, optional, for a car whose doorways differ in floor or
+  width (a partly low-floor tram, the RER NG's narrower first door): one
+  table per kind of doorway, each with `count` (a side), `floor_mm`,
+  `width_mm`, `height_mm`, optionally `at_m` (centres from the car's middle,
+  metres, + forward) and `accessible = true` for the wheelchair door. The
+  counts add up to `doors`; a step-free rider boards at the accessible door,
+  else the lowest. Put them after every other table of the file.
+- `step_free` stays today's answer, kept by old platforms until they are
+  converted (X18). Once stops compare platform heights with `floor_mm`
+  (#1391, #1393), step-free is worked out per stop and the flag is only an
+  override for files without a floor (V2). A file with a floor and no flag
+  is step-free at a kerb or tram stop when its floor, less kneeling, is at
+  most 380 mm (a road vehicle also needs a ramp, or a lift).
+
+The asset checks (`vehicle-boarding`) warn about a floor outside its kind's
+range (road 200–450 or 850–1,400, tram 200–1,000, other rail 200–1,800),
+doors under 650 × 1,650 mm, door groups that do not add up to `doors`, and
+`step_free` on a high-floor tram or bus without a ramp or lift. The shipped
+vehicles' figures, with their sources, are in
+`Tools/assets/vehicle_boarding.py`.
+
+Not yet: step-free worked out per stop from platform heights (#1391,
+#1393); dwell by channels and steps, and the corrected door counts (#1368);
+loading heights of car-shuttle decks for their end ramps.
 
 `role` is one of `car`, `taxi`, `police`, `van`, `lorry`, `bus`,
 `trolleybus`, `coach`, `fire`, `ambulance`, `refuse`, `bicycle`,

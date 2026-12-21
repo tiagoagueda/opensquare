@@ -39,6 +39,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
+import vehicle_boarding  # noqa: E402  (floors, doors and aids: #1382, #1371)
 from europe_vehicles import (  # noqa: E402
     bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
 
@@ -207,7 +208,8 @@ def body(m, z0, z1, W, floor, H, liv, double=False):
     """A car body from z0 to z1: straight sides, a roof crown, underframe equipment, waist and band colours;
     a double-deck car's lower deck drops between the bogies."""
     bw = W - 0.04
-    m.box("paint_black", -bw / 2 + 0.25, bw / 2 - 0.25, max(0.45, floor - 0.45), floor, z0 + 0.6, z1 - 0.6)
+    if floor > 0.5:  # a low-floor car (#1371: Porto's light metro at 0.35) has no room for equipment below it
+        m.box("paint_black", -bw / 2 + 0.25, bw / 2 - 0.25, max(0.45, floor - 0.45), floor, z0 + 0.6, z1 - 0.6)
     m.box(liv["body"], -bw / 2, bw / 2, floor, H - 0.35, z0, z1)
     if double and z1 - z0 > 14:
         m.box(liv["body"], -bw / 2, bw / 2, 0.55, floor, z0 + 5.6, z1 - 5.6)
@@ -501,6 +503,7 @@ BASE = dict(
     available=None, discontinued=None, side=None, mode="rail",
     cargo_t=0.0, cargo_m3=0.0, cargo_kind="", loading=0.0, system="",
     formation=(), coupler="", tilt=0.0, articulated=False, running_gear="", carries=(),
+    board=None,  # a family's own boarding figures (vehicle_boarding.b) where vehicle_boarding.BOARDING has no entry (#1382)
 )
 
 
@@ -551,8 +554,10 @@ def emu(country, vid, name, description, *, cars, speed, gauge, power, liv, L=25
 
 
 def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=18.0, W=2.8, H=3.55, doors=3,
-          third_rail=True, tyres=False, kind="metro", available, sections=None, **f):
-    """A metro or light rail car; `sections` (joints, carried) makes it an articulated one of several bodies (light_rail_car)."""
+          third_rail=True, tyres=False, kind="metro", available, sections=None, floor=None, **f):
+    """A metro or light rail car; `sections` (joints, carried) makes it an articulated one of several bodies (light_rail_car).
+    floor: its floor at the doors, when not the usual 1.0 m (1.05 on tyres; #1371)."""
+    floor = floor if floor is not None else 1.0 if not tyres else 1.05
     hl = L / 2
     zs = [hl * 0.62, 0.0, -hl * 0.62] if doors == 3 else [hl * 0.72, hl * 0.24, -hl * 0.24, -hl * 0.72] if doors == 4 else [hl * 0.5, -hl * 0.5]
     fig = dict(seats=36, standing=110, wheelchair=2, crew=1, doors=doors, boarding=1.0, step_free=True, max_units=cars,
@@ -565,10 +570,10 @@ def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=
     fig_pan = None if third_rail else 0.0 if not sections or 0.0 not in sections[0] else 2.0  # beside a joint, not on it
     if sections:
         add(country, vid, name, description, "metro", speed,
-            lambda m: light_rail_car(m, L, W, H, liv, gauge, *sections, door_zs=zs, pan=fig_pan), **fig)
+            lambda m: light_rail_car(m, L, W, H, liv, gauge, *sections, floor=floor, door_zs=zs, pan=fig_pan), **fig)
         return
     add(country, vid, name, description, "metro", speed,
-        lambda m: rail_car(m, L, W, H, liv, gauge, floor=1.0 if not tyres else 1.05, ends=("flat", "flat"), door_zs=zs, door_w=1.3,
+        lambda m: rail_car(m, L, W, H, liv, gauge, floor=floor, ends=("flat", "flat"), door_zs=zs, door_w=1.3,
                            pan=None if third_rail else 0.0, third_rail=third_rail, tyres=tyres, wheel_r=0.42, bogie_base=2.1,
                            leaf=liv.get("door", "glass")), **fig)
 
@@ -594,9 +599,9 @@ def tram(country, vid, name, description, *, sections, speed, gauge, liv, W=2.65
 
 def high_speed(country, prefix, name, description, *, cars, speed, gauge, power, liv, L_end=25.0, L_mid=24.5, W=2.95, H=3.9,
                nose=7.5, seats_end=36, seats_mid=68, power_car=False, double=False, kwh_car=3.0, available, discontinued=None,
-               mid_name=None, second_gauge=0, end_extra=None, **f):
+               mid_name=None, second_gauge=0, end_extra=None, floor=1.15, **f):
     """A high-speed trainset: an end car with a streamlined nose at each end (a power car or a driving passenger
-    car) and `cars - 2` middle cars of their own model."""
+    car) and `cars - 2` middle cars of their own model. floor: the cars' floor at the doors (#1371)."""
     mid_id = prefix + "-car"
     end_id = prefix + "-end"
     end_fig = dict(seats=0 if power_car else seats_end, standing=0, wheelchair=0 if power_car else 1, doors=0 if power_car else 1,
@@ -611,7 +616,7 @@ def high_speed(country, prefix, name, description, *, cars, speed, gauge, power,
         end_fig.update(end_extra)
     end_zs = [] if power_car else [-L_end / 2 + 1.6]
     add(country, end_id, name, description, "train", speed,
-        lambda m: rail_car(m, L_end, W, H, liv, gauge, floor=1.15, ends=("bullet", None), nose=nose, door_zs=end_zs, door_w=0.9,
+        lambda m: rail_car(m, L_end, W, H, liv, gauge, floor=floor, ends=("bullet", None), nose=nose, door_zs=end_zs, door_w=0.9,
                            pan=-L_end / 2 + 4.0 if power_car else None, leaf=liv["body"], windows=not power_car), **end_fig)
     mid_fig = dict(seats=seats_mid, standing=0, wheelchair=1, crew=0, doors=1, boarding=3.0, max_units=max(2, cars - 2),
                    gauge=gauge, second_gauge=second_gauge, kind=end_fig["kind"], acc=0.0, brake=0.6, emergency=1.0,
@@ -620,8 +625,9 @@ def high_speed(country, prefix, name, description, *, cars, speed, gauge, power,
                    mdbf=300_000, available=available, discontinued=discontinued)
     add(country, mid_id, mid_name or (name.split(",")[0] + ", middle car"),
         "A middle car of the " + name[0].lower() + name[1:].split(",")[0] + ", for the cars between its ends.", "train", speed,
-        lambda m: rail_car(m, L_mid, W, H + (0.4 if double else 0.0), liv, gauge, floor=1.15, ends=(None, None),
-                           door_zs=[L_mid / 2 - 1.6], door_w=0.9, double=double, door_y=(1.15, 3.1), pan=None if power_car or not power else 0.0,
+        lambda m: rail_car(m, L_mid, W, H + (0.4 if double else 0.0), liv, gauge, floor=floor, ends=(None, None),
+                           door_zs=[L_mid / 2 - 1.6], door_w=0.9, double=double, door_y=(1.15, 3.1) if floor == 1.15 else (floor, floor + 1.95),
+                           pan=None if power_car or not power else 0.0,
                            leaf=liv["body"]), **mid_fig)
 
 
@@ -1857,7 +1863,7 @@ metro(PT, "pt-metro-car", "Metro car, Lisbon style", "One 16 m car of a six-car 
       cars=6, speed=80, gauge=STANDARD, power=[DC750], L=16.2, W=2.78, liv=dict(body="paint_white", band="blue_paint", front="blue_paint", roof="paint_grey"),
       available="1993")
 metro(PT, "pt-light-metro", "Light metro unit, Porto style", "A 35 m low-floor light metro unit under 750 V wires, two coupled on busy lines.",
-      cars=2, speed=80, gauge=STANDARD, power=[DC750], third_rail=False, kind="light_rail", L=35.0, W=2.65, H=3.4, doors=4,
+      cars=2, speed=80, gauge=STANDARD, power=[DC750], third_rail=False, kind="light_rail", L=35.0, W=2.65, H=3.4, doors=4, floor=0.35,  # #1371
       liv=dict(body="paint_white", band="livery_orange", lower="paint_grey", front="livery_orange"), seats=80, standing=136, empty=58.0, gross=74.0,
       axles=8, turn=25.0, grade=6.0, price=3_400_000, available="2002",
       # Seven modules and eight axles (Wikipedia, "Flexity Outlook" and "Socimi Eurotram"): four stand on a bogie, the
@@ -1892,7 +1898,7 @@ high_speed(ES, "es-high-speed", "High-speed train, standard gauge, 8 cars", "A s
            cars=8, speed=300, gauge=STANDARD, power=[AC25], liv=dict(body="paint_white", band="livery_purple", nose="paint_grey"), available="1992")
 high_speed(ES, "es-variable-gauge", "Variable-gauge high-speed train, 8 cars", "A high-speed train whose wheelsets change gauge on the move, from standard-gauge high-speed lines onto Iberian-gauge main lines; 25 kV and 3 kV DC.",
            cars=8, speed=250, gauge=STANDARD, second_gauge=IBERIAN, power=[AC25, DC3], liv=dict(body="paint_silver", band="livery_red", nose="paint_white"),
-           kwh_car=3.2, available="2007")
+           kwh_car=3.2, floor=0.76, available="2007")  # Talgo-type floor 760, level at 760 platforms (#1371)
 # The intercity locomotives (#940), after the 252 series (75 built from 1991: 15 for standard gauge by Siemens and
 # Krauss-Maffei, 252.001-015, for the Madrid-Seville high-speed line; 60 for Iberian gauge under licence by CAF and
 # Macosa; Wikipedia en/es "Renfe Class 252"/"Serie 252 de Renfe"): Bo'Bo', 5600 kW, 20.38 m over the buffers, 3.0 m
@@ -1935,7 +1941,7 @@ emu(FR, "fr-suburban-double-deck", "Double-deck suburban unit", "A five-car doub
     liv=dict(body="paint_white", band="paint_navy", lower="paint_navy", front="red_paint", roof="paint_grey", band_y=(2.45, 2.6)),
     empty=50.0, gross=70.0, available="1996")
 emu(FR, "fr-regional-bimode", "Regional bi-mode unit", "A four-car regional unit that runs under 25 kV or 1.5 kV DC wires and on diesel where there are none.",
-    cars=4, speed=160, gauge=STANDARD, power=[AC25, DC15], ends=("slope", "slope"), nose=2.8, floor=0.9, doors=2,
+    cars=4, speed=160, gauge=STANDARD, power=[AC25, DC15], ends=("slope", "slope"), nose=2.8, floor=0.6, doors=2,  # ~600 (#1371)
     liv=dict(body="paint_silver", band="livery_light_blue", front="paint_white", roof="paint_grey"),
     secondary="diesel", s_km=2.4, s_range=1000, powertrain="dual_mode", seats=55, standing=60, available="2014")
 high_speed(FR, "fr-high-speed", "Double-deck high-speed train, 10 cars", "A high-speed trainset of two power cars and eight double-deck cars, 25 kV and 1.5 kV DC, 320 km/h.",
@@ -2382,6 +2388,8 @@ def pm_train(prefix, name, description, t, *, cars, formation, ends, speed, powe
     mid = mid or prefix
     ids = lambda keys: tuple(k if k.startswith("fr-") else f"{mid}-{k}" for k in keys)
     common = dict(gauge=STANDARD, power=tuple(power), kind="metro", boarding=1.0, step_free=False,
+                  # The type's own floor and doors (#1382): the research found the drawn floors close to the real ones.
+                  board=vehicle_boarding.b(round(t["floor"] * 1000), round(t["door_w"] * 1000), round(t.get("door_h", 1.9) * 1000)),
                   brake=1.1, emergency=1.4, turn=40.0, life_y=40, life_km=4_000_000, mdbf=60_000, noise=82 if t["gear"] != RUBBER_TYRED else 76,
                   running_gear=RUBBER_TYRED if t["gear"] == RUBBER_TYRED else "", articulated=t["gear"] == "jacobs",
                   discontinued=discontinued, crew=0 if t.get("driverless") else 1)
@@ -2732,7 +2740,7 @@ emu(IT, "it-double-deck-regional", "Double-deck regional unit, Italy", "A five-c
     ends=("slope", "slope"), nose=2.5, liv=dict(body="paint_white", band="livery_green", lower="paint_grey", front="red_paint", band_y=(2.45, 2.6)),
     empty=55.0, gross=72.0, available="2019")
 emu(IT, "it-regional-emu", "Regional electric unit, Italy", "A four-car single-deck regional unit at 3 kV DC with low floors at the doors.",
-    cars=4, speed=160, gauge=STANDARD, power=[DC3], ends=("slope", "slope"), nose=2.5, floor=0.9, doors=2,
+    cars=4, speed=160, gauge=STANDARD, power=[DC3], ends=("slope", "slope"), nose=2.5, floor=0.6, doors=2,  # Pop ~600 (#1371)
     liv=dict(body="paint_white", band="livery_green", lower="paint_grey", front="red_paint"), seats=60, standing=80, available="2014")
 high_speed(IT, "it-high-speed", "High-speed train, Italy, 8 cars", "An eight-car high-speed multiple unit for the 25 kV high-speed lines and 3 kV DC main lines, 300 km/h.",
            cars=8, speed=300, gauge=STANDARD, power=[AC25, DC3], liv=dict(body="livery_red", band="paint_silver", nose="livery_charcoal"), available="2008")
@@ -2849,7 +2857,7 @@ emu(UK, "uk-high-speed-emu", "Domestic high-speed unit", "A six-car domestic hig
     liv=dict(body="livery_charcoal", band="livery_light_blue", front=uk_front), secondary="third_rail", s_km=3.0, s_range=0, powertrain="dual_mode",
     seats=60, standing=40, kwh_car=3.4, available="2009")
 metro(UK, "uk-tube-car", "Deep-level tube car", "One 16 m car of a seven-car deep-level tube train, low and round to fit the small tunnels, 630 V from conductor rails.",
-      cars=7, speed=100, gauge=STANDARD, power=["630V DC"], L=16.0, W=2.62, H=2.87, doors=2,
+      cars=7, speed=100, gauge=STANDARD, power=["630V DC"], L=16.0, W=2.62, H=2.87, doors=2, floor=0.735,  # 2009 stock ~735 (#1371)
       liv=dict(body="paint_white", band="paint_navy", front="livery_red", door="livery_red"), seats=32, standing=110, available="1992")
 tram(UK, "uk-tram", "Articulated tram, United Kingdom", "A 32 m low-floor tram for Britain's street-running light rail, 750 V.",
      sections=[8.0, 5.0, 6.0, 5.0, 8.0], speed=80, gauge=STANDARD, liv=dict(body="paint_silver", lower="livery_purple", front="livery_purple"), available="1999")
@@ -2895,7 +2903,7 @@ tram(US, "us-streetcar", "Modern streetcar", "A 20 m three-section low-floor str
 CN = "china"
 high_speed(CN, "cn-high-speed", "High-speed trainset, China, 8 cars", "An eight-car 350 km/h high-speed multiple unit at 25 kV, wider than European trains.",
            cars=8, speed=350, gauge=STANDARD, power=[AC25], W=3.36, H=4.05, nose=9.0, L_end=27.2, L_mid=25.0, seats_end=40, seats_mid=90,
-           liv=dict(body="paint_white", band="blue_paint", nose="paint_grey"), kwh_car=3.5, available="2008")
+           liv=dict(body="paint_white", band="blue_paint", nose="paint_grey"), kwh_car=3.5, floor=1.25, available="2008")  # CR400AF 1,250 (#1371)
 emu(CN, "cn-suburban-emu", "Suburban electric unit, China", "An eight-car 25 kV suburban unit for city-region lines, with three doors a side.",
     cars=8, speed=160, gauge=STANDARD, power=[AC25], L=25.0, W=3.3, H=4.2, doors=3, door_w=1.3, ends=("slope", "slope"), nose=2.5,
     liv=dict(body="paint_white", band="livery_red", front="livery_red"), seats=90, standing=140, available="2014")
@@ -2930,7 +2938,7 @@ emu(JP, "jp-regional-dmu", "Regional diesel car, Japan", "A single 20 m diesel r
     liv=dict(body="paint_white", band="livery_green", front="livery_green"), seats=50, standing=70, available="1990")
 high_speed(JP, "jp-shinkansen", "Shinkansen trainset, 16 cars", "A sixteen-car standard-gauge high-speed train at 25 kV 60 Hz, 300 km/h, with a very long nose against tunnel boom.",
            cars=16, speed=300, gauge=STANDARD, power=["25kV 60Hz"], W=3.38, H=3.65, nose=10.5, L_end=27.4, L_mid=25.0, seats_end=65, seats_mid=100,
-           liv=dict(body="paint_white", band="blue_paint", nose="paint_white"), available="1964")
+           liv=dict(body="paint_white", band="blue_paint", nose="paint_white"), floor=1.3, available="1964")  # E5 1,300 (#1371)
 maglev(JP, "jp-maglev", "Superconducting maglev, Japan", "A car of a sixteen-car superconducting maglev for 500 km/h, with a very long nose, floating in its U-shaped trough guideway; from 2034.",
        cars=16, speed=505, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=24.3, W=2.9, H=4.55,
        nose=8.0, seats=68, doors=1, floor=MAGLEV_FLOOR, trough=True, available="2034")
@@ -4692,10 +4700,12 @@ def vehicle_toml(v, lo, hi, parts=(), sections=()):
     ]
     if f["cargo_kind"]:
         lines.append(f"cargo_kind = {quote(f['cargo_kind'])}")
+    board = vehicle_boarding.resolve(v["id"], v["role"], passengers, f["carries"], f["board"])  # #1382
     lines += [
         f"doors = {f['doors']}",
         f"boarding_s = {fnum(f['boarding'])}",
-        f"step_free = {'true' if f['step_free'] else 'false'}",
+        f"step_free = {'true' if vehicle_boarding.step_free(v['id'], f['step_free']) else 'false'}",
+    ] + vehicle_boarding.vehicle_lines(board) + [
         f"loading_min = {fnum(f['loading'])}",
         f"max_units = {f['max_units']}",
     ]
@@ -4780,7 +4790,7 @@ def vehicle_toml(v, lo, hi, parts=(), sections=()):
         f"wear_pct_per_year = {fnum(wear_year)}",
         f"wear_pct_per_100k_km = {fnum(wear_100k)}",
         "",
-    ] + list(sections)
+    ] + list(sections) + vehicle_boarding.door_group_lines(board, f["doors"])
     if parts:
         lines += ["[animation]", "parts = [" + ", ".join(quote(p) for p in parts) + "]", ""]
     return "\n".join(lines)

@@ -64,6 +64,31 @@ namespace OpenSquare.Core.Assets
         public const double MinResidentialAreaPerHousehold = 20;
         public const double MinAreaPerJob = 5;
         public const long ManyTriangles = 500_000;
+
+        // ---- Boarding data (#1382; research on #1346, comment 36433) ----
+        /// <summary>The narrowest passenger door, mm: EU 2001/85/EC's single door.</summary>
+        public const int MinDoorWidthMm = 650;
+        /// <summary>The lowest passenger door, mm: EU 2001/85/EC's Class II and III coaches (1,800 for city buses).</summary>
+        public const int MinDoorHeightMm = 1650;
+        /// <summary>A low-floor bus's floor at most, mm, and a high-floor one's (BRT, coaches) at least: nothing is built between.</summary>
+        public const int MaxLowFloorBusMm = 450, MinHighFloorBusMm = 850;
+
+        /// <summary>The door floors vehicles of its kind have, mm: road 200 to 1,400, tram 200 to 1,000, other rail 200 to 1,800 (maglevs over their guideway).</summary>
+        public static (int low, int high) FloorRangeMm(AssetDefinition asset) =>
+            asset.Mode == VehicleMode.Road ? (200, 1400) : asset.Role == "tram" ? (200, 1000) : (200, 1800);
+
+        /// <summary>
+        /// Whether a vehicle that says step_free can be, by its floor (#1382): at a kerb or a tram stop (road vehicles
+        /// and trams) a floor over <see cref="VehicleSpec.LowFloorMm"/> less kneeling needs steps unless it carries a
+        /// ramp or a lift. Trains and metros are judged at their platforms, by the stops' own heights.
+        /// </summary>
+        public static bool StepFreeFloorFits(AssetDefinition asset)
+        {
+            VehicleSpec s = asset.Spec;
+            if (asset.Mode != VehicleMode.Road && asset.Role != "tram") return true;
+            if (s.StepFreeFloorMm - s.KneelMm <= VehicleSpec.LowFloorMm) return true;
+            return (s.Aids & (BoardingAids.Ramp | BoardingAids.PoweredRamp | BoardingAids.Lift)) != 0;
+        }
         /// <summary>A car needs about 12.5 m² of bay and as much again of aisle; less than this per space cannot be driven.</summary>
         public const double MinAreaPerParkingSpace = 20;
         /// <summary>A 12 m bus in a 3.5 m lane, with room to pull out.</summary>
@@ -431,6 +456,35 @@ namespace OpenSquare.Core.Assets
             if (asset.Passengers > 0 && (s.Doors == 0 || s.BoardingSeconds <= 0))
             {
                 add(CheckSeverity.Warning, "vehicle-capacity", T("A vehicle with passengers needs doors and a boarding time per passenger."));
+            }
+
+            // Boarding data (#1382): a floor in its kind's range, doors a person fits through, and step_free that the floor allows.
+            if (asset.Passengers > 0 && s.BoardsAtPlatforms)
+            {
+                (int low, int high) = FloorRangeMm(asset);
+                if (s.FloorMm < low || s.FloorMm > high || (asset.Mode == VehicleMode.Road && s.FloorMm > MaxLowFloorBusMm && s.FloorMm < MinHighFloorBusMm))
+                {
+                    // TRANSLATORS: An asset check. floor_mm is a file key: keep it as it is. {0} is the floor in mm; {1} and {2} are the range.
+                    add(CheckSeverity.Warning, "vehicle-boarding", T("A floor of {0} mm (floor_mm) is outside what vehicles of its kind have, {1} to {2} mm at the doors.", s.FloorMm, low, high));
+                }
+
+                if (s.DoorWidthMm < MinDoorWidthMm || s.DoorHeightMm < MinDoorHeightMm || s.DoorGroups.Any(g => g.WidthMm < MinDoorWidthMm || g.HeightMm < MinDoorHeightMm))
+                {
+                    // TRANSLATORS: An asset check. {0} and {1} are the narrowest door width and lowest door height in mm.
+                    add(CheckSeverity.Warning, "vehicle-boarding", T("A passenger door should be at least {0} mm wide and {1} mm high.", MinDoorWidthMm, MinDoorHeightMm));
+                }
+
+                if (s.DoorGroups.Length > 0 && s.DoorGroups.Sum(g => g.Count) != s.Doors)
+                {
+                    // TRANSLATORS: An asset check. [[vehicle_doors]] and doors are file keys: keep them as they are. {0} and {1} are counts.
+                    add(CheckSeverity.Warning, "vehicle-boarding", T("The [[vehicle_doors]] groups have {0} doors a side, but doors says {1}.", s.DoorGroups.Sum(g => g.Count), s.Doors));
+                }
+
+                if (s.StepFree && s.FloorGiven && !StepFreeFloorFits(asset))
+                {
+                    // TRANSLATORS: An asset check. step_free and floor_mm are file keys: keep them as they are. {0} is the floor in mm.
+                    add(CheckSeverity.Warning, "vehicle-boarding", T("It says step_free, but a floor of {0} mm at a kerb or tram stop needs steps, and it has no ramp or lift.", s.StepFreeFloorMm));
+                }
             }
 
             if (asset.CargoTonnes > 0 && s.CargoKind.Length == 0)

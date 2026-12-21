@@ -40,6 +40,18 @@ namespace OpenSquare.Core.Modding
             return this;
         }
 
+        /// <summary>One more table of an array of tables, <c>[[name]]</c> (#1382: a vehicle's door groups).</summary>
+        public TomlWriter ArrayTable(string name)
+        {
+            if (m_Text.Length > 0)
+            {
+                m_Text.Append('\n');
+            }
+
+            m_Text.Append("[[").Append(Key(name)).Append("]]\n");
+            return this;
+        }
+
         public TomlWriter Set(string key, string value) => Line(key, Quote(value));
         public TomlWriter Set(string key, long value) => Line(key, value.ToString(CultureInfo.InvariantCulture));
         public TomlWriter Set(string key, double value) => Line(key, Number(value));

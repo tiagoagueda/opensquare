@@ -853,7 +853,7 @@ namespace OpenSquare.AssetEditor
             c.Add(passengers);
             c.Add(IconRow(IconKind.Person, "Wheelchair or pram spaces, part of the standing area", Int(s.WheelchairSpaces, 0, v => s.WheelchairSpaces = v)));
             c.Add(IconRow(IconKind.Team, "Crew on board in service: drivers and staff (jobs for an operator)", Int(s.Crew, 0, v => s.Crew = v)));
-            c.Add(IconRow(IconKind.Connection, "Passenger doors on the platform or kerb side; a wide double door counts as two", Int(s.Doors, 0, v => s.Doors = v)));
+            c.Add(IconRow(IconKind.Connection, "Passenger doorways on the platform or kerb side, whatever their leaves", Int(s.Doors, 0, v => s.Doors = v)));
             c.Add(IconRow(IconKind.Clock, "Seconds for one passenger to board or alight through one door", Amount(s.BoardingSeconds, v => s.BoardingSeconds = v)));
             c.Add(IconRow(IconKind.Person, "Step-free boarding from a kerb or platform (low floor, level boarding)",
                 // TRANSLATORS: A text in the asset editor app, beside the person icon. Short text: keep the translation short too
@@ -862,6 +862,18 @@ namespace OpenSquare.AssetEditor
                     s.StepFree = v;
                     Changed();
                 })));
+            // Boarding data (#1382): what platforms and kerbs compare with their heights.
+            c.Add(IconRow(IconKind.Ruler, "Floor at the doors above the rail or road, mm: about 330 a low-floor bus, 350 a tram, 1100 a metro, 1150 a train", Int(s.FloorMm, 0, v =>
+            {
+                s.FloorMm = v;
+                s.FloorGiven = true;
+            })));
+            c.Add(IconRow(IconKind.Ruler, "Clear width of a doorway, mm: one person passes for each 650 mm", Int(s.DoorWidthMm, 0, v => s.DoorWidthMm = v)));
+            c.Add(IconRow(IconKind.Ruler, "Clear height of a doorway, mm", Int(s.DoorHeightMm, 0, v => s.DoorHeightMm = v)));
+            var aidWords = VehicleSpec.BoardingAidWords.ToList();
+            c.Add(IconRow(IconKind.Person, "What it carries to bridge a step or a gap at its doors: a ramp, a lift, a sliding step or a gap filler", Pick(aidWords, VehicleSpec.AidWords(s.Aids)[0], w => w,
+                w => s.Aids = aidWords.IndexOf(w) <= 0 ? BoardingAids.None : (BoardingAids)(1 << (aidWords.IndexOf(w) - 1)))));
+            c.Add(IconRow(IconKind.Ruler, "How far a bus lowers at a stop, mm; 0 if it does not kneel", Int(s.KneelMm, 0, v => s.KneelMm = v)));
             c.Add(IconRow(IconKind.Freight, "Payload in tonnes", Amount(a.CargoTonnes, v => AssetEditing.EditVehicle(a, x => x.CargoTonnes = v), rebuild: true)));
             c.Add(IconRow(IconKind.Box, "Cargo volume in cubic metres (0 when only the mass matters)", Amount(s.CargoCubicMetres, v => s.CargoCubicMetres = AssetDefinition.Round(v))));
             var kinds = new List<string> { string.Empty };
