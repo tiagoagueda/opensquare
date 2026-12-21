@@ -927,7 +927,7 @@ namespace OpenSquare.Tests
             Assert.That(a.S.Password, Is.EqualTo("open sesame"));
             Step(10, Chatter());
 
-            // What a stranger hears before proving anything: a nonce, never the password.
+            // What a stranger hears before proving anything: a salt and a SPAKE2 share (#1164), never the password.
             INetConnection peek = m_Net.Host("p").Dial("a:1");
             peek.Send(NetCodec.Encode(new HelloMessage { GameVersion = "0.1.0", PlayerName = "P", ModSetDigest = new byte[] { 7, 7 }, ListenPort = kind == SessionKind.Mesh ? 9 : 0 }));
             Step(3);

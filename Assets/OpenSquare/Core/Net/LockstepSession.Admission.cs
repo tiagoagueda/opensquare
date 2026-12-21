@@ -7,7 +7,7 @@ namespace OpenSquare.Core.Net
 {
     /// <summary>
     /// Who may come in (#1058, #1049, #1059, #1053): the game's password and a
-    /// dedicated server's admin secret, proved over a nonce and never sent;
+    /// dedicated server's admin secret, proved by SPAKE2 and never sent (#1164);
     /// rejoin tokens that only the coordinator ever sees, with peers holding
     /// only hashes and per-peer link proofs; player numbers of joins that never
     /// finished given out again; and how often one address may try. See
@@ -45,8 +45,8 @@ namespace OpenSquare.Core.Net
         byte[] m_ReturnToken = Array.Empty<byte>();
         bool m_Challenged;
 
-        // A joiner that proved a password: the challenge it answered, to check the coordinator's own proof in Welcome (#1069).
-        byte[] m_ProvedNonce;
+        // A joiner that proved a password: the coordinator's SPAKE2 confirmation it expects in Welcome (#1069, #1164).
+        byte[] m_ExpectedHostConfirm;
 
         // The game key of the machine that let this one in (#1069); null on the machine that created the game.
         string m_HostKeyFingerprint;
@@ -103,86 +103,43 @@ namespace OpenSquare.Core.Net
         // ---------------------------------------------------------------- proofs
 
         /// <summary>
-        /// Hashes a guess at a password costs (protocol 6, #1079): a proof is
-        /// keyed by the password stretched with PBKDF2-HMAC-SHA256 over the
-        /// challenge, so someone who saw a proof (a coordinator the joiner
-        /// dialled, or a machine in between) pays this many hashes for every
-        /// guess made offline. About 50 ms on a desktop, once per join on each side.
+        /// Rounds of PBKDF2 a secret is stretched with before SPAKE2 (#1079,
+        /// kept by #1164): <see cref="Spake2.Iterations"/>.
         /// </summary>
-        public const int KeyIterations = 100_000;
+        public const int KeyIterations = Spake2.Iterations;
 
-        static readonly object s_KeyLock = new object();
-        static string s_LastSecret;
-        static byte[] s_LastNonce;
-        static byte[] s_LastKey;
+        // The coordinator's side (#1164): its game's salt, drawn when it first challenges a joiner, and its SPAKE2 secrets for the password and the admin secret, worked out once (100,000 rounds each) and kept while the secret and the salt stay.
+        byte[] m_Salt;
+        Spake2.Secret m_PasswordPake;
+        string m_PasswordPakeFor;
+        Spake2.Secret m_AdminPake;
+        string m_AdminPakeFor;
 
-        /// <summary>
-        /// The key a secret gives for one challenge: PBKDF2-HMAC-SHA256 of the
-        /// secret's UTF-8 bytes, salted by a fixed label and the challenge's
-        /// nonce, <see cref="KeyIterations"/> rounds, 32 bytes. Both ends work it out the same way,
-        /// so the proofs agree. The last one is kept, so the proof, the admin
-        /// proof and the host's proof of one join stretch the same secret once.
-        /// </summary>
-        internal static byte[] StretchedKey(string secret, byte[] nonce)
+        /// <summary>The salt this machine gives joiners when it coordinates (#1164): <see cref="Spake2.SaltBytes"/> random bytes, the same for the whole game on this machine.</summary>
+        byte[] GameSalt => m_Salt ?? (m_Salt = Spake2.NewSalt());
+
+        Spake2.Secret CoordinatorPake(ref Spake2.Secret kept, ref string keptFor, string secret)
         {
-            nonce = nonce ?? Array.Empty<byte>();
-            lock (s_KeyLock)
+            if (kept == null || keptFor != secret)
             {
-                if (s_LastKey != null && s_LastSecret == secret && SameBytes(s_LastNonce, nonce))
-                {
-                    return s_LastKey;
-                }
+                kept = CoordinatorSecret(secret, GameSalt);
+                keptFor = secret;
             }
 
-            byte[] label = Encoding.UTF8.GetBytes("OpenSquare key 6");
-            var salt = new byte[label.Length + nonce.Length];
-            Buffer.BlockCopy(label, 0, salt, 0, label.Length);
-            Buffer.BlockCopy(nonce, 0, salt, label.Length, nonce.Length);
-            byte[] key = NetKdf.Pbkdf2Sha256(Encoding.UTF8.GetBytes(secret), salt, KeyIterations);
-            lock (s_KeyLock)
-            {
-                s_LastSecret = secret;
-                s_LastNonce = (byte[])nonce.Clone();
-                s_LastKey = key;
-            }
-
-            return key;
+            return kept;
         }
 
-        static byte[] Hmac(string key, string purpose, byte[] nonce, byte[] binding)
-        {
-            using (var h = new HMACSHA256(StretchedKey(key, nonce)))
-            {
-                byte[] p = Encoding.UTF8.GetBytes(purpose);
-                nonce = nonce ?? Array.Empty<byte>();
-                binding = binding ?? Array.Empty<byte>();
-                var all = new byte[p.Length + 1 + nonce.Length + binding.Length];
-                Buffer.BlockCopy(p, 0, all, 0, p.Length);
-                Buffer.BlockCopy(nonce, 0, all, p.Length + 1, nonce.Length);
-                Buffer.BlockCopy(binding, 0, all, p.Length + 1 + nonce.Length, binding.Length);
-                return h.ComputeHash(all);
-            }
-        }
+        /// <summary>The coordinator's (B's) SPAKE2 secret for <paramref name="secret"/> (cleaned like every password) in a game with <paramref name="salt"/> (#1164).</summary>
+        public static Spake2.Secret CoordinatorSecret(string secret, byte[] salt) => new Spake2.Secret(Spake2.SecretScalar(CleanSecret(secret), salt), false);
 
-        /// <summary>
-        /// What a joiner sends to prove it knows <paramref name="password"/>, for
-        /// one challenge's <paramref name="nonce"/>: HMAC-SHA256 (#1058), over
-        /// the connection's <paramref name="binding"/> too (protocol 5, #1069),
-        /// so a proof heard or relayed is no use on any other connection.
-        /// </summary>
-        public static byte[] PasswordProof(string password, byte[] nonce, byte[] binding = null) => Hmac(CleanSecret(password), "OpenSquare password", nonce, binding);
+        /// <summary>The joiner's (A's) SPAKE2 secret for <paramref name="secret"/> (cleaned like every password) in a game with <paramref name="salt"/> (#1164).</summary>
+        public static Spake2.Secret JoinerSecret(string secret, byte[] salt) => new Spake2.Secret(Spake2.SecretScalar(CleanSecret(secret), salt), true);
 
-        /// <summary>What a joiner sends to prove it knows a dedicated server's admin secret (#1058), bound to the connection like <see cref="PasswordProof"/>.</summary>
-        public static byte[] AdminProof(string secret, byte[] nonce, byte[] binding = null) => Hmac(CleanSecret(secret), "OpenSquare admin", nonce, binding);
+        /// <summary>The associated data of the password's exchange on a connection with <paramref name="binding"/>: a confirmation is good on that one connection only (#1069, #1164).</summary>
+        public static byte[] PasswordAad(byte[] binding) => Spake2.Aad("password", binding);
 
-        /// <summary>
-        /// The coordinator's answer to a joiner's password proof, in Welcome
-        /// (#1069): it knows the password too, on this very connection. Sent
-        /// only after the joiner proved it, so whoever dials learns nothing to
-        /// guess the password from; a game in between that does not know the
-        /// password cannot make it, and the joiner leaves.
-        /// </summary>
-        public static byte[] HostProof(string password, byte[] nonce, byte[] binding = null) => Hmac(CleanSecret(password), "OpenSquare host", nonce, binding);
+        /// <summary>The associated data of the admin secret's exchange (#1058, #1164).</summary>
+        public static byte[] AdminAad(byte[] binding) => Spake2.Aad("admin", binding);
 
         /// <summary>The binding of <paramref name="l"/>'s connection (#1069); empty when it is not encrypted (the in-memory network of tests).</summary>
         static byte[] BindingOf(Link l) => (l.Conn as ISecureNetConnection)?.ChannelBinding ?? Array.Empty<byte>();
@@ -249,17 +206,6 @@ namespace OpenSquare.Core.Net
                 Buffer.BlockCopy(binding, 0, all, p.Length + 1, binding.Length);
                 return h.ComputeHash(all);
             }
-        }
-
-        static byte[] NewNonce()
-        {
-            var b = new byte[ChallengeMessage.NonceBytes];
-            using (var rng = RandomNumberGenerator.Create())
-            {
-                rng.GetBytes(b);
-            }
-
-            return b;
         }
 
         // ---------------------------------------------------------------- per address
@@ -351,8 +297,14 @@ namespace OpenSquare.Core.Net
             if (HasPassword || m_AdminSecret.Length > 0 || hello.ReturningPlayer >= 0)
             {
                 l.PendingHello = hello;
-                l.Nonce = NewNonce();
-                l.Send(new ChallengeMessage { Nonce = l.Nonce, PasswordNeeded = HasPassword });
+                l.PasswordExchange = HasPassword ? new Spake2.Exchange(CoordinatorPake(ref m_PasswordPake, ref m_PasswordPakeFor, m_Password)) : null;
+                l.AdminExchange = m_AdminSecret.Length > 0 ? new Spake2.Exchange(CoordinatorPake(ref m_AdminPake, ref m_AdminPakeFor, m_AdminSecret)) : null;
+                l.Send(new ChallengeMessage
+                {
+                    Salt = GameSalt,
+                    PasswordShare = l.PasswordExchange?.Share ?? Array.Empty<byte>(),
+                    AdminShare = l.AdminExchange?.Share ?? Array.Empty<byte>(),
+                });
                 return;
             }
 
@@ -363,14 +315,16 @@ namespace OpenSquare.Core.Net
         void OnProof(Link l, ProofMessage proof)
         {
             HelloMessage hello = l.PendingHello;
-            byte[] nonce = l.Nonce;
-            if (hello == null || nonce == null)
+            Spake2.Exchange passwordExchange = l.PasswordExchange;
+            Spake2.Exchange adminExchange = l.AdminExchange;
+            if (hello == null)
             {
                 throw new NetProtocolException("a proof nobody asked for");
             }
 
             l.PendingHello = null;
-            l.Nonce = null;
+            l.PasswordExchange = null;
+            l.AdminExchange = null;
             if (Phase != SessionPhase.Active || (Kind == SessionKind.Mesh && !IsCoordinator))
             {
                 Refuse(l, NetRefusal.Busy, "the coordinator is changing; try again");
@@ -379,26 +333,33 @@ namespace OpenSquare.Core.Net
 
             string address = AddressOfLink(l);
             byte[] binding = BindingOf(l);
+            byte[] hostConfirm = Array.Empty<byte>();
             if (HasPassword)
             {
-                if (proof.Password.Length == 0)
+                if (proof.PasswordShare.Length == 0)
                 {
                     Refuse(l, NetRefusal.PasswordNeeded, "this game has a password");
                     return;
                 }
 
-                if (!SameBytes(PasswordProof(m_Password, nonce, binding), proof.Password))
+                // SPAKE2 (#1164): a wrong password gives other keys, so the joiner's confirmation does not match; a share the group does not take counts as wrong too.
+                if (passwordExchange == null
+                    || !passwordExchange.TryFinish(proof.PasswordShare, PasswordAad(binding), out Spake2.Keys keys)
+                    || !SameBytes(keys.ConfirmA, proof.PasswordConfirm))
                 {
                     Note(m_BadProofsByAddress, address);
                     Refuse(l, NetRefusal.WrongPassword, "wrong password");
                     return;
                 }
+
+                hostConfirm = keys.ConfirmB;
             }
 
             bool admin = false;
-            if (m_AdminSecret.Length > 0 && proof.Admin.Length > 0)
+            if (adminExchange != null && proof.AdminShare.Length > 0)
             {
-                if (!SameBytes(AdminProof(m_AdminSecret, nonce, binding), proof.Admin))
+                if (!adminExchange.TryFinish(proof.AdminShare, AdminAad(binding), out Spake2.Keys keys)
+                    || !SameBytes(keys.ConfirmA, proof.AdminConfirm))
                 {
                     Note(m_BadProofsByAddress, address);
                     Refuse(l, NetRefusal.WrongPassword, "wrong admin secret");
@@ -408,7 +369,7 @@ namespace OpenSquare.Core.Net
                 admin = true;
             }
 
-            Admit(l, hello, admin, proof.Token, HasPassword ? HostProof(m_Password, nonce, binding) : Array.Empty<byte>());
+            Admit(l, hello, admin, proof.Token, hostConfirm);
         }
 
         /// <summary>
@@ -584,19 +545,42 @@ namespace OpenSquare.Core.Net
 
             // The password counts only in a game that has one: a game without one stays open when this machine coordinates it.
             m_Password = c.PasswordNeeded ? m_JoinPassword : "";
-            m_ProvedNonce = c.PasswordNeeded ? c.Nonce : null;
+            m_ExpectedHostConfirm = null;
             byte[] binding = BindingOf(l);
-            l.Send(new ProofMessage
+            var proof = new ProofMessage { Token = m_Hello.ReturningPlayer >= 0 ? m_ReturnToken : Array.Empty<byte>() };
+            if (c.PasswordNeeded)
             {
-                Password = c.PasswordNeeded ? PasswordProof(m_JoinPassword, c.Nonce, binding) : Array.Empty<byte>(),
-                Admin = m_JoinAdmin.Length > 0 ? AdminProof(m_JoinAdmin, c.Nonce, binding) : Array.Empty<byte>(),
-                Token = m_Hello.ReturningPlayer >= 0 ? m_ReturnToken : Array.Empty<byte>(),
-            });
+                // SPAKE2 (#1164): our share and confirmation; the coordinator's confirmation comes in Welcome (CheckHost).
+                var exchange = new Spake2.Exchange(JoinerSecret(m_JoinPassword, c.Salt));
+                if (!exchange.TryFinish(c.PasswordShare, PasswordAad(binding), out Spake2.Keys keys))
+                {
+                    End(SessionEndReason.ConnectionFailed, "the game's answer to the password is not valid: it is not the game you meant, or someone is in between");
+                    return;
+                }
+
+                proof.PasswordShare = exchange.Share;
+                proof.PasswordConfirm = keys.ConfirmA;
+                m_ExpectedHostConfirm = keys.ConfirmB;
+            }
+
+            // The admin secret only to a server that has one, in its own exchange: a game that is not the one meant learns nothing to guess it from (#1164).
+            if (c.AdminShare.Length > 0 && m_JoinAdmin.Length > 0)
+            {
+                var exchange = new Spake2.Exchange(JoinerSecret(m_JoinAdmin, c.Salt));
+                if (exchange.TryFinish(c.AdminShare, AdminAad(binding), out Spake2.Keys keys))
+                {
+                    proof.AdminShare = exchange.Share;
+                    proof.AdminConfirm = keys.ConfirmA;
+                }
+            }
+
+            l.Send(proof);
         }
 
         /// <summary>
         /// The joiner, at Welcome (#1069): after proving a password, the
-        /// coordinator must prove it too, on the same connection; otherwise
+        /// coordinator must prove it too, on the same connection (its SPAKE2
+        /// confirmation, #1164); otherwise
         /// this is not the game the player meant (someone in between, or a
         /// game of protocol 4 lacking the proof), and the join ends. Also
         /// keeps the game key this machine saw.
@@ -604,13 +588,13 @@ namespace OpenSquare.Core.Net
         bool CheckHost(Link l, WelcomeMessage w)
         {
             m_HostKeyFingerprint = (l.Conn as ISecureNetConnection)?.RemoteKeyFingerprint ?? "";
-            if (m_ProvedNonce == null)
+            if (m_ExpectedHostConfirm == null)
             {
                 return true;
             }
 
-            byte[] expected = HostProof(m_JoinPassword, m_ProvedNonce, BindingOf(l));
-            m_ProvedNonce = null;
+            byte[] expected = m_ExpectedHostConfirm;
+            m_ExpectedHostConfirm = null;
             if (SameBytes(expected, w.HostProof))
             {
                 return true;
