@@ -277,7 +277,7 @@
   "dock/transport/metro-and-light-rail": {
    "models": {
     "core.europe-transit/metro-entrance": "e25c5422bce4968d3839fffb288fe48990ee94c007f4e68a48d39389065c7be5",
-    "core.europe-vehicles/metro-car": "fa04f5604294b41f95411a0b0fb018e7fe59d46056f6726ad8e8b7935503d04c"
+    "core.europe-vehicles/metro-car": "9f167a050f9d6229df1be355082ddfbf0cd18cfd15ee0a7a2caec276986aa217"
    }
   },
   "dock/transport/metro-and-light-rail/light-rail": {
@@ -289,7 +289,7 @@
   "dock/transport/metro-and-light-rail/metro": {
    "models": {
     "core.europe-transit/metro-entrance": "e25c5422bce4968d3839fffb288fe48990ee94c007f4e68a48d39389065c7be5",
-    "core.europe-vehicles/metro-car": "fa04f5604294b41f95411a0b0fb018e7fe59d46056f6726ad8e8b7935503d04c"
+    "core.europe-vehicles/metro-car": "9f167a050f9d6229df1be355082ddfbf0cd18cfd15ee0a7a2caec276986aa217"
    }
   },
   "dock/transport/metro-and-light-rail/monorail": {
@@ -304,8 +304,8 @@
   },
   "dock/transport/rail/freight": {
    "models": {
-    "core.europe-vehicles/container-wagon": "6976f8e29c7daf26f3a9b2e7711919f775c679cda039af0804288b0937d96125",
-    "core.europe-vehicles/tank-wagon": "0064454d9b639812dac5ff6b147a4224e690dca5e6d2023aa6fe36f3659d4e0e"
+    "core.europe-vehicles/container-wagon": "60628398c4f3907c037b2bdfd01e85a7c5432b30cec23444eda23a93d249bb82",
+    "core.europe-vehicles/tank-wagon": "f91c6b7d9e40a8ebb14bef2182a4f354bca7aafe3dbcd915731a44e7e903c3e0"
    }
   },
   "dock/transport/rail/future": {
