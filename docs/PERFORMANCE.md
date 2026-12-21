@@ -56,8 +56,24 @@ fireworks go off. What still moves while paused (the clouds easing to the
 weather, rain and snow particles, the stars twinkling, lightning in a storm) is
 drawn at the idle rate.
 
-Not yet measured on a machine near the minimum (frigg): the figures for the
-Medium preset there are to be added here.
+Measured on frigg (i5-4200U, Intel HD Graphics with 2 GB, 8 GB of RAM; 21 December 2026, issues #1013, #1031, #816)
+with `Tools/hudrun/tick-figures.ps1 -Offscreen` and `-osticklog`: the demo town (`-osdemo -oszoningdemo -ostransportdemo`, about 400 car trips),
+a release player, drawing into a texture with no window, at the scripted launch's defaults. **A scripted launch skips the
+first-launch choice** (`UserSettings`: only an unscripted first launch with a window chooses the preset), so these are not
+the Medium preset: the Medium figures on frigg are still to be measured, by a first launch with a window.
+
+| Run (40 s each) | Ticks, median / 95th / worst | Speed reached | Frames |
+| --- | --- | --- | --- |
+| 1x, Full | 1.0 to 1.1 ms / 1.3 to 1.8 ms / 29 ms | 0.99 to 1.01x | median 8 to 11 ms (about 90 to 107 a second) |
+| 2x, Full | 1.0 to 1.1 ms / 1.4 to 1.9 ms / 13 ms | 1.99 to 2.00x | median 10 to 12 ms |
+| 4x, Full | 1.1 ms / 1.4 to 1.7 ms / 19 ms | 3.99 to 4.00x | median 13 to 14 ms (65 to 77 a second) |
+| 1x, Reduced and Light | 1.1 to 1.2 ms / 1.4 to 2.0 ms / 79 ms | 1.00 to 1.01x | median 13 to 14 ms (65 to 74 a second) |
+
+In this small town no tick came near the 33 ms where #1031's rule matters (the budget never held a frame back) and
+the speed asked for was reached at every speed; Reduced and Light show no difference because the town has
+too few trips to sample. Outside those figures: the first tick after loading took 21 s, and one frame at 4x stalled for 11.5 s
+(a load, not a tick). Not yet measured: the tick time of a mid-size city, and so the sizes in the table under "Simulation detail".
+
 
 The tick and frame figures of a machine come from the `-osticklog` switch (issues #1031, #1013, #816, docs/COMMANDS.md): one `OpenSquare tick log:` line every 10 s in the player log, and `Tools/hudrun/tick-figures.ps1 -Player <exe>` plays a demo town at each speed and each simulation detail with it on.
 
