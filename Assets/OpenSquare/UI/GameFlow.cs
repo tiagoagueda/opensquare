@@ -916,6 +916,7 @@ namespace OpenSquare.UI
             Cheats.FreeTerraform => Translations.T("Free earthworks"),
             Cheats.NoFires => Translations.T("No fires"),
             Cheats.UtilitiesEverywhere => Translations.T("Utilities everywhere"),
+            Cheats.NoTraffic => Translations.T("No traffic"),
             _ => cheat.ToString(),
         };
 
@@ -941,6 +942,7 @@ namespace OpenSquare.UI
             Cheats.FreeTerraform => Translations.T("Earthworks cost nothing, and each stroke may move more ground."),
             Cheats.NoFires => Translations.T("Buildings never catch fire by themselves."),
             Cheats.UtilitiesEverywhere => Translations.T("Every building has power, water, sewage and drainage, whatever the networks reach."),
+            Cheats.NoTraffic => Translations.T("No cars, taxis or lorries on the roads: people walk, cycle or take transit, and goods still arrive. Buses, trams, trains and ships still run."),
             _ => string.Empty,
         };
 

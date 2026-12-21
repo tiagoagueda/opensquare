@@ -427,7 +427,7 @@ namespace OpenSquare.Simulation.Traffic
                 Stats.Vehicles[(int)load.Vehicle]++;
             }
 
-            if (shipment.Mode == TransportMode.Road && m_Bound != null && m_Locator != null)
+            if (shipment.Mode == TransportMode.Road && m_Bound != null && m_Locator != null && !NoRoadFreight)
             {
                 float2 from = new(shipment.From.X, shipment.From.Z);
                 float2 to = new(shipment.To.X, shipment.To.Z);
@@ -473,6 +473,9 @@ namespace OpenSquare.Simulation.Traffic
                 Estimate(shipment, load, cargo, now);
             }
         }
+
+        /// <summary>The no-traffic cheat (issue #894): no lorry or van is driven; road legs go by estimate, as with no road.</summary>
+        static bool NoRoadFreight => Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.NoTraffic) ?? false;
 
         void Estimate(in Shipment shipment, DeliveryLoad load, CargoClass cargo, ulong now)
         {
@@ -555,7 +558,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             int sent = 0;
-            if (m_Bound != null && m_Locator != null
+            if (m_Bound != null && m_Locator != null && !NoRoadFreight
                 && m_Locator.TryNearest(new float2(from.X, from.Z), TravelMode.Car, MaxAccessMetres, out int fromLane, out float fromAlong, out _)
                 && m_Locator.TryNearest(new float2(to.X, to.Z), TravelMode.Car, MaxAccessMetres, out int toLane, out float toAlong, out _))
             {

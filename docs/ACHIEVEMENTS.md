@@ -177,7 +177,18 @@ NETWORKS.md), `ignore_planning_limits` (height limits and protected areas
 refuse nothing), `free_terraform` (earthworks cost nothing and each stroke moves
 up to 20 m instead of 5), `no_fires` (no building catches fire by itself) and
 `utilities_everywhere` (every building has power, water, sewage and drainage;
-the networks are still solved and billed as they are).
+the networks are still solved and billed as they are), and `no_traffic`. No traffic
+means no private car, motorcycle or taxi trip (ride-hailing included) and no
+lorry or van driven. We chose to take the cars out of the mode choice
+(`CarAvailable` and `TaxiAvailable` off in `TransitDemandSystem`, the car
+branch of `HouseholdTraffic.TryHandOver` refusing), so people make the same trip
+on foot (short ones), by bike or by transit, and the city keeps its life
+instead of people stranding or vanishing. Road freight goes by the existing
+estimate (`TrafficEconomy`): goods still arrive, after the time a lorry would
+take, and the bays still book handling. Buses, trams, trains, ships, planes and
+the city's own service vehicles (fire, ambulance, refuse, snow) still run, since
+turning them off would break other rules. It is decided from the game's setup at
+each decision, in the simulation's own tick, so it is the same on every machine.
 
 **Console tools** (issue #894). A tool that changes the game, given by a
 player outside the scenario editor, marks the game for good:

@@ -116,6 +116,13 @@ namespace OpenSquare.Core.Setup
         /// networks reach. The networks are still solved and billed as they are.
         /// </summary>
         UtilitiesEverywhere = 1 << 18,
+
+        /// <summary>
+        /// No traffic (issue #894): no private car, motorcycle or taxi trips (and no ride-hailing), and no road freight
+        /// driven: people take transit, walk or cycle instead, and goods still arrive, by estimate on the road leg.
+        /// Buses, trams, trains, ships and the city's service vehicles still run.
+        /// </summary>
+        NoTraffic = 1 << 19,
     }
 
     /// <summary>Which side a mode drives or runs on.</summary>

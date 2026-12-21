@@ -88,10 +88,11 @@ namespace OpenSquare.Core.Achievements
             ["free_terraform"] = Cheats.FreeTerraform,
             ["no_fires"] = Cheats.NoFires,
             ["utilities_everywhere"] = Cheats.UtilitiesEverywhere,
+            ["no_traffic"] = Cheats.NoTraffic,
             ["all"] = Cheats.UnlimitedMoney | Cheats.UnlimitedResources | Cheats.TakeMunicipalityWithoutElection
                 | Cheats.InstantConstruction | Cheats.GodModeDisasters | Cheats.GodModeGovernment | Cheats.AnyEraAssets | Cheats.FillBuildings
                 | Cheats.RuleByDecree | Cheats.StateGrantsRequests | Cheats.FullDemand | Cheats.UnlockEverything
-                | Cheats.AlwaysPopular | Cheats.NoDebtLimit | Cheats.IgnoreDesignRules | Cheats.IgnorePlanningLimits | Cheats.FreeTerraform | Cheats.NoFires | Cheats.UtilitiesEverywhere,
+                | Cheats.AlwaysPopular | Cheats.NoDebtLimit | Cheats.IgnoreDesignRules | Cheats.IgnorePlanningLimits | Cheats.FreeTerraform | Cheats.NoFires | Cheats.UtilitiesEverywhere | Cheats.NoTraffic,
         };
 
         /// <summary>The names <c>allows_mods</c> takes: the package kinds of a manifest, and <c>all</c>.</summary>
