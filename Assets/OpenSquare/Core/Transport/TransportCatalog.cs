@@ -97,6 +97,13 @@ namespace OpenSquare.Core.Transport
         public int TrainBays;
 
         /// <summary>
+        /// Rail depots (#1372): the length of one bay's shed road, metres. A train longer than a bay takes
+        /// as many bays as it needs (<see cref="Transit.DepotYards.BaysPerVehicle"/>). 0 (the key left out)
+        /// counts one bay a vehicle whatever its length, as depots did.
+        /// </summary>
+        public float BayLength;
+
+        /// <summary>
         /// Rail depots: the kinds of line its yards serve (issue #433), as the
         /// line tool's words (<c>metro</c>, <c>light_rail</c>, <c>commuter</c>,
         /// <c>intercity</c>, <c>high_speed</c>, <c>rack</c>, <c>maglev</c>,

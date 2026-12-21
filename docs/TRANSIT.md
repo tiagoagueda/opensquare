@@ -321,7 +321,17 @@ runs from a metro depot."), its trains go in that yard
 (`TransportEditor.FreeYardBays`), and the depot is built by its main
 system's owner (`TransportRules.OwnerOf(type)`: a metro depot by the
 metro's, usually the city; the train depot by the main lines', the state's
-in most rulesets). The base game's (`core.transport/transport/facilities.toml`):
+in most rulesets). Bays count by length (#1372): a rail depot with a
+`bay_length` (the train depot: 200 m) puts a train longer than a bay into
+as many bays as it covers (`DepotYards.BaysPerVehicle`), so a 400 m
+high-speed set takes two of the six; a new line, or more trains on a line,
+that do not fit are refused ("The depot has no room for that many trains.").
+Lines made before keep running; a toast tells once after a load of those
+whose trains are too long for their depot's bays. Not yet: stabling by
+length, workshop roads and depots built from parts (#1376). The ruleset's
+depot prices (`transport_facilities` in `default.lua`) and the code
+defaults (`TransportRules.Default`) are kept equal by `TransportModelTests`.
+The base game's (`core.transport/transport/facilities.toml`):
 
 | Depot | Id | Yards | Trains | Footprint | Power, noise |
 | --- | --- | --- | --- | --- | --- |

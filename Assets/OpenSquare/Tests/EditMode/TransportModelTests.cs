@@ -34,6 +34,46 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheDepotPricesOfTheCodeDefaultsAreThoseOfDefaultLua()
+        {
+            // #1372: the ruleset wins in play, but the C# defaults (used when a ruleset gives none) must say the same.
+            string lua = File.ReadAllText(Path.Combine(PackageFolder("core.rules"), "rulesets", "default.lua"));
+            var rules = TransportRules.Default();
+            int checkedKeys = 0;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(lua,
+                @"^\s*(\w+_(?:depot|garage|depot_small))\s*=\s*\{\s*cost_per_bay\s*=\s*([\d.]+)\s*,\s*upkeep_per_bay\s*=\s*([\d.]+)\s*\}",
+                System.Text.RegularExpressions.RegexOptions.Multiline))
+            {
+                string key = m.Groups[1].Value;
+                TransportCost c = rules.Cost(key);
+                double perBay = double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                double upkeep = double.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture);
+                Assert.That(c.PerBayCents, Is.EqualTo((long)(perBay * 100)), $"{key} cost per bay");
+                Assert.That(c.UpkeepPerBayCents, Is.EqualTo((long)(upkeep * 100)), $"{key} upkeep per bay");
+                checkedKeys++;
+            }
+
+            Assert.That(checkedKeys, Is.GreaterThanOrEqualTo(4), "bus_depot, bus_garage, tram_depot and tram_depot_small are read from default.lua");
+        }
+
+        [Test]
+        public void ARailDepotCountsBaysByTrainLength()
+        {
+            // #1372: 200 m bays: a 400 m high-speed set takes two, a 200 m commuter train one.
+            TransportFacilityType depot = TransportCatalog.Type("rail.depot");
+            Assert.That(depot.BayLength, Is.EqualTo(200f));
+            Assert.That(Core.Transit.DepotYards.BaysPerVehicle(depot, 200f), Is.EqualTo(1));
+            Assert.That(Core.Transit.DepotYards.BaysPerVehicle(depot, 80f), Is.EqualTo(1));
+            Assert.That(Core.Transit.DepotYards.BaysPerVehicle(depot, 201f), Is.EqualTo(2));
+            Assert.That(Core.Transit.DepotYards.BaysPerVehicle(depot, 400f), Is.EqualTo(2));
+            Assert.That(Core.Transit.DepotYards.BaysPerVehicle(depot, 445f), Is.EqualTo(3));
+            Assert.That(Core.Transit.DepotYards.Fits(depot, Core.Transit.TransitMode.HighSpeedRail, 400f, 3), Is.True, "three 400 m sets fill six bays");
+            Assert.That(Core.Transit.DepotYards.Fits(depot, Core.Transit.TransitMode.HighSpeedRail, 400f, 4), Is.False, "a fourth does not fit");
+            Assert.That(Core.Transit.DepotYards.Fits(depot, Core.Transit.TransitMode.HighSpeedRail, 400f, 1, alreadyUsed: 5), Is.False);
+            Assert.That(Core.Transit.DepotYards.BaysPerVehicle(TransportCatalog.Type("bus.depot"), 400f), Is.EqualTo(1), "a depot without a bay length counts a bay a vehicle");
+        }
+
+        [Test]
         public void TheCatalogueMatchesItsModels()
         {
             var errors = new List<string>();

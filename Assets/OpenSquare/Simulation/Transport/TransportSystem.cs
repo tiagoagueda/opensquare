@@ -1394,6 +1394,20 @@ namespace OpenSquare.Simulation.Transport
                 if (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot)) continue;
                 TransportFacilityType depot = TransportCatalog.Type(em.GetComponentData<TransportFacility>(line.Depot).Type.ToString());
                 TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleType.ToString());
+                if (depot != null && type != null && depot.Yards != null && depot.BayLength > 0f && DepotYards.IndexOf(depot, type.Mode) >= 0 &&
+                    !DepotYards.Fits(depot, type.Mode, type.LengthMetres, line.Buses))
+                {
+                    // A line made before the depot counted bays by train length (#1372): it keeps running, and the player is told once.
+                    using EntityQuery lengthClock = em.CreateEntityQuery(typeof(SimClock));
+                    long at = lengthClock.TryGetSingleton(out SimClock lengthNow) ? lengthNow.CalendarMs : 0;
+                    NotificationFeed.Post(at, NotificationArea.Transport, Importance.Info,
+                        // TRANSLATORS: A text in the transport system. {0} is a value; {1} is a value
+                        new Core.Politics.LocalText("{0} {1} has trains too long for its depot's bays; it keeps running, but no more trains can be added.",
+                            new Core.Politics.LocalText(LineKinds.Name(type.Mode)), line.Number),
+                        location: em.GetComponentData<TransportFacility>(line.Depot).Position, source: "transport");
+                    continue;
+                }
+
                 if (depot == null || type == null || !DepotYards.SharesDepot(type.Mode, depot)) continue;
                 using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
                 long now = clockQuery.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
