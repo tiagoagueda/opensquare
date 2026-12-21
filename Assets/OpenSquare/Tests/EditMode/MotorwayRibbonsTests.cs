@@ -521,6 +521,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ASlipRoadLeavingBesideItsCarriagewayAtALandmarksDeckOpensOutOfItsEdge()
+        {
+            // Sacavem: the bridge the deck stands for has the slip road leave on it, so the import starts it at the deck's end beside
+            // the carriageway. The node had four roads and kept a plate with a notch in it; now the slip road opens out of the edge.
+            var net = new Net();
+            int node = net.Node(0f, 0f), far = net.Node(0f, 300f), west = net.Node(-8f, -200f), east = net.Node(8f, -200f), loop = net.Node(-60f, -150f);
+            int deck = net.Piece(node, far, LandmarkDeck());
+            net.Ribbons.Pieces[deck].Fixed = net.Ribbons.Pieces[deck].Deck = net.Ribbons.Pieces[deck].OffGround = true;
+            int north = net.Piece(east, node, Road(3)), south = net.Piece(node, west, Road(3)), slip = net.Piece(node, loop, Road(1, link: true));
+            net.Ribbons.Solve();
+
+            Assert.That(net.Ribbons.Open[node], Is.True, "no plate");
+            (float2 left, float2 right) = EndEdges(net.Ribbons, south, true);
+            float inner = 1.3f + 0.5f, outer = inner + 3f * Lane;
+            Assert.That(math.distance(right, new float2(-outer, 0f)), Is.LessThan(Same), $"the carriageway on its half: {right}");
+            (float2 slipLeft, float2 slipRight) = EndEdges(net.Ribbons, slip, true);
+            Assert.That(math.distance(slipLeft, right), Is.LessThan(Same), $"the slip road starts on the carriageway's outer edge: {slipLeft}");
+            Assert.That(math.distance(slipRight, right), Is.LessThan(Same), $"and as wide as nothing: {slipRight}");
+            MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[slip];
+            for (int k = 1; k < r.To.Length; k++) Assert.That(r.To[k].x, Is.LessThan(-outer + 0.3f), $"the slip road never lies over the carriageway, at {r.To[k]}");
+        }
+
+        [Test]
         public void ACarriagewayGoesStraightOntoALandmarksDeckWithoutWindingInToTheMiddleFirst()
         {
             // The import bends the last piece over from the map's line, 8 m east of the deck's middle, to the node in the middle. Led out

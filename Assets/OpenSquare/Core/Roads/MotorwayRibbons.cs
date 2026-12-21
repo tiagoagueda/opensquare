@@ -570,7 +570,7 @@ namespace OpenSquare.Core.Roads
         void Join(int n)
         {
             List<(int piece, bool atStart)> arms = m_Arms[n];
-            if (Nodes[n].Others > 0 || arms.Count < 2 || arms.Count > 3) return;
+            if (Nodes[n].Others > 0 || arms.Count < 2 || arms.Count > (AnyTwoWay(n) ? 5 : 3)) return;
             foreach ((int piece, bool _) in arms)
             {
                 if (Pieces[piece].Start == Pieces[piece].End) return;

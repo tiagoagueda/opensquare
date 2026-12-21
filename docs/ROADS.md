@@ -1347,6 +1347,11 @@ Players' roads are never among them.
   node over their last piece, so they are led back out over that whole piece
   (up to 120 m), not wound in and out over 28 m. A carriageway with more
   lanes or fewer than its half ends as wide as it is, in the half's middle.
+  Where the bridge the deck stands for has a slip road join or leave on it,
+  the import starts or ends that slip road at the deck's end beside its
+  carriageway: it opens out of the carriageway's outer edge there (or runs
+  out into it), as the deck has no room for it, so the edge runs straight on
+  to the deck's with no notch.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
   on the ground, are one plain surface, with no islands or scraps of road. Its outline covers the short pieces within it and is rounded on the
   outside of a bend.
