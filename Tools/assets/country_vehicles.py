@@ -540,7 +540,9 @@ def emu(country, vid, name, description, *, cars, speed, gauge, power, liv, L=25
 
     def build(m):
         rail_car(m, L, W, H, liv, gauge, floor=floor, ends=ends, nose=nose, door_zs=zs, door_w=door_w,
-                 door_y=dy, double=double, pan=pan, diesel=diesel, third_rail=third_rail)
+                 door_y=dy, double=double, pan=pan, diesel=diesel,
+                 # A dual-mode unit that also runs on a third rail carries its shoes too (#967).
+                 third_rail=third_rail or f.get("secondary") == "third_rail")
         if not sliding:  # hinged doors: one to each seating bay, drawn as outlines
             for k in range(1, int(L / 2.2)):
                 side_boxes(m, "paint_black", W, floor + 0.1, floor + 2.0, -hl + k * 2.2 - 0.03, -hl + k * 2.2 + 0.03, proud=0.012)
@@ -3289,9 +3291,10 @@ def car_carrier(L, W, deck, H, gauge, coupling, liv, units=1, levels=2, r=0.46, 
     return build
 
 
-def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0.0, twin=False, r=0.55):
+def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0.0, twin=False, r=0.55, shoes=False):
     """A main-line freight locomotive with a cab at each end (a box or a raked nose), its bogies of two or
-    three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive)."""
+    three axles; `twin` two permanently coupled halves, each with one cab (an eight-axle heavy-haul locomotive);
+    `shoes` third-rail shoes on its outer bogies, for a locomotive that also runs on a third rail (#967)."""
     def build(m):
         hl = L / 2
         floor = 1.3
@@ -3333,6 +3336,8 @@ def box_loco(L, W, H, liv, gauge, coupling, trucks=(2, 2), electric=True, nose=0
         for i, axles in enumerate(trucks):
             z = span - i * 2 * span / (n - 1)
             truck(m, z, gauge, axles, r, spacing)
+            if shoes and i in (0, n - 1):
+                shoe(m, z, W, gauge)
         if not electric:  # fuel tank between the bogies
             inner = span - 2 * span / (n - 1) if n > 2 else span
             gap = inner - r - spacing * (max(trucks) - 1) / 2 - 0.4
@@ -3661,7 +3666,7 @@ freight_loco(UK, "uk-freight-diesel", "Heavy freight diesel, British gauge", "A 
              speed=121, gauge=STANDARD, power=[], electric=False, kw=2460, mass=126.0, axles=6, per_km=5.0, train=(24, "uk-container-flat"),
              available="1998", price=3_200_000)
 freight_loco(UK, "uk-freight-electric", "Dual-voltage freight locomotive, British gauge", "A six-axle freight locomotive for 25 kV wires and 750 V third rail, built to Britain's loading gauge, 140 km/h.",
-             box_loco(21.34, 2.67, 3.95, dict(body="paint_grey", band="livery_light_blue", front="yellow_paint"), STANDARD, BUFFERS, trucks=(3, 3), r=0.57),
+             box_loco(21.34, 2.67, 3.95, dict(body="paint_grey", band="livery_light_blue", front="yellow_paint"), STANDARD, BUFFERS, trucks=(3, 3), r=0.57, shoes=True),
              speed=140, gauge=STANDARD, power=[AC25, DC750], kw=5000, mass=126.0, axles=6, per_km=26.0, train=(24, "uk-container-flat"), available="1993",
              secondary="third_rail", s_km=26.0, s_range=0, powertrain="dual_mode")
 freight_loco(UK, "uk-shunter", "Diesel shunter, British", "A 350 hp six-wheeled diesel-electric shunter with its cab at one end, for yards and depots; no longer built.",
@@ -4515,7 +4520,7 @@ for vid, name, liv, years in (("ct-class92", "Class 92 freight locomotive", dict
                               ("ct-class92-red", "Class 92 freight locomotive, red", dict(body="ct_red", band="ct_dark_grey", front="ct_red", roof="paint_grey"), ("2009", None))):
     freight_loco(CT, vid, name, "The dual-voltage electric locomotive of the freight trains through the Channel Tunnel: 25 kV wires and 750 V DC third rail, "
                  "six axles, 5 MW, 140 km/h.",
-                 box_loco(21.36, 2.64, 3.96, liv, STANDARD, BUFFERS, trucks=(3, 3), r=0.57),
+                 box_loco(21.36, 2.64, 3.96, liv, STANDARD, BUFFERS, trucks=(3, 3), r=0.57, shoes=True),
                  speed=140, gauge=STANDARD, power=[AC25, DC750], kw=5040, mass=126.0, axles=6, per_km=26.0, train=(20, "ct-megafret"),
                  available=years[0], discontinued=years[1], secondary="third_rail", s_km=26.0, s_range=0, powertrain="dual_mode", price=4_500_000)
 wagon(CT, "ct-megafret", "Megafret low-floor container wagon", "A twin articulated container wagon on three bogies of small wheels, its "

@@ -407,6 +407,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetwork.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetworkBuilder*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RailSections.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\ThirdRailChoices.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />

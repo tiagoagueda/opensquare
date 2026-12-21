@@ -268,6 +268,20 @@ namespace OpenSquare.Core.Roads.Lanes
         public bool ReturnRail;
 
         /// <summary>
+        /// Third-rail track only (issue #1177): which side of its tracks the conductor rail lies, as the player chose
+        /// it in the track picker or the lane editor: 0 for the kind's rule (<see cref="Rail.RailKindRules.ThirdRailSide"/>),
+        /// the default and every stretch of an older save, else a <see cref="Rail.ThirdRailPlacement"/> + 1
+        /// (<see cref="ThirdRailChoices"/>). Saved by the core.junctions section (version 15).
+        /// </summary>
+        public byte ThirdRailSideChoice;
+
+        /// <summary>
+        /// Third-rail track only (issue #1177): how the trains' shoes touch the conductor rail, as the player chose it:
+        /// 0 for the kind's rule (<see cref="Rail.RailKindRules.ThirdRailContact"/>), else a <see cref="Rail.ThirdRailContact"/> + 1.
+        /// </summary>
+        public byte ThirdRailContactChoice;
+
+        /// <summary>
         /// A slip road (issue #1244): an imported OSM <c>*_link</c> way (<c>motorway_link</c>, <c>trunk_link</c>,
         /// <c>primary_link</c>...). It keeps its road's <see cref="Class"/>, but climbs to the ruleset's link grade
         /// (<see cref="RoadEngineering.MaxGrade(RoadClass, bool)"/>), is designed for the link design speed
@@ -315,6 +329,7 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = m_TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
                 BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail, Link = Link,
+                ThirdRailSideChoice = ThirdRailSideChoice, ThirdRailContactChoice = ThirdRailContactChoice, // #1177
             };
             copy.Modules.AddRange(Modules);
             return copy;
@@ -583,6 +598,7 @@ namespace OpenSquare.Core.Roads.Lanes
             copy.NoiseWalls = SwapSides(copy.NoiseWalls);
             SwapKerbs(copy);
             copy.CentreLine = CentreLineChoices.Reversed(copy.CentreLine);
+            copy.ThirdRailSideChoice = ThirdRailChoices.Reversed(copy.ThirdRailSideChoice); // #1177: left of the way it runs is right the other way
             return copy;
         }
 
@@ -760,6 +776,16 @@ namespace OpenSquare.Core.Roads.Lanes
             if (HasReturnRail)
             {
                 text.Append(" return rail");
+            }
+
+            if (ThirdRailSideChoice != 0 && (Overhead & OverheadWires.ThirdRail) != 0)
+            {
+                text.Append(" third rail ").Append(Rail.ThirdRailLayout.SideWord(ThirdRailChoices.SideOf(ThirdRailSideChoice)));
+            }
+
+            if (ThirdRailContactChoice != 0 && (Overhead & OverheadWires.ThirdRail) != 0)
+            {
+                text.Append(' ').Append(Rail.ThirdRailLayout.ContactWord(ThirdRailChoices.ContactOf(ThirdRailContactChoice))).Append(" contact");
             }
 
             if (Link)

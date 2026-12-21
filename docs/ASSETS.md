@@ -2706,8 +2706,21 @@ sizes, the `.osmod` reads back).
   Railway masts come in families by the wire's power system (#967,
   `CatenaryFamilies`): 25 kV 50/60 Hz, 15 kV 16.7 Hz, 3 kV DC, 1.5 kV DC and the US
   bridges; a family's models are `<family>-rail-...` and any missing one falls back to the
-  original set. Only the original set is drawn so far; the other families' models and the
-  presenter's choice of family are still to do.
+  original set. Each family has all five railway parts (cantilever, twin cantilever, 2- and
+  4-track portals, tension mast) with the same wire points as the original set, so the game
+  places them alike: `ac-16hz7-` round spun-concrete masts with tubular swivel cantilevers and
+  box-beam portals; `dc-3kv-` four-legged lattice masts, heavy braced cantilevers and deep
+  lattice portals; `dc-1500v-` slim steel-pipe poles with beam brackets and V-truss beam
+  portals; `us-bridge-` built-up lattice columns, lattice cantilever trusses and the north-east
+  corridor's catenary bridges. `OverheadWirePresenter` picks the family per mast from the
+  line's power system (`RailCrossSection.MastFamily`), or from its kind's rules where a
+  ruleset names one (`catenary` in the kind's `rail` table, docs/RULESETS.md, the only way
+  to the US bridges); the 1.5 kV DC and US families hang two tracks from a portal rather
+  than a twin mast (`CatenaryFamilies.PrefersPortal`). The wires are the same for every family.
+  Third-rail rolling stock carries collector shoes on its bogies (#967), dual-mode units and
+  locomotives that also run on a third rail too (`shoe()` in `country_vehicles.py`, the
+  europe metro car's own in `europe_vehicles.py`); rubber-tyred stock has its lateral shoes
+  on the guide bars (#1189).
   Round tight tram corners, as in Lisbon (#1264), two fittings that hang
   where the wires need them, type `prop` (drawn by the wires, not bought)
   and drawn about their fixing rather than the ground: `tram-wall-rosette`,

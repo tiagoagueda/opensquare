@@ -49,6 +49,44 @@ namespace OpenSquare.Core.Rail
             return power.Volts >= 3000 ? CatenaryFamily.Dc3kV : CatenaryFamily.Dc1500V;
         }
 
+        /// <summary>
+        /// The family a wire hangs from (#967): <paramref name="rule"/>, the kind's own choice in the region's
+        /// rules (<c>catenary</c>), where it has one, else the power system's (<see cref="Of"/>).
+        /// </summary>
+        public static CatenaryFamily For(PowerSystem power, CatenaryFamily? rule) => rule ?? Of(power);
+
+        /// <summary>
+        /// Whether a family hangs two tracks from a portal rather than a twin mast between them (#967): the
+        /// Japanese-style beam portals of the 1.5 kV DC family, and the US corridor's bridges.
+        /// </summary>
+        public static bool PrefersPortal(CatenaryFamily family) => family == CatenaryFamily.Dc1500V || family == CatenaryFamily.UsBridge;
+
+        /// <summary>The family's word in a ruleset's <c>catenary</c> field.</summary>
+        public static string Word(CatenaryFamily family) => family switch
+        {
+            CatenaryFamily.Ac16Hz7 => "ac-16hz7",
+            CatenaryFamily.Dc3kV => "dc-3kv",
+            CatenaryFamily.Dc1500V => "dc-1500v",
+            CatenaryFamily.UsBridge => "us-bridge",
+            _ => "ac-50hz",
+        };
+
+        /// <summary>A family from its word (<see cref="Word"/>), any case.</summary>
+        public static bool TryParse(string word, out CatenaryFamily family)
+        {
+            foreach (CatenaryFamily f in (CatenaryFamily[])Enum.GetValues(typeof(CatenaryFamily)))
+            {
+                if (string.Equals(Word(f), word?.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    family = f;
+                    return true;
+                }
+            }
+
+            family = CatenaryFamily.Ac50Hz;
+            return false;
+        }
+
         static string Stem(CatenaryPart part) => part switch
         {
             CatenaryPart.Cantilever => "rail-cantilever-mast",

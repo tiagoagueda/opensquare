@@ -350,8 +350,32 @@ for it on third-rail track.
 **Which side the conductor rail lies** (#1177): outer, away from the next track, unless a ruleset says
 otherwise for a kind (`third_rail_side` in its `rail` table: `outer`, `inner`, `left`, `right`
 or `away-from-platform`, docs/RULESETS.md). The inner side needs room for both rails and their
-clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer. Choosing
-it per segment, in the track picker and the saves, and the platform side at stations, are not built yet.
+clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer.
+
+**The conductor rail per stretch** (#1177): the player chooses its side and the shoes' contact for
+each stretch of third-rail track, in the Tracks menu's rail picker (two rows of pictograms beside
+the electrification and power system, shown while third-rail track is in hand) for track about to
+be laid, and in the lane editor for track already built, which takes the change in place like any
+other change of cross-section. The choice is kept on the cross-section
+(`CrossSection.ThirdRailSideChoice`, `ThirdRailContactChoice`, through `ThirdRailChoices`) as 0 for
+the kind's rules, else the choice, and saved by core.junctions (version 15); an older save, and
+every stretch nobody chose for, follows its kind's rules (`third_rail_side`, `third_rail_contact`),
+outer and top by default. The inner side is refused, greyed with the reason on mouse-over, where
+the tracks are too close for it with the chosen contact. Left and right are of the way the track
+was drawn, and swap when a stretch is turned round. **Away from the platform** moves the rail, along
+each platform beside its track and 10 m past its ends (`ThirdRailLayout.AwayFromPlatforms`, from the
+platform sections stations lay), to the side opposite the platform, through a ramped gap of about
+5 m at each change; elsewhere it lies outer, and where platforms flank a track on both sides it
+stays where it was. Where a line runs straight on from one stretch into another whose rail lies on
+another side or has another contact, the rail stops in the same short ramped gap at the joint
+(`ThirdRailChoices.ChangesAt`); at a switch it changes sides through the junction's own gap.
+**Contact** sets the rail's clearance (`ThirdRailLayout.RailOffset`) and its cover
+(`ThirdRailLayout.CoverFor`): top contact a board held over the rail on brackets, reaching past
+its outer side; side contact a board lying on the rail's top, the shoe pressing on its track
+side; bottom contact the rail hung higher (0.2 m over the running rails) under a hood over its
+top and down its outer side, on brackets from that side. The fence and the rule against level
+crossings are the same for every side and contact.
+Not yet: pictures of the junction test grid (#1129) with a third-rail kind on each side.
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the

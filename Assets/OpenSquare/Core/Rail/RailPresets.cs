@@ -516,6 +516,8 @@ namespace OpenSquare.Core.Rail
                 ReturnRail = e == Electrification.ThirdRail && k.ReturnRail && !rubberTyred,
                 RubberTyred = rubberTyred, // #1189
                 ThirdRailSide = k.ThirdRailSide, // #1177
+                ThirdRailContact = k.ThirdRailContact, // #1177
+                Catenary = k.Catenary, // #967
             };
         }
     }

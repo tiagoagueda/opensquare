@@ -24,13 +24,17 @@ namespace OpenSquare.Simulation.Roads
     /// #1244) whether it is a slip road, an OSM <c>*_link</c> way (older saves: none is). Version 14 (#1307) writes the track's gauge in real
     /// millimetres, 0 for a central guide rail; before it, 0 was standard gauge and 1 the guide rail (<see cref="Core.Rail.TrackGauges.FromSaved"/>). Whose movement
     /// a player's stage lets go (#1296) is in the byte of its "gives way", with no version of its own (older saves: cars and trams together). Kept apart from core.roads so each can change on its own;
-    /// read after it, since it refers to its nodes and segments.
+    /// read after it, since it refers to its nodes and segments. Version 15 (#1177) adds per segment the side of its third-rail
+    /// track's conductor rail and the shoes' contact as the player chose them (older saves: both as the kind's rules say, so outer and top).
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => Core.Rail.TrackGauges.SavedMillimetresVersion;
+        public override int Version => ThirdRailVersion;
+
+        /// <summary>The version that adds each segment's conductor rail side and contact (#1177); the gauge in millimetres came the one before.</summary>
+        public const int ThirdRailVersion = 15;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -126,7 +130,8 @@ namespace OpenSquare.Simulation.Roads
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                     if (info.Overhead != OverheadWires.None || Core.Rail.TrackGauges.NeedsSaving(info.TrackGaugeMm) || !info.Kerb.Equals(default(KerbParking)) ||
                         info.NoiseWalls != NoiseWallSides.None || info.Lamps != LampChoice.Lit || info.KerbPerSide ||
-                        info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail || info.Link)
+                        info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail || info.Link ||
+                        info.ThirdRailSide != 0 || info.ThirdRailContact != 0)
                     {
                         wired.Add(segment);
                     }
@@ -157,6 +162,9 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(info.ReturnRail);
                 // Version 13 (#1244): a slip road.
                 w.Out.Write(info.Link);
+                // Version 15 (#1177): the conductor rail's side and contact, 0 for the kind's rules.
+                w.Out.Write(info.ThirdRailSide);
+                w.Out.Write(info.ThirdRailContact);
             }
         }
 
@@ -304,6 +312,14 @@ namespace OpenSquare.Simulation.Roads
                 // Version 13 (#1244): a slip road; older saves have none.
                 bool link = r.Version >= 13 && r.In.ReadBoolean();
 
+                // Version 15 (#1177): the conductor rail's side and contact; older saves follow the kind's rules, as they did.
+                byte railSide = 0, railContact = 0;
+                if (r.Version >= ThirdRailVersion)
+                {
+                    railSide = Core.Roads.Lanes.ThirdRailChoices.Known(r.In.ReadByte());
+                    railContact = Core.Roads.Lanes.ThirdRailChoices.KnownContact(r.In.ReadByte());
+                }
+
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
@@ -319,6 +335,9 @@ namespace OpenSquare.Simulation.Roads
                     info.CentreLine = centreLine;
                     info.ReturnRail = returnRail && (wires & OverheadWires.ThirdRail) != 0;
                     info.Link = link;
+                    bool thirdRail = (wires & OverheadWires.ThirdRail) != 0;
+                    info.ThirdRailSide = thirdRail ? railSide : (byte)0;
+                    info.ThirdRailContact = thirdRail ? railContact : (byte)0;
                     em.SetComponentData(segment, info);
                 }
             }

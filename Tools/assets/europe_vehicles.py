@@ -764,6 +764,10 @@ def metro_car(m):
     m.box("yellow_paint", -1.2, 1.2, 1.1, 1.5, 8.97, 9.03)
     bogie(m, -6.0, 1.435, 0.42, 2.2)
     bogie(m, 6.0, 1.435, 0.42, 2.2)
+    # Its collector shoes on the third rail, each side of both bogies (#967).
+    for z in (-6.0, 6.0):
+        for sx in (-1, 1):
+            m.box("paint_black", sx * 1.27 - 0.12, sx * 1.27 + 0.12, 0.12, 0.28, z - 0.25, z + 0.25)
 
 
 @vehicle("commuter-train-car", "Commuter train car", "The driving car of a double-ended electric suburban train, 25 m.", "rail", 160, passengers=180)

@@ -115,6 +115,19 @@ namespace OpenSquare.Core.Rail
         public ThirdRailPlacement ThirdRailSide;
 
         /// <summary>
+        /// How the shoes of its trains touch the conductor rail (#1177): top contact by default; a region's
+        /// ruleset chooses side or bottom (<c>third_rail_contact</c>). The player can change it per stretch.
+        /// </summary>
+        public ThirdRailContact ThirdRailContact;
+
+        /// <summary>
+        /// The family of catenary masts its overhead wires hang from (#967), or null for the family the
+        /// wire's power system gives (<see cref="CatenaryFamilies.Of"/>). A region's ruleset chooses one
+        /// (<c>catenary</c>), the only way to the US corridor's bridges.
+        /// </summary>
+        public CatenaryFamily? Catenary;
+
+        /// <summary>
         /// Whether a footpath may cross its third-rail track on the level (#1150), the conductor rail gapped
         /// where the path crosses, as on many of Britain's third-rail lines. Roads never may. Off by default;
         /// a region's ruleset turns it on (<c>foot_crossings</c>). Track of a kind that allows no level

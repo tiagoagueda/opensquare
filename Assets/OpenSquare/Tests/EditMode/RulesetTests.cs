@@ -249,6 +249,26 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AKindChoosesItsCatenaryFamilyAndThirdRailContact()
+        {
+            // #967: the US corridor's bridges only by a rule; #1177: how the shoes touch the conductor rail.
+            Core.Rail.RailRules rail = Rules.RailRulesOf(Ruleset.FromSource("a.mod",
+                "return { id = 'x', rail = { commuter = { catenary = 'us-bridge' }, metro = { third_rail_contact = 'bottom', third_rail_side = 'inner' } } }", "r.lua", Clock()));
+            Assert.That(rail.Kind(Core.Rail.RailKind.Commuter).Catenary, Is.EqualTo(Core.Rail.CatenaryFamily.UsBridge));
+            Assert.That(rail.Kind(Core.Rail.RailKind.Metro).Catenary, Is.Null, "the power system's family");
+            Assert.That(rail.Kind(Core.Rail.RailKind.Metro).ThirdRailContact, Is.EqualTo(Core.Rail.ThirdRailContact.Bottom));
+            Assert.That(rail.Kind(Core.Rail.RailKind.Commuter).ThirdRailContact, Is.EqualTo(Core.Rail.ThirdRailContact.Top), "top by default");
+            Assert.That(rail.Kind(Core.Rail.RailKind.Metro).ThirdRailSide, Is.EqualTo(Core.Rail.ThirdRailPlacement.Inner));
+        }
+
+        [TestCase("commuter = { catenary = 'gantry' }")]
+        [TestCase("metro = { third_rail_contact = 'under' }")]
+        public void ABadCatenaryOrContactIsRefused(string rail)
+        {
+            Assert.Throws<ScriptException>(() => Rules.RailRulesOf(Ruleset.FromSource("a.mod", "return { id = 'x', rail = { " + rail + " } }", "r.lua", Clock())));
+        }
+
+        [Test]
         public void PortugalBuildsMainLinesIberianAndHighSpeedStandard()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
