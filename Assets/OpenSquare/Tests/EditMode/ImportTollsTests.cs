@@ -127,6 +127,30 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ABoothAFewMetresFromTheStartOfItsThreeNodeWayIsOnBothRoadsMeetingThere()
+        {
+            // The Ponte 25 de Abril plaza (#1369): way 394724380 has three nodes, the booth the middle one, a few metres
+            // after the node it shares with the motorway before it. The two are merged into one junction (closer than a
+            // piece); the road from before ended at the other node, so it alone had no toll, and a batch that built the
+            // road after the booth first found one road at the node, too few for a toll: the plaza had none.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(-500, 0), [2] = new Vector2(0, 0), [3] = new Vector2(5, 0), [4] = new Vector2(300, 0),
+            };
+            OsmStreetNetwork n = OsmStreetNetwork.FromWays(new[]
+            {
+                (20L, Street("highway", "motorway", "oneway", "yes", "lanes", "4"), new long[] { 1, 2 }),
+                (21L, Street("highway", "motorway", "oneway", "yes", "lanes", "10"), new long[] { 2, 3, 4 }),
+            }, positions, Min, Max, new Dictionary<long, OsmStreetControl> { [3] = OsmStreetControl.TollBooth });
+            OsmToll toll = n.Tolls.Single();
+            Assert.That(toll.LeftOut, Is.Null);
+            var there = n.Pieces.Where(p => Ends(p, toll.At)).ToList();
+            Assert.That(there.Count, Is.EqualTo(2), "one junction where the booth is, two roads meeting");
+            Assert.That(there.All(p => (At(p, toll.At) & OsmStreetControl.TollBooth) != 0), Is.True, "the road before has the toll too");
+            Assert.That(n.Pieces.Count(p => ((p.StartControl | p.EndControl) & OsmStreetControl.Toll) != 0), Is.EqualTo(2));
+        }
+
+        [Test]
         public void AnImportedTollChargesTheRulesetsDefaultForItsClass()
         {
             TollDefaults.Set(c => c == RoadClass.Motorway ? (200, 12_000) : c == RoadClass.Trunk ? (100, 0) : ((int, int)?)null);
