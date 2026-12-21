@@ -963,7 +963,7 @@ namespace OpenSquare.AssetEditor
             List<string> curveNames = curves.Select(VehicleSpec.DepreciationName).ToList();
             // TRANSLATORS: "Costs": A text in the asset editor app, beside the money icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Money, "Costs"));
-            c.Add(IconRow(IconKind.Money, "Price new, euros at 2025 prices", Amount(s.PriceEuros, v => s.PriceEuros = v)));
+            c.Add(IconRow(IconKind.Money, "Price new, euros at 2024 prices", Amount(s.PriceEuros, v => s.PriceEuros = v)));
             c.Add(IconRow(IconKind.Calendar, "Service life in years (whichever of years and km comes first)", Amount(s.LifeYears, v => s.LifeYears = v)));
             c.Add(IconRow(IconKind.Road, "Service life in km", Amount(s.LifeKm, v => s.LifeKm = v)));
             c.Add(IconRow(IconKind.Expense, "How it loses value: straight line, or declining balance (steep at first)",

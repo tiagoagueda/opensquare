@@ -424,6 +424,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void FuelIsApartFromMaintenance()
+        {
+            foreach (FerryType t in FerryCatalog.Types)
+            {
+                Assert.That(t.CostPerKmCents, Is.GreaterThan(0), t.Id + " maintenance a km");
+                Assert.That(t.FuelCentsPerKm, Is.GreaterThan(0), t.Id + " fuel a km");
+            }
+
+            // The totals of before (EUR 12 and 135 a km) are kept.
+            Assert.That(Catamaran.CostPerKmCents + Catamaran.FuelCentsPerKm, Is.EqualTo(1200));
+            Assert.That(RoPax.CostPerKmCents + RoPax.FuelCentsPerKm, Is.EqualTo(13_500));
+        }
+
+        [Test]
         public void EveryFerryTypeIsWhole()
         {
             Assert.That(FerryCatalog.Types.Count, Is.GreaterThanOrEqualTo(2));

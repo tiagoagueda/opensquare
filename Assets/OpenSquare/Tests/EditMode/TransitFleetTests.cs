@@ -119,6 +119,63 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        public void ARepairCostsASumForItsKindNotAShareOfThePrice()
+        {
+            var fleet = new TransitFleet();
+            long Repair(string type, int units = 1)
+            {
+                FleetVehicle v = fleet.Buy(TransitVehicleCatalog.Type(type), Municipal, 0);
+                return FleetEconomics.RepairCents(v);
+            }
+
+            Assert.That(Repair(City), Is.EqualTo(150_000), "a bus: EUR 1 500, not 0.5 % of its price");
+            Assert.That(Repair("tram.lowfloor"), Is.EqualTo(600_000));
+            Assert.That(Repair("metro.4car"), Is.EqualTo(800_000), "a 4-car metro train, not EUR 40 000");
+            Assert.That(Repair("commuter.emu4"), Is.EqualTo(800_000));
+            Assert.That(Repair("intercity.loco"), Is.EqualTo(1_000_000));
+            Assert.That(Repair("highspeed.8car"), Is.EqualTo(2_000_000), "a high-speed set, not EUR 150 000");
+            Assert.That(Repair("highspeed.8car.x2"), Is.EqualTo(4_000_000), "two coupled units break down twice as dearly");
+
+            // An asset's own sum wins over the kind's.
+            VehicleSpec own = new VehicleSpec { RepairEuros = 321 };
+            Assert.That(own.RepairEuros, Is.EqualTo(321));
+            Assert.That(FleetEconomics.KindRepairEuros(TransitMode.Bus, null), Is.EqualTo(1_500));
+            Assert.That(FleetEconomics.KindRepairEuros(TransitMode.HeavyRail, "wagon"), Is.EqualTo(800));
+            Assert.That(FleetEconomics.KindRepairEuros(TransitMode.CableCar, null), Is.EqualTo(0), "no figure: the price share");
+        }
+
+        [Test]
+        public void AgeingGrowsThePerKmMaintenanceToo()
+        {
+            var fleet = new TransitFleet();
+            FleetVehicle young = fleet.Buy(TransitVehicleCatalog.Type(City), Municipal, 0);
+            FleetVehicle old = fleet.Buy(TransitVehicleCatalog.Type(City), Municipal, 0);
+            young.Metres = 60_000_000;
+            old.Metres = 60_000_000 * 10;
+            long day = 10 * 365;
+            VehicleSpec bus = FleetEconomics.SpecOf(TransitVehicleCatalog.Type(City));
+            long perYearOnly = VehicleEconomics.MaintenanceCents(bus, day, 365, 0) + TransitVehicleCatalog.InsuranceCentsPerYear;
+            long withKm = FleetEconomics.YearlyFixedCents(old, day);
+            long surcharge = withKm - perYearOnly;
+            Assert.That(surcharge, Is.GreaterThan(0), "the per-km part grows with age too");
+            Assert.That(surcharge, Is.EqualTo(VehicleEconomics.KmAgeingCents(bus, day, 60_000_000)), "60 000 km a year at +4 % a year of age");
+            Assert.That(surcharge, Is.EqualTo(bus.MaintenanceCentsPerKm * 60_000 * 40 / 100), "a tenth-year bus pays 40 % more per km");
+            Assert.That(FleetEconomics.YearlyFixedCents(young, 0), Is.EqualTo(VehicleEconomics.MaintenanceCents(bus, 0, 365, 0) + TransitVehicleCatalog.InsuranceCentsPerYear), "new: nothing added");
+        }
+
+        [Test]
+        public void TheBaseTrainsAreCostedLikeTheirAssets()
+        {
+            TransitVehicleType metro = TransitVehicleCatalog.Type("metro.4car");
+            Assert.That(metro.Spec.MaintenanceEurosPerKm, Is.EqualTo(4 * 0.6).Within(1e-9), "four cars of 0.6 a km, not 4.0");
+            TransitVehicleType hs = TransitVehicleCatalog.Type("highspeed.8car");
+            Assert.That(hs.Spec.MaintenanceEurosPerKm, Is.EqualTo(3.5).Within(0.05), "about EUR 3.5 a train-km, as the Talgo-Renfe contract");
+            Assert.That(hs.Spec.MaintenanceEurosPerYear, Is.EqualTo(150_000).Within(1));
+            double trainYear = hs.Spec.MaintenanceEurosPerYear + hs.Spec.MaintenanceEurosPerKm * 400_000;
+            Assert.That(trainYear / hs.Spec.PriceEuros, Is.InRange(0.04, 0.06), "a train-year of 4-5 % of the price, at 400 000 km");
+        }
+
+        [Test]
         public void NeglectWearsFaster()
         {
             var kept = new TransitFleet();

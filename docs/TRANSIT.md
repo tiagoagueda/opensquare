@@ -448,8 +448,14 @@ below, issue #190), and a battery bus's charge is part of its record
   mean distance between failures from the model's asset, down to a quarter
   of it when worn out), drawn from the world seed, its fleet number and the
   day. It goes to the workshop for one day plus one for each quarter of
-  its condition gone, and the repair costs 0.5 % of its price
-  (`transit:repairs`). The line's spare takes over at once (the run keeps
+  its condition gone, and the repair costs a sum for its kind, not a share of
+  its price (`transit:repairs`; #1374): the asset's `repair_eur`, else a bus,
+  trolleybus or coach EUR 1 500, a tram EUR 6 000, a metro, commuter, rack
+  or monorail train EUR 8 000, a locomotive-hauled train EUR 10 000, a
+  high-speed, maglev or tube train and a ferry EUR 20 000, a wagon EUR 800
+  (`FleetEconomics.KindRepairEuros`; a coupled train pays for each unit), and
+  0.5 % of the price for a mode with no figure. A train's failure distance
+  (`mdbf_km`) is per train, however many cars it has, and stays so. The line's spare takes over at once (the run keeps
   going under the spare's number); when more break than it has spares, the
   line runs fewer vehicles until they come back.
 - **Value and selling.** A vehicle is worth its price down its asset's
@@ -461,8 +467,12 @@ below, issue #190), and a battery bus's charge is part of its record
   [operator]` (`BuyTransitVehiclesCommand`) stocks up idle vehicles.
 - **Upkeep.** The monthly `transit.fleet` line is every city-owned vehicle's
   yearly maintenance (growing with its age by the asset's
-  `maintenance_growth_pct_per_year`) and insurance, over twelve; no
-  leasing, since the vehicles are bought.
+  `maintenance_growth_pct_per_year`), insurance, and (#1374) what that same
+  growth adds to the per-km maintenance, which the lines' running costs
+  charge as new (`FleetEconomics.YearlyFixedCents`: the per-km figure times
+  the distance the vehicle has averaged a year, times the growth), over
+  twelve; no leasing, since the vehicles are bought. A 10-year-old bus at 4 %
+  a year costs 40 % more per km than a new one, as well as 40 % more a year.
 
 The figures come from the type's spec (price, life, yearly maintenance) and,
 for ageing (life in km, residual value, maintenance growth, reliability,
@@ -5048,8 +5058,12 @@ by calendar month; the fare of a journey whose first ride is a monorail is
 the city's (`fee:transit_fares`).
 
 **Money.** Each service hour costs the trains' electricity (8 or 5 kWh a
-train-kilometre at EUR 0.15) and, on a suspended line, a driver per train
-(EUR 28 an hour), to `transit:operations`; the beam and stations cost a
+train-kilometre at EUR 0.15), their maintenance (#1374:
+`train_maintenance_cents_per_km`, EUR 4.80 a train-kilometre for the four-car
+straddle train and 2.40 for the two-car suspended one) and, on a suspended
+line, a driver per train (EUR 28 an hour), to `transit:operations`; each train
+also costs `train_maintenance_year_cents` a year (EUR 160 000 and 80 000), in the
+monthly "Monorails" line with the beam and stations; the beam and stations cost a
 yearly EUR 500 (450) a metre and EUR 800 000 (600 000) a station, the
 monthly recurring line "Monorails" (`transport.monorails`). `monorail`
 lists riders, fares and running costs this month.
@@ -5181,8 +5195,9 @@ driven through traffic yet: it reports back with its planned time.
 "Ferries", `FerryService.YearCents`): each vessel's fixed costs a year
 (EUR 520 000 for a catamaran, 3.5 M for a ro-pax: its price over its life,
 surveys, insurance), the piers' upkeep (EUR 150 000, 600 000), and each
-round of the timetable, its kilometres (EUR 12, 135 a km: fuel and
-maintenance) and crew hours (EUR 160, 1 400 an hour). Passengers' fares
+round of the timetable, its kilometres (EUR 12, 135 a km: `fuel_cents_per_km`
+EUR 6 and 120 for the fuel, `cost_per_km_cents` EUR 6 and 15 for maintenance, as
+the asset's `maintenance_eur_per_km`, #1374) and crew hours (EUR 160, 1 400 an hour). Passengers' fares
 (of journeys whose first ride is a ferry) and car fares (EUR 10 a car,
 driver included) are the city's (`fee:transit_fares`). `ferry` lists the
 lines: piers, length, vessels, the headway now, riders, cars and fares this

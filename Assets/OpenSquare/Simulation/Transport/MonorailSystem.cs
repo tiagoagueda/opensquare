@@ -248,7 +248,8 @@ namespace OpenSquare.Simulation.Transport
                     int finished = (int)(((h - 1) % 24 + 24) % 24);
                     if (r.Type.OpenAt(finished * 60 + 30))
                     {
-                        cost += Monorails.HourCostCents(r.Type, r.BeamMetres, r.CycleSeconds, trains);
+                        cost += Monorails.HourCostCents(r.Type, r.BeamMetres, r.CycleSeconds, trains)
+                            + Monorails.MaintenanceHourCents(r.Type, r.BeamMetres, r.CycleSeconds, trains);
                     }
                 }
 

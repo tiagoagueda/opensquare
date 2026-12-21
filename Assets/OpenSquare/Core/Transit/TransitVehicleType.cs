@@ -304,12 +304,12 @@ namespace OpenSquare.Core.Transit
             Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), "tram", "hill-tram", 8.7, 35, Curve(Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5), 11)),
             Base("tram.streetcar", Translations.Mark("Heritage streetcar"), "tram", "heritage-streetcar", 14.5, 50, Curve(Rail(Spec(52, 40, 2, 3.0, 1.0, 1_500_000, 60, 2.5, 40_000, EnergySource.OverheadWire, 2.2, 0, 0), 1435, 7), 15)),
             // Trains: a whole consist; gauge Unset runs on the rules' gauge for the kind of line.
-            Train("metro.4car", Translations.Mark("Metro train, 4 cars"), "metro", "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 4.0, 200_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
-            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 5.0, 250_000, EnergySource.OverheadWire, 14, 0, 0), TrackGauges.Unset, 3.5)),
-            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), "commuter", "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 3.0, 120_000, EnergySource.Diesel, 1.6, 1_000, 3_400), TrackGauges.Unset, 3)),
-            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), "intercity", "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 8.0, 400_000, EnergySource.OverheadWire, 22, 0, 0), TrackGauges.Unset, 2.5))),
+            Train("metro.4car", Translations.Mark("Metro train, 4 cars"), "metro", "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 2.4, 80_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
+            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 3.2, 100_000, EnergySource.OverheadWire, 14, 0, 0), TrackGauges.Unset, 3.5)),
+            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), "commuter", "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 1.6, 50_000, EnergySource.Diesel, 1.6, 1_000, 3_400), TrackGauges.Unset, 3)),
+            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), "intercity", "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 2.68, 130_000, EnergySource.OverheadWire, 22, 0, 0), TrackGauges.Unset, 2.5))),
             HighSpeed8(),
-            Variable(Train("highspeed.variable", Translations.Mark("Variable-gauge high-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 250, Rail(Spec(360, 0, 6, 3.0, 0.5, 36_000_000, 30, 14.0, 700_000, EnergySource.OverheadWire, 26, 0, 0), 1435, 3)), 1668),
+            Variable(Train("highspeed.variable", Translations.Mark("Variable-gauge high-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 250, Rail(Spec(360, 0, 6, 3.0, 0.5, 36_000_000, 30, 3.48, 150_000, EnergySource.OverheadWire, 26, 0, 0), 1435, 3)), 1668),
             // Two of the 8-car sets coupled (#209): a 400 m train for the busiest high-speed services, calling only at 400 m platforms.
             Coupled(HighSpeed8(),
                 2, "highspeed.8car.x2", Translations.Mark("High-speed train, two 8-car units")),
@@ -950,7 +950,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The base game's 8-car high-speed train, alone and as two coupled units.</summary>
         static TransitVehicleType HighSpeed8() =>
-            Train("highspeed.8car", Translations.Mark("High-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 300, Rail(Spec(360, 0, 6, 3.0, 0.5, 30_000_000, 30, 12.0, 600_000, EnergySource.OverheadWire, 28, 0, 0), 1435, 3.5));
+            Train("highspeed.8car", Translations.Mark("High-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 300, Rail(Spec(360, 0, 6, 3.0, 0.5, 30_000_000, 30, 3.48, 150_000, EnergySource.OverheadWire, 28, 0, 0), 1435, 3.5));
 
         /// <summary>
         /// <paramref name="units"/> trains of <paramref name="unit"/> coupled as one

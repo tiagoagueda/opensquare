@@ -41,6 +41,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARepairSumReadsAndRoundTrips()
+        {
+            Assert.That(Bus().Spec.RepairEuros, Is.EqualTo(0), "left out: the kind's typical sum");
+            AssetDefinition withRepair = AssetDefinition.Parse(Minimal + "[vehicle_costs]\nrepair_eur = 8000\n");
+            Assert.That(withRepair.Spec.RepairEuros, Is.EqualTo(8000));
+            Assert.That(AssetDefinition.Parse(withRepair.ToToml()).Spec.RepairEuros, Is.EqualTo(8000));
+            Assert.That(withRepair.ToToml(), Does.Contain("repair_eur"));
+            Assert.That(Bus().ToToml(), Does.Not.Contain("repair_eur"));
+        }
+
+        [Test]
         public void MissingKeysTakeTheDefaultsForTheRole()
         {
             AssetDefinition van = AssetDefinition.Parse(Minimal);
