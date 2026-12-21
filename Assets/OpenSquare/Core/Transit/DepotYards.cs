@@ -63,6 +63,24 @@ namespace OpenSquare.Core.Transit
             return depot.YardBays != null && i < depot.YardBays.Length ? depot.YardBays[i] : depot.LineBays;
         }
 
+        /// <summary>
+        /// Bays one vehicle of this length takes in the depot (#1372): one when the depot gives no bay length,
+        /// else as many bays as its length covers (a 400 m train in 200 m bays takes two).
+        /// </summary>
+        public static int BaysPerVehicle(TransportFacilityType depot, float lengthMetres)
+        {
+            if (depot == null || depot.BayLength <= 0f || lengthMetres <= depot.BayLength)
+            {
+                return 1;
+            }
+
+            return (int)System.Math.Ceiling(lengthMetres / depot.BayLength - 1e-4);
+        }
+
+        /// <summary>Whether <paramref name="vehicles"/> of this length fit the depot's yard for the kind, within <paramref name="alreadyUsed"/> bays taken.</summary>
+        public static bool Fits(TransportFacilityType depot, TransitMode mode, float lengthMetres, int vehicles, int alreadyUsed = 0) =>
+            alreadyUsed + (long)vehicles * BaysPerVehicle(depot, lengthMetres) <= BaysFor(depot, mode);
+
         /// <summary>The kinds of line a depot runs, in the line tool's order (its yards' for a depot with yards).</summary>
         public static List<TransitMode> KindsOf(TransportFacilityType depot)
         {
