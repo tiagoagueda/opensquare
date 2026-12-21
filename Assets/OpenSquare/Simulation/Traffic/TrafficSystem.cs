@@ -491,10 +491,12 @@ namespace OpenSquare.Simulation.Traffic
             {
                 // Lying snow and ice are on each road's lanes instead (ApplyRoadSnow).
                 Sim.SetWeather(WeatherEffects.TrafficSpeedFactor(now.State, snowPerRoad: true), WeatherEffects.TrafficHeadwayFactor(now.State, snowPerRoad: true));
+                Sim.Network.SetMudLevel(RoadMud.Level(now.State)); // dirt and gravel lanes turn to mud in the wet (#1138)
             }
             else
             {
                 Sim.SetWeather(1f, 1f);
+                Sim.Network.SetMudLevel(0f);
             }
         }
 

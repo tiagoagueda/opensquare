@@ -285,7 +285,7 @@ namespace OpenSquare.UI
             var surfaces = Ui.Box("os-row", "os-lane-row");
             foreach (Surface surface in LaneStripChoices.Surfaces(lane.Type))
             {
-                surfaces.Add(LaneEditorHud.LaneButton(LaneStripChoices.SurfaceIcon(surface), LaneStripChoices.SurfaceName(surface),
+                surfaces.Add(LaneEditorHud.LaneButton(LaneStripChoices.SurfaceIcon(surface), LaneStripChoices.SurfaceHint(lane.Type, surface),
                     lane.Surface == surface, true, () => Edit(s => s.SetSurface(at, surface))));
             }
 

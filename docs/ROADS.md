@@ -78,6 +78,25 @@ setts, gravel or dirt; a cycle lane asphalt, concrete, pavers, setts, gravel or
 dirt (#1138). Gravel and dirt slow cycling as they slow driving
 (`SurfaceInfo.SpeedFactor`: 0.60 and 0.45 of the limit) and cost less to lay. A
 
+**Trails, gravel routes and mud (#1138).** Two presets take the new surfaces:
+the *Trail* (`core.trail`, a 2.4 m dirt footpath, 5 km/h) and the *Gravel cycle
+route* (`core.gravel-route`, a two-way gravel cycle track, 3 m, 25 km/h). Dirt
+and gravel lanes turn to mud in the rain (`RoadMud`, `Core/Sky/RoadMud.cs`,
+pure, tested in plain .NET): the weather's ground wetness above 0.2 makes mud,
+at its worst from 0.8, none while the air is below freezing. In full mud cars,
+buses, cycles and people on foot keep half their speed on dirt, and gravel
+takes a quarter of that loss; trams and trains are not slowed. Nothing is
+stored: the level comes from the saved weather each tick
+(`TrafficNetwork.SetMudLevel`, `MudSpeedOf`, folded into `SnowSpeedOf`), so
+nothing is added to the save and every machine agrees. People on foot are also
+a little slower on dry dirt (0.8) and gravel (0.9), and a walking strip of dirt
+or gravel is not step-free for wheelchairs and prams (`RoadMud.StepFree`): the
+lane editor's mouse-over on those surfaces for a pavement or cycle lane says
+so, and says it turns to mud (`LaneStripChoices.SurfaceHint`). No simulated
+person uses a wheelchair or pram yet, so step-free is a rule and a hint for
+now. Mud is drawn too: `RoadMeshPresenter.TintMud` darkens the dirt and gravel materials with the mud level (dirt to 0.6 of its colour in full mud, gravel to 0.9), so every dirt or gravel carriageway, path and junction plate goes dark and wet together, and dries with the ground; snow lies on the dry colours.
+
+
 junction's plate takes the best-made surface of the roads meeting there
 (asphalt, then concrete, pavers, setts, calçada, gravel, dirt), so a gravel lane joining an
 asphalt road meets an asphalt junction; where only gravel roads meet, it is

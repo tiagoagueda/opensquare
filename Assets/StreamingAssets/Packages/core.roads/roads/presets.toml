@@ -402,3 +402,22 @@ lanes = [
   "biking forward 1.5",
 ]
 
+# A 2.4 m dirt footpath through woods and fields: not step-free, muddy in the rain (#1138).
+["core.trail"]
+name = "Trail"
+class = "footway"
+speed = 5
+lanes = [
+  "sidewalk both 1.2 dirt",
+  "sidewalk both 1.2 dirt",
+]
+
+# A two-way gravel cycle route on its own alignment, 3 m (#1138).
+["core.gravel-route"]
+name = "Gravel cycle route"
+class = "footway"
+speed = 25
+lanes = [
+  "biking backward 1.5 gravel",
+  "biking forward 1.5 gravel",
+]
