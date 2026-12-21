@@ -216,7 +216,7 @@ namespace OpenSquare.UI
         static void FillGrowth(EntityManager em, in ServiceBuilding b, ServiceType type, bool full, InspectView view)
         {
             int id = b.Id;
-            string refusal = ServiceGrowth.Refusal(type, b.Wings);
+            string refusal = ServiceGrowth.Refusal(type, b.Wings) ?? ServiceExtensionSite.Refusal(em, b);
             long price = ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.CostCents(type));
             Core.Economy.MunicipalBudget budget = Core.GameSession.IsScenarioEditor ? null : Core.Economy.EconomySession.Current?.Budget;
             if (refusal == null && budget != null && price > 0 && !budget.CanAfford(price)) refusal = Translations.Mark("The city cannot afford it.");
@@ -232,6 +232,13 @@ namespace OpenSquare.UI
             expand.tooltip = refusal != null ? Translations.T(refusal) : Translations.T("Extend it: {0}", DisplayUnits.Money(price / 100.0));
             expand.SetEnabled(refusal == null);
             row.Add(expand);
+            // TRANSLATORS: Button on a service building's card: takes its last extension away and gives half its price back. A verb.
+            Button shrink = Ui.Button("Take one away", () => CommandQueue.Enqueue(new RemoveServiceWingCommand(id)));
+            string noWing = ServiceGrowth.RemovalRefusal(type, b.Wings);
+            // TRANSLATORS: Tooltip of the button that takes an extension off a service building. {0} is the money given back, with its currency.
+            shrink.tooltip = noWing != null ? Translations.T(noWing) : Translations.T("Take the last extension away: {0} back", DisplayUnits.Money(ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.RefundCents(type)) / 100.0));
+            shrink.SetEnabled(noWing == null);
+            row.Add(shrink);
         }
 
         /// <summary>A hospital's beds, the calls waiting and the month's numbers of the health service (issue #742).</summary>
