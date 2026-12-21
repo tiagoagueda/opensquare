@@ -296,7 +296,7 @@ namespace OpenSquare.Presentation.Transport
             if (track == Entity.Null || (only != Entity.Null && track != only)) return false;
             Core.Roads.Bezier3 curve = em.GetComponentData<Core.Roads.RoadSegment>(track).Curve;
             float3 at = curve.Position(t), direction = curve.Derivative(t);
-            Core.Roads.CrossSection section = Core.Roads.SegmentCrossSection.Read(em, track);
+            Core.Roads.Lanes.CrossSection section = Core.Roads.SegmentCrossSection.Read(em, track);
             float edge = Core.Roads.Lanes.RailSections.PlatformEdge(section);
             float2 flat = math.normalizesafe(direction.xz), off = new float2(middle.x, middle.z) - at.xz;
             double along = math.dot(off, flat), across = math.abs(flat.x * off.y - flat.y * off.x);
