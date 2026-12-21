@@ -1016,7 +1016,7 @@ namespace OpenSquare.Scripting
             var known = new HashSet<string>(StringComparer.Ordinal)
             {
                 "classes", "footway_structure", "surfaces", "planting", "lines", "tram_track", "tram_wire", "trolleybus_wire",
-                "chargers", "upkeep", "bulk_supply", "tariffs", "demolition", "rework", "noise_walls", "woodland",
+                "chargers", "upkeep", "bulk_supply", "tariffs", "energy", "demolition", "rework", "noise_walls", "woodland",
             };
             foreach (var (key, _) in t.Entries())
             {
@@ -1153,6 +1153,23 @@ namespace OpenSquare.Scripting
                 rules.TariffSewageCentsPerM3 = tariffs.Fixed("sewage", 100, rules.TariffSewageCentsPerM3, 0, 10_000);
                 rules.TariffGasCentsPerKwh = tariffs.Fixed("gas", 100, rules.TariffGasCentsPerKwh, 0, 10_000);
                 rules.TariffHeatingCentsPerKwh = tariffs.Fixed("heating", 100, rules.TariffHeatingCentsPerKwh, 0, 10_000);
+            }
+
+            // What operators pay for energy (#1373): euros a kWh or a litre.
+            LuaTableReader energy = t.Table("energy");
+            if (energy != null)
+            {
+                foreach ((string key, LuaValue _) in energy.Entries())
+                {
+                    if (key != "electricity" && key != "rail_diesel" && key != "road_diesel")
+                    {
+                        throw energy.Error($"unknown energy price '{key}' (expected electricity, rail_diesel, road_diesel)");
+                    }
+                }
+
+                rules.TractionElectricityCentsPerKwh = energy.Fixed("electricity", 100, rules.TractionElectricityCentsPerKwh, 0, 10_000);
+                rules.RailDieselCentsPerLitre = energy.Fixed("rail_diesel", 100, rules.RailDieselCentsPerLitre, 0, 10_000);
+                rules.RoadDieselCentsPerLitre = energy.Fixed("road_diesel", 100, rules.RoadDieselCentsPerLitre, 0, 10_000);
             }
 
             LuaTableReader demolition = t.Table("demolition");

@@ -1024,8 +1024,8 @@ namespace OpenSquare.Core.Transit
     /// <summary>The arithmetic of running a monorail: trips, the round, trains, the line in the journey planner, and costs.</summary>
     public static class Monorails
     {
-        /// <summary>Traction electricity, cents per kWh (as the trams and trolleybuses pay).</summary>
-        public const long EnergyCentsPerKwh = 15;
+        /// <summary>Traction electricity, cents per kWh: the ruleset's one traction price (#1373, <see cref="EnergyPrices"/>).</summary>
+        public static long EnergyCentsPerKwh => EnergyPrices.ElectricityCentsPerKwh;
 
         /// <summary>A driver, cents an hour with overheads (as a bus driver).</summary>
         public const long CrewCentsPerHour = 2_800;

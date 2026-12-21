@@ -562,6 +562,7 @@ namespace OpenSquare.Tests
             Assert.That((costs.TariffElectricityCentsPerKwh, costs.TariffElectricityStandingCents, costs.TariffWaterCentsPerM3, costs.TariffSewageCentsPerM3),
                 Is.EqualTo((16L, 1_000L, 110L, 80L)));
             Assert.That((costs.TariffGasCentsPerKwh, costs.TariffHeatingCentsPerKwh), Is.EqualTo((10L, 12L)));
+            Assert.That((costs.TractionElectricityCentsPerKwh, costs.RailDieselCentsPerLitre, costs.RoadDieselCentsPerLitre), Is.EqualTo((14L, 110L, 140L)), "energy prices (#1373): the default's, which it leaves out");
             Assert.That(pt.NetworkOwner("water", "bulk"), Is.EqualTo(GovernmentLevel.Intermunicipal));
 
             // Bridges and tunnels (Decreto-Lei 75/2006, directive 2004/54/EC).

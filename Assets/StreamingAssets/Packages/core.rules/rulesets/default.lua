@@ -460,6 +460,10 @@ return {
   -- only the owner builds, changes or removes it, and pays.
   road_costs = {
     demolition = { refund_days = 1, refund = 1.0, later_refund = 0, cost = 0.05 },
+    -- What operators pay for energy (#1373), in euros: one traction electricity price a kWh for every vehicle,
+    -- station and depot on batteries, wires or a third rail, and diesel a litre for rail (excise-exempt) and for road.
+    -- European fleet prices of 2024 without VAT (Bundesnetzagentur, CER, Eurostat; docs/RULESETS.md).
+    energy = { electricity = 0.14, rail_diesel = 1.10, road_diesel = 1.40 },
     -- Natural woodland cleared with the state's permit: the replanting fee a hectare, in euros, and the most
     -- quality-of-life points a household loses to woods cleared next to it while they regrow.
     woodland = { replanting_per_ha = 3000, wellbeing = 4 },
