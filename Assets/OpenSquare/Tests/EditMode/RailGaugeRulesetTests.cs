@@ -143,9 +143,36 @@ namespace OpenSquare.Tests
         [TestCase("offered_gauges = { 'gold' }", "an unknown offered gauge")]
         [TestCase("loading_gauges = { russian = { width = 50, height = 5 } }", "a body 50 m wide")]
         [TestCase("loading_gauges = { russian = { width = 3 } }", "no height")]
+        [TestCase("loading_gauges = { ['standard@'] = { width = 3, height = 4 } }", "a region key with no region")]
         public void ABadGaugeTableIsRefused(string rail, string why)
         {
             Assert.Throws<ScriptException>(() => Read(rail), why);
+        }
+
+        [Test]
+        public void CoreRulesGivesStandardGaugeALoadingGaugeInBritainNorthAmericaAndJapanOnly()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            RailRules rules = Rules.RailRulesOf(core);
+            Assert.That(rules.LoadingGaugeOf(1435), Is.Null, "a game on no such map takes any body");
+            Assert.That(rules.LoadingGaugeOf(1668).Width, Is.EqualTo(3.2).Within(1e-9), "Iberian gauge, whatever the map (#966)");
+            RailRules gb = rules.ForCountry("GB"), us = rules.ForCountry("US"), jp = rules.ForCountry("JP");
+            Assert.That(gb.Region, Is.EqualTo("british"));
+            Assert.That(gb.LoadingGaugeOf(1435).Width, Is.EqualTo(2.9).Within(1e-9));
+            Assert.That(us.LoadingGaugeOf(1435).Height, Is.EqualTo(6.1).Within(1e-9));
+            Assert.That(jp.LoadingGaugeOf(1067).Width, Is.EqualTo(3.0).Within(1e-9), "cape gauge");
+            Assert.That(jp.LoadingGaugeOf(1435).Width, Is.EqualTo(3.4).Within(1e-9), "the Shinkansen");
+            Assert.That(gb.Kind(RailKind.Heavy).GaugeMm, Is.EqualTo(1435), "such a region keeps the rules' gauges");
+            Assert.That(rules.ForCountry("FR").LoadingGaugeOf(1435), Is.Null);
+        }
+
+        [Test]
+        public void ARulesetGivesOneRegionsLoadingGauge()
+        {
+            RailRules rules = Read("regions = { tiny = { countries = { 'XX' } } }, loading_gauges = { ['standard@tiny'] = { width = 2.5, height = 3.5 }, indian = { width = 3.6, height = 4.2 } }");
+            Assert.That(rules.LoadingGaugeOf(1435), Is.Null);
+            Assert.That(rules.ForCountry("XX").LoadingGaugeOf(1435).Width, Is.EqualTo(2.5).Within(1e-9));
+            Assert.That(rules.ForCountry("XX").LoadingGaugeOf(1676).Width, Is.EqualTo(3.6).Within(1e-9), "a gauge's loading gauge for every region still applies");
         }
 
         [Test]

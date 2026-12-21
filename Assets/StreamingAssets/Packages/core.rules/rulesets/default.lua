@@ -290,6 +290,14 @@ return {
       russian = { width = 3.75, height = 5.3 },
       indian = { width = 3.66, height = 4.27 },
       irish = { width = 3.2, height = 4.3 },   -- an estimate: Irish Rail's coaches are 2.9 m wide, its freight about 3.2 m
+      iberian = { width = 3.2, height = 5.2 },   -- Spanish and Portuguese bodies are 3.0 to 3.1 m wide (#966)
+      -- Standard gauge has one loading gauge in each of these regions (#966): none elsewhere, where any body runs. Heights
+      -- count a raised pantograph, as the models' do. Britain's is the smaller (W6 to W12 stock is 2.8 m wide), North
+      -- America's the larger (AAR Plate H and above), and Japan's cape gauge narrower than its Shinkansen.
+      ["standard@british"] = { width = 2.9, height = 4.7 },
+      ["standard@north_american"] = { width = 3.4, height = 6.1 },
+      ["standard@japanese"] = { width = 3.4, height = 4.5 },
+      ["cape@japanese"] = { width = 3.0, height = 4.9 },
     },
     -- Where the railways are built to another gauge (#1151): a game takes the region of its ruleset's
     -- country, else its map's, when it starts. Each kind named is built to that gauge there, still
@@ -332,6 +340,10 @@ return {
         commuter = "indian", heavy = "indian", metro = "standard",
         offered = { "indian" },
       },
+      -- Regions that keep their gauges and have only a loading gauge of their own (#966), above in 'loading_gauges'.
+      british = { countries = { "GB", "UK" } },
+      north_american = { countries = { "US", "CA", "MX" } },
+      japanese = { countries = { "JP" } },
       -- Spain: Iberian main lines, standard-gauge high speed, the older 1672 mm (Barcelona's metro line 1)
       -- and metre gauge in the north, with dual Iberian and metre-gauge track.
       spain = {

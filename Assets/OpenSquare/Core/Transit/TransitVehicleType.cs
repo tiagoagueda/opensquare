@@ -5,6 +5,7 @@ using System.Linq;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Transit
 {
@@ -502,7 +503,31 @@ namespace OpenSquare.Core.Transit
             if (type.SecondGaugeMm > 0) return false;
             if (type.CentralRail || OpenSquare.Core.Rail.CentralRail.Is(type.GaugeMm)) return false; // a guided tram has no bogies to change (#1261)
             if (TrackKindOf(type) == RailKind.LightRail && TramGaugeRules.BuiltTo(rules, type.GaugeMm, gaugeMm)) return true; // #1277
-            double width = 0, height = 0;
+            BodySize(type, out double width, out double height);
+            return rules.Regauges(type.GaugeMm, gaugeMm, width, height);
+        }
+
+        /// <summary>
+        /// The widest and tallest of a vehicle's models in metres (0 when none is loaded): its cars' bodies, its middle
+        /// cars' and, for a formation of different units (#933), each unit's.
+        /// </summary>
+        public static void BodySize(TransitVehicleType type, out double width, out double height)
+        {
+            width = 0;
+            height = 0;
+            if (type == null) return;
+            if (type.UnitIds != null)
+            {
+                foreach (string unit in type.UnitIds)
+                {
+                    TransitVehicleType u = Type(unit);
+                    if (u == null || u == type) continue;
+                    BodySize(u, out double w, out double h);
+                    width = Math.Max(width, w);
+                    height = Math.Max(height, h);
+                }
+            }
+
             foreach (string assetId in new[] { type.AssetId, type.MiddleAssetId })
             {
                 AssetDefinition d = string.IsNullOrEmpty(assetId) ? null : AssetCatalog.Current?.Find(assetId)?.Definition;
@@ -510,8 +535,25 @@ namespace OpenSquare.Core.Transit
                 width = Math.Max(width, d.WidthMetres);
                 height = Math.Max(height, d.HeightMetres);
             }
+        }
 
-            return rules.Regauges(type.GaugeMm, gaugeMm, width, height);
+        /// <summary>
+        /// Why a train's body does not fit the loading gauge of the track it runs on (#966, #1151), null when it
+        /// does: the width or height of its models against the loading gauge of its own gauge's family in the rules
+        /// (<see cref="RailRules.FitsLoadingGauge"/>; Britain's is narrower than North America's). Nothing is
+        /// refused where the rules give the gauge no loading gauge, for a model not loaded, a guided tram, or a
+        /// tram on street track, whose profile is the street's.
+        /// </summary>
+        public static string LoadingGaugeRefusal(TransitVehicleType type, RailRules rules = null)
+        {
+            if (type == null || TrainRoutes.KindOf(type.Mode) == null || type.CentralRail) return null;
+            rules ??= RailRules.Current;
+            int gauge = TrainRoutes.GaugeOf(type, rules);
+            if (OpenSquare.Core.Rail.CentralRail.Is(gauge)) return null;
+            BodySize(type, out double width, out double height);
+            if (rules.FitsLoadingGauge(gauge, width, height, out LoadingGauge limit)) return null;
+            return Translations.T("Too big for this track's loading gauge: the body is {0} wide and {1} tall, the track takes {2} by {3}.",
+                DisplayUnits.Length(width), DisplayUnits.Length(height), DisplayUnits.Length(limit.Width), DisplayUnits.Length(limit.Height));
         }
 
         /// <summary>A train and its builds to the other gauges of its kind's track (<see cref="AtGauge"/>), its own gauge first.</summary>

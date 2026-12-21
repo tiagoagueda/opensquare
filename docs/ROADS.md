@@ -3129,7 +3129,10 @@ state road is not refused for want of permission.
   `Calcada` or `Ballast` (tracks are laid where it has none, #1134).
   Shorthands: `all` (the built-in
   roads, the default), `rail` (every rail preset), `lines` (every utility
-  line type), `supplements@<road>` (every supplement on that road) and
+  line type), `gauges` (#1151: the metro and the main line in every gauge and
+  dual-gauge pair of every region, and each gauge changer between two gauges, so
+  a junction in a new gauge and a dual-gauge junction are looked at),
+  `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
 - `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
   500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's), or 0 for a central

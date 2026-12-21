@@ -218,10 +218,30 @@ train of another gauge that cannot even leave the depot says nothing of where
 the track is cut. Trains with no gauge of their own are tried in every gauge
 the kind's track is laid to (#619); a standard-gauge train is also tried on new
 bogies in a broad gauge whose loading gauge its body fits (#1151: the Russian
-and Indian ones), as its id with `@1520` or `@1676`. A surface station is also refused, at the cursor, when a
+and Indian ones, and the Irish and Iberian, #966), as its id with `@1520`, `@1676`, `@1600` or `@1668`. A surface station is also refused, at the cursor, when a
 street crosses its platform on the level: no track lies in a level crossing,
 so no train could stand there (`StationRules.StreetCrossesPlatform`; not in the
 editor, and not for a street on a bridge or in a tunnel above or below it).
+
+**Loading gauge** (#966, #1151). Track has a loading gauge, the widest and tallest
+body a train may have (`rail.loading_gauges`, metres; `RailRules.LoadingGaugeOf`):
+Russian 3.75 by 5.3, Indian 3.66 by 4.27, Irish 3.2 by 4.3 and Iberian 3.2 by 5.2
+(Spanish and Portuguese bodies are 3.0 to 3.1 m wide), whatever the map, and on
+standard gauge by region, where the game's country has one (`core.rules`: Britain
+2.9 by 4.7, North America 3.4 by 6.1, Japan 3.4 by 4.5, and 3.0 by 4.9 on cape
+gauge). The heights count a raised pantograph, as the models'. A train whose model
+is wider or taller than the loading gauge of its own gauge is **refused** on that
+track (`TransitVehicleCatalog.LoadingGaugeRefusal`, checked where a line's train
+is checked, so a new line passes over it to the next vehicle and the automatic
+choice, the vehicle cards, mixed fleets, renewals and the state's lines agree):
+the line panel greys its card and the reason is on mouse-over ("Too big for this
+track's loading gauge: the body is 3.2 m wide and 4.2 m tall, the track takes
+2.9 m by 4.7 m"). Nothing is refused where the rules give the gauge no loading
+gauge (a map with no such region), for a body of unknown size, a guided tram, or
+a tram on street track. A region that only has a loading gauge (`british`,
+`north_american`, `japanese`) keeps the rules' gauges. The same check is what
+allows standard-gauge stock on new bogies in a broad gauge (above); a loading gauge
+of standard gauge only limits, it never rebuilds stock to standard gauge.
 
 ### Transit systems (issue #434)
 

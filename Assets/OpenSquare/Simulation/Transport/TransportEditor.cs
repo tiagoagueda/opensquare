@@ -168,13 +168,21 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Why the depot cannot take that many vehicles, naming them.</summary>
         static string NoRoom(EntityManager em, Entity depot) => Translations.T("The depot has no room for that many {0}.", VehiclesOf(em, depot));
 
-        /// <summary>Null when every station of a train line has a platform as long as its trains, else which is too short.</summary>
+        /// <summary>
+        /// Null when every station of a train line has a platform as long as its trains, else which is too short.
+        /// A train too wide or tall for its track's loading gauge is refused here too (#966), as every check of a train for a line comes through.
+        /// </summary>
         static string PlatformsTooShort(EntityManager em, IReadOnlyList<Entity> stops, string vehicleTypeId)
         {
             TransitVehicleType type = TransitVehicleCatalog.Type(vehicleTypeId);
             if (type == null || TrainRoutes.KindOf(type.Mode) == null)
             {
                 return null;
+            }
+
+            if (TransitVehicleCatalog.LoadingGaugeRefusal(type) is string tooBig)
+            {
+                return tooBig;
             }
 
             for (int i = 0; i < stops.Count; i++)
