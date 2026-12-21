@@ -374,6 +374,11 @@ namespace OpenSquare.UI
                     string road = Full(part.Substring("supplements@".Length));
                     foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
                 }
+                else if (part.StartsWith("thirdrail@", StringComparison.Ordinal))
+                {
+                    // The third-rail kind with its conductor rail on each side and each contact (#1177).
+                    kinds.AddRange(JunctionGridChecks.ThirdRailKinds(Side(part.Substring("thirdrail@".Length))));
+                }
                 else if (part.StartsWith("tramsurfaces@", StringComparison.Ordinal))
                 {
                     // The road with its tram corridor in each surface the road tool offers (#1134).
@@ -567,6 +572,17 @@ namespace OpenSquare.UI
                 {
                     if (badGauge != null) return null;
                     section = section.WithTrackGauge(gaugeMm);
+                    continue;
+                }
+
+                // thirdrail:inner:side lays the conductor rail as the track picker would (#1177).
+                if (JunctionGridChecks.TryParseThirdRail(parts[i], out ThirdRailPlacement side, out ThirdRailContact? contact, out string badThirdRail))
+                {
+                    if (badThirdRail != null || !ThirdRailChoices.Offers(section)) return null;
+                    if (contact.HasValue) section = section.WithThirdRailContact(contact);
+                    CrossSection sided = section.WithThirdRailSide(side);
+                    if (sided.ThirdRailSideChoice == 0) Debug.LogWarning(LogPrefix + $"{kind}: the third rail cannot lie {ThirdRailLayout.SideWord(side)} here ({ThirdRailChoices.Refusal(section, side, ThirdRailChoices.Contact(section))}); it follows the kind's rule");
+                    section = sided;
                     continue;
                 }
 

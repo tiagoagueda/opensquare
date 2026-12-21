@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Audit;
 
 namespace OpenSquare.Tests
@@ -193,6 +194,36 @@ namespace OpenSquare.Tests
             Assert.That(JunctionGridChecks.TramCorners(new[] { inf, 30f, 12f, 20f, inf }, 18f), Is.EqualTo((12f, 3, 1)));
             Assert.That(JunctionGridChecks.TramCorners(new[] { inf, inf }, 18f), Is.EqualTo((inf, 0, 0)), "no tram turns");
             Assert.That(JunctionGridChecks.TramCornerKinds, Has.Member("core.tram-street+gauge:900"));
+        }
+
+        [Test]
+        public void AThirdRailPartSaysItsSideAndContact()
+        {
+            Assert.That(JunctionGridChecks.TryParseThirdRail("thirdrail:inner:side", out ThirdRailPlacement side, out ThirdRailContact? contact, out string why), Is.True);
+            Assert.That((side, contact, why), Is.EqualTo((ThirdRailPlacement.Inner, (ThirdRailContact?)ThirdRailContact.Side, (string)null)));
+            Assert.That(JunctionGridChecks.TryParseThirdRail("thirdrail:away-from-platform", out side, out contact, out why), Is.True);
+            Assert.That((side, contact, why), Is.EqualTo((ThirdRailPlacement.AwayFromPlatform, (ThirdRailContact?)null, (string)null)), "the kind's own contact");
+            Assert.That(JunctionGridChecks.TryParseThirdRail("gauge:900", out _, out _, out _), Is.False, "not a third-rail part");
+            Assert.That(JunctionGridChecks.TryParseThirdRail("thirdrail:middle", out _, out _, out why), Is.True);
+            Assert.That(why, Does.Contain("thirdrail:middle"));
+            Assert.That(JunctionGridChecks.TryParseThirdRail("thirdrail:left:under", out _, out _, out why), Is.True);
+            Assert.That(why, Does.Contain("contact"));
+        }
+
+        [Test]
+        public void ThirdRailStandsForEverySideWithEveryContact()
+        {
+            List<string> kinds = JunctionGridChecks.ThirdRailKinds("core.rail.metro-double-third-rail-750v-dc-standard");
+            Assert.That(kinds.Count, Is.EqualTo(12), "four sides, three contacts");
+            Assert.That(kinds[0], Is.EqualTo("core.rail.metro-double-third-rail-750v-dc-standard+thirdrail:outer:top"));
+            Assert.That(kinds, Has.Member("core.rail.metro-double-third-rail-750v-dc-standard+thirdrail:inner:bottom"));
+            foreach (string kind in kinds)
+            {
+                string part = kind.Substring(kind.IndexOf('+') + 1);
+                Assert.That(JunctionGridChecks.TryParseThirdRail(part, out _, out ThirdRailContact? contact, out string why), Is.True, kind);
+                Assert.That(why, Is.Null, kind);
+                Assert.That(contact.HasValue, Is.True, kind);
+            }
         }
     }
 }

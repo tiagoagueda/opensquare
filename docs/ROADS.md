@@ -375,7 +375,12 @@ its outer side; side contact a board lying on the rail's top, the shoe pressing 
 side; bottom contact the rail hung higher (0.2 m over the running rails) under a hood over its
 top and down its outer side, on brackets from that side. The fence and the rule against level
 crossings are the same for every side and contact.
-Not yet: pictures of the junction test grid (#1129) with a third-rail kind on each side.
+The junction test grid shows each side and contact (`thirdrail@<kind>`, see "The junction test
+grid"); on 21 December 2026 the double-track 750 V metro, 2 arms every 30° and 3 arms every 60°:
+outer lies outside both tracks, inner between them, left and right on the same side of each track
+(between the tracks on one, outside on the other), and inner with side contact is refused on that
+kind's track spacing and lies outer, as the picker refuses it. Only the straight and 150° cells
+are built: the sharper bends have no room on 120 m arms (`TrackBend`).
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -3158,6 +3163,13 @@ state road is not refused for want of permission.
   a junction in a new gauge and a dual-gauge junction are looked at),
   `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
+- `<kind>+thirdrail:<side>[:<contact>]` (#1177): a third-rail kind with
+  its conductor rail as the track picker would lay it, on `outer`,
+  `inner`, `left`, `right` or `away-from-platform` (outer here, for the
+  grid has no platforms), with `top`, `side` or `bottom` contact (the
+  kind's own when left out). A side the tracks are too close for is
+  logged and the kind's rule followed. `thirdrail@<kind>` stands for the
+  kind on each of the four sides with each contact, twelve kinds.
 - `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
   500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's), or 0 for a central
   guide rail (#1307). `tramcorners`
