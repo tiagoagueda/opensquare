@@ -1373,9 +1373,19 @@ Players' roads are never among them.
   turns least at each node (at most 120 degrees), over the short pieces, to
   a road heading at most 110 degrees off its own, so a U-turn gets none; where
   two come to the same road, only the one that turns less. No such edge is
-  drawn across the lines of a carriageway that runs straight on (#1238: at
-  Sacavém a dual carriageway turns a hard corner past a small turning loop,
-  all one surface, and its lines stopped at the surface's edge).
+  drawn across the lines of a carriageway that runs straight on. The surface
+  is paved round such a turn along its paved edges instead of out to the
+  corners of the short pieces it goes over, so it has no point past the
+  turn's outside (it may cut the map's sharp corner, as traffic does). The
+  carriageways turning through are drawn most lanes first; the edges of one
+  drawn later stop at the edges of one already drawn, so no paint crosses its
+  lanes. A carriageway the surface leads nowhere drawn (a U-turn, or a road
+  whose way on another carriageway takes) keeps its edge lines straight on
+  from its end up to the first such carriageway's edge, and gets none if it
+  meets none within 25 m (#1238: at Sacavém a dual carriageway turns a hard
+  corner past a small turning loop, all one surface; its lines stopped at the
+  surface's edge, the surface stood out in a point, and the loop's edges ran
+  across the carriageway).
 
 These nodes have no plate and no junction paint. A node keeps its plate where
 another kind of road meets, where four or more roads meet, where the slip

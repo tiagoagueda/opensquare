@@ -378,7 +378,9 @@ namespace OpenSquare.Tests
         public void ACarriagewayTurningThroughACrossroadsKeepsItsEdgesRoundTheTurn()
         {
             // Sacavem (#1238): a dual carriageway turns a hard corner from the east to the south past a little turning loop, all one surface;
-            // its lane lines stopped at the surface's edge. Now each carriageway's edges run on round the turn to the road it goes on on.
+            // its lane lines stopped at the surface's edge, then the surface stood out in a point past the turn and the turning loop's
+            // edges ran across the carriageway. Now the carriageway's edges run round the turn, the surface follows them, and the other
+            // road's paint stops at them.
             var net = new Net();
             int a = net.Node(0f, 0f), b = net.Node(-14.5f, 5.4f), c = net.Node(-14f, -8.3f);
             int west = net.Piece(net.Node(100f, 10f), a, Road(3));
@@ -401,23 +403,59 @@ namespace OpenSquare.Tests
                 return at + right * (left ? edges.x : edges.y);
             }
 
-            foreach ((int from, int to) in new[] { (west, south), (north, east) })
+            // The carriageway with the most lanes keeps both its edges round the turn, unbroken.
+            var chains = new List<List<float2>>();
+            foreach (bool left in new[] { true, false })
             {
-                foreach (bool left in new[] { true, false })
+                float2 start = Edge(west, false, left), end = Edge(south, true, left);
+                var chain = new List<float2> { start };
+                float2 at = start;
+                for (int hops = 0; hops < 200; hops++)
                 {
-                    float2 start = Edge(from, false, left), end = Edge(to, true, left);
-                    var on = new List<MotorwayRibbons.CrossLine>();
-                    float2 at = start;
-                    for (int hops = 0; hops < 100; hops++)
-                    {
-                        int next = lines.FindIndex(l => math.distance(l.A.xz, at) < 0.01f);
-                        if (next < 0) break;
-                        Assert.That(lines[next].Dashed, Is.False, "an edge line is solid");
-                        at = lines[next].B.xz;
-                    }
-
-                    Assert.That(math.distance(at, end), Is.LessThan(0.01f), $"the {(left ? "left" : "right")} edge of piece {from} runs on to piece {to}'s, from {start} to {end}, but stops at {at}");
+                    int next = lines.FindIndex(l => math.distance(l.A.xz, at) < 0.01f);
+                    if (next < 0) break;
+                    Assert.That(lines[next].Dashed, Is.False, "an edge line is solid");
+                    at = lines[next].B.xz;
+                    chain.Add(at);
                 }
+
+                Assert.That(math.distance(at, end), Is.LessThan(0.01f), $"the {(left ? "left" : "right")} edge runs on round the turn from {start} to {end}, but stops at {at}");
+                chains.Add(chain);
+            }
+
+            // No other road's paint lies over its lanes: the one from the south turning east stops at its edge.
+            var band = new List<float2>(chains[0]);
+            for (int k = chains[1].Count - 1; k >= 0; k--) band.Add(chains[1][k]);
+            bool InBand(float2 p)
+            {
+                bool inside = false;
+                for (int i = 0, j = band.Count - 1; i < band.Count; j = i++)
+                {
+                    float2 u = band[i], v = band[j];
+                    if (u.y > p.y != v.y > p.y && p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x) inside = !inside;
+                }
+
+                return inside;
+            }
+
+            bool OnChain(float2 p) => chains.Exists(chain => chain.Exists(q => math.distance(p, q) < 0.01f));
+            int over = lines.FindAll(l => !(OnChain(l.A.xz) && OnChain(l.B.xz)) && InBand((l.A.xz + l.B.xz) * 0.5f)).Count;
+            Assert.That(over, Is.EqualTo(0), "no line across the turning carriageway");
+            Assert.That(lines.Exists(l => math.distance(l.A.xz, Edge(north, false, false)) < 0.01f), Is.True, "the road from the south keeps its outer edge round its own turn");
+
+            // The surface is round on the outside of the turn, along its paved edge: it does not stand out in a point at the map's corner.
+            float2 shoulder = new float2(1f, 2.5f);
+            foreach (System.Numerics.Vector2 p in net.Ribbons.CrossroadsOutline(group))
+            {
+                var q = new float2(p.X, p.Y);
+                if (q.x > -6f || q.y < -6f) continue;
+                float near = float.MaxValue;
+                foreach (List<float2> chain in chains)
+                {
+                    foreach (float2 point in chain) near = math.min(near, math.distance(point, q));
+                }
+
+                Assert.That(near, Is.LessThan(shoulder.y + 0.6f), $"the outline at {q} is no further out than the shoulder beyond the turn's edge");
             }
 
             Assert.That(lines.TrueForAll(l => !l.Dashed), Is.True, "no lane lines round a turn");
@@ -440,10 +478,11 @@ namespace OpenSquare.Tests
             Assert.That(net.Ribbons.Crossroads[b], Is.EqualTo(a));
             Assert.That(net.Ribbons.Within(first) && net.Ribbons.Within(second), Is.True);
             List<System.Numerics.Vector2> ring = net.Ribbons.CrossroadsOutline(a);
+            // The middle node may lie off the surface: the carriageway turning through goes round one arc from the road in to the road
+            // out, and the surface with it (ACarriagewayTurningThroughACrossroadsKeepsItsEdgesRoundTheTurn), cutting the map's sharp corner.
             for (int i = 0; i < ring.Count; i++)
             {
                 System.Numerics.Vector2 p = ring[i], q = ring[(i + 1) % ring.Count], o = ring[(i + 2) % ring.Count], d = q - p, e = o - q;
-                Assert.That(d.X * (5.4f - p.Y) - d.Y * (-14.5f - p.X), Is.GreaterThan(0f), "the middle node, where the road turns, is on the surface");
                 if (q.X > -8f || q.Y < -8f) continue;
                 float turn = math.degrees(math.atan2(d.X * e.Y - d.Y * e.X, d.X * e.X + d.Y * e.Y));
                 Assert.That(turn, Is.LessThan(45f), $"a rounded corner at {q.X:0},{q.Y:0}");
