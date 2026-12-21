@@ -23,13 +23,13 @@ namespace OpenSquare.Tests.JunctionFixtures
         internal static MotorwayRibbons Lay(ImportedJunction j, out int[] pieceOf)
         {
             pieceOf = new int[j.Input.Segments.Count];
-            var ribbons = new MotorwayRibbons { Side = TrafficSide.Right };
+            var ribbons = new MotorwayRibbons { Side = j.LeftHand ? TrafficSide.Left : TrafficSide.Right };
             foreach (NetworkInput.Node n in j.Input.Nodes) ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = n.Position });
             for (int i = 0; i < j.Input.Segments.Count; i++)
             {
                 NetworkInput.Segment s = j.Input.Segments[i];
                 pieceOf[i] = -1;
-                if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _) && !MotorwayRibbons.IsTwoWay(s.Section))
+                if (!MotorwayRibbons.IsLaid(s.Section))
                 {
                     foreach (int n in new[] { s.Start, s.End })
                     {
@@ -54,7 +54,7 @@ namespace OpenSquare.Tests.JunctionFixtures
         }
 
         /// <summary>The outer edges (hard shoulders and all) of a piece at one end as laid, left and right looking away from the node, and its driving edges.</summary>
-        static void End(MotorwayRibbons ribbons, int piece, bool atStart, out float2 left, out float2 right, out float2 away)
+        internal static void End(MotorwayRibbons ribbons, int piece, bool atStart, out float2 left, out float2 right, out float2 away)
         {
             MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
             CrossSection section = ribbons.Pieces[piece].Section;
@@ -101,9 +101,11 @@ namespace OpenSquare.Tests.JunctionFixtures
                     }
 
                     open++;
-                    (int piece, bool atStart) both = arms.Find(x => ribbons.Pieces[x.piece].TwoWay);
-                    if (ribbons.Pieces[both.piece].TwoWay)
+                    // Find's default for none is piece 0, itself two-way in a clip where the first piece is.
+                    int twoWay = arms.FindIndex(x => ribbons.Pieces[x.piece].TwoWay);
+                    if (twoWay >= 0)
                     {
+                        (int piece, bool atStart) both = arms[twoWay];
                         // One-way roads into the halves of a two-way one: each ends on that road's edge on its own side.
                         halves++;
                         End(ribbons, both.piece, both.atStart, out float2 left, out float2 right, out _);

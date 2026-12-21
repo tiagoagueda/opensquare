@@ -49,6 +49,9 @@ namespace OpenSquare.Tests.JunctionFixtures
         const float RouteSpeed = 40f;
 
         public readonly string Name;
+
+        /// <summary>Whether traffic keeps to the left.</summary>
+        public readonly bool LeftHand;
         public readonly double CentreLatitude, CentreLongitude;
         public readonly NVector2 Min, Max;
         public readonly OsmStreetNetwork Streets;
@@ -66,11 +69,15 @@ namespace OpenSquare.Tests.JunctionFixtures
         static readonly Dictionary<string, ImportedJunction> s_Loaded = new Dictionary<string, ImportedJunction>();
 
         /// <summary>The fixture's import, made once per test run.</summary>
-        public static ImportedJunction Of(string name)
+        public static ImportedJunction Of(string name) => Of(name, leftHand: false);
+
+        /// <summary>The fixture's import with traffic on the left or the right, made once per test run.</summary>
+        public static ImportedJunction Of(string name, bool leftHand)
         {
             lock (s_Loaded)
             {
-                if (!s_Loaded.TryGetValue(name, out ImportedJunction j)) s_Loaded[name] = j = new ImportedJunction(name);
+                string key = leftHand ? name + "|left" : name;
+                if (!s_Loaded.TryGetValue(key, out ImportedJunction j)) s_Loaded[key] = j = new ImportedJunction(name, 0, leftHand);
                 return j;
             }
         }
@@ -85,16 +92,17 @@ namespace OpenSquare.Tests.JunctionFixtures
         public static IEnumerable<string> Names() =>
             Directory.GetFiles(Folder, "*.osm").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal);
 
-        ImportedJunction(string name, long leaveOut = 0)
+        ImportedJunction(string name, long leaveOut = 0, bool leftHand = false)
         {
             Name = name;
+            LeftHand = leftHand;
             string path = Path.Combine(Folder, name + ".osm");
             ReadBounds(path, out double south, out double west, out double north, out double east);
             CentreLatitude = (south + north) * 0.5;
             CentreLongitude = (west + east) * 0.5;
             Min = OsmStreetNetwork.Project(CentreLatitude, CentreLongitude, west, south);
             Max = OsmStreetNetwork.Project(CentreLatitude, CentreLongitude, east, north);
-            Streets = OsmStreetNetwork.Load(path, CentreLatitude, CentreLongitude, Min, Max, leftHandTraffic: false);
+            Streets = OsmStreetNetwork.Load(path, CentreLatitude, CentreLongitude, Min, Max, leftHandTraffic: leftHand);
 
             var sections = new OsmStreetSections();
             var nodes = new List<NVector2>();

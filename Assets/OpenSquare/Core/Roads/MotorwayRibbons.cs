@@ -391,7 +391,7 @@ namespace OpenSquare.Core.Roads
             for (int n = 0; n < nodes; n++) m_Arms[n] = new List<(int, bool)>(3);
             for (int i = 0; i < pieces; i++)
             {
-                Pieces[i].TwoWay = !MotorwayForks.OneWayCarriageway(Pieces[i].Section, out _, out _);
+                Pieces[i].TwoWay = !OneWay(Pieces[i].Section, out _);
                 m_Arms[Pieces[i].Start].Add((i, true));
                 m_Arms[Pieces[i].End].Add((i, false));
                 Sample(i);
@@ -453,9 +453,33 @@ namespace OpenSquare.Core.Roads
                     }
                 }
 
-                if (group.Count < 2 || group.Count > CrossroadsNodes || most < 3) continue;
+                if (group.Count < 2 && !Touching(n) || group.Count > CrossroadsNodes || most < 3) continue;
                 foreach (int g in group) Crossroads[g] = n;
             }
+        }
+
+        /// <summary>Two arms of one node closer than this, degrees, overlap a long way: the plate's fan between them is no shape for it.</summary>
+        public const float TouchDegrees = 40f;
+
+        /// <summary>
+        /// Whether a node on its own is a crossroads: four or more one-way roads where carriageways touch and part again at one point, some of
+        /// them leaving it side by side (#1238, Kent: the M20's slip road and the A20 at Ashford, a light-controlled junction of two roads in
+        /// and two out). A plate's fan cut each pair back far and left each road's end as a slab of its own beside the other's.
+        /// </summary>
+        bool Touching(int n)
+        {
+            List<(int piece, bool atStart)> arms = m_Arms[n];
+            if (arms.Count < 4) return false;
+            float close = Cos(TouchDegrees);
+            for (int a = 0; a < arms.Count; a++)
+            {
+                for (int b = a + 1; b < arms.Count; b++)
+                {
+                    if (math.dot(Away(arms[a].piece, arms[a].atStart), Away(arms[b].piece, arms[b].atStart)) > close) return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>One line of a carriageway's paint across a crossroads' surface, from the road's end to where it goes on.</summary>
@@ -561,8 +585,8 @@ namespace OpenSquare.Core.Roads
                 {
                     if (Pieces[onto].Start != n || onto == into || Within(onto)) continue;
                     CrossSection a = Pieces[into].Section, b = Pieces[onto].Section;
-                    if (a.Link || b.Link || !MotorwayForks.OneWayCarriageway(a, out _, out bool aOn) || !aOn ||
-                        !MotorwayForks.OneWayCarriageway(b, out _, out bool bOn) || !bOn) continue;
+                    if (a.Link || b.Link || !OneWay(a, out bool aOn) || !aOn ||
+                        !OneWay(b, out bool bOn) || !bOn) continue;
                     if (math.dot(Away(into, false), Away(onto, true)) > ThroughCos) continue;
                     List<int> la = MovingLanes(a), lb = MovingLanes(b);
                     if (la.Count != lb.Count) continue;
@@ -755,7 +779,7 @@ namespace OpenSquare.Core.Roads
             static bool Cross(float2 a, float2 b, float2 c, float2 d) => Side(a, b, c) * Side(a, b, d) < 0f && Side(c, d, a) * Side(c, d, b) < 0f;
         }
 
-        bool Carriageway(int piece) => MotorwayForks.OneWayCarriageway(Pieces[piece].Section, out _, out bool on) && on;
+        bool Carriageway(int piece) => OneWay(Pieces[piece].Section, out bool on) && on;
 
         static float3 Flat(float3 v) => math.normalizesafe(new float3(v.x, 0f, v.z));
 
@@ -974,7 +998,7 @@ namespace OpenSquare.Core.Roads
             if (-math.dot(da, db) < Cos(StraightDegrees)) return;
             // Both looking along a's way out.
             CrossSection sa = Seen(a.piece, a.atStart), sb = Seen(b.piece, b.atStart).Reversed();
-            if (!MotorwayForks.OneWayCarriageway(sa, out _, out bool la) || !MotorwayForks.OneWayCarriageway(sb, out _, out bool lb) || la != lb) return;
+            if (!OneWay(sa, out bool la) || !OneWay(sb, out bool lb) || la != lb) return;
             if (!LaneTaper.Meet(sa, sb, Side, out LaneTaper forA, out LaneTaper forB)) return;
             Open[n] = true;
             m_Across[n] = RightOf(math.normalizesafe(da - db));

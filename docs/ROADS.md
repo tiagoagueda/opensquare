@@ -1354,13 +1354,27 @@ Players' roads are never among them.
   Sacavém, 35 m before the deck): the fork does not shorten the lead-out, so
   the edge makes no V where the deck begins. A carriageway with more
   lanes or fewer than its half ends as wide as it is, in the half's middle.
+  Off a deck, a one-way road with more lanes than its half of the two-way
+  road (a two-lane road opening into a dual carriageway of two lanes each
+  way) runs the extra lanes out to nothing at the half's outer side, away
+  from the other way, as a lane gained or dropped does.
   Where the bridge the deck stands for has a slip road join or leave on it,
   the import starts or ends that slip road at the deck's end beside its
   carriageway: it opens out of the carriageway's outer edge there (or runs
   out into it), as the deck has no room for it, so the edge runs straight on
   to the deck's with no notch.
+- **Cycle lanes**: a cycle lane beside a motorway or trunk carriageway (not
+  between its lanes) is a strip of its edge, as a hard shoulder is, so such a
+  road is laid as the others are: a lane that turns into a cycle lane tapers,
+  and a one-way road with one runs into its half of a two-way road with no
+  plate (#1238, Kent). How the lanes join is the lane network's, unchanged.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
-  on the ground, are one plain surface, with no islands or scraps of road. Its outline covers the short pieces within it and is rounded on the
+  on the ground, are one plain surface, with no islands or scraps of road.
+  So is a single node of four or more one-way roads where two of them leave
+  it within 40 degrees of each other: carriageways that touch at one point and
+  part again (#1238, Kent: the M20's slip road and the A20 at Ashford, two
+  roads in and two out at the lights). A plate's fan cut each such pair back
+  far and left each road's end as a slab of its own. Its outline covers the short pieces within it and is rounded on the
   outside of a bend. It reaches the roads' paved edges, not over a verge or
   footway beside them, and each carriageway that runs straight on through it
   keeps its edge and lane lines across it (dashed between lanes, solid beside
