@@ -541,6 +541,13 @@ namespace OpenSquare.Presentation.Tools
             return true;
         }
 
+        /// <summary>
+        /// Whether the road tool's mode keys (1, 2, 3, O, Shift+U, J) act: while the road tool is in hand, or while no
+        /// tool is, to take it up. Another tool in hand has its own keys, and the key map lets two tools share one
+        /// (<see cref="KeyContexts.Overlap"/>): O faces a service building to the road (#1348).
+        /// </summary>
+        public static bool TakesModeKeys(bool roadInHand, bool toolInHand) => roadInHand || !toolInHand;
+
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
@@ -551,13 +558,19 @@ namespace OpenSquare.Presentation.Tools
             }
 
             // The road tools' keys come from the key map (docs/UI.md "Keys"): the modes, the junction and upgrade tools, the vertical mode.
-            if (KeyInput.Pressed(KeyIds.RoadStraight, keyboard)) SetMode(Mode.StraightRoad);
-            if (KeyInput.Pressed(KeyIds.RoadCurved, keyboard)) SetMode(Mode.CurvedRoad);
-            if (KeyInput.Pressed(KeyIds.RoadBulldoze, keyboard)) SetMode(Mode.Bulldoze);
-            if (KeyInput.Pressed(KeyIds.RoadRoundabout, keyboard)) SetMode(m_Mode == Mode.Roundabout ? Mode.None : Mode.Roundabout);
+            // The mode keys are the road context's, so they wait while another tool is in hand: O there faces a service
+            // building to its road, and took the roundabout tool instead (#1348).
+            if (TakesModeKeys(m_Mode != Mode.None, ToolCoordinator.ToolInHand))
+            {
+                if (KeyInput.Pressed(KeyIds.RoadStraight, keyboard)) SetMode(Mode.StraightRoad);
+                if (KeyInput.Pressed(KeyIds.RoadCurved, keyboard)) SetMode(Mode.CurvedRoad);
+                if (KeyInput.Pressed(KeyIds.RoadBulldoze, keyboard)) SetMode(Mode.Bulldoze);
+                if (KeyInput.Pressed(KeyIds.RoadRoundabout, keyboard)) SetMode(m_Mode == Mode.Roundabout ? Mode.None : Mode.Roundabout);
+                if (KeyInput.Pressed(KeyIds.RoadUpgrade, keyboard)) SetMode(m_Mode == Mode.Upgrade ? Mode.None : Mode.Upgrade);
+                if (KeyInput.Pressed(KeyIds.RoadJunction, keyboard)) SetMode(m_Mode == Mode.Junction ? Mode.None : Mode.Junction);
+            }
+
             bool drawing = m_Mode == Mode.StraightRoad || m_Mode == Mode.CurvedRoad;
-            if (KeyInput.Pressed(KeyIds.RoadUpgrade, keyboard)) SetMode(m_Mode == Mode.Upgrade ? Mode.None : Mode.Upgrade);
-            if (KeyInput.Pressed(KeyIds.RoadJunction, keyboard)) SetMode(m_Mode == Mode.Junction ? Mode.None : Mode.Junction);
             if (KeyInput.Pressed(KeyIds.RoadVertical, keyboard) && drawing)
             {
                 SetVertical(NextVertical(Vertical));
