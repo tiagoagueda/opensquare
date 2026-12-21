@@ -93,10 +93,24 @@ namespace OpenSquare.Core.Air
             }
         }
 
+        AirportLayout m_Whole;
+
+        /// <summary>Every part laid out, those still being built too (what the view draws, each at its stage); an old airport's <see cref="Layout"/>.</summary>
+        public AirportLayout WholeLayout
+        {
+            get
+            {
+                if (Plan == null || Type == null) return Layout;
+                if (m_Whole == null || m_Whole.Plan != Plan) m_Whole = new AirportLayout(Type, Runway, Plan);
+                return m_Whole;
+            }
+        }
+
         /// <summary>Forgets the layout, after its plan was changed.</summary>
         public void Invalidate()
         {
             m_Layout = null;
+            m_Whole = null;
             m_LayoutOpen = -1;
         }
 

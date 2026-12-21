@@ -15,21 +15,26 @@ namespace OpenSquare.Core.Air
         Refuse,
     }
 
-    /// <summary>One thing <see cref="AirportReview.Check"/> found: how much it matters, what (English, translated when shown) and the part it is about (0: the whole airport).</summary>
+    /// <summary>One thing <see cref="AirportReview.Check"/> found: how much it matters, what (English, translated when shown, with <see cref="Args"/> for its places) and the part it is about (0: the whole airport).</summary>
     public readonly struct AirportFinding
     {
         public readonly FindingLevel Level;
         public readonly string Message;
+        public readonly object[] Args;
         public readonly int PartId;
 
-        public AirportFinding(FindingLevel level, string message, int partId)
+        public AirportFinding(FindingLevel level, string message, int partId, params object[] args)
         {
             Level = level;
             Message = message;
             PartId = partId;
+            Args = args ?? Array.Empty<object>();
         }
 
-        public override string ToString() => $"{Level}: {Message} (part {PartId})";
+        /// <summary>The message in English with its places filled.</summary>
+        public string English => Args.Length == 0 ? Message : string.Format(System.Globalization.CultureInfo.InvariantCulture, Message, Args);
+
+        public override string ToString() => $"{Level}: {English} (part {PartId})";
     }
 
     /// <summary>The fire service's cover of an airport of parts (decision AR4): its category, the drive time to the runway's far end and the category it may claim.</summary>
@@ -134,7 +139,7 @@ namespace OpenSquare.Core.Air
             AerodromeRules r = rules ?? AerodromeRules.Current;
             AirportPlan plan = layout.Plan;
             AirportRunway rw = layout.Runway;
-            void Warn(string m, int id) => found.Add(new AirportFinding(FindingLevel.Warn, m, id));
+            void Warn(string m, int id, params object[] args) => found.Add(new AirportFinding(FindingLevel.Warn, m, id, args));
             void Refuse(string m, int id) => found.Add(new AirportFinding(FindingLevel.Refuse, m, id));
 
             // ---- the runway
@@ -198,7 +203,7 @@ namespace OpenSquare.Core.Air
                 if (usable * 100 < r.UsabilityPreferredPct)
                 {
                     // TRANSLATORS: A check of the airport tool: crosswinds close the runway too often; {0} is a percentage.
-                    Warn(string.Format(Translations.Mark("Crosswinds: usable only {0}% of the time."), Math.Round(usable * 100)), runway.Id);
+                    Warn(Translations.Mark("Crosswinds: usable only {0}% of the time."), runway.Id, Math.Round(usable * 100));
                 }
             }
 
@@ -301,13 +306,13 @@ namespace OpenSquare.Core.Air
             }
             else if (fire.DriveSeconds > r.FireLimitS)
             {
-                // TRANSLATORS: A check of the airport tool: the fire station is too far from the runway; {0} is the fire category it may still claim.
-                Warn(string.Format(Translations.Mark("The fire station is more than 3 minutes from the runway: category {0} at most."), fire.Category), plan.First(AirportPartKind.FireStation)?.Id ?? 0);
+                // TRANSLATORS: A check of the airport tool: the fire station is too far from the runway; {0} is minutes, {1} the fire category it may still claim.
+                Warn(Translations.Mark("The fire station is more than {0} minutes from the runway: category {1} at most."), plan.First(AirportPartKind.FireStation)?.Id ?? 0, Math.Round(r.FireLimitS / 60.0, 1), fire.Category);
             }
             else if (fire.DriveSeconds > r.FirePreferredS)
             {
-                // TRANSLATORS: A check of the airport tool: the fire station is farther from the runway than recommended.
-                Warn(Translations.Mark("The fire station is more than 2 minutes from the runway."), plan.First(AirportPartKind.FireStation)?.Id ?? 0);
+                // TRANSLATORS: A check of the airport tool: the fire station is farther from the runway than recommended; {0} is minutes.
+                Warn(Translations.Mark("The fire station is more than {0} minutes from the runway."), plan.First(AirportPartKind.FireStation)?.Id ?? 0, Math.Round(r.FirePreferredS / 60.0, 1));
             }
 
             // ---- the tower and the soft height layer
@@ -363,7 +368,7 @@ namespace OpenSquare.Core.Air
             {
                 if (f.Level == FindingLevel.Refuse)
                 {
-                    message = f.Message;
+                    message = f.English;
                     return true;
                 }
             }

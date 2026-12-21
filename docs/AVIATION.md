@@ -5,176 +5,429 @@ themselves (issue #219), the base that flights and planes (#220), heliports
 (#221), balloons and airships (#222), air routes (#223) and the height-limit
 cones (#119) build on.
 
-## Airports (issue #219)
+## Airports (issues #219, #1415)
 
-An airport is one runway of the length and heading the player chooses, with
-everything else laid out on one side of it. Code: `Core/Air/Airports.cs`
-(types, airliners, capacity, cost), `Core/Air/AirportRunway.cs` (the runway's
-geometry), `Core/Air/AirportLayout.cs` (where everything stands),
-`Core/Air/AirportBook.cs` (the built airports and their save), all plain C#
-tested in .NET by `AirportTests`; `Simulation/Transport/AirportSystem.cs`
-(placing, removing, upkeep, reporting, the save section),
-`Commands/AirportCommands.cs`, `Presentation/Transport/AirportView.cs`, console
-`airport` (see [COMMANDS.md](COMMANDS.md)). The models are core.europe-airports
-(`Tools/assets/europe_airports.py`); the airliners core.europe-vehicles.
-The same pack has the airship mooring mast and hangar of the pleasure-flight
-sites (see [TRANSIT.md](TRANSIT.md) "Balloons and airships").
+An airport is built from **parts** (issue #1415): a runway, taxiways,
+aprons, stands, a terminal, a tower, a fire station, a de-icing pad, the
+fuel parts and the rest, each placed, priced, built and kept up on its own.
+A ready-made airport (a **preset**) is only a set of such parts laid out
+for the player, who may then change them. Airports built before parts keep
+their old fixed layout (**legacy**, below) until the player converts them.
 
-### Types
+Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
+
+| File | What |
+| --- | --- |
+| `Core/Air/AerodromeCode.cs` | The ICAO Annex 14 code scale: letters A–F by span (FAA ADG I–VI accepted), numbers 1–4 by field length, runway and taxiway widths, separations (Table 3-1), holding positions (Table 3-2), stand sizes and clearances, the fire category (Table 9-1) |
+| `Core/Air/AerodromeRules.cs` | The `aerodrome_rules` table of the ruleset, with regional overrides |
+| `Core/Air/AircraftDesign.cs`, `Core/Assets/AircraftSpec.cs` | What the airport needs to know of an aircraft: from its asset's `[aircraft]` table, else derived |
+| `Core/Air/RunwayPerformance.cs` | Field length corrected for elevation, heat and slope; crosswind usability from the climate's winds; frost days |
+| `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
+| `Core/Air/TaxiNetwork.cs` | The taxiway network: lines split where they cross, fillets, holding positions, routing, rapid exits |
+| `Core/Air/AirportLayout.cs`, `AirportLayout.Plan.cs` | Where everything stands: the legacy layout, or one laid out from parts |
+| `Core/Air/AirportPresets.cs` | The presets, and converting an old airport to parts |
+| `Core/Air/AirportReview.cs` | The checks, the fire cover and the capacity of an airport of parts |
+| `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
+| `Core/Air/AirportBook.cs` | The built airports, their save, and the money (`AirportCharges`) |
+| `Simulation/Transport/AirportSystem.cs` | Placing, converting, adding and removing parts (`AirportEditor`), upkeep, reporting, the save section |
+| `Commands/AirportCommands.cs` | The commands |
+| `Presentation/Transport/AirportView.cs` | Drawing, each part at its own construction stage |
+| `UI/Hud/PathToolsHud.Airports.cs` | The airport tools; console `airport` (see [COMMANDS.md](COMMANDS.md)) |
+
+The models are core.europe-airports (`Tools/assets/europe_airports.py`);
+the airliners core.europe-vehicles. A part whose model is not in the
+loaded content yet (an apron tile, a holding position, a de-icing pad, a
+bowser bay, a fuel farm, a hydrant pit: issue #1425 adds them) is drawn as
+a plain block of its size. The same pack has the airship mooring mast and
+hangar of the pleasure-flight sites (see [TRANSIT.md](TRANSIT.md)
+"Balloons and airships").
+
+### The code scale
+
+Everything is sized by the **code letter** of the widest aircraft a part
+takes (span under 15, 24, 36, 52, 65 and 80 m: A to F; `AerodromeCode.LetterOfSpan`)
+and the runway's **code number** (field length under 800, 1 200 and
+1 800 m: 1 to 3, else 4). For example a letter C taxiway is 15 m wide,
+25 m with its shoulders, and its centre line must be 158 m from a code 4
+instrument runway's (93 m from a visual one); a C stand is the span plus
+4.5 m wide (40.5 m) and 50 m deep, plus the 7 m staging strip at its head
+(`staging_strip_m`). Annex 14's preferred values warn and its limits refuse
+(decision AC3).
+
+### Aircraft data (the `[aircraft]` table)
+
+An air vehicle asset may give, in an `[aircraft]` table, what the airport
+checks need (`AircraftSpec`; issue #1425's models give them). Each key left
+out is derived from the model's size and seats (`AircraftDesign.Derive`, all [E]):
+
+| Key | What | Derived default |
+| --- | --- | --- |
+| `code_letter` | `A` to `F` (or `I` to `VI`, `ADG-III`) | from the span |
+| `omgws_m` | outer main gear wheel span, m | the letter's typical (3, 4.6, 8, 10.5, 12.9, 14.3) |
+| `tail_height_m` | m | 0.3 × length |
+| `approach_kt` | approach speed, knots | the vehicle's |
+| `wake` | `light`, `medium`, `heavy`, `super` | from the letter |
+| `fuselage_width_m` | m (the fire category) | 1 m + 7.5 % of the length, 1.2 to 7.2 |
+| `holds` | cargo holds | 1 up to 100 seats, 2 up to 250, else 3 |
+| `fuel_l_per_km` | burn, litres a km | 0.024 a seat + 0.6 (a freighter 0.09 a tonne + 1) |
+| `refuel_l_per_min` | the fastest it takes fuel | 1 250 up to C, 2 500 D, 4 000 E, 5 000 F |
+| `field_length_m` | take-off field length at sea level, ISA, full | the nearest planning class's take-off run |
+| `freighter` | true for a freighter | false |
+| `d_m`, `rd_m`, `heli_class` | a helicopter's D-value, rotor diameter and performance class (for #1423) | — |
+| `tod50_water_m`, `min_depth_m`, `amphibian` | a seaplane's take-off to 50 ft on water, the depth it needs, whether it also lands on land (for #1424) | — |
+
+Checks: an ATR 72 comes out 3C, medium wake, fire category 5; an A320 4C,
+medium, 6; a 777-300ER 4E, heavy, 9.
+
+### The rules (`aerodrome_rules`)
+
+A ruleset may set any of these in a table `aerodrome_rules` (numbers, or
+true/false), and in `aerodrome_rules.regions` give regions, each with its
+`countries` (ISO codes) and the fields that differ there; the region holding
+the ruleset's or the map's country applies (`AerodromeRules.Set`). A country
+in two regions, an unknown name or a value out of range is refused when the
+ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
+
+| Key | Default | What |
+| --- | --- | --- |
+| `resa_preferred_m`, `resa_limit_m` | 240, 90 | runway end safety area beyond the strip's end: warn under, refuse under |
+| `elevation_pct_per_300m`, `temperature_pct_per_c`, `slope_pct_per_pct` | 7, 1, 10 | field length corrections: per 300 m of elevation, per °C of the reference temperature over ISA, per % of slope |
+| `payload_cut_share` | 0.8 | a runway this share of the corrected length takes the aircraft with a cut payload; shorter, not at all |
+| `crosswind_long_kt`, `crosswind_mid_kt`, `crosswind_short_kt` | 20, 13, 10 | crosswind limits for field lengths of 1 500 m and up, 1 200 m and up, shorter |
+| `usability_preferred_pct` | 95 | the share of the time a runway should be usable in the local winds |
+| `visual_strip_code3_m`, `visual_code3_taxiway_extra_m` | 75, 20 | a visual code 3 runway's strip half width, and what EASA adds to its taxiway separation |
+| `max_gradient_pct`, `max_gradient_small_pct`, `max_grading_m` | 1, 2, 4 | runway gradients (read; the runway survey still uses the old fixed 1 % and 4 m) |
+| `taxiway_separation_limit_share` | 0.8 | a taxiway closer to the runway than this share of Table 3-1 is refused; closer than all of it warns |
+| `staging_strip_m` | 7 | the strip at a stand's head for the ground vehicles |
+| `stand_slope_max_pct`, `stand_slope_min_pct` | 1, 0 | stand slopes (read; not checked yet) |
+| `fire_preferred_s`, `fire_limit_s` | 120, 180 | the fire service's drive to the runway: warn over, and over the limit the category it may claim drops |
+| `fire_late_category` | 5 | the category a fire station claims past the limit |
+| `fire_to_midpoint` | false | time the drive to the runway's middle (the FAA's) instead of its far end (ICAO's) |
+| `fire_turn_out_s`, `fire_speed_kmh` | 30, 50 | the crew's turn-out and the tenders' speed |
+| `deicing_delay_min` | 12 | minutes a departure is held on a frost day without a de-icing pad |
+| `fuel_with_passengers` | true | whether planes may be fuelled with passengers on board (a region may turn it off) |
+| `jet_fuel_cents_per_litre`, `avgas_cents_per_litre` | 70, 250 | the regional fuel prices |
+| `into_plane_fee_cents_per_litre` | 3 | the into-plane fee the fuel supplier adds |
+| `sector_short_km`, `sector_medium_km`, `sector_long_km` | 450, 1 500, 7 000 | a flight's sector for its fuel: up to 100 seats, larger single-aisles, code D and up |
+| `busy_hours_small`, `busy_hours_medium`, `busy_hours_large`, `busy_hours_hub` | 2 000, 2 500, 2 900, 3 300 | busy hours a year, under 1, 10 and 20 million passengers a year, and above |
+| `concession_fee_bp` | 2 500 | what a concessionaire pays the city, basis points of the charges |
+| `upkeep_building_bp`, `upkeep_mechanical_bp` | 250, 500 | yearly upkeep, basis points of a part's price |
+
+### Parts
+
+`AirportPart` (`AirportPartKind`, saved by value): its id (from 1 in its
+plan, never reused), points (a runway's two ends, a taxiway's or hydrant
+line's centre line, an apron's outline, a building's or stand's middle), letter,
+heading (a stand's nose, a building's front), size, value, count, flags,
+price and opening day.
+
+| Kind | Value / count | Price [E] | Build days [E] | Posts [E] |
+| --- | --- | --- | --- | --- |
+| Runway | — | €150/m² paved + €2 M | 300 + 5 a 100 m | 10 operator |
+| Taxiway (flag: rapid exit) | — | €150/m² paved | 90 + 2 a 100 m | — |
+| Apron | — | €200/m² | 90 + 1 a 1 000 m² | — |
+| Stand: contact, MARS, walk-out, remote (flag: hydrant) | bridges | €0.3 M + €1.6 M a bridge; a hydrant pit €1 M (€2.5 M under an open stand) | 45 + 30 a bridge | 20 handler |
+| Terminal | busy-hour passengers | €3 500/m², or two floors at €5 500/m² over 800 an hour | 240 + 1 a 50 m², at most 900 | a quarter of its passengers operator, a fifth shops |
+| Tower | height, m | €8 M to 30 m, €25 M to 50 m, €60 M | 360 | 6 or 16 ATC |
+| Fire station | category / tenders | €5 M + €1.2 M a tender | 240 | 12 a tender, operator |
+| De-icing pad | (letter) | €200/m² + €2 M | 120 | 10 handler |
+| Fuel farm | m³ | €2 M + €1 000/m³ | 270 | 8 fuel |
+| Hydrant line | — | €500/m | 60 | 2 fuel |
+| Bowser bay | refuellers | €0.5 M + €0.5 M each | 30 | 3 a refueller, fuel |
+| Hangar | — | €1 500/m² | 300 | 80 operator |
+| Windsock | — | €20 000 | 3 | — |
+
+Each part opens its build days (at the game's construction speed) after it
+is ordered; until then it is drawn as a site and does nothing. A stand
+still being built keeps its number, so the planes keep theirs, and takes no
+plane. An airport placed as a preset opens when the last of its parts does.
+
+### The taxiway network
+
+`TaxiNetwork` joins the runway's centre line and the open taxiways' centre
+lines into a graph: split where they cross, an end within 8 m of a line
+joined to it, a fillet at every turn over 10° (on the letter's turn radius),
+a holding position where a taxiway crosses the runway-holding distance
+(Table 3-2; a bay within 300 m of a runway end). `Route` is the shortest way
+(the runway only when allowed, at five times its length); `DriveLength` the
+fire service's drive over all of it. A rapid exit leaves the runway at 30°
+on the code's turn-off radius (550 m, 275 m for code 1–2) and runs straight
+to where it was drawn to (`TaxiNetwork.RapidExit`). The flights still use
+one taxiway line, the network's way between the holding positions nearest
+each end (`AirportLayout.Spine`), so the ground-traffic blocks (`TaxiBlocks`)
+work as before; each stand joins it at the point nearest its tail.
+
+### Presets
+
+`AirportPresets` lays out each preset by the code tables: the runway; a
+parallel taxiway at the Table 3-1 separation (rounded up to 5 m) with a
+link at each end and its rapid exits; the stands in a row beyond the
+taxiway's object clearance, contact and MARS stands in the middle, the
+others either side; the apron under them; the terminal behind; the tower and
+the fire station at the apron's ends; the fuel parts, de-icing pad and hangar
+beyond; a windsock by end A. The price is the sum of its parts'.
+
+| Id | Shown as | Runway (default) | Letter, approach | Stands | Terminal pax/h | Tower, fire | Fuel | Other |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `ga-airfield` | regional | 600–1 200 m (900) | B, visual | 6 walk-out B | 60 | —, category 2 | 1 refueller | hangar |
+| `regional` | regional | 1 320–2 700 m (1 800) | C, non-precision | 4 walk-out | 400 | 25 m, 6 | 500 m³, 2 refuellers | |
+| `low-cost` | regional | 1 800–3 000 m (2 400) | C, precision, 1 rapid exit | 8 walk-out | 1 000 | 30 m, 7 | 2 000 m³, 4 refuellers | |
+| `international` | international | 2 400–4 020 m (3 000) | E, precision, 2 rapid exits | 6 contact, 2 MARS, 4 remote | 1 800 | 44 m, 9 | 8 000 m³, hydrants, 3 refuellers | de-icing pad, hangar |
+| `hub-starter` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 8 contact, 4 MARS, 8 remote E | 3 000 | 60 m, 10 | 20 000 m³, hydrants, 4 refuellers | de-icing pad, hangar |
+
+"Shown as" is the old type it charges landing fees by and is listed with.
+A general-aviation airfield plans for light aircraft (`AircraftClass.Light`,
+four seats), which do not fly yet.
+
+### Checks (`AirportReview.Check`)
+
+Refusals stop a part (or a preset) being built; warnings are shown:
+
+- **Runway**: one only for now; nothing but frangible parts (taxiways, the
+  windsock, hydrant lines) on its strip (`AerodromeCode.StripHalfWidth`,
+  with 60 m beyond each end) — refused; a part in the runway end safety area
+  (twice the runway's width) within `resa_limit_m` refused, within
+  `resa_preferred_m` warned; usable less than `usability_preferred_pct` of
+  the time in the climate's winds at its code's crosswind limit — warned.
+- **Taxiways**: a stretch running with the runway (within 15°) nearer than
+  `taxiway_separation_limit_share` of Table 3-1 refused, nearer than all of
+  it warned; a building within the taxiway's object clearance refused; a
+  rapid exit outside 25°–45° warned.
+- **Stands**: two overlapping refused (an old airport's 45 m stands 40 m
+  apart stay legal); a stand no taxiway or apron reaches warned.
+- **Fire**: no station warned (light aircraft only); the drive (turn-out
+  and the network's way at `fire_speed_kmh` to the runway's far end) over
+  `fire_preferred_s` warned, over `fire_limit_s` warned and the category
+  capped to `fire_late_category` (`AirportReview.Fire`).
+- **Tower**: none warned (an uncontrolled field); too low to see the far
+  runway end at 0.8° below the horizontal (the eye 3 m under its top) warned.
+- **Height (soft layer)**: a building rising through the transitional surface
+  (1 in 7 from the strip's edge) warned. The map's own height limits still
+  refuse as before.
+
+The ground checks every airport takes (the map, water, protected land, what
+is built there, a road at the terminal's forecourt) come after, as before.
+
+### Capacity (`AirportReview.Capacity`)
+
+The aircraft first: the largest planning class within the runway's and the
+largest open stand's letter, whose corrected field length the runway meets
+(a payload cut allowed), and whose fire category the fire cover reaches.
+Then, as before, the least of three passengers an hour, and `Limit` names it:
+
+- **runway**: 28 movements an hour with a parallel taxiway, 3 more a rapid
+  exit (two at most), 2 more for a non-precision and 4 for a precision
+  approach; 10 without a parallel taxiway (landings backtrack: `Taxiways`);
+  16 at most without a tower (`Tower`) [E, after FAA AC 150/5060-5];
+- **stands**: each open stand that takes the aircraft turns it round in its
+  own turnaround time (below), 120 / minutes movements an hour each;
+- **terminal**: the open terminals' busy-hour passengers.
+
+A year is the busy hours of the airport's size, banded by its passengers a
+year (decision AC7): 2 000 under a million, 2 500 under ten, 2 900 under
+twenty, 3 300 above. (This page said earlier that every airport has 3 300
+busy hours a year; that is a large airport's figure, and old airports still
+use it.) An airport no aircraft can use has `Limit` `Aircraft`.
+
+### Turnaround (issue #1417, version 1)
+
+`Turnaround.Work` works out a turn as a task graph, from on-block to
+off-block, the critical path deciding: deplane (passengers at 20 a minute a
+door, 25 for twin-aisles; at a contact stand through its bridges, else up to
+two doors and stairs or a bus), clean, cater (after deplaning), unload and
+load the holds (1.5 minutes a container a loader at each hold), fuel, board
+(once cleaned and catered; 12 a minute a door, 15 for twin-aisles), close.
+Fuel runs alongside the passengers where `fuel_with_passengers` allows it,
+else after deplaning, and boarding waits for it. The fuel comes from a
+hydrant (about 4 000 L a minute, at a stand with a hydrant pit when a fuel
+farm and a hydrant line are open), a refueller from a bowser bay (2 500 L a
+minute, 40 m³ a trip), or a tanker from outside (1 000 L a minute, and a wait).
+On frost days without a de-icing pad a departure waits `deicing_delay_min`
+(averaged over the year's frost days).
+
+The ground vehicles (tugs, baggage trains, loaders, catering lorries, buses,
+stairs, dispensers, cleaning) are only counted (decision AS6): a task whose
+vehicles are all busy with the airport's other turns waits for one, never
+fails. Version 1 gives an airport enough of each but its refuellers. Checks:
+an ATR 72 turns in 20–30 minutes, an A320 at a bridge in about 40, a
+twin-aisle in 60–75. The flights use it: `Airfield.TurnaroundSeconds` (by
+stand and the planes turning round there) at an airport of parts, which also
+turns away the types it cannot take (`Airfield.Admits`) and those whose
+crosswind limit today's wind exceeds (`Airfield.CrosswindLimitKt`).
+
+### Fuel (issue #1420, version 1)
+
+Fuel is a cost: a fuel farm (storage, m³), hydrant lines and pits, and
+bowser bays (refuellers), each its own part. Each landing at an airport of
+parts the city runs, with a fuel farm or a bowser bay open, takes on the
+fuel for its next sector (`Turnaround.FuelUplift`: the burn over the sector,
+half again, and 300 L to taxi): the city buys it at the region's price
+(`jet_fuel_cents_per_litre`, or avgas for a piston plane) and sells it for
+that plus the into-plane fee — budget lines `airport_fuel` and
+`tariff:airport_fuel`. Old airports book no fuel. How the fuel reaches the
+farm (pipeline, rail, road or barge) is for version 2 (it needs #1363).
+
+### Ownership and staff
+
+An airport of parts is run by the city or by a concessionaire
+(`AirportPlan.Ownership`, `SetAirportOwnershipCommand`). The city runs it: it
+keeps the landing fees and passenger charges, pays the upkeep of every open
+part, and the operator's, handler's and fuel supplier's staff. A
+concession: the operator keeps the charges and pays the upkeep and its
+staff; the city receives `concession_fee_bp` of the charges
+(`tariff:airport_concession`). The tower's staff are the state air
+navigation service's in either case (a contract tower the city pays is a
+hook for #1418, `AirportPlan.ContractTower`, off); the shops' are never the
+city's. Posts the city pays have the id `AirportCharges.PostIdBase` (2^27)
+plus the airport's number; the others that plus 2^26.
+
+### Placing and changing
+
+| Command | What | Permission |
+| --- | --- | --- |
+| `PlaceAirportPresetCommand(preset, centre, heading, length, side)` | a preset round a runway (its middle, heading from end A to B, length, buildings right +1 or left −1 of the heading) | `transport.facilities` |
+| `AddAirportPartCommand(number, part)` | a part on an airport of parts, refused by the checks above or the ground | `transport.facilities` |
+| `RemoveAirportPartCommand(number, partId)` | takes a part away (never the only runway) | `transport.remove` |
+| `ConvertAirportCommand(number)` | an old airport to parts, free and at once | `transport.facilities` |
+| `SetAirportOwnershipCommand(number, ownership)` | the city or a concession | `transport.facilities` |
+| `PlaceAirportCommand(type, centre, heading, length, side)`, `RemoveAirportCommand(point)` | an old fixed-layout airport, and closing any airport | `transport.facilities`, `transport.remove` |
+
+The tools (with the public transport tools, `PathToolsHud`): each preset
+(click the runway's two ends; the runway, stands and price show before the
+second click; the buildings go on the side the submenu's row says); "draw a
+taxiway" (click along its centre line from the runway or another taxiway,
+Enter finishes); "draw an apron" (its corners, Enter closes it); "place a
+stand" (its middle, then the way the nose points; the submenu's rows set
+its kind and code letter, which taxiways drawn take too); "convert to
+parts"; and the old types' tools and "Close an airport" as before.
+
+### Old airports (legacy)
+
+The two old types, kept for saves and as what presets are shown as:
 
 | Id | Terminal | Stands | Runway (default) | Taxiway from runway | Strip half width | Runway movements/h | Terminal pax/h | Cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `airport.regional` | `terminal-small` | 4, walk-out, 45 m apart | 1 320 to 2 700 m (1 800) | 149 m | 75 m (code 3, non-precision) | 20 | 400 | €42 M + €5 500/m of runway |
 | `airport.international` | `terminal-large` | 6 with jet bridges 40 m apart + 4 remote | 2 100 to 4 020 m (3 000) | 199 m | 140 m (code 4, precision approach) | 36 | 1 800 | €260 M + €7 500/m |
 
-Runways come in whole 60 m pieces (`Airports.ClampRunway`), 45 m wide. The
-international airport also has a hangar. Upkeep is 2.5 % of the price a year,
-on the budget as the recurring cost `transport.airports` (the transport
-department). Jobs are listed on the type (260 and 2 400) but not yet given to
-the economy.
-
-### The airliners
+The planning classes (core.transport's `aircraft.toml`):
 
 | Class | Model | Seats | Take-off run (sea level) | Turnaround |
 | --- | --- | --- | --- | --- |
 | `Turboprop` | `regional-turboprop` | 70 | 1 300 m | 30 min |
 | `NarrowBody` | `narrow-body-airliner` | 180 | 2 100 m | 45 min |
 
-A take-off needs 7 % more runway per 300 m of elevation
-(`Airports.RequiredRunM`). The largest airliner whose run fits (and the type
-is built for) decides an airport's flights (`Airports.LargestAircraft`): a
-regional airport with 1 800 m takes turboprops, from 2 100 m narrow-bodies too.
+(`WideBody` and `Freighter` classes exist for #1425's models; they are not
+in `aircraft.toml` until their models are.)
 
-### Capacity
+An old airport's layout (`AirportLayout(type, runway, side)`) is worked out
+from its type, so none of it is saved: in its frame ("along" from the
+runway's middle towards end B, "across" towards the terminal) the runway
+pieces; the parallel taxiway at the type's separation with a link at each
+end; the stands in a row beyond it, 45 by 50 m, nose towards the terminal;
+the terminal behind them; jet bridges at the large terminal's contact
+stands; the tower and fire station at the apron's ends; the hangar; a
+windsock. Its capacity is the type's (`Airports.Capacity`: runway movements,
+stands × 120 / turnaround minutes, the terminal's busy hour, 12 busy hours a
+day and 3 300 a year), its staff the type's `jobs`, its upkeep
+`upkeep_bp_per_year` of its price.
 
-`Airports.Capacity(type, runway, elevation)`: each part gives passengers an
-hour, and the least of the three is the airport's (`AirportCapacity.Limit`
-says which):
+**Converting** (`AirportPresets.FromLegacy`, decision AC14) gives the same
+runway, taxiways, stands in the same order and places (flagged as the old
+45 by 50 m size, so the rows 40 m apart stay legal), terminal and buildings,
+already open, free; and a bowser bay of two refuellers for the fuelling the
+old airport did without one. The planes stay at their stands. From then on
+it is an airport of parts.
 
-- the runway: its movements an hour times a flight's passengers (the largest
-  airliner's seats, 80 % full);
-- the stands: each turnaround is an arrival and a departure, so
-  stands × 120 / turnaround minutes movements an hour, times the same;
-- the terminal: its busy-hour passengers.
+### Placing an old airport
 
-A day is 12 busy hours, a year 3 300 (the planners' peak-hour factor for
-airports of one to ten million passengers). A default regional airport:
-400 an hour (terminal), about 1.3 million a year; an international one at
-3 000 m: 1 800 an hour (terminal), about 5.9 million a year, 13 movements an
-hour.
-
-### Placing
-
-`PlaceAirportCommand(type, centre, heading, length, side)` (permission
-`transport.facilities`; `RemoveAirportCommand(point)`, `transport.remove`):
-the runway's middle, its heading (degrees clockwise from north, from end A
-to end B), its length, and the side of the runway the terminal stands on
-(+1 right of the heading, -1 left). Refused:
-
-- outside the map, on water or protected land anywhere on its ground;
-- where the ground along the runway climbs more than 1 % end to end or
-  stands more than 4 m off the straight grade between its ends (it is graded
-  when built; level it with the terrain tools first);
-- over roads or railways, buildings' plots, utility facilities, transport
-  facilities or another airport's ground;
-- without a road within 80 m of the terminal's forecourt (the side away from
-  the runway);
-- when the city cannot afford it.
-
-### Layout
-
-`AirportLayout` works everything out from the type, the runway and the side,
-so none of it is saved. In its frame ("along" from the runway's middle towards
-end B, "across" from the centre line towards the terminal): the runway
-pieces with a threshold at each end (its bar facing out); the parallel
-taxiway at the type's separation; a link taxiway at each end (`LinkAlongA`,
-`LinkAlongB`); the stands in a row just beyond the taxiway, nose in towards
-the terminal (`Stands`: middle, stop bar, where they join the taxiway,
-contact or remote); the terminal behind them, its airside to the runway
-(`Terminal`, `Forecourt`); jet bridges at the contact stands of the large
-terminal; the control tower and the fire station at the ends of the apron; the
-hangar beyond the tower; a windsock across from end A's touchdown zone.
-`Area` is the ground it takes (the runway strip either side, 60 m clear
-beyond each end, out to the terminal's forecourt). `TaxiRoute(stand, end)` is
-the way from a stand out to the parallel taxiway, along it and across the
-link onto the runway's centre line at an end.
+`PlaceAirportCommand` is refused outside the map, on water or protected
+land; where the ground along the runway climbs more than 1 % end to end or
+stands more than 4 m off the straight grade (it is graded when built);
+over roads, railways, buildings' plots, utilities, transport facilities or
+another airport's ground; without a road within 80 m of the terminal's
+forecourt; when the city cannot afford it. A preset takes the same checks,
+within its own runway range.
 
 ### For the other air systems
 
 - **Where they are**: `AirportSystem.Of(world).Book` (`AirportBook`): the
   airports in number order (`Airport`: `Number`, `Type`, `Runway`, `Side`,
-  `Layout`, `Capacity`); `Revision` changes on every change; `FindAt(x, z)`.
+  `Plan` (null for an old one: `IsLegacy`), `Layout` (the open parts),
+  `WholeLayout` (all of them), `Capacity`); `Revision` changes on every
+  change, a part opening included; `FindAt(x, z)`; `Touch(airport)` after
+  changing a plan.
 - **Flights (#220)**: `AirportBook` is an `IAirfieldSource`;
   `Airport.ToAirfield()` gives the runway end A to end B, the stands (nose
-  at the stop bar, towards the terminal), the parallel taxiway between the
-  link taxiways and `MovementsPerHour` from the capacity. Airfield ids are the
-  airports' numbers, never reused.
+  at the stop bar; at an airport of parts each with the widest span it
+  takes), the taxiway line and `MovementsPerHour` from the capacity, and at
+  an airport of parts `Admits`, `TurnaroundSeconds` and `CrosswindLimitKt`.
+  Airfield ids are the airports' numbers, never reused.
 - **Air routes (#223)**: `AirportSystem` sets the traffic's
   `ExternalConnections.Sites` to a `CitySeaAirSites`, which reports the
   airports (`Airport.ToSite()`: the terminal, one runway, its length, a day's
-  passengers) and passes the ports on from `CitySeaAirSites.Ports` (any
-  `ISeaAirSites` set there before is kept as the ports).
+  passengers) and passes the ports on from `CitySeaAirSites.Ports`.
 - **Height limits (#119)**: each airport's runway is set on the map's
-  `HeightLimits` (`SetAirport(number, kind, elevation, ends)`; regional
-  airports as `AerodromeClass.Regional`, international ones as
-  `International`) and lifted when it closes.
+  `HeightLimits` (`SetAirport(number, kind, elevation, ends)`; a code 4
+  precision runway as `AerodromeClass.International`, the rest as
+  `Regional`) and lifted when it closes.
 
-### Money, staff and construction (issue #570)
+### Money and construction (issue #570)
 
-- **Construction.** An airport opens `construction_days` after it is
-  ordered (540 by default; `Airport.OpensDay`, a calendar day number). Until
-  then it has no flights, no air routes, no staff and no upkeep, though its
-  height limits already apply. `AirportBook.Advance(day)` (the airport and
-  flight systems call it each tick) changes `Revision` when one opens. The
-  scenario editor's airports, and every airport of an older save, are open
-  at once.
+- **Construction.** An old airport opens `construction_days` after it is
+  ordered (540 by default); an airport of parts when its last part opens
+  (each part its own build days). Until then it has no flights, no air
+  routes, no staff and no upkeep, though its height limits already apply.
+  `AirportBook.Advance(day)` changes `Revision` when an airport or a part
+  opens. The scenario editor's airports and parts, and every airport of an
+  older save, are open at once.
 - **Drawn as a site** (`AirportView`, `Core/Air/AirportWorks.cs`): until it
-  opens, a fence 40 m outside the layout, square to the runway; for the
-  first 40 % of the works a strip of bare earth along the runway with
-  excavators, mixer lorries and site cabins; then the paved runway,
-  taxiways and stands, with a mobile crane, cabins and materials where each
-  building rises (core.europe-construction's kit). It follows the opening
-  day and the calendar; nothing is saved.
-- **Staff.** An open airport's `jobs` are posts on the labour market, split
-  by `Airports.StaffSkillsMilli` (30 % basic, 45 % skilled, 20 %
-  professional, 5 % expert), at its terminal, with post ids
-  `AirportCharges.PostIdBase` (2^27) plus its number. The services system
-  hands them to the economy with the service buildings' posts
-  (`ServiceMonthSystem.PostStaff`).
+  opens, a fence 40 m outside the layout; for the first 40 % of the works
+  bare earth along the runway with excavators, mixer lorries and cabins;
+  then the paved runway, taxiways, aprons and stands, with a mobile crane,
+  cabins and materials where each building rises. At an airport of parts
+  each part follows its own works (`AirportWorks.StageOf(part, day)`).
 - **Costs.** The recurring cost `transport.airports` is each open airport's
-  upkeep (`upkeep_bp_per_year` of its price) plus its staff's wages
-  (`AirportCharges.MonthlyCents`), paid from the transport budget.
+  upkeep the city pays plus its staff's wages (`AirportCharges.MonthlyCents`).
 - **Income.** Each landing at one of the city's airports
   (`AirTraffic.Landed`, `AirportCharges.Book`) pays the landing fee
   (`landing_fee_cents_per_seat`, 2.50 € a seat) and the passenger charge for
-  those leaving on it after its turnaround (`passenger_charge_cents`,
-  12 € each, at the 80 % load factor): the budget lines
-  `tariff:airport_landing` and `tariff:airport_passengers`. A plane's seats
-  are those of the airliner nearest its length (`Airports.AircraftOfLength`).
+  those leaving on it (`passenger_charge_cents`, 12 € each, at the 80 % load
+  factor): `tariff:airport_landing` and `tariff:airport_passengers` (or the
+  concession's fee), and the fuel above. A plane's seats are those of the
+  planning class nearest its length (`Airports.AircraftOfLength`).
 
 ### Saved
 
-`transport.airports` (`AirportSaveSection`, version 2, Order 164): the next
+`transport.airports` (`AirportSaveSection`, version 3, Order 164): the next
 number, then each airport's number, type, runway (middle, heading, length,
-width, the heights of both ends), side, price, the tick it was ordered and
-(version 2) the day it opens (`AirportBook.Write`). Version 1 has no opening
-day: those airports are open. A save without it has no airports.
+width, the heights of both ends), side, price, the tick it was ordered,
+(version 2) the day it opens and (version 3) whether it has parts and then
+its plan (`AirportPlan.Write`, its own format version 1: the next part id,
+the owner, the contract-tower flag, then each part's id, kind, flags,
+letter, stand kind, bridges, width, heading, size, value, count, price,
+opening day, model and points). Version 1 has no opening day: those
+airports are open. Versions 1 and 2 have no parts: those airports stay of
+the old layout. A save without the section has no airports.
 
 ### Not yet
 
-Click tools (issue #569): "Regional airport" and "International airport"
-with the public transport tools (`PathToolsHud`, `PathTool`): click the
-runway's two ends, which give its length and heading; the runway, stands and
-price show before the second click (`AirportEditor.Check`), the terminal goes
-on the side the submenu's row says (right by default, left when lit) and it
-builds with `PlaceAirportCommand`, as the console does; "Close an airport"
-closes the one clicked (`RemoveAirportCommand`);
-an airport under construction is drawn finished (the view has no building
-site yet); the ground is not levelled under the runway
-(it must already be nearly flat, and the pieces are drawn on the straight
-grade); roads and buildings placed later are not kept off the airport's
-ground; one runway each (no crosswind or parallel runways); no state or
-concession ownership (the municipality builds and pays).
+- One runway an airport (parallel and crosswind runways, and the
+  capacity of more than one, are #1419).
+- The flights keep to one taxiway line (`Spine`); routing each plane over
+  the whole network, with its holding positions and rapid exits, is a
+  follow-up, as is moving a stand's or taxiway's points once built.
+- Stands are numbered in the order they were added: taking one away
+  renumbers those after it, so planes parked there may lose their place.
+- The ground vehicles are counted, not drawn moving (decision AS6); the
+  pools are all "enough" but the refuellers.
+- Terminals are one part, not built from station parts (#1416 needs
+  #1362); air cargo (#1421) and the fuel's supply to the farm (#1420
+  version 2) wait for #1363's loading places.
+- The tools do not yet place buildings (tower, fire station, fuel parts,
+  hangar) one by one; only the presets lay them out.
+- The gradient and stand-slope rules are read but the survey still uses the
+  old fixed values.
 
 ## Flights (issue #220)
 

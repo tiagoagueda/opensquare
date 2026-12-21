@@ -52,6 +52,32 @@ namespace OpenSquare.Core.Air
             _ => (0f, 0f),
         };
 
+        /// <summary>
+        /// The plain block the view draws for a piece whose model is not there yet
+        /// (the assets of #1425): width across its model's X, depth, height, metres;
+        /// zero for a piece that is skipped instead. An apron tile is a 50 m square
+        /// of pavement, a holding position a bar across the taxiway, a de-icing pad,
+        /// bowser bay or fuel farm its part's footprint (the farm 12 m high, its tanks).
+        /// </summary>
+        public static (float x, float z, float height) SlabOf(in AirportPiece piece, AirportPart part)
+        {
+            switch (piece.Kind)
+            {
+                case AirportPieceKind.Apron: return (50f * piece.ScaleX, 50f * piece.ScaleZ, 0.08f);
+                case AirportPieceKind.HoldingPosition: return (1.2f, 23f, 0.03f);
+                case AirportPieceKind.HydrantPit: return (1.5f, 1.5f, 0.1f);
+                case AirportPieceKind.DeIcingPad:
+                case AirportPieceKind.BowserBay:
+                case AirportPieceKind.FuelFarm:
+                {
+                    if (part == null) return (0f, 0f, 0f);
+                    (float x, float z) = Size(part);
+                    return (x, z, piece.Kind == AirportPieceKind.FuelFarm ? 12f : piece.Kind == AirportPieceKind.BowserBay ? 3f : 0.1f);
+                }
+                default: return (0f, 0f, 0f);
+            }
+        }
+
         /// <summary>A fuel farm's site for its storage, metres: tanks 15 m tall, a bund round them and room to drive [E].</summary>
         public static (float x, float z) FuelFarmSize(int cubicMetres)
         {

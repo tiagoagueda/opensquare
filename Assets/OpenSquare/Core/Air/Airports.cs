@@ -324,10 +324,13 @@ namespace OpenSquare.Core.Air
         /// <paramref name="ground"/>: heights along the centre line from end A
         /// to end B, evenly spaced (at least two).
         /// </summary>
-        public static string CheckProfile(AirportType type, int runwayM, IReadOnlyList<float> ground)
+        public static string CheckProfile(AirportType type, int runwayM, IReadOnlyList<float> ground) =>
+            type == null ? Translations.Mark("Unknown airport type.") : CheckProfile(type.MinRunwayM, type.MaxRunwayM, runwayM, ground);
+
+        /// <summary>The same for a runway of <paramref name="minM"/> to <paramref name="maxM"/> metres (an airport of parts' preset, issue #1415).</summary>
+        public static string CheckProfile(int minM, int maxM, int runwayM, IReadOnlyList<float> ground)
         {
-            if (type == null) return Translations.Mark("Unknown airport type.");
-            if (runwayM < type.MinRunwayM || runwayM > type.MaxRunwayM) return Translations.Mark("The runway is too short or too long for this airport.");
+            if (runwayM < minM || runwayM > maxM) return Translations.Mark("The runway is too short or too long for this airport.");
             if (ground == null || ground.Count < 2) return null;
             float a = ground[0], b = ground[ground.Count - 1];
             if (Math.Abs(b - a) * 100f > MaxGradientPct * runwayM) return Translations.Mark("The ground slopes too much along the runway.");
