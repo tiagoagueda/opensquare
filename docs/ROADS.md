@@ -2610,7 +2610,11 @@ ground that lies in two beds, the road that leads to a bridge or tunnel has it
 within 40 m of the structure, else a carriageway before a slip road, else the road
 whose bed the point lies further inside. Ground is never raised above another
 road's deck. Before, the last road graded dug away or buried the others' beds,
-up to 14.7 m at a bridge's end.
+up to 14.7 m at a bridge's end. A road that rises or sinks at an even grade is
+kept stretch by stretch (`RoadNetworkEditor.StripsOf`, #1238): its embankments
+and cuttings as beds, its spans as decks, and nothing over its tunnel. Kept as
+a deck all along (elevated) or not at all (tunnelled), it stood up to 5.7 m in
+the air or 3.4 m under the ground once the roads beside it were graded.
 
 Beside a fork these roads are drawn up to some metres to the side of their own
 line (see the ribbons, #1250), past the bed graded for them. So once the import's last road
