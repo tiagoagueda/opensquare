@@ -1,0 +1,280 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using NUnit.Framework;
+using OpenSquare.Core;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Modding;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Transit;
+using OpenSquare.Scripting;
+using UnityEngine;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The <c>platforms</c>, <c>price_factors</c>, <c>station_part_costs</c>, <c>street_stop_costs</c> and
+    /// <c>signalling_costs</c> tables in the rulesets (#1384, #1385, #1386): the shipped values are the code's,
+    /// regions and countries resolve, and bad tables are refused. Unity only (Lua); the rules themselves are
+    /// tested in <see cref="PlatformRulesTests"/>.
+    /// </summary>
+    public class PlatformRulesetTests
+    {
+        GameSetup m_Setup;
+
+        static SimClock Clock() => SimClock.Create(42, GameCalendar.ToMilliseconds(2026, 1, 1, 6));
+
+        static Ruleset LoadShipped(string packageId)
+        {
+            using ModPackage package = ModPackage.Open(Path.Combine(Application.streamingAssetsPath, "Packages", packageId));
+            return Ruleset.Load(package, package.Manifest.Rulesets[0], Clock());
+        }
+
+        static Ruleset Read(string tables) => Ruleset.FromSource("a.mod", "return { id = 'x', " + tables + " }", "r.lua", Clock());
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_Setup = GameSetup.Current;
+            GameSetup.Current = new GameSetup();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Rules.Clear();
+            GameSetup.Current = m_Setup;
+            PlatformRules.Current = null;
+            PriceFactors.Current = null;
+            StationPartCosts.Current = null;
+            StreetStopCosts.Current = null;
+            SignallingCosts.Current = null;
+        }
+
+        /// <summary>Every field of a and b alike, floats within a millionth; regions left out.</summary>
+        static void Same(object a, object b, string path, List<string> diffs)
+        {
+            if (a == null || b == null)
+            {
+                if (!ReferenceEquals(a, b)) diffs.Add(path + ": null");
+                return;
+            }
+
+            Type t = a.GetType();
+            if (a is float fa)
+            {
+                float fb = (float)b;
+                if (!fa.Equals(fb) && Math.Abs(fa - fb) > 1e-5f * Math.Max(1f, Math.Abs(fa))) diffs.Add($"{path}: {fa} and {fb}");
+                return;
+            }
+
+            if (t.IsPrimitive || t.IsEnum || a is string)
+            {
+                if (!a.Equals(b)) diffs.Add($"{path}: {a} and {b}");
+                return;
+            }
+
+            if (a is IList la)
+            {
+                IList lb = (IList)b;
+                if (la.Count != lb.Count)
+                {
+                    diffs.Add($"{path}: {la.Count} entries and {lb.Count}");
+                    return;
+                }
+
+                for (int i = 0; i < la.Count; i++) Same(la[i], lb[i], $"{path}[{i}]", diffs);
+                return;
+            }
+
+            BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            if (a is PartCostTable ta)
+            {
+                // The parts by key (the dictionary itself counts its edits); then the table's own settings.
+                PartCostTable tb = (PartCostTable)b;
+                Same(new List<string>(ta.Keys), new List<string>(tb.Keys), path + ".Keys", diffs);
+                foreach (string key in ta.Keys)
+                {
+                    if (tb.Has(key)) Same(ta.Part(key), tb.Part(key), $"{path}.{key}", diffs);
+                }
+
+                fields |= BindingFlags.DeclaredOnly;
+            }
+
+            foreach (FieldInfo f in t.GetFields(fields))
+            {
+                if (f.Name.Contains("Region")) continue;
+                Same(f.GetValue(a), f.GetValue(b), path + "." + f.Name, diffs);
+            }
+        }
+
+        static void AssertSame(object read, object code, string what)
+        {
+            var diffs = new List<string>();
+            Same(read, code, what, diffs);
+            Assert.That(diffs, Is.Empty, string.Join("\n", diffs));
+        }
+
+        [Test]
+        public void TheShippedDefaultsAreTheCodes()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            AssertSame(core.Platforms, PlatformRules.Default(), "platforms");
+            AssertSame(core.StationPartCosts, StationPartCosts.Default(), "station_part_costs");
+            AssertSame(core.StreetStopCosts, StreetStopCosts.Default(), "street_stop_costs");
+            AssertSame(core.SignallingCosts, SignallingCosts.Default(), "signalling_costs");
+            Assert.That(core.PriceFactors.CivilBp, Is.EqualTo(10_000));
+            Assert.That(core.PriceFactors.EquipmentBp, Is.EqualTo(10_000));
+        }
+
+        [Test]
+        public void CoreRulesResolvesEachCountrysRegion()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            PlatformRules rules = core.Platforms;
+
+            PlatformRules spain = rules.ForCountry("ES");
+            Assert.That(spain.Region, Is.EqualTo("spain"));
+            Assert.That(spain.Kind(PlatformKind.Commuter).HeightsMm, Is.EqualTo(new[] { 680, 760, 550 }));
+            Assert.That(spain.Kind(PlatformKind.Heavy).MinRadius, Is.EqualTo(300f), "from the EU");
+            Assert.That(spain.Kind(PlatformKind.Heavy).ClearLarge, Is.EqualTo(1.2f).Within(1e-5));
+            Assert.That(spain.DangerZoneAt(200f), Is.EqualTo(1.4f).Within(1e-5));
+            Assert.That(spain.DangerZoneAt(100f), Is.EqualTo(0.6f).Within(1e-5));
+            Assert.That(spain.DangerZoneAt(100f, mixedTraffic: true), Is.EqualTo(0.8f).Within(1e-5));
+            Assert.That(rules.ForCountry("IT").Region, Is.EqualTo("eu"));
+
+            PlatformRules uk = rules.ForCountry("GB");
+            Assert.That(uk.Kind(PlatformKind.Heavy).EuFormula, Is.False);
+            Assert.That(uk.Kind(PlatformKind.Heavy).SideMinWidth, Is.EqualTo(2.5f).Within(1e-5));
+            Assert.That(uk.Kind(PlatformKind.Heavy).HeightsMm, Is.EqualTo(new[] { 915 }));
+            Assert.That(uk.FootCrossing.MaxSpeedKmh, Is.EqualTo(165f));
+            Assert.That(uk.StepFree.OnboardAssist, Is.True);
+
+            PlatformRules us = rules.ForCountry("US");
+            Assert.That(us.StepFree.VerticalMm, Is.EqualTo(16));
+            Assert.That(us.StepFree.HorizontalMm, Is.EqualTo(76));
+            Assert.That(us.StepFree.LegacyExtraMm, Is.EqualTo(38));
+            Assert.That(us.Kind(PlatformKind.LightRail).FollowStreet, Is.True);
+
+            PlatformRules canada = rules.ForCountry("CA");
+            Assert.That(canada.StepFree.VerticalMm, Is.EqualTo(16), "inherits the US");
+            Assert.That(canada.Kind(PlatformKind.LightRail).FollowStreet, Is.False);
+
+            PlatformRules japan = rules.ForCountry("JP");
+            Assert.That(japan.StepFree.VerticalMm, Is.EqualTo(30));
+            Assert.That(japan.StepFree.HorizontalMm, Is.EqualTo(70));
+            Assert.That(japan.Kind(PlatformKind.Metro).MinRadius, Is.EqualTo(400f));
+            Assert.That(japan.Kind(PlatformKind.Metro).RadiusLimit(17f).Hard, Is.EqualTo(300f), "short cars");
+            Assert.That(japan.FootCrossing.PreferredWarning, Is.EqualTo(30f));
+
+            Assert.That(rules.ForCountry("ZZ").Region, Is.Empty, "no region: the general values");
+            Assert.That(rules.ForCountry("ZZ").DangerZoneAt(300f), Is.EqualTo(0.6f).Within(1e-5));
+        }
+
+        [Test]
+        public void CoreRulesPricesByRegion()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            Assert.That(core.PriceFactors.ForCountry("PT").CivilBp, Is.EqualTo(8_500));
+            Assert.That(core.PriceFactors.ForCountry("PT").EquipmentBp, Is.EqualTo(10_000));
+            Assert.That(core.PriceFactors.ForCountry("GB").CivilBp, Is.EqualTo(13_500));
+            Assert.That(core.PriceFactors.ForCountry("US").EquipmentBp, Is.EqualTo(12_000));
+            Assert.That(core.PriceFactors.ForCountry("IN").CivilBp, Is.EqualTo(3_000));
+            Assert.That(core.PriceFactors.ForCountry("BR").CivilBp, Is.EqualTo(5_500));
+            Assert.That(core.PriceFactors.ForCountry("FR").CivilBp, Is.EqualTo(10_000));
+            Assert.That(core.StationPartCosts.Has(StationPartKeys.Lift), Is.True);
+            Assert.That(core.StreetStopCosts.Has(StreetStopKeys.Shelter), Is.True);
+            Assert.That(core.SignallingCosts.Has(SignallingKeys.Cbtc), Is.True);
+        }
+
+        [TestCase("core.rules-portugal", "PT", 900, 8_500)]
+        [TestCase("core.rules-france", "FR", 920, 10_000)]
+        public void CountryRulesetsCarryTheirOwnPlatforms(string packageId, string country, int commuterHeight, int civilBp)
+        {
+            using Ruleset ruleset = LoadShipped(packageId);
+            Assert.That(ruleset.Platforms.Kind(PlatformKind.Commuter).HeightsMm[0], Is.EqualTo(commuterHeight));
+            Assert.That(ruleset.Platforms.Kind(PlatformKind.Heavy).MinRadius, Is.EqualTo(300f), "the EU's");
+            Assert.That(ruleset.Platforms.DangerZoneAt(200f), Is.EqualTo(1.4f).Within(1e-5));
+            Assert.That(ruleset.PriceFactors.ForCountry(country).CivilBp, Is.EqualTo(civilBp));
+        }
+
+        [Test]
+        public void ARulesetSetsFieldsAndRegions()
+        {
+            using Ruleset r = Read(
+                "platforms = { walkway = 2.0, danger_zone = { [100] = 0.5, [200] = 1.5 }, metro = { min_radius = 500, heights = 'vehicle' }, " +
+                "step_free = { vertical = 40 }, " +
+                "regions = { north = { countries = { 'xa' }, tram = { foot_crossings = false } }, far = { countries = { 'XB' }, inherits = 'north', bus = { max_grade = 0.07 } } } }, " +
+                "price_factors = { civil = 1.2, regions = { north = { countries = { 'XA' }, equipment = 0.9 } } }, " +
+                "station_part_costs = { lift = { cost = 500000 }, height_factors = { [550] = 1.0, [1000] = 1.4 } }, " +
+                "street_stop_costs = { shelter = { cost = 9000, noise = 0 } }, " +
+                "signalling_costs = { cbtc = { per_m = 800 }, design_markup = 0.25 }");
+            PlatformRules p = r.Platforms;
+            Assert.That(p.Walkway, Is.EqualTo(2f).Within(1e-5));
+            Assert.That(p.DangerZoneAt(150f), Is.EqualTo(1.5f).Within(1e-5));
+            Assert.That(p.Kind(PlatformKind.Metro).MinRadius, Is.EqualTo(500f));
+            Assert.That(p.Kind(PlatformKind.Metro).HeightsFromVehicle, Is.True);
+            Assert.That(p.StepFree.VerticalMm, Is.EqualTo(40));
+            Assert.That(p.Kind(PlatformKind.Heavy).MinRadius, Is.EqualTo(PlatformRules.Default().Kind(PlatformKind.Heavy).MinRadius), "fields left out keep the code's");
+            Assert.That(p.ForCountry("XA").Kind(PlatformKind.Tram).FootCrossings, Is.False, "countries are cleaned");
+            Assert.That(p.ForCountry("XB").Kind(PlatformKind.Tram).FootCrossings, Is.False, "inherited");
+            Assert.That(p.ForCountry("XB").Kind(PlatformKind.Bus).MaxGrade, Is.EqualTo(0.07f).Within(1e-5));
+            Assert.That(r.PriceFactors.CivilBp, Is.EqualTo(12_000));
+            Assert.That(r.PriceFactors.ForCountry("XA").CivilBp, Is.EqualTo(12_000), "inherits the table's");
+            Assert.That(r.PriceFactors.ForCountry("XA").EquipmentBp, Is.EqualTo(9_000));
+            Assert.That(r.StationPartCosts.Part(StationPartKeys.Lift).FixedCents, Is.EqualTo(50_000_000L));
+            Assert.That(r.StationPartCosts.Part(StationPartKeys.Lift).EquipmentShareBp, Is.EqualTo(StationPartCosts.Default().Part(StationPartKeys.Lift).EquipmentShareBp));
+            Assert.That(r.StationPartCosts.HeightFactorBp(1000), Is.EqualTo(14_000));
+            Assert.That(r.StreetStopCosts.Part(StreetStopKeys.Shelter).FixedCents, Is.EqualTo(900_000L));
+            Assert.That(r.SignallingCosts.Part(SignallingKeys.Cbtc).PerMetreCents, Is.EqualTo(80_000L));
+            Assert.That(r.SignallingCosts.DesignMarkupBp, Is.EqualTo(2_500));
+        }
+
+        [TestCase("platforms = { wakway = 2 }", "an unknown field")]
+        [TestCase("platforms = { trolley = { min_radius = 100 } }", "an unknown kind")]
+        [TestCase("platforms = { metro = { min_radus = 100 } }", "an unknown kind field")]
+        [TestCase("platforms = { metro = { min_radius = -5 } }", "out of range")]
+        [TestCase("platforms = { metro = { straight = 'sometimes' } }", "an unknown word")]
+        [TestCase("platforms = { metro = { heights = { 900, 900 } } }", "a height twice")]
+        [TestCase("platforms = { metro = { heights = 'train' } }", "heights neither millimetres nor vehicle")]
+        [TestCase("platforms = { step_free = { vertical = 1.5 } }", "millimetres not whole")]
+        [TestCase("platforms = { step_free = { gap = 1 } }", "an unknown section field")]
+        [TestCase("platforms = { regions = { a = { tram = { max_grade = 0.1 } } } }", "a region without countries")]
+        [TestCase("platforms = { regions = { a = { countries = { 'XA' } }, b = { countries = { 'XA' } } } }", "a country in two regions")]
+        [TestCase("platforms = { regions = { a = { countries = { 'XA' }, inherits = 'b' }, b = { countries = { 'XB' }, inherits = 'a' } } }", "an inherit loop")]
+        [TestCase("platforms = { regions = { a = { countries = { 'XA' }, inherits = 'nowhere' } } }", "an unknown parent")]
+        [TestCase("platforms = { regions = { a = { countries = { 'XA' }, colour = 'red' } } }", "an unknown region field")]
+        [TestCase("price_factors = { civl = 1 }", "an unknown price factor")]
+        [TestCase("price_factors = { regions = { a = { civil = 2 } } }", "a price region without countries")]
+        [TestCase("price_factors = { regions = { a = { countries = { 'XA' }, inherits = 'a' } } }", "a price region inheriting itself")]
+        [TestCase("station_part_costs = { hovercraft_pad = { cost = 1 } }", "an unknown part")]
+        [TestCase("station_part_costs = { lift = { price = 1 } }", "an unknown part field")]
+        [TestCase("station_part_costs = { lift = { cost = -1 } }", "a negative price")]
+        [TestCase("street_stop_costs = { shelter = { obstacle = 'huge' } }", "an unknown obstacle")]
+        [TestCase("signalling_costs = { cbtc = { per_metre = 1 } }", "an unknown signalling field")]
+        [TestCase("signalling_costs = { design_markup = 20 }", "a markup out of range")]
+        public void BadTablesAreRefused(string tables, string why)
+        {
+            Assert.Throws<ScriptException>(() => Read(tables).Dispose(), why);
+        }
+
+        [Test]
+        public void ActivatingARulesetSetsTheRulesByRailCountry()
+        {
+            Rules.Activate(LoadShipped("core.rules"), false);
+            GameSetup.Current.RailCountry = "GB";
+            Assert.That(PlatformRules.Current.Region, Is.EqualTo("uk"));
+            Assert.That(PlatformRules.Current.Kind(PlatformKind.Heavy).HeightsMm, Is.EqualTo(new[] { 915 }));
+            Assert.That(PriceFactors.Current.CivilBp, Is.EqualTo(13_500));
+            GameSetup.Current.RailCountry = "JP";
+            Assert.That(PlatformRules.Current.StepFree.VerticalMm, Is.EqualTo(30), "follows the rail country");
+            Assert.That(StationPartCosts.Current.Has(StationPartKeys.Lift), Is.True);
+            Assert.That(SignallingCosts.Current.Has(SignallingKeys.Cbtc), Is.True);
+            Assert.That(StreetStopCosts.Current.Has(StreetStopKeys.Shelter), Is.True);
+            Rules.Clear();
+            Assert.That(PlatformRules.Current.Regions, Is.Empty, "cleared: the code's defaults");
+        }
+    }
+}

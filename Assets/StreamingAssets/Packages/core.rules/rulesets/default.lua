@@ -516,7 +516,7 @@ return {
     -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
     -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
     foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },
-    ramp = { max_grade = 0.083, preferred_max_grade = 0.05, end_max_grade = 0.125, landing_every = 10, landing_length = 1.5 },
+    ramp = { max_grade = 1 / 12, preferred_max_grade = 0.05, end_max_grade = 0.125, landing_every = 10, landing_length = 1.5 },
     -- Stairs from their rise (150 mm steps, 300 mm goings, 16 to a flight), 2.5 m free at each end.
     stairs = { step_rise = 0.15, step_going = 0.30, steps_per_flight = 16, landing_length = 1.6, end_clear = 2.5,
                deck_depth = 0.9, underpass_headroom = 2.5, underpass_slab = 1.3 },
