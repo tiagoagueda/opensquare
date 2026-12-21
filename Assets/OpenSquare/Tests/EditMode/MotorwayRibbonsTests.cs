@@ -630,6 +630,36 @@ namespace OpenSquare.Tests
             }
         }
 
+        [TestCase(40f)]
+        [TestCase(70f)]
+        public void ACarriagewayGoesStraightOntoALandmarksDeckWhereASlipRoadJoinsItShortlyBefore(float before)
+        {
+            // Sacavem: a slip road joins the carriageway 40 m before the deck. The import bends that last piece over from the map's line,
+            // 8 m east of the deck's middle, to the node in the middle; led out over 0.6 of it, as next to any fork, it swung in to the
+            // middle and out again, a V in its outer edge where the deck begins.
+            var net = new Net();
+            int node = net.Node(0f, 0f), far = net.Node(0f, 300f), merge = net.Node(8f, -before), south = net.Node(8f, -300f), loop = net.Node(40f, -before - 150f);
+            int deck = net.Piece(node, far, LandmarkDeck());
+            net.Ribbons.Pieces[deck].Fixed = net.Ribbons.Pieces[deck].Deck = net.Ribbons.Pieces[deck].OffGround = true;
+            int last = net.Piece(merge, node, Road(3));
+            net.Piece(south, merge, Road(3));
+            net.Piece(loop, merge, Road(1, link: true));
+            var bent = new Bezier3(new float3(8f, 0f, -before), new float3(8f, 0f, -before * 2f / 3f), new float3(0f, 0f, -before / 3f), float3.zero);
+            net.Ribbons.Pieces[last].Curve = bent;
+            net.Ribbons.Pieces[last].Length = bent.Length();
+            net.Ribbons.Solve();
+
+            Assert.That(net.Ribbons.Open[node], Is.True, "no plate at the deck");
+            // From the fork, the carriageway goes on out to its half of the deck; it does not first turn in towards the deck's middle.
+            MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[last];
+            float2 driving = LaneTaper.DrivingEdges(net.Ribbons.Pieces[last].Section);
+            float Middle(int k) => (r.To[k] + r.ToRight[k] * (0.5f * (driving.x + driving.y))).x;
+            float atFork = Middle(0);
+            for (int k = 1; k < r.To.Length; k++) Assert.That(Middle(k), Is.GreaterThan(atFork - 1f), $"no V: the carriageway winds in at {r.To[k]}");
+            (float2 left, float2 right) = EndEdges(net.Ribbons, last, false);
+            Assert.That(right.x, Is.EqualTo(1.8f + 3f * Lane).Within(Same), "and it ends on its half of the deck");
+        }
+
         [Test]
         public void ASlipRoadsShortLastPieceDoesNotPutItOnTheWrongSide()
         {

@@ -1349,7 +1349,10 @@ Players' roads are never among them.
   across, with no plate narrowing onto the deck; the deck is the landmark's
   and stays as its model has it. The import bent the carriageways in to that
   node over their last piece, so they are led back out over that whole piece
-  (up to 120 m), not wound in and out over 28 m. A carriageway with more
+  (up to 120 m), not wound in and out over 28 m. That holds where a slip road
+  joins or leaves the carriageway at the far end of that piece too (at
+  Sacavém, 35 m before the deck): the fork does not shorten the lead-out, so
+  the edge makes no V where the deck begins. A carriageway with more
   lanes or fewer than its half ends as wide as it is, in the half's middle.
   Where the bridge the deck stands for has a slip road join or leave on it,
   the import starts or ends that slip road at the deck's end beside its

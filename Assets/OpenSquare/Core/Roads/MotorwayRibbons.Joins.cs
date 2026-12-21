@@ -48,6 +48,12 @@ namespace OpenSquare.Core.Roads
             public Way Out;
             public float2 At, Along;
             public float Reach;
+
+            /// <summary>
+            /// Over the whole first piece however near the next node: at a landmark's deck the import bent that piece to the deck's end,
+            /// and led out over less it would swing in towards the deck's middle and out again, a V in its edge (#1238).
+            /// </summary>
+            public bool Whole;
         }
 
         readonly List<Merge> m_Merges = new List<Merge>();
@@ -176,7 +182,7 @@ namespace OpenSquare.Core.Roads
                 SetTaper(piece, atStart, (i == road) == atStart ? plan : plan?.Reversed());
                 OpenEnd(piece, atStart);
                 float reach = Pieces[tp].Fixed ? math.clamp(Pieces[piece].Length, MergeReach, DeckReach) : MergeReach;
-                if (i != road) m_Merges.Add(new Merge { Out = new Way(piece, atStart), At = Nodes[n].Position.xz + right * shifts[i], Along = along, Reach = reach });
+                if (i != road) m_Merges.Add(new Merge { Out = new Way(piece, atStart), At = Nodes[n].Position.xz + right * shifts[i], Along = along, Reach = reach, Whole = Pieces[tp].Fixed });
             }
         }
 
@@ -420,7 +426,12 @@ namespace OpenSquare.Core.Roads
                 LeadInto(b, reach, middle, through);
             }
 
-            foreach (Merge m in m_Merges) LeadInto(m.Out, math.min(m.Reach, RoomAlong(m.Out)), m.At, -m.Along);
+            foreach (Merge m in m_Merges)
+            {
+                float room = RoomAlong(m.Out);
+                if (m.Whole) room = math.max(room, Pieces[m.Out.Piece].Length);
+                LeadInto(m.Out, math.min(m.Reach, room), m.At, -m.Along);
+            }
         }
 
         /// <summary>
