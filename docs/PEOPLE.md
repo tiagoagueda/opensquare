@@ -904,7 +904,9 @@ counter and the statistics and history come back too. Households are owned by
 the section: `HouseholdOps.Spawn` gives each a persistent id, so other
 sections can refer to them with `WriteEntity`. A household that left the city
 after planning its day is saved as no household on its trips, which are then
-dropped when due, as they would have been. Homes are the housing market's
+dropped when due, as they would have been; the trips in traffic, taxis,
+transit runs and car shuttles write it the same way, with
+`WriteEntityOrGone`, so such a save gives no warning (#1348). Homes are the housing market's
 numbers (`HomeId`) and, from version 4, the zoned building as an entity
 reference (`WriteEntity`); older saves had households only in stand-in
 flats, so their homes load as they were. Version 3 saves each household's

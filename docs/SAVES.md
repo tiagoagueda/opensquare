@@ -294,7 +294,12 @@ Rules:
   across loads.
 - **References are persistent ids.** `WriteEntity` / `ReadEntity` for any
   entity, yours or another section's. An entity nobody owns is written as
-  `Entity.Null` with a warning.
+  `Entity.Null` with a warning that names the section writing and what the
+  entity is (its components, or that it no longer exists). A reference that
+  may outlive its entity on purpose, such as a trip's household that moved
+  away while the trip was on its way (the trip keeps the household's id to
+  tell), uses `WriteEntityOrGone`: a gone entity is written as `Entity.Null`
+  without the warning, a living one nobody owns still warns (#1348).
 - **Write every field explicitly** with `w.Out` (a `BinaryWriter`).
   `WriteRaw<T>` dumps an unmanaged struct as bytes; quick, but then any change
   to the struct needs a version bump.

@@ -22,6 +22,9 @@ namespace OpenSquare.Core.Saving
         /// <summary>Problems worth telling the player about; the save still goes ahead.</summary>
         public readonly List<string> Warnings;
 
+        /// <summary>The id of the section writing, named in a warning about a dropped reference.</summary>
+        internal string Section;
+
         internal SaveWriter(EntityManager em, Stream stream, List<string> warnings)
         {
             EntityManager = em;
@@ -39,10 +42,42 @@ namespace OpenSquare.Core.Saving
             ulong id = PersistentIds.Of(EntityManager, entity);
             if (id == 0 && entity != Entity.Null)
             {
-                Warnings.Add($"A reference to {entity} was dropped: no save section owns that entity.");
+                Warnings.Add($"A reference to {entity} was dropped: no save section owns that entity ({Section ?? "?"} writing; {Describe(EntityManager, entity)}).");
             }
 
             Out.Write(id);
+        }
+
+        /// <summary>
+        /// Writes a reference that may outlive its entity, as
+        /// <see cref="WriteEntity"/> does, but with no warning when the entity
+        /// no longer exists: a trip's household that moved away, or whose home
+        /// was pulled down, while the trip was on its way. The trip keeps the
+        /// household's id beside it, and what reads the trip back checks that id,
+        /// so the reference is 0 and nothing is lost. A living entity that no
+        /// section owns is still written as 0 with the warning, for that is a
+        /// section missing.
+        /// </summary>
+        public void WriteEntityOrGone(Entity entity)
+        {
+            if (entity != Entity.Null && !EntityManager.Exists(entity))
+            {
+                Out.Write(0UL);
+                return;
+            }
+
+            WriteEntity(entity);
+        }
+
+        /// <summary>What an entity is, for a warning: gone, or its components (at most eight).</summary>
+        internal static string Describe(EntityManager em, Entity entity)
+        {
+            if (!em.Exists(entity)) return "it no longer exists";
+            using NativeArray<ComponentType> types = em.GetComponentTypes(entity, Allocator.Temp);
+            var names = new List<string>();
+            for (int i = 0; i < types.Length && i < 8; i++) names.Add(types[i].GetManagedType()?.Name ?? types[i].ToString());
+            if (types.Length > 8) names.Add($"and {types.Length - 8} more");
+            return "it has " + string.Join(", ", names);
         }
 
         /// <summary>

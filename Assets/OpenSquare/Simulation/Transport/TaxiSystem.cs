@@ -262,7 +262,7 @@ namespace OpenSquare.Simulation.Transport
                 TripRequest t = kv.Value;
                 w.Out.Write(kv.Key);
                 w.Out.Write(t.TripId);
-                w.WriteEntity(t.Household);
+                w.WriteEntityOrGone(t.Household);
                 w.Out.Write(t.HouseholdId);
                 w.Out.Write(t.PersonId);
                 w.Out.Write(t.DepartCalendarMs);

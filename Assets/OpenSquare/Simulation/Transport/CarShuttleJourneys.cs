@@ -428,7 +428,7 @@ namespace OpenSquare.Simulation.Transport
                     case ShuttleRider.Trip:
                         TripRequest t = j.Trip;
                         o.Write(t.TripId);
-                        w.WriteEntity(t.Household);
+                        w.WriteEntityOrGone(t.Household);
                         o.Write(t.HouseholdId);
                         o.Write(t.PersonId);
                         o.Write(t.DepartCalendarMs);
