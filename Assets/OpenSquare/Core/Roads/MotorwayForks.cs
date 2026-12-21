@@ -196,9 +196,10 @@ namespace OpenSquare.Core.Roads
         /// <summary>
         /// Whether a cross-section, seen from the node, is a one-way motorway or trunk carriageway: its car lanes (driving and
         /// bus) all one way, at least one, and no other lane vehicles move on (track, cycle lanes). Gives how many car lanes
-        /// and whether they lead away from the node.
+        /// and whether they lead away from the node. With <paramref name="cycleLanes"/>, a cycle lane beside the car lanes (not
+        /// between them) is a strip of the road's edge, as a hard shoulder is: how the road is drawn, not how its lanes join (#1238, Kent).
         /// </summary>
-        public static bool OneWayCarriageway(CrossSection section, out int carLanes, out bool leaving)
+        public static bool OneWayCarriageway(CrossSection section, out int carLanes, out bool leaving, bool cycleLanes = false)
         {
             carLanes = 0;
             leaving = false;
@@ -208,13 +209,22 @@ namespace OpenSquare.Core.Roads
             }
 
             int away = 0, towards = 0;
+            bool cycleAfterCars = false;
             foreach (LaneSpec lane in section.Lanes)
             {
                 if (lane.Type != LaneType.Driving && lane.Type != LaneType.Bus)
                 {
+                    if (cycleLanes && lane.Type == LaneType.Biking)
+                    {
+                        cycleAfterCars |= away + towards > 0;
+                        continue;
+                    }
+
                     if (lane.Type.IsForMovingVehicles()) return false;
                     continue;
                 }
+
+                if (cycleAfterCars) return false;
 
                 if (lane.Direction == LaneDirection.Forward) away++;
                 else if (lane.Direction == LaneDirection.Backward) towards++;

@@ -1,0 +1,545 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- widening-a2070-ashford: a two-lane road at Ashford, Kent opening into a dual carriageway, a lane that turns into a cycle lane, and a two-way road gaining a lane one way (#1238 Kent acceptance: square steps). Cut by Tools/osm/cut_clips.py from kent-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 260 m of 51.15775, 0.88060 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="51.1554134" minlon="0.8768740" maxlat="51.1600846" maxlon="0.8843220"/>
+  <node id="308108" lat="51.1581560" lon="0.8740407"/>
+  <node id="308109" lat="51.1564293" lon="0.8776943"/>
+  <node id="308110" lat="51.1565639" lon="0.8778831"/>
+  <node id="308116" lat="51.1549541" lon="0.8813703"/>
+  <node id="308117" lat="51.1550946" lon="0.8815161"/>
+  <node id="26693767" lat="51.1560097" lon="0.8769088">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="26693774" lat="51.1569742" lon="0.8755333"/>
+  <node id="26693775" lat="51.1571749" lon="0.8748578"/>
+  <node id="26732199" lat="51.1568870" lon="0.8787030"/>
+  <node id="31013592" lat="51.1569703" lon="0.8788562"/>
+  <node id="322850254" lat="51.1561026" lon="0.8768013">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing_ref" v="pelican"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="yes"/>
+  </node>
+  <node id="322850256" lat="51.1562235" lon="0.8768603">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing_ref" v="pelican"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="yes"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="323964600" lat="51.1565814" lon="0.8781644"/>
+  <node id="324811288" lat="51.1597032" lon="0.8856658"/>
+  <node id="324811290" lat="51.1595216" lon="0.8853027"/>
+  <node id="324811292" lat="51.1592384" lon="0.8846410"/>
+  <node id="324811293" lat="51.1589648" lon="0.8838085"/>
+  <node id="324811294" lat="51.1584333" lon="0.8823777">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="324811295" lat="51.1581523" lon="0.8815797">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="324811296" lat="51.1580974" lon="0.8814509"/>
+  <node id="324811298" lat="51.1575365" lon="0.8801178"/>
+  <node id="324811973" lat="51.1572701" lon="0.8794560"/>
+  <node id="324811977" lat="51.1572442" lon="0.8794143"/>
+  <node id="324811982" lat="51.1570845" lon="0.8790696"/>
+  <node id="598573290" lat="51.1598127" lon="0.8858399"/>
+  <node id="599669653" lat="51.1574454" lon="0.8728850"/>
+  <node id="599669654" lat="51.1572977" lon="0.8742572"/>
+  <node id="599669656" lat="51.1564955" lon="0.8763869"/>
+  <node id="1132277582" lat="51.1578457" lon="0.8808144"/>
+  <node id="1366670420" lat="51.1578111" lon="0.8807388"/>
+  <node id="1366670427" lat="51.1561476" lon="0.8771808"/>
+  <node id="1366670449" lat="51.1577573" lon="0.8806257"/>
+  <node id="1773378392" lat="51.1573840" lon="0.8797169"/>
+  <node id="1773378395" lat="51.1582647" lon="0.8818726"/>
+  <node id="1773378400" lat="51.1586508" lon="0.8828812"/>
+  <node id="1773378412" lat="51.1593913" lon="0.8850192"/>
+  <node id="1826358763" lat="51.1591301" lon="0.8716633"/>
+  <node id="1826358769" lat="51.1597051" lon="0.8703186"/>
+  <node id="1826358797" lat="51.1600509" lon="0.8695541"/>
+  <node id="1826358812" lat="51.1604112" lon="0.8687766"/>
+  <node id="6383670869" lat="51.1560581" lon="0.8770031"/>
+  <node id="6769171021" lat="51.1561707" lon="0.8770786"/>
+  <node id="6769171022" lat="51.1561739" lon="0.8772328"/>
+  <node id="6769171024" lat="51.1563119" lon="0.8775971"/>
+  <node id="7917357847" lat="51.1573909" lon="0.8734879"/>
+  <node id="7917357852" lat="51.1570899" lon="0.8751867"/>
+  <node id="7917357854" lat="51.1568589" lon="0.8758107"/>
+  <node id="7917357856" lat="51.1563091" lon="0.8765941"/>
+  <node id="7917357857" lat="51.1566747" lon="0.8761310"/>
+  <node id="7917357858" lat="51.1561862" lon="0.8769641"/>
+  <node id="8424797013" lat="51.1596347" lon="0.8855288"/>
+  <node id="8662468124" lat="51.1574588" lon="0.8726644"/>
+  <node id="9394320610" lat="51.1572019" lon="0.8758658"/>
+  <node id="9418142178" lat="51.1578237" lon="0.8807664"/>
+  <node id="9418142182" lat="51.1577149" lon="0.8805283"/>
+  <node id="9631994933" lat="51.1579716" lon="0.8811327"/>
+  <node id="12244199361" lat="51.1575529" lon="0.8754641"/>
+  <node id="12748016493" lat="51.1583950" lon="0.8821854">
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing:markings" v="no"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="13714173017" lat="51.1566843" lon="0.8783481"/>
+  <node id="13762474848" lat="51.1583741" lon="0.8822979"/>
+  <node id="13762474849" lat="51.1580604" lon="0.8814829"/>
+  <node id="13762474850" lat="51.1578055" lon="0.8808562"/>
+  <node id="13762474851" lat="51.1576061" lon="0.8803761"/>
+  <node id="13762474852" lat="51.1575101" lon="0.8801524"/>
+  <node id="13762474853" lat="51.1574682" lon="0.8800583"/>
+  <node id="13762474854" lat="51.1573531" lon="0.8797930"/>
+  <node id="13762474855" lat="51.1572318" lon="0.8794977"/>
+  <node id="13762474856" lat="51.1570544" lon="0.8791289"/>
+  <node id="13762474857" lat="51.1568517" lon="0.8787493"/>
+  <node id="13762474858" lat="51.1567129" lon="0.8784744"/>
+  <node id="13762474859" lat="51.1567499" lon="0.8784302"/>
+  <node id="13762474864" lat="51.1574231" lon="0.8798197"/>
+  <way id="4380425">
+    <nd ref="6769171024"/>
+    <nd ref="6769171022"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="no"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4380427">
+    <nd ref="13714173017"/>
+    <nd ref="13762474859"/>
+    <nd ref="26732199"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source" v="survey"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4384972">
+    <nd ref="26693767"/>
+    <nd ref="322850254"/>
+    <nd ref="7917357856"/>
+    <nd ref="599669656"/>
+    <nd ref="7917357857"/>
+    <nd ref="7917357854"/>
+    <nd ref="26693774"/>
+    <nd ref="7917357852"/>
+    <nd ref="26693775"/>
+    <nd ref="599669654"/>
+    <nd ref="7917357847"/>
+    <nd ref="599669653"/>
+    <nd ref="8662468124"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Simone Weil Avenue"/>
+    <tag k="old_name" v="Ashford Bypass"/>
+    <tag k="old_ref" v="A20"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22587388">
+    <nd ref="1826358812"/>
+    <nd ref="1826358797"/>
+    <nd ref="1826358769"/>
+    <nd ref="1826358763"/>
+    <nd ref="308108"/>
+    <nd ref="12244199361"/>
+    <nd ref="308110"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22587389">
+    <nd ref="308116"/>
+    <nd ref="308109"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="29406318">
+    <nd ref="323964600"/>
+    <nd ref="6769171024"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source" v="survey"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="29471368">
+    <nd ref="31013592"/>
+    <nd ref="324811982"/>
+    <nd ref="324811977"/>
+    <nd ref="324811973"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:right" v="share_busway"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lanes:backward" v="2"/>
+    <tag k="lanes:forward" v="1"/>
+    <tag k="lanes:psv:backward" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="29471403">
+    <nd ref="26732199"/>
+    <nd ref="31013592"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source" v="survey"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="122251408">
+    <nd ref="1366670449"/>
+    <nd ref="1366670420"/>
+    <nd ref="9418142178"/>
+    <nd ref="1132277582"/>
+    <nd ref="9631994933"/>
+    <nd ref="324811296"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:left:width" v="1.25"/>
+    <tag k="cycleway:right" v="share_busway"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lanes:backward" v="2"/>
+    <tag k="lanes:forward" v="1"/>
+    <tag k="lanes:psv:backward" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="122251414">
+    <nd ref="324811973"/>
+    <nd ref="1773378392"/>
+    <nd ref="13762474864"/>
+    <nd ref="324811298"/>
+    <nd ref="9418142182"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:left:width" v="1.25"/>
+    <tag k="cycleway:right" v="share_busway"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lanes:backward" v="2"/>
+    <tag k="lanes:forward" v="1"/>
+    <tag k="lanes:psv:backward" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="190849982">
+    <nd ref="1773378400"/>
+    <nd ref="324811293"/>
+    <nd ref="324811292"/>
+    <nd ref="1773378412"/>
+    <nd ref="324811290"/>
+    <nd ref="8424797013"/>
+    <nd ref="324811288"/>
+    <nd ref="598573290"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:left:width" v="1.25"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="no"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="203261261">
+    <nd ref="308110"/>
+    <nd ref="308117"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="681652034">
+    <nd ref="6383670869"/>
+    <nd ref="26693767"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="no"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="721586957">
+    <nd ref="322850256"/>
+    <nd ref="7917357858"/>
+    <nd ref="6769171021"/>
+    <nd ref="6769171022"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lane_markings" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="721586958">
+    <nd ref="322850256"/>
+    <nd ref="6383670869"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Simone Weil Avenue"/>
+    <tag k="old_name" v="Ashford Bypass"/>
+    <tag k="old_ref" v="A20"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="721586959">
+    <nd ref="324811295"/>
+    <nd ref="1773378395"/>
+    <nd ref="12748016493"/>
+    <nd ref="324811294"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:left:width" v="1.25"/>
+    <tag k="cycleway:right" v="share_busway"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lanes:backward" v="2"/>
+    <tag k="lanes:forward" v="1"/>
+    <tag k="lanes:psv:backward" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="721586960">
+    <nd ref="324811296"/>
+    <nd ref="324811295"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:left:width" v="1.25"/>
+    <tag k="cycleway:right" v="share_busway"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lanes:backward" v="2"/>
+    <tag k="lanes:forward" v="1"/>
+    <tag k="lanes:psv:backward" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="934724487">
+    <nd ref="6769171022"/>
+    <nd ref="1366670427"/>
+    <nd ref="6383670869"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="no"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="976308360">
+    <nd ref="324811294"/>
+    <nd ref="1773378400"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:left:width" v="1.25"/>
+    <tag k="cycleway:right" v="share_busway"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lanes:backward" v="2"/>
+    <tag k="lanes:forward" v="1"/>
+    <tag k="lanes:psv:backward" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="no"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1018515488">
+    <nd ref="308109"/>
+    <nd ref="9394320610"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1021138492">
+    <nd ref="9418142182"/>
+    <nd ref="1366670449"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="cycleway:left" v="lane"/>
+    <tag k="cycleway:left:width" v="1.25"/>
+    <tag k="cycleway:right" v="share_busway"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lanes:backward" v="2"/>
+    <tag k="lanes:forward" v="1"/>
+    <tag k="lanes:psv:backward" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1503819561">
+    <nd ref="324811294"/>
+    <nd ref="13762474848"/>
+    <nd ref="13762474849"/>
+    <nd ref="13762474850"/>
+    <nd ref="13762474851"/>
+    <nd ref="13762474852"/>
+    <nd ref="13762474853"/>
+    <nd ref="13762474854"/>
+    <nd ref="13762474855"/>
+    <nd ref="13762474856"/>
+    <nd ref="13762474857"/>
+    <nd ref="13762474858"/>
+    <nd ref="13714173017"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1503819562">
+    <nd ref="13714173017"/>
+    <nd ref="323964600"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="foot" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="name" v="Canterbury Road"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source" v="survey"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

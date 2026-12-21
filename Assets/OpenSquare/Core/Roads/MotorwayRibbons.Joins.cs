@@ -68,6 +68,15 @@ namespace OpenSquare.Core.Roads
             return false;
         }
 
+        /// <summary>
+        /// Whether a motorway or trunk road is one carriageway one way (<see cref="MotorwayForks.OneWayCarriageway"/>), a cycle lane beside
+        /// it a strip of its edge: the roads of Kent's trunk roads with a cycle lane ended in plates and square steps (#1238).
+        /// </summary>
+        public static bool OneWay(CrossSection section, out bool leaving) => MotorwayForks.OneWayCarriageway(section, out _, out leaving, cycleLanes: true);
+
+        /// <summary>Whether an imported road of this cross-section is laid as a ribbon: a one-way carriageway or a two-way road.</summary>
+        public static bool IsLaid(CrossSection section) => OneWay(section, out _) || IsTwoWay(section);
+
         /// <summary>Whether a motorway or trunk road has driving lanes both ways, those of each way side by side and next to the others.</summary>
         public static bool IsTwoWay(CrossSection section) =>
             section != null && (section.Class == RoadClass.Motorway || section.Class == RoadClass.Trunk) &&
@@ -90,7 +99,8 @@ namespace OpenSquare.Core.Roads
                 LaneSpec lane = s.Lanes[i];
                 if (!LaneTaper.Moving(lane.Type))
                 {
-                    if (lane.Type.IsForMovingVehicles()) return false;
+                    // A cycle lane is a strip of the road's edge; one between the lanes breaks their run below.
+                    if (lane.Type.IsForMovingVehicles() && lane.Type != LaneType.Biking) return false;
                     continue;
                 }
 
@@ -108,8 +118,9 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// Where one or two one-way roads end at the end of a two-way one: each is led into the half of it with its own way
-        /// (<see cref="LaneTaper.IntoHalf"/>), and the half no road leads to runs out. Nothing where the lanes do not go together; but a
-        /// landmark's deck stays as it is, and a road with more lanes or fewer than its half of it ends as wide as it is, in the half's middle.
+        /// (<see cref="LaneTaper.IntoHalf"/>), and the half no road leads to runs out. A road with more lanes than its half runs the extra
+        /// ones out at the half's outer side. Nothing where the lanes do not go together; but a landmark's deck stays as it is, and a road
+        /// with more lanes or fewer than its half of it ends as wide as it is, in the half's middle.
         /// </summary>
         void JoinTwoWay(int n)
         {
@@ -136,7 +147,7 @@ namespace OpenSquare.Core.Roads
                 if (i == road) continue;
                 (int piece, bool atStart) = arms[i];
                 CrossSection from = seen[i] = Seen(piece, atStart).Reversed();
-                if (!MotorwayForks.OneWayCarriageway(from, out _, out bool on) || -math.dot(Away(piece, atStart), along) < Cos(MaxSingleLinkDegrees)) return;
+                if (!OneWay(from, out bool on) || -math.dot(Away(piece, atStart), along) < Cos(MaxSingleLinkDegrees)) return;
                 int w = on ? 0 : 1;
                 if (main[w] < 0) main[w] = i;
                 else if (Pieces[tp].Fixed && slip[w] < 0 && seen[main[w]].Link != from.Link)
@@ -153,7 +164,15 @@ namespace OpenSquare.Core.Roads
                 if (i < 0) continue;
                 CrossSection from = seen[i];
                 LaneDirection way = w == 0 ? LaneDirection.Forward : LaneDirection.Backward;
-                if (!LaneTaper.IntoHalf(from, two, way, out plans[i], out shifts[i]))
+                bool into = LaneTaper.IntoHalf(from, two, way, out plans[i], out shifts[i]);
+                if (into && Pieces[tp].Fixed && plans[i] != null && plans[i].EndsCount > 0)
+                {
+                    // A landmark's deck has no room for lanes to run out on: the road ends as wide as it is.
+                    into = false;
+                    plans[i] = null;
+                }
+
+                if (!into)
                 {
                     if (!Pieces[tp].Fixed || !Half(two, way, out int h0, out int h1)) return;
                     float2 driving = LaneTaper.DrivingEdges(from);
@@ -345,8 +364,8 @@ namespace OpenSquare.Core.Roads
             if (a.piece == b.piece) return false;
             bool slip = Pieces[a.piece].Section.Link && Pieces[b.piece].Section.Link;
             if (!slip && math.dot(Away(a.piece, a.atStart), Away(b.piece, b.atStart)) >= -Cos(BendDegrees)) return false;
-            return MotorwayForks.OneWayCarriageway(Seen(a.piece, a.atStart), out _, out bool la) &&
-                MotorwayForks.OneWayCarriageway(Seen(b.piece, b.atStart).Reversed(), out _, out bool lb) && la == lb;
+            return OneWay(Seen(a.piece, a.atStart), out bool la) &&
+                OneWay(Seen(b.piece, b.atStart).Reversed(), out bool lb) && la == lb;
         }
 
         /// <summary>How far each road is laid round the bend at a node, and the curve's middle; false where there is no room for one.</summary>
@@ -491,7 +510,7 @@ namespace OpenSquare.Core.Roads
             var grid = new Dictionary<(int, int), List<(int piece, int k)>>();
             for (int i = 0; i < Pieces.Count; i++)
             {
-                if (Pieces[i].Section.Link || Pieces[i].OffGround || Pieces[i].Deck || !MotorwayForks.OneWayCarriageway(Pieces[i].Section, out _, out _)) continue;
+                if (Pieces[i].Section.Link || Pieces[i].OffGround || Pieces[i].Deck || !OneWay(Pieces[i].Section, out _)) continue;
                 for (int k = 0; k < m_From[i].Length; k++)
                 {
                     float2 at = m_From[i][k] + m_Move[i][k];
@@ -582,7 +601,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>A slip road that <see cref="KeepClear"/> may move: one way, on the ground and no deck.</summary>
         public static bool MayBeKeptClear(Piece piece) =>
-            piece.Section.Link && !piece.Deck && !piece.OffGround && MotorwayForks.OneWayCarriageway(piece.Section, out _, out _);
+            piece.Section.Link && !piece.Deck && !piece.OffGround && OneWay(piece.Section, out _);
 
         /// <summary>
         /// How far from a slip road, metres, the roads lie that can move it (<see cref="KeepClear"/>): the carriageways and other roads

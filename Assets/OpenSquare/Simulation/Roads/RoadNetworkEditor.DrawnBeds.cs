@@ -25,7 +25,7 @@ namespace OpenSquare.Simulation.Roads
         {
             CrossSection section = SegmentCrossSection.Read(em, segment);
             if (IsLandmarkDeck(em, segment)) return MotorwayRibbons.IsTwoWayDeck(section) ? section : null;
-            return section.Id == OsmStreetSections.Id && (MotorwayForks.OneWayCarriageway(section, out _, out _) || MotorwayRibbons.IsTwoWay(section)) &&
+            return section.Id == OsmStreetSections.Id && MotorwayRibbons.IsLaid(section) &&
                    !RoundaboutDesign.IsRing(section) ? section : null;
         }
 

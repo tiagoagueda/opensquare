@@ -168,6 +168,8 @@ namespace OpenSquare.Tests.JunctionFixtures
                     if (!Vehicles(net.Lanes[turn.FromLane]) || !Vehicles(net.Lanes[turn.ToLane])) continue;
                     int through = net.TurnTraversable(turn.Id);
                     if (!laid.Painted.Moves(through)) continue;
+                    // A turn back the way it came (from one carriageway to the other where a dual carriageway starts, Kent) crosses the road by design.
+                    if (math.dot(net.PathOf(turn.FromLane).DirectionAt(net.LengthOf(turn.FromLane)).xz, net.PathOf(turn.ToLane).DirectionAt(0f).xz) < -0.5f) continue;
                     turns++;
                     bool open = laid.StripOf(turn.FromLane, out PaintedLanes.Strip from) && laid.StripOf(turn.ToLane, out _) &&
                                 laid.Ribbons.Open[from.To > from.From ? laid.Ribbons.Pieces[from.Piece].End : laid.Ribbons.Pieces[from.Piece].Start];
@@ -249,7 +251,7 @@ namespace OpenSquare.Tests.JunctionFixtures
                 for (int i = 0; i < j.Input.Segments.Count; i++)
                 {
                     NetworkInput.Segment s = j.Input.Segments[i];
-                    if (!MotorwayForks.OneWayCarriageway(s.Section, out _, out _) && !MotorwayRibbons.IsTwoWay(s.Section))
+                    if (!MotorwayRibbons.IsLaid(s.Section))
                     {
                         roads.OtherEnds.Add(s.Start);
                         roads.OtherEnds.Add(s.End);
