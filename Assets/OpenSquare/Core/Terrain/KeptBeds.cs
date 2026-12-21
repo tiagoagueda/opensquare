@@ -35,6 +35,13 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The detail layer's 2 m: the ground at a kerb is read between samples up to this far beyond the bed, metres.</summary>
         const float Sample = 2f;
 
+        /// <summary>
+        /// Where two beds' heights at a point differ by more than this, metres, the higher rank does not take the middle half of
+        /// the other's bed (#1238): the road that leads to a structure took all the overlap, up to the other road's centre line
+        /// and past it, and that road stood metres in the air or under the ground. At about one height it is all one which has it.
+        /// </summary>
+        public const float RankLevels = 0.5f;
+
         /// <summary>As far inside two beds: either has it, metres.</summary>
         const float Tie = 0.01f;
 
@@ -227,7 +234,8 @@ namespace OpenSquare.Core.Terrain
                 if (!s.Deck)
                 {
                     // On both beds the higher rank has it; otherwise the road whose bed the point lies further inside, or is
-                    // nearer to, which is the same road whichever of the two is graded last.
+                    // nearer to, which is the same road whichever of the two is graded last. Where their heights differ the
+                    // other road keeps the middle half of its bed whatever its rank (RankLevels).
                     float other = from - s.HalfWidth;
                     if (own <= 0f && other <= 0f)
                     {
@@ -235,7 +243,13 @@ namespace OpenSquare.Core.Terrain
                         int rank = s.RankAt(x, z);
                         if (ownRank != rank)
                         {
-                            if (ownRank < rank) return false;
+                            bool apart = Math.Abs(s.Y[k - 1] + (s.Y[k] - s.Y[k - 1]) * t - graded) > RankLevels;
+                            if (ownRank < rank)
+                            {
+                                if (!apart || own > -m_Own.HalfWidth * 0.5f) return false;
+                            }
+                            else if (apart && other <= -s.HalfWidth * 0.5f) return false;
+
                             continue;
                         }
                     }

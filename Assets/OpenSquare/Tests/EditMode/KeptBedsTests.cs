@@ -104,5 +104,22 @@ namespace OpenSquare.Tests
             Assert.That(gradingFirst.Height(0f, 101.5f, 9f, 5f, 0f), Is.EqualTo(5f), "a detail sample past its end");
             Assert.That(gradingSecond.Height(0f, 98.5f, 9f, 5f, 0f), Is.EqualTo(5f));
         }
+
+        [Test]
+        public void AtAnotherHeightTheRoadThatLeadsToABridgeLeavesTheOtherTheMiddleOfItsBed()
+        {
+            // #1238: beds overlapping by 4 m, the bridge's approach 7 m higher. Taking the whole overlap, it held the ground at its
+            // own height up to the other road's centre line and past it, and that road was buried; or, the lower one leading to the
+            // structure, the other stood in the air.
+            KeptBeds.Strip plain = Road(0f, 5f), toBridge = Road(10f, 12f, link: true, bridgeAtEnd: true);
+            KeptBeds gradingPlain = Beside(plain, toBridge), gradingBridge = Beside(toBridge, plain);
+            Assert.That(gradingPlain.Height(3f, 95f, 12f, 5f, 3f), Is.EqualTo(5f), "the middle of the plain road's bed is its own");
+            Assert.That(gradingBridge.Height(3f, 95f, 5f, 12f, 7f), Is.EqualTo(5f), "whichever is graded last");
+            Assert.That(gradingPlain.Height(4f, 95f, 12f, 5f, 4f), Is.EqualTo(12f), "the rest of the overlap is still the approach's");
+
+            // At one height the approach has all the overlap, as before.
+            KeptBeds.Strip level = Road(10f, 5f, link: true, bridgeAtEnd: true);
+            Assert.That(Beside(plain, level).Height(3f, 95f, 5.2f, 5f, 3f), Is.EqualTo(5.2f));
+        }
     }
 }

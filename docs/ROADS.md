@@ -2620,7 +2620,10 @@ The cuttings and embankments of one such road leave the beds of the others alone
 (`KeptBeds`, only during an import; a player's road is graded as before). On
 ground that lies in two beds, the road that leads to a bridge or tunnel has it
 within 40 m of the structure, else a carriageway before a slip road, else the road
-whose bed the point lies further inside. Ground is never raised above another
+whose bed the point lies further inside; but where the two stand more than
+0.5 m apart in height, the road that leads to a structure leaves the other the
+middle half of its bed (`KeptBeds.RankLevels`, #1238), so neither centre line
+ends up in the air or under the ground. Ground is never raised above another
 road's deck. Before, the last road graded dug away or buried the others' beds,
 up to 14.7 m at a bridge's end. A road that rises or sinks at an even grade is
 kept stretch by stretch (`RoadNetworkEditor.StripsOf`, #1238): its embankments
