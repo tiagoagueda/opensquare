@@ -502,6 +502,7 @@ namespace OpenSquare.UI
             StatTile(top, IconKind.Building, DisplayUnits.Count(world.ActiveFirms.Count()), "Firms");
             StatTile(top, IconKind.Jobs, DisplayUnits.Count(world.Labour.Sum(l => l.Employed + l.InCommuters)), "Jobs filled");
             StatTile(top, IconKind.Residents, DisplayUnits.Count(world.Labour.Sum(l => l.Seekers)), "People looking for work");
+            FillEconomyLenses(body, world); // residents working in other towns (#682) and firms in need (#753)
 
             IReadOnlyList<EconomyMonth> history = world.History;
             if (history.Count == 0)

@@ -68,10 +68,31 @@ namespace OpenSquare.Core.Economy
         /// <summary>Tonnes by <see cref="TransportMode"/>.</summary>
         public long[] KilosByMode { get; }
 
-        public CargoLensMap(IEnumerable<Shipment> shipments)
+        /// <summary>The goods on their way before any filter (catalogue indexes), for the legend's choice of one.</summary>
+        public List<int> GoodsOnTheWay { get; }
+
+        /// <summary>Tonnes by <see cref="TransportMode"/> before any filter, for the legend's carrier toggles.</summary>
+        public long[] KilosByModeUnfiltered { get; }
+
+        /// <summary>What the map shows.</summary>
+        public CargoFilter Filter { get; }
+
+        /// <summary>Most flows drawn as lines (issue #723).</summary>
+        public const int MaxLines = 30;
+
+        public CargoLensMap(IEnumerable<Shipment> shipments, CargoFilter filter = default)
         {
+            Filter = filter;
+            var every = new List<Shipment>();
+            if (shipments != null) every.AddRange(shipments);
+            GoodsOnTheWay = CargoFlows.GoodsIn(every);
+            KilosByModeUnfiltered = CargoFlows.MassByMode(CargoFlows.Aggregate(every));
             var all = new List<Shipment>();
-            if (shipments != null) all.AddRange(shipments);
+            foreach (Shipment s in every)
+            {
+                if (filter.Allows(s)) all.Add(s);
+            }
+
             foreach (Shipment s in all)
             {
                 float tonnes = Math.Max(0, s.MassKg) / 1000f;
@@ -91,6 +112,9 @@ namespace OpenSquare.Core.Economy
             Flows = CargoFlows.Aggregate(all);
             KilosByMode = CargoFlows.MassByMode(Flows);
         }
+
+        /// <summary>The heaviest flows as straight lines between squares, at most <see cref="MaxLines"/> (issue #723).</summary>
+        public List<CargoLine> Lines => CargoFlows.Lines(Flows, MaxLines);
 
         /// <summary>Tonnes leaving and arriving within the radius: what the lens colours.</summary>
         public float TonnesNear(float x, float z) => Touching.WeightNear(x, z);
@@ -113,6 +137,9 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>By region, the most first (<see cref="EconomyWorld.OutCommutersByRegion"/>).</summary>
         public List<OutCommuterRegion> Regions { get; }
+
+        /// <summary>Residents of the city working in other towns, in all.</summary>
+        public int Total => Homes.Count;
 
         public OutCommuterMap(EconomyWorld world)
         {
