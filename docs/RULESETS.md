@@ -1370,7 +1370,14 @@ its valley held 4 968, for its steep plots stayed empty; homes now take
 hillsides up to 60 %, split-level, with their lower-ground floors lived in,
 and dense zones grow denser buildings. Every town is rebuilt after such a
 change. If Mill town's rebuild falls more than 15 % short of its plan, its
-plan and its scenario's text are cut to what it reached.
+plan and its scenario's text are cut to what it reached. Its first rebuild,
+on 21 December 2026, held 6 454: its grid, centred on the end of the road to
+the outside, reached into a bend of the river, and a street that crosses
+water is refused whole, so half its blocks were never closed and had no
+plots. The builder now moves a grid laid on the road's end (a town with no
+twist, or Mill town's and its works) until nothing within 70 m of it is water
+or off the map (`ScenarioTowns.ClearOfWater`), leads the road on to it, and
+logs any streets of a grid it could not build. The rebuild held 8 035.
 
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Roads;
 
 namespace OpenSquare.Core.Setup
 {
@@ -166,7 +167,8 @@ namespace OpenSquare.Core.Setup
             },
             // A river town of 8 000 whose big works closed last month. Its valley held 5 000 on 16 December 2026, when steep
             // plots stayed empty; with split-level homes on hillsides up to 60 % (#1170) the plan is 8 000 again. If a rebuild
-            // falls more than 15 % short, the plan (and mill-town.lua's "eight thousand") is cut to what it reached.
+            // falls more than 15 % short, the plan (and mill-town.lua's "eight thousand") is cut to what it reached. On 21
+            // December 2026 it held 8 035, once its grid was kept off the river's bend (ClearOfWater).
             new ScenarioTownPlan
             {
                 Id = "mill-town", MapName = "Mill town", RulesetId = "core.rules/default", Seed = 652_501,
@@ -321,6 +323,61 @@ namespace OpenSquare.Core.Setup
 
         /// <summary>Plots the builder puts up before it first counts people, and the fewest and most it puts up at once after that.</summary>
         public const int FirstBatch = 24, MinBatch = 4, MaxBatch = 80;
+
+        /// <summary>Metres between the points <see cref="ClearOfWater"/> tries on a grid, and between its moves.</summary>
+        public const float ClearStep = 20f;
+
+        /// <summary>
+        /// How far to move a town's grids, metres along x and z, so that no
+        /// ground within <paramref name="margin"/> of them is wet
+        /// (<paramref name="wet"/>: water, or off the map). A street that
+        /// crosses water is refused whole, so a grid that reaches into a bend
+        /// of a river loses every street through it and the blocks they close
+        /// (issue #1170: Mill town's corner did, and half its grid stayed
+        /// empty). The grids are tried every <see cref="ClearStep"/> metres
+        /// over their rectangles grown by the margin; while some point is wet
+        /// they move a step away from the wet points (each pulls towards its
+        /// grid's middle), together.
+        /// (0, 0) when they are dry where they are; null when they are not
+        /// within <paramref name="most"/> metres.
+        /// </summary>
+        public static (float dx, float dz)? ClearOfWater(IReadOnlyList<StreetGrid> grids, Func<float, float, bool> wet, float margin, float most)
+        {
+            if (grids == null || grids.Count == 0 || wet == null) return (0f, 0f);
+            float dx = 0f, dz = 0f;
+            int steps = (int)Math.Ceiling(Math.Max(0f, most) / ClearStep) * 2 + 1;
+            for (int step = 0; step < steps; step++)
+            {
+                // Away: from each wet point towards the middle of its grid, summed.
+                double awayX = 0, awayZ = 0;
+                int n = 0;
+                foreach (StreetGrid g in grids)
+                {
+                    float ux = (float)Math.Cos(g.Angle), uz = (float)Math.Sin(g.Angle);
+                    float halfW = g.Width * 0.5f + margin, halfD = g.Depth * 0.5f + margin;
+                    for (float u = -halfW; u <= halfW + 0.01f; u += ClearStep)
+                    {
+                        for (float v = -halfD; v <= halfD + 0.01f; v += ClearStep)
+                        {
+                            float ou = ux * u - uz * v, ov = uz * u + ux * v;
+                            if (!wet(g.CentreX + dx + ou, g.CentreZ + dz + ov)) continue;
+                            awayX -= ou;
+                            awayZ -= ov;
+                            n++;
+                        }
+                    }
+                }
+
+                if (n == 0) return (dx, dz);
+                double length = Math.Sqrt(awayX * awayX + awayZ * awayZ);
+                if (length < 1e-3) return null;
+                dx += (float)(awayX / length * ClearStep);
+                dz += (float)(awayZ / length * ClearStep);
+                if (Math.Sqrt(dx * dx + dz * dz) > most) return null;
+            }
+
+            return null;
+        }
 
         /// <summary>
         /// How many more plots to build and fill, nearest the middle first,

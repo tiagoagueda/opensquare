@@ -58,6 +58,9 @@ namespace OpenSquare.UI
         /// <summary>How far from the river a grid's near edge stays, metres: room for the bank and the bridge's ramp.</summary>
         const float RiverMargin = 70f;
 
+        /// <summary>The farthest the builder moves a town's grids off water (<see cref="ScenarioTowns.ClearOfWater"/>), metres.</summary>
+        const float ClearReach = 1500f;
+
         /// <summary>The picture's hour of the day, in photo mode's light.</summary>
         const float PictureHour = 11f;
 
@@ -261,8 +264,13 @@ namespace OpenSquare.UI
 
             // ---- The streets ----
             var layout = new TownLayout(plan, map, anchor);
-            foreach (ISimCommand command in layout.Streets()) CommandQueue.Enqueue(command);
+            var streets = layout.Streets().ToList();
+            foreach (ISimCommand command in streets) CommandQueue.Enqueue(command);
             yield return Settle();
+            foreach (BuildRoadGridCommand grid in streets.OfType<BuildRoadGridCommand>())
+            {
+                if (grid.StreetsRefused > 0) Debug.LogWarning(LogPrefix + $"{grid.StreetsRefused} streets of a grid were not built: {grid.Reason}");
+            }
 
             // ---- The services, in blocks kept free of zones ----
             foreach ((string type, float2 at, float yaw) in layout.Services()) CommandQueue.Enqueue(new PlaceServiceBuildingCommand(type, at, yaw, editor: true, approved: true));
@@ -673,6 +681,27 @@ namespace OpenSquare.UI
                 {
                     float halfWorks = plan.SecondColumns * plan.SecondBlockSize * 0.5f;
                     SecondCentre = anchor + new float3(halfMain + halfWorks + 60f, 0f, 0f);
+                }
+
+                if (plan.Twist == TownTwist.None || plan.Twist == TownTwist.ClosedWorks)
+                {
+                    // A grid on the outside road's end may reach into a bend of the river, and a street
+                    // over water is refused whole (#1170): move the grids clear of it, the road led on to them.
+                    var grids = new List<StreetGrid> { Main };
+                    if (plan.SecondColumns > 0) grids.Add(Second);
+                    (float dx, float dz)? shift = ScenarioTowns.ClearOfWater(grids,
+                        (x, z) => !map.Definition.Contains(new float2(x, z)) || map.IsWater(new float2(x, z)), RiverMargin, ClearReach);
+                    if (shift.HasValue && (shift.Value.dx != 0f || shift.Value.dz != 0f))
+                    {
+                        var move = new float3(shift.Value.dx, 0f, shift.Value.dz);
+                        Centre += move;
+                        SecondCentre += move;
+                        Debug.Log(LogPrefix + $"the grids are moved {math.length(move):0} m to keep {RiverMargin:0} m from water");
+                    }
+                    else if (shift == null)
+                    {
+                        Debug.LogWarning(LogPrefix + $"the grids reach water or the map's edge, and no place within {ClearReach:0} m is clear: streets over water will be left out");
+                    }
                 }
                 else if (plan.Twist == TownTwist.MainLine)
                 {

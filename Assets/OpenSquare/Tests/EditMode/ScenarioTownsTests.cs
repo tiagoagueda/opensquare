@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using NUnit.Framework;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
@@ -246,6 +247,37 @@ namespace OpenSquare.Tests
             Assert.That(BridgeLock.CrossesWater(t => (55, 0), 0, Strait), Is.True, "a line of no length at its start");
             Assert.That(BridgeLock.CrossesWater(null, 100, Strait), Is.False);
             Assert.That(BridgeLock.CrossesWater(t => (100 * t, 0), 100, null), Is.False);
+        }
+
+        // A river along z = -560 and a grid of 10 by 9 blocks of 110 m centred on the origin: its south edge is at -495.
+        static bool RiverSouth(float x, float z) => z < -560f;
+
+        [Test]
+        public void AGridDryWhereItIsStaysPut()
+        {
+            var grid = new StreetGrid(0f, 0f, 0f, 10, 9, 110f);
+            Assert.That(ScenarioTowns.ClearOfWater(new[] { grid }, (x, z) => false, 70f, 1500f), Is.EqualTo(((float, float)?)(0f, 0f)));
+        }
+
+        [Test]
+        public void AGridThatReachesIntoTheRiverMovesAwayUntilItsMarginIsDry()
+        {
+            var grid = new StreetGrid(0f, 0f, 0f, 10, 9, 110f);
+            var works = new StreetGrid(800f, 0f, 0f, 3, 2, 150f);
+            (float dx, float dz)? shift = ScenarioTowns.ClearOfWater(new[] { grid, works }, RiverSouth, 70f, 1500f);
+            Assert.That(shift.HasValue, Is.True);
+            Assert.That(shift.Value.dz, Is.GreaterThan(0f), "away from the river, to the north");
+            Assert.That(System.Math.Abs(shift.Value.dx), Is.LessThan(1f), "straight away from a straight river");
+            Assert.That(-495f + shift.Value.dz - 70f, Is.GreaterThanOrEqualTo(-560f - ScenarioTowns.ClearStep), "the margin is dry, within a step");
+            Assert.That(shift.Value.dz, Is.LessThan(70f + 70f + ScenarioTowns.ClearStep * 2), "it moves no further than it must");
+        }
+
+        [Test]
+        public void AGridWithNoDryPlaceWithinReachIsLeftWhereItIs()
+        {
+            var grid = new StreetGrid(0f, 0f, 0f, 10, 9, 110f);
+            Assert.That(ScenarioTowns.ClearOfWater(new[] { grid }, RiverSouth, 70f, 10f), Is.Null, "the first step goes too far");
+            Assert.That(ScenarioTowns.ClearOfWater(new[] { grid }, (x, z) => true, 70f, 1500f), Is.Null, "water everywhere");
         }
     }
 }
