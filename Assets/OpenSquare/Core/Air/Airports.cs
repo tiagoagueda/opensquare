@@ -12,6 +12,15 @@ namespace OpenSquare.Core.Air
 
         /// <summary>A single-aisle twin-jet of about 180 seats (core.europe-vehicles narrow-body-airliner).</summary>
         NarrowBody = 1,
+
+        /// <summary>A code E twin-aisle airliner of about 300 seats (issue #1415, decision AS9; its model comes with #1425).</summary>
+        WideBody = 2,
+
+        /// <summary>A code E freighter (decision AS9; its model comes with #1425).</summary>
+        Freighter = 3,
+
+        /// <summary>A light piston plane of four seats (issue #1415: what a general-aviation airfield plans for; no flights yet).</summary>
+        Light = 4,
     }
 
     /// <summary>
@@ -44,6 +53,13 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Speed over the threshold on the approach, km/h.</summary>
         public int ApproachKmh;
+
+        /// <summary>Cargo tonnes (a freighter's payload; 0 for a passenger airliner) and passenger doors (0: from its seats), issue #1415.</summary>
+        public double CargoTonnes;
+        public int Doors;
+
+        /// <summary>Its asset's <c>[aircraft]</c> data, when a test or mod gives it (not read from aircraft.toml).</summary>
+        public Assets.AircraftSpec Spec;
     }
 
     /// <summary>A kind of airport the player builds (<see cref="Airports.Types"/>).</summary>
@@ -180,6 +196,15 @@ namespace OpenSquare.Core.Air
         Runway,
         Stands,
         Terminal,
+
+        /// <summary>An airport of parts (issue #1415): no parallel taxiway, so landings backtrack along the runway.</summary>
+        Taxiways,
+
+        /// <summary>An airport of parts with no tower: an uncontrolled field's movements.</summary>
+        Tower,
+
+        /// <summary>An airport of parts that no airliner can use: its runway, stands or fire cover are too small for all of them.</summary>
+        Aircraft,
     }
 
     /// <summary>

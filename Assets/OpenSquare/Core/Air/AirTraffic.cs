@@ -115,11 +115,35 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public readonly List<string> Aircraft = new List<string>();
 
+        /// <summary>
+        /// For an airport built from parts (issue #1415): whether its parts take
+        /// a type (its stands' letters, its fire category, its runway's corrected
+        /// length); null takes any. A pure function of the airport, so every
+        /// machine agrees. Not saved: rebuilt with the airfield.
+        /// </summary>
+        public Func<AircraftType, bool> Admits;
+
+        /// <summary>
+        /// For an airport built from parts (issue #1417): how long a type's
+        /// turnaround keeps a stand, seconds, given the stand and how many other
+        /// planes are turning round there; null for the type's own
+        /// <see cref="AircraftType.TurnaroundSeconds"/>. Pure, not saved.
+        /// </summary>
+        public Func<AircraftType, int, int, double> TurnaroundSeconds;
+
+        /// <summary>
+        /// For an airport built from parts (issue #1415): the crosswind each
+        /// runway takes for a type, knots, below which it may use it; null for no
+        /// crosswind check (today's airports).
+        /// </summary>
+        public Func<AircraftType, double> CrosswindLimitKt;
+
         public Airfield(long id) => Id = id;
 
-        /// <summary>Whether it takes planes of that type (<see cref="Aircraft"/>).</summary>
+        /// <summary>Whether it takes planes of that type (<see cref="Aircraft"/>, <see cref="Admits"/>).</summary>
         public bool Takes(AircraftType type)
         {
+            if (Admits != null && !Admits(type)) return false;
             if (Aircraft.Count == 0) return true;
             foreach (string id in Aircraft)
             {
@@ -309,6 +333,28 @@ namespace OpenSquare.Core.Air
         /// <summary>Time parked between landing and pushback, seconds of the movement clock.</summary>
         public double TurnaroundSeconds = 1800;
 
+        /// <summary>Seats and passenger doors (the asset's), cargo tonnes, and its <c>[aircraft]</c> data (issue #1415; null: none given).</summary>
+        public int Seats, Doors;
+        public double CargoTonnes;
+        public AircraftSpec Spec;
+
+        /// <summary>Its take-off field length at its maximum weight, sea level, metres: the asset's, else the nearest airliner class's, else from its length [E].</summary>
+        public double FieldLengthM
+        {
+            get
+            {
+                if (Spec != null && Spec.FieldLengthM > 0) return Spec.FieldLengthM;
+                AircraftCategory c = Airports.AircraftOfLength(Length);
+                if (c != null && Math.Abs(c.LengthM - Length) <= 0.15 * Length) return c.TakeOffRunM;
+                return Math.Max(RunwayNeeded, 25 * Length + 1_000);
+            }
+        }
+
+        AircraftDesign m_Design;
+
+        /// <summary>What an airport built from parts checks it against (issue #1415, <see cref="AircraftDesign"/>), worked out once.</summary>
+        public AircraftDesign Design => m_Design ??= AircraftDesign.Of(this);
+
         /// <summary>Speed it lifts off at, m/s.</summary>
         public double RotationSpeed => Math.Max(40, Math.Min(85, 0.32 * TopSpeed));
 
@@ -361,6 +407,10 @@ namespace OpenSquare.Core.Air
                 Braking = s.BrakingMs2 > 0 ? s.BrakingMs2 : 2,
                 NoiseDb = s.NoiseDb > 0 ? s.NoiseDb : 120,
                 TurnaroundSeconds = s.LoadingMinutes > 0 ? s.LoadingMinutes * 60 : 1800,
+                Seats = s.Seats > 0 ? s.Seats : d.Passengers,
+                Doors = s.Doors,
+                CargoTonnes = d.CargoTonnes,
+                Spec = d.Aircraft,
             };
         }
 
@@ -994,6 +1044,9 @@ namespace OpenSquare.Core.Air
             double upwindX = 0, double upwindZ = 0, double windSpeed = 0)
         {
             if (!(seconds > 0)) return;
+            m_UpwindX = upwindX;
+            m_UpwindZ = upwindZ;
+            m_WindSpeed = windSpeed;
             Sync(airfields, types, bounds);
             BookAirspace(airfields);
             Clock += seconds;
@@ -1119,17 +1172,43 @@ namespace OpenSquare.Core.Air
             return FlightPlans.BearingOf(ux, uz);
         }
 
+        /// <summary>The hour's wind the last step was given: towards where it comes from, and its speed, m/s.</summary>
+        double m_UpwindX, m_UpwindZ, m_WindSpeed;
+
+        /// <summary>The crosswind on a runway in the last step's wind, knots.</summary>
+        public double CrosswindKt(in Runway runway)
+        {
+            if (!(m_WindSpeed > 0)) return 0;
+            runway.Direction(true, out double ux, out double uz);
+            return Math.Abs(ux * m_UpwindZ - uz * m_UpwindX) * m_WindSpeed * 3600 / 1852;
+        }
+
         /// <summary>The planes the airport takes that use this runway and fit the stand, by key; empty when none.</summary>
         List<AircraftType> Candidates(Airfield f, in Runway runway, in Stand stand)
         {
             m_Candidates.Clear();
             if (m_TypeList == null) return m_Candidates;
+            // An airport built from parts closes its runway to a type while the crosswind is above what it takes (issue #1415, AR2).
+            double cross = f.CrosswindLimitKt != null ? CrosswindKt(runway) : 0;
             foreach (AircraftType t in m_TypeList)
             {
+                if (cross > 0 && cross > f.CrosswindLimitKt(t)) continue;
                 if (t.Suits(runway) && stand.Takes(t) && f.Takes(t)) m_Candidates.Add(t);
             }
 
             return m_Candidates;
+        }
+
+        /// <summary>Planes of an airport parked at their stands, other than <paramref name="except"/>.</summary>
+        int TurningRound(long airfield, Aircraft except)
+        {
+            int n = 0;
+            foreach (Aircraft a in m_Aircraft)
+            {
+                if (a.AirfieldId == airfield && a.Phase == FlightPhase.AtStand && !ReferenceEquals(a, except)) n++;
+            }
+
+            return n;
         }
 
         bool StandFree(long airfield, int stand)
@@ -1378,7 +1457,8 @@ namespace OpenSquare.Core.Air
                     double limit = m_Taxi[a.AirfieldId].TaxiInLimit(a);
                     if (TaxiBlocks.Step(ref a.Agent, a.Path, limit, seconds, FlightPlans.TaxiSpeed, FlightPlans.TaxiAccel, FlightPlans.TaxiDecel))
                     {
-                        a.Wait = t.TurnaroundSeconds;
+                        // An airport built from parts works it out from the turn's tasks (issue #1417).
+                        a.Wait = f.TurnaroundSeconds != null ? f.TurnaroundSeconds(t, a.Stand, TurningRound(a.AirfieldId, a)) : t.TurnaroundSeconds;
                         Enter(a, FlightPhase.AtStand, false);
                     }
 
