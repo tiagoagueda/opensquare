@@ -1,6 +1,6 @@
 # The tick time and frame rate of a player on this machine (issues #1031, #1013, #816).
 #
-#   Tools\hudrun\tick-figures.ps1 -Player <player folder>\OpenSquare.exe [-Out folder]
+#   Tools\hudrun\tick-figures.ps1 -Player <player folder>\OpenSquare.exe [-Out folder] [-Offscreen]
 #
 # Starts the player on a demo town with -osticklog (docs/COMMANDS.md) and plays tick-figures.txt, which holds
 # each speed and each simulation detail for 40 s, then prints the "OpenSquare tick log:" lines of the player log
@@ -14,7 +14,8 @@ param(
     [string]$Out,
     [int]$Minutes = 10,
     [int]$Width = 1920,
-    [int]$Height = 1080
+    [int]$Height = 1080,
+    [switch]$Offscreen
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -28,10 +29,13 @@ Copy-Item (Join-Path $PSScriptRoot $name) (Join-Path $Out $name) -Force
 $log = Join-Path $Out 'player.log'
 $report = Join-Path $Out 'tick-figures.report.txt'
 Remove-Item $log, $report -ErrorAction SilentlyContinue
+# -Offscreen: no window (-batchmode, Direct3D 11, the picture's size as -osshotwidth/-osshotheight, as run.ps1 does, #908): for a machine reached over ssh.
+$windowArgs = @(if ($Offscreen) { '-batchmode', '-force-d3d11', '-osshotwidth', "$Width", '-osshotheight', "$Height" }
+    else { '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height" })
 $p = Start-Process -FilePath $Player -WorkingDirectory $Out -PassThru -ArgumentList @(
-    '-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height",
+    $windowArgs +
     '-logFile', ('"' + $log + '"'),
-    '-osfreshsettings', '-osdemo', '-oszoningdemo', '-ostransportdemo', '-osticklog',
+    '-osfreshsettings', '-osnoautosave', '-osdemo', '-oszoningdemo', '-ostransportdemo', '-osticklog',
     '-osuiscript', ('"' + (Join-Path $Out $name) + '"'), '-osuireport', ('"' + $report + '"'))
 if (-not $p.WaitForExit($Minutes * 60000)) { $p.Kill(); Write-Host "Timed out after $Minutes minutes." }
 if (Test-Path $report) { Get-Content $report }

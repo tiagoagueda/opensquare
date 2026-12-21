@@ -4,7 +4,7 @@
 #   Tools\hudrun\alpha-bar.ps1 -Player <release player folder>\OpenSquare.exe
 #   Tools\hudrun\alpha-bar.ps1 -Player <exe> -MinPeople 10 -MinBuildings 5 -Window
 #
-# Plays Tools\hudrun\alpha-bar.txt with run.ps1 (a fresh profile: -osfreshsettings) and
+# Plays Tools\hudrun\alpha-bar.txt with run.ps1 (a fresh profile: -osfreshsettings, and -osnoautosave, so no save is written and the Continue button stays as it was) and
 # judges it. It passes only when:
 #   - every step of the script is ok (none REFUSED, FAIL or MISSING) and the script ran to its end;
 #   - the city has at least -MinPeople residents (default 5) after ten minutes at normal speed;
@@ -48,8 +48,8 @@ Write-Host "Alpha bar run (issue #975): $Player, at least $MinPeople residents a
 $code = $null
 try
 {
-    if ($Window) { & $runner $script $Out $Player -Minutes $Minutes *> $null }
-    else { & $runner $script $Out $Player -Minutes $Minutes -Width 1920 -Height 1080 -Offscreen *> $null }
+    if ($Window) { & $runner $script $Out $Player -Minutes $Minutes -NoSave *> $null }
+    else { & $runner $script $Out $Player -Minutes $Minutes -Width 1920 -Height 1080 -Offscreen -NoSave *> $null }
     $code = $LASTEXITCODE
 }
 catch { Write-Host "The player could not be played: $($_.Exception.Message)" }

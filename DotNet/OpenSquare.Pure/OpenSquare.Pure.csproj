@@ -303,6 +303,7 @@
     <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
+    <Compile Include="$(OsDir)Core\Saving\NoSaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />
