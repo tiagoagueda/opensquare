@@ -404,6 +404,7 @@ namespace OpenSquare.Core.Roads
             LayBends();
             var state = new byte[nodes];
             for (int n = 0; n < nodes; n++) Part(n, state);
+            KeepClear();
             for (int i = 0; i < pieces; i++) Finish(i);
             for (int n = 0; n < nodes; n++) Measure(n);
             Gather();

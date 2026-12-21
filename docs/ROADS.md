@@ -1411,7 +1411,9 @@ What goes with the drawn road (`MotorwayRibbonDrawing.Drawn`):
   street names and the noise the walls keep out.
 
 An edit lays out again only the roads within 700 m of it along the roads
-(`MotorwayRibbonLayout`); the result is the same as laying out all.
+(`MotorwayRibbonLayout`); the result is the same as laying out all. A slip road
+kept clear of the roads beside it counts as joined to them, by the way across
+between their ends.
 
 Two pieces of a road in line (within 30 degrees) of different widths, a
 lane more or fewer, meet without a step (#1200): the wider is drawn from 8
@@ -2694,6 +2696,20 @@ by at most 10 m, turning off OSM's line by at most 0.12 m a metre. Where they me
 a carriageway they stay; where two slip roads join they are one surface. At the
 Eixo Norte-Sul in Lumiar the lower one was drawn 2.2 m into the carriageway, at a
 different height, and slid under its edge in a trench.
+
+Laying the ribbons can undo that: the carriageway is laid into its next merge
+and the slip road into its own, each a metre or two towards the other. So a
+one-way slip road on the ground that runs beside a road (within 20 degrees)
+it meets nowhere near is moved aside again as it is drawn
+(`MotorwayRibbons.KeepClear`, #1238), square to the other road, until 0.5 m
+lies between their edges, by at most 4 m and 0.12 m a metre. It stays put at a
+fork, a plate or a bend at either end of its run of pieces, near a node it
+shares with another slip road, where the two are 4 m or more apart in height,
+and where it lies more than 4 m over the other road (a road mapped on top of it
+or on another level). It is not moved nearer than 0.5 m to a road on its other
+side, such as a ramp or a deck: it moves only as far as the room there lets
+it. Slip roads nearest the carriageways go first, and the next
+keeps clear of them too.
 
 These stretches are graded many at once (`Terraformer.GradeBeds`, #1238): the
 ground is worked out every 2 m and along every kerb first, and only the 2 m

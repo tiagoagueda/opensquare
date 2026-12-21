@@ -468,5 +468,290 @@ namespace OpenSquare.Core.Roads
                 m_Squared[n] = true;
             }
         }
+
+        // ---------------------------------------------------------------- slip roads kept clear of a carriageway beside them
+
+        /// <summary>The gap kept between a slip road's edge and that of a carriageway it runs beside without meeting it, metres.</summary>
+        const float ClearGap = 0.5f;
+
+        /// <summary>A slip road is moved aside at most this far, metres, turning off its line by at most <see cref="ClearSlope"/> metres per metre.</summary>
+        const float ClearMost = 4f, ClearSlope = 0.12f;
+
+        /// <summary>
+        /// A slip road on the ground that runs beside a carriageway on the ground, within 20 degrees, with no node of theirs shared, is
+        /// moved aside where their edges come closer than <see cref="ClearGap"/>: square to the carriageway, eased in and out along it,
+        /// and not at all at a fork, a plate or a bend at either end of its run (#1238, Lumiar: the import kept the slip road under the
+        /// viaduct clear of the carriageway, but laying the carriageway into its next merge and the slip road into its own moved each
+        /// a metre or two towards the other, and the slip road lay over the carriageway's edge with a wall in the roadway). It is moved
+        /// no nearer than ClearGap to any road on its other side, and not where it lies more than ClearMost over a carriageway.
+        /// </summary>
+        void KeepClear()
+        {
+            const float cell = ClearCell;
+            var grid = new Dictionary<(int, int), List<(int piece, int k)>>();
+            for (int i = 0; i < Pieces.Count; i++)
+            {
+                if (Pieces[i].Section.Link || Pieces[i].OffGround || Pieces[i].Deck || !MotorwayForks.OneWayCarriageway(Pieces[i].Section, out _, out _)) continue;
+                for (int k = 0; k < m_From[i].Length; k++)
+                {
+                    float2 at = m_From[i][k] + m_Move[i][k];
+                    var key = ((int)math.floor(at.x / cell), (int)math.floor(at.y / cell));
+                    if (!grid.TryGetValue(key, out List<(int, int)> list)) grid[key] = list = new List<(int, int)>();
+                    list.Add((i, k));
+                }
+            }
+
+            if (grid.Count == 0) return;
+            // Every other road, for the room on the far side: a slip road is not moved off a carriageway onto a ramp or a deck beside it.
+            var all = new Dictionary<(int, int), List<(int piece, int k)>>();
+            for (int i = 0; i < Pieces.Count; i++) AddTo(all, i, cell);
+            var done = new bool[Pieces.Count];
+            var runs = new List<(List<Way> run, float from)>();
+            for (int i = 0; i < Pieces.Count; i++)
+            {
+                if (done[i] || !Slip(i)) continue;
+                // The run of slip-road pieces through plain joints, from where it begins.
+                var first = new Way(i, true);
+                for (int hops = 0; hops < 64 && Plain(StartOf(first)) && Back(first, out Way back) && Slip(back.Piece) && back.Piece != i; hops++) first = back;
+                var run = new List<Way>();
+                for (Way w = first; !done[w.Piece] && Slip(w.Piece);)
+                {
+                    done[w.Piece] = true;
+                    run.Add(w);
+                    if (!Plain(NodeAhead(w)) || !Next(w, out Way next)) break;
+                    w = next;
+                }
+
+                runs.Add((run, FromCarriageways(run, grid, cell)));
+            }
+
+            // Nearest the carriageways first; each one cleared is kept clear of by the next (a slip road beside a slip road beside a carriageway).
+            runs.Sort((x, y) => x.from != y.from ? x.from.CompareTo(y.from) : x.run[0].Piece.CompareTo(y.run[0].Piece));
+            foreach ((List<Way> run, float _) in runs)
+            {
+                ClearRun(run, grid, all, cell);
+                foreach (Way w in run) AddTo(grid, w.Piece, cell);
+                foreach (Way w in run) AddTo(all, w.Piece, cell);
+            }
+        }
+
+        int StartOf(Way w) => w.Forward ? Pieces[w.Piece].Start : Pieces[w.Piece].End;
+
+        void AddTo(Dictionary<(int, int), List<(int piece, int k)>> grid, int piece, float cell)
+        {
+            for (int k = 0; k < m_From[piece].Length; k++)
+            {
+                float2 at = m_From[piece][k] + m_Move[piece][k];
+                var key = ((int)math.floor(at.x / cell), (int)math.floor(at.y / cell));
+                if (!grid.TryGetValue(key, out List<(int, int)> list)) grid[key] = list = new List<(int, int)>();
+                list.Add((piece, k));
+            }
+        }
+
+        /// <summary>How far a run lies from the carriageways near it on average, metres; far for none near.</summary>
+        float FromCarriageways(List<Way> run, Dictionary<(int, int), List<(int piece, int k)>> grid, float cell)
+        {
+            float sum = 0f;
+            int count = 0;
+            foreach (Way w in run)
+            {
+                for (int k = 0; k < m_From[w.Piece].Length; k++)
+                {
+                    float2 at = m_From[w.Piece][k] + m_Move[w.Piece][k];
+                    int cx = (int)math.floor(at.x / cell), cz = (int)math.floor(at.y / cell);
+                    float least = float.MaxValue;
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            if (!grid.TryGetValue((cx + dx, cz + dz), out List<(int piece, int k)> near)) continue;
+                            foreach ((int other, int j) in near) least = math.min(least, math.distance(at, m_From[other][j] + m_Move[other][j]));
+                        }
+                    }
+
+                    if (least == float.MaxValue) continue;
+                    sum += least;
+                    count++;
+                }
+            }
+
+            return count == 0 ? float.MaxValue : sum / count;
+        }
+
+        bool Slip(int piece) => MayBeKeptClear(Pieces[piece]);
+
+        /// <summary>A slip road that <see cref="KeepClear"/> may move: one way, on the ground and no deck.</summary>
+        public static bool MayBeKeptClear(Piece piece) =>
+            piece.Section.Link && !piece.Deck && !piece.OffGround && MotorwayForks.OneWayCarriageway(piece.Section, out _, out _);
+
+        /// <summary>
+        /// How far from a slip road, metres, the roads lie that can move it (<see cref="KeepClear"/>): the carriageways and other roads
+        /// it is kept clear of, and those that decide which it is cleared of first. They are laid with it, however far apart along the roads.
+        /// </summary>
+        public const float ClearReach = 3f * ClearCell;
+
+        /// <summary>The side of the squares roads are found by in <see cref="KeepClear"/>, metres.</summary>
+        const float ClearCell = 16f;
+
+        /// <summary>A node two pieces go straight through, with nothing else there.</summary>
+        bool Plain(int n) => Open[n] && Forks[n] == null && !m_Bends[n] && m_Arms[n].Count == 2 && Nodes[n].Others == 0 && !AnyTwoWay(n);
+
+        /// <summary>The piece before a walk's first, walked the same way; false where there is none.</summary>
+        bool Back(Way w, out Way back)
+        {
+            back = default;
+            if (!Next(new Way(w.Piece, !w.Forward), out Way behind)) return false;
+            back = new Way(behind.Piece, !behind.Forward);
+            return true;
+        }
+
+        void ClearRun(List<Way> run, Dictionary<(int, int), List<(int piece, int k)>> grid, Dictionary<(int, int), List<(int piece, int k)>> all, float cell)
+        {
+            var mine = new HashSet<int>();
+            foreach (Way w in run) mine.Add(w.Piece);
+            float cos = math.cos(math.radians(20f));
+            // Each point of the run, and the point of the piece before it at the same joint (-1 for none), moved with it.
+            var points = new List<(int piece, int k, float s, float2 push)>();
+            var also = new List<(int piece, int k)>();
+            var pinned = new List<int>();
+            float s0 = 0f;
+            for (int r = 0; r < run.Count; r++)
+            {
+                Way w = run[r];
+                int count = m_From[w.Piece].Length;
+                float length = Pieces[w.Piece].Length;
+                for (int j = r == 0 ? 0 : 1; j < count; j++)
+                {
+                    int k = w.Forward ? j : count - 1 - j;
+                    if (j == count - 1 && r + 1 < run.Count) also.Add((run[r + 1].Piece, run[r + 1].Forward ? 0 : m_From[run[r + 1].Piece].Length - 1));
+                    else also.Add((-1, 0));
+                    float2 push = Push(w.Piece, k, out bool over);
+                    if (over) pinned.Add(points.Count);
+                    float l = math.length(push);
+                    if (l > 0.01f) push *= math.min(l, Room(w.Piece, k, push / l)) / l;
+                    points.Add((w.Piece, k, s0 + length * j / (count - 1), push));
+                }
+
+                s0 += length;
+            }
+
+            // Eased: no further than ClearSlope times the way to a point that does not move; none at the run's ends but dead ends.
+            Way head = run[0], tail = run[run.Count - 1];
+            int n0 = head.Forward ? Pieces[head.Piece].Start : Pieces[head.Piece].End, n1 = NodeAhead(tail);
+            var most = new float[points.Count];
+            for (int x = 0; x < points.Count; x++) most[x] = math.length(points[x].push);
+            if (m_Arms[n0].Count + Nodes[n0].Others != 1) most[0] = 0f;
+            if (m_Arms[n1].Count + Nodes[n1].Others != 1) most[points.Count - 1] = 0f;
+            foreach (int x in pinned) most[x] = 0f;
+            for (int x = 1; x < points.Count; x++) most[x] = math.min(most[x], most[x - 1] + ClearSlope * (points[x].s - points[x - 1].s));
+            for (int x = points.Count - 2; x >= 0; x--) most[x] = math.min(most[x], most[x + 1] + ClearSlope * (points[x + 1].s - points[x].s));
+            for (int x = 0; x < points.Count; x++)
+            {
+                float2 push = points[x].push;
+                float l = math.length(push);
+                if (l < 0.01f || most[x] < 0.01f) continue;
+                m_Move[points[x].piece][points[x].k] += push * (most[x] / l);
+                if (also[x].piece >= 0) m_Move[also[x].piece][also[x].k] += push * (most[x] / l);
+            }
+
+            // How far this point may move towards dir before its edge comes within ClearGap of another road's on that side, metres.
+            float Room(int piece, int k, float2 dir)
+            {
+                float room = ClearMost;
+                Beside(piece, k, all, (other, side, across, need) =>
+                {
+                    if (mine.Contains(other) || math.dot(across * side, dir) > -0.7f) return;   // only roads on the side it moves to
+                    room = math.min(room, math.max(0f, -need));
+                });
+                return room;
+            }
+
+            // Away from the carriageways it overlaps; over is set where it lies more than ClearMost over one, as the map draws a road
+            // on another level or one mapped on top of it: that is left as it is.
+            float2 Push(int piece, int k, out bool over)
+            {
+                float2 push = float2.zero;
+                bool on = false;
+                Beside(piece, k, grid, (other, side, across, need) =>
+                {
+                    on |= need > ClearMost;
+                    if (need <= 0f) return;
+                    float2 off = across * side * math.min(need, ClearMost);
+                    if (math.lengthsq(off) > math.lengthsq(push)) push = off;
+                });
+                over = on;
+                return push;
+            }
+
+            // Each other road beside this point, within 20 degrees and level with it: its side (+1 where this point lies to its right),
+            // its right vector, and how far this point must move away for ClearGap between their edges (negative: the room there is).
+            void Beside(int piece, int k, Dictionary<(int, int), List<(int piece, int k)>> near0, System.Action<int, float, float2, float> each)
+            {
+                float2 at = m_From[piece][k] + m_Move[piece][k], along = new float2(-m_Right[piece][k].y, m_Right[piece][k].x);
+                Edges(piece, k, out _, out _, out float ol, out float or);
+                float2 right = AcrossAt(piece, k);
+                int cx = (int)math.floor(at.x / cell), cz = (int)math.floor(at.y / cell);
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (!near0.TryGetValue((cx + dx, cz + dz), out List<(int piece, int k)> near)) continue;
+                        foreach ((int other, int j) in near)
+                        {
+                            if (other == piece) continue;
+                            Piece o = Pieces[other];
+                            if (o.Section.Link ? NearShared(piece, other, at) : Joined(piece, other)) continue;
+                            if (math.abs(m_Height[piece][k] - m_Height[other][j]) > StackedApart) continue;   // one over the other
+                            float2 q = m_From[other][j] + m_Move[other][j], across = AcrossAt(other, j);
+                            float2 oalong = new float2(-across.y, across.x);
+                            if (math.abs(math.dot(oalong, math.normalizesafe(along))) < cos) continue;
+                            float lateral = math.dot(at - q, across), alongOff = math.dot(at - q, oalong);
+                            if (math.abs(alongOff) > 1.5f || math.abs(lateral) < 0.5f) continue;
+                            Edges(other, j, out _, out _, out float ool, out float oor);
+                            float side = math.sign(lateral);
+                            float theirs = side > 0f ? oor : -ool;
+                            // This road's edge towards the carriageway.
+                            float toward = math.dot(right, -across * side);
+                            float edge = toward > 0f ? or : -ol;
+                            each(other, side, across, theirs + edge + ClearGap - math.abs(lateral));
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>A slip road's place near a node it shares with another slip road, or near one of a piece next to it: where the two join or part.</summary>
+        bool NearShared(int a, int b, float2 at)
+        {
+            foreach (int n in new[] { Pieces[a].Start, Pieces[a].End })
+            {
+                bool shared = n == Pieces[b].Start || n == Pieces[b].End;
+                foreach ((int piece, bool _) in m_Arms[n]) shared |= Pieces[piece].Start == Pieces[b].Start || Pieces[piece].Start == Pieces[b].End || Pieces[piece].End == Pieces[b].Start || Pieces[piece].End == Pieces[b].End;
+                if (shared && math.distance(at, Nodes[n].Position.xz) < ApartNear) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Roads this many metres apart in height are one over the other, not beside each other.</summary>
+        const float StackedApart = 4f;
+
+        /// <summary>Two slip roads are not kept apart this near where they join or part, metres: the fork draws them as one there.</summary>
+        const float ApartNear = 20f;
+
+        /// <summary>Whether two pieces meet through one node of the other's run within a few pieces: a slip road that leaves or joins it.</summary>
+        bool Joined(int a, int b)
+        {
+            foreach (int n in new[] { Pieces[a].Start, Pieces[a].End })
+            {
+                foreach ((int piece, bool _) in m_Arms[n])
+                {
+                    Piece q = Pieces[piece];
+                    if (q.Start == Pieces[b].Start || q.Start == Pieces[b].End || q.End == Pieces[b].Start || q.End == Pieces[b].End) return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

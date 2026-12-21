@@ -263,18 +263,84 @@ namespace OpenSquare.Core.Roads
                 if (away[n] == 0f) queue.Enqueue(n);
             }
 
-            while (queue.Count > 0)
+            // A slip road kept clear of the roads beside it (MotorwayRibbons.KeepClear) is as near an edit as they are, by the way across
+            // between their ends, and they as it: they are one stretch of road however far apart along the roads.
+            List<int2> beside = Beside(roads);
+            for (bool more = true; more;)
             {
-                int n = queue.Dequeue();
-                for (int a = first[n]; a < first[n + 1]; a++)
+                while (queue.Count > 0)
                 {
-                    int i = arms[a], other = ends[i].x == n ? ends[i].y : ends[i].x;
-                    float d = away[n] + roads[i].Piece.Length;
-                    if (d >= Far || d >= away[other] - 1e-3f) continue;
-                    away[other] = d;
-                    queue.Enqueue(other);
+                    int n = queue.Dequeue();
+                    for (int a = first[n]; a < first[n + 1]; a++)
+                    {
+                        int i = arms[a], other = ends[i].x == n ? ends[i].y : ends[i].x;
+                        float d = away[n] + roads[i].Piece.Length;
+                        if (d >= Far || d >= away[other] - 1e-3f) continue;
+                        away[other] = d;
+                        queue.Enqueue(other);
+                    }
+                }
+
+                more = false;
+                foreach (int2 pair in beside)
+                {
+                    Road a = roads[pair.x], b = roads[pair.y];
+                    more |= Pull(ends[pair.x].x, a.StartAt, ends[pair.y], b) | Pull(ends[pair.x].y, a.EndAt, ends[pair.y], b);
+                    more |= Pull(ends[pair.y].x, b.StartAt, ends[pair.x], a) | Pull(ends[pair.y].y, b.EndAt, ends[pair.x], a);
                 }
             }
+
+            bool Pull(int n, float3 at, int2 from, Road road)
+            {
+                float d = math.min(away[from.x] + math.distance(at, road.StartAt), away[from.y] + math.distance(at, road.EndAt));
+                if (d >= Far || d >= away[n] - 1e-3f) return false;
+                away[n] = d;
+                queue.Enqueue(n);
+                return true;
+            }
+        }
+
+        /// <summary>Each slip road that may be kept clear of others, with each road within <see cref="MotorwayRibbons.ClearReach"/> of it, by their curves' corners.</summary>
+        static List<int2> Beside(List<Road> roads)
+        {
+            const float cell = 128f;
+            var boxes = new float4[roads.Count];
+            var grid = new Dictionary<int2, List<int>>();
+            for (int i = 0; i < roads.Count; i++)
+            {
+                Bezier3 c = roads[i].Piece.Curve;
+                float2 low = math.min(math.min(c.A.xz, c.B.xz), math.min(c.C.xz, c.D.xz)), high = math.max(math.max(c.A.xz, c.B.xz), math.max(c.C.xz, c.D.xz));
+                float pad = roads[i].Piece.Section.HalfWidth + MotorwayRibbons.ClearReach;
+                boxes[i] = new float4(low - pad, high + pad);
+                int x0 = (int)math.floor(boxes[i].x / cell), z0 = (int)math.floor(boxes[i].y / cell), x1 = (int)math.floor(boxes[i].z / cell), z1 = (int)math.floor(boxes[i].w / cell);
+                for (int x = x0; x <= x1; x++)
+                {
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        if (!grid.TryGetValue(new int2(x, z), out List<int> list)) grid[new int2(x, z)] = list = new List<int>();
+                        list.Add(i);
+                    }
+                }
+            }
+
+            var pairs = new HashSet<int2>();
+            foreach (List<int> list in grid.Values)
+            {
+                foreach (int i in list)
+                {
+                    if (!MotorwayRibbons.MayBeKeptClear(roads[i].Piece)) continue;
+                    foreach (int j in list)
+                    {
+                        float4 a = boxes[i], b = boxes[j];
+                        if (j == i || a.x > b.z || a.y > b.w || b.x > a.z || b.y > a.w) continue;
+                        pairs.Add(new int2(math.min(i, j), math.max(i, j)));
+                    }
+                }
+            }
+
+            var sorted = new List<int2>(pairs);
+            sorted.Sort((p, q) => p.x != q.x ? p.x.CompareTo(q.x) : p.y.CompareTo(q.y));
+            return sorted;
         }
 
         static int ByPlace(Road a, Road b)
