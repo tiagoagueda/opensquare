@@ -2076,6 +2076,19 @@ ending short, or crossing under it) is not laid, nor its canopy; the twin
 platform across the line is laid only where no other track stands there.
 They are laid again whenever the railways change.
 
+## Platform limits and station part prices (#1346, #1384, #1385)
+
+Drawn platforms (#1346) will be judged by the ruleset's `platforms` table and
+priced from `station_part_costs`, `street_stop_costs` and
+`signalling_costs`, made regional by `price_factors`; all are described in
+[RULESETS.md](RULESETS.md) ("Platforms" and the price sections after it).
+The rules are `Core/Transit/PlatformRules.cs`, `Limit.cs`, `PartCosts.cs`
+and `PriceFactors.cs`, tested by `PlatformRulesTests` in .NET and
+`PlatformRulesetTests` in Unity. A limit has a preferred value, past which
+the game warns, and a hard one, past which it refuses (`Limit.Judge`). The
+game uses the region of its rail country. Nothing builds platforms from
+them yet: the drawing tool and its entities are phase 2 of #1346.
+
 ## Underground stations
 
 An underground station (issue #203; `rail.station.underground`, "Underground
