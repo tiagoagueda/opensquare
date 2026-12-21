@@ -775,6 +775,21 @@ namespace OpenSquare.UI
 #endif
         }
 
+        /// <summary>
+        /// Quits with an exit code, as a command-line tool ends a run (the junction grid, the network audit, the
+        /// scenario towns). Past the question about unsaved changes, which a windowed player would otherwise wait on
+        /// for ever with a city open.
+        /// </summary>
+        public static void Quit(int exitCode)
+        {
+            s_QuitConfirmed = true;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit(exitCode);
+#endif
+        }
+
         // ---------- Asking to save before leaving a city ----------
 
         /// <summary>

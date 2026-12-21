@@ -87,7 +87,7 @@ namespace OpenSquare.UI
             if (plan == null)
             {
                 Debug.LogError(LogPrefix + $"no town '{id}'; the towns are {string.Join(", ", ScenarioTowns.All.Select(p => p.Id))}");
-                if (DevCommandLine.Has(QuitFlag)) Application.Quit(2);
+                if (DevCommandLine.Has(QuitFlag)) GameFlow.Quit(2);
                 return;
             }
 
@@ -164,7 +164,7 @@ namespace OpenSquare.UI
             Debug.Log(LogPrefix + (m_Failed ? "failed" : $"done: {m_Plan.Id} in {m_Out} after {m_Watch.Minutes(Time.realtimeSinceStartupAsDouble):0.0} minutes"));
             if (DevCommandLine.Has(QuitFlag))
             {
-                if (m_Failed) Application.Quit(2);
+                if (m_Failed) GameFlow.Quit(2);
                 else GameFlow.Quit();
             }
         }
