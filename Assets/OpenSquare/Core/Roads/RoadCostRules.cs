@@ -278,6 +278,17 @@ namespace OpenSquare.Core.Roads
         public long TariffHeatingCentsPerKwh = 10;
 
         /// <summary>
+        /// What operators pay for the energy their vehicles, stations and depots use (#1373), the ruleset's
+        /// <c>road_costs.energy</c>: one traction electricity price a kWh for batteries, wires, third rails and the
+        /// stations and depots on them (not the utility trade's <see cref="BulkElectricityCentsPerKwh"/>, what a city
+        /// pays to import power, nor <see cref="TariffElectricityCentsPerKwh"/>, what customers pay it);
+        /// diesel a litre for rail (excise-exempt, cheaper) and for road. European fleet prices of 2024 without VAT.
+        /// </summary>
+        public long TractionElectricityCentsPerKwh = 14;
+        public long RailDieselCentsPerLitre = 110;
+        public long RoadDieselCentsPerLitre = 140;
+
+        /// <summary>
         /// Demolition: within <see cref="RefundDays"/> of being built a road
         /// gives back <see cref="RecentRefundBp"/> of its price (a mistake undone);
         /// later it gives back <see cref="LaterRefundBp"/> and removing it costs

@@ -34,6 +34,7 @@ boarding_aid = "none"
 loading_min = 0.0
 max_units = 8
 gauge_mm = 1435
+power_systems = ["25kV 50Hz", "1.5kV DC"]
 line_kind = "high_speed"
 
 [vehicle_performance]
@@ -48,8 +49,8 @@ turning_radius_m = 150.0
 max_gradient_pct = 0.0
 
 [vehicle_energy]
-primary = "none"
-primary_per_km = 0.0
+primary = "overhead_wire"
+primary_per_km = 3.0
 primary_range_km = 0.0
 powertrain = "single"
 

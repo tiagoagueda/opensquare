@@ -49,7 +49,7 @@ max_gradient_pct = 14.0
 
 [vehicle_energy]
 primary = "diesel"
-primary_per_km = 0.48
+primary_per_km = 0.55
 primary_range_km = 550.0
 secondary = "battery"
 secondary_per_km = 0.0
@@ -57,7 +57,7 @@ secondary_range_km = 1.0
 powertrain = "parallel"
 
 [vehicle_emissions]
-co2_g_per_km = 1270.0
+co2_g_per_km = 1460.0
 nox_g_per_km = 0.5
 pm_mg_per_km = 12.0
 noise_db = 75.0

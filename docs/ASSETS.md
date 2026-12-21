@@ -297,7 +297,7 @@ min_curve_radius_m = 0.0     # rail only: tightest curve, track centre (#1258); 
 
 [vehicle_energy]
 primary = "diesel"           # see the sources below
-primary_per_km = 0.42        # in the source's unit
+primary_per_km = 0.42        # in the source's unit; per car, a train's cars add up (#1373)
 primary_range_km = 500.0     # on a full tank or battery; 0 when not stored
 # secondary = "battery"      # hybrids and dual-mode vehicles only
 # secondary_per_km = 0.0
@@ -401,10 +401,20 @@ still runs, costs money and wears out. The game reads them into
 
 The same keys serve every mode:
 
-- **Rail.** A powered car's acceleration, power and energy are for its usual
+- **Rail.** A powered car's acceleration and power are for its usual
   train (a locomotive with its train, a power car with its trainset); hauled
   coaches and wagons have `power_kw = 0`, no acceleration and
-  `primary = "none"`, but brakes of their own. `turning_radius_m` is the
+  `primary = "none"`, but brakes of their own. Energy and emissions a
+  kilometre (`primary_per_km`, `secondary_per_km`, the `co2`, `nox` and `pm`
+  figures) are **per car** in every file (#1373), as price and maintenance
+  are: a train adds its cars up (`TransitVehicleCatalog.Consist`), a
+  multiple unit is `train_cars` of its one model, a locomotive carries its own
+  draw and its hauled coaches none, and the end and middle cars of a trainset
+  or formation carry a share each (a middle car of its own names the source
+  and `power_systems` of the train too). A mod written for the older rule,
+  with the whole train's energy on the end car and none on the middle cars,
+  now runs its train for its end cars' energy only: divide it over the cars.
+  A two-ended freight locomotive draws once for each end. `turning_radius_m` is the
   tightest curve it can take; `min_curve_radius_m` (#1258) the same for
   the curve check: a tram line through a street corner tighter than any of
   its vehicles' is refused, with the reason on its card, and its trams keep
@@ -1969,8 +1979,8 @@ for variable-gauge trains), its `power_systems` and, for trains, its
 formation (`train_cars`, `end_cars`, `middle_car`): multiple units are one
 model coupled `train_cars` times; high-speed trains an `-end` car at each
 end and `-car` middle cars; locomotive trains the locomotive and its
-coaches. Figures are per car, except a powered car's acceleration, power
-and energy, which are for its usual train. Lines of each kind offer these
+coaches. Figures are per car, except a powered car's acceleration and power,
+which are for its usual train (energy too is per car, #1373). Lines of each kind offer these
 trains whole (docs/TRANSIT.md). Trains have doors on both sides, so
 left-running countries need no mirrored trains (the platform side opens);
 the UK buses come twice, doors right and doors left (`-lh`), and the French
@@ -2332,8 +2342,8 @@ wheels against the guide bars, whose inner faces are 2.42 m apart
 
 Each train is an end car with the train's figures and its `formation` of
 middle cars (first-class cars in their own colours, as the era had them),
-the back half turned round; the middle cars carry no power or energy of
-their own, so the train's power and energy are the end cars'. The trains of
+the back half turned round; the middle cars carry no power of their own, so the train's
+power is the end cars', and each car its share of the energy (#1373). The trains of
 1900 turned on loops at the termini, so one motor car leads
 (`end_cars = 1`); the MA 51 is articulated on shared bogies; the MP 51 is
 a single car. Doors are double-leaf sliding doors on both sides

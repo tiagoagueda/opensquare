@@ -72,11 +72,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>
         /// The power a line's vehicles draw while they run, watts: energy per
         /// kilometre on the wire times the service speed, for each vehicle out.
-        /// Zero for vehicles that do not draw from wires.
+        /// Zero for vehicles that do not draw from wires or a third rail (a
+        /// third rail loads the grid like a wire, #1373).
         /// </summary>
         public static long LineWatts(TransitVehicleType type, int vehiclesOut)
         {
-            if (type == null || !type.UsesWire || vehiclesOut <= 0)
+            if (type == null || !type.DrawsFromGrid || vehiclesOut <= 0)
             {
                 return 0;
             }

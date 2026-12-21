@@ -45,8 +45,8 @@ turning_radius_m = 300.0
 max_gradient_pct = 1.5
 
 [vehicle_energy]
-primary = "none"
-primary_per_km = 0.0
+primary = "overhead_wire"
+primary_per_km = 4.0
 primary_range_km = 0.0
 powertrain = "single"
 

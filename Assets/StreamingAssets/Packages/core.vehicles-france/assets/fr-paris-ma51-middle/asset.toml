@@ -51,8 +51,8 @@ turning_radius_m = 40.0
 max_gradient_pct = 0.0
 
 [vehicle_energy]
-primary = "none"
-primary_per_km = 0.0
+primary = "third_rail"
+primary_per_km = 2.0
 primary_range_km = 0.0
 powertrain = "single"
 

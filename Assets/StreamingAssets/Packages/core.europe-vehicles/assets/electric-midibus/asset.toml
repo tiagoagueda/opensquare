@@ -49,7 +49,7 @@ max_gradient_pct = 16.0
 
 [vehicle_energy]
 primary = "battery"
-primary_per_km = 0.9
+primary_per_km = 0.65
 primary_range_km = 250.0
 powertrain = "single"
 

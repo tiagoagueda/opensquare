@@ -51,7 +51,7 @@ max_gradient_pct = 3.5
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 28.8
+primary_per_km = 3.2
 primary_range_km = 0.0
 powertrain = "single"
 

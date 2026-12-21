@@ -494,6 +494,7 @@ road_costs = {
   upkeep = { trees = 0.04, utilities = 0.01, track = 0.03, wires = 0.03, chargers = 0.08, noise_walls = 0.01 },   -- of the price, a year
   bulk_supply = { electricity = 0.10, water = 0.60, gas = 0.04 },   -- bought through outside connections: a kWh, a m³, a kWh
   tariffs = { electricity = 0.20, electricity_standing = 6.0, water = 1.50, sewage = 1.20, gas = 0.08, heating = 0.10 },   -- what customers pay: a kWh, a month per connection, a m³, a m³ of water, a kWh, a kWh
+  energy = { electricity = 0.14, rail_diesel = 1.10, road_diesel = 1.40 },   -- what operators pay (#1373): traction electricity a kWh, diesel a litre on rails and on roads
   demolition = { refund_days = 1, refund = 1.0, later_refund = 0, cost = 0.05 },
   rework = 0.15,                       -- rebuilding with new lanes re-lays this share of the paving
   woodland = { replanting_per_ha = 3000, wellbeing = 4 },   -- the state's permit to clear natural woodland: the fee a hectare, and the most quality-of-life points lost nearby
@@ -509,7 +510,15 @@ gives back `refund` of its price when removed; later it gives back
 woodland costs: `replanting_per_ha` euros for each hectare (the city pays it
 when the state grants the permit) and, while the cleared woods regrow, up to
 `wellbeing` points of quality of life lost by households living near them
-(0: none). `tariffs` are the utility bills
+(0: none). `energy` (#1373) is what operators pay for the energy their
+vehicles, stations and depots use: one traction electricity price a kWh for
+batteries, overhead wires and third rails (vehicles, funiculars and
+monorails alike; the utility trade's `bulk_supply` and `tariffs` stay their
+own, what a city pays to import power and what customers pay for it) and
+diesel a litre, cheaper on rails (excise-exempt) than on roads. Defaults:
+€0.14 a kWh (Germany's railways paid 12.8 cents in 2024, the European
+average above 14: Bundesnetzagentur, CER), €1.10 and €1.40 a litre; other
+regions write their own. `tariffs` are the utility bills
 households and firms pay each month for what they used (see ECONOMY.md,
 "Utility bills"); the city is paid for the networks it runs itself or
 through an intermunicipal company. Portugal: the regulated low-voltage

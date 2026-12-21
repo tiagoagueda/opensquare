@@ -51,10 +51,13 @@ turning_radius_m = 150.0
 max_gradient_pct = 0.0
 
 [vehicle_energy]
-primary = "none"
-primary_per_km = 0.0
+primary = "overhead_wire"
+primary_per_km = 2.5
 primary_range_km = 0.0
-powertrain = "single"
+secondary = "third_rail"
+secondary_per_km = 2.0
+secondary_range_km = 0.0
+powertrain = "dual_mode"
 
 [vehicle_emissions]
 co2_g_per_km = 0.0
