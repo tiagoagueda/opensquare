@@ -215,7 +215,8 @@ namespace OpenSquare.UI
                 }
 
                 if (!forward && !backward) continue;
-                osm.Add(piece.A.X, piece.A.Y, piece.D.X, piece.D.Y, forward, backward, IsMotorwayLink(p.Highway), refusals[i] != null, piece.WayId);
+                osm.Add(piece.A.X, piece.A.Y, piece.D.X, piece.D.Y, forward, backward, IsMotorwayLink(p.Highway), refusals[i] != null, piece.WayId,
+                    LaneNetworkBuilder.NoTurningRound(p.Class));
                 pieceOf.Add(i);
                 if (OutOfTime()) yield return null;
             }

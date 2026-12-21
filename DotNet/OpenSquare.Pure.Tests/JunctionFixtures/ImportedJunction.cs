@@ -469,7 +469,7 @@ namespace OpenSquare.Tests.JunctionFixtures
                 }
 
                 if (!forward && !backward) continue;
-                osm.Add(piece.A.X, piece.A.Y, piece.D.X, piece.D.Y, forward, backward, ImportCurves.IsRamp(p.Highway));
+                osm.Add(piece.A.X, piece.A.Y, piece.D.X, piece.D.Y, forward, backward, ImportCurves.IsRamp(p.Highway), noTurningRound: LaneNetworkBuilder.NoTurningRound(p.Class));
                 foreach (NVector2 e in new[] { piece.A, piece.D })
                 {
                     int n = osm.Node(e.X, e.Y);

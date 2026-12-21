@@ -474,6 +474,23 @@ namespace OpenSquare.Core.Roads.Lanes
             return lane.ToJunction == node;
         }
 
+        /// <summary>
+        /// Whether vehicles may not turn round at a dead end of these arms: a motorway's or a trunk road's, their slip roads
+        /// included (<see cref="RoadClass.Motorway"/>, <see cref="RoadClass.Trunk"/>), as no driver turns round on one (#1238).
+        /// Every other road keeps its U-turn at a dead end.
+        /// </summary>
+        public static bool NoTurningRound(RoadClass roadClass) => roadClass == RoadClass.Motorway || roadClass == RoadClass.Trunk;
+
+        static bool NoTurningRound(List<ArmInfo> armList)
+        {
+            foreach (ArmInfo arm in armList)
+            {
+                if (arm.Section != null && NoTurningRound(arm.Section.Class)) return true;
+            }
+
+            return false;
+        }
+
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
             List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right)
         {
@@ -498,6 +515,9 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             bool deadEnd = drivingArms <= 1;
+            // Nobody turns round at the end of a motorway or a trunk road, nor of their slip roads (#1238): at Sacavem the
+            // map's edge cut a landmark's two-way motorway deck, and cars turned round there on 297 routes OSM does not have.
+            bool turnRound = deadEnd && !NoTurningRound(armList);
             var all = new List<(NetTurn turn, int srcArm, int dstArm)>();
 
             for (int sa = 0; sa < armList.Count; sa++)
@@ -515,9 +535,9 @@ namespace OpenSquare.Core.Roads.Lanes
                         // Where tram track ends and the street goes on without it, the track ends in a
                         // turning loop: trams come round onto the track the other way (#193).
                         bool tramLoop = sa == da && !deadEnd && tramArms == 1 && tramArm == sa && from.Type == LaneType.LightRail;
-                        if (sa == da && !deadEnd && !tramLoop)
+                        if (sa == da && !turnRound && !tramLoop)
                         {
-                            continue; // U-turns only at dead ends.
+                            continue; // U-turns only at dead ends, and not on motorways or trunk roads.
                         }
 
                         foreach (int dst in armList[da].LanesAway)

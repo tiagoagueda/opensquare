@@ -11,7 +11,7 @@ namespace OpenSquare.Core.Roads.Audit
     ///
     /// Edge-based: a car is on a piece going one way, and from there may go on along any piece leaving the place
     /// it comes to, but not back along the piece it came by (no U-turn), except where that is the only way on (a
-    /// dead end). A second reach leaves out the pieces the import refused. OSM's turn restrictions are not known
+    /// dead end) and the piece is not a motorway's nor a trunk road's (#1238, as the game's lanes). A second reach leaves out the pieces the import refused. OSM's turn restrictions are not known
     /// here: none are kept. Plain C#, tested without Unity; deterministic (lists, never a dictionary's order).
     /// </summary>
     public sealed class OsmRoadGraph
@@ -27,7 +27,7 @@ namespace OpenSquare.Core.Roads.Audit
 
         // Directed edges: a piece driven one way. Its twin is the same piece the other way, -1 for a one-way piece.
         readonly List<int> m_EdgeFrom = new List<int>(), m_EdgeTo = new List<int>(), m_EdgePiece = new List<int>(), m_EdgeTwin = new List<int>();
-        readonly List<bool> m_EdgeLink = new List<bool>(), m_EdgeRefused = new List<bool>();
+        readonly List<bool> m_EdgeLink = new List<bool>(), m_EdgeRefused = new List<bool>(), m_EdgeNoTurningRound = new List<bool>();
         readonly List<long> m_EdgeWay = new List<long>();
         int m_Pieces;
 
@@ -95,9 +95,11 @@ namespace OpenSquare.Core.Roads.Audit
         /// <summary>
         /// Adds one piece of road from (ax, az) to (dx, dz): driven that way when <paramref name="forward"/>, the other
         /// when <paramref name="backward"/>. <paramref name="link"/> for a slip road (a motorway or trunk road's <c>_link</c>);
-        /// <paramref name="refused"/> for a piece the import refused; <paramref name="way"/> its OSM way. Returns its number.
+        /// <paramref name="refused"/> for a piece the import refused; <paramref name="way"/> its OSM way; <paramref name="noTurningRound"/>
+        /// for a piece of a motorway or a trunk road, where no car turns round at a dead end (#1238). Returns its number.
         /// </summary>
-        public int Add(float ax, float az, float dx, float dz, bool forward, bool backward, bool link, bool refused = false, long way = 0)
+        public int Add(float ax, float az, float dx, float dz, bool forward, bool backward, bool link, bool refused = false, long way = 0,
+            bool noTurningRound = false)
         {
             int piece = m_Pieces++;
             int a = Node(ax, az), d = Node(dx, dz);
@@ -119,8 +121,8 @@ namespace OpenSquare.Core.Roads.Audit
             }
 
             if (a == d) return piece;
-            int ahead = forward ? AddEdge(a, d, piece, link, refused, way) : -1;
-            int back = backward ? AddEdge(d, a, piece, link, refused, way) : -1;
+            int ahead = forward ? AddEdge(a, d, piece, link, refused, way, noTurningRound) : -1;
+            int back = backward ? AddEdge(d, a, piece, link, refused, way, noTurningRound) : -1;
             if (ahead >= 0 && back >= 0)
             {
                 m_EdgeTwin[ahead] = back;
@@ -130,7 +132,7 @@ namespace OpenSquare.Core.Roads.Audit
             return piece;
         }
 
-        int AddEdge(int from, int to, int piece, bool link, bool refused, long way)
+        int AddEdge(int from, int to, int piece, bool link, bool refused, long way, bool noTurningRound)
         {
             int e = m_EdgeFrom.Count;
             m_EdgeFrom.Add(from);
@@ -140,6 +142,7 @@ namespace OpenSquare.Core.Roads.Audit
             m_EdgeLink.Add(link);
             m_EdgeRefused.Add(refused);
             m_EdgeWay.Add(way);
+            m_EdgeNoTurningRound.Add(noTurningRound);
             m_Leaving[from].Add(e);
             m_Arriving[to].Add(e);
             return e;
@@ -183,7 +186,7 @@ namespace OpenSquare.Core.Roads.Audit
                 if (other != next && !(skipRefused && m_EdgeRefused[other])) return false;
             }
 
-            return true; // a dead end: turning round is the only way on
+            return !m_EdgeNoTurningRound[edge]; // a dead end: turning round is the only way on, but not on a motorway or trunk road
         }
 
         /// <summary>
