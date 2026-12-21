@@ -179,6 +179,8 @@ namespace OpenSquare.Simulation.Transport
 
                 // A taxi: the nearest waiting one, if any is free and within reach.
                 float taxiWait = 0f;
+                // The no-traffic cheat (issue #894): nobody drives, rides a taxi or hails a ride, so the trip is made on foot, by bike or by transit.
+                bool noTraffic = Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.NoTraffic) ?? false;
                 bool taxi = taxis != null && taxis.Fleet.Quote(from.x, from.z, out taxiWait);
 
                 float carSeconds = 0f;
@@ -209,7 +211,7 @@ namespace OpenSquare.Simulation.Transport
                 var options = new TripOptions
                 {
                     Metres = metres,
-                    CarAvailable = t.CarAvailable != 0,
+                    CarAvailable = t.CarAvailable != 0 && !noTraffic,
                     CarElectricPermille = t.CarAvailable != 0 && carOwners.TryGetComponent(t.Household, out Household carOwner)
                         ? OpenSquare.Core.Transport.CarCosts.ElectricPermille(new OpenSquare.Core.Transport.CarOwnership.Fleet(carOwner.Cars, carOwner.ElectricCars)) : 0,
                     CarSeconds = shuttleCar.Ok ? shuttleCar.Seconds : ferryCar.Ok ? ferryCar.Seconds : carSeconds,
@@ -219,7 +221,7 @@ namespace OpenSquare.Simulation.Transport
                     WalkWeatherFactor = darkStreets == null ? walkWeather
                         : walkWeather * Core.Roads.StreetLightMap.NightWalkFactor(darkStreets.Darkness(from.x, from.z), darkStreets.Darkness(to.x, to.z), lampsOn),
                     BikeWeatherFactor = bikeWeather,
-                    TaxiAvailable = taxi,
+                    TaxiAvailable = taxi && !noTraffic,
                     TaxiWaitSeconds = taxiWait,
                     TaxiFareCents = taxi ? rules.Taxis.FareCents(metres * TaxiFleet.DetourFactor, carSeconds > 0f ? carSeconds : ModeChoice.EstimateCarSeconds(metres)) : 0,
                     // Bikes are owned by household, ridden by those of cycling age (issue #177).
@@ -240,8 +242,14 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 // A ride booked by app or a shared car, under the rules where the trip starts (#422 to #424).
-                AddOnDemandOptions(ref options, onDemand, from, to, age, clock.CalendarMs, rules.ModeChoice.ValueOfTimeCentsPerHour,
-                    out RideQuote rideQuote, out CarShareQuote carShareQuote, out OnDemandPolicy onDemandAt);
+                RideQuote rideQuote = default;
+                CarShareQuote carShareQuote = default;
+                OnDemandPolicy onDemandAt = default;
+                if (!noTraffic)
+                {
+                    AddOnDemandOptions(ref options, onDemand, from, to, age, clock.CalendarMs, rules.ModeChoice.ValueOfTimeCentsPerHour,
+                        out rideQuote, out carShareQuote, out onDemandAt);
+                }
 
                 double draw = SimRandom.ForKey(clock.WorldSeed, StreamId, (long)day, t.TripId ^ (t.PersonId * 0x9E3779B97F4A7C15UL)).NextDouble();
                 ModeChoiceResult choice = ModeChoice.Choose(options, rules.ModeChoice, draw);

@@ -92,6 +92,7 @@ namespace OpenSquare.Core.Saving
     /// <see cref="GameSetup.UpkeepPercent"/>, #645; older saves are 100);
     /// from version 7, whether state challenges are on
     /// (<see cref="GameSetup.Challenges"/>, #651; older saves have them unless they are scenarios);
+    /// from version 9, whether a console tool that changes the game was used (<see cref="GameSetup.UsedConsoleTools"/>, #894);
     /// from version 8, the country whose railway gauges it builds to
     /// (<see cref="GameSetup.RailCountry"/>, #1151; older saves have none and keep the rules' gauges).
     /// </summary>
@@ -99,7 +100,7 @@ namespace OpenSquare.Core.Saving
     public sealed class GameSaveSection : SaveSection
     {
         public override string Id => "core.game";
-        public override int Version => 8;
+        public override int Version => 9;
         public override int Order => 20;
 
         /// <summary>Most mods or achievements a save may list (#444).</summary>
@@ -145,6 +146,7 @@ namespace OpenSquare.Core.Saving
             o.Write(s.UpkeepPercent);
             o.Write(s.Challenges);
             o.Write(global::OpenSquare.Core.Rail.RailRules.CleanCountry(s.RailCountry));
+            o.Write(s.UsedConsoleTools);
         }
 
         public override void Read(SaveReader r)
@@ -225,6 +227,9 @@ namespace OpenSquare.Core.Saving
 
             // Version 8: the country whose railway gauges the game builds to (#1151). Older games have none.
             s.RailCountry = r.Version >= 8 ? global::OpenSquare.Core.Rail.RailRules.CleanCountry(i.ReadString()) : string.Empty;
+
+            // Version 9: a console tool was used (#894), which turns off achievements. Older games have not.
+            s.UsedConsoleTools = r.Version >= 9 && i.ReadBoolean();
         }
     }
 

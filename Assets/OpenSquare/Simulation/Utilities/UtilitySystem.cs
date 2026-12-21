@@ -1253,6 +1253,7 @@ namespace OpenSquare.Simulation.Utilities
                 coaxTotals = FlowTotals(flowResult[UtilityKind.Coax], consumers.Length);
             var telecomTotals = new TelecomTotals { Year = year, ExpectedKbps = Telecom.ExpectedKbps(year), Buildings = consumers.Length };
             int heatCuts = 0;
+            bool utilitiesEverywhere = Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.UtilitiesEverywhere) ?? false;
             for (int i = 0; i < consumers.Length; i++)
             {
                 UtilityService old = em.GetComponentData<UtilityService>(consumerEntities[i]);
@@ -1295,6 +1296,16 @@ namespace OpenSquare.Simulation.Utilities
                     HeatW = s.Heat == PowerService.On ? flows[UtilityKind.Heating].Graph.Consumers[heatConsumer[i]].Demand : 0,
                 };
                 s.Meter.SewerMlps = s.HasSewage ? s.Meter.WaterMlps : 0;
+                if (utilitiesEverywhere)
+                {
+                    // The utilities-everywhere cheat (issue #894): served whatever the networks reach.
+                    s.Power = PowerService.On;
+                    s.Water = WaterService.Ok;
+                    s.Sewage = DrainService.Ok;
+                    s.Storm = DrainService.Ok;
+                    s.PowerOutageSinceMs = s.WaterOutageSinceMs = s.SewageOutageSinceMs = 0;
+                }
+
                 em.SetComponentData(consumerEntities[i], s);
 
                 switch (s.Power)

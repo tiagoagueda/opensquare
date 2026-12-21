@@ -15,12 +15,16 @@ namespace OpenSquare.Core.Terrain.Layers
     /// </summary>
     public static class ProtectedAreas
     {
+        /// <summary>The planning-limits cheat (issue #894): protected areas refuse no building or zone.</summary>
+        static bool IgnoreProtection => OpenSquare.Core.Setup.GameSetup.Current?.Has(OpenSquare.Core.Setup.Cheats.IgnorePlanningLimits) ?? false;
+
         /// <summary>The kinds of protection at a world position.</summary>
         public static ProtectedKind At(TerrainMap map, float2 xz) => (ProtectedKind)map.ProtectedCells.At(xz);
 
         /// <summary>Why a zone may not be painted at a point (English, marked for translation), or null.</summary>
         public static string ZoneRefusal(TerrainMap map, string zoneGroup, float2 xz)
         {
+            if (IgnoreProtection) return null;
             ProtectedKind kinds = At(map, xz);
             return kinds == ProtectedKind.None ? null : ProtectedAreaRules.ZoneRefusal(kinds, zoneGroup);
         }
@@ -32,7 +36,7 @@ namespace OpenSquare.Core.Terrain.Layers
         /// </summary>
         public static string BuildingRefusal(TerrainMap map, float2 xz, ProtectedBuilding building, bool inScenarioEditor)
         {
-            if (inScenarioEditor || map == null) return null;
+            if (inScenarioEditor || map == null || IgnoreProtection) return null;
             ProtectedKind kinds = At(map, xz);
             return kinds == ProtectedKind.None ? null : ProtectedAreaRules.BuildingRefusal(kinds, building);
         }

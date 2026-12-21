@@ -85,6 +85,44 @@ namespace OpenSquare.Core.Setup
         /// locked are open.
         /// </summary>
         UnlockEverything = 1 << 11,
+
+        /// <summary>
+        /// Always popular (issue #894): the mayor's approval stays high and the parties' trust does not fall.
+        /// </summary>
+        AlwaysPopular = 1 << 12,
+
+        /// <summary>No debt limit (issue #894): loans may go past the debt limit, and while the state oversees the budget.</summary>
+        NoDebtLimit = 1 << 13,
+
+        /// <summary>
+        /// Ignore the design rules (issue #894): roads and rails may go past the grade and curve limits.
+        /// </summary>
+        IgnoreDesignRules = 1 << 14,
+
+        /// <summary>
+        /// Ignore planning limits (issue #894): height limits (airport cones, protected views) and protected areas
+        /// refuse no building or zone.
+        /// </summary>
+        IgnorePlanningLimits = 1 << 15,
+
+        /// <summary>Free terraforming (issue #894): earthworks cost nothing and each stroke may move more ground.</summary>
+        FreeTerraform = 1 << 16,
+
+        /// <summary>No fires (issue #894): buildings never catch fire on their own.</summary>
+        NoFires = 1 << 17,
+
+        /// <summary>
+        /// Utilities everywhere (issue #894): every building has power, water, sewage and drainage, whatever the
+        /// networks reach. The networks are still solved and billed as they are.
+        /// </summary>
+        UtilitiesEverywhere = 1 << 18,
+
+        /// <summary>
+        /// No traffic (issue #894): no private car, motorcycle or taxi trips (and no ride-hailing), and no road freight
+        /// driven: people take transit, walk or cycle instead, and goods still arrive, by estimate on the road leg.
+        /// Buses, trams, trains, ships and the city's service vehicles still run.
+        /// </summary>
+        NoTraffic = 1 << 19,
     }
 
     /// <summary>Which side a mode drives or runs on.</summary>
@@ -481,6 +519,13 @@ namespace OpenSquare.Core.Setup
         /// for none, as in saves from before it, which keep the rules' own gauges.
         /// </summary>
         public string RailCountry = string.Empty;
+
+        /// <summary>
+        /// A console tool that changes the game (skip time, settle people, stub homes, clear traffic, force weather,
+        /// a money grant...) was used in this game (issue #894). Latched: it stays on for the game and is saved
+        /// (version 9 of <c>core.game</c>), and it turns off every achievement, like a cheat.
+        /// </summary>
+        public bool UsedConsoleTools;
 
         /// <summary>What the city is called: its own name, else <paramref name="mapName"/>.</summary>
         public string CityNameOr(string mapName) => string.IsNullOrEmpty(CityName) ? mapName : CityName;

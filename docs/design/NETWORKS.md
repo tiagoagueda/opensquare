@@ -49,7 +49,7 @@ are marked **Open**.
   cars and buses slow on them to the advised speed for the radius. Roads
   signed below their class's design speed are held to their own limit's
   radius. Junction turns and roundabout rings are never refused.
-- Cheats or mods can bypass the limits.
+- Cheats or mods can bypass the limits: the `IgnoreDesignRules` cheat ("Ignore the design rules", issue #894) lets roads and rails pass the grade and curve limits; a curve that folds on itself is still refused.
 
 ### Who builds what (decided 19 November 2026)
 

@@ -11,6 +11,8 @@ Open and close with **Ctrl+Shift+C**, in the menu or in a city. Enter runs a
 command, Up and Down walk the history, Tab completes a command name, Esc
 closes. Commands are not case sensitive.
 
+A command that changes the game (`time` forward, `people settle`, `people stub`, `traffic clear`, `weather`, `traffic detail`) marks the game as cheated for good, and no achievement counts in it (issue #894, [ACHIEVEMENTS.md](ACHIEVEMENTS.md) "Which games count"). The pause menu's "Cheat tools" row (skip a day, a week or a month, add money) does the same; there is no command for it.
+
 | Command | What it does | Where it acts |
 | --- | --- | --- |
 | `help [command]` | Lists the commands, or explains one | Console |

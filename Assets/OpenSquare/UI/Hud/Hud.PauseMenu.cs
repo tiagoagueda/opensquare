@@ -91,6 +91,7 @@ namespace OpenSquare.UI
 
             AddConstructionSpeed(panel);
             AddSimulationDetail(panel);
+            AddCheatTools(panel);
             Button report = Ui.Button("Report a problem", ShowReport, "os-menu-item", "os-quiet");
             report.name = "pause.report"; // #1009
             panel.Add(report);
@@ -141,6 +142,44 @@ namespace OpenSquare.UI
             choice.SetEnabled(Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.GamePace));
             panel.Add(choice);
             panel.Add(Ui.Text("What is being built changes too: the share done stays, and the rest takes the new speed.", "os-note"));
+        }
+
+        /// <summary>
+        /// Skip a day, a week or a month, and a one-off sum of money (issue #894). Cheats of the single player or the
+        /// host (the game's own permissions); using one marks the game, turning off achievements. Not in the scenario
+        /// editor, which has its own powers.
+        /// </summary>
+        void AddCheatTools(VisualElement panel)
+        {
+            if (GameSession.IsScenarioEditor) return;
+            panel.Add(Ui.Text("Cheat tools", "os-h3"));
+            var row = Ui.Box("os-row");
+            row.name = "pause.cheats";
+            void Skip(IconKind icon, string name, int days, [Localised] string tooltip)
+            {
+                Button b = Ui.IconButton(icon, tooltip, () =>
+                {
+                    if (!TryGetClock(out SimClock clock)) return;
+                    CommandQueue.Enqueue(new AdvanceCalendarCommand(clock.CalendarMs + days * GameCalendar.MsPerDay));
+                    SetPauseMenu(false);
+                });
+                b.name = name;
+                row.Add(b);
+            }
+
+            Skip(IconKind.Speed1, "pause.skip.day", 1, "Skip a day (a cheat: turns off achievements)");
+            Skip(IconKind.Speed2, "pause.skip.week", 7, "Skip a week (a cheat: turns off achievements)");
+            Skip(IconKind.Speed3, "pause.skip.month", 30, "Skip a month (a cheat: turns off achievements)");
+            foreach (long units in new long[] { 10_000, 100_000, 1_000_000 })
+            {
+                long u = units;
+                Button b = Ui.IconButton(IconKind.Money, null, () => CommandQueue.Enqueue(new AddMoneyCommand(u * 100)));
+                b.tooltip = Translations.T("Add {0} to the budget (a cheat: turns off achievements)", DisplayUnits.Money(u));
+                b.name = "pause.grant." + u;
+                row.Add(b);
+            }
+
+            panel.Add(row);
         }
 
         ulong CurrentTick() => TryGetClock(out SimClock clock) ? clock.Tick : 0;

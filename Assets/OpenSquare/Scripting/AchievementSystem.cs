@@ -26,10 +26,10 @@ namespace OpenSquare.Scripting
 
         /// <summary>A tracker for the running game: its catalog, the local profile, its cheats and packages.</summary>
         public static AchievementTracker Tracker() =>
-            new AchievementTracker(AchievementCatalog.Current, AchievementProfile.Local, GameSetup.Current.Cheats, ModdedKinds);
+            new AchievementTracker(AchievementCatalog.Current, AchievementProfile.Local, GameSetup.Current.Cheats, ModdedKinds, GameSetup.Current.UsedConsoleTools);
 
         /// <summary>What may turn off the running game's achievements (each allows some cheats and package kinds); None when every one counts.</summary>
-        public static AchievementBlock Blocked => AchievementTracker.BlockedBy(GameSetup.Current.Cheats, ModdedKinds);
+        public static AchievementBlock Blocked => AchievementTracker.BlockedBy(GameSetup.Current.Cheats, ModdedKinds, GameSetup.Current.UsedConsoleTools);
 
         /// <summary>
         /// The achievements a new game starts with for its unlocks
@@ -183,7 +183,7 @@ namespace OpenSquare.Scripting
             var counting = new List<Achievement>();
             foreach (Achievement a in by)
             {
-                if (a.CountsWith(GameSetup.Current.Cheats, ModdedKinds))
+                if (a.CountsWith(GameSetup.Current.Cheats, ModdedKinds, GameSetup.Current.UsedConsoleTools))
                 {
                     counting.Add(a);
                 }

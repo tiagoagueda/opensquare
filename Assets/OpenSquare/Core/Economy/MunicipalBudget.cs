@@ -135,6 +135,15 @@ namespace OpenSquare.Core.Economy
         public long DebtLimitCents { get; private set; }
 
         public bool OverDebtLimit => DebtCents > DebtLimitCents;
+
+        /// <summary>The no-debt-limit cheat (issue #894): loans may pass the debt limit and are made under the state's oversight too. Read from the game's setup.</summary>
+        public static bool NoDebtLimit => GameSetup.Current?.Has(Cheats.NoDebtLimit) ?? false;
+
+        /// <summary>The money grant (issue #894): a one-off sum credited to the budget, gentler than unlimited money.</summary>
+        public void Grant(long cents)
+        {
+            if (cents > 0) Receive("grant:cheat", cents);
+        }
         public bool Overdrawn => !UnlimitedMoney && BalanceCents < 0;
 
         /// <summary>Raised for notifications: (importance 0-3, title, body).</summary>
@@ -357,11 +366,11 @@ namespace OpenSquare.Core.Economy
         {
             DebtRule rule = Rules.Debt;
             if (amountCents <= 0) return Translations.T("The amount must be above zero.");
-            if (UnderOversight) return Translations.T("Under the state's recovery programme the municipality cannot borrow.");
+            if (UnderOversight && !NoDebtLimit) return Translations.T("Under the state's recovery programme the municipality cannot borrow.");
             // TRANSLATORS: A text in the municipal budget. {0} is the count
             if (years < 1 || years > rule.MaxYears) return Translations.N(rule.MaxYears, "Loans run for 1 to {0} year.", "Loans run for 1 to {0} years.");
             long after = DebtCents + amountCents;
-            if (after > DebtLimitCents)
+            if (after > DebtLimitCents && !NoDebtLimit)
                 // TRANSLATORS: A text in the municipal budget. {0} is an amount of money; {1} is an amount of money
                 return Translations.T("The legal debt limit is {0}; debt would reach {1}.", Money(DebtLimitCents), Money(after));
 

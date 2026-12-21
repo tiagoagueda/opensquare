@@ -75,6 +75,12 @@ namespace OpenSquare.Commands
                     continue;
                 }
 
+                // A console tool that changes the game marks it, for good (issue #894): achievements stop counting.
+                if (CommandPermissions.UsesConsoleTool(command, issuer) && OpenSquare.Core.Setup.GameSetup.Current != null)
+                {
+                    OpenSquare.Core.Setup.GameSetup.Current.UsedConsoleTools = true;
+                }
+
                 // Checked where the command acts: a territorial office (a parish president) only in its district (issue #327).
                 string permission = null;
                 string refusal = null;

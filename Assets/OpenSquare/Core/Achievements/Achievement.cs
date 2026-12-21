@@ -81,9 +81,18 @@ namespace OpenSquare.Core.Achievements
             ["state_grants_requests"] = Cheats.StateGrantsRequests,
             ["full_demand"] = Cheats.FullDemand,
             ["unlock_everything"] = Cheats.UnlockEverything,
+            ["always_popular"] = Cheats.AlwaysPopular,
+            ["no_debt_limit"] = Cheats.NoDebtLimit,
+            ["ignore_design_rules"] = Cheats.IgnoreDesignRules,
+            ["ignore_planning_limits"] = Cheats.IgnorePlanningLimits,
+            ["free_terraform"] = Cheats.FreeTerraform,
+            ["no_fires"] = Cheats.NoFires,
+            ["utilities_everywhere"] = Cheats.UtilitiesEverywhere,
+            ["no_traffic"] = Cheats.NoTraffic,
             ["all"] = Cheats.UnlimitedMoney | Cheats.UnlimitedResources | Cheats.TakeMunicipalityWithoutElection
                 | Cheats.InstantConstruction | Cheats.GodModeDisasters | Cheats.GodModeGovernment | Cheats.AnyEraAssets | Cheats.FillBuildings
-                | Cheats.RuleByDecree | Cheats.StateGrantsRequests | Cheats.FullDemand | Cheats.UnlockEverything,
+                | Cheats.RuleByDecree | Cheats.StateGrantsRequests | Cheats.FullDemand | Cheats.UnlockEverything
+                | Cheats.AlwaysPopular | Cheats.NoDebtLimit | Cheats.IgnoreDesignRules | Cheats.IgnorePlanningLimits | Cheats.FreeTerraform | Cheats.NoFires | Cheats.UtilitiesEverywhere | Cheats.NoTraffic,
         };
 
         /// <summary>The names <c>allows_mods</c> takes: the package kinds of a manifest, and <c>all</c>.</summary>
@@ -245,16 +254,17 @@ namespace OpenSquare.Core.Achievements
         /// True when this achievement can be earned in a game with these
         /// cheats and these kinds of community packages loaded.
         /// </summary>
-        public bool CountsWith(Cheats cheats, ModKind moddedKinds) =>
-            BlockedBy(cheats, moddedKinds) == AchievementBlock.None;
+        public bool CountsWith(Cheats cheats, ModKind moddedKinds, bool usedConsoleTools = false) =>
+            BlockedBy(cheats, moddedKinds, usedConsoleTools) == AchievementBlock.None;
 
         /// <summary>
         /// What keeps this achievement from counting in a game with these
         /// cheats and packages: a cheat or a package kind it does not allow.
         /// None when it counts.
         /// </summary>
-        public AchievementBlock BlockedBy(Cheats cheats, ModKind moddedKinds) =>
+        public AchievementBlock BlockedBy(Cheats cheats, ModKind moddedKinds, bool usedConsoleTools = false) =>
             ((cheats & ~AllowedCheats) != Cheats.None ? AchievementBlock.Cheats : AchievementBlock.None)
+            | (usedConsoleTools ? AchievementBlock.Console : AchievementBlock.None)
             | ((moddedKinds & ~AllowedModKinds) != ModKind.None ? AchievementBlock.Mods : AchievementBlock.None);
     }
 

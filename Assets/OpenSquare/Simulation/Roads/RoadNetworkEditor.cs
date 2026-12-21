@@ -479,6 +479,9 @@ namespace OpenSquare.Simulation.Roads
             return plan;
         }
 
+        /// <summary>The design-rules cheat (issue #894): grade and curve limits refuse nothing (a curve that folds on itself still does).</summary>
+        static bool IgnoreDesignRules => GameSetup.Current?.Has(Cheats.IgnoreDesignRules) ?? false;
+
         static RoadPlan Plan(EntityManager em, Bezier3 curve, CrossSection section, RoadVerticalMode mode, TerraformContext context, bool estimate,
             DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default, float2? endHeights = null)
         {
@@ -504,7 +507,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Radius = RailSections.MinRadius(curve);
                 plan.LeastRadius = Core.Rail.RailRules.Current.MinCurveRadius(railway.Kind, 0f, railway.GaugeMm);
                 ImportRailCurve(curve, plan);   // a city import's limits (#1116, RoadNetworkEditor.ImportRail.cs)
-                if (plan.Radius < plan.LeastRadius)
+                if (plan.Radius < plan.LeastRadius && !(IgnoreDesignRules && plan.Radius >= ImportCurves.FoldRadius))
                 {
                     plan.Issue = RoadPlan.Problem.TooTightCurve;
                     return plan;
@@ -522,13 +525,13 @@ namespace OpenSquare.Simulation.Roads
                 {
                     // An imported piece built as mapped over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs) goes on;
                     // a curve that folds on itself does not.
-                    if (!s_ImportOverLimit || plan.Radius < ImportCurves.FoldRadius)
+                    if (!(s_ImportOverLimit || IgnoreDesignRules) || plan.Radius < ImportCurves.FoldRadius)
                     {
                         plan.Issue = RoadPlan.Problem.TooTightCurve;
                         return plan;
                     }
 
-                    plan.OverLimit = RoadPlan.Problem.TooTightCurve;
+                    if (s_ImportOverLimit) plan.OverLimit = RoadPlan.Problem.TooTightCurve;
                 }
 
                 plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh, section.Link);
@@ -790,7 +793,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
                 if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
-                else if (!s_ImportOverLimit) plan.Issue = RoadPlan.Problem.TooSteep;
+                else if (!s_ImportOverLimit && !IgnoreDesignRules) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).

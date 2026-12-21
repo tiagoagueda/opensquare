@@ -148,6 +148,9 @@ namespace OpenSquare.Core.Politics
         /// <summary>Cheat (friends in the government, issue #894): the state grants every request the mayor lobbies for at once, without the score or money checks. The player does not become the state. Not saved.</summary>
         public bool StateGrantsRequests;
 
+        /// <summary>Cheat (always popular, issue #894): every household approves of the mayor and no party's trust falls. Not saved.</summary>
+        public bool AlwaysPopular;
+
         /// <summary>Consecutive terms the mayor's party has held the office (a new candidate resets it).</summary>
         public int MayorTerms { get; private set; } = 1;
 
@@ -1396,7 +1399,7 @@ namespace OpenSquare.Core.Politics
                 return;
             }
 
-            party.TrustBp = Math.Max(500, party.TrustBp - 1_200);
+            if (!AlwaysPopular) party.TrustBp = Math.Max(500, party.TrustBp - 1_200);
             // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Scandal, "Promise broken: {0}", party.Id, -5_000, 2, decayDays: 120, args: p.Spec.AsText);
             if (p.CoalitionTerm && p.WithParty >= 0 && m_Coalition.Remove(p.WithParty))
@@ -1438,7 +1441,7 @@ namespace OpenSquare.Core.Politics
             }
 
             Party mayor = MayorParty;
-            mayor.TrustBp = Math.Max(500, mayor.TrustBp - Math.Min(3_000, severity / 4));
+            if (!AlwaysPopular) mayor.TrustBp = Math.Max(500, mayor.TrustBp - Math.Min(3_000, severity / 4));
             // TRANSLATORS: A name or label in the politics world. {0} is a value
             string headline = kind == FailureKind.CostOverrun ? Translations.Mark("Scandal: {0} runs far over budget")
                 // TRANSLATORS: A name or label in the politics world. {0} is a value
