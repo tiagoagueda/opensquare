@@ -110,5 +110,25 @@ namespace OpenSquare.Tests
             Assert.That(Covers(kept, -350f, deck: false) && Covers(kept, 350f, deck: false), Is.True, "its approaches");
             Assert.That(Covers(kept, 0f, deck: false) || Covers(kept, 0f, deck: true), Is.False, "nothing over the tunnel");
         }
+
+        [Test]
+        public void ALandmarksDeckIsKeptAsADeckAllAlong()
+        {
+            // The Vasco da Gama bridge's deck (Sacavém, #1238): no spans of its own. Kept as a bed, it held the ground under it
+            // at its height, and the trunk roads passing under it were refused for want of clearance.
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Bump(60f, -40f)), "Valley");
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, AcrossTheMiddle, null, RoadVerticalMode.ConstantSlopeElevated, TerraformContext.ScenarioEditor, out _, out _),
+                Is.GreaterThan(0));
+            using (EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment)))
+            using (Unity.Collections.NativeArray<Entity> all = q.ToEntityArray(Unity.Collections.Allocator.Temp))
+            {
+                foreach (Entity e in all) Em.AddComponent<LandmarkDeck>(e);
+            }
+
+            KeptBeds kept = RoadNetworkEditor.KeptBeside(Em, Beside(60f), null, all: true);
+            Assert.That(kept, Is.Not.Null);
+            Assert.That(Covers(kept, -350f, deck: false) || Covers(kept, 0f, deck: false) || Covers(kept, 350f, deck: false), Is.False, "no bed of it");
+            Assert.That(Covers(kept, 0f, deck: true), Is.True);
+        }
     }
 }

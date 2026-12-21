@@ -118,12 +118,15 @@ namespace OpenSquare.Simulation.Roads
         /// at an even grade, one strip for each stretch: on its embankment or in its cutting (a bed like any other: none was
         /// kept for a tunnelled road, and an elevated one was kept as a deck all along, so the roads beside them cut its
         /// embankment away or filled its cutting in, and it stood in the air or under the ground), on its bridge's spans (a deck)
-        /// or in its tunnel (nothing: the hill over it is no road's bed).
+        /// or in its tunnel (nothing: the hill over it is no road's bed). A deck all along, as before, where something else carries
+        /// it (a landmark's deck, a shared structure: no spans of its own) or it stands <see cref="RoadEngineering.ViaductFrom"/> or
+        /// more above the ground: kept as a bed, the deck of a bridge held the ground under it at its own height, and the roads
+        /// passing under it were refused for want of clearance.
         /// </summary>
         static List<KeptBeds.Strip> StripsOf(EntityManager em, Entity segment, in RoadSegment data, float halfWidth)
         {
             var strips = new List<KeptBeds.Strip>(1);
-            if (!data.Vertical.Elevates() || !MapSession.HasMap)
+            if (!data.Vertical.Elevates() || !MapSession.HasMap || em.HasComponent<LandmarkDeck>(segment) || em.HasComponent<SharedStructure>(segment))
             {
                 strips.Add(StripOf(em, segment, data, halfWidth));
                 return strips;
@@ -162,7 +165,9 @@ namespace OpenSquare.Simulation.Roads
             {
                 float mid = (at[i] + at[i + 1]) * 0.5f;
                 float3 m = data.Curve.Position(mid);
-                kinds[i] = InSpan(spans, mid) ? Kept.Deck : map.HeightAt(m.xz) - m.y >= tunnelFrom ? Kept.Tunnel : Kept.Ground;
+                float ground = map.HeightAt(m.xz);
+                kinds[i] = InSpan(spans, mid) || m.y - ground >= RoadEngineering.ViaductFrom ? Kept.Deck
+                    : ground - m.y >= tunnelFrom ? Kept.Tunnel : Kept.Ground;
             }
 
             bool link = em.HasComponent<RoadCrossSectionInfo>(segment) && em.GetComponentData<RoadCrossSectionInfo>(segment).Link;
