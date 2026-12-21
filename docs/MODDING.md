@@ -29,6 +29,7 @@ governance = ["governance/portugal.lua"]  # government hierarchies (see GOVERNAN
 policies = ["policies/transport.lua"]     # policy definitions (see POLITICS.md "Policies")
 plugins = ["plugins/hello.lua"]       # general Lua plugins, run in load order (see "Plugins")
 roads = ["roads/presets.toml"]       # road and railway presets (see "Road and rail presets")
+blueprints = ["blueprints"]          # blueprint files, or folders of them (see "Blueprint files")
 transport = ["transport/depots.toml"]  # car parks, depots, stations, ferries, airports... (see "Transport types")
 dock = ["hud/dock.toml"]              # build dock categories, tabs and where tools go (see "The build dock")
 assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csharp (see "Trusted C# plugins")
@@ -1050,6 +1051,56 @@ A road's id carries the package's: saved roads are "player.<your-name>.my-conten
 two players' roads of one name do not clash. Roads saved before keep the old id and load as they did. When a
 package's "player." id is already taken by another package's, the later one loads as "<package>.<id>" instead of
 replacing it. The custom mark also shows on custom vehicle models in the lines panel.
+
+**Blueprint files** (issue #688). A blueprint is a copy kept as a file:
+props, trees and placed buildings, roads and tracks with their
+cross-sections, utility lines and facilities, and service buildings, laid
+out about its middle. A package lists its blueprints under `blueprints` in
+`manifest.toml`: a path ending in `.json` is one file, any other path a
+folder whose `.json` files (not those of its subfolders) are each one, at
+most 500 a package. The player's own content saves into `blueprints/`
+(`PlayerContent.SaveBlueprint`), so blueprints are shared by git as saved
+roads are; any enabled package's blueprints show in the props menu with the
+custom mark.
+
+```json
+{
+  "format": 1,
+  "name": "Corner café",
+  "author": "Ana",
+  "created": "2026-12-20",
+  "picture": "corner-cafe.png",
+  "traffic": "right",
+  "size": [42.5, 30],
+  "packages": {"ana.blocks": "1.2.0"},
+  "props": [{"asset": "ana.blocks/bench", "x": -4, "z": 2.5, "yaw": 90, "size": 1.1}],
+  "roads": [{"points": [-20, 0, 0, -7, 0, 0, 7, 0, 0, 20, 0, 0], "vertical": "FollowTerrain",
+             "preset": "ana.blocks.lane", "section": "[[road]]\nid = \"blueprint.section\"\n..."}],
+  "lines": [{"type": "power-low", "a": [0, 8, 0], "b": [12, 8, 0]}],
+  "facilities": [{"type": "substation-small", "x": 5, "y": 0, "z": 6, "yaw": 0}],
+  "services": [{"asset": "ana.blocks/clinic", "x": 10, "z": -8, "yaw": 180}]
+}
+```
+
+Positions are metres from the middle, x east and z north, with heights
+(`y`, a line's ends' second number) above the ground, so a blueprint
+follows the ground where it is put down; headings are degrees clockwise
+from north. A road's four control points are x, height, z each. Its
+`section` is the road preset text (as "Road and rail presets") laid out
+for right-hand traffic, and is mirrored for a city that drives on the left;
+when it is empty or cannot be read the road is built as its `preset`, and a
+road with neither is left out. `traffic` says where the blueprint was
+made, `packages` which packages its pieces come from and their versions,
+so a repository can offer them. `picture` names a PNG or JPEG beside the
+file (at most 2 MB).
+
+A blueprint is read strictly, as text others wrote: at most 4 MB, 2,000
+props and 200 other pieces, positions within 2 km of the middle and
+heights within 1 km, names and ids at most 400 characters and a
+cross-section at most 32 KB. A piece that cannot be read is left out and
+said; a file of a newer format, or one that is not a blueprint, is refused
+with the reason. Zoned land, the buildings that grew on it, real
+landmarks and transit lines are not in blueprints.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,

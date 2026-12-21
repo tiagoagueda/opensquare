@@ -206,6 +206,71 @@ namespace OpenSquare.Presentation.Cameras
             }
         }
 
+        /// <summary>
+        /// A blueprint's picture (issue #688): a PNG of the place a copy was taken from, the city
+        /// camera looking down at it from the south at 60°, far enough back to see
+        /// <paramref name="across"/> by <paramref name="deep"/> metres round (<paramref name="x"/>,
+        /// <paramref name="y"/>, <paramref name="z"/>). The camera is put back as it was. Null when
+        /// there is no camera or no graphics, or the picture is larger than <paramref name="maxBytes"/>.
+        /// </summary>
+        public static byte[] AreaPicture(float x, float y, float z, float across, float deep, int width, int height, int maxBytes)
+        {
+            var controller = FindAnyObjectByType<RtsCameraController>();
+            Camera camera = controller != null ? controller.Camera : Camera.main;
+            if (camera == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                return null;
+            }
+
+            Transform t = camera.transform;
+            Vector3 position = t.position;
+            Quaternion rotation = t.rotation;
+            float fieldOfView = camera.fieldOfView;
+            bool orthographic = camera.orthographic;
+            RenderTexture target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+            RenderTexture previousTarget = camera.targetTexture;
+            RenderTexture previousActive = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                const float pitch = 60f;
+                const float fov = 40f;
+                float aspect = width / (float)height;
+                float half = Mathf.Max(Mathf.Max(deep, 10f) * 0.5f, Mathf.Max(across, 10f) * 0.5f / aspect) * 1.2f;
+                float distance = half / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+                Quaternion look = Quaternion.Euler(pitch, 0f, 0f);
+                camera.orthographic = false;
+                camera.fieldOfView = fov;
+                t.SetPositionAndRotation(new Vector3(x, y, z) - look * Vector3.forward * distance, look);
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                picture = ReadActive(width, height);
+                byte[] png = picture.EncodeToPNG();
+                return png.Length <= maxBytes ? png : null;
+            }
+            catch (Exception e)
+            {
+                // A blueprint is kept without its picture.
+                Debug.LogWarning($"OpenSquare: no picture for the blueprint ({e.Message})");
+                return null;
+            }
+            finally
+            {
+                camera.targetTexture = previousTarget;
+                camera.fieldOfView = fieldOfView;
+                camera.orthographic = orthographic;
+                t.SetPositionAndRotation(position, rotation);
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(target);
+                if (picture != null)
+                {
+                    if (Application.isPlaying) Destroy(picture);
+                    else DestroyImmediate(picture);
+                }
+            }
+        }
+
         static Texture2D ReadActive(int width, int height)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
